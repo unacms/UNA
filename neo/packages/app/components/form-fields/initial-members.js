@@ -12,6 +12,9 @@ import Loading from 'app/ui/atoms/loading'
 import { Icon } from 'app/ui/atoms/icon'
 import { useTranslation } from 'react-i18next';
 import { useFormField } from 'app/lib/form/use-form-field';
+import { Platform } from 'react-native';
+
+const isWeb = Platform.OS === 'web';
 
 function suggestionId(item, index) {
     const id = item?.id ?? item?.value ?? item?.profile_id
@@ -58,7 +61,11 @@ export const User = ({ data, onSelect, type }) => {
 
 const EMPTY_SUGGESTIONS = [];
 
-export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = false, extraSuggestions = EMPTY_SUGGESTIONS, autoFocus = false }) {
+/**
+ * `instant`: every pick or removal is saved at once with the whole list (`onSave(list)`), with no Save button: the
+ * people already chosen, the search and the suggestions are one screen.
+ */
+export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, extraSuggestions = EMPTY_SUGGESTIONS, autoFocus = false, instant = false }) {
 
     const { t } = useTranslation();
     const extraList = Array.isArray(extraSuggestions) ? extraSuggestions : EMPTY_SUGGESTIONS;
@@ -81,8 +88,11 @@ export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = fa
             action.selectedUsers = action.selectedUsers.filter((v, i, a) => a.map(e => e.id).indexOf(v.id) === i);
 
         switch (action.type) {
-            case 'setSelectedUsers':
-                return { ...state, selectedUsers: action.selectedUsers };
+            case 'setSelectedUsers': {
+                // Someone chosen again (a failed removal put back) is no suggestion any more.
+                const chosenIds = new Set(action.selectedUsers.map(user => user.id));
+                return { ...state, selectedUsers: action.selectedUsers, suggestedUsers: state.suggestedUsers.filter(user => !chosenIds.has(user.id)) };
+            }
             case 'setLoading':
                 return { ...state, showLoading: true };
             case 'searchFinished':
@@ -126,8 +136,17 @@ export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = fa
     }, { wait: SEARCH_DEBOUNCE_MS });
 
     const onSelectUser = (oData) => {
-        dispatch({ type: 'userSelected', selectedUsers: [...state.selectedUsers, oData], suggestedUsers: state.suggestedUsers.filter((user) => user.id !== oData.id) })
+        const selectedUsers = [...state.selectedUsers, oData];
+        dispatch({ type: 'userSelected', selectedUsers, suggestedUsers: state.suggestedUsers.filter((user) => user.id !== oData.id) })
+        if (instant && !isSingle)
+            onSave(selectedUsers);
     };
+
+    // Instant: the caller's list is the truth (a failed save puts the saved list back), so follow it.
+    useEffect(() => {
+        if (instant && !isSingle && Array.isArray(initedData))
+            dispatch({ type: 'setSelectedUsers', selectedUsers: initedData });
+    }, [instant, isSingle, initedData]);
 
     useEffect(() => {
         if (isSingle && state.selectedUsers.length > 0)
@@ -135,17 +154,34 @@ export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = fa
     }, [state.selectedUsers]);
 
     const onRemove = (oData) => {
-        dispatch({ type: 'userSelected', selectedUsers: state.selectedUsers.filter((user) => user.id !== oData.id), suggestedUsers: [...state.suggestedUsers, oData] })
+        const selectedUsers = state.selectedUsers.filter((user) => user.id !== oData.id);
+        dispatch({ type: 'userSelected', selectedUsers, suggestedUsers: [...state.suggestedUsers, oData] })
+        if (instant && !isSingle)
+            onSave(selectedUsers);
     };
 
     const onSaveInt = async () => {
         onSave(state.selectedUsers, !isSingle);
     };
 
+    const saveOnReturn = () => {
+        if (state.selectedUsers.length > 0) void onSaveInt();
+    };
+    // Web: act on keyup and stop it there, or the parent Form's window keyup listener submits the
+    // whole form (on keydown the modal would close before the keyup).
+    const saveOnReturnProps = isWeb
+        ? {
+            onKeyUp: (event) => {
+                event.stopPropagation();
+                if (event.key === 'Enter' && !event.nativeEvent?.isComposing) saveOnReturn();
+            },
+        }
+        : { onSubmitEditing: saveOnReturn };
+
     return <View className="px-1">
         <ScrollView keyboardDismissMode="none" keyboardShouldPersistTaps="handled" className="w-full overflow-visible min-h-64" >
             <Row className="text-center w-full flex-wrap gap-1 pb-4">
-                {state.selectedUsers && state.selectedUsers.map((item, index) => <User key={suggestionId(item, index)} data={item} onSelect={onRemove} />)}
+                {state.selectedUsers?.map((item, index) => <User key={suggestionId(item, index)} type={instant ? 'multi' : ''} data={item} onSelect={onRemove} />)}
             </Row>
             <Row className="pb-4 gap-2 px-1">
                 <Input
@@ -155,8 +191,10 @@ export function SelectUsers({ onSave, initedData = [], requestUrl, isSingle = fa
                     onChangeText={onChangeText}
                     role="textbox"
                     autoFocus={autoFocus}
+                    returnKeyType="done"
+                    {...saveOnReturnProps}
                 />
-                <NeoButton style="borderedProminent" controlSize="large" image="Check" accessibilityLabel={t('Save')} disabled={state.selectedUsers.length == 0} onPress={() => onSaveInt()} />
+                {instant && !isSingle ? null : <NeoButton style="borderedProminent" controlSize="large" image="Check" accessibilityLabel={t('Save')} disabled={state.selectedUsers.length == 0} onPress={() => onSaveInt()} />}
             </Row>
             <Row className="text-center w-full flex-wrap gap-1 ">
                 {!state.searchText && extraList.length > 0 && state.suggestedUsers.length > 0 && !state.showLoading ? (

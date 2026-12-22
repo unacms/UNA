@@ -619,6 +619,25 @@ class FoldTest extends TestCase
         $this->assertSame([], $o->aWarnings);
     }
 
+    public function testRecommendationCriteriaFollowTheNamedObjectAcrossInstallOrders(): void
+    {
+        $sTable = 'sys_recommendation_criteria';
+        $aSchema = [$sTable => $this->_table(['object_id' => $this->_col('int(11)'), 'name' => $this->_col('varchar(64)')])];
+        $o = $this->_fold($aSchema, $aSchema);
+        $aKey = ['name' => 'bx_jobs_fans'];
+        $this->_set($o, '_aIds', [
+            'old' => ['sys_objects_recommendation' => [5 => $aKey]],
+            'new' => ['sys_objects_recommendation' => [4 => $aKey]],
+        ]);
+
+        $r = new ReflectionMethod(Fold::class, '_normal');
+        foreach (['old' => '5', 'new' => '4'] as $sVersion => $sId) {
+            $aRow = $r->invoke($o, $sVersion, $sTable, ['object_id' => $sId, 'name' => 'by_friends']);
+            $this->assertSame(['ref' => 'sys_objects_recommendation', 'key' => $aKey], $aRow['object_id']);
+        }
+        $this->assertSame([], $o->aWarnings);
+    }
+
     public function testReferenceToAnUnknownIdIsReported(): void
     {
         $o = $this->_fold(
@@ -735,6 +754,32 @@ class FoldTest extends TestCase
         $this->assertStringContainsString("`icon` = 'user'", $aSql[0]);
         $this->assertStringContainsString("`name` = 'sys_iconset_default' AND `value` = 'sys_lucide'", $aSql[0]);
         $this->assertStringNotContainsString('sys_iconset_default', $aSql[1]);
+    }
+
+    public function testSearchSectionsKeepSiteOrderAndStillReceiveTitleChanges(): void
+    {
+        $sLabel = 'bx_example/enable.sql';
+        $sTable = 'sys_objects_search';
+        $aRow = ['ObjectName' => 'bx_example', 'Order' => '6', 'Title' => '_bx_example', 'GlobalSearch' => '1'];
+        $aSchema = [$sTable => $this->_table(array_fill_keys(array_keys($aRow), $this->_col('varchar(64)')))];
+        $o = $this->_fold($aSchema, $aSchema);
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $this->_set($o, '_oPdo', $oPdo);
+        $this->_set($o, '_aOrder', ['old' => [$sLabel => [$sTable]], 'new' => [$sLabel => [$sTable]]]);
+        $aNew = array_replace($aRow, ['Order' => '54']);
+        $aEffects = [
+            'old' => [$sLabel => [$sTable => [[], [$aRow]]]],
+            'new' => [$sLabel => [$sTable => [[], [$aNew]]]],
+        ];
+        $this->_set($o, '_aEffects', $aEffects);
+        $this->assertSame([], self::_statements($o->rows($sLabel, 'enable'), 'enable'));
+
+        $aEffects['new'][$sLabel][$sTable][1][0]['Title'] = '_bx_example_new';
+        $this->_set($o, '_aEffects', $aEffects);
+        $this->assertSame([
+            "UPDATE `sys_objects_search` SET `Title` = '_bx_example_new' WHERE `ObjectName` = 'bx_example' AND `Title` = '_bx_example';",
+        ], self::_statements($o->rows($sLabel, 'enable'), 'enable'));
     }
 
     public function testMessengerHomepageKeepsItsInstallationTime(): void

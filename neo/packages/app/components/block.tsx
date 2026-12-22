@@ -1,7 +1,9 @@
+import { useCurrentUser } from 'app/context/user';
 import { useExploreSearchActive } from 'app/context/explore-search';
 import type { ComponentType, ReactNode } from 'react';
 import { memo, useMemo } from 'react';
 import { BlockDataByName, findElementBySource, hasNonEmptyContent } from 'app/lib/util';
+import { blockElementType } from 'app/lib/block-element';
 import type { PageData, PageElement } from 'app/lib/util/page-data';
 import { appStatic } from 'app/lib/app-static';
 import { BlockWrapper as BlockWrapperJs } from 'app/components/block-wrapper'
@@ -233,7 +235,7 @@ export function BlockContent(props: { data: any; [key: string]: any }) {
     const items = blockContentItems(props.data);
 
     const itemsToRender = items.filter((item) => {
-        const ElementType = elementRegistry['element']?.[item.content_type || item.type];
+        const ElementType = elementRegistry['element']?.[blockElementType(item)];
         if (ElementType && typeof ElementType.checkEmpty === 'function') {
             return ElementType.checkEmpty(item);
         }
@@ -259,16 +261,22 @@ export function BlockContent(props: { data: any; [key: string]: any }) {
     return content;
 }
 
-const FallbackComponent = (props: Record<string, any>) => (
-    <Text>
-        Undefined element type ({props?.content_type || props?.type}): {JSON.stringify(props)}
-    </Text>
-);
+function FallbackComponent(props: Record<string, any>) {
+    const { currentUser } = useCurrentUser();
+    // Older servers can return an HTML fragment where the app expects an element.
+    if (!currentUser) return null;
+    return (
+        <Text>
+            Undefined element type ({props?.content_type || props?.type}): {JSON.stringify(props)}
+        </Text>
+    );
+}
 
 function Element(a: ElementProps) {
+    const elementType = blockElementType(a);
     const ElementType = useMemo(
-        () => elementRegistry['element']?.[a.content_type || a.type || ''] || FallbackComponent,
-        [a.type, a.content_type]
+        () => elementRegistry['element']?.[elementType] || FallbackComponent,
+        [elementType]
     );
 
     return <ElementType type={a.type} {...a} />

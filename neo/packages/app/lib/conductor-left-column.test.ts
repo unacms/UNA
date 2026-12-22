@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    canStackGuestProfileInfo,
     filterMobileLeftColumnItems,
     filterVisibleLeftColumnItems,
     partitionVisibleLeftColumn,
@@ -93,4 +94,23 @@ test('filterMobileLeftColumnItems respects tier, mobile-app, and excludedIds', (
         filterVisibleLeftColumnItems([desktopOnlyCategories, visibleFilter], { tier: 'desktop' }).map((b) => b.id),
         ['block-1', 'block-2']
     );
+});
+
+test('only a single unrestricted profile info block can stack before the screen tier is known', () => {
+    const info = { content: [{ type: 'entity_info' }], hidden_on: false };
+    assert.equal(canStackGuestProfileInfo([{ data: info }]), true);
+    assert.equal(canStackGuestProfileInfo([{ data: { ...info, hidden_on: [] } }]), true);
+    assert.equal(canStackGuestProfileInfo(), false);
+    assert.equal(canStackGuestProfileInfo([]), false);
+    assert.equal(canStackGuestProfileInfo([{ data: info }, visibleFilter]), false);
+    for (const overrides of [
+        { hidden_on: ['phone'] },
+        { hidden_on: 'tablet' },
+        { config_api: { use_as_filter: true } },
+        { config_api: { use_as_menu: true } },
+        { content: [{ type: 'form' }] },
+        { content: [...info.content, { type: 'form' }] },
+    ]) {
+        assert.equal(canStackGuestProfileInfo([{ data: { ...info, ...overrides } }]), false);
+    }
 });

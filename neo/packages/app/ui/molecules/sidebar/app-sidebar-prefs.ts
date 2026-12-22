@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { appSetting } from 'app/lib/util';
+import { appSetting, findIconFromRemote, menuItemsByNameNew } from 'app/lib/util';
+import { useCurrentUserNoCounters } from 'app/context/user';
+import { preferenceIcon } from 'app/lib/footer-menu';
 import { useLayoutSettings } from 'app/context/layout-settings';
 import { useMenuData } from 'app/context/menu-data';
 import { SOUND_LEVEL_ITEMS, useSoundsLevel } from 'app/lib/hooks/use-sounds-level';
@@ -27,17 +28,18 @@ export function useDrawerPrefs(): DrawerPref[] {
     const { available: soundsAvailable, level, setLevel } = useSoundsLevel();
     const { menuData } = useMenuData(hydrated ? appSetting('menu_items', 'objects', 'footer') : null);
 
-    const languages = useMemo((): string[] => {
-        const configured = appSetting('layout', 'avaliable_langs');
-        const item = (Array.isArray(menuData?.items) ? menuData.items : []).find((entry: { name?: string }) => entry?.name === 'switch_language');
-        const site: unknown = item?.languages;
-        if (!Array.isArray(configured) || !Array.isArray(site)) return [];
-        const offered = configured.filter((language: string) => language === 'auto' || site.includes(language));
-        return offered.filter((language: string) => language !== 'auto').length > 1 ? offered : [];
-    }, [menuData]);
+    const currentUser = useCurrentUserNoCounters();
+    const items = menuItemsByNameNew('', menuData, currentUser);
+    const theme = items.find(item => item.name === 'color_scheme');
+    const sounds = items.find(item => item.name === 'sounds');
+    const site = items.find(item => item.name === 'switch_language')?.languages;
+    const configured = appSetting('layout', 'avaliable_langs');
+    const languages: string[] = Array.isArray(configured) && Array.isArray(site)
+        ? configured.filter((language: string) => language === 'auto' || site.includes(language))
+        : [];
 
     const prefs: DrawerPref[] = [];
-    if (hydrated && languages.length) {
+    if (hydrated && languages.filter(language => language !== 'auto').length > 1) {
         const chosen = [lang, langCode].find((value) => !!value && languages.includes(value)) ?? languages[0] ?? '';
         prefs.push({
             key: 'language',
@@ -51,23 +53,23 @@ export function useDrawerPrefs(): DrawerPref[] {
             onSelect: (id) => setLang(id),
         });
     }
-    if (appSetting('dashboard', 'switch_theme')) {
+    if (hydrated && theme) {
         const current = THEMES.find((theme) => theme.id === themeName) ?? THEMES[0]!;
         prefs.push({
             key: 'theme',
             title: t('theme'),
-            icon: current.icon,
+            icon: preferenceIcon(findIconFromRemote(theme.icon), 'Eclipse', current.icon),
             value: current.id,
             options: THEMES.map((theme) => ({ id: theme.id, title: t(theme.titleKey) })),
             onSelect: (id) => setThemeName(id),
         });
     }
-    if (hydrated && soundsAvailable) {
+    if (hydrated && sounds && soundsAvailable) {
         const current = SOUND_LEVEL_ITEMS.find((option) => option.id === level) ?? SOUND_LEVEL_ITEMS[0]!;
         prefs.push({
             key: 'sounds',
             title: t('Sounds'),
-            icon: current.icon,
+            icon: preferenceIcon(findIconFromRemote(sounds.icon), 'Volume2', current.icon),
             value: current.id,
             options: SOUND_LEVEL_ITEMS.map((option) => ({ id: option.id, title: t(option.titleKey) })),
             onSelect: (id) => {
@@ -76,7 +78,7 @@ export function useDrawerPrefs(): DrawerPref[] {
             },
         });
     }
-    if (hydrated) {
+    if (hydrated && items.some(item => item.name === 'accessibility')) {
         prefs.push(
             {
                 key: 'contrast',

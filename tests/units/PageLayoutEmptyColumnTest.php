@@ -37,12 +37,16 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
         // The main column may grow; it does only when a column beside it is gone. A column alone in its row
         // (1 column half) never grows, or the centred half would fill the row.
         $this->assertStringContainsString(
-            "    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap) > :is(.bx-layout-column-wide, .bx-layout-column-half):not(:only-child),\n"
+            "    body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :nth-child(2)) > :is(.bx-layout-column-wide, .bx-layout-column-half),\n"
             . "    html:not(.bx-page-inplace-edit-on) body:not(.bx-std) :is(.bx-layout-row, .bx-layout-gap):has(> :is(.bx-layout-column-wide, .bx-layout-column-half)):not(:has(> :is(.bx-layout-column-wide, .bx-layout-column-half) .bx-layout-cell > *)) > .bx-layout-col {\n"
             . "        flex-grow: 1;\n"
             . "    }",
             $sCss
         );
+
+        // A partial row must keep the configured column width while the sidebar is in transit.
+        $this->assertStringNotContainsString('.bx-layout-column-half):not(:only-child)', $sCss);
+        $this->assertStringContainsString('):has(>:nth-child(2))>:is(.bx-layout-column-wide,.bx-layout-column-half)', self::read('scripts/tailwind.max.css'));
 
         // :has() cannot nest: a browser drops the whole rule with a nested one.
         $this->assertDoesNotMatchRegularExpression('/:has\([^()]*:has\(/', $sCss);
@@ -61,9 +65,32 @@ class PageLayoutEmptyColumnTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString(':not(:has(>.bx-layout-gap .bx-layout-cell>*))>.bx-layout-col{flex-grow:1}', $sMax);
     }
 
+    public function testGuestPostKeepsItsSidebarBelowTheArticleThroughTabletWidths(): void
+    {
+        // The layout template switches to fractional widths at md. Only a
+        // folded guest post keeps a single column until the desktop breakpoint.
+        $sCss = self::read('template/css/tailwind.css');
+        $this->assertStringContainsString(
+            "@media (width < theme('screens.lg')) {\n"
+            . "    .bx-layout-topbottom-area-bar-right:has(.bx-post-article) {\n"
+            . "        --bx-post-phone: 1;", $sCss
+        );
+
+        $sMax = self::read('scripts/tailwind.max.css');
+        $this->assertTrue(str_contains($sMax,
+            '@media (width < 1024px){.bx-layout-topbottom-area-bar-right:has(.bx-post-article){--bx-post-phone:1}}'
+        ), 'The shipped guest layout must fold below lg.');
+        $this->assertTrue(str_contains($sMax,
+            '>.bx-layout-row:has(>.bx-layout-bar-right-content){flex-direction:column}'
+        ), 'The sidebar must follow the article.');
+        $this->assertTrue(str_contains($sMax,
+            '>.bx-layout-row:has(>.bx-layout-bar-right-content){>.bx-layout-col{width:100%}}'
+        ), 'Both folded columns must span the row.');
+    }
+
     public function testHalfColumnRowHasOneColumn(): void
     {
-        // The :only-child exception above is what keeps this half centred.
+        // Requiring a second child above is what keeps this half centred.
         $sHtml = self::read('template/_row_1_column_half.html');
         $this->assertSame(1, substr_count($sHtml, 'class="bx-layout-col '));
         $this->assertStringContainsString('bx-layout-column-half max-w-full md:w-1/2 mx-auto', $sHtml);

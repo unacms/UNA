@@ -69,7 +69,7 @@ export function SplashIllustration() {
     return (
         // 12rem grows with the reader's text size: never wider than its column, and square (as the
         // site's `.bx-landing-art`).
-        <View className="aspect-square w-48 max-w-full">
+        <View className="aspect-square w-landing-art max-w-full">
             <Illustration name="splash" />
         </View>
     )

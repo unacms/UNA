@@ -5,6 +5,7 @@
 // the same output so native and web stay in sync. `sanitizeHtml` is web-only
 // defense (script/handler stripping) used before `dangerouslySetInnerHTML`.
 import { decodeText } from 'app/lib/util'
+import { decodeHtmlEntities, dropSourceLineBreaks, replaceInTags } from 'app/lib/html-tags'
 import { linkifyHtml, normalizeLinkHref } from 'app/components/form-fields/editor-mention-html'
 
 // UNA messenger auto-linker (`bx-link`) stores bare hrefs: emails without
@@ -82,8 +83,8 @@ export const hasBlockHtml = (html: string) => (
 export function preprocessHtml(data: any) {
     if (!data) return ''
 
-    let html = decodeText(data).replace(/&nbsp;/g, ' ')
-    html = html.replace(/\n|\r/g, '')
+    // Escaped code stays text (`&lt;b&gt;` is not a tag), and a <pre> keeps its lines.
+    let html = dropSourceLineBreaks(decodeHtmlEntities(String(data), decodeText))
     // Make plain-text URLs/emails clickable (covers legacy content and platforms
     // where the editor didn't auto-link). Skips text already inside anchors/mentions/code.
     html = linkifyHtml(html)
@@ -171,11 +172,12 @@ export function alignClassesToStyles(html: string) {
 export function stripInlinePresentation(html: string) {
     if (!html || typeof html !== 'string') return html || ''
 
-    return html
+    // Attributes are dropped from tags only: "size = 10" in the text is the author's.
+    return replaceInTags(html, (tag) => tag
         // Inline CSS (quoted or bare).
         .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
         // Legacy presentational attributes.
-        .replace(/\s(?:color|bgcolor|background|face|size)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\s(?:color|bgcolor|background|face|size)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ''))
         // Unwrap <font>…</font> (keep children).
         .replace(/<\/?font\b[^>]*>/gi, '')
         // Unwrap <span>…</span> left over after style strip (Word/TipTap Color).
@@ -189,17 +191,19 @@ export function stripInlinePresentation(html: string) {
 export function sanitizeHtml(html: string) {
     if (!html || typeof html !== 'string') return ''
 
-    return html
+    const markup = html
         // Drop <script>/<style> blocks including their contents.
         .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
         // Drop dangling/self-closing script/style/meta/base tags.
         .replace(/<\/?(script|style|meta|base)\b[^>]*>/gi, '')
+    // In tags only: "one = 1" in a post's code is not an event handler.
+    return replaceInTags(markup, (tag) => tag
         // Remove inline event handlers: on*="..." / on*='...' / on*=unquoted.
         .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, '')
         .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, '')
         .replace(/\son[a-z]+\s*=\s*[^\s>]+/gi, '')
         // Neutralize javascript:/vbscript: in href/src attributes.
-        .replace(/\b(href|src)\s*=\s*("|')\s*(javascript|vbscript):[^"']*\2/gi, '$1=$2#$2')
+        .replace(/\b(href|src)\s*=\s*("|')\s*(javascript|vbscript):[^"']*\2/gi, '$1=$2#$2'))
 }
 
 export { wrapTablesForScroll } from 'app/lib/table-html'

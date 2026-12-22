@@ -55,7 +55,7 @@ export default function MenuItemLink(oProps) {
             sContent = (
                 <View className={sClassContent}>
                  
-                    <Text className=" mx-auto px-2 py-0.5 rounded-full bg-muted  flex text-sm text-muted-foreground ">{oProps.title}</Text>
+                    <Text className={oProps.params?.classNameItem?.label || "mx-auto px-2 py-0.5 rounded-full bg-muted flex text-sm text-muted-foreground"}>{oProps.title}</Text>
                 </View>
             );
     }

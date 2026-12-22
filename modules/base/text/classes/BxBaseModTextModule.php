@@ -748,7 +748,15 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         if (bx_is_api())
             return $aResults;
         
-        if (count($aResults) == 0 && isset($CNF['PARAM_USE_GALERY_AS_COVER']) && getParam($CNF['PARAM_USE_GALERY_AS_COVER']) == 'on'){
+        // Only the entry cover uses the module's storage. The fallback below
+        // comes from the separate attachment storage, which can reuse file IDs.
+        if (!empty($aResults[0]['id']) && !empty($CNF['OBJECT_STORAGE']) && !bx_is_api_v2()) {
+            $aResults[0]['cover_storage'] = $CNF['OBJECT_STORAGE'];
+            if(!empty($CNF['OBJECT_IMAGES_TRANSCODER_COVER']))
+                $aResults[0]['cover_transcoder'] = $CNF['OBJECT_IMAGES_TRANSCODER_COVER'];
+        }
+
+        if (empty($aResults) && isset($CNF['PARAM_USE_GALERY_AS_COVER']) && getParam($CNF['PARAM_USE_GALERY_AS_COVER']) == 'on'){
             $aResults = $this->_getImagesForTimelinePostAttachInner($aEvent, $aContentInfo, $sUrl, $aBrowseParams);
             if (count($aResults) > 1){
                 $aResults = array_slice($aResults, 0, 1);
@@ -937,6 +945,15 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
         return $aResults;
     }
 
+    /** Match the embedded poll page's heading without shortening the accessible name. */
+    protected function _getPollFrameTitle($aPolls, $sTextField, $sContentTitle)
+    {
+        $aFirst = reset($aPolls);
+        $sQuestion = trim((string)($aFirst[$sTextField] ?? ''));
+        $sTitle = count($aPolls) == 1 && $sQuestion !== '' ? $sQuestion : _t('_polls_from', $sContentTitle);
+        return htmlspecialchars_adv($sTitle);
+    }
+
     protected function _getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams = array())
     {
         $aResult = parent::_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
@@ -952,6 +969,7 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
             $sInclude = $this->_oTemplate->addCss(array('polls.css'), $bDynamic);
 
             $aResult['raw'] = ($bDynamic ? $sInclude : '') . $this->_oTemplate->parseHtmlByName('poll_items_embed.html', array(
+                'embed_title' => $this->_getPollFrameTitle($aPolls, $CNF['FIELD_POLL_TEXT'], $aContentInfo[$CNF['FIELD_TITLE']] ?? ''),
                 'embed_url' => BX_DOL_URL_ROOT . bx_append_url_params($this->_oConfig->getBaseUri() . 'embed_polls/', array(
                     'id' => (int)$aContentInfo[$CNF['FIELD_ID']],
                     'param_switch_menu' => 0,

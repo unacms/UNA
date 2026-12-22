@@ -15,6 +15,8 @@ type DropdownItem = Record<string, any>;
 
 type DropdownProps = {
     data: DropdownItem[];
+    /** Field caption shown above the iOS picker. */
+    caption?: string;
     labelField: string;
     valueField: string;
     value?: DropdownValue | { key?: DropdownValue; value?: DropdownValue } | null;
@@ -50,10 +52,12 @@ export default function Dropdown(props: DropdownProps) {
         if (isShow)
             setShowImage(false);
     }
+    // Picker.Item requires a string label even when the value is a numeric year.
+    const itemLabel = (item: DropdownItem) => String(item[props.labelField] ?? '');
     let selectedText = '';
     props.data.forEach(function (item) {
         if (item[props.valueField] == selectedVal)
-            selectedText = item[props.labelField];
+            selectedText = itemLabel(item);
     });
 
     const [showImage, setShowImage] = useState(false)
@@ -86,7 +90,7 @@ export default function Dropdown(props: DropdownProps) {
                 handleChange(itemValue, itemIndex)
             }>
                 {props.data.map((item, index) => (
-                    <Picker.Item key={'item-' + index} label={item[props.labelField]} value={toScalar(item[props.valueField])} />
+                    <Picker.Item key={'item-' + index} label={itemLabel(item)} value={toScalar(item[props.valueField])} />
                 ))}
             </PickerStyledRef>
         );
@@ -94,7 +98,7 @@ export default function Dropdown(props: DropdownProps) {
     else{
         return ( <View>
             <NeoButton label={selectedText} accessibilityLabel={props.accessibilityLabel} expoUI={props.accessibilityLabel ? false : undefined} disabled={props.disabled} onPress={() => setShowImage(true)} />
-            <Modal title={t('Title')} onVisible={showImage} onClose={() => setShowImage(false)}>
+            <Modal title={String(props.caption ?? '').trim() || props.accessibilityLabel?.trim() || selectedText.trim() || t('Title')} onVisible={showImage} onClose={() => setShowImage(false)}>
                 <PickerStyledIos itemStyle={{fontSize:16, color:colors.default }}
                     size={props.size}
                     selectedValue={selectedVal}
@@ -102,7 +106,7 @@ export default function Dropdown(props: DropdownProps) {
                     handleChange(itemValue, itemIndex)
                 }>
                     {props.data.map((item, index) => (
-                        <Picker.Item key={'item-' + index} label={item[props.labelField]} value={toScalar(item[props.valueField])} />
+                        <Picker.Item key={'item-' + index} label={itemLabel(item)} value={toScalar(item[props.valueField])} />
                     ))}
                 </PickerStyledIos>
             </Modal>

@@ -24,6 +24,7 @@ export default function ElementConfirm({ handleOk, handleCancel, onVisible, titl
                 skipUnsavedGuard
                 outerClickClose
                 onClose={_handleCancel}
+                onEnterKey={_handleOk}
             >
                 <View className='gap-y-4'>
                     <View className='text-center w-full'><Text className="text-center text-base text-muted-foreground  whitespace-pre-line">{title}</Text></View>

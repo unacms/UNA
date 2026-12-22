@@ -329,6 +329,11 @@ import url(../../../../../../../template/css/forms.css);
 .bx-form-element .bx-form-input-location-status {
     float:left;
 }
+/* the drawn icon stays in the line of its text: Tailwind's base styles make every svg a block */
+.bx-form-element .bx-form-input-location-status svg.sys-icon {
+    display: inline-block;
+    vertical-align: middle;
+}
 .bx-form-element .bx-form-input-location-copyright {
     float:right;
 }
@@ -347,7 +352,7 @@ import url(../../../../../../../template/css/forms.css);
 
 
 /*--- Form field: Auto-siggestion ---*/
-.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels) {
+.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels, .bx-form-input-autotoken-single) {
     float: left;
     padding: 0.125rem 0;
     height: auto;
@@ -393,7 +398,7 @@ import url(../../../../../../../template/css/forms.css);
 .bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels).bx-form-input-disabled b .sys-icon {
     display: none;
 }
-.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels) input {
+.bx-form-value .bx-form-input-autotoken:not(.bx-form-input-labels, .bx-form-input-autotoken-single) input {
     float: left;
     width: auto;
     margin: 0;
@@ -545,6 +550,20 @@ html.dark .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-
 .bx-artificer .bx-form-element-adaptive .bx-form-input-wrapper-password .bx-form-input-password {
     padding-top: 1.375rem;
     padding-bottom: 0.25rem;
+}
+/* A floating caption lives inside the field. Keep its space inside the compact control height. */
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive {
+    --bx-form-label-gap: 0;
+    --bx-adaptive-line: 1.25rem;
+}
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive:not(.bx-form-element-adaptive-floated) .bx-form-element:has(input:placeholder-shown:not(:focus)) .bx-form-caption:not(.bx-form-caption-oneline) {
+    top: calc((var(--bx-control-large) - 1.5rem) / 2);
+}
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive .bx-form-input-text,
+html[data-density="compact"] .bx-artificer .bx-form-element-adaptive .bx-form-input-wrapper-password .bx-form-input-password {
+    padding-top: var(--bx-adaptive-line);
+    padding-bottom: 0.125rem;
+    line-height: var(--bx-adaptive-line);
 }
 @media (prefers-reduced-motion: reduce) {
     html:not([data-motion="full"]) .bx-artificer .bx-form-element-adaptive .bx-form-caption:not(.bx-form-caption-oneline) {

@@ -138,7 +138,7 @@ function HeaderFade({ headerHeight, isScrolled }) {
     );
 }
 
-export const PageHeader = ({ pageData }) => {
+export const PageHeader = ({ pageData, guestProfile = false }) => {
     const headerState = usePageHeaderBase(pageData);
     const {
         header,
@@ -262,7 +262,7 @@ export const PageHeader = ({ pageData }) => {
         : undefined;
     const showFixedDesktopSpacer = !usesFixedOverlayHeader;
 
-    return (
+    const layers = (
         <>
             {showFixedDesktopSpacer && (
                 <View aria-hidden="true" style={{ height: headerHeight }} />
@@ -317,4 +317,7 @@ export const PageHeader = ({ pageData }) => {
             )}
         </>
     );
+    // The guest profile cover owns the touch header. Match its mobileOnly
+    // option before hydration, including the spacer and both header layers.
+    return <div className={guestProfile ? 'hidden lg:contents' : 'contents'}>{layers}</div>;
 };

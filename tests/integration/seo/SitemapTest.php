@@ -54,6 +54,72 @@ class SitemapTest extends BxDolIntegrationTestCase
         $this->assertFalse((bool)preg_match('#^robots\.txt$#i', 'robots-txt'), 'the dot is escaped');
     }
 
+    public function testDiscoveryRoutesMatchOnlyTheirPublicPaths(): void
+    {
+        foreach (['llms.txt' => 'llms_txt', '.well-known/ard.json' => 'ard_json'] as $sPath => $sMethod) {
+            $aRoutes = [];
+            foreach (BxDolRewriteRulesQuery::getActiveRules() as $aRule)
+                if (preg_match('#' . $aRule['preg'] . '#i', $sPath))
+                    $aRoutes[] = $aRule;
+            $this->assertCount(1, $aRoutes);
+            $this->assertSame($sMethod, unserialize($aRoutes[0]['service'], ['allowed_classes' => false])['method']);
+            $this->assertSame(0, preg_match('#' . $aRoutes[0]['preg'] . '#i', str_replace('.', '-', $sPath)));
+            $this->assertSame(0, preg_match('#' . $aRoutes[0]['preg'] . '#i', $sPath . '/extra'));
+        }
+    }
+
+    public function testGuestDiscoveryOnlyAdvertisesTheSitemap(): void
+    {
+        $oSitemap = BxDolSitemap::getInstance();
+        $sGuide = $oSitemap->getSiteGuide();
+        $this->assertStringStartsWith('# ' . parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST) . "\n\n> ", $sGuide);
+        $this->assertStringContainsString('](' . BX_DOL_URL_ROOT . 'sitemap.xml)', $sGuide);
+        $this->assertStringContainsString('](' . BX_DOL_URL_ROOT . 'robots.txt)', $sGuide);
+        $aEntries = $oSitemap->getResourceManifest()['entries'];
+        $this->assertCount(1, $aEntries);
+        $this->assertSame(BX_DOL_URL_ROOT . 'sitemap.xml', $aEntries[0]['url']);
+        $this->assertSame('application/xml', $aEntries[0]['type']);
+        $this->assertStringStartsWith('urn:air:', $aEntries[0]['identifier']);
+        $this->assertNotEmpty($aEntries[0]['representativeQueries']);
+    }
+
+    public function testDiscoveryRespectsSiteLockAndPreviewPolicy(): void
+    {
+        $oSitemap = BxDolSitemap::getInstance();
+        $sLock = getParam('sys_lock_from_unauthenticated');
+        $aEnv = ['RAILWAY_ENVIRONMENT_NAME' => getenv('RAILWAY_ENVIRONMENT_NAME'), 'UNA_NOINDEX' => getenv('UNA_NOINDEX')];
+        $sPath = rtrim((string)parse_url(BX_DOL_URL_ROOT, PHP_URL_PATH), '/');
+        $sAllowForm = 'Allow: ' . $sPath . '/searchKeyword.php$';
+        try {
+            putenv('RAILWAY_ENVIRONMENT_NAME=preview');
+            putenv('UNA_NOINDEX=0');
+            $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
+            putenv('RAILWAY_ENVIRONMENT_NAME=production');
+            putenv('UNA_NOINDEX');
+            $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
+            putenv('UNA_NOINDEX=1');
+            $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
+            putenv('UNA_NOINDEX=0');
+            setParam('sys_lock_from_unauthenticated', 'on');
+            $this->assertFalse($oSitemap->isDiscoveryAvailable());
+            $this->assertStringNotContainsString($sAllowForm, $oSitemap->getRobotsTxt());
+            setParam('sys_lock_from_unauthenticated', '');
+            $this->assertTrue($oSitemap->isDiscoveryAvailable());
+            $aRules = explode("\n", $oSitemap->getRobotsTxt());
+            $this->assertContains($sAllowForm, $aRules);
+            $this->assertNotContains('Allow: ' . $sPath . '/searchKeyword.php', $aRules);
+            foreach(['searchKeyword.php', 'searchKeywordContent.php', 'searchExtended.php'] as $sFile)
+                $this->assertContains('Disallow: ' . $sPath . '/' . $sFile, $aRules);
+        } finally {
+            setParam('sys_lock_from_unauthenticated', $sLock);
+            foreach ($aEnv as $sName => $sValue)
+                putenv($sValue === false ? $sName : $sName . '=' . $sValue);
+        }
+    }
+
     public function testSitemapListsOnlyPublicContent(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))

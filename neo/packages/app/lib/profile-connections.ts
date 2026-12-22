@@ -69,6 +69,7 @@ export function withMergedItemLists<T extends ListItem>(
 
 /** A card's data, as far as its counts go. */
 export type CardCountsData = {
+    guest_card?: { counts?: readonly string[] };
     module?: unknown;
     members_count?: unknown;
     members_list?: unknown;
@@ -100,13 +101,16 @@ function countOf(value: unknown): number {
 export function getCardCountParts(data: CardCountsData, max = CARD_COUNTS_MAX): CardCountPart[] {
     const isEvent = data?.module === 'bx_events';
     const mutual = countOf(data?.mutual_friends_count);
-    return [
+    const parts = [
         { key: 'members', count: countOf(data?.members_count), labelKey: isEvent ? 'going' : 'members' },
         mutual
             ? { key: 'friends', count: mutual, labelKey: 'mutual_friends' }
             : { key: 'friends', count: countOf(data?.friends_count), labelKey: 'friends' },
         { key: 'followers', count: countOf(data?.followers_count), labelKey: isEvent ? 'intrested' : 'followers' },
-    ].filter((part) => part.count > 0).slice(0, max);
+    ].filter((part) => part.count > 0);
+    const visible = data?.guest_card?.counts;
+    if (!Array.isArray(visible)) return parts.slice(0, max);
+    return visible.flatMap((key) => parts.filter((part) => part.key === key)).slice(0, max);
 }
 
 /**
@@ -115,5 +119,26 @@ export function getCardCountParts(data: CardCountsData, max = CARD_COUNTS_MAX): 
  * the friends, the followers.
  */
 export function getCardPreviewLists<T = ConnectionProfile>(data: CardCountsData): Array<T[] | null | undefined> {
+    const visible = data?.guest_card?.counts;
+    if (data && Array.isArray(visible)) {
+        const lists = { members: data.members_list, friends: data.friends_list, followers: data.followers_list };
+        return visible.flatMap((key) => {
+            const list = lists[key as keyof typeof lists];
+            return Array.isArray(list) ? [list as T[]] : [];
+        });
+    }
     return [data?.members_list, data?.mutual_friends_list, data?.friends_list, data?.followers_list] as Array<T[] | null | undefined>;
+}
+
+/** A suggestion shows only the count authorized by its snippet menu. Older servers omit the key. */
+export function getSuggestionSummary(data: CardCountsData, viewer?: unknown) {
+    const key = data?.suggestion_count;
+    if (key !== 'mutual_friends' && key !== 'followers') return null;
+    const count = countOf(key === 'mutual_friends' ? data?.mutual_friends_count : data?.followers_count);
+    if (!count) return null;
+    const list = data?.mutual_friends_list;
+    const profiles = key === 'mutual_friends' && Array.isArray(list)
+        ? mergeConnectionProfiles([list.filter(p => p?.module !== 'sys_private' && p?.id)], { max: Math.min(count, 2), exclude: viewer })
+        : [];
+    return { key, count, profiles };
 }

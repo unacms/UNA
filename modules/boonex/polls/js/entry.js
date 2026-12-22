@@ -47,7 +47,9 @@ BxPollsEntry.prototype.changeBlockSnippet = function(oLink, sBlock, mixedContent
         $(oLink).hide().siblings('.bx-base-text-unit-switcher:hidden').show();
 
         $(oLink).parents('.bx-base-text-unit:first').find('#' + $this._aHtmlIds['content'] + iContentId).bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
+            var oParent = $(this).parent();
             $(this).replaceWith(oData.content);
+            oParent.bxProcessHtml();
         });
     });
 };
@@ -68,7 +70,9 @@ BxPollsEntry.prototype.changeBlock = function(oLink, sBlock, mixedContent, onCom
                 return;
 
             oContent.bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
+                var oParent = $(this).parent();
                 $(this).replaceWith(oData.content);
+                oParent.bxProcessHtml();
                 if(this._bEmbed || sBlock === 'results')
                     $this.resizeEmbed();
             });

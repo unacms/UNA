@@ -125,13 +125,20 @@ class BxPollsModule extends BxBaseModTextModule
      */
     public function serviceGetBlockSubentries($iContentId = 0, $bForceDisplay = false)
     {
-        if (!$iContentId)
-            $iContentId = bx_process_input(bx_get('id'), BX_DATA_INT);
-        if (!$iContentId)
-            return false;
+        $mixedContent = $this->_getContent($iContentId);
+        if($mixedContent === false)
+            return $this->_bIsApi ? [] : '';
+
+        list($iContentId, $aContentInfo) = $mixedContent;
 
         if(!$bForceDisplay && $this->isPerformed($iContentId))
             return $this->serviceGetBlockResults($iContentId);
+
+        if(!$this->isEntryActive($aContentInfo))
+            return $this->_bIsApi ? [] : '';
+
+        if(($mixedCheck = $this->checkAllowedView($aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : $mixedCheck;
 
         return $this->_serviceTemplateFunc('entrySubentries', $iContentId);
     }
@@ -156,6 +163,18 @@ class BxPollsModule extends BxBaseModTextModule
      */
     public function serviceGetBlockResults($iContentId = 0)
     {
+        $mixedContent = $this->_getContent($iContentId);
+        if($mixedContent === false)
+            return $this->_bIsApi ? [] : '';
+
+        list($iContentId, $aContentInfo) = $mixedContent;
+
+        if(!$this->isEntryActive($aContentInfo))
+            return $this->_bIsApi ? [] : '';
+
+        if(($mixedCheck = $this->checkAllowedView($aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : $mixedCheck;
+
         return $this->_serviceTemplateFunc('entryResults', $iContentId);
     }
 
@@ -282,16 +301,23 @@ class BxPollsModule extends BxBaseModTextModule
 
         $aResult['title'] = $this->_oConfig->getTitle($aContentInfo);
         $aResult['text'] = '';
-        $aResult['raw'] = ($bDynamic ? $sInclude : '') . $this->_oTemplate->parseHtmlByName('unit_embed.html', array(
-            'html_id' => $this->_oConfig->getHtmlIds('embed') . (int)$aContentInfo[$CNF['FIELD_ID']],
-            'embed_url' => BX_DOL_URL_ROOT . bx_append_url_params($this->_oConfig->getBaseUri() . 'embed_entry/', array(
-                'id' => (int)$aContentInfo[$CNF['FIELD_ID']]
-            ))
-        ));
+        $aResult['raw'] = ($bDynamic ? $sInclude : '') . $this->_getTimelinePollEmbed((int)$aContentInfo[$CNF['FIELD_ID']], $aResult['title']);
 
         return $aResult;
     }
-    
+
+    protected function _getTimelinePollEmbed($iContentId, $sTitle)
+    {
+        $sTitle = trim($sTitle);
+        return $this->_oTemplate->parseHtmlByName('unit_embed.html', array(
+            'html_id' => $this->_oConfig->getHtmlIds('embed') . $iContentId,
+            'embed_title' => htmlspecialchars_adv($sTitle !== '' ? $sTitle : _t('_bx_polls_menu_item_title_view_entry_submenu_entry')),
+            'embed_url' => BX_DOL_URL_ROOT . bx_append_url_params($this->_oConfig->getBaseUri() . 'embed_entry/', array(
+                'id' => $iContentId
+            ))
+        ));
+    }
+
     public function decodeDataAPI($aData, $aParams = [])
     {
         $CNF = $this->_oConfig->CNF;

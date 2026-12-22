@@ -125,6 +125,61 @@ p.bx-base-pofile-unit-thumb.bx-def-ava-big-size {
 }
 
 
+/* Profile covers use the same avatar tiers as NEO's 2xl and 3xl.
+   Keep the picture, fallback letter and overlap tied to the same size. */
+html[data-density="compact"] .bx-base-pofile-cover {
+    --bx-profile-avatar: calc(24 * var(--bx-density-unit));
+    --bx-profile-title: 1.5rem;
+    --bx-profile-cover-height: calc(64 * var(--bx-density-unit));
+}
+html[data-density="compact"] .bx-base-pofile-cover-image-wrp > .bx-base-pofile-cover-image.h-64 {
+    height: var(--bx-profile-cover-height);
+}
+html[data-density="compact"] .bx-base-pofile-cover-thumb.bx-def-ava-big-size,
+html[data-density="compact"] .bx-base-pofile-cover-thumb .bx-def-ava-big-size {
+    width: var(--bx-profile-avatar);
+    height: var(--bx-profile-avatar);
+}
+html[data-density="compact"] .bx-base-pofile-cover-thumb p.bx-def-ava-big-size {
+    font-size: calc(var(--bx-profile-avatar) / 3);
+}
+html[data-density="compact"] .bx-base-profile-cover-title-bages h1 {
+    font-size: var(--bx-profile-title);
+    line-height: 1.25;
+}
+@media (max-width: 1023px) {
+    html[data-density="compact"] .bx-base-pofile-cover .bx-base-pofile-ci-cnt:has(> .bx-base-pofile-cover-thumb.bx-def-ava-big-size) {
+        margin-top: calc(var(--bx-profile-avatar) / -2);
+    }
+    html[data-density="compact"] .bx-base-pofile-cover-thumb + .bx-base-pofile-cover-user,
+    html[data-density="compact"] .bx-base-pofile-cover-user .bx-base-pofile-cover-actions {
+        margin-top: var(--bx-layout-gap);
+    }
+    html[data-density="compact"] .bx-base-pofile-cover-user .bx-base-pofile-cover-actions {
+        height: auto;
+        min-height: var(--bx-control-regular);
+    }
+    /* Keep the edit target off the avatar's centre and opposite the online marker. */
+    html[data-density="compact"] .bx-base-pofile-cover-thumb > .bx-media-editable-cnt-center {
+        inset: auto auto 0 0;
+        transform: translate(-25%, 25%);
+    }
+    html[data-density="compact"] .bx-base-pofile-cover-thumb .bx-base-pofile-unit-online {
+        right: 0;
+        bottom: 0;
+    }
+}
+@media (min-width: 1024px) {
+    html[data-density="compact"] .bx-base-pofile-cover {
+        --bx-profile-avatar: calc(40 * var(--bx-density-unit));
+        --bx-profile-title: 1.875rem;
+        --bx-profile-cover-height: calc(80 * var(--bx-density-unit));
+    }
+    html[data-density="compact"] .bx-artificer .bx-base-pofile-cover-thumb.bx-def-ava-big-size + .bx-base-pofile-cover-user {
+        padding-inline-start: calc(var(--bx-profile-avatar) + var(--bx-layout-gap));
+    }
+}
+
 /*--- Unit Meta ---*/
 .bx-base-pofile-unit-with-cover .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor {
     -webkit-justify-content: center;
@@ -317,4 +372,10 @@ div.bx-base-general-entity-actions .bx-menu-custom-hor li.bx-menu-item-more-auto
 }
 .bx-base-profile-entity-content.bx-def-vanilla-html:last-child {
     margin-bottom: 0;
+}
+/* The column can be narrower than the avatar token on tablets. */
+.bx-base-pofile-cover-thumb img.bx-base-pofile-unit-thumb {
+    aspect-ratio: 1;
+    height: auto;
+    object-fit: cover;
 }

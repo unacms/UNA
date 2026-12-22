@@ -28,7 +28,7 @@ class PageAddActionTemplateTest extends BxDolTestCase
 
         $sCss = self::read('template/css/tailwind.css');
         $this->assertStringContainsString("body:not(.bx-std) .bx-btn.bx-btn-icon-mobile {\n        @apply gap-1.5 rounded-full;", $sCss, 'A pill, the icon 6px from the label, as NeoButton small.');
-        $this->assertMatchesRegularExpression('/@media not all and \(min-width: 1024px\) \{.*\.bx-btn\.bx-btn-icon-mobile \.bx-btn-icon-mobile-label \{\s*position: absolute;.*\.bx-btn\.bx-btn-icon-mobile\.bx-btn-small \{\s*@apply w-9 min-w-9 px-0;/s', $sCss, 'Below lg: round, icon-only, the label still its name.');
+        $this->assertMatchesRegularExpression('/@media not all and \(min-width: 1024px\) \{.*\.bx-btn\.bx-btn-icon-mobile \.bx-btn-icon-mobile-label \{\s*position: absolute;.*\.bx-btn\.bx-btn-icon-mobile\.bx-btn-small \{\s*@apply w-\[var\(--bx-control-small\)\] min-w-\[var\(--bx-control-small\)\] px-0;/s', $sCss, 'Below lg: round, icon-only, the label still its name.');
     }
 
     /**

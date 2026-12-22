@@ -60,3 +60,40 @@ export function getNotAllowedActions(isGuest: boolean): RecoveryAction[] {
         { id: 'home', href: '/', labelKey: 'Go to the home page', style: 'bordered' },
     ];
 }
+
+export type GuestAccess = {
+    page_heading?: string;
+    title?: string;
+    text?: string;
+    icon?: string;
+    buttons?: { title?: string; link?: string }[];
+};
+
+/** UNA translates the guest invitation. Only offer the client's known recovery destinations. */
+export function guestPageAccess(state?: GuestAccess | null) {
+    if (!state || typeof state.title !== 'string' || !state.title || typeof state.text !== 'string' || !state.text
+        || !Array.isArray(state.buttons)) return undefined;
+
+    const allowed = getNotAllowedActions(true);
+    const actions = state.buttons.flatMap((button) => {
+        const action = allowed.find(({ href }) => href === button?.link);
+        return action && typeof button?.title === 'string' && button.title
+            ? [{ ...action, label: button.title }] : [];
+    });
+    if (!actions.length) return undefined;
+    // Only the explicit static Studio label. A restricted page's own title can name private content.
+    const heading = typeof state.page_heading === 'string' && !/[{}<>]/.test(state.page_heading)
+        ? state.page_heading.trim() || undefined : undefined;
+    return { heading, title: state.title, text: state.text, icon: typeof state.icon === 'string' ? state.icon : undefined, actions };
+}
+
+/** A denied entry's regular title and metadata can contain private information on older servers. */
+export function guestDenialTitle(page: {
+    page_status?: number | string;
+    guest_access?: GuestAccess;
+    user?: unknown;
+    redirect?: string;
+}, siteTitle: string) {
+    if (page.user || page.redirect || (page.page_status !== 403 && page.page_status !== '403')) return undefined;
+    return guestPageAccess(page.guest_access)?.heading || siteTitle;
+}

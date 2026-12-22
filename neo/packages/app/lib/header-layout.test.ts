@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOOTER_WIDTH_DEFAULT, HEADER_LAYOUT_DEFAULT, keptHeaderMenu, resolveFooterWidth, resolveHeaderLayout, resolveHeaderMenu, resolvePageLayout, resolvePageWidth } from './header-layout.ts';
+import { HEADER_CENTER_DEFAULT, shouldMountNavbar, FOOTER_WIDTH_DEFAULT, HEADER_LAYOUT_DEFAULT, keptHeaderMenu, resolveFooterWidth, resolveHeaderLayout, resolveHeaderMenu, resolvePageLayout, resolvePageWidth } from './header-layout.ts';
 
 test('UNA decides when the app has no setting of its own', () => {
     assert.deepEqual(resolveHeaderLayout({ layout: 'standard', width: 'page', align: 'start' }, { width: null, align: null }), { width: 'page', align: 'start' });
@@ -100,4 +100,14 @@ test("a kept choice is this viewer's only", () => {
     assert.equal(keptHeaderMenu({ viewer: 'user-7', menu: 'sys_site' }, null), null);
     assert.equal(keptHeaderMenu(null, 'user-7'), null);
     assert.equal(keptHeaderMenu({ viewer: 'user-7' }, 'user-7'), null);
+});
+
+test('only skip the hidden visitor navbar below the standard desktop tier', () => {
+    assert.equal(shouldMountNavbar(true, 'desktop', HEADER_CENTER_DEFAULT), true);
+    for (const tier of ['phone', 'tablet']) {
+        assert.equal(shouldMountNavbar(true, tier, HEADER_CENTER_DEFAULT), false);
+        assert.equal(shouldMountNavbar(false, tier, HEADER_CENTER_DEFAULT), true);
+        assert.equal(shouldMountNavbar(true, tier, 'flex min-w-0'), true);
+        assert.equal(shouldMountNavbar(true, tier, undefined), true);
+    }
 });

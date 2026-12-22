@@ -54,3 +54,46 @@
     direction: rtl;
     text-align: right;
 }
+
+/* Keep Studio's command order in one row until the user expands the toolbar. */
+.ql-toolbar.ql-snow.bx-ql-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    position: relative;
+}
+.bx-ql-toolbar.ql-snow .ql-formats {
+    display: contents;
+}
+.bx-ql-toolbar.ql-snow .ql-formats::after,
+.bx-ql-toolbar.ql-snow button.bx-ql-more[hidden],
+.bx-ql-toolbar.ql-snow:not(.bx-ql-open) .bx-ql-extra,
+.bx-ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label::before {
+    display: none;
+}
+.bx-ql-toolbar.ql-snow .ql-picker.ql-header {
+    width: var(--bx-control-regular, 2.75rem);
+}
+.bx-ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.bx-ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label .sys-icon {
+    position: static;
+    margin: 0;
+    width: var(--bx-menu-glyph-size, 1em);
+    height: auto;
+}
+.bx-ql-toolbar.ql-snow .ql-picker.ql-header .ql-picker-label .chevron-down {
+    width: 1em;
+}
+.bx-ql-toolbar.ql-snow button.ql-direction {
+    float: none;
+    display: block;
+    width: 100%;
+}
+.bx-ql-toolbar.ql-snow button.bx-ql-more {
+    color: inherit;
+}

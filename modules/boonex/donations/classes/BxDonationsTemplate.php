@@ -182,7 +182,9 @@ class BxDonationsTemplate extends BxBaseModGeneralTemplate
     public function getJsCode($sType, $aParams = array(), $bWrap = true)
     {
         $aParams = array_merge(array(
-            'aHtmlIds' => $this->_oConfig->getHtmlIds()
+            'aHtmlIds' => $this->_oConfig->getHtmlIds(),
+            //--- The 'Other' amount is typed in a popup, not in a form, so the token travels with the request.
+            'csrf_token' => (string)BxDolForm::getCsrfToken()
         ), $aParams);
 
         return parent::getJsCode($sType, $aParams, $bWrap);

@@ -1,6 +1,24 @@
 'use client'
 
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
+import { Platform } from 'react-native';
+import { useTheme } from 'app/design/theme';
+import { useIconClassColor } from 'app/ui/atoms/icon-class-color';
+
+// Lucide CirclePersonArmsSpread (ISC, lucide-static 1.87.0 in UNA). NEO's bundled set predates it.
+export function CirclePersonArmsSpread({ width = 24, height = 24, strokeWidth = 2, color, className }) {
+    const classColor = useIconClassColor(className);
+    const { colors } = useTheme();
+    const tint = color || classColor || (Platform.OS === 'web' ? 'currentColor' : colors.default);
+    return (
+        <Svg width={width} height={height} className={className} viewBox="0 0 24 24" fill="none"
+            stroke={tint} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="m15 17-3-3M8 10s2 1 4 1 4-1 4-1m-7 7 3-3v-3" />
+            <Circle cx={12} cy={12} r={10} />
+            <Circle cx={12} cy={7} r={0.5} fill={tint} />
+        </Svg>
+    );
+}
 
 export const CustomIcon = ({
     width = '100%',

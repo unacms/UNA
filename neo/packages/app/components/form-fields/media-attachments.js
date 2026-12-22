@@ -71,10 +71,27 @@ export default function MediaAttachments({
     const mediaFields = getMediaFields(inputs)
     if (!mediaFields.length) return null
 
+    // Files with fields of their own (Market) are full-width cards, not tiles of the scrolling row.
+    const tileFields = mediaFields.filter(({ input }) => !input.file_fields?.length)
+    const cardFields = mediaFields.filter(({ input }) => input.file_fields?.length)
+
     const defaultKey =
         asDefaultStorageKey ??
         mediaFields.find((f) => f.kind === 'image')?.key ??
         mediaFields[0]?.key
+
+    const renderFiles = ({ key, input }) => getFormFieldByData(
+        input,
+        handleSubmit,
+        'notitle',
+        {
+            hide_button: true,
+            list_only: true,
+            form_name: formName,
+            ...(key === defaultKey ? { asDefaultStorage: true } : null),
+        },
+        key
+    )
 
     // Caption above a FieldWell, like labels / selector / visibility.
     return (
@@ -98,23 +115,10 @@ export default function MediaAttachments({
                 horizontal={true}
             >
                 <Row className='flex-wrap '>
-                    {mediaFields.map(({ key, input }) => {
-                        const shouldAsDefaultStorage = key === defaultKey
-                        return getFormFieldByData(
-                            input,
-                            handleSubmit,
-                            'notitle',
-                            {
-                                hide_button: true,
-                                list_only: true,
-                                form_name: formName,
-                                ...(shouldAsDefaultStorage ? { asDefaultStorage: true } : null),
-                            },
-                            key
-                        )
-                    })}
+                    {tileFields.map(renderFiles)}
                 </Row>
             </ScrollView>
+            {cardFields.map(renderFiles)}
         </Field>
     )
 }

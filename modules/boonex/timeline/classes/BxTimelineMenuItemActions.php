@@ -257,6 +257,13 @@ class BxTimelineMenuItemActions extends BxTemplMenuCustom
             return false;
 
         $iCount = (int)$oCmts->getCommentsCountAll();
+        if (!isLogged()) {
+            // The visible count replaces the action text in count-only mode.
+            // Keep the original translated action for live counter updates.
+            $sAction = $this->_getMenuAreaLabel($aItem) ?: $this->_getMenuTitle($aItem);
+            $aItem['area_label_count'] = $iCount;
+            $aItem['attrs'] = $this->_getMenuAttrs($aItem) . ' data-cmt-action="' . $sAction . '"';
+        }
         $sLabel = $this->_bShowTitles ? (string)$aItem['title'] : '';
         $sTitle = $this->_bShowTitles ? $aItem['title'] . ($iCount > 0 ? ' ' . $iCount : '') : ($iCount > 0 ? (string)$iCount : '');
 

@@ -17,6 +17,9 @@ ARG NEXT_PUBLIC_APP_URL
 # at build time for the X-Robots-Tag header). A service variable NEO_NOINDEX=0 turns it off.
 ARG NEO_NOINDEX=1
 ENV NEO_NOINDEX=${NEO_NOINDEX}
+# Optional exact public host. Keep the Railway domain and previews out of search.
+ARG NEO_INDEX_HOST
+ENV NEO_INDEX_HOST=${NEO_INDEX_HOST}
 
 COPY . .
 

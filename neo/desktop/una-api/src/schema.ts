@@ -1417,6 +1417,82 @@ export interface paths {
         patch: operations["updatePhoto"];
         trace?: never;
     };
+    "/podcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Podcasts the viewer may see, newest first or in another order
+         * @description As the site's browse pages list them: active podcasts, with the module's privacy, so a page can have fewer items than `limit` and still a `next_cursor`. `sort`: `recent` (the default, newest first), `updated`, `popular` (most viewed), `top` (most liked) or `featured` (featured ones only). `author` keeps one profile's podcasts, `context` (or `context_id`) those in a group or other context: 422 for one that is no context or that the viewer may not know of, 403 for one whose content the viewer may not see.
+         */
+        get: operations["listPodcasts"];
+        put?: never;
+        /**
+         * Make a podcast, with episodes in it or empty
+         * @description Through the site's podcast form. `title` is needed (the form's length limits apply: 422 with its message). `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` (POST /uploads) that nothing took yet (422 otherwise, 415 for one that is no audio or video), its episodes in this order, each titled with its file name. `text_html` is user HTML the site filters (or plain text, each line a paragraph). `context_id` puts it in a group (or another context) whose members may add podcasts there (403 otherwise); its audience is then the context's, so `audience` may not be sent with it. `comments_enabled` false is 422: the site can't turn comments off. The uploads are audio and video files only (the site's own pages take images too).
+         */
+        post: operations["createPodcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/podcasts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A podcast, with what the viewer may do with it
+         * @description Counts a view, as opening it on the site does (once a day per viewer). 404 when there is none (or it is hidden or waiting for approval, and the viewer is not its author or a moderator; or it is in a secret group or other context the viewer may not know of), 403 when the viewer may not see it. Its episodes are GET /podcasts/{id}/episodes, its comments GET /content/{content_id}/comments.
+         */
+        get: operations["getPodcast"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a podcast and what is in it
+         * @description One's own where the membership level may delete podcasts, or any for administrators (the module's delete check; 403 otherwise). Its episodes, their files and comments, and its activity in the feeds go with it, as on the site.
+         */
+        delete: operations["deletePodcast"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a podcast's title, text or audience
+         * @description One's own, or any for moderators (the module's edit check; 403 otherwise). A new audience is its episodes' too, as they are seen by whom the podcast is. `audience` is not for one in a context (422).
+         */
+        patch: operations["updatePodcast"];
+        trace?: never;
+    };
+    "/podcasts/{id}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The episodes of a podcast, newest first
+         * @description In the order the podcast's page shows them. 404 and 403 as GET /podcasts/{id}. An episode is the podcast's own (its `id` is the episode's, `podcast_id` the podcast's), not an entry of Photos or Videos, so GET /photos/{id} does not answer for it; it has no Item (`content_id` null), so its comments and likes stay on the site, and its viewer's `can_edit` and `can_delete` are what the podcast's author may do there.
+         */
+        get: operations["listEpisodes"];
+        put?: never;
+        /**
+         * Add episodes to a podcast
+         * @description As the site's Add episodes form adds them: `media_ids` are up to 50 of the viewer's uploads of purpose `podcast` that nothing took yet (422 otherwise, 415 for one that is no audio or video), added at the end in this order, each titled with its file name. Only the podcast's author adds here, where the membership level lets them edit it (403 otherwise: the site's form takes its author's uploads only). The answer is the new episodes, in this order; when the site does not take them all it is 422 and the uploads are the viewer's again, taken by nothing. Uploads of purpose `podcast` are open to who may make podcasts or has one.
+         */
+        post: operations["addEpisodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/polls": {
         parameters: {
             query?: never;
@@ -2018,6 +2094,26 @@ export interface paths {
          * @description v2 only. The module's keyword search (the fields its search settings name), newest first, of the photos the viewer may see (as GET /photos/{id} decides), so a page can have fewer than `limit` and still a `next_cursor`.
          */
         get: operations["searchPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/podcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Podcasts whose title or text contain the words, newest first
+         * @description v2 only. The module's keyword search (the fields its search settings name), newest first, of the podcasts the viewer may see (as GET /podcasts/{id} decides), so a page can have fewer than `limit` and still a `next_cursor`.
+         */
+        get: operations["searchPodcasts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2765,6 +2861,11 @@ export interface components {
             /** @description The site lets the viewer repost it: public and members-only items */
             can_repost: boolean;
         };
+        /** @description Uploads to add to a podcast as episodes. */
+        AddEpisodes: {
+            /** @description Uploads of purpose `podcast` (POST /uploads): audio or video files, each titled with its file name */
+            media_ids: components["schemas"]["Id"][];
+        };
         /** @description Uploads to add to an album. */
         AddToAlbum: {
             /** @description Uploads of purpose `album` (POST /uploads), added at the end in this order. v2 differs: photos only */
@@ -3196,6 +3297,58 @@ export interface components {
             body?: string;
             /** @description HTML, as in NewComment */
             body_html?: string;
+        };
+        /** @description An episode of a podcast: an audio or a video file of the podcast's own (its `id` is the episode's, `podcast_id` the podcast's). It has no Item (`content_id` null), so its comments and likes stay on the site, and its viewer's `can_edit` and `can_delete` are what the podcast's author may do there. */
+        Episode: {
+            id: components["schemas"]["Id"];
+            /**
+             * @description `audio` or `video` for an episode
+             * @enum {string}
+             */
+            kind: "audio" | "video" | "photo";
+            /** @example bx_podcasts */
+            module: string;
+            title: string;
+            excerpt: string;
+            text_html: string | null;
+            /** @description The file: a video's copies, an audio file itself */
+            media: components["schemas"]["Media"] | null;
+            embed_url: string | null;
+            /** Format: uri */
+            embed_player_url: string | null;
+            /** @description The podcast it is in */
+            podcast_id: components["schemas"]["Id"];
+            author: components["schemas"]["Profile"] | null;
+            /** @description The podcast's */
+            audience: components["schemas"]["Audience"];
+            context_id: components["schemas"]["Id"] | null;
+            state: components["schemas"]["ContentState"];
+            moderation: components["schemas"]["Moderation"];
+            links: components["schemas"]["LinkPreview"][];
+            comments_enabled: boolean;
+            featured: boolean;
+            stats: components["schemas"]["FileStats"];
+            /** @description Always null: an episode has no Item */
+            content_id: components["schemas"]["Id"] | null;
+            /**
+             * Format: uri
+             * @description Its page on the site
+             */
+            url: string | null;
+            viewer: components["schemas"]["ItemViewer"] | null;
+            /**
+             * Format: date-time
+             * @description When the episode was published
+             */
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Its season number, 0 when it has none */
+            season: number;
+            /** @description Its episode number, 0 when it has none */
+            episode: number;
         };
         /** @description An event, with what a context has besides (module, handle, avatar, badges, visibility, join_policy, content_visible, content_id, content_kinds, url, and the membership in `viewer`). It is a context profile (Profile.kind `group`, module `bx_events`): `id` is its profile id, its feed GET /profiles/{id}/timeline. A closed event seen from outside has its name, dates, place and picture, no text, cover or counts of its content (`content_visible` false). */
         Event: {
@@ -4099,6 +4252,27 @@ export interface components {
              */
             comments_enabled?: boolean;
         };
+        /** @description A new podcast. */
+        NewPodcast: {
+            title: string;
+            /** @description User HTML the site filters, or plain text (each line a paragraph) */
+            text_html?: string | null;
+            /** @description Uploads of purpose `podcast` (POST /uploads): audio or video files, its episodes, each titled with its file name */
+            media_ids?: components["schemas"]["Id"][];
+            /**
+             * @description Its episodes' too
+             * @default public
+             * @enum {string}
+             */
+            audience?: "public" | "members" | "friends" | "private";
+            /** @description A group (or other context) to put it in; not with `audience` */
+            context_id?: components["schemas"]["Id"] | null;
+            /**
+             * @description false is 422: the site can't turn comments off
+             * @default true
+             */
+            comments_enabled?: boolean;
+        };
         /** @description A new poll, with who sees it (a poll is an entry of its own, not one put on another item). */
         NewPoll: {
             /** @description Plain text, each line a paragraph */
@@ -4331,6 +4505,11 @@ export interface components {
             /** @description Send it as `cursor` for the next page; `null` on the last one */
             next_cursor: string | null;
         };
+        Page_Episode: {
+            items: components["schemas"]["Episode"][];
+            /** @description Send it as `cursor` for the next page; `null` on the last one */
+            next_cursor: string | null;
+        };
         Page_Event: {
             items: components["schemas"]["Event"][];
             /** @description Send it as `cursor` for the next page; `null` on the last one */
@@ -4368,6 +4547,11 @@ export interface components {
         };
         Page_Notification: {
             items: components["schemas"]["Notification"][];
+            /** @description Send it as `cursor` for the next page; `null` on the last one */
+            next_cursor: string | null;
+        };
+        Page_Podcast: {
+            items: components["schemas"]["Podcast"][];
             /** @description Send it as `cursor` for the next page; `null` on the last one */
             next_cursor: string | null;
         };
@@ -4412,6 +4596,70 @@ export interface components {
          * @enum {string}
          */
         Platform: "web" | "mobile-app" | "desktop-app";
+        /** @description A podcast, with its `module`, `content_id` and `url`. Its comments and reactions are those of the Item `content_id`; its episodes are GET /podcasts/{id}/episodes. */
+        Podcast: {
+            id: components["schemas"]["Id"];
+            /**
+             * @description The UNA module (v2 only)
+             * @example bx_podcasts
+             */
+            module: string;
+            title: string;
+            /** @description The start of its text, as plain text */
+            excerpt: string;
+            /** @description Its text as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers; null in lists */
+            text_html: string | null;
+            /** @description The media of its first episodes, in its order; the first is its cover. Copies only, the originals for their owner */
+            preview: components["schemas"]["Media"][];
+            author: components["schemas"]["Profile"] | null;
+            /** @description Its episodes' too */
+            audience: components["schemas"]["Audience"];
+            /** @description The group or other context it is in */
+            context_id: components["schemas"]["Id"] | null;
+            state: components["schemas"]["ContentState"];
+            moderation: components["schemas"]["Moderation"];
+            /** @description Always empty here: the site keeps no previews of links in a podcast's text */
+            links: components["schemas"]["LinkPreview"][];
+            /** @description The module takes comments (the site can't turn them off for one podcast) */
+            comments_enabled: boolean;
+            featured: boolean;
+            stats: components["schemas"]["PodcastStats"];
+            /** @description v2 only: the Item that shows it in the feeds, whose comments and reactions are its; null when the Timeline shows none */
+            content_id: components["schemas"]["Id"] | null;
+            /**
+             * Format: uri
+             * @description v2 only: its page on the site
+             */
+            url: string | null;
+            /** @description What the viewer did and may do; null for guests. `can_edit` also means they may add to it. `reaction`, `favorited`, `can_react` and `can_comment` are read on single answers only (null and false in lists) */
+            viewer: components["schemas"]["ItemViewer"] | null;
+            /**
+             * Format: date-time
+             * @description When it was made: this site publishes podcasts at once
+             */
+            published_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description Fields to change; omitted ones (and nulls) stay. A new audience is its episodes' too. */
+        PodcastChanges: {
+            title?: string | null;
+            /** @description Replaces the whole text: user HTML the site filters, or plain text (each line a paragraph) */
+            text_html?: string | null;
+            /** @description Not for one in a context (422) */
+            audience?: ("public" | "members" | "friends" | "private") | null;
+            /** @description false is 422: the site can't turn comments off */
+            comments_enabled?: boolean | null;
+        };
+        PodcastStats: {
+            /** @description Episodes in it */
+            episodes: number;
+            comments: number;
+            reactions: number;
+            views: number;
+        };
         /** @description A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll's), null when the Timeline shows none. One answer per voter, never changed: `voters` is the sum of the votes. */
         Poll: {
             id: components["schemas"]["Id"];
@@ -11544,6 +11792,535 @@ export interface operations {
             };
         };
     };
+    listPodcasts: {
+        parameters: {
+            query?: {
+                sort?: "recent" | "updated" | "popular" | "top" | "featured";
+                /** @description A profile id */
+                author?: components["schemas"]["Id"];
+                /** @description Only podcasts in this group (or other context): its profile id */
+                context?: components["schemas"]["Id"];
+                /** @description The same as `context` (v2 only) */
+                context_id?: components["schemas"]["Id"];
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Podcast"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPodcast: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPodcast"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPodcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deletePodcast: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updatePodcast: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodcastChanges"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Podcast"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listEpisodes: {
+        parameters: {
+            query?: {
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Episode"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addEpisodes: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddEpisodes"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Episode"][];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listPolls: {
         parameters: {
             query?: {
@@ -13954,6 +14731,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_FileItem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchPodcasts: {
+        parameters: {
+            query: {
+                /** @description Words to find */
+                q: string;
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Podcast"];
                 };
             };
             /** @description Invalid fields */

@@ -1,5 +1,6 @@
 const merge = require('deepmerge');
 const withPinFbjni = require('./plugins/with-pin-fbjni');
+const withStripeExcludeTapAndPay = require('./plugins/with-stripe-exclude-tapandpay');
 let expoConfigCustom = {};
 try {
     expoConfigCustom = require('app/customization/config/app.config.js');
@@ -225,5 +226,5 @@ if (expoConfigCustom.icon !== undefined || expoConfigCustom.ios?.icon !== undefi
 if (expoConfigCustom.icon !== undefined && expoConfigCustom.android?.adaptiveIcon === undefined)
     delete expoConfig.android.adaptiveIcon;
 
-// Applied after the merge so forks that replace `plugins` still get it.
-module.exports = withPinFbjni(merge(expoConfig, expoConfigCustom));
+// Applied after the merge so forks that replace `plugins` still get them.
+module.exports = withStripeExcludeTapAndPay(withPinFbjni(merge(expoConfig, expoConfigCustom)));

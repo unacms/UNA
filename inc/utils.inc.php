@@ -3246,12 +3246,12 @@ function bx_linkify_embeded($sText)
 {
     $sText = bx_linkify_embeded_strip_plain($sText);
 
+    // Drop the text of <a> tags and keep the opening tag: the link is taken from href, the text may show another URL
+    $sText = preg_replace('/(<a\b[^>]*>).*?<\/a>/is', '$1', $sText);
+
     $sRegex = '/\b((https?:\/\/)|(www\.))((([0-9a-zA-Z_!~*\'().&=+$%-]+:)?[0-9a-zA-Z_!~*\'().&=+$%-]+@)?(([0-9]{1,3}\.){3}[0-9]{1,3}|([0-9a-zA-Z_!~*\'()-]+\.)*([0-9a-zA-Z][0-9a-zA-Z-]{0,61})?[0-9a-zA-Z]\.[a-zA-Z]{2,16})(:[0-9]{1,4})?((\/[0-9a-zA-Z_!~*\'().;?:@&=+$,%#-]*)*))/';
     $aMatches = [];
     preg_match_all($sRegex, $sText, $aMatches, PREG_SET_ORDER);
-
-    // Reverse the matches to mimic JavaScript's reverse order processing
-    $aMatches = array_reverse($aMatches);
 
     $sUrlRoot = BX_DOL_URL_ROOT;
     $sUrlRootApi = bx_api_get_base_url();
@@ -3259,7 +3259,7 @@ function bx_linkify_embeded($sText)
     $sLink = '';
     foreach($aMatches as $aMatch) {
         if(!strstr($aMatch[0], $sUrlRoot) && ($sUrlRootApi === false || !strstr($aMatch[0], $sUrlRootApi))) {
-            $sLink = $aMatch[0]; // Returns the first URL that doesn't include the restricted domains
+            $sLink = $aMatch[0]; // Ends with the last URL that doesn't include the restricted domains, as the editor's preview takes
         }
     }
 
@@ -3271,6 +3271,37 @@ function bx_linkify_embeded($sText)
     }
 
     return $sResult;
+}
+
+/**
+ * Close gaps below the entry's H1 without reserializing the member's HTML.
+ * Remember source levels so siblings stay siblings after a skipped level.
+ */
+function bx_normalize_entry_headings($sHtml)
+{
+    if (!is_string($sHtml) || !preg_match('~<h[2-6](?=[\s>])~i', $sHtml))
+        return $sHtml;
+
+    // Consume complete tags (including quoted attributes), comments and raw
+    // text elements. Only a heading's level digit can change.
+    $sTags = <<<'REGEX'
+~(?(DEFINE)(?<attrs>(?:[^"'>]++|"[^"]*"|'[^']*')*+))
+  (?:<!--.*?-->|<(?<raw>script|style|textarea|title)(?=[\s>])(?&attrs)>.*?</\k<raw>\s*>)(*SKIP)(*F)
+  |(?<prefix><(?<close>/?)h)(?<level>[1-6])(?=[\s>])(?<suffix>(?&attrs)>)
+  |</?[a-z](?&attrs)>(*SKIP)(*F)
+~isx
+REGEX;
+    $aLevels = [];
+    $sResult = preg_replace_callback($sTags, static function ($aMatch) use (&$aLevels) {
+        $iSource = (int)$aMatch['level'];
+        if (!$aMatch['close']) {
+            while ($aLevels && array_key_last($aLevels) >= $iSource)
+                array_pop($aLevels);
+            $aLevels[$iSource] = min($iSource, ($aLevels ? end($aLevels) : 1) + 1);
+        }
+        return $aMatch['prefix'] . ($aLevels[$iSource] ?? $iSource) . $aMatch['suffix'];
+    }, $sHtml);
+    return $sResult ?? $sHtml;
 }
 
 /**
@@ -3975,6 +4006,22 @@ function bx_api_get_per_page($mixedPerPage, $mixedDefault = 12, $iMax = 50)
 {
     $iPerPage = is_numeric($mixedPerPage) ? (int)$mixedPerPage : 0;
     return $iPerPage >= 1 && $iPerPage <= $iMax ? $iPerPage : $mixedDefault;
+}
+
+/**
+ * Mark a bounded first page after the caller has checked guest browse access.
+ * getNum() counts one extra row. Only declare the end when every counted
+ * row was rendered, since a module can filter rows during API decoding.
+ */
+function bx_api_guest_first_page(array $aResult, array $aPaging)
+{
+    $aResult['guest_first_page'] = true;
+    $iCount = count($aResult['data']);
+    if (!array_key_exists('has_more', $aResult) && $iCount > 0 && empty($aPaging['start'])
+        && ($aPaging['num'] ?? null) === $iCount && $iCount <= (int)($aPaging['perPage'] ?? 0))
+        $aResult['has_more'] = false;
+
+    return $aResult;
 }
 
 /**

@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Group/context browse visibility & API decoding for private, closed, secret, and
@@ -105,10 +107,10 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
      * fixture account + profile when the optional `user` test account is not installed.
      * @return array{account_id: int, profile_id: int}
      */
-    protected function bxSwitchToRegularUser(): array
+    protected function bxSwitchToRegularUser(bool $bCreate = false): array
     {
         $oAccount = BxDolAccount::getInstance($this->bxTestEmail('user'), true);
-        if ($oAccount) {
+        if (!$bCreate && $oAccount) {
             $this->bxLoginAsUser();
             $this->bxClearCaches();
             return [
@@ -338,6 +340,37 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         return $aMap;
     }
 
+    // getPageAPI defines BX_API_PAGE for the rest of the process.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testGuestMembersEndOnTheOnlyPage(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('bx_persons module is not installed.');
+
+        $iOwner = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Guest members', BX_DOL_PG_ALL, time());
+        $aMember = $this->bxSwitchToRegularUser(true);
+        $this->addFan($aMember['profile_id'], $aGroup['profile_id']);
+        $this->addFan($aGroup['profile_id'], $aMember['profile_id']);
+        $this->bxSwitchToGuest();
+
+        $_GET = ['api' => 1, 'i' => 'group-fans', 'profile_id' => $aGroup['profile_id'], 'params' => ['group-fans']];
+        $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+        unset($GLOBALS['bxDolClasses']['bx_groups'], $GLOBALS['bxDolClasses']['BxGroupsModule']);
+        BxDolService::cleanMemoryCache();
+        $aPage = BxDolPage::getObjectInstance('bx_groups_fans')->getPageAPI();
+        $aList = [];
+        foreach ($aPage['elements'] as $aCell)
+            foreach ($aCell as $aBlock)
+                if (($aBlock['source'] ?? '') === 'bx_groups:browse_members')
+                    $aList = $aBlock['content'][0]['data'] ?? [];
+
+        $this->assertTrue($aList['guest_first_page'] ?? false);
+        $this->assertCount(1, $aList['data']);
+        $this->assertFalse($aList['has_more'] ?? null);
+    }
+
     public function testGuestBrowseHidesPrivateAndShowsClosedNormally(): void
     {
         $iAdminProfileId = $this->bxSwitchToAdmin();
@@ -503,6 +536,51 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey($aMatchingCustom['content_id'], $aGuestById);
         $this->assertArrayNotHasKey($aOtherSingle['content_id'], $aGuestById);
         $this->assertArrayNotHasKey($aOtherCustom['content_id'], $aGuestById);
+    }
+
+    /**
+     * The apps get the invitation the site shows in its popup with the group's page (NEO has no popup of its own):
+     * the invited member gets `invitation` with the requests that accept or decline it, anyone else gets none.
+     */
+    public function testInvitedMemberGetsInvitationWithGroupPageApi(): void
+    {
+        $iAdminProfileId = $this->bxSwitchToAdmin();
+        $iAdminAccountId = (int)$this->bxAccount('admin')->id();
+        $aUser = $this->bxSwitchToRegularUser();
+        $iUserProfileId = $aUser['profile_id'];
+
+        $aGroup = $this->createGroup($iAdminProfileId, $iAdminAccountId, 'Invitation Popup Group', BX_DOL_PG_ALL, time());
+        $this->addInvite($aGroup['profile_id'], $iAdminProfileId, $iUserProfileId);
+
+        $this->bxSwitchToRegularUser();
+        $aInvitation = $this->groupInvitationApi($aGroup['content_id']);
+        $sCallback = '/api.php?r=bx_groups/process_invite/&params[]=test_inv_' . $aGroup['profile_id'] . '_' . $iUserProfileId . '&params[]=' . $aGroup['profile_id'] . '&params[]=';
+        $this->assertSame($sCallback . '1', $aInvitation['callback_accept'] ?? null);
+        $this->assertSame($sCallback . '0', $aInvitation['callback_decline'] ?? null);
+        foreach (['title', 'text', 'accept', 'decline'] as $sKey)
+            $this->assertNotSame('', (string)($aInvitation[$sKey] ?? ''), $sKey);
+
+        // Its author was not invited, and a guest has nothing to answer.
+        $this->bxSwitchToAdmin();
+        $this->assertSame([], $this->groupInvitationApi($aGroup['content_id']));
+        $this->bxSwitchToGuest();
+        $this->assertSame([], $this->groupInvitationApi($aGroup['content_id']));
+    }
+
+    protected function groupInvitationApi(int $iContentId): array
+    {
+        $_GET['id'] = $_REQUEST['id'] = $iContentId;
+        try {
+            $oPage = BxDolPage::getObjectInstance('bx_groups_view_profile');
+            $this->assertInstanceOf(BxBaseModGroupsPageEntry::class, $oPage);
+
+            $oMethod = new ReflectionMethod($oPage, '_getInvitationAPI');
+            $oMethod->setAccessible(true);
+
+            return $oMethod->invoke($oPage);
+        } finally {
+            unset($_GET['id'], $_REQUEST['id']);
+        }
     }
 
     public function testJoinedEntriesExcludesSecretGroupsFromNonMembers(): void

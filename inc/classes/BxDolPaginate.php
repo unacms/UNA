@@ -244,14 +244,14 @@ abstract class BxDolPaginate extends BxDol
     protected function _getReplacementPrev()
     {
         return array_merge($this->_getReplacement(), [
-            'start' => ($iStart = $this->_iStart - $this->_iPerPage) > 0 ? $iStart : 0
+            'start' => $this->_aParams['start_prev'] ?? max(0, $this->_iStart - $this->_iPerPage)
         ]);
     }
 
     protected function _getReplacementNext()
     {
         return array_merge($this->_getReplacement(), [
-            'start' => $this->_iStart + $this->_iPerPage
+            'start' => $this->_aParams['start_next'] ?? ($this->_iStart + $this->_iPerPage)
         ]);
     }
 

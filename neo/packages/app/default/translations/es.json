@@ -124,6 +124,7 @@
     "login_feature_meet": "Conoce gente",
     "login_feature_discover": "Descubre espacios",
     "login_feature_share": "Comparte ideas",
+    "skip_to_main_content": "Saltar al contenido principal",
     "login_modal_title": "¿Ya tienes una cuenta?",
     "login_modal_text": "Introduce tu email y contraseña para entrar",
     "login_modal_fp": "¿Olvidaste tu contraseña?",
@@ -203,6 +204,8 @@
     "Ignore": "Ignorar",
     "New notifications": "Notificaciones nuevas",
     "Create a profile to continue": "Crea un perfil para continuar",
+    "This post is no longer available": "Esta publicación ya no está disponible",
+    "You can't view this post": "No puedes ver esta publicación",
     "Continue with Google": "Continuar con Google",
     "Continue with GitHub": "Continuar con GitHub",
     "Continue with LinkedIn": "Continuar con LinkedIn",
@@ -656,5 +659,6 @@
     "Thread": "Hilo",
     "View thread": "Ver el hilo",
     "thread_replies": "{{count}} respuesta",
-    "thread_replies_plural": "{{count}} respuestas"
+    "thread_replies_plural": "{{count}} respuestas",
+    "Rate the app": "Valorar la app"
 }

@@ -2,11 +2,11 @@ import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { fetcher } from 'app/lib/fetcher';
 import { useState, useEffect, useRef, useCallback, useMemo, type ComponentType, type ReactNode } from 'react';
-import { appSetting, isNativeTabsEnabled } from 'app/lib/util'
+import { appSetting, isNativeTabsEnabled, decodeText, stripTags } from 'app/lib/util'
 import { Platform, type ViewStyle } from 'react-native'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { playCue } from 'app/lib/sound'
-import { useCurrentUser } from 'app/context/user';
+import { useCurrentUser, useCurrentUserStore } from 'app/context/user';
 import { subscribe } from 'app/ui/atoms/socket';
 import { KbStickyView } from 'app/ui/atoms/kb-avoiding-view';
 import CreateConvo, { CreateConvoButton as CreateConvoButtonJs } from 'app/components/elements/messenger/parts/new-convo';
@@ -15,6 +15,7 @@ import { useBottomSheetData } from 'app/context/bottomsheet';
 import Profile from 'app/ui/molecules/profile/profile'
 import ElementMsgJs from 'app/components/elements/msg';
 import emitter, { EVENTS } from 'app/context/emitter';
+import { pendingOnIncoming, pendingOnVisibility, type ConvoId, type PendingRead } from 'app/lib/messenger-pending-read'
 import { getWindowSafeAreaInsets, useCurrentTabPath, useIsFocused, useRouter, useSafeAreaInsets } from 'app/lib/hooks/router'
 import { useIsPushedScreen } from 'app/context/tab-chrome';
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history';
@@ -86,6 +87,10 @@ type MessengerProps = {
  * Composer (small screens: stacked list ↔ chat; web desktop: resizable
  * two-column split inside the UNA block).
  */
+// UNA creates a talk as soon as it is opened (Message button, "+"), before any message.
+// Search results carry no total_messages: only a known zero counts as empty.
+const isEmptyConvo = (convo?: Convo) => convo?.total_messages != null && Number(convo.total_messages) === 0;
+
 export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchConvos, data, pageData, onSave, addButtons, menuItems, menuIndex, onMenuChange }: MessengerProps) {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
@@ -114,6 +119,15 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     const [panelsVisible, setPanelsVisible] = useState({ convos: true, jots: isSmallScreen ? false : true });
     const panelsVisibleRef = useRef(panelsVisible);
     panelsVisibleRef.current = panelsVisible;
+    // The open conversation is on screen: this screen is focused and its messages panel shows (not back at the
+    // list, not another tab). Current values, for socket and data callbacks.
+    const isChatOnScreen = () => isFocusedRef.current && panelsVisibleRef.current.jots;
+    // The newest message from others that came while the chat was hidden (lib/messenger-pending-read).
+    const pendingReadRef = useRef<PendingRead>(null);
+    const markJotRead = (lot: ConvoId, jot: ConvoId) => {
+        const params = JSON.stringify({ lot, jot, load: 'ids' });
+        fetcher('/api.php?r=bx_messenger/get_convo_messages/Services&params=' + encodeURIComponent(params)).catch(() => { });
+    };
     const [commentForm, setCommentForm] = useState<FormData | false>(false);
     const [jotUpdated, setJotUpdated] = useState<LoosePayload | false>(false);
     const [formHeight, setFormHeight] = useState(0);
@@ -126,10 +140,31 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     // Saved messages removed from the open list since the last page: UNA pages by offset.
     const removedJotsRef = useRef(0);
     const [convosData, setConvosData] = useState<Convo[]>((convos && convos.data) || []);
+    // Back on screen in the same conversation: read what came while it was hidden, on UNA and in the list.
+    useEffect(() => {
+        const step = pendingOnVisibility(pendingReadRef.current, { convoId, onScreen: !!(isFocused && panelsVisible.jots) });
+        pendingReadRef.current = step.pending;
+        const read = step.markRead;
+        if (!read) return;
+        markJotRead(read.lot, read.jot);
+        setConvosData((prev) => prev.map((convo) => (convo.id == read.lot && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)));
+    }, [isFocused, panelsVisible.jots, convoId]);
     const selectedConvoIndex = convosData && convoId ? convosData.findIndex(item => item.id === convoId) : -1;
     const selectedConvo: Convo | undefined = selectedConvoIndex >= 0 ? convosData[selectedConvoIndex] : undefined;
+    // An empty talk stays out of the list until its first message, unless it is the one open now.
+    const visibleConvos = useMemo(
+        () => convosData.filter((convo) => !isEmptyConvo(convo) || (convo.id === convoId && panelsVisible.jots)),
+        [convosData, convoId, panelsVisible.jots]
+    );
+    const visibleConvoIndex = convoId ? visibleConvos.findIndex((item) => item.id === convoId) : -1;
     const { currentUser } = useCurrentUser();
     const currentUserId = currentUser ? currentUser.id : undefined;
+
+    // `messenger.clear_badge_on_visit`: while the messenger is the visible screen, its bubble stays cleared.
+    const messengerRaw = currentUser ? currentUser.counters?.bx_messenger_new_messages : undefined;
+    useEffect(() => {
+        if (isFocused) useCurrentUserStore.getState().markMessengerSeen();
+    }, [messengerRaw, currentUserId, isFocused]);
     // NativeTabs screens run under the tab bar (iOS floats it, Android draws
     // it over the page), so lists pad and the composer rests this far up.
     // Window insets, not `insets`: NativeTabs can report the keyboard height
@@ -228,7 +263,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         let timer: ReturnType<typeof setTimeout> | undefined;
         const unsubscribe = subscribe('bx_messenger', 'profile_' + currentUserId, (event) => {
             if (event?.user_id == currentUserId || listSearchRef.current) return;
-            if (event?.id && event.id == convoIdRef.current && panelsVisibleRef.current.jots) return;
+            if (event?.id && event.id == convoIdRef.current && isChatOnScreen()) return;
 
             clearTimeout(timer);
             timer = setTimeout(() => fetchConvos(), 400);
@@ -241,7 +276,10 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     }, [currentUserId, fetchConvos]);
 
     useEffect(() => {
-        setConvosData((convos && convos.data) || []);
+        // The open talk is being read (its messages are marked read on UNA as they load): no unread badge.
+        const openId = isChatOnScreen() ? convoIdRef.current : '';
+        const list = (convos && convos.data) || [];
+        setConvosData(openId ? list.map((convo) => (convo.id == openId && Number(convo.unread) > 0 ? { ...convo, unread: 0 } : convo)) : list);
     }, [convos]);
 
     // Read by `fetchItems`, which is stable and runs after a request.
@@ -402,7 +440,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     useEffect(() => {
         if (isSmallScreen) return;
         if (convos && convos.menu && convos.menu !== selectedMenu) return;
-        const first = convosData[0];
+        const first = convosData.find((convo) => !isEmptyConvo(convo));
         if (convoId == '' && first) {
             setConvoId(first.id);
             syncConvoUrl(first.id);
@@ -435,12 +473,20 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         if (event.id == convoId) {
             // Someone else's message in the open conversation: one subtle ready per update.
             const incoming: Jot[] = event.action == 'added' && Array.isArray(event.data?.jots) ? event.data.jots : [];
-            const fromOthers = incoming.some((jot) => {
+            const isFromOthers = (jot: Jot) => {
                 const author = jot?.author_data?.id ?? jot?.author;
                 return author != null && author != currentUserId;
-            });
-            if (fromOthers) playCue('ready', { emphasis: 'subtle' });
+            };
+            const lastFromOthers = [...incoming].reverse().find(isFromOthers);
+            if (lastFromOthers && isChatOnScreen()) playCue('ready', { emphasis: 'subtle' });
             setJotUpdated(event);
+            // Read at once: loading it by id marks it read on UNA, so it doesn't count as unread in
+            // the list and the header bubble.
+            if (lastFromOthers?.id) {
+                const step = pendingOnIncoming(pendingReadRef.current, { lot: event.id, jot: lastFromOthers.id, onScreen: isChatOnScreen() });
+                pendingReadRef.current = step.pending;
+                if (step.markRead) markJotRead(step.markRead.lot, step.markRead.jot);
+            }
         }
     }
 
@@ -499,8 +545,13 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
 
                         nextConvos[targetIndex] = {
                             ...targetConvo,
-                            message: latestJot.message ?? targetConvo.message,
+                            // The jot is HTML; the list preview is plain text, as in get_convos_list.
+                            message: latestJot.message != null
+                                ? decodeText(stripTags(String(latestJot.message).replace(/<br\s*\/?>/gi, ' ')))
+                                : targetConvo.message,
                             date: latestJot.created ?? targetConvo.date,
+                            // Not an empty talk any more: it stays in the list.
+                            total_messages: Math.max(1, Number(targetConvo.total_messages) || 0),
                         };
                         return nextConvos;
                     });
@@ -625,13 +676,19 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         return () => subscription.remove();
     }, [isSmallScreen, showConvo]);
 
-    // After delete / leave: the list is refetched, the first talk of the current one is opened.
+    // After delete / leave: the list is refetched and the next talk opens (never the one just left,
+    // which the old list still holds). Small screens go back to the list.
     const openFirstConvo = useCallback(() => {
         fetchConvos();
-        const first = convos && convos.data ? convos.data[0] : undefined;
-        setConvoId(first ? first.id : '');
-        syncConvoUrl(first?.id);
-    }, [convos, fetchConvos, syncConvoUrl]);
+        const next = (convos ? convos.data : undefined)?.find((item: Convo) => item.id !== selectedConvo?.id && !isEmptyConvo(item));
+        if (isSmallScreen || !next) {
+            setConvoId('');
+            showConvo();
+            return;
+        }
+        setConvoId(next.id);
+        syncConvoUrl(next.id);
+    }, [convos, fetchConvos, syncConvoUrl, selectedConvo?.id, isSmallScreen, showConvo]);
 
     const deleteConvo = useCallback(async () => {
         let request_url = '/api.php?r=bx_messenger/delete_convo/Services&params=' + JSON.stringify({ lot: selectedConvo?.id2 });
@@ -901,7 +958,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         // Small screens show the list or the chat, never both, so a "current" row
         // would only linger after Back. Desktop keeps it highlighted next to the open chat.
         renderItem: ({ item, index }: { item: Convo; index: number }) => (
-            <ItemConvo selectedIndex={isSmallScreen ? -1 : selectedConvoIndex} item={item} index={index} changeConvo={changeConvo} />
+            <ItemConvo selectedIndex={isSmallScreen ? -1 : visibleConvoIndex} item={item} index={index} changeConvo={changeConvo} />
         ),
     };
 
@@ -926,7 +983,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                 {panelsVisible.convos && <View className='w-full'>
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         onSearch={handleSearch}
                         addButtons={addButtons}
                         isSmallScreen={true}
@@ -1017,7 +1074,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
             left={
                     <ConvosList
                         {...convosListProps}
-                        data={convosData}
+                        data={visibleConvos}
                         panelHeight={contentHeight}
                         listHeight={contentHeight}
                         onSearch={handleSearch}

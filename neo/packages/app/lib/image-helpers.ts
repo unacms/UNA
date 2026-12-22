@@ -2,14 +2,16 @@ import type { ImageLoader } from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { Dimensions, PixelRatio, Platform, StyleSheet } from 'react-native';
 import { appSetting, LAYOUT_BREAKPOINTS } from 'app/lib/util';
+import { cardImageSizes } from 'app/lib/content-card';
 import { UNA_URL, APP_URL, MULTITENANT_IMAGES_PROXY } from 'app/config';
 
-/** Keep in sync with `apps/next/next.config.js` → `images`. */
-export const IMAGE_DEVICE_SIZES = [640, 750, 828, 1080, 1200, 1920];
-export const IMAGE_INLINE_SIZES = [16, 32, 48, 64, 96, 128, 256, 384];
-export const IMAGE_SIZE_TABLE = [...IMAGE_INLINE_SIZES, ...IMAGE_DEVICE_SIZES];
+import { deviceSizes, imageSizes, widths, optimizerWidth } from 'app/settings/image-sizes';
 
-/** Post detail / modal hero — max-w-3xl (768px) column; 1280w covers 2x DPR. */
+export const IMAGE_DEVICE_SIZES: number[] = deviceSizes;
+export const IMAGE_INLINE_SIZES: number[] = imageSizes;
+export const IMAGE_SIZE_TABLE: number[] = widths;
+
+/** Post detail / modal hero in the max-w-3xl column. The loader resolves the cap to a supported variant. */
 export const POST_ENTRY_COVER_SIZES = '(max-width: 768px) 100vw, 768px';
 export const POST_ENTRY_COVER_WIDTH_CAP = 1280;
 
@@ -67,6 +69,7 @@ export function toUnaDisplayImageItem(image: any) {
     if (!src) return null;
     return {
         src,
+        alt: typeof image.alt === 'string' ? image.alt.trim() : '',
         width: image.width,
         height: image.height,
         type: 'image',
@@ -213,7 +216,7 @@ export function useImageOptimizerRetry({ retryKey, canRetry, onError }: { retryK
  */
 export function createOptimizedLoader(maxWidth?: number): ImageLoader {
     return ({ src, width, quality }) => {
-        const w = maxWidth ? Math.min(width, maxWidth) : width;
+        const w = optimizerWidth(width, maxWidth);
         return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=${quality ?? 75}`;
     };
 }
@@ -290,37 +293,12 @@ export function getNativeLayoutWidth({ width, style, className, isCover }: { wid
     return DEFAULT_NATIVE_THUMB_WIDTH;
 }
 
-/** Default `sizes` for browse grids: 2 / 3 / 4 columns, then a 320px desktop cap. */
-function getImageSizes() {
-    const perLine = [
-        { width: 1280, count: 4 },
-        { width: 1024, count: 4 },
-        { width: 768, count: 3 },
-        { width: 640, count: 2 },
-    ];
-
-    const sorted = perLine
-        .filter((x) => x?.width && x?.count > 0)
-        .sort((a, b) => a.width - b.width);
-
-    if (!sorted.length) return '100vw';
-
-    const parts = sorted.map(({ width, count }) => {
-        const vw = Math.floor(100 / count);
-        return `(max-width: ${width}px) ${vw}vw`;
-    });
-
-    const last = sorted[sorted.length - 1];
-    parts.push(`${Math.max(256, Math.floor(1280 / last!.count))}px`);
-    return parts.join(', ');
-}
-
 /**
  * next/image `sizes` string.
  * Accepts `'auto'`, a LAYOUT_BREAKPOINTS value, or a raw sizes attribute.
  */
 export function getSizesAttr(sizes: number | string = LAYOUT_BREAKPOINTS.lg): string {
-    const sizesValue = sizes === 'auto' ? getImageSizes() : sizes;
+    const sizesValue = sizes === 'auto' ? cardImageSizes() : sizes;
     // A width not in the map passes through as-is (React stringifies it in the attribute).
     return (SIZES_BY_BREAKPOINT[sizesValue] ?? sizesValue ?? DEFAULT_SIZES) as string;
 }

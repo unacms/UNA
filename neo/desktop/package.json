@@ -20,11 +20,11 @@
   "dependencies": {
     "@tanstack/react-query": "^4.32.0",
     "@tanstack/react-virtual": "3.14.22",
-    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "2.7.0",
-    "@tauri-apps/plugin-dialog": "2.8.4",
-    "@tauri-apps/plugin-opener": "^2.7.2",
-    "@tauri-apps/plugin-store": "2.5.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-store": "2.5.1",
     "@tiptap/core": "3.32.3",
     "@tiptap/extension-link": "3.32.3",
     "@tiptap/extensions": "3.32.3",
@@ -39,7 +39,7 @@
     "xymbols": "0.6.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.4",
+    "@tauri-apps/cli": "^2.13.1",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",

@@ -50,3 +50,64 @@ export function getContentCardTime(data: ContentCardData): number {
     }
     return 0;
 }
+
+/**
+ * Some modules send a snippet menu with no API byline support. Preserve the flat
+ * fields unless the menu supplies author or date. Once either is present, honor
+ * the filtered menu alone, including missing or unavailable profile data.
+ */
+export function getContentCardByline(data: ContentCardData, respectMenu: boolean) {
+    const menu = data?.meta;
+    const items = respectMenu && menu && typeof menu === 'object' && 'items' in menu ? menu.items : null;
+    if (!Array.isArray(items) || !items.some(item => item?.name === 'author' || item?.name === 'date')) {
+        return { author: data?.author_data, ts: getContentCardTime(data), dateFirst: false };
+    }
+
+    const authorIndex = items.findIndex(item => item?.name === 'author' && item.content_type === 'profile');
+    const dateIndex = items.findIndex(item => item?.name === 'date' && item.content_type === 'time');
+    const author = items[authorIndex]?.data;
+    return {
+        author: typeof author?.display_name === 'string' && author.display_name ? author : undefined,
+        ts: getContentCardTime({ date: items[dateIndex]?.title }),
+        dateFirst: dateIndex >= 0 && dateIndex < authorIndex,
+    };
+}
+
+/** Default `sizes` for browse grids: 2 / 3 / 4 columns, then a 320px desktop cap. */
+export function cardImageSizes(rowWidth = 0, gridFrom = 0): string {
+    const hasRow = Number.isFinite(rowWidth) && rowWidth > 0 && Number.isFinite(gridFrom) && gridFrom > 0;
+    const perLine = [
+        { width: 1280, count: 4 },
+        { width: 1024, count: 4 },
+        { width: 768, count: 3 },
+        { width: 640, count: 2 },
+    ];
+
+    const sorted = perLine
+        .filter((x) => x?.width && x?.count > 0)
+        .sort((a, b) => a.width - b.width);
+
+    if (!sorted.length) return '100vw';
+
+    const parts = sorted.map(({ width, count }) => {
+        // Next uses bare vw values to prune srcSet, losing small fixed-width row images.
+        // Express grid columns as fractions when the same image also serves a phone row.
+        const slot = hasRow ? `calc(100vw / ${count})` : `${Math.floor(100 / count)}vw`;
+        return `(max-width: ${width}px) ${slot}`;
+    });
+
+    if (hasRow) parts.unshift(`(width < ${gridFrom}px) ${rowWidth}px`);
+
+    const last = sorted[sorted.length - 1];
+    parts.push(`${Math.max(256, Math.floor(1280 / last!.count))}px`);
+    return parts.join(', ');
+}
+
+// Only lazy guest images can use the rendered width. A preload needs the
+// same viewport estimate as its image, including tablet-only hints.
+export function resolveCardImageSizes(
+    fallback: string, guestWeb: boolean, priority?: boolean | 'high' | 'all' | 'tablet',
+): string {
+    if (!guestWeb) return 'auto';
+    return priority ? fallback : `auto, ${fallback}`;
+}

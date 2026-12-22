@@ -3,7 +3,7 @@ import { getPageWidth, appSetting } from 'app/lib/util'
 import AppVersion from 'app/ui/atoms/app-version'
 import { Platform } from 'react-native'
 import { useScroll } from 'app/lib/hooks/use-scroll';
-import { useHeaderHeight, useFooterHeight, useGetScrollValue, useInformerStripHeight } from 'app/context/jotai/layout';
+import { useHeaderHeight, useGetScrollValue, useInformerStripHeight } from 'app/context/jotai/layout';
 import { useIsDesktop } from 'app/context/measure';
 import { KbAvoidingViewScroll } from 'app/ui/atoms/kb-avoiding-view';
 import { useEffect, useRef } from 'react';
@@ -21,7 +21,6 @@ const isWeb = Platform.OS === 'web';
  */
 export default function Page({ children, data, page_width, processKeyboard=true, scrollRef: scrollRefProp }) {
     const headerHeightFromAtom = useHeaderHeight();
-    const footerHeightFromAtom = useFooterHeight();
     const Wrapper = isWeb ? View : processKeyboard? KbAvoidingViewScroll : ScrollView;
     const { onScroll } = useScroll();
     const getScrollValue = useGetScrollValue();
@@ -60,7 +59,7 @@ export default function Page({ children, data, page_width, processKeyboard=true,
             {...(!isWeb && !processKeyboard ? { contentContainerStyle: { flexGrow: 1, paddingTop: headerHeightFromAtom, paddingBottom: tabBarInset } } : {})}
             {...(!isWeb && processKeyboard ? { paddingTop: headerHeightFromAtom, paddingBottom: tabBarInset } : {})}
             className={(page_width || getPageWidth(data?.uri, data?.config)) + ' mx-auto w-full'}
-            style={isWeb ? { display: 'flex', flexDirection: 'column', minHeight: `calc(100vh - ${headerHeightFromAtom}px - ${footerHeightFromAtom}px)` } : undefined}
+            style={isWeb ? { display: 'flex', flexDirection: 'column', minHeight: `calc(100dvh - ${headerHeightFromAtom}px - var(--neo-page-bottom, 0px))` } : undefined}
             keyboardShouldPersistTaps="always"
             keyboardAwareBottomOffset={Platform.OS === 'ios' ? 120 : 64}
             keyboardDismissMode="on-drag"

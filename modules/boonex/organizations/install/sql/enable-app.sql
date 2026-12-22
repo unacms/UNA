@@ -2,6 +2,8 @@
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`) VALUES
 ('bx_organizations_view_profile', 1, 'system', '_sys_page_block_title_sys_create_post_context', '_sys_page_block_title_create_post_context', 11, '', '', 1, 4, 2147483644, '0', 'service', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:20:"get_create_post_form";s:6:"params";a:1:{i:0;s:12:"{profile_id}";}s:5:"class";s:13:"TemplServices";}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0);
 
+INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `class`, `submenu`, `tabs`, `async`, `visible_for_levels`, `hidden_on`, `type`, `content`, `content_empty`, `text`, `text_updated`, `help`, `cache_lifetime`, `config_api`, `deletable`, `copyable`, `active`, `active_api`, `order`) SELECT 'bx_organizations_view_profile', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_view_profile', '', 0, '', '', 0, 0, 2147483647, '', 'service', 'a:3:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:22:"get_block_view_profile";s:6:"params";a:1:{i:0;s:6:"{type}";}}', '', '', 0, '', 0, '', 1, 0, 0, 1, 0 FROM DUAL WHERE EXISTS (SELECT 1 FROM `sys_modules` WHERE `name`='bx_timeline' AND `enabled`=1 AND `sync_app`=1) AND NOT EXISTS (SELECT 1 FROM `sys_pages_blocks` WHERE `object`='bx_organizations_view_profile' AND `module`='bx_timeline' AND `title_system`='_bx_timeline_page_block_title_system_view_profile' AND `title`='');
+
 -- PAGES: config_api
 
 -- PAGES: active_api
@@ -105,7 +107,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_sn
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='obj-subscriptions';
 -- and the suggestion lists' buttons, as people's cards: Follow in Who to follow, and Remove next to Add friend and Follow
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='subscribe';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='ignore-befriend';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='ignore-subscribe';
+UPDATE `sys_menu_items` SET `active_api`=0 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='ignore-befriend';
+UPDATE `sys_menu_items` SET `active_api`=0 WHERE `set_name`='bx_organizations_snippet_meta' AND `module`='bx_organizations' AND `name`='ignore-subscribe';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_menu_manage_tools' AND `module`='bx_organizations' AND `name`='clear-reports';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_organizations_menu_manage_tools' AND `module`='bx_organizations' AND `name`='delete-with-content';

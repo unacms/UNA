@@ -27,7 +27,7 @@ import Menu from 'app/components/menu'
 import DropdownMenu from 'app/ui/atoms/dropdown-menu'
 import { fetcher } from 'app/lib/fetcher'
 import { components } from 'app/components/registry'
-import { CommentsBrowseShort } from 'app/components/elements/comments-browse';
+import { CommentsBrowseShort, buildFlatListFromTree } from 'app/components/elements/comments-browse';
 import { Pressable } from 'app/design/view'
 import { subscribeTimelineEdit } from 'app/lib/timeline-edits'
 import { commentsObjectKey, objectStateGeneration, storeObjectsFrom, useObjectState } from 'app/lib/object-state'
@@ -41,7 +41,35 @@ import { SafeMenuTrigger } from 'app/ui/atoms/safe-menu-trigger'
 import { isDrawnCounter } from 'app/lib/counter-items'
 import { countersModeParams, isStatShown, menuCountersMode } from 'app/lib/counters-mode'
 import emitter, { EVENTS } from 'app/context/emitter';
+import { getQueryClient } from 'app/lib/platform/query-client'
+import { replaceItemInFeedListsCache } from 'app/lib/browse-query/helpers'
 
+
+/**
+ * Load the fresh copy of an edited post and tell every list and card about it
+ * (EVENTS.feed edited_content). Used after a local edit and after the socket
+ * `edited` event, so lists update also where sockets are off.
+ */
+export async function reloadEditedFeedItem(id) {
+    if (id == null) return null
+    const generation = objectStateGeneration()
+    const result = await fetcher(
+        '/api.php?r=' +
+        appSetting('urls', 'feed_item') +
+        '{"params":{"browse":"id","value":' +
+        id +
+        '}}'
+    )
+    if (!result?.data) return null
+    // Counters, reactions and comments of the post for every widget,
+    // unless the viewer logged out or switched profiles meanwhile.
+    if (generation !== objectStateGeneration()) return null
+    storeObjectsFrom(result.data)
+    // Every list of posts kept in memory, once (mounted or not: an edit on the post's own page too).
+    replaceItemInFeedListsCache(getQueryClient(), result.data)
+    emitter.emit(EVENTS.feed, { action: 'edited_content', data: result.data })
+    return result.data
+}
 
 export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     const { t } = useTranslation()
@@ -56,13 +84,17 @@ export const FeedEditForm = memo(({ setViewState, viewState, id }) => {
     }
 
     useEffect(() => {
-        if (dynamicData?.data?.item) setViewState({ view: '' })
-    }),
-        [dynamicData]
+        if (!dynamicData?.data?.item) return
+        setViewState({ view: '' })
+        void reloadEditedFeedItem(id)
+    }, [dynamicData])
 
     return (
+        // An outside click would lose the edited text: only the popup's own close closes it.
         <Modal
             onVisible={true}
+            onClose={() => { setViewState({ view: '' }) }}
+            outerClickClose={false}
             transparent={true}
             headerBorder={true}
             padding=" "
@@ -200,7 +232,10 @@ export function prepareData(data) {
             type: 'browse',
             data: data?.cmts,
         }
-        if (data?.cmts?.total_count > appSetting('comments', 'count_in_feed')) {
+        // Compare with what is shown: UNA may return fewer comments than count_in_feed.
+        const maxCount = appSetting('comments', 'count_in_feed')
+        const shownCount = buildFlatListFromTree(data.cmts.data, data.cmts.view).length
+        if (data.cmts.total_count > (maxCount ? Math.min(shownCount, maxCount) : shownCount)) {
             isShowMoreComments = true
         }
     }
@@ -332,6 +367,17 @@ export const ItemInfo = memo(({ data, t }) => {
     )
 })
 
+/**
+ * The post's "…" menu as shown, given or loaded on tap. A project may wrap it: a molecule named
+ * `feed_manage_menu` in `customization/molecules/_map.js` gets `{ id, menu, setViewState,
+ * defaultOpen, Menu }` and renders `<Menu {...props} menu={...} />` with the items it keeps (it may
+ * use hooks). Without one, the menu shows as UNA sends it.
+ */
+const ManageMenuShown = (props) => {
+    const Wrapper = components.molecule?.feed_manage_menu
+    return Wrapper ? <Wrapper {...props} Menu={MenuManage_} /> : <MenuManage_ {...props} />
+}
+
 export const MenuManage = ({ id, menu, setViewState, data }) => {
     const { t } = useTranslation()
     const [menuData, setMenuData] = useState(false)
@@ -348,7 +394,7 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
     if (!menu?.object) return null
 
     if (menu.items)
-        return <MenuManage_ id={id} menu={menu} setViewState={setViewState} />
+        return <ManageMenuShown id={id} menu={menu} setViewState={setViewState} />
 
     if (!menuData)
         return (
@@ -375,7 +421,7 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
         )
 
     return (
-        <MenuManage_
+        <ManageMenuShown
             id={id}
             menu={menuData}
             defaultOpen={true}
@@ -469,8 +515,11 @@ const MenuManage_ = memo(({ id, menu, setViewState, defaultOpen }) => {
     )
 })
 
-export const ActionMenu = memo(({ data }) => {
-    const settings = appSetting('feed', 'actions_menu');
+// noCommentsLink: the detailed post already shows its comments, so the comments counter is not a link.
+const withNoCommentsLink = (settings, noCommentsLink) => (settings && noCommentsLink ? { ...settings, comments_no_link: true } : settings)
+
+export const ActionMenu = memo(({ data, noCommentsLink }) => {
+    const settings = withNoCommentsLink(appSetting('feed', 'actions_menu'), noCommentsLink);
     // The menu's Counters from UNA (Studio > Navigation): labels, counts or button groups; the feed's own
     // settings where UNA sends none.
     const mode = menuCountersMode(data)
@@ -512,8 +561,8 @@ export const ActionMenu = memo(({ data }) => {
  * A feed item's stats (`menu_counters`), beside its actions, whose Counters say what is left to show here
  * (`isStatShown`): every count beside labels, the reactions summary beside counts, nothing beside button groups.
  */
-export const CounterMenu = memo(({ data, actions }) => {
-    const settings = appSetting('feed', 'counters_menu')
+export const CounterMenu = memo(({ data, actions, noCommentsLink }) => {
+    const settings = withNoCommentsLink(appSetting('feed', 'counters_menu'), noCommentsLink)
     const mode = menuCountersMode(actions)
     // Items the app never draws are left out. A counter at zero stays mounted so its widget follows
     // live object state (the first reaction makes it appear); `bare_items` renders widgets directly
@@ -528,11 +577,11 @@ export const CounterMenu = memo(({ data, actions }) => {
  * A feed item's actions and stats on one line: actions at the start, stats at the end; when both don't fit,
  * the stats go above the actions (wrap-reverse).
  */
-export const ActionsAndStats = memo(function ActionsAndStats({ actions, counters, className = '' }) {
+export const ActionsAndStats = memo(function ActionsAndStats({ actions, counters, className = '', noCommentsLink = false }) {
     return (
         <Row className={'flex-wrap-reverse items-center justify-between gap-x-2 gap-y-2 ' + className}>
-            <ActionMenu data={actions} />
-            {!!counters?.items?.length && <CounterMenu data={counters} actions={actions} />}
+            <ActionMenu data={actions} noCommentsLink={noCommentsLink} />
+            {!!counters?.items?.length && <CounterMenu data={counters} actions={actions} noCommentsLink={noCommentsLink} />}
         </Row>
     )
 })
@@ -681,22 +730,17 @@ export const UnitFeed = ({ data, mode, DefaultUnit, SmallUnit, feed_type }) => {
     // the initial one: without `mainImage` the card dropped its picture.
     useEffect(() => {
         if (itemId == null) return undefined
-        return subscribeTimelineEdit(itemId, async () => {
-            const generation = objectStateGeneration()
-            const result = await fetcher(
-                '/api.php?r=' +
-                appSetting('urls', 'feed_item') +
-                '{"params":{"browse":"id","value":' +
-                itemId +
-                '}}'
-            )
-            if (result.data) {
-                // Counters, reactions and comments of the post for every widget,
-                // unless the viewer logged out or switched profiles meanwhile.
-                if (generation === objectStateGeneration()) storeObjectsFrom(result.data)
-                setDatas(enrichFeedItem(result.data))
-            }
+        return subscribeTimelineEdit(itemId, () => reloadEditedFeedItem(itemId))
+    }, [itemId])
+
+    // Any edit of this post (here, in another tab, by the socket) arrives as EVENTS.feed edited_content
+    useEffect(() => {
+        if (itemId == null) return undefined
+        const subscription = emitter.addListener(EVENTS.feed, (event) => {
+            if (event?.action == 'edited_content' && event.data?.id == itemId)
+                setDatas(enrichFeedItem(event.data))
         })
+        return () => subscription.remove()
     }, [itemId])
 
     return mode == 'small' ? (

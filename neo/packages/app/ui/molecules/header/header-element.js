@@ -9,6 +9,7 @@ import MenuLauncher, { useMenuLauncherItems } from 'app/components/nav/menu-laun
 import MenuHeaderNavigation from 'app/components/nav/menu-header-navigation'
 import { OperatorAgentHeaderButton } from 'app/ui/molecules/system/operator-agent'
 import { Platform } from 'react-native'
+import { guestWebToolbarStyles } from 'app/lib/menu-button-params'
 import { useMenuData } from 'app/context/menu-data'
 import { hasAppDrawer } from 'app/context/app-sidebar'
 import ToolbarLink, { tierButtonProps } from './toolbar-link'
@@ -138,7 +139,10 @@ export default function HeaderElement({ url, uri, pageData = null }) {
     let itemsToRender = configuredItems
     if (!currentUser) {
         itemsToRender = guestToolbar
-            ? composeVisitorToolbar(configuredItems, guestToolbar, { visitorToolbar: headerToolbar !== headerToolbarObjects().member })
+            ? composeVisitorToolbar(configuredItems, guestToolbar, {
+                visitorToolbar: headerToolbar !== headerToolbarObjects().member,
+                webStyles: isWeb ? guestWebToolbarStyles(guestToolbar.button_style) : undefined,
+            })
             : withToolbarLook(configuredItems, toolbarLook)
     }
     // The page brings a visitor's toolbar along; it loads here only after a change of viewer without a page load.

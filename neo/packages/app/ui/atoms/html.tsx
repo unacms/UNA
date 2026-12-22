@@ -8,6 +8,7 @@ import { useRouter, useCurrentTabPath } from 'app/lib/hooks/router'
 import { nativeTabPageHref } from 'app/lib/navigation/tab-history'
 import { preprocessHtml, normalizeRenderedHref, alignClassesToStyles } from 'app/lib/html-helpers'
 import { addParagraphGaps, toNativeInlineTags } from 'app/lib/native-html'
+import { preToCodeBlock } from 'app/lib/editor/source-html'
 import { useEnrichedHtmlStyle, useRichTextColors } from 'app/lib/editor/enriched-html-style'
 import { nativeFonts } from 'app/design/fonts/native-fonts'
 
@@ -51,7 +52,8 @@ export default function ElementHtml({ customClassName, data, innerRef, preproces
     const html = toNativeInlineTags(alignClassesToStyles(preprocess ? preprocessHtml(data) : data))
     // Page and entry text gets the paragraph gaps web has; feed and comment text stays
     // as compact as it is in the editor.
-    const source = `<html>${isSmall ? html : addParagraphGaps(html)}</html>`
+    // It draws code as a <codeblock> of lines, not as a <pre>; after the gaps, so none is put between the lines.
+    const source = `<html>${preToCodeBlock(isSmall ? html : addParagraphGaps(html))}</html>`
 
     return (
         <View className={`max-w-full ${customClassName || ''}`} ref={innerRef}>

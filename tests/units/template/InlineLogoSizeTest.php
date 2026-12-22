@@ -19,6 +19,6 @@ class InlineLogoSizeTest extends BxDolTestCase
     public function testWrapperHasTheLogoHeight(): void
     {
         $sHtml = (string)file_get_contents(__DIR__ . '/../../../modules/boonex/artificer/data/template/system/logo_main.html');
-        $this->assertSame(2, substr_count($sHtml, '<span class="bx-logo-inline __class__" style="height: __height__">'), 'The logo and the mark.');
+        $this->assertSame(2, substr_count($sHtml, '<span class="bx-logo-inline __class__" style="height: calc(__height__ * var(--bx-header-logo-scale, 1))">'), 'The logo and the mark.');
     }
 }

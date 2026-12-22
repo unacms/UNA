@@ -66,8 +66,9 @@ class PageApiSplashTest extends BxDolIntegrationTestCase
 
         if (($sObject = BxDolPageQuery::getPageObjectNameByURI('home')))
             unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
+        // Both renderers remember whether the request that created them served HTML or the API.
         foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
-            if (strpos($sKey, 'BxDolMenu!') === 0)
+            if (str_starts_with($sKey, 'BxDolMenu!') || str_starts_with($sKey, 'BxDolRecommendation!'))
                 unset($GLOBALS['bxDolClasses'][$sKey]);
         BxDolMenu::setSelectedGlobal('', '');
 

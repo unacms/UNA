@@ -27,6 +27,8 @@ class Fold
         // Not the id: modules pick a random one on every install.
         'sys_menu_templates' => ['template', 'title'],
         'sys_objects_rss' => ['object'],
+        // BxDolSearch::getSections keys sections by name. Order depends on which modules ran first.
+        'sys_objects_search' => ['ObjectName'],
         // A block's content tells apart blocks of one page with the same title.
         'sys_pages_blocks' => ['object', 'module', 'title_system', 'title', 'type', 'content'],
         'sys_preloader' => ['module', 'type', 'content'],
@@ -53,6 +55,7 @@ class Fold
         'sys_pages_layout_columns.layout_id' => 'sys_pages_layouts',
         'sys_std_roles_actions2roles.role_id' => 'sys_std_roles',
         'sys_std_roles_actions2roles.action_id' => 'sys_std_roles_actions',
+        'sys_recommendation_criteria.object_id' => 'sys_objects_recommendation',
         'sys_std_pages_widgets.page_id' => 'sys_std_pages',
         'sys_std_pages_widgets.widget_id' => 'sys_std_widgets',
         'sys_std_widgets.page_id' => 'sys_std_pages',
@@ -139,9 +142,9 @@ class Fold
 
     /**
      * Tables whose rows have fixed ids that the code or the install SQL refers to by number
-     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id that is random: modules take one
-     * of 1000 to 9999 at install. A row below it keeps its id in a baseline, and a reference to it is written as the
-     * number, as install SQL and the migrations write it. Other rows and references are found by their key.
+     * (BX_MENU_TEMPLATE_TILES in inc/design.inc.php is 37), table => the first id allocated to modules.
+     * Older releases chose module ids randomly. New installs use AUTO_INCREMENT from that limit.
+     * A baseline keeps ids below the limit and refers to them by number. Other rows are found by key.
      */
     public const FIXED_IDS = [
         'sys_menu_templates' => 1000,
@@ -832,6 +835,8 @@ class Fold
      */
     public static function isNoise(string $sTable, string $sColumn, $vOld, $vNew): bool
     {
+        if ($sTable === 'sys_objects_search' && $sColumn === 'Order')
+            return true;
         if (in_array($sColumn, self::SKIPPED_COLUMNS, true) && !in_array($sTable, self::ORDER_TABLES, true))
             return true;
         if (in_array($sColumn, self::TIME_COLUMNS, true))

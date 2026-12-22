@@ -317,7 +317,7 @@ class BxDolPageQuery extends BxDolDb
      */
     static public function getPageServiceBlocksDesign($sObject)
     {
-        return BxDolDb::getInstance()->getAll("SELECT `id`, `designbox_id`, `padding_size`, `title_size`, `content` FROM `sys_pages_blocks` WHERE `object` = :object AND `type` = 'service' ORDER BY (`cell_id` = 0), `cell_id`, `order`, `id`", [
+        return BxDolDb::getInstance()->getAll("SELECT `id`, `designbox_id`, `padding_size`, `title_size`, `padding_hidden_on`, `title_hidden_on`, `bg_hidden_on`, `content` FROM `sys_pages_blocks` WHERE `object` = :object AND `type` = 'service' ORDER BY (`cell_id` = 0), `cell_id`, `order`, `id`", [
             'object' => $sObject,
         ]);
     }
@@ -695,7 +695,10 @@ class BxDolPageQuery extends BxDolDb
     static public function insertSeoLink($sModule, $sPageUri, $sSeoParamName, $sSeoParamValue, $sUri)
     {
         self::_forgetSeoLinks();
-        return BxDolDb::getInstance()->query("INSERT INTO `sys_seo_links` SET `module` = :module, `page_uri` = :page_uri, `param_name` = :param_name, `param_value` = :param_value, `uri` = :uri, `added` = :ts", [
+        // A concurrent request may create the same link between the caller's read and this insert.
+        // One of the two then loses on a unique key, and the row that is already there is the one to
+        // keep, so losing that race must not fail the request. `id` = `id` makes the write a no-op.
+        return BxDolDb::getInstance()->query("INSERT INTO `sys_seo_links` SET `module` = :module, `page_uri` = :page_uri, `param_name` = :param_name, `param_value` = :param_value, `uri` = :uri, `added` = :ts ON DUPLICATE KEY UPDATE `id` = `id`", [
             'module' => $sModule,
             'page_uri' => $sPageUri,
             'param_name' => $sSeoParamName,

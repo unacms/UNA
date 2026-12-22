@@ -72,8 +72,8 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             $this->aInputs[$CNF['FIELD_LOCATION_PREFIX']]['manual_input'] = true;
         }
 
-        // add ability to change author by admins in some apps
-        if (!empty($CNF['FIELD_AUTHOR']) && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()) && $this->_isChangeUserForAdmins($this->aParams['display']))
+        // Reassignment is an edit action. Creation uses the posting profile.
+        if (!empty($CNF['FIELD_AUTHOR']) && $this->_isChangeUserForAdmins($this->aParams['display']) && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()))
             $this->aInputs = array_merge([
                 $CNF['FIELD_AUTHOR'] => [
                     'type' => 'custom',
@@ -126,13 +126,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
     protected function _isChangeUserForAdmins($sDisplay)
     {
-        if(!$this->_bAllowChangeUserForAdmins)
-            return false;
-
-        if($this->_isModeAdd($sDisplay) || $this->_isModeEdit($sDisplay))
-            return true;
-
-        return false;
+        return $this->_bAllowChangeUserForAdmins && $this->_isModeEdit($sDisplay);
     }
 
     function getCode($bDynamicMode = false)
@@ -986,7 +980,14 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
     function addCssJs ()
     {
-        if ((!isset($this->aParams['view_mode']) || !$this->aParams['view_mode']) && !self::$_isCssJsGeneralModuleAdded) {
+        $bViewMode = !empty($this->aParams['view_mode']);
+
+        // a form that arrives later (the composer's, a popup's) brings the files along with its own ones
+        if (!$bViewMode && $this->_bDynamicMode) {
+            $this->_addCss('forms.css');
+            $this->_addJs('modules/base/general/js/|forms.js', "'undefined' === typeof(bx_base_general_insert_to_post)");
+        }
+        else if (!$bViewMode && !self::$_isCssJsGeneralModuleAdded) {
             $this->_oModule->_oTemplate->addCss('forms.css');
             $this->_oModule->_oTemplate->addJs('modules/base/general/js/|forms.js');
             self::$_isCssJsGeneralModuleAdded = true;

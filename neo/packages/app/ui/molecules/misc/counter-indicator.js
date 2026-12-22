@@ -1,5 +1,6 @@
 import { Text } from 'app/design/typography'
 import { View } from 'app/design/view'
+import { isWeb } from 'app/lib/util'
 
 export default function CounterIndicator({addon, isTitle}) {
     let sButtonAddonText = "";
@@ -16,7 +17,8 @@ export default function CounterIndicator({addon, isTitle}) {
         // A count next to a menu item's title (the member's own menu, categories): quiet neutral capsule at rest/hover/press, soft accent tint when active.
         else if (addon?.variant == 'neutral') {
             if (addon?.active) {
-                sButtonAddonBg = 'bg-accent-foreground/15';
+                // The selected row is already tinted. Pair its count with the theme's accent surface.
+                sButtonAddonBg = isWeb && isTitle ? 'bg-accent' : 'bg-accent-foreground/15';
                 sButtonAddonTextColor = 'text-accent-foreground';
             } else {
                 sButtonAddonBg = 'bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)]';

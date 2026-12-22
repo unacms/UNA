@@ -1,5 +1,6 @@
 import { View } from 'app/design/view'
 import { Text } from 'app/design/typography'
+import { DEFAULT_BLOCK_ANIMATION } from 'app/settings/theme/elements'
 import { appSetting } from 'app/lib/util'
 import { blockBgClasses, normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { blockSize, blockSizeKey, withoutGap } from 'app/lib/block-size'
@@ -7,7 +8,7 @@ import { blockSize, blockSizeKey, withoutGap } from 'app/lib/block-size'
 const blockTheme = appSetting('theme', 'blocks')
 
 /**
- * UNA padding classes for one side (`pad-x`, `pad-y`) on the tiers in `pad`, at Studio's "Padding" `size`
+ * UNA padding classes for one side (`pad-x`, `pad-y`, `pad-t`) on the tiers in `pad`, at Studio's "Padding" `size`
  * (compact, large; '' regular, see lib/block-size.ts). A theme without the sized keys keeps its regular padding.
  */
 function padClasses(padSide, pad, size) {
@@ -26,7 +27,12 @@ const TITLE_PARTS = new Set(['u-block-title', 'u-block-title-stacked', 'u-block-
  * The part's theme classes. The gap between a block's title and content follows its padding size, as on the site; the
  * title takes its sized type (a theme without the sized keys keeps the regular title).
  */
-function themeClasses(baseClass, padSize, titleSize) {
+function themeClasses(baseClass, padSize, titleSize, compact) {
+    if (compact) {
+        const part = baseClass === 'u-block-title-stacked' ? 'u-block-title' : baseClass
+        const classes = compact[blockSizeKey(part, titleSize)] ?? compact[part]
+        if (classes) return classes
+    }
     if (TITLE_PARTS.has(baseClass) && titleSize) {
         return blockTheme[blockSizeKey(baseClass, titleSize)] ?? blockTheme[baseClass] ?? ''
     }
@@ -53,6 +59,8 @@ function createBlockComponent({
         isPad,
         padSize,
         titleSize,
+        compactTheme,
+        visibleOnEnter,
         rounded,
         ...props
     }) {
@@ -73,12 +81,20 @@ function createBlockComponent({
                 ? 'pad-x'
                 : ''
         const size = pad ? blockSize(padSize) : ''
+        // The shell supplies the bottom inset. Standalone footers without a design box keep their small inset.
+        const footerTop = baseClass === 'u-block-footer'
+            ? isPad === undefined ? 'pt-2' : padClasses('pad-t', pad, size)
+            : ''
         const padClass = padClasses(padSide, pad, size)
-        const themeClass = themeClasses(baseClass, size, blockSize(titleSize))
+        // Only replace the stock fade. A custom or disabled block entrance wins.
+        const entrance = visibleOnEnter && blockTheme['u-block-animate'] === DEFAULT_BLOCK_ANIMATION
+            ? blockTheme['u-block-animate-visible'] ?? blockTheme['u-block-animate']
+            : blockTheme['u-block-animate']
+        const themeClass = themeClasses(baseClass, size, blockSize(titleSize), compactTheme)
 
         return (
             <Component
-                className={`${baseClass} ${bgClass} ${padClass} ${animate ? blockTheme['u-block-animate'] || '' : ''} ${themeClass} ${roundedClass} ${className}`}
+                className={`${baseClass} ${bgClass} ${padClass} ${footerTop} ${animate ? entrance || '' : ''} ${themeClass} ${roundedClass} ${className}`}
                 role={role}
                 aria-level={ariaLevel}
                 {...props}

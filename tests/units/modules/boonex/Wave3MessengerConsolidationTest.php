@@ -152,12 +152,10 @@ class Wave3MessengerConsolidationTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("remove: 'Trash2'", $sItemJot);
         $this->assertStringContainsString("destructive: aItem.name === 'remove'", $sItemJot);
 
-        // ConvoSettings puts Switch on the RIGHT (justify-between, label before Switch).
+        // The switch owns the entire row, with a single accessible target and its track last.
         $this->assertStringContainsString('justify-between', $sConvoSettings);
-        $iTextPos = strpos($sConvoSettings, '{option.value}</Text>');
-        $iSwitchPos = strpos($sConvoSettings, '<Switch ');
-        $this->assertNotFalse($iTextPos);
-        $this->assertNotFalse($iSwitchPos);
-        $this->assertLessThan($iSwitchPos, $iTextPos, 'ConvoSettings renders label on the left and Switch on the right.');
+        $this->assertMatchesRegularExpression('/<Switch key=\{option.key\} size="small" label=\{option.value\}.*?\{option.value\}<\/Text>\s*<\/Switch>/s', $sConvoSettings);
+        $sSwitch = self::read('neo/packages/app/ui/atoms/switcher.tsx');
+        $this->assertLessThan(strpos($sSwitch, 'width: track.width'), strpos($sSwitch, '{children}'));
     }
 }

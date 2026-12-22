@@ -133,8 +133,12 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
     public function testNeoSidebarRowsAlignOntoCanonicalUnitProfileRow(): void
     {
         $sHelpers = self::read('neo/packages/app/components/units/helpers.js');
-        $this->assertStringContainsString("<Row className={cn('w-full items-center gap-2', className)}>", $sHelpers);
-        $this->assertStringContainsString('showOnline', $sHelpers);
+        $this->assertSame(1, preg_match('/export function UnitProfileRow\(.*?\n\}$/ms', $sHelpers, $aRow));
+        $this->assertStringContainsString("<Row className={cn('@container/profile-row w-full flex-wrap items-center gap-x-2 gap-y-1', className)}>", $aRow[0]);
+        $this->assertStringContainsString('<View className="min-w-0 max-w-full grow shrink basis-32 flex-row">', $aRow[0]);
+        $this->assertStringContainsString('label={data.title}', $aRow[0]);
+        $this->assertStringContainsString('<View className="max-w-full flex-none">{meta}</View>', $aRow[0]);
+        $this->assertStringContainsString('showOnline', $aRow[0]);
         $this->assertStringContainsString('accessibilityLabel={t(\'Decline\')}', $sHelpers);
 
         $sInvitations = self::read('neo/packages/app/components/units/invitations.js');
@@ -146,7 +150,15 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $this->assertDoesNotMatchRegularExpression('/<Profile\b/', $sSpacesContent);
 
         $sSpacesProfile = self::read('neo/packages/app/components/units/profile-list/bx-spaces.js');
-        $this->assertStringContainsString('<UnitProfileRow', $sSpacesProfile);
+        $this->assertStringContainsString("export { default } from './bx-groups'", $sSpacesProfile);
+        $sMembershipRow = self::read('neo/packages/app/components/units/profile-list/bx-groups.js');
+        $this->assertStringContainsString('<UnitProfileRow', $sMembershipRow);
+        $this->assertStringContainsString('<UnitInvitationActions', $sMembershipRow);
+        $this->assertStringContainsString('<UnitRecommendation', $sMembershipRow);
+
+        $sActions = self::read('neo/packages/app/ui/molecules/objects/recommendations.js');
+        $this->assertStringContainsString('hidden @xs/profile-row:block', $sActions);
+        $this->assertStringContainsString('accessibilityLabel={responsive ? title : iconLabel}', $sActions);
     }
 
     public function testLiveSearchRowsStandardizeThumbnailsTypographyAndHoverAcrossUnaAndNeo(): void
@@ -210,6 +222,8 @@ class CardWave3FeedAndSidebarTest extends PHPUnit\Framework\TestCase
         $sScope = 'html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card';
         $sFirst = $sScope . ' .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first';
 
+        // A single suggestion must get a full gallery row before percentage card widths are applied.
+        $this->assertMatchesRegularExpression('/\.bx-recommendation\.bx-base-pofile-units-wrapper > \.bx-recommendation-content\.bx-base-pofile-units-wrapper:not\(\.bx-base-unit-showcase-wrapper\) \{\s*flex: 1 1 100%;\s*min-width: 0;/', $sUnitCardCss);
         // recommendation_block.html nests one units wrapper in another: the inner one takes no second -8px inset and stays as wide as the block
         $this->assertMatchesRegularExpression('/html \.bx-layout-column-thin \.bx-base-pofile-units-wrapper \.bx-base-pofile-units-wrapper:not\(\.bx-base-unit-showcase-wrapper\) \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*margin-inline: 0;/', $sUnitCardCss);
 

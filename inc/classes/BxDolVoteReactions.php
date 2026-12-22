@@ -442,10 +442,10 @@ class BxDolVoteReactions extends BxTemplVote
 
     public function actionGetVotedBy()
     {
-        if(!$this->isEnabled())
+        if(!$this->isEnabled() || !$this->isAllowedVoteViewVoters())
            return '';
 
-        $aParams = array();
+        $aParams = [];
 
         $sReaction = bx_get('reaction');
         if($sReaction !== false) {

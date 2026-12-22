@@ -60,14 +60,14 @@ export const settingsProfiles = {
             letter_font: 'text-2xl font-semibold',
         },
         '2xl': {
-            container: 'w-24 h-24',
+            container: 'w-profile-avatar h-profile-avatar',
             width: 96,
             height: 96,
             font: 'text-xl font-semibold',
             letter_font: 'text-3xl font-semibold',
         },
         '3xl': {
-            container: 'w-40 h-40',
+            container: 'w-profile-avatar-lg h-profile-avatar-lg',
             width: 160,
             height: 160,
             font: 'text-2xl font-semibold',

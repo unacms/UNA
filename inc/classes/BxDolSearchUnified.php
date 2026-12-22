@@ -59,6 +59,25 @@ class BxDolSearchUnified extends BxDol
     /** only the modules the apps search (sys_api_search_sections), see setApiSections */
     protected $_bApiSections = false;
 
+    /** A separate, request-local catalogue for hashtag links. */
+    protected $_bTagSections = false;
+
+    public static function forGuestTags()
+    {
+        $oSearch = new self();
+        $oSearch->_bTagSections = true;
+        return $oSearch;
+    }
+
+    /** A module tab has the same page size as a direct section link. */
+    public function getTagPageSize($aQuery, $iRequested)
+    {
+        $bSingle = $aQuery['tab'] !== '' || count($aQuery['section']) === 1;
+        $iLimit = (int)getParam($bSingle ? 'sys_per_page_search_keyword_single' : 'sys_per_page_search_keyword_plural');
+        $iMax = $iRequested > 0 ? $aQuery['per_page'] : self::PER_PAGE_MAX;
+        return $iLimit > 0 ? min($iLimit, $iMax) : $aQuery['per_page'];
+    }
+
     /** whether a module's entries are profiles, see _hasProfiles */
     protected $_aHasProfiles = [];
 
@@ -136,7 +155,7 @@ class BxDolSearchUnified extends BxDol
     public function toUrlParams($aQuery)
     {
         $aResult = [];
-        foreach(['keyword', 'context', 'author', 'title_only', 'date_from', 'date_to', 'timezone', 'tab'] as $sKey)
+        foreach(['type', 'keyword', 'context', 'author', 'title_only', 'date_from', 'date_to', 'timezone', 'tab'] as $sKey)
             if(!empty($aQuery[$sKey]))
                 $aResult[$sKey] = $aQuery[$sKey];
 
@@ -216,7 +235,7 @@ class BxDolSearchUnified extends BxDol
         $aIcons = BxDolSearchUnifiedQuery::getModuleIcons();
 
         $this->_aGroups = [];
-        foreach(BxDolSearch::getSections(true) as $sSection => $aSection) {
+        foreach(BxDolSearch::getSections($this->_bTagSections ? null : true) as $sSection => $aSection) {
             $oResult = $this->_getResultObject($sSection);
             if(!$oResult || !empty($oResult->isError))
                 continue;
@@ -458,8 +477,9 @@ class BxDolSearchUnified extends BxDol
         $aOut = [];
         $iTotal = 0;
         $bTotalMore = false;
+        $iPerGroup = $this->_bTagSections ? $aQuery['per_page'] : self::ALL_PER_GROUP;
         foreach($aModules as $sModule) {
-            $aRes = $this->_collect($aGroups[$sModule], $aQuery, $aContext, [], self::ALL_PER_GROUP, self::ALL_COUNT_CAP, true);
+            $aRes = $this->_collect($aGroups[$sModule], $aQuery, $aContext, [], $iPerGroup, max($iPerGroup, self::ALL_COUNT_CAP), true);
             // a module whose checked rows were all hidden may still have more after them: its tab goes on there
             if(!$aRes['count'] && !$aRes['count_more'])
                 continue;
@@ -490,6 +510,10 @@ class BxDolSearchUnified extends BxDol
         $aResult = [];
         foreach($aModules as $sModule) {
             if(!isset($aGroups[$sModule]))
+                continue;
+            if($this->_bTagSections && !array_filter(array_keys($aGroups[$sModule]['sections']), function($sSection) {
+                return $this->_getResultObject($sSection)->isMetaEnabled('keyword');
+            }))
                 continue;
             if($aContext && (!$aGroups[$sModule]['context'] || $aGroups[$sModule]['profile']))
                 continue;
@@ -607,7 +631,7 @@ class BxDolSearchUnified extends BxDol
 
         // best matches: in the "All" view among every row found (it has no next page), on a module's page
         // among the page's rows (its cursor goes on in date order)
-        if($aQuery['sort'] == 'best' && $aQuery['keyword'] !== '')
+        if($aQuery['sort'] == 'best' && $aQuery['keyword'] !== '' && ($aQuery['type'] ?? '') !== 'keyword')
             $aItems = $bRankAll ? array_slice($this->_rank($aQuery['keyword'], $aVisible), 0, $iNeed) : $this->_rank($aQuery['keyword'], $aItems);
 
         return [
@@ -648,6 +672,13 @@ class BxDolSearchUnified extends BxDol
             if(!$oResult || !empty($oResult->isError))
                 return null;
 
+            // A tag link requires a tag match. Never substitute plain text for a section without tags.
+            if(($aQuery['type'] ?? '') === 'keyword') {
+                if(!$oResult->isMetaEnabled('keyword'))
+                    return null;
+                $oResult->setMetaType('keyword');
+            }
+
             // each row is checked as its page checks it, so the "public only" conditions aren't needed
             $oResult->setProcessPrivateContent(true);
             $oResult->setCustomSearchCondition(['keyword' => $aQuery['keyword']]);
@@ -661,10 +692,10 @@ class BxDolSearchUnified extends BxDol
             // newest first, the id breaking a tie, so a cursor's offsets keep one order
             $oResult->aCurrent['sorting'] = 'last';
             $aSort = $oResult->getSorting('last');
-            $sTable = isset($oResult->aCurrent['table']) ? (string)$oResult->aCurrent['table'] : '';
-            $sIdent = !empty($oResult->aCurrent['ident']) ? (string)$oResult->aCurrent['ident'] : 'id';
-            if($sTable !== '' && is_array($aSort) && count($aSort) === 1 && isset($aSort['order']) && preg_match('/^\s*ORDER BY\s/i', (string)$aSort['order']))
-                $oResult->aCurrent['sorting_sql'] = trim($aSort['order']) . ', `' . $sTable . '`.`' . $sIdent . '` DESC';
+            if(is_array($aSort) && count($aSort) === 1 && isset($aSort['order']) && preg_match('/^\s*ORDER BY\s/i', (string)$aSort['order']) && !empty($oResult->aCurrent['table']))
+                $oResult->aCurrent['sorting_sql'] = ($aQuery['type'] ?? '') === 'keyword'
+                    ? BxDolSearchUnifiedQuery::withTagOrder(trim($aSort['order']), $oResult->aCurrent)
+                    : BxDolSearchUnifiedQuery::withIdTieBreaker(trim($aSort['order']), $oResult->aCurrent);
 
             return $oResult->getSearchData();
         });

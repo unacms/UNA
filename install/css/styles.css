@@ -332,6 +332,18 @@ button.bx-install-lang-item {
     margin-top: 4px;
 }
 
+.bx-install-stepper li.is-error .bx-install-stepper-dot {
+    background: var(--bx-inst-bad);
+    color: var(--bx-inst-on-accent);
+    box-shadow: none;
+}
+.bx-install-stepper li[role="button"] {
+    cursor: pointer;
+}
+.bx-install-site-config .bx-install-error-message {
+    white-space: pre-line;
+}
+
 /* Notes and errors */
 .bx-install-initial-waring,
 .bx-install-initial-fail,

@@ -2547,6 +2547,18 @@ class BxBasePage extends BxDolPage
             'elements' => $aElements
         ];
 
+        // Match the guest browser tab without changing the heading or link preview.
+        if(!$bLogged && $bIsAllowed) {
+            $sDocumentTitle = strip_tags((string)$sMetaTitle);
+            if($sDocumentTitle === '')
+                $sDocumentTitle = strip_tags((string)$sName);
+            $a['meta']['document_title'] = bx_process_output(BxDolTemplate::getInstance()->getPageTitleWithSite($sDocumentTitle));
+            if($sCanonicalPath = $this->_getGuestCanonicalPath())
+                $a['meta']['canonical_path'] = $sCanonicalPath;
+            elseif(($sBrowseQuery = $this->getGuestBrowseCanonicalQuery()) !== null)
+                $a['meta']['browse_canonical_query'] = $sBrowseQuery;
+        }
+
         // What the operator's edit mode may do on the page, in the apps as on the site.
         if($bIsAllowed && ($aInplace = self::getInplaceEditAPI()))
             $a['inplace'] = $aInplace;
@@ -2739,8 +2751,15 @@ class BxBasePage extends BxDolPage
             $a['page_status'] = 403;
         else if($bIsAvailable !== true)
             $a['page_status'] = 404;
-        else if($bIsVisible !== true)
+        else if($bIsVisible !== true) {
             $a['page_status'] = 403;
+            if(!$bLogged && (($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' || ($_SERVER['HTTP_X_NEO_PLATFORM'] ?? '') === 'web')) {
+                // Use the Studio page definition. A module can replace the instance title with private content.
+                $aDefinition = BxDolPageQuery::getPageObject($this->_sObject);
+                $sKey = $aDefinition['title'] ?? '';
+                $a['guest_access'] = self::getGuestPageAccessAPI($sKey === ($this->_aObject['title'] ?? '') ? $sKey : '');
+            }
+        }
 
         return array_merge($a, [
             'version' => ($sVersion = bx_get_ver()) && $sVersion == BX_DOL_VERSION ? $sVersion : 'invalid',
@@ -2748,6 +2767,22 @@ class BxBasePage extends BxDolPage
             'sounds' => BxDolSounds::getInstance()->getConfig(),
             'ts' => time()
         ]);
+    }
+
+    /** Same guest prompt as the web page. Never include a title or reason from the closed content. */
+    public static function getGuestPageAccessAPI($sTitleKey = '')
+    {
+        $aState = BxDolAcl::getDenialStateByLevel(MEMBERSHIP_ID_NON_MEMBER, _t('_sys_txt_access_denied_guest_page'));
+        foreach($aState['buttons'] as $i => $aButton)
+            $aState['buttons'][$i]['link'] = bx_api_get_relative_url($aButton['link'], 'page.php?i=');
+
+        $aPrompt = array_intersect_key($aState, array_flip(['icon', 'title', 'text', 'buttons']));
+        if (preg_match('/^_[a-zA-Z0-9_-]+$/D', $sTitleKey)) {
+            $sTitle = _t($sTitleKey);
+            if ($sTitle !== $sTitleKey && trim($sTitle) !== '' && !str_contains($sTitle, '{') && strip_tags($sTitle) === $sTitle)
+                $aPrompt['page_heading'] = $sTitle;
+        }
+        return $aPrompt;
     }
 
     /**
@@ -3575,6 +3610,12 @@ class BxBasePage extends BxDolPage
         return $this->_replaceMarkers(_t($this->_aObject['title']));
     }
 
+    /** A guest-visible canonical target different from this page, relative to the site root. */
+    protected function _getGuestCanonicalPath()
+    {
+        return '';
+    }
+
     /**
      * Get page meta description.
      * @return string
@@ -3583,7 +3624,7 @@ class BxBasePage extends BxDolPage
     {
         // A page without a description of its own describes itself with its first text (About, Terms), else it gets the
         // site's default one (Studio > Languages), not an empty one.
-        $sResult = $this->_replaceMarkers(_t($this->_aObject['meta_description']));
+        $sResult = (string)$this->_replaceMarkers(_t($this->_aObject['meta_description'] ?? ''));
         if(trim(strip_tags($sResult)) === '')
             $sResult = $this->_getPageMetaDescFromBlocks();
         if(trim(strip_tags($sResult)) === '')

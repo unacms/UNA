@@ -10,6 +10,8 @@ import { fetcher } from 'app/lib/fetcher';
 import { useFormContext } from 'react-hook-form';
 import { useFieldController } from 'app/lib/form/use-form-field';
 import { filesFieldValue } from 'app/lib/form/field-initial-values';
+import { fileFieldsFormValues, setFileField } from 'app/lib/form/file-fields';
+import FileFieldsList from './file-fields';
 import { uploadImage, md5, getStoragePickerKind, isExtAllowed, splitExtList } from 'app/lib/util';
 import { Text } from 'app/design/typography'
 import { Image as ImageNative, Platform } from 'react-native';
@@ -237,7 +239,10 @@ export default function (props) {
             // Replace preload (by hash) or keep existing; never match on missing keys
             const mergedImages = existingImages.map((img) => {
                 const key = getImageMergeKey(img);
-                return key != null && newImagesMap.has(key) ? newImagesMap.get(key) : img;
+                if (key == null || !newImagesMap.has(key)) return img;
+                const next = newImagesMap.get(key);
+                // Fields filled in while the file was uploading (`file_fields`).
+                return img.fields && !next.fields ? { ...next, fields: img.fields } : next;
             });
 
             const existingKeys = new Set(
@@ -323,6 +328,9 @@ export default function (props) {
         }
         if (formContext.getValues(name) !== fileIds) {
             field.onChange(fileIds);
+        }
+        for (const [key, value] of Object.entries(fileFieldsFormValues(props.file_fields, images))) {
+            if (formContext.getValues(key) !== value) formContext.setValue(key, value, { shouldDirty: true });
         }
     }, [images]);
 
@@ -435,9 +443,17 @@ export default function (props) {
                     trackFormUploadEnd(formName, formInstanceId, uploadId);
                 } else {
                     console.error('[files] upload failed:', err);
-                    // Keep the preview — ImagePicker over a modal remounts the form and
-                    // aborting the first attempt used to strip the attachment.
                     trackFormUploadEnd(formName, formInstanceId, uploadId);
+                    // A failed upload (not an abort: ImagePicker over a modal remounts the form,
+                    // and the remounted field resumes it) never reaches the post: drop its tile,
+                    // or its spinner stays while Publish is enabled. Cancelled ones are gone already.
+                    if (!cancelledUploadIds.has(uploadId)) {
+                        setImageSource((prev) => ({
+                            ...prev,
+                            images: (prev?.images || []).filter((img) => img.uploadId !== uploadId),
+                        }));
+                        setMessage('Some files could not be uploaded. Please add them again.');
+                    }
                 }
             } finally {
                 inFlightUploadIds.delete(uploadId);
@@ -718,7 +734,9 @@ export default function (props) {
                 // No data = request failed; keep the files so the user can retry.
                 if (data.data !== undefined && !formResponseHasFieldErrors(data.data)) resetImages();
             }
-            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length) {
+            // `form_instance_id`: the same form can be mounted twice (edit-comment popup + composer).
+            const isOtherInstance = data.form_instance_id != null && data.form_instance_id !== formInstanceId
+            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length && !isOtherInstance) {
                 const inlinePaste = typeof data.inlinePaste === 'boolean' ? data.inlinePaste : isInlineImagePaste(formName)
                 const assets = data.images.map((img) => ({ ...img, inlinePaste }))
                 uploadImages(assets).then((k) => setImageSource({ images: k }));
@@ -727,7 +745,7 @@ export default function (props) {
         return () => {
             subscription.remove();
         };
-    }, [formName, name, props.asDefaultStorage]);
+    }, [formName, name, props.asDefaultStorage, formInstanceId]);
 
     const handleDelete = useCallback(async (target) => {
         const isObj = target != null && typeof target === 'object';
@@ -812,7 +830,14 @@ export default function (props) {
         // "not supported" message, or the composer drops bad picks silently.
         return <>
             <Msg onVisible={message} title={message} handleOk={() => { setMessage(false) }} />
-            {GhostsList(imageSource.images, bMultiple, handleDelete, props)}
+            {props.file_fields?.length
+                ? !!images?.length && <FileFieldsList
+                    files={images}
+                    fields={props.file_fields}
+                    onChange={(file, fileField, value) => setImageSource((prev) => ({ images: setFileField(prev.images, file, fileField, value) }))}
+                    onRemove={handleDelete}
+                />
+                : GhostsList(imageSource.images, bMultiple, handleDelete, props)}
         </>;
     }
     return (

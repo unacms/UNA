@@ -62,7 +62,15 @@ class BxMediaUploader extends BxDolUploader
         if(!$aParams)
             $aParams = [];
 
-        return parent::getUploaderJs($mixedGhostTemplate, $isMultiple, array_merge($aParams, [
+        $sTranslations = '';
+        if(!isLogged()) {
+            $oConfig = $this->_oModule->_oConfig;
+            $this->addJs($oConfig->getEditorScripts());
+            $this->addCss($oConfig->getEditorStyles());
+            $sTranslations = $this->_oTemplate->addJsTranslation($oConfig->getEditorTranslations(), $bDynamic);
+        }
+
+        return ($bDynamic ? $sTranslations : '') . parent::getUploaderJs($mixedGhostTemplate, $isMultiple, array_merge($aParams, [
             'module_path' => $this->_oModule->_aModule['path'],
             'action_url' => $this->_oModule->_oConfig->getBaseUri(),
             'csrf_token' => $this->_oModule->getCsrfToken()

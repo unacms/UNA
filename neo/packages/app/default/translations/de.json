@@ -124,6 +124,7 @@
     "login_feature_meet": "Menschen kennenlernen",
     "login_feature_discover": "Spaces entdecken",
     "login_feature_share": "Ideen teilen",
+    "skip_to_main_content": "Zum Hauptinhalt springen",
     "login_modal_title": "Hast du schon ein Konto?",
     "login_modal_text": "Gib E-Mail und Passwort ein, um dich anzumelden",
     "login_modal_fp": "Passwort vergessen?",
@@ -203,6 +204,8 @@
     "Ignore": "Ignorieren",
     "New notifications": "Neue Benachrichtigungen",
     "Create a profile to continue": "Erstelle ein Profil, um fortzufahren",
+    "This post is no longer available": "Dieser Beitrag ist nicht mehr verfügbar",
+    "You can't view this post": "Du kannst diesen Beitrag nicht ansehen",
     "Continue with Google": "Mit Google fortfahren",
     "Continue with GitHub": "Mit GitHub fortfahren",
     "Continue with LinkedIn": "Mit LinkedIn fortfahren",
@@ -656,5 +659,6 @@
     "Thread": "Thread",
     "View thread": "Thread öffnen",
     "thread_replies": "{{count}} Antwort",
-    "thread_replies_plural": "{{count}} Antworten"
+    "thread_replies_plural": "{{count}} Antworten",
+    "Rate the app": "App bewerten"
 }

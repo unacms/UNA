@@ -2,6 +2,7 @@ const path = require('path'); // path import
 const webpack = require('webpack');
 const { withExpo } = require('@expo/next-adapter')
 const merge = require('deepmerge');
+const { deviceSizes, imageSizes } = require('app/settings/image-sizes');
 const { ImageRemotePatterns } = require('app/settings/images-allowlist');
 // Import and run resource copying
 const fs = require('fs');
@@ -79,6 +80,10 @@ copyCustomizationResources();
 
 // Static web icons: public/lucide/<strokeWidth>/<Name>.svg (see lib/generate-lucide-icons.js).
 const lucideVersion = require('./lib/generate-lucide-icons').generateLucideIcons();
+
+const hasProjectFavicon = fs.existsSync(
+    path.resolve(__dirname, '../../packages/app/customization/resources/web/favicon.ico')
+);
 
 const nextConfigCustom = require('app/customization/config/next.config');
 
@@ -180,9 +185,8 @@ if (allowLocalImageIPs) {
     console.warn('NEO_IMAGES_ALLOW_LOCAL_IP is on: next/image fetches from private IPs (SSRF risk). Local development only.');
 }
 
-// NEO_NOINDEX keeps a demo or preview deploy out of search: every response says noindex
-// (lib/search-indexing.ts has the same rule for the page metadata and robots.txt).
-const siteNoindex = ['1', 'true', 'yes', 'on'].includes(String(process.env.NEO_NOINDEX || '').trim().toLowerCase());
+// Share the deployment rule with page metadata and robots.txt (Node 24).
+const { indexingHeaders } = require('./lib/search-indexing.ts');
 
 const nextConfig = {
     typescript: {
@@ -257,7 +261,7 @@ const nextConfig = {
     },
     async headers() {
         return [
-            ...(siteNoindex ? [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }] : []),
+            ...indexingHeaders(),
             {
                 // Unversioned URLs (older pages, links from outside): a Lucide upgrade must reach browsers.
                 source: '/lucide/:path*',
@@ -417,8 +421,8 @@ const nextConfig = {
         // Keep optimized variants warm so browse grids don't re-hit the optimizer on every visit.
         minimumCacheTTL: 60 * 60 * 24,
         // Card thumbnails never need 3840w; dropping the top sizes avoids expensive optimizer failures.
-        deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-        imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+        deviceSizes,
+        imageSizes,
         // Local development against a UNA on localhost or a LAN address. Next 16 refuses
         // upstream images that resolve to a private IP (SSRF protection); never set in production.
         dangerouslyAllowLocalIP: allowLocalImageIPs,
@@ -428,6 +432,22 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
     enabled: process.env.ANALYZE === 'true',
 })
 
-module.exports = withExpo(withBundleAnalyzer(
-    merge(nextConfig, nextConfigCustom)
-))
+const mergedConfig = merge(nextConfig, nextConfigCustom)
+
+// Zoom, Slack & co. ignore <link rel="icon"> and fetch /favicon.ico, which is the default Neo icon in
+// public/. A project with its own favicon.ico (copied to /static) serves it at the root. After the merge,
+// so a customization's own rewrites() keep it; beforeFiles: plain rewrites run after public/ files.
+if (hasProjectFavicon) {
+    const ownRewrites = mergedConfig.rewrites
+    mergedConfig.rewrites = async () => {
+        const res = ownRewrites ? await ownRewrites() : []
+        const groups = Array.isArray(res) ? { afterFiles: res } : { ...res }
+        groups.beforeFiles = [
+            { source: '/favicon.ico', destination: '/static/favicon.ico' },
+            ...(groups.beforeFiles || []),
+        ]
+        return groups
+    }
+}
+
+module.exports = withExpo(withBundleAnalyzer(mergedConfig))

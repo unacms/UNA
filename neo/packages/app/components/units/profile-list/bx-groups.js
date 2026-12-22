@@ -1,5 +1,6 @@
 import { useCardData } from 'app/context/card'
 import {
+    recommendationAction,
     UnitInvitationActions,
     UnitProfileRow,
     UnitRecommendation,
@@ -12,7 +13,7 @@ export default function Unit({ data }) {
 
     if (cardData?.hidden || dismissed) return null
 
-    const meta = data?.meta?.items?.[0]?.data ? (
+    const meta = recommendationAction(data) ? (
         <UnitRecommendation
             data={data}
             params={{

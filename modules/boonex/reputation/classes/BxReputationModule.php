@@ -115,6 +115,18 @@ class BxReputationModule extends BxBaseModNotificationsModule
     {
         if(($iGetStart = bx_get('start')) !== false)
             $iStart = (int)$iGetStart;
+
+        // Older clients render the whole array and have no controls for subsequent pages.
+        if ($this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_PAGING'] ?? '') === 'reputation_actions' && !isLogged()) {
+            $aBlock = BxDolPage::getBlockProcessing();
+            $aPage = !empty($aBlock['object']) ? BxDolPageQuery::getPageObject($aBlock['object']) : false;
+            if ($aPage && $aPage['module'] === $this->getName() && $aPage['url'] === 'page.php?i=' . $aPage['uri']) {
+                $iLimit = $iLimit ?: (int)getParam($this->_oConfig->CNF['PARAM_ACTIONS_LIMIT']);
+                if ($iLimit > 0)
+                    return $this->_getGuestActionsPage($aPage['url'], bx_api_get_start($iStart), $iLimit);
+            }
+        }
+
         if(($iGetPerPage = bx_get('per_page')) !== false)
             $iLimit = (int)$iGetPerPage;
 
@@ -123,6 +135,29 @@ class BxReputationModule extends BxBaseModNotificationsModule
         return !$this->_bIsApi ? $mixedResult : [
             bx_api_get_block('reputation_actions', $mixedResult)
         ];
+    }
+
+    protected function _getGuestActionsPage($sUrl, $iStart, $iLimit)
+    {
+        $aActions = $this->_oTemplate->getBlockActions($iStart, $iLimit);
+        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($sUrl));
+        $oPaginate = new BxTemplPaginate([
+            'page_url' => bx_append_url_params($sUrl, ['start' => '{start}'], false),
+            'start' => $iStart,
+            'per_page' => $iLimit,
+        ]);
+        // The query includes one extra row so the pager can detect the next page.
+        $oPaginate->setNumFromDataArray($aActions);
+
+        return [bx_api_get_block('reputation_actions', $aActions, ['ext' => [
+            'guest_pagination' => $aActions ? $oPaginate->getPageLinks() : [],
+            'headings' => [
+                'action' => _t('_bx_reputation_txt_unit_action'),
+                'active' => _t('_bx_reputation_txt_points_active'),
+                'passive' => _t('_bx_reputation_txt_points_passive'),
+            ],
+            'legend' => bx_html_to_plain_text(_t('_bx_reputation_txt_actions_legend')),
+        ]])];
     }
 
     public function serviceGetBlockLevels()

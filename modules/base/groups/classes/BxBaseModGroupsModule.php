@@ -166,9 +166,11 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         if(!empty($CNF['OBJECT_CONNECTIONS']) && ($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])) !== false) {
             $oProfile = BxDolProfile::getInstanceByContentAndType($aData[$CNF['FIELD_ID']], $this->_aModule['name']);
             if ($oProfile !== false) {
-                $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), false);
+                // Match the site's member counter. Pending requests are not members.
+                $bConfirmedOnly = isset($aResult['guest_card']);
+                $aResult['members_count'] = $oConnection->getConnectedInitiatorsCount($oProfile->id(), $bConfirmedOnly);
                 if(getParam('sys_api_conn_in_prof_units') == 'on')
-                    $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), false, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
+                    $aResult['members_list'] = $oConnection->getConnectedListAPI($oProfile->id(), $bConfirmedOnly, BX_CONNECTIONS_CONTENT_TYPE_INITIATORS);
             }
         }
 
@@ -1118,6 +1120,8 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'start' => 0,
             'per_page' => 0
         ], $aParams);
+
+        $aParams['rotate_preview'] = !empty($aParams['per_page']);
 
         if (($iStartGet = bx_get('start')) !== false) {
             $aParams['start'] = (int)$iStartGet;
@@ -2893,6 +2897,7 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         $CNF = &$this->_oConfig->CNF;
         
         $iImageId = 0;
+        $sStorage = $CNF['OBJECT_STORAGE_COVER'] ?? $CNF['OBJECT_STORAGE'] ?? '';
         $sImageMd = $sImageXl = '';
         if(isset($CNF['FIELD_COVER']) && !empty($aContentInfo[$CNF['FIELD_COVER']])) {
             $iImageId = (int)$aContentInfo[$CNF['FIELD_COVER']];
@@ -2901,6 +2906,7 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         }
 
         if($sImageXl == '' && isset($CNF['FIELD_PICTURE']) && !empty($aContentInfo[$CNF['FIELD_PICTURE']])) {
+            $sStorage = $CNF['OBJECT_STORAGE'] ?? '';
             $iImageId = (int)$aContentInfo[$CNF['FIELD_PICTURE']];
             $sImageMd = $this->_oConfig->getImageUrl($iImageId, ['OBJECT_IMAGES_TRANSCODER_GALLERY']);
             $sImageXl = $this->_oConfig->getImageUrl($iImageId, ['OBJECT_IMAGES_TRANSCODER_COVER']);
@@ -2915,6 +2921,14 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'src' => $sImageXl, 
             'src_orig' => $sImageXl
         ];
+
+        // Timeline caches web post data across views. Resolve dimensions only
+        // when rendering the standalone item, never for every row in a feed.
+        if(!$this->_bIsApi && $sStorage !== '') {
+            $aImage['cover_storage'] = $sStorage;
+            if(!empty($CNF['OBJECT_IMAGES_TRANSCODER_COVER']))
+                $aImage['cover_transcoder'] = $CNF['OBJECT_IMAGES_TRANSCODER_COVER'];
+        }
 
         if(!empty($sImageMd))
             $aImage['src_medium'] = $sImageMd;

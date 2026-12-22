@@ -157,12 +157,43 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
     }
 
-    public function testSwitchersAreBorderlessIconButtonsAsInNeo(): void
+    public function testFooterTriggersRespectNavigationIconOnly(): void
     {
-        // The tools that open a menu: no fill at rest, the button fill on hover, focus and press, 28px squares whose
-        // 36px hit areas meet without overlapping. NEO: NeoButton `borderless`, mini, the same sides and hit area.
+        $aMenu = BxDolMenuQuery::getMenuObject('sys_footer');
+        $aRaw = array_column((new BxDolMenuQuery($aMenu))->getMenuItemsFromSet('sys_footer'), null, 'name');
+        foreach (['switch_template', 'switch_language'] as $sName) {
+            foreach ([['palette', 1, false], ['palette', 0, true], ['', 0, true], ['', 1, true]] as [$sIcon, $iIconOnly, $bShowTitle]) {
+                $aMenu['menu_items'] = [array_merge($aRaw[$sName], ['icon' => $sIcon, 'icon_only' => $iIconOnly])];
+                // Exercise both switchers even on a test site with a single language or design.
+                $oMenu = new class($aMenu, BxDolTemplate::getInstance()) extends BxBaseMenuFooter {
+                    protected function _isVisible($a)
+                    {
+                        return true;
+                    }
+                };
+                $aItem = $oMenu->getMenuItems()[0]['bx_if:link']['content'];
+                $this->assertSame($bShowTitle, $aItem['bx_if:title']['condition'], $sName);
+                $this->assertStringContainsString('aria-haspopup="menu"', $aItem['attrs']);
+                $this->assertMatchesRegularExpression('/aria-label="[^"]+"/', $aItem['attrs']);
+                if ($sName == 'switch_language') {
+                    $sLanguage = BxDolLanguages::getInstance()->getCurrentLangName();
+                    $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+                    $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage] ?? $sLanguage);
+                    $sExpected = ($bShowTitle ? mb_strtoupper($sLanguage) . ', ' : '') . $sLabel;
+                    $this->assertStringContainsString('aria-label="' . bx_html_attribute($sExpected) . '"', $aItem['attrs']);
+                }
+                if ($bShowTitle)
+                    $this->assertNotEmpty($aItem['bx_if:title']['content']['title']);
+            }
+        }
+    }
+
+    public function testSwitchersGrowWithTextAndKeepTheMiniIconTarget(): void
+    {
+        // Both footer locations use the density-aware mini minimum. The page footer retains its expanded hit area.
         $sCss = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'template/css/tailwind.css');
-        $this->assertMatchesRegularExpression('/#bx-menu-footer > ul > li > a\[aria-haspopup\] \{\s*@apply justify-center size-7 -mx-1 rounded-md duration-150 ease-out;\s*@apply text-gray-800 dark:text-gray-200 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50;\s*@apply hover:bg-gray-950\/\[0\.08\] dark:hover:bg-gray-50\/\[0\.08\] focus-visible:bg-gray-950\/\[0\.08\] dark:focus-visible:bg-gray-50\/\[0\.08\];\s*@apply active:bg-gray-950\/\[0\.12\] dark:active:bg-gray-50\/\[0\.12\];\s*@apply before:-inset-x-1 before:-inset-y-2;/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx-menu-footer > ul > li > a\[aria-haspopup\] \{\s*@apply justify-center min-h-\[var\(--bx-control-mini\)\] min-w-\[var\(--bx-control-mini\)\] gap-1 px-1 -mx-1 rounded-md duration-150 ease-out;\s*@apply text-gray-800 dark:text-gray-200 hover:text-gray-950 dark:hover:text-gray-50 focus-visible:text-gray-950 dark:focus-visible:text-gray-50;\s*@apply hover:bg-gray-950\/\[0\.08\] dark:hover:bg-gray-50\/\[0\.08\] focus-visible:bg-gray-950\/\[0\.08\] dark:focus-visible:bg-gray-50\/\[0\.08\];\s*@apply active:bg-gray-950\/\[0\.12\] dark:active:bg-gray-50\/\[0\.12\];\s*@apply before:-inset-x-1 before:-inset-y-2;/', $sCss);
+        $this->assertMatchesRegularExpression('/#bx-sliding-menu-account \.bx-map-footer-cnt ul > li > a\[aria-haspopup\] \{\s*@apply min-h-\[var\(--bx-control-mini\)\] min-w-\[var\(--bx-control-mini\)\] gap-1 px-1 py-0 rounded-lg/', $sCss);
 
         $sNeo = (string)file_get_contents(BX_DIRECTORY_PATH_ROOT . 'neo/packages/app/components/nav/menu-footer.tsx');
         $this->assertStringContainsString("iconStyle: isText ? 'borderless' : style,", $sNeo);
@@ -269,6 +300,27 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
     }
 
+    public function testFooterPreferencesAreAppMenuItems(): void
+    {
+        $sSql = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'modules/system/install/sql/enable-app-menus.sql');
+        $oFooter = $this->footer();
+        $oApi = new ReflectionProperty(BxDolMenu::class, '_bIsApi');
+        $bPrior = $oApi->getValue($oFooter);
+        $oApi->setValue($oFooter, true);
+        try {
+            foreach (['color_scheme', 'sounds'] as $sName)
+                $this->assertStringContainsString("`active_api`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='$sName'", $sSql);
+
+            $this->assertTrue($this->callProtected($oFooter, '_isVisible', [$this->item('color_scheme')]));
+            $oSounds = BxDolSounds::getInstance();
+            $this->assertSame($oSounds->isOn('neo_web') || $oSounds->isOn('ios') || $oSounds->isOn('android'),
+                $this->callProtected($oFooter, '_isVisible', [$this->item('sounds')]));
+        }
+        finally {
+            $oApi->setValue($oFooter, $bPrior);
+        }
+    }
+
     public function testLanguageItemShowsTheCodeAndOpensAMenuAbove(): void
     {
         $aItems = $this->footerItems();
@@ -282,7 +334,8 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         $this->assertStringContainsString('>' . $sLanguage . '</span>', $aItem['bx_if:title']['content']['title'], 'The code, as in the apps ("EN" by CSS).');
         $sLabel = _t('_sys_menu_item_title_switch_language_current', $aLanguages[$sLanguage]);
         $this->assertStringContainsString('aria-label="' . bx_html_attribute(mb_strtoupper($sLanguage) . ', ' . $sLabel) . '"', $aItem['attrs'], 'The name starts with the code it shows (Label in Name).');
-        $this->assertStringContainsString('title="' . bx_html_attribute($sLabel) . '"', $aItem['attrs']);
+        $this->assertStringNotContainsString('title=', $aItem['attrs']);
+        $this->assertSame(bx_html_attribute($sLabel), $aItem['bx_if:link']['content']['bx_if:tooltip']['content']['tooltip']);
         $this->assertSame(1, substr_count($aItem['attrs'], 'aria-label='), 'One name.');
         $this->assertStringContainsString('aria-haspopup="menu"', $aItem['attrs']);
     }
@@ -324,6 +377,10 @@ class BxBaseMenuFooterTest extends BxDolTestCase
         }
 
         $this->assertArrayHasKey('switch_language', $aItems);
+        $aLanguages = BxDolLanguagesQuery::getInstance()->getLanguages(false, true);
+        $this->assertSame(array_keys($aLanguages), $aItems['switch_language']['languages']);
+        foreach($aLanguages as $sCode => $sTitle)
+            $this->assertSame(_t('_sys_menu_item_title_switch_language_current', $sTitle), $aItems['switch_language']['language_labels'][$sCode]);
         $this->assertStringNotContainsString('<', $aItems['switch_language']['title'], 'A plain title, not the site\'s code-and-label HTML.');
     }
 
@@ -385,11 +442,30 @@ class BxBaseMenuFooterTest extends BxDolTestCase
             $this->assertStringContainsString('data-bx-color-scheme="' . $iCode . '"', $sMenu, 'Each option carries the code oBxArtificerUtils.setColorScheme takes.');
     }
 
+    public function testGuestApiSharesThemeChoicesWithoutWebActions(): void
+    {
+        $aItem = $this->item('color_scheme') + ['id' => 1, 'title_system' => '_sys_menu_item_title_system_color_scheme'];
+        $aApi = $this->callProtected($this->footer(), '_getMenuItemAPI', [$aItem]);
+        $this->assertSame(_t($aItem['title_system']), $aApi['title_attr']);
+        $aOptions = BxTemplFunctions::getInstance()->getColorSchemeOptions();
+        $aApiOptions = $aApi['color_schemes'] ?? [];
+        $this->assertSame(array_column($aOptions, 'name'), array_column($aApiOptions, 'name'));
+        $this->assertSame(array_column($aOptions, 'title'), array_column($aApiOptions, 'title'));
+        foreach($aApiOptions as $i => $aOption) {
+            $this->assertSame(['name', 'icon', 'title'], array_keys($aOption));
+            $this->assertSame(BxDolIconset::getObjectInstance()->getIcon(array_values($aOptions)[$i]['icon']), $aOption['icon']);
+        }
+        $aItem['title'] = '_sys_menu_item_title_system_accessibility';
+        $aCustom = $this->callProtected($this->footer(), '_getMenuItemAPI', [$aItem]);
+        $this->assertSame(_t($aItem['title']), $aCustom['title_attr']);
+    }
+
     public function testCoreTemplateHasNoColorScheme(): void
     {
         $oCore = (new ReflectionClass(BxBaseFunctions::class))->newInstanceWithoutConstructor();
 
         $this->assertFalse($oCore->isColorSchemeSwitchable());
+        $this->assertSame([], $oCore->getColorSchemeOptions());
         $this->assertSame('', $oCore->getColorSchemeMenu('bx-test-color-scheme'));
     }
 

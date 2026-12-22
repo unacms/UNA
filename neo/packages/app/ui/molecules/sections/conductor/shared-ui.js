@@ -1,19 +1,24 @@
+import { guestCardPriority, splitGuestGridRows } from 'app/lib/browse-query/guest-page'
 import { useCallback, useContext, useMemo, memo } from 'react'
-import { View, Row, Pressable } from 'app/design/view'
+import { useCurrentUserStore } from 'app/context/user'
+import { conductorTabHref } from 'app/lib/conductor-route-match'
+import { opensInThisTab } from 'app/lib/navigation/same-tab-click'
+import { View, Row } from 'app/design/view'
 import { Text } from 'app/design/typography'
-import { Icon } from 'app/ui/atoms/icon'
+import { SelectionItem } from 'app/design/controls/selection-control'
 import DropdownMenu, { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu'
 import UniList from 'app/ui/atoms/unilist'
 import { BlockByName, BlockByData } from 'app/components/block'
 import { BlockWrapper } from 'app/components/block-wrapper'
-import { decodeTextNode, findElementById, hasNonEmptyContent, isWeb } from 'app/lib/util'
+import { appSetting, findElementById, hasNonEmptyContent, isWeb } from 'app/lib/util'
 import { ItemRenderer } from 'app/components/item-renderer'
 import { NeoButton } from 'app/design/controls'
-import { cueAttributes, PressCueContext } from 'app/lib/sound'
+import { PressCueContext } from 'app/lib/sound'
 import { useTranslation } from 'react-i18next'
 import { getSkeletonForList, getSkeletonPreview, skeletonSlotsForLayout } from 'app/lib/skeleton-helpers'
 import { useDelayedFlag, useShownWhileLoading } from 'app/lib/hooks/use-delayed-flag'
 import { resolveBrowseEmptyState, shouldShowEmptyState } from 'app/lib/browse-query'
+import { emptyProfileFeedFirst } from 'app/lib/browse-query/guest-page'
 import { layoutForList, paddingForList } from 'app/customization/functions'
 import {
     isUnifiedCardListEndpoint,
@@ -120,7 +125,10 @@ export const LeftColumnContent = memo(function LeftColumnContent({
     return (
         <View className={className}>
             {items.map((block, index) => {
-                const name = resolveLeftColumnBlockName(block)
+                const configuredName = resolveLeftColumnBlockName(block)
+                const name = route?.initialGuestProfile && configuredName && typeof configuredName === 'object'
+                    ? { ...configuredName, initialGuestProfile: true }
+                    : configuredName
                 if (!name) return null
                 const element = leftColumnElement(block, pageData)
                 // Same rule as BlockByName: a block with no content renders nothing.
@@ -215,35 +223,12 @@ export function FiltersButton({
 /**
  * Pill-shaped dropdown trigger. Highlights while the menu is open (via
  * DropdownMenuOpenContext) or when `isActive` says the selection is inside.
- * `compact` truncates the title.
  */
-function MenuTrigger({ title, icon, isActive = false, compact = false }) {
+function MenuTrigger({ title, icon, isActive = false }) {
     const isOpen = useContext(DropdownMenuOpenContext) ?? false
-    const showIcon = Boolean(icon)
-    const highlighted = isOpen || isActive
     return (
-        <Row
-            className={`items-center h-9 px-2 gap-1 rounded-full shrink-0 web:cursor-pointer ${
-                highlighted ? 'bg-muted' : 'web:hover:bg-muted/50'
-            }`}
-        >
-            {showIcon ? (
-                <Icon icon={icon} size={16} className="text-secondary-foreground shrink-0" />
-            ) : null}
-            <Text
-                numberOfLines={compact ? 1 : undefined}
-                className={`text-sm font-semibold text-card-foreground ${
-                    compact ? 'max-w-40' : 'whitespace-nowrap'
-                }`}
-            >
-                {title}
-            </Text>
-            <Icon
-                icon={isOpen ? 'ChevronUp' : 'ChevronDown'}
-                size={16}
-                className="text-muted-foreground shrink-0"
-            />
-        </Row>
+        <SelectionItem section dropdown label={title} icon={icon} selected={isActive} open={isOpen}
+            trailingIcon={isOpen ? 'ChevronUp' : 'ChevronDown'} />
     )
 }
 
@@ -328,6 +313,7 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
             items={items}
             title={t(route.title)}
             triggerAccessibilityLabel={t(route.title)}
+            triggerClassName="web:z-auto"
             onSelect={(item) => {
                 const next = item?.route || routes[item?.routeIndex]
                 if (next) onSelect(next)
@@ -337,10 +323,21 @@ function SubitemsDropdown({ route, routes, selectedIndex, onSelect, t }) {
                 title={t(route.title)}
                 icon={route.icon}
                 isActive={isActive}
-                compact
             />
         </DropdownMenu>
     )
+}
+
+export function useGuestTabHref(item) {
+    const isGuest = useCurrentUserStore((state) => !state.currentUser)
+    return isWeb && isGuest ? conductorTabHref(item) : undefined
+}
+
+// `lg:hidden` tabs (About, Profile) give way to the web sidebar on wide screens. The apps have no
+// sidebar, so on an iPad (lg width) they stay.
+const tabClass = (item) => {
+    const cls = item?.menu_settings?.class || ''
+    return isWeb ? cls : cls.replace(/(^|\s)lg:hidden(?=\s|$)/g, ' ')
 }
 
 /**
@@ -351,45 +348,31 @@ export function TabItem({ item, selectedIndex, onPress }) {
     // The operator's edit mode marks the tab for its overlay, as UNA's site (the menu is marked around the tabs).
     const marks = useInplacePage() ? inplaceItemMarks(item?.item) : {}
 
+    const tabHref = useGuestTabHref(item)
     if (item?.item?.id === 'hidden') return null
 
     const rawHref = item.canNavigate === false ? '' : item.link || item.key
     const href = conductorHref(rawHref)
 
     const handlePress = (event) => {
+        if (tabHref && !opensInThisTab(event)) return
         event?.preventDefault?.()
         onPress?.(item, event)
-    }
-
-    if (item.icon === '*') {
-        return (
-            <View className={`${item?.menu_settings?.class || ''}`}>
-                <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel={decodeTextNode(item.title)}
-                    onPress={handlePress}
-                    {...cueAttributes('select')}
-                >
-                    <Text className="text-base font-medium text-card-foreground">
-                        {item.title}
-                    </Text>
-                </Pressable>
-            </View>
-        )
     }
 
     if (!MenuItemSubmenu) return null
 
     // A top tab selects (Cuelume: tabs and segmented controls), not a plain tap.
     return (
-        <View className={`${item?.menu_settings?.class || ''}`} {...marks}>
+        <View className={`web:z-auto ${tabClass(item)}`} {...marks}>
             <PressCueContext.Provider value="select">
                 <MenuItemSubmenu
                     title={item.title}
                     pressed={item.index == selectedIndex}
                     disabled={item?.item?.disabled}
                     addon={getAddon(item.addon)}
-                    href={href}
+                    href={tabHref || href}
+                    linkTab={!!tabHref}
                     onPress={handlePress}
                     item={item}
                 />
@@ -401,7 +384,7 @@ export function TabItem({ item, selectedIndex, onPress }) {
 /** `TabItem` in a wrapper View; the wrapper class differs per platform. */
 function TabPill({ item, selectedIndex, onPress, className }) {
     return (
-        <View className={className || undefined}>
+        <View className={`web:z-auto ${className || ''}`}>
             <TabItem
                 item={item}
                 selectedIndex={selectedIndex}
@@ -461,7 +444,7 @@ export function CompactNav({ routes, index, onSelect }) {
     if (!entries.length) return null
 
     return (
-        <Row className="items-center gap-2 shrink-0">
+        <Row className={appSetting('theme', 'selection', 'nestedRow')}>
             {entries.map((entry) => {
                 if (entry.type === 'dropdown') {
                     return (
@@ -541,6 +524,8 @@ const BLANK_PRELOAD = <View />
  */
 export function useListScene({
     route,
+    flatListTitle,
+    guestLeadPage,
     skeleton,
     unitMode,
     skeletonCount = 1,
@@ -590,7 +575,9 @@ export function useListScene({
     // blocks (such as mobile horizontal categories) outside the rounded card surface.
     const isGridList = skeletonSlotsForLayout(layout) > 1
     const isUnifiedCardList = isUnifiedCardListEndpoint(route?.endpoint, unitMode)
-    const hoistPreListBlocks = isGridList || isUnifiedCardList
+    // Keep Members above the empty feed when the right column stacks beneath it.
+    const emptyGuestFeed = listReady && emptyProfileFeedFirst(route, listItems)
+    const hoistPreListBlocks = isGridList || isUnifiedCardList || emptyGuestFeed || !!flatListTitle
     const blocksAboveGrid = useMemo(
         () => (hoistPreListBlocks ? filterConductorPageBlocks(route?.data).filter((item) => !item.afterList) : []),
         [hoistPreListBlocks, route?.data]
@@ -646,6 +633,8 @@ export function useListScene({
                     unitType={unitType}
                     unitMode={unitMode}
                     routeIndex={routeIndex}
+                    initialGuestProfile={route?.initialGuestProfile}
+                    leadCard={isGridList ? guestCardPriority(guestLeadPage, item, index) : undefined}
                     item={item}
                     unit={item?.unit || endpointUnit}
                     module={item?.module || endpointModule}
@@ -663,6 +652,8 @@ export function useListScene({
             unitType,
             unitMode,
             isUnifiedCardList,
+            isGridList,
+            guestLeadPage,
             unifiedRowCount,
             useUnifiedCardSurface,
             firstRowBlockClassName,
@@ -697,25 +688,28 @@ export function useListScene({
     } = resolveChromeInsetClasses({
         blockClassName,
         blockTopClassName,
-        hasBlocksAboveGrid: blocksAboveGrid.length > 0,
+        hasBlocksAboveGrid: !emptyGuestFeed && blocksAboveGrid.length > 0,
         hasForm,
         leftColumnClassName,
     })
     const chrome = useMemo(() => {
         if (!hasChrome) return null
+        // Leading feed blocks keep their position below the form and stacked left column.
+        const afterControls = emptyGuestFeed && (hasForm || hasLeftColumnItems)
+        const pageBlocks = blocksAboveGrid.map((item, idx) => (
+            // Outside the list's margin: the blocks take the section's inset themselves,
+            // and the first keeps the column's 16px top inset on web.
+            <View key={item.id} className="w-full">
+                <ItemRenderer
+                    route={route}
+                    item={item}
+                    blockClassName={idx === 0 && !afterControls ? firstBlockAboveGrid : blockAboveGrid}
+                />
+            </View>
+        ))
         return (
             <>
-                {blocksAboveGrid.map((item, idx) => (
-                    // Outside the list's margin: the blocks take the section's inset themselves,
-                    // and the first keeps the column's 16px top inset on web.
-                    <View key={item.id} className="w-full">
-                        <ItemRenderer
-                            route={route}
-                            item={item}
-                            blockClassName={idx === 0 ? firstBlockAboveGrid : blockAboveGrid}
-                        />
-                    </View>
-                ))}
+                {afterControls ? null : pageBlocks}
                 {hasForm ? (
                     <ListForm
                         route={route}
@@ -731,10 +725,12 @@ export function useListScene({
                         className={chromeLeftColumnClassName}
                     />
                 ) : null}
+                {afterControls ? pageBlocks : null}
             </>
         )
     }, [
         hasChrome,
+        emptyGuestFeed,
         hasForm,
         hasLeftColumnItems,
         blocksAboveGrid,
@@ -782,6 +778,8 @@ export function useListScene({
         skeletonPreview,
         rows,
         chrome,
+        emptyGuestFeed,
+        flatListTitle,
         showPreload,
         showNoContent,
         isEmpty,
@@ -804,6 +802,7 @@ function ListBody({
     route,
     scene,
     headerInList,
+    separateGridBlocks,
     showListPreload,
     listRef,
     handleEndReached,
@@ -823,10 +822,11 @@ function ListBody({
     // the page's comes from the block's Studio override: later requests have no block to ask.
     const pageEmptyState = route?.endpoint?.empty_state
     const emptyState = resolveBrowseEmptyState(pageEmptyState, scene.emptyState)
-    const { shell, inShell, listEndpoint, listRows, rowsBefore, rowsAfter } = useResultsShell({ route, scene, headerInList, wantsPreload })
+    const { shell, inShell, listEndpoint, listRows, rowsBefore, rowsAfter } = useResultsShell({ route, scene, headerInList, separateGridBlocks, wantsPreload })
     const noContent = NoContent
         ? <NoContent endpoint={route?.endpoint} preview={scene.skeletonPreview} state={emptyState} fromSkeletons={sawSkeletons} fill={!inShell} />
         : null
+    const emptyFirst = !headerInList && scene.showNoContent && scene.emptyGuestFeed
     const emptyFooter =
         headerInList && scene.showNoContent && noContent
             ? noContent
@@ -840,6 +840,7 @@ function ListBody({
     const list = (
         <UniList
             {...uniListProps}
+            {...(uniListProps.initialItemCount ? { initialItemCount: Math.min(uniListProps.initialItemCount, listRows.length) } : null)}
             listClassName={uniListProps.listClassName ?? unifiedListClassName}
             ListHeaderComponent={headerInList ? scene.chrome : undefined}
             data={listRows}
@@ -865,12 +866,29 @@ function ListBody({
                 </ResultsShell>
             ) : (
                 <>
+                    {scene.flatListTitle && (!scene.isEmpty || scene.showNoContent) ? (
+                        <BlockWrapper block={scene.flatListTitle} config={scene.flatListTitle.config} listShell standaloneActions={null} />
+                    ) : null}
+                    {emptyFirst ? noContent : null}
                     {list}
-                    {!headerInList && scene.showNoContent ? noContent : null}
+                    {renderPageBlocks(route, rowsAfter, scene.blockClassName)}
+                    {!headerInList && !emptyFirst && scene.showNoContent ? noContent : null}
                 </>
             )}
         </>
     )
+}
+
+function renderPageBlocks(route, rows, otherRow, firstClassName = otherRow) {
+    return rows.map((item, idx) => (
+        <View key={item.id} className="w-full">
+            <ItemRenderer
+                route={route}
+                item={item}
+                blockClassName={idx === 0 ? firstClassName : otherRow}
+            />
+        </View>
+    ))
 }
 
 /**
@@ -885,18 +903,9 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
         hasChrome: Boolean(scene.chrome),
         hasRowsBefore: rowsBefore.length > 0,
     })
-    const renderRows = (rows, firstClassName = otherRow) => rows.map((item, idx) => (
-        <View key={item.id} className="w-full">
-            <ItemRenderer
-                route={route}
-                item={item}
-                blockClassName={idx === 0 ? firstClassName : otherRow}
-            />
-        </View>
-    ))
     return (
         <>
-            {renderRows(rowsBefore, firstRowBefore)}
+            {renderPageBlocks(route, rowsBefore, otherRow, firstRowBefore)}
             {/* In the column's inset like the page's other blocks, 16px under the tabs as the side columns'. */}
             <BlockWrapper block={shell} config={shell.config} listShell wrapperClassses={shellWrapper}>
                 {/* The grid spaces its cards 16px from its edges itself: inside the block's padding they
@@ -904,7 +913,7 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
                 <View className="-m-4">{children}</View>
                 {scene.showNoContent ? noContent : null}
             </BlockWrapper>
-            {renderRows(rowsAfter)}
+            {renderPageBlocks(route, rowsAfter, otherRow)}
         </>
     )
 }
@@ -918,7 +927,7 @@ function ResultsShell({ route, scene, shell, rowsBefore, rowsAfter, noContent, c
  * other blocks (above or under the list) and, below the right column's breakpoint, that column's blocks
  * stay outside it, where they were.
  */
-function useResultsShell({ route, scene, headerInList, wantsPreload }) {
+function useResultsShell({ route, scene, headerInList, separateGridBlocks, wantsPreload }) {
     const shell = route?.endpoint?.block
     const isSearched = hasFilterValues(route?.endpoint?.params?.filters)
     const hasSomething = !scene.isEmpty || scene.showNoContent || (wantsPreload && isSearched)
@@ -928,6 +937,7 @@ function useResultsShell({ route, scene, headerInList, wantsPreload }) {
         [inShell, route?.endpoint]
     )
     const rows = useMemo(() => {
+        if (!inShell && separateGridBlocks) return { rowsBefore: EMPTY_LIST_ITEMS, ...splitGuestGridRows(scene.rows) }
         if (!inShell) return { listRows: scene.rows, rowsBefore: EMPTY_LIST_ITEMS, rowsAfter: EMPTY_LIST_ITEMS }
         const beforeIds = new Set(filterConductorPageBlocks(route?.data).filter((item) => !item.afterList).map((item) => item.id))
         const blocks = scene.rows.filter((item) => item?.type === 'block')
@@ -936,7 +946,7 @@ function useResultsShell({ route, scene, headerInList, wantsPreload }) {
             rowsBefore: blocks.filter((item) => beforeIds.has(item.id)),
             rowsAfter: blocks.filter((item) => !beforeIds.has(item.id)),
         }
-    }, [inShell, scene.rows, route?.data])
+    }, [inShell, separateGridBlocks, scene.rows, route?.data])
     return { shell, inShell, listEndpoint, ...rows }
 }
 
@@ -976,6 +986,7 @@ function hasFilterValues(filters) {
 export function ListScene({
     route,
     headerInList = false,
+    separateGridBlocks = false,
     showListPreload = false,
     listRef,
     handleEndReached,
@@ -997,6 +1008,7 @@ export function ListScene({
                 route={route}
                 scene={scene}
                 headerInList={headerInList}
+                separateGridBlocks={separateGridBlocks}
                 showListPreload={showListPreload}
                 listRef={listRef}
                 handleEndReached={handleEndReached}

@@ -4,6 +4,7 @@ import Image from 'app/ui/atoms/image'
 import Link from 'app/ui/atoms/link'
 import { getRandomColor, appSetting, cn, decodeText } from 'app/lib/util';
 import { memo } from 'react';
+import { useCurrentUserStore } from 'app/context/user';
 import { components } from 'app/components/registry';
 import { useTranslation } from 'react-i18next';
 /**
@@ -80,12 +81,22 @@ const ONLINE_DOT_SIZES = {
     '4xl': 'w-4 h-4',
 };
 
-function UnitWoInfo({ oProps, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
+function UnitWoInfo({ oProps: oPropsIn, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, bShowLinks, emulate, hoverCardWrapper }) {
+    // The viewer's own item loaded before a new photo (just posted): it takes `currentUser.avatar`.
+    const ownAvatar = useCurrentUserStore((state) => {
+        const user = state.currentUser || undefined;
+        return !oPropsIn.url_avatar && oPropsIn.id > 0 && user?.id == oPropsIn.id ? user.avatar : null;
+    })
+    const oProps = ownAvatar ? { ...oPropsIn, url_avatar: ownAvatar } : oPropsIn
     let name = oProps.display_name ? decodeText(oProps.display_name).substr(0, 1) : ''
     const isLinked = !!(oProps.url && bShowLinks && !hoverCardWrapper)
     const showOnlineDot = Boolean(oProps.showOnline && Number(oProps.online))
     const onlineDotSize = ONLINE_DOT_SIZES[sDisplaySize] || 'w-3 h-3'
     const onlineDotClass = oProps.onlineDotClassName || 'bottom-0 end-0'
+    const mobileLetter = !oProps.url_avatar && oProps.initialMobileSize
+        ? appSetting('theme', 'profile_sizes', oProps.initialMobileSize)?.letter_font
+        : undefined
+    const letterClass = oProps.color ? 'text-white uppercase' : 'text-card uppercase'
     const avatarCircle =
         <View className={cn(`${sSize} relative overflow-hidden bg-muted rounded-full`, oProps.avatarClassName, !isLinked && !showOnlineDot && oProps.className)}>
             {/* UNA's colour for the profile (`color`), white letter, as the site draws it; older UNAs send none. */}
@@ -93,10 +104,11 @@ function UnitWoInfo({ oProps, sSize, sDisplaySize, sSizeFontLetter, iSizeWidth, 
                 className={'h-full items-center justify-center' + (oProps.color ? '' : ' bg-' + (oProps.id? getRandomColor(oProps.id)+'-500': 'primary/50'))}
                 style={oProps.color ? { backgroundColor: oProps.color } : undefined}
             >
-                <Text className={`${sSizeFontLetter} ${oProps.color ? 'text-white' : 'text-card'} uppercase`}>{name}</Text>
+                {mobileLetter && <Text className={`${mobileLetter} ${letterClass} avatar-letter-mobile hidden`}>{name}</Text>}
+                <Text className={cn(sSizeFontLetter, letterClass, mobileLetter && 'avatar-letter-desktop')}>{name}</Text>
             </View>}
             {!!oProps.url_avatar && <Image
-                sizes={iSizeWidth + "px"}
+                sizes={oProps.avatarSizes ?? iSizeWidth + "px"}
                 className={sSize}
                 view="cover"
                 width={iSizeWidth}
@@ -224,6 +236,7 @@ function AtomProfile_(oProps) {
         ? (appSetting('theme', 'profile_sizes', 'size_transition') || '')
         : ''
 
+    if (oProps.avatarSizes) sSize += ' responsive-avatar'
     sSize += ' rounded-full '
     if (sizeTransition) sSize += ` ${sizeTransition} `
 

@@ -124,10 +124,29 @@ div.bx-score-by-item .bx-score-bi-vote {
     min-width: 1.75rem;
     min-height: 1.75rem;
 }
+/* Up and Down with their titles (actions menus): pills as wide as their text, side by side in the capsule. */
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-score-do-vote-labeled,
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-vote.bx-score-do-vote-labeled,
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-vote.bx-score-do-vote-labeled,
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-vote.bx-score-do-vote-labeled {
+    width: auto;
+    padding: 0 0.625rem;
+    white-space: nowrap;
+}
+.bx-score .bx-score-capsule .bx-score-do-vote-labeled .bx-score-do {
+    gap: 0.375rem;
+}
+.bx-score .bx-score-capsule .bx-score-do-vote-labeled .bx-score-do-text {
+    margin: 0;
+}
 .bx-score .bx-score-capsule .bx-score-do-vote.bx-score-disabled,
 .bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-disabled {
-    opacity: 0.5;
     cursor: default;
+}
+/* Keep the inherited label color legible when voting is unavailable. */
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-score-disabled .bx-score-do-icon,
+.bx-score .bx-score-capsule .bx-score-do-vote.bx-btn-disabled .bx-score-do-icon {
+    opacity: 0.5;
 }
 .bx-score .bx-score-capsule .bx-score-do,
 .bx-score .bx-score-capsule .bx-score-do-icon {

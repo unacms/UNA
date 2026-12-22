@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionProfileId, mergeConnectionProfiles, withMergedItemLists, getCardCountParts, getCardPreviewLists } from './profile-connections.ts';
+import { connectionProfileId, mergeConnectionProfiles, withMergedItemLists, getCardCountParts, getCardPreviewLists, getSuggestionSummary } from './profile-connections.ts';
 
 const card = (profileId: number, contentId = profileId + 100) => ({ id: contentId, module: 'bx_persons', author_data: { id: profileId } });
 const lily = card(4), mila = card(8), eric = card(6), tom = card(10), viewer = card(116);
@@ -109,4 +109,31 @@ test('the members come first in the group of avatars', () => {
     assert.deepEqual(mergeConnectionProfiles(getCardPreviewLists(data), { max: 4 }), [lily, mila, eric, tom]);
     assert.deepEqual(mergeConnectionProfiles(getCardPreviewLists({ followers_list: [tom] })), [tom]);
     assert.deepEqual(mergeConnectionProfiles(getCardPreviewLists(null)), []);
+});
+
+test('guest card counts and face previews follow the visible Studio items, including an empty menu', () => {
+    const row = { module: 'bx_organizations', members_count: 2, members_list: [lily], followers_count: 5, followers_list: [tom] };
+    const visible = (counts: string[]) => ({ ...row, guest_card: { counts } });
+    assert.deepEqual(getCardCountParts(visible(['members'])).map(p => p.count), [2]);
+    assert.deepEqual(getCardPreviewLists(visible(['members'])), [[lily]]);
+    assert.deepEqual(getCardCountParts(visible(['followers', 'members'])).map(p => p.count), [5, 2]);
+    assert.deepEqual(getCardCountParts(visible([])), []);
+    assert.deepEqual(getCardPreviewLists(visible([])), []);
+    assert.deepEqual(getCardCountParts(row).map(p => p.count), [2, 5]);
+});
+
+test('suggestion counts fail closed and never substitute friends or followers', () => {
+    const data = { friends_count: 4, followers_count: 5, mutual_friends_count: 0, followers_list: [lily] };
+    assert.equal(getSuggestionSummary(data), null);
+    assert.equal(getSuggestionSummary({ ...data, suggestion_count: '' }), null);
+    assert.equal(getSuggestionSummary({ ...data, suggestion_count: 'mutual_friends' }), null);
+    assert.deepEqual(getSuggestionSummary({ ...data, suggestion_count: 'followers' }), { key: 'followers', count: 5, profiles: [] });
+});
+
+test('only use supplied visible mutual profiles, once each and at most two', () => {
+    const data = { suggestion_count: 'mutual_friends', mutual_friends_count: 5 };
+    assert.deepEqual(getSuggestionSummary(data), { key: 'mutual_friends', count: 5, profiles: [] });
+    const list = [viewer, { module: 'sys_private', id: 99 }, lily, lily, eric, mila];
+    assert.deepEqual(getSuggestionSummary({ ...data, mutual_friends_list: list }, 116)?.profiles, [lily, eric]);
+    assert.deepEqual(getSuggestionSummary({ ...data, suggestion_count: 'followers', followers_count: 2, mutual_friends_list: list })?.profiles, []);
 });

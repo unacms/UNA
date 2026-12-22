@@ -159,19 +159,24 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     	$CNF = &$this->getModule()->_oConfig->CNF;
 
         $aTmplVarsItems = array();
-        if(!empty($CNF['OBJECT_CATEGORY']) && !empty($CNF['FIELD_CATEGORY'])) {
+        if(!empty($CNF['OBJECT_CATEGORY']) && !empty($CNF['FIELD_CATEGORY']) && isset($aContentInfo[$CNF['FIELD_CATEGORY']])) {
+            $sValue = $aContentInfo[$CNF['FIELD_CATEGORY']];
             $oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY']);
+            $sTitle = $oCategory ? $oCategory->getCategoryTitle($sValue) : '';
 
-            $aParams = [];
-            if(isset($CNF['URL_CATEGORY']))
-                $aParams['page'] = bx_append_url_params(BxDolPermalinks::getInstance()->permalink($CNF['URL_CATEGORY']), [
-                    'category' => '{keyword}'
-                ], true, ['{keyword}']);
+            // An uncategorized entry or a removed category has no breadcrumb label.
+            if(trim((string)$sTitle) !== '') {
+                $aParams = [];
+                if(isset($CNF['URL_CATEGORY']))
+                    $aParams['page'] = bx_append_url_params(BxDolPermalinks::getInstance()->permalink($CNF['URL_CATEGORY']), [
+                        'category' => '{keyword}'
+                    ], true, ['{keyword}']);
 
-            $aTmplVarsItems[] = array(
-                'url' => $oCategory->getCategoryUrl($aContentInfo[$CNF['FIELD_CATEGORY']], $aParams),
-                'title' => $oCategory->getCategoryTitle($aContentInfo[$CNF['FIELD_CATEGORY']])
-            );
+                $aTmplVarsItems[] = array(
+                    'url' => $oCategory->getCategoryUrl($sValue, $aParams),
+                    'title' => $sTitle
+                );
+            }
         }
 
     	$aTmplVarsItems[] = array(
@@ -258,6 +263,18 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         return $aResult;
     }
     
+    /**
+     * The apps draw the title inside the text block, so an entry without a text still sends it.
+     */
+    public function entryText ($aData, $sTemplateName = 'entry-text.html')
+    {
+        $aVars = $this->getTmplVarsText($aData);
+        if(!empty($aVars['entry_text']))
+            return bx_is_api() ? $aVars : $this->parseHtmlByName($sTemplateName, $aVars);
+
+        return bx_is_api() && trim((string)($aVars['entry_title'] ?? '')) !== '' ? $aVars : false;
+    }
+
     public function getTmplVarsText($aData)
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
@@ -268,16 +285,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         $aImageParams = $this->_getHeaderImageParams();
         $mixedImage = $this->_getHeaderImage($aData);
 
-        $sImage = '';
-        if($mixedImage !== false) {
-            if(!empty($mixedImage['object']))
-                $o = BxDolStorage::getObjectInstance($mixedImage['object']);
-            else if(!empty($mixedImage['transcoder']))
-                $o = BxDolTranscoder::getObjectInstance($mixedImage['transcoder']);
-
-            if($o)
-                $sImage = $o->getFileUrlById($mixedImage['id']);
-        }
+        $sImage = $this->_getHeaderImageUrl($mixedImage, $aImageParams['transcoder_cover'] ?? false);
 
         if($this->_bIsApi) {
             if($sImage)
@@ -348,6 +356,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
             'condition' => !empty($sImage),
             'content' => array(
                 'entry_image' => $sImage,
+                'entry_image_alt' => htmlspecialchars_adv(strip_tags((string)$aVars['entry_title'])),
                 'image_settings' => $aImageParams['field_position'] ? $this->_getImageSettings($aImageParams['field'], $aData[$aImageParams['field_position']], 'page_cover') : '',
                 'add_class' => $sAddClassPicture,
                 'img_class' => $sAddClassPicture != '' ? 'bx-media-editable-src' : '',
@@ -369,12 +378,6 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
             ]
         ];
 
-        if(!empty($CNF['OBJECT_REACTIONS']) && ($oReactions = BxDolVote::getObjectInstance($CNF['OBJECT_REACTIONS'], $aData[$CNF['FIELD_ID']])) !== false)
-            $aVars['content_description_after'] .= $oReactions->getCounter([
-                'show_counter' => true,
-                'show_counter_empty' => false
-            ]);
-        
         $this->addCss(array('cover.css'));
 
         return $aVars;
@@ -685,6 +688,19 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     protected function _getHeaderImage($aData)
     {
         return $this->getModule()->getEntryImageData($aData);
+    }
+
+    protected function _getHeaderImageUrl($mixedImage, $sCoverTranscoder)
+    {
+        if(!empty($mixedImage['object']))
+            $o = BxDolStorage::getObjectInstance($mixedImage['object']);
+        else if(!empty($mixedImage['transcoder'])) {
+            $o = BxDolTranscoder::getObjectInstance($mixedImage['transcoder']);
+            if($mixedImage['transcoder'] === $sCoverTranscoder && $o instanceof BxDolTranscoderImage)
+                $o = $o->forCoverImage();
+        }
+
+        return !empty($o) ? $o->getFileUrlById($mixedImage['id']) : '';
     }
 
     /**

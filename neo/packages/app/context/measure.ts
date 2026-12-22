@@ -5,7 +5,7 @@ import { useState, useEffect, useSyncExternalStore } from 'react';
 import { breakpointFor, getMediaMatcher } from 'app/lib/media-breakpoint';
 import { Platform } from 'react-native'
 const DESKTOP_KEY = appSetting('layout', 'tablet_mode_from') || 'lg';
-const DESKTOP_FROM = LAYOUT_BREAKPOINTS[DESKTOP_KEY as keyof typeof LAYOUT_BREAKPOINTS] ?? LAYOUT_BREAKPOINTS.lg;
+export const DESKTOP_FROM = LAYOUT_BREAKPOINTS[DESKTOP_KEY as keyof typeof LAYOUT_BREAKPOINTS] ?? LAYOUT_BREAKPOINTS.lg;
 // SSR has no viewport; assume 2xl so responsive panel configs (e.g. wiki side columns
 // with defaultSize: 0 until xl) resolve to desktop sizes on the first render.
 const SSR_LAYOUT_BREAKPOINT = LAYOUT_BREAKPOINTS['2xl'] ?? DESKTOP_FROM;

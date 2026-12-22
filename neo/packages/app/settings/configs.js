@@ -2,6 +2,10 @@
 
 export const settingsConfigs = {
     native: {
+        // A link to the bare site address (config.app_url, with or without '/') opens in the in-app
+        // browser instead of the app's home page; on Android in the Custom Tabs browser, so an App
+        // Link site doesn't ask "Chrome or this app". false: it is the in-app path '/'.
+        bare_site_url_external: false,
         app_version_pages: ['about'], // page uris that show the native app version + build at the bottom
         enable_screens: true, //OLD appSetting('layout', 'native_enable_screens')
         lazy_tabs_preload_delay: 1000, // ms after the first page shows before tabs not opened yet render in the background (0 = at once)
@@ -19,7 +23,22 @@ export const settingsConfigs = {
         backbutton_in_header_path: ['item'],
          // Paths not stored in tab back-stack (repeat tab tap / header back). String prefix or { prefix }, { regex } on path without query.
         tab_history_exclude: [],
+        // Pages a tab drops when it is entered again from another tab: its button opens the tab's root in
+        // one tap, and the Home (feed) tab always opens the feed. Same rule format as tab_history_exclude.
+        // [] = off: a tab opens on the page it was left on.
+        tab_reset_on_return: [],
+        // iOS: conductor tab lists lift their content above the keyboard (ScrollView
+        // automaticallyAdjustKeyboardInsets). false: the list leaves it to the page's own keyboard handling.
+        tab_list_keyboard_insets: false,
+        // Android Back at the root of a tab goes to the Home (feed) tab; only Back on the Home root closes
+        // the app. false: Back at a tab root closes the app.
+        back_to_home_tab: false,
         allow_font_scaling: true,
+        // With allow_font_scaling on: the largest system font scale native text follows (e.g. 1.35, about
+        // the top of the regular iOS Text Size slider). null or 0 = no cap.
+        max_font_scale: null,
+        // The font scale profile badge texts follow at most (1 = never larger). null = as other text.
+        badge_max_font_scale: null,
         // Expo UI NeoButton (iOS SwiftUI / Android Material).
         expo_ui_buttons: true,
         // System tab bar (expo-router NativeTabs). Requires expo_ui_buttons.
@@ -79,6 +98,9 @@ export const settingsConfigs = {
         url: '/notifications-view', 
         count_in_title: true, 
         show_plain_text: true,
+        // Notification url paths that only UNA shows (e.g. ['/site-admin'] for reported content):
+        // such a notification opens on UNA in a new window instead of inside NEO.
+        backend_paths: [],
         // Push notifications (app/lib/push). The provider is a key of `pushProviders`; '' turns push off.
         // OneSignal reads its app id from `config.api_keys.onesignal` (ONE_SIGNAL_API_KEY).
         push_provider: 'onesignal',
@@ -93,7 +115,13 @@ export const settingsConfigs = {
     },
     messenger: {
         url: '/messenger', 
+        // Desktop: Enter sends the message (Shift+Enter is a new line). false: Enter is a new line.
+        submit_on_enter_desktop: true,
         back_button: false, 
+        // UNA counts every talk with unread messages, also ones the inbox doesn't list, so the bubble
+        // may never reach 0. true: opening the messenger clears the bubble (like notifications), and it
+        // then shows only talks that got unread messages after that visit.
+        clear_badge_on_visit: false,
     },
     // Floating Agent for UNA operators (`user.operator`). Which agent, and the rest of
     // the block flags, come from the server (`get_block_ai_agent_operator`). These
@@ -102,6 +130,11 @@ export const settingsConfigs = {
     // still follows the server's `show_history`).
     ai: {
         operator_agent: { enabled: true, show_history: true },
+        // A tapped quick reply: 'chips' = the highlighted button is the answer (no user bubble);
+        // 'bubble' = the answer is also posted as the user's bubble.
+        quick_reply_display: 'chips',
+        // The time of each message next to its author's name (the bubble look; the chat look always shows it).
+        show_message_time: false,
     },
     // Web smart app banner (iOS Safari meta + Android custom bar). Empty apple_app_id = no iOS meta.
     smart_app_banner: {
@@ -109,5 +142,26 @@ export const settingsConfigs = {
         apple_app_argument: '',
         play_store_url: '',
         app_icon_url: '',
+    },
+    // Native app: ask for a store rating (iOS SKStoreReviewController / Google Play In-App Review).
+    // Off until the store ids are set. The OS decides whether the dialog shows (iOS: 3 times a year)
+    // and never reports the rating. The prompt is requested when any threshold is reached, then not
+    // again before `cooldown_days`.
+    store_review: {
+        ios_app_id: '',          // App Store id, e.g. '6499588007'
+        android_package: '',     // Play Store package, e.g. 'com.example.app'
+        thresholds: {
+            session: 10,         // app starts, or returns after `session_gap_min` in background
+            post: 1,             // posts published
+            notification: 0,     // opened notifications that match `notifications`; 0 = not counted
+        },
+        cooldown_days: 90,
+        session_gap_min: 30,
+        // Notifications that count, each { type, url_contains } (both optional, all given must match),
+        // e.g. { type: 'bx_timeline', url_contains: '/view-post/' }.
+        notifications: [],
+        // Add "Rate the app" ({rate_app}) to the account menu, above Sign out.
+        // A {rate_app} item from UNA's menu works the same way.
+        account_menu: true,
     },
 }

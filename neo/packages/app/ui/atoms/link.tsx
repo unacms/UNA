@@ -115,6 +115,7 @@ export default function ElementLink({
 
         return (
             <Cnt
+                accessibilityRole={rest.accessibilityRole ?? 'link'}
                 onPress={(e: any) => {
                     handlePress(e);
                     openExternalLink(finalHref);
