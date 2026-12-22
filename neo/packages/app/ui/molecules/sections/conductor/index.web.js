@@ -1,7 +1,9 @@
 import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
-import { isPageTitleOn } from 'app/lib/page-cover';
+import { navigatorBlockClass } from './layout-spacing'
+import HomeCover from 'app/components/elements/covers/home-cover';
+import { guestSectionCover, isPageTitleOn } from 'app/lib/page-cover';
 import { View } from 'app/design/view'
 import {
     appSetting,
@@ -307,6 +309,8 @@ export function Conductor({
      * flashes. A profile's cover (`cover_block`, `context`) stays the opened page's, mounted across its tabs.
      */
     const settingsPage = tabRoute?.pageData ?? data
+    const sectionCover = showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile
+    const welcome = sectionCover && layoutName === 'navigator' ? guestSectionCover(settingsPage, currentUser) : undefined
     // The section's title on desktop (its title row, or the left column's title): the page's title settings for this
     // viewer (Studio → Pages → page → Title), with or without the cover. Phones and tablets show it in the page header.
     const isTitleOn = isPageTitleOn(settingsPage, Boolean(currentUser), 'desktop', false)
@@ -539,7 +543,7 @@ export function Conductor({
             {hideTabs && data?.uri !== menuHub ? <PageHeaderOptions backButton={backToHub} mobileOnly /> : null}
             {/* The page's cover band above the section's title and tabs, as on the site (desktop; not a profile,
                 whose cover is its own). */}
-            {showCoverBand && layoutName !== 'profile' && !data?.cover_block?.profile ? <PageCoverBand data={settingsPage} /> : null}
+            {sectionCover && !welcome ? <PageCoverBand data={settingsPage} /> : null}
             {(isUseCurrentHeader || isDesktop) && headerComponent}
             <View
                 // Grows to the wrapper's viewport min-height (flex-auto), so the columns and the
@@ -551,6 +555,14 @@ export function Conductor({
                     '--neo-profile-strip': `${getCoverMorphSizing(isDesktop).stripH}px`,
                 } : undefined}
             >
+                {welcome ? (
+                    <HomeCover
+                        cover={welcome}
+                        hiddenOn={settingsPage.cover_hidden_on}
+                        headingLevel={2}
+                        className={navigatorBlockClass}
+                    />
+                ) : null}
                 <TabSceneHeader
                     route={activeRoute}
                     contentWidth={contentWidth}
