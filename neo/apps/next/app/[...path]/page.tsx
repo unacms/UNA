@@ -161,6 +161,7 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         'x-neo-platform': 'web',
         // UNA decides guest status from the session. Request rows only for server-rendered pages.
         'x-neo-guest-list': '1',
+        'x-neo-guest-paging': 'reputation_actions',
     };
 
     let l = tenantUnaUrl ?? UNA_URL;
