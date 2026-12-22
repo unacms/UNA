@@ -147,7 +147,7 @@ export function NeoButtonExpoUI(props: NeoButtonExpoUIProps) {
     // button cancels it. `onPressIn` is the touch-down opt-in: on its own (or
     // as the same handler as `onPress`) it is the action, fired once on
     // touch-down; a different `onPressIn` runs alongside, like the JS button.
-    // The Host's own press only counts without a touch (TalkBack).
+    // Compose takes over regular taps and also handles TalkBack.
     const pressInOnly = !!onPressIn && (!onPress || onPressIn === onPress);
     const action = onPress || onPressIn;
     const firePress = action && !disabled && !loading
