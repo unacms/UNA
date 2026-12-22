@@ -73,6 +73,11 @@ export function hasSearchQuery(query: SearchQuery): boolean {
     return !!(query.keyword || query.context || query.author || query.date_from || query.filters);
 }
 
+// UNA serializes spaces as + and literal plus signs as %2B. Decode just once before normalizing.
+export function guestSearchQuery(queryString?: string): SearchQuery {
+    return normalizeSearchQuery(Object.fromEntries(new URLSearchParams(queryString)), true);
+}
+
 /** The results page's link for the query (its cursor left out). */
 export function searchResultsHref(query: SearchQuery, base = '/search-keyword'): string {
     const params = SEARCH_QUERY_KEYS

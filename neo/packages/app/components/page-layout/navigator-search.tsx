@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useCurrentUser } from 'app/context/user';
 import { appSetting, findElementBySource, hasNonEmptyContent, parseUrl, parseQueryString } from 'app/lib/util';
@@ -10,7 +10,7 @@ import { BlockByName } from 'app/components/block';
 import { BlockWrapper } from 'app/components/block-wrapper';
 import SearchWindow from 'app/ui/molecules/search-window/search-window';
 import type { SearchWindowStatus } from 'app/ui/molecules/search-window/search-window.types';
-import { normalizeSearchQuery, searchResultsHref, type SearchQuery } from 'app/lib/search-window';
+import { guestSearchQuery, normalizeSearchQuery, searchResultsHref, type SearchQuery } from 'app/lib/search-window';
 import type { ComponentProps } from 'react';
 
 type SearchPageLayoutProps = {
@@ -33,13 +33,14 @@ const DEFAULT_BROWSE_BLOCK = {
  * and the server-rendered `system:search_keyword_result` block stands in as fallback results.
  */
 export default function PageLayout(props: SearchPageLayoutProps) {
-    const [status, setStatus] = useState<SearchWindowStatus>({ hasScope: false, error: false, loading: true });
+    const live = useRef(false);
+    const pendingTagEdit = useRef<SearchQuery | null>(null);
 
     const { currentUser } = useCurrentUser();
     const guestWeb = Platform.OS === 'web' && !props.data?.user && !currentUser;
     const initialQuery = useMemo(() => {
-        const params = parseQueryString(parseUrl(String(props.data?.url ?? '')).queryString);
-        return normalizeSearchQuery(params, guestWeb);
+        const { queryString } = parseUrl(String(props.data?.url ?? ''));
+        return guestWeb ? guestSearchQuery(queryString) : normalizeSearchQuery(parseQueryString(queryString));
     }, [props.data?.url, guestWeb]);
 
     const browseBlock = props.blocks?.browse ?? DEFAULT_BROWSE_BLOCK;
@@ -51,13 +52,27 @@ export default function PageLayout(props: SearchPageLayoutProps) {
         ? <BlockByName data={props.data as PageData} name={browseBlock} contentOnly />
         : undefined;
 
-    const onQueryChange = (query: SearchQuery) => {
-        // Only sync the URL in-place while live `search_window` is active; in fallback mode, Enter / Search
-        // navigates to the new URL so UNA refetches `system:search_keyword_result`.
-        if (!status.hasScope || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const syncAddress = (query: SearchQuery) => {
+        if (Platform.OS !== 'web' || typeof window === 'undefined') return;
         const href = searchResultsHref(query, window.location.pathname);
         if (href !== window.location.pathname + window.location.search)
             window.history.replaceState(window.history.state, '', href);
+    };
+
+    const onQueryChange = (query: SearchQuery) => {
+        // Leave the original link intact until a live search succeeds. Fallback searches navigate on submit.
+        pendingTagEdit.current = null;
+        if (query === initialQuery) return;
+        if (live.current) syncAddress(query);
+        else if (initialQuery.type === 'keyword') pendingTagEdit.current = query;
+    };
+
+    const onStatusChange = ({ hasScope }: SearchWindowStatus) => {
+        live.current = hasScope;
+        if (hasScope && pendingTagEdit.current) {
+            syncAddress(pendingTagEdit.current);
+            pendingTagEdit.current = null;
+        }
     };
 
     return (
@@ -73,7 +88,7 @@ export default function PageLayout(props: SearchPageLayoutProps) {
                         mode="page"
                         autoFocus={false}
                         onQueryChange={onQueryChange}
-                        onStatusChange={setStatus}
+                        onStatusChange={onStatusChange}
                         fallbackContent={fallbackContent}
                     />
                 </BlockWrapper>
