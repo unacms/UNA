@@ -72,16 +72,22 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     /**
      * Every active profile with the permission level it holds, the way BxDolAclQuery::getLevelCurrent resolves it: its latest membership
      * that has started and not expired, else Standard; and since when (the membership's start, else the account's creation). A pending or
-     * suspended profile is on its status' pseudo level, so it is left out. Shared by the level queries below as a derived table.
+     * suspended profile is on its status' pseudo level, so it is left out. Only the profiles of the profile apps (people, organizations) hold
+     * a level: contexts (groups, events, spaces, channels) have none and would all be counted as Standard. Shared by the level queries
+     * below as a derived table.
      */
     protected function getLevelMembersSql()
     {
         bx_import('BxDolAcl');
+
+        $aTypes = array_column(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE]), 'name');
+        $sWhereType = !empty($aTypes) ? "`tp`.`type` IN (" . $this->implode_escape($aTypes) . ")" : "`tp`.`type` <> 'system'";
+
         return "SELECT `tp`.`id`, `tp`.`account_id`, COALESCE(`tm`.`IDLevel`, " . (int)MEMBERSHIP_ID_STANDARD . ") AS `level`, COALESCE(UNIX_TIMESTAMP(`tm`.`DateStarts`), `ta`.`added`) AS `since`
             FROM `sys_profiles` AS `tp`
             INNER JOIN `sys_accounts` AS `ta` ON `ta`.`id` = `tp`.`account_id`
             LEFT JOIN `sys_acl_levels_members` AS `tm` ON `tm`.`IDMember` = `tp`.`id` AND `tm`.`DateStarts` = (SELECT MAX(`tm2`.`DateStarts`) FROM `sys_acl_levels_members` AS `tm2` WHERE `tm2`.`IDMember` = `tp`.`id` AND `tm2`.`DateStarts` <= NOW() AND (`tm2`.`DateExpires` IS NULL OR `tm2`.`DateExpires` > NOW()))
-            WHERE `tp`.`type` <> 'system' AND `tp`.`status` = 'active'";
+            WHERE " . $sWhereType . " AND `tp`.`status` = 'active'";
     }
 
     /**
