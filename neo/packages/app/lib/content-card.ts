@@ -1,3 +1,5 @@
+import type { GuestCardPriority } from './browse-query/guest-page';
+
 /**
  * What a content card (a post, an ad, a poll, a product, a file, a photo, an album, a video) shows, out of the data
  * UNA sends for it. The card itself is `UnitContentCard` in `components/units/helpers.js`; UNA's site draws the same
@@ -106,7 +108,7 @@ export function cardImageSizes(rowWidth = 0, gridFrom = 0): string {
 // Only lazy guest images can use the rendered width. A preload needs the
 // same viewport estimate as its image, including tablet-only hints.
 export function resolveCardImageSizes(
-    fallback: string, guestWeb: boolean, priority?: boolean | 'high' | 'all' | 'tablet',
+    fallback: string, guestWeb: boolean, priority?: boolean | 'high' | GuestCardPriority,
 ): string {
     if (!guestWeb) return 'auto';
     return priority ? fallback : `auto, ${fallback}`;

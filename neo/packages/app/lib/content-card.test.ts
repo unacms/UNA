@@ -51,13 +51,13 @@ test('lazy guest images use the rendered width with the configured grid as fallb
 
 test('eager content images and profile preloads retain the viewport estimate', () => {
     const fallback = cardImageSizes(56, 640);
-    for (const priority of [true, 'high', 'all', 'tablet'] as const)
+    for (const priority of [true, 'high', 'all', 'tablet', 'wide-tablet'] as const)
         assert.equal(resolveCardImageSizes(fallback, true, priority), fallback);
 });
 
 test('signed-in and native cards keep the default image sizing regardless of priority', () => {
     const fallback = cardImageSizes(56, 640);
-    for (const priority of [undefined, false, true, 'high', 'all', 'tablet'] as const)
+    for (const priority of [undefined, false, true, 'high', 'all', 'tablet', 'wide-tablet'] as const)
         assert.equal(resolveCardImageSizes(fallback, false, priority), 'auto');
 });
 
