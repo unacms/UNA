@@ -24,6 +24,13 @@ class BxElsResponse extends BxDolAlertsResponse
 
     public function response($oAlert)
     {
+        if($oAlert->sUnit == 'system' && $oAlert->sAction == 'install') {
+            if(!empty($oAlert->aExtras['result']['result']) && $this->_oModule->_oDb->registerContentAlerts())
+                BxDolAlerts::cacheInvalidate();
+
+            return;
+        }
+
         if($oAlert->sUnit == 'grid' && $oAlert->sAction == 'get_data')
             return $this->_processGridSearch($oAlert);
 
