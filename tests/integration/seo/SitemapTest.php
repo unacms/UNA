@@ -145,6 +145,38 @@ class SitemapTest extends BxDolIntegrationTestCase
         $this->assertSame(count($aLinks), count(array_unique($aLinks)), 'no link twice');
     }
 
+    public function testModuleLimitFallsBackAndIsCapped(): void
+    {
+        $sBackup = $this->_requireLimitOption();
+        $oSitemap = BxDolSitemap::getInstance();
+
+        try {
+            foreach (['' => BxDolSitemap::LIMIT_MODULE, '0' => BxDolSitemap::LIMIT_MODULE, '-5' => BxDolSitemap::LIMIT_MODULE, 'abc' => BxDolSitemap::LIMIT_MODULE, '250' => 250, '999999' => BxDolSitemap::LIMIT_TOTAL] as $sValue => $iExpected) {
+                setParam('sys_sitemap_limit_module', (string)$sValue);
+                $this->assertSame($iExpected, $oSitemap->getLimitModule(), 'option value "' . $sValue . '"');
+            }
+        } finally {
+            setParam('sys_sitemap_limit_module', $sBackup);
+        }
+    }
+
+    public function testModuleEntriesHonourTheLimit(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))
+            $this->markTestSkipped('Posts is not installed.');
+
+        $sBackup = $this->_requireLimitOption();
+        try {
+            $this->_addPost('SitemapTest limit post 1', BX_DOL_PG_ALL);
+            $this->_addPost('SitemapTest limit post 2', BX_DOL_PG_ALL);
+
+            setParam('sys_sitemap_limit_module', '1');
+            $this->assertCount(1, BxDolSitemap::getInstance()->getModuleEntries('bx_posts'));
+        } finally {
+            setParam('sys_sitemap_limit_module', $sBackup);
+        }
+    }
+
     public function testSitemapXmlIsValid(): void
     {
         $sXml = BxDolSitemap::getInstance()->getSitemapXml(false);
@@ -154,6 +186,16 @@ class SitemapTest extends BxDolIntegrationTestCase
         $this->assertSame('urlset', $oXml->getName());
         $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $oXml->getNamespaces()[''] ?? '');
         $this->assertGreaterThan(0, count($oXml->children()));
+    }
+
+    /** @return string the option's current value, to put back */
+    private function _requireLimitOption(): string
+    {
+        $mValue = BxDolDb::getInstance()->getOne("SELECT `value` FROM `sys_options` WHERE `name` = 'sys_sitemap_limit_module'");
+        if ($mValue === false || $mValue === null)
+            $this->markTestSkipped('The sys_sitemap_limit_module option is not installed.');
+
+        return (string)$mValue;
     }
 
     private function _addPost(string $sTitle, string $sAllowView, array $aFields = []): int

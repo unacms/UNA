@@ -2,5 +2,5 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="en" flag="gb" title="English">
-    <string_add name="_adm_stg_cpt_option_sys_sitemap_limit_module"><![CDATA[Sitemap: entries of one app, at most]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sitemap_limit_module"><![CDATA[Sitemap: maximum entries per app]]></string_add>
 </resources>
