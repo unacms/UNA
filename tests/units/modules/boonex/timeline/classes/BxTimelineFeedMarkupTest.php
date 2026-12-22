@@ -47,7 +47,8 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $this->assertStringNotContainsString('rounded-full', $sList);
         $sMenuCss = self::read('modules/boonex/artificer/data/template/system/css/menu.css');
         $this->assertMatchesRegularExpression('/\.sys-action\.bx-report,[^{]*\.bx-report-element-holder\s*\{[^}]*width: 100%;/', $sMenuCss);
-        $sLabel = self::read('template/report_do_report_label.html');
+        $this->assertStringNotContainsString('__menu_class__', self::read('template/report_do_report_label.html'));
+        $sLabel = self::read('modules/boonex/artificer/data/template/system/report_do_report_label.html');
         $this->assertSame(2, substr_count($sLabel, '__menu_class__'));
 
         foreach ([
