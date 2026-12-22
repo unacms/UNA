@@ -192,7 +192,7 @@ class BxPaymentProviderPayPal extends BxBaseModPaymentProvider implements iBxBas
                 if(in_array($sKey, array('cmd', 'r')))
                     continue;
 
-                $sRequest .= '&' . urlencode($sKey) . '=' . urlencode(bx_process_pass($sValue));
+                $sRequest .= '&' . urlencode($sKey) . '=' . urlencode($sValue);
             }
 
             $aResponse = $this->_readValidationData($sConnectionUrl, $sRequest);
