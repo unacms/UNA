@@ -38,6 +38,9 @@ type HomeCoverProps = {
     cover?: HomeCoverData | null;
     /** The page's `cover_hidden_on` (Studio > Pages > Home > Cover hidden on). */
     hiddenOn?: unknown;
+    /** Section tabs already supply a page heading. */
+    headingLevel?: 1 | 2;
+    className?: string;
 };
 
 // One class per tier and state, written out for the class scanners.
@@ -96,11 +99,11 @@ function isHiddenInApp(hiddenOn: unknown): boolean {
     return Platform.OS !== 'web' && Array.isArray(hiddenOn) && hiddenOn.includes('mobile-app');
 }
 
-function CoverTitle({ title, accent, tone }: Readonly<{ title: string; accent: string; tone: keyof typeof TONES }>) {
+function CoverTitle({ title, accent, tone, level }: Readonly<{ level: 1 | 2; title: string; accent: string; tone: keyof typeof TONES }>) {
     if (!title && !accent) return null;
     const colors = TONES[tone];
     return (
-        <Text role="heading" aria-level={1} className={`font-title text-center text-4xl font-bold tracking-tight sm:text-5xl ${colors.title}`}>
+        <Text role="heading" aria-level={level} className={`font-title text-center text-4xl font-bold tracking-tight sm:text-5xl ${colors.title}`}>
             {title}
             {accent ? (
                 // Its own line: a line break on native, a block on web (where the break would collapse).
@@ -136,7 +139,7 @@ function CoverActions({ actions, tone }: Readonly<{ actions: HomeCoverAction[]; 
  * UNA's home cover: the words, Sign up and Log in for guests, over the cover picture with a dark scrim, or on
  * the accent surface when there is none. It sits in the page's content width, rounded like the blocks below it.
  */
-export default function HomeCover({ cover, hiddenOn }: Readonly<HomeCoverProps>) {
+export default function HomeCover({ cover, hiddenOn, headingLevel = 1, className = '' }: Readonly<HomeCoverProps>) {
     if (!cover || isHiddenInApp(hiddenOn)) return null;
 
     const title = decodeTextNode(cover.title || '');
@@ -150,7 +153,7 @@ export default function HomeCover({ cover, hiddenOn }: Readonly<HomeCoverProps>)
     const rounded = appSetting('theme', 'blocks', 'u-block-rounded-default') || '';
 
     return (
-        <View className={`${visibilityClasses(hiddenOn)} w-full`}>
+        <View className={`${visibilityClasses(hiddenOn)} w-full ${className}`}>
             <View className={`relative w-full overflow-hidden ${rounded} ${TONES[tone].surface}`}>
                 {cover.image ? (
                     <>
@@ -162,7 +165,7 @@ export default function HomeCover({ cover, hiddenOn }: Readonly<HomeCoverProps>)
                 {/* The template's art is dark enough for white text without a scrim, as on the site. */}
                 <CoverArt light={art?.light} dark={art?.dark} />
                 <View className="w-full items-center gap-4 px-6 py-12 sm:py-16 lg:py-20">
-                    <CoverTitle title={title} accent={accent} tone={tone} />
+                    <CoverTitle title={title} accent={accent} tone={tone} level={headingLevel} />
                     {text ? (
                         <Text className={`max-w-2xl text-center text-base sm:text-lg ${TONES[tone].text}`}>{text}</Text>
                     ) : null}
