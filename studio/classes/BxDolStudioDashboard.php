@@ -270,6 +270,24 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
     }
 
     /**
+     * The container's CPU (cgroup v2): microseconds used so far and the cores it may use, or false outside a limited container.
+     */
+    protected function getCgroupCpu($sCgroup)
+    {
+        if(!is_readable($sCgroup . 'cpu.stat') || !is_readable($sCgroup . 'cpu.max'))
+            return false;
+
+        $aMax = explode(' ', trim((string)@file_get_contents($sCgroup . 'cpu.max')));
+        if(count($aMax) != 2 || $aMax[0] === 'max' || (int)$aMax[1] <= 0)
+            return false;
+
+        if(!preg_match('/^usage_usec (\d+)/m', (string)@file_get_contents($sCgroup . 'cpu.stat'), $aUsage))
+            return false;
+
+        return ['usage' => (int)$aUsage[1], 'cores' => (int)$aMax[0] / (int)$aMax[1]];
+    }
+
+    /**
      * The Server block's gauges: each is null when the host does not expose it, or ['percent' => the arc's share, 'value' =>
      * the figure shown in the ring, 'unit' => a unit shown small under it, '' when the figure carries its own].
      */
@@ -280,7 +298,20 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             return ['percent' => $iPercent, 'value' => $iPercent . '%', 'unit' => ''];
         };
 
-        if(function_exists('sys_getloadavg') && ($aLoad = @sys_getloadavg()) !== false && isset($aLoad[0])) {
+        // In a container (cgroup v2) the load average and /proc/meminfo are the whole host's: show the container's own use
+        // of its limits instead.
+        $sCgroup = '/sys/fs/cgroup/';
+        $aCgroupCpu = $this->getCgroupCpu($sCgroup);
+        if($aCgroupCpu !== false) {
+            $iStarted = hrtime(true);
+            usleep(250000);
+            $aCgroupCpuEnd = $this->getCgroupCpu($sCgroup);
+            $fElapsed = (hrtime(true) - $iStarted) / 1000;
+            if($aCgroupCpuEnd !== false && $fElapsed > 0)
+                $aMetrics['cpu'] = $fnPercent((int)min(100, round(max(0, $aCgroupCpuEnd['usage'] - $aCgroupCpu['usage']) / $fElapsed / $aCgroupCpu['cores'] * 100)));
+        }
+
+        if($aMetrics['cpu'] === null && function_exists('sys_getloadavg') && ($aLoad = @sys_getloadavg()) !== false && isset($aLoad[0])) {
             $iCores = 0;
             if(is_readable('/proc/cpuinfo') && ($sCpuInfo = @file_get_contents('/proc/cpuinfo')) !== false)
                 $iCores = preg_match_all('/^processor\s*:/m', $sCpuInfo);
@@ -290,7 +321,10 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             $aMetrics['cpu'] = $fnPercent((int)min(100, round($aLoad[0] / $iCores * 100)));
         }
 
-        if(is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
+        if(is_readable($sCgroup . 'memory.current') && is_readable($sCgroup . 'memory.max') && ($sMemMax = trim((string)@file_get_contents($sCgroup . 'memory.max'))) !== '' && $sMemMax !== 'max' && (int)$sMemMax > 0)
+            $aMetrics['memory'] = $fnPercent((int)min(100, round((int)@file_get_contents($sCgroup . 'memory.current') / (int)$sMemMax * 100)));
+
+        if($aMetrics['memory'] === null && is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
             $aMetrics['memory'] = $fnPercent((int)round(((int)$aTotal[1] - (int)$aAvailable[1]) / (int)$aTotal[1] * 100));
 
         $fDiskTotal = @disk_total_space(BX_DIRECTORY_PATH_ROOT);
