@@ -7,8 +7,9 @@
  */
 
 import React, { type ReactElement } from 'react';
-import { Pressable, StyleSheet, View, type Insets, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type Insets, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useResolveClassNames } from 'uniwind';
+import { createNativePressGate } from './native-button-press';
 
 type HostSize = { width: number; height: number };
 
@@ -90,10 +91,6 @@ export function useFrozenHostSize({ contentKey, rnOwnsWidth, rnOwnsHeight }: {
 
 const FILL_STYLE = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 };
 const AUTO_STYLE = { flexGrow: 0, flexShrink: 0, alignSelf: 'flex-start' as const };
-const PRESS_LOCK_MS = 400;
-// A touch whose end never reached the wrapper (its target unmounted) stops
-// blocking the Host's own press after this long.
-const TOUCH_STALE_MS = 10000;
 // Pressability measures the press rect once, when JS handles touch-down, and
 // never again. If the layout already moved by then (keyboard closing, busy JS
 // thread), the rect is off by the jump and the first move of a drifting finger
@@ -105,43 +102,25 @@ const PRESS_RETENTION_OFFSET = { top: 400, bottom: 400, left: 20, right: 20 };
 export type NativeTouchHandlers = Pick<PressableProps, 'onTouchStart' | 'onTouchEnd' | 'onTouchCancel'>;
 
 /**
- * Press handlers for a native button. A touch reaches both the SwiftUI /
- * Compose button (which draws its pressed state) and the RN wrapper, and only
- * the wrapper acts on it: `press` goes on the wrapper, so hitSlop, release
- * timing, scroll cancel and keyboard-jump retention all hold. The Host's own
- * press (`hostPress`) is dropped while the wrapper sees a touch and shortly
- * after, so a touch the wrapper cancelled (scroll, keyboard-dismissing tap)
- * cannot fire from the native side. It counts only when no touch came first:
- * VoiceOver, TalkBack, Switch Control, a hardware keyboard.
- * The lock keeps both from firing for one tap, which would open and close a
- * toggle (composer Plus) in one gesture.
+ * RN owns wrapper taps and cancelled iOS touches. Android Compose cancels
+ * the wrapper as it takes over a tap, so its click may finish the gesture
+ * unless the wrapper acted on touch-down. Keyboard and screen reader
+ * activations can arrive through the Host without any touch events.
  */
-export function useNativeButtonPress(handler: (() => void) | undefined) {
-    const lock = React.useRef(0);
-    const touch = React.useRef({ down: false, at: 0 });
-
+export function useNativeButtonPress(handler: (() => void) | undefined, pressInOnly: boolean) {
+    const [gate] = React.useState(() => createNativePressGate(Platform.OS === 'android'));
     const press = React.useCallback(() => {
-        if (!handler) return;
-        const now = Date.now();
-        if (now - lock.current < PRESS_LOCK_MS) return;
-        lock.current = now;
-        handler();
-    }, [handler]);
-
+        if (handler && gate.claim(pressInOnly ? 'pressIn' : 'wrapper', Date.now())) handler();
+    }, [gate, handler, pressInOnly]);
     const hostPress = React.useCallback(() => {
-        const { down, at } = touch.current;
-        if (Date.now() - at < (down ? TOUCH_STALE_MS : PRESS_LOCK_MS)) return;
-        press();
-    }, [press]);
+        if (handler && gate.claim('host', Date.now())) handler();
+    }, [gate, handler]);
 
-    const touchHandlers = React.useMemo<NativeTouchHandlers>(() => {
-        const end = () => { touch.current = { down: false, at: Date.now() }; };
-        return {
-            onTouchStart: () => { touch.current = { down: true, at: Date.now() }; },
-            onTouchEnd: end,
-            onTouchCancel: end,
-        };
-    }, []);
+    const touchHandlers = React.useMemo<NativeTouchHandlers>(() => ({
+        onTouchStart: () => gate.start(Date.now()),
+        onTouchEnd: () => gate.end(Date.now()),
+        onTouchCancel: () => gate.cancel(Date.now()),
+    }), [gate]);
 
     return { press, hostPress, touchHandlers };
 }

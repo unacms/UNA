@@ -89,6 +89,13 @@ export const settingsInputs = {
             rest: 'shadow-input-outline dark:shadow-input-outline-deep web:focus-within:inset-ring-1 web:focus-within:inset-ring-ring web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-ring/25!',
             focused: 'shadow-input-focus dark:shadow-input-focus-deep',
             invalid: 'shadow-input-invalid web:focus-within:outline-3! web:focus-within:outline-solid! web:focus-within:outline-offset-0! web:focus-within:outline-destructive/25!',
+            // Android keeps the `rest` shadow in every state (a new one drops the field's padding) and shows
+            // focus and errors with a 1px border, transparent at rest.
+            android: {
+                base: 'border border-transparent',
+                focused: 'border-ring',
+                invalid: 'border-destructive',
+            },
         },
         // A box that holds bare inputs (the date picker's time box): the same ring, and the same focus
         // ring and halo while any input inside has focus.

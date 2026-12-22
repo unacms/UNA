@@ -12,6 +12,7 @@ import { Picker as PickerDef, type PickerProps } from '@react-native-picker/pick
 const inputSettings = appSetting('theme', 'inputs');
 const isWeb = Platform.OS === 'web';
 const isIos = Platform.OS === 'ios';
+const isAndroid = Platform.OS === 'android';
 
 export const InputRounded = {
     full: 'full',        // key equals value
@@ -69,6 +70,12 @@ const getInputStyleProps = (style: any, multiline?: boolean) =>
 /** The field's ring for its state (`theme.inputs.ring`); none while it is locked. */
 function fieldRing({ locked, invalid, focused }: { locked: boolean; invalid: boolean; focused: boolean }): string {
     if (locked) return '';
+    // Android drops a field's padding when its box-shadow changes while it is shown (React Native gives the
+    // view a new background), so the text jumps to the edge on focus. There the shadow stays the rest one,
+    // and a 1px border, there from the start, takes the state's colour (`theme.inputs.ring.android`).
+    const android = isAndroid ? inputSettings.ring?.android : null;
+    if (android)
+        return cn(inputSettings.ring?.rest, android.base, invalid ? android.invalid : focused ? android.focused : '');
     if (invalid) return inputSettings.ring?.invalid ?? '';
     return (focused ? inputSettings.ring?.focused : inputSettings.ring?.rest) ?? '';
 }
