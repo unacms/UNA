@@ -141,6 +141,61 @@ class BxBaseGridAgEngineTest extends BxDolTestCase
         $this->assertStringContainsString('<td', $sCell);
     }
 
+    /**
+     * A field named "order" that is not the grid's field_order (the order number in Credits history) is a data
+     * column: no drag handle, the grid does not reorder, and the cell is the grid's own _getCellOrder.
+     */
+    public function testAnOrderFieldThatIsNotTheOrderFieldIsData(): void
+    {
+        $_GET['start'] = '0';
+        $_GET['per_page'] = '10';
+
+        $aOrder = ['name' => 'order', 'title' => 'Order', 'width' => '50%', 'chars_limit' => 0, 'translatable' => 0];
+        $oGrid = $this->grid([
+            'engine' => 'ag',
+            'field_order' => 'date',
+            'source' => [['id' => 1, 'order' => 'ABC123', 'date' => 1, 'active' => 1]],
+            'fields' => [
+                'order' => $aOrder,
+                'date' => ['name' => 'date', 'title' => 'Date', 'width' => '50%', 'chars_limit' => 0, 'translatable' => 0],
+            ],
+        ], BxBaseGridAgEngineTestOrderNumberGrid::class);
+
+        $aColumns = $this->bxCallProtected($oGrid, '_agColumns');
+        $this->assertSame('', $aColumns[0]['kind']);
+        $this->assertSame('', $aColumns[1]['kind']);
+        $this->assertSame(0, $this->bxCallProtected($oGrid, '_agConfig', $aColumns)['sortable']);
+
+        $a = $this->bxCallProtected($oGrid, '_getDataAg');
+        $this->assertSame('text', $a['data'][0]['order']['type']);
+        $this->assertSame('ABC123', $a['data'][0]['order']['value']);
+
+        // without any field_order it is data too
+        $oGrid = $this->grid(['engine' => 'ag', 'fields' => ['order' => $aOrder]], BxBaseGridAgEngineTestOrderNumberGrid::class);
+        $this->assertSame('', $this->bxCallProtected($oGrid, '_agColumns')[0]['kind']);
+    }
+
+    /**
+     * Studio's pre-values and roles name the field "order" and their field_order "Order" (the table's column):
+     * the field is still the drag handle.
+     */
+    public function testTheOrderFieldIsTheDragHandleInAnyCase(): void
+    {
+        $oGrid = $this->grid([
+            'engine' => 'ag',
+            'field_order' => 'Order',
+            'fields' => [
+                'order' => ['name' => 'order', 'title' => '', 'width' => '1%', 'chars_limit' => 0, 'translatable' => 0],
+                'title' => ['name' => 'title', 'title' => 'Name', 'width' => '100%', 'chars_limit' => 0, 'translatable' => 0],
+            ],
+        ]);
+
+        $aColumns = $this->bxCallProtected($oGrid, '_agColumns');
+        $this->assertSame('order', $aColumns[0]['kind']);
+        $this->assertSame('', $aColumns[1]['kind']);
+        $this->assertSame(1, $this->bxCallProtected($oGrid, '_agConfig', $aColumns)['sortable']);
+    }
+
     public function testDataAgFormatsTheTotalWhenTheGridShowsIt(): void
     {
         $_GET['filter'] = '';
@@ -460,5 +515,22 @@ class BxBaseGridAgEngineTestCustomGrid extends BxTemplGrid
         $a['attr']['href'] = 'https://example.com/?help_tour_preview=' . $aRow['id'];
         $a['attr']['target'] = '_blank';
         return $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+    }
+}
+
+/**
+ * A grid whose "order" field is an order number and whose field_order is a date with a cell of its own, as in
+ * Credits history.
+ */
+class BxBaseGridAgEngineTestOrderNumberGrid extends BxTemplGrid
+{
+    protected function _getCellOrder($mixedValue, $sKey, $aField, $aRow)
+    {
+        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
+    }
+
+    protected function _getCellDate($mixedValue, $sKey, $aField, $aRow)
+    {
+        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
 }
