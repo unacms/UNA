@@ -216,6 +216,7 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
             $aImages = [$this->image(1), $this->image(2)];
             $aItem = ['view' => BX_TIMELINE_VIEW_ITEM];
             [$sFirst, $sSecond] = $this->images($aImages, '', $aItem);
+            $this->assertStringContainsString('src="/mid.jpg"', $sFirst);
             $this->assertStringContainsString('srcset="/mid.jpg 573w, /full.jpg 912w"', $sFirst);
             $this->assertStringContainsString('sizes="calc(100vw - 2rem - 1.5rem)"', $sFirst);
             $this->assertStringContainsString('fetchpriority="high"', $sFirst);
@@ -223,6 +224,7 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
             $this->assertStringNotContainsString('/mid.jpg', $sSecond);
             foreach(['unavailable', 'unknown', 'equal', 'larger'] as $sCase) {
                 [$s] = $this->images($aImages, '', $aItem);
+                $this->assertStringContainsString('src="https://example.test/1-500.jpg"', $s, $sCase);
                 $this->assertStringContainsString('sizes="100vw"', $s, $sCase);
                 $this->assertStringContainsString('1-500.jpg 500w', $s, $sCase);
                 $this->assertStringContainsString('/full.jpg 1200w', $s, $sCase);

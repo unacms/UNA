@@ -3572,9 +3572,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 if($sImageSrc === $aImage['src_orig'])
                     $sImageSrc = $aReady['url'];
 
-                if($bGuestSlides && $aReady['width'] && ($aSources = $this->_getOpeningSlideSources($aImage, $aReady))) {
-                    $aCandidates = $aSources;
+                if($bGuestSlides && $aReady['width'] && ($aMedium = $this->_getOpeningSlideMedium($aImage, $aReady))) {
+                    // Only this density-independent pair has known widths on the first visit.
+                    $aCandidates = [
+                        $aMedium['url'] . ' ' . $aMedium['width'] . 'w',
+                        $aReady['url'] . ' ' . $aReady['width'] . 'w',
+                    ];
                     $aImageAttrs['sizes'] = $this->_getOpeningSlideSizes();
+                    if($sImageSrc === $aImage['src_medium'])
+                        $sImageSrc = $aMedium['url'];
                 }
             }
             $aImageAttrs['srcset'] = implode(', ', $aCandidates);
@@ -3618,18 +3624,14 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         return $sUrl ? ['url' => $sUrl] : false;
     }
 
-    private function _getOpeningSlideSources($aImage, $aLarge)
+    private function _getOpeningSlideMedium($aImage, $aLarge)
     {
         $sMedium = $this->_oConfig->getObject('transcoder_photos_medium');
         $aMedium = $this->_getReadyTimelinePhoto($aImage, $sMedium, 'src_medium');
         if(empty($aMedium['url']) || !$aMedium['width'] || $aMedium['width'] >= $aLarge['width'])
             return false;
 
-        // Only the density-independent pair has known widths on the first visit.
-        return [
-            $aMedium['url'] . ' ' . $aMedium['width'] . 'w',
-            $aLarge['url'] . ' ' . $aLarge['width'] . 'w',
-        ];
+        return $aMedium;
     }
 
     protected function _getOpeningSlideSizes()
