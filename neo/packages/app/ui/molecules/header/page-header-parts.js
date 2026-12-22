@@ -309,7 +309,7 @@ export function usePageHeaderBase(pageData) {
     // desktop breakpoint keep their measured header.
     const initialGuestHeader = isWeb && !currentUser && !hydrated && appSetting('layout', 'tablet_mode_from') === 'lg';
     const initialTitleClass = initialGuestHeader
-        ? guestHeaderTitleClass(titlePage, titleOverride, pageData?.cover_home)
+        ? guestHeaderTitleClass(titlePage, titleOverride, isHome && pageData?.cover_home)
         : null;
     const isShowTitle = !lockUnconfirmed && !pageData?.page_status && (initialGuestHeader
         ? Boolean(initialTitleClass)
