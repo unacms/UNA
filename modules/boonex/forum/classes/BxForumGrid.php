@@ -43,7 +43,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
      * What bp from a request may have: the params the module's browse services set, which come back with pagination.
      * All but 'where' are scalars.
      */
-    protected $_aBrowseParamsRequest = ['type', 'author', 'include_contexts', 'per_page', 'empty_message', 'where'];
+    protected $_aBrowseParamsRequest = ['type', 'author', 'per_page', 'empty_message', 'where'];
 
     /**
      * What a 'where' condition in bp from a request may use: the fields of the module's browse services, each with the
@@ -433,17 +433,20 @@ class BxForumGrid extends BxBaseModGeneralGrid
             $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_CATEGORY'] . "` NOT IN (" . implode(',', $aRestrictedCategories) . ")";
 
         //--- The privacy below lets the author see all of their discussions and the author's friends the friends-only ones,
-        //--- so it is given the author only with the discussions limited to theirs: partaken does it in its 'where'.
+        //--- so it is given the author only with the discussions limited to theirs. Partaken also lists the discussions
+        //--- the author commented on, which belong to others, so there it is given the author only when it is the viewer.
         $bPartaken = $this->_sFilter3Value == BX_FORUM_FILTER_ORDER_PARTAKEN;
         if($bAuthor && !$bPartaken)
             $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_AUTHOR'] . "`=" . (int)$iAuthorId;
+
+        $iPrivacyOwner = $bAuthor && (!$bPartaken || $iAuthorId == bx_get_logged_profile_id()) ? $iAuthorId : 0;
 
     	//--- Check privacy
         $bIncludeContexts = $bPartaken && !empty($this->_aBrowseParams['include_contexts']);
 
         $sPrivacy = $CNF['OBJECT_PRIVACY_VIEW'];
         $oPrivacy = BxDolPrivacy::getObjectInstance($sPrivacy);
-        $aCondition = $oPrivacy ? $oPrivacy->{'getContentPublic' . ($bIncludeContexts ? 'AndInContext' : '') . 'AsSQLPart'}($bAuthor ? $iAuthorId : 0) : [];
+        $aCondition = $oPrivacy ? $oPrivacy->{'getContentPublic' . ($bIncludeContexts ? 'AndInContext' : '') . 'AsSQLPart'}($iPrivacyOwner) : [];
         if(isset($aCondition['join']))
             $sJoinClause .= $aCondition['join'];
         if(isset($aCondition['where']))

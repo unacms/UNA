@@ -15,6 +15,7 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
 
     protected $_aGetBackup;
     protected $_aDiscussionIds = [];
+    protected $_aFriends = [];
 
     protected function setUp(): void
     {
@@ -29,9 +30,16 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
 
     protected function tearDown(): void
     {
-        foreach ($this->_aDiscussionIds as $iId)
-            BxDolDb::getInstance()->query("DELETE FROM `bx_forum_discussions` WHERE `id` = :id", ['id' => $iId]);
+        $oDb = BxDolDb::getInstance();
+        foreach ($this->_aDiscussionIds as $iId) {
+            $oDb->query("DELETE FROM `bx_forum_discussions` WHERE `id` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `bx_forum_cmts` WHERE `cmt_object_id` = :id", ['id' => $iId]);
+        }
         $this->_aDiscussionIds = [];
+
+        foreach ($this->_aFriends as [$iInitiator, $iContent])
+            $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `initiator` = :i AND `content` = :c", ['i' => $iInitiator, 'c' => $iContent]);
+        $this->_aFriends = [];
 
         unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
         $_GET = $this->_aGetBackup ?? [];
@@ -50,6 +58,23 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
         ]);
 
         return $this->_aDiscussionIds[] = (int)$oDb->lastId();
+    }
+
+    protected function addComment(int $iDiscussion, int $iAuthor): void
+    {
+        BxDolDb::getInstance()->query("INSERT INTO `bx_forum_cmts` SET `cmt_object_id` = :object, `cmt_author_id` = :author, `cmt_text` = :text, `cmt_time` = :now", [
+            'object' => $iDiscussion,
+            'author' => $iAuthor,
+            'text' => self::TOKEN,
+            'now' => time(),
+        ]);
+    }
+
+    protected function makeFriends(int $iProfile1, int $iProfile2): void
+    {
+        foreach ([[$iProfile1, $iProfile2], [$iProfile2, $iProfile1]] as [$iInitiator, $iContent])
+            if (BxDolDb::getInstance()->query("INSERT IGNORE INTO `sys_profiles_conn_friends` SET `initiator` = :i, `content` = :c, `mutual` = 1, `added` = :t", ['i' => $iInitiator, 'c' => $iContent, 't' => time()]))
+                $this->_aFriends[] = [$iInitiator, $iContent];
     }
 
     /**
@@ -97,7 +122,7 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
             'tbl' => 'sys_accounts',
         ]);
 
-        $this->assertSame(['type', 'author', 'include_contexts', 'per_page', 'empty_message'], array_keys($aBrowseParams));
+        $this->assertSame(['type', 'author', 'per_page', 'empty_message'], array_keys($aBrowseParams));
     }
 
     public function testNonScalarParamsAreNotTakenFromARequest(): void
@@ -165,6 +190,72 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
         $aIds = $this->requestIds(['type' => 'new', 'include_contexts' => 1, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
 
         $this->assertNotContains($iInContext, $aIds);
+    }
+
+    /**
+     * Discussions another author wrote or commented on, in a context or visible to them only, stay hidden from a guest
+     * and from a member who asks for that author's partaken list with contexts.
+     */
+    public function testPartakenOfAnotherAuthorFromRequestKeepsPrivacy(): void
+    {
+        [, $iOther] = $this->memberAndOtherProfile();
+        $iInContext = $this->addDiscussion($iOther, (string)(-$iOther));
+        $iMeOnly = $this->addDiscussion($iOther, BX_DOL_PG_MEONLY);
+        $iPublic = $this->addDiscussion($iOther, BX_DOL_PG_ALL);
+
+        $aRequest = ['type' => 'partaken', 'author' => $iOther, 'include_contexts' => 1, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']];
+        foreach (['member', 'guest'] as $sViewer) {
+            if ($sViewer == 'guest')
+                $this->bxBecomeGuest();
+
+            $aIds = $this->requestIds($aRequest);
+
+            $this->assertContains($iPublic, $aIds, $sViewer);
+            $this->assertNotContains($iInContext, $aIds, $sViewer);
+            $this->assertNotContains($iMeOnly, $aIds, $sViewer);
+        }
+    }
+
+    /**
+     * A friend of the author does not see, in the author's partaken list, the friends-only discussions of a third member
+     * the author commented on.
+     */
+    public function testPartakenOfAFriendKeepsPrivacyOfOthers(): void
+    {
+        [$iMember, $iOther] = $this->memberAndOtherProfile();
+        $iThird = (int)BxDolDb::getInstance()->getOne("SELECT `p`.`id` FROM `sys_profiles` AS `p` WHERE `p`.`account_id` NOT IN (SELECT `account_id` FROM `sys_profiles` WHERE `id` IN (:member, :other)) AND `p`.`type` <> 'system' AND `p`.`status` = 'active' ORDER BY `p`.`id` LIMIT 1", [
+            'member' => $iMember,
+            'other' => $iOther,
+        ]);
+        if (!$iThird)
+            $this->markTestSkipped('No active profile of a third account.');
+
+        $this->makeFriends($iMember, $iOther);
+        if (!BxDolConnection::getObjectInstance('sys_profiles_friends')->isConnected($iMember, $iOther, true))
+            $this->markTestSkipped('The member and the author could not be made friends.');
+
+        $iThirdsFriendsOnly = $this->addDiscussion($iThird, BX_DOL_PG_FRIENDS);
+        $this->addComment($iThirdsFriendsOnly, $iOther);
+        $iPublic = $this->addDiscussion($iThird, BX_DOL_PG_ALL);
+        $this->addComment($iPublic, $iOther);
+
+        $aIds = $this->requestIds(['type' => 'partaken', 'author' => $iOther, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
+
+        $this->assertContains($iPublic, $aIds);
+        $this->assertNotContains($iThirdsFriendsOnly, $aIds);
+    }
+
+    /**
+     * A member's own partaken list keeps their own discussions visible to them only.
+     */
+    public function testOwnPartakenKeepsOwnDiscussions(): void
+    {
+        [$iMember] = $this->memberAndOtherProfile();
+        $iOwn = $this->addDiscussion($iMember, BX_DOL_PG_MEONLY);
+
+        $aIds = $this->requestIds(['type' => 'partaken', 'author' => $iMember, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
+
+        $this->assertContains($iOwn, $aIds);
     }
 
     /**
