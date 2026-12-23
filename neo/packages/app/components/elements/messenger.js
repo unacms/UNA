@@ -17,17 +17,18 @@ const convoFirst = (convo, list) => [convo, ...list.filter(item => item.id !== c
 /**
  * A conversation that isn't among the latest ones, which is all UNA sends at once: its number (`lot`),
  * where it is known, asks for it alone; else the list is read on until it is there (`count` is where
- * a part starts).
+ * a part starts). Undefined: there is no such conversation; null: UNA's answer can't be read.
  */
 async function findConvo(convoId, group, list, lot) {
     if (lot) {
         const response = await fetcher(convosListUrl({ group, count: 0, lot }));
-        return Array.isArray(response?.data) ? response.data.find(item => item.id === convoId) : undefined;
+        return Array.isArray(response?.data) ? response.data.find(item => item.id === convoId) : null;
     }
     let count = list.length;
     for (let page = 0; page < CONVO_LOOKUP_PAGES && count; page++) {
         const response = await fetcher(convosListUrl({ group, count }));
-        const items = Array.isArray(response?.data) ? response.data : [];
+        const items = response?.data;
+        if (!Array.isArray(items)) return null;
         const convo = items.find(item => item.id === convoId);
         if (convo || !items.length) return convo;
         count += items.length;
@@ -101,6 +102,8 @@ export default function MessengerEl(props) {
             // null: the request failed, the next refresh looks again
             if (convo !== null) lookupRef.current = { id, lot: Number(convo?.id2) || 0, missing: !convo };
             if (requestId !== fetchRequestId.current) return;
+            // the list on screen holds the conversation: it stays rather than lose it to a failed request
+            if (convo === null && lookup.lot) return;
             show(convo ? convoFirst(convo, list) : list);
         } catch {
             if (requestId !== fetchRequestId.current) return;
