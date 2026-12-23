@@ -124,6 +124,9 @@ function SearchAiExtended({ blockWrapperProps, block, multiline }) {
     const removeField = (name) => {
         const nextParams = { ...(searchParams || {}) }
         const nextChips = { ...(chips || {}) }
+        // The last filter is gone: its query goes too, or it would stay in the field over an unfiltered
+        // list with "Could not turn this into filters". With ranking the query itself is the search.
+        if (!block.rerank && !Object.keys(nextChips).some((key) => key !== name)) setInput('')
         const nextFilters = { ...(filters || {}) }
         // a field can occupy several form inputs (location: name + name_city, name_country…)
         const keys = nextChips[name]?.filter_keys || [name]
