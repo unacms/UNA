@@ -3787,6 +3787,7 @@
 	<string name="_sys_form_forgot_password_phone_not_recognized"><![CDATA[This phone doesn't belong to any account. Please make sure that it is typed correctly.]]></string>
 	<string name="_sys_form_forgot_password_phone_error_format"><![CDATA[Wrong phone number, allowed digits only and start from '+']]></string>
 	<string name="_sys_form_forgot_password_phone_and_email_empty_error"><![CDATA[Please fill phone or email field]]></string>
+        <string name="_sys_form_forgot_password_input_caption_system_do_send"><![CDATA[Send]]></string>
 	<string name="_sys_form_forgot_password_input_caption_system_do_submit"><![CDATA[Submit]]></string>
 	<string name="_sys_form_forgot_password_input_caption_system_email"><![CDATA[Email]]></string>
         <string name="_sys_form_forgot_password_input_caption_system_key"><![CDATA[Key]]></string>
@@ -3797,7 +3798,8 @@
 	<string name="_sys_form_forgot_password_input_email"><![CDATA[Email]]></string>
 	<string name="_sys_form_forgot_password_input_caption_system_phone"><![CDATA[Phone]]></string>
 	<string name="_sys_form_forgot_password_input_phone"><![CDATA[Phone]]></string>
-	<string name="_sys_form_forgot_password_input_submit"><![CDATA[Send reset link]]></string>
+        <string name="_sys_form_forgot_password_input_send"><![CDATA[Send reset link]]></string>
+	<string name="_sys_form_forgot_password_input_submit"><![CDATA[Save new password]]></string>
 	<string name="_sys_form_input_age"><![CDATA[Age]]></string>
         <string name="_sys_form_input_allow_view_to"><![CDATA[Visibility]]></string>
 	<string name="_sys_form_input_sys_location"><![CDATA[Location]]></string>

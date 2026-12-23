@@ -3758,7 +3758,8 @@
 	<string name="_sys_form_forgot_password_phone_not_recognized"><![CDATA[Этот телефон не принадлежит ни одному аккаунту. Удостоверьтесь, что он введён правильно.]]></string>
 	<string name="_sys_form_forgot_password_phone_error_format"><![CDATA[Телефон должен содержать только цифры и начинаться с '+']]></string>
 	<string name="_sys_form_forgot_password_phone_and_email_empty_error"><![CDATA[Нужно ввести либо телефон, либо email]]></string>
-	<string name="_sys_form_forgot_password_input_caption_system_do_submit"><![CDATA[Выполнить]]></string>
+	<string name="_sys_form_forgot_password_input_caption_system_do_send"><![CDATA[Отправить]]></string>
+        <string name="_sys_form_forgot_password_input_caption_system_do_submit"><![CDATA[Выполнить]]></string>
 	<string name="_sys_form_forgot_password_input_caption_system_email"><![CDATA[Email]]></string>
         <string name="_sys_form_forgot_password_input_caption_system_key"><![CDATA[Ключ]]></string>
         <string name="_sys_form_forgot_password_input_caption_system_password"><![CDATA[Пароль]]></string>
@@ -3768,7 +3769,8 @@
 	<string name="_sys_form_forgot_password_input_email"><![CDATA[Email]]></string>
 	<string name="_sys_form_forgot_password_input_caption_system_phone"><![CDATA[Телефон]]></string>
 	<string name="_sys_form_forgot_password_input_phone"><![CDATA[Телефон]]></string>
-	<string name="_sys_form_forgot_password_input_submit"><![CDATA[Отправить ссылку]]></string>
+	<string name="_sys_form_forgot_password_input_send"><![CDATA[Отправить ссылку]]></string>
+        <string name="_sys_form_forgot_password_input_submit"><![CDATA[Сохранить пароль]]></string>
 	<string name="_sys_form_input_age"><![CDATA[Возраст]]></string>
         <string name="_sys_form_input_allow_view_to"><![CDATA[Видимость]]></string>
 	<string name="_sys_form_input_sys_location"><![CDATA[Расположение]]></string>
