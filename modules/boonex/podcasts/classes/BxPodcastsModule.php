@@ -27,7 +27,6 @@ class BxPodcastsModule extends BxBaseModTextModule
     {
         return array_merge(parent::serviceGetSafeServices(), [
             'EntityAddFiles' => '',
-            'ImportEpisodes' => '',
             'MediaEdit' => '',
             'MediaMove' => '',
             'MediaDelete' => '',
