@@ -39,6 +39,29 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected $_sFilter3Value;
     protected $_aFilter3Values;
 
+    /**
+     * What bp from a request may have: the params the module's browse services set, which come back with pagination.
+     * All but 'where' are scalars.
+     */
+    protected $_aBrowseParamsRequest = ['type', 'author', 'per_page', 'empty_message', 'where'];
+
+    /**
+     * What a 'where' condition in bp from a request may use: the fields of the module's browse services, each with the
+     * operators those services use on it. Groups nest up to $_iBrowseWhereDepth levels, $_iBrowseWhereConditions
+     * conditions each.
+     */
+    protected $_aBrowseWhereFields = [
+        'author' => ['=', 'IN'],
+        'author_comment' => ['IN'],
+        'cat' => ['='],
+        'title' => ['LIKE'],
+        'text' => ['LIKE'],
+        'text_comments' => ['LIKE'],
+        'keyword_comment' => ['LIKE'],
+    ];
+    protected $_iBrowseWhereDepth = 3;
+    protected $_iBrowseWhereConditions = 20;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
         $this->_sModule = 'bx_forum';
@@ -116,8 +139,13 @@ class BxForumGrid extends BxBaseModGeneralGrid
             unset($aParams['ajax_paginate']);
         }
         
-        if ($aParams['type'])
+        if(!empty($aParams['type']) && is_string($aParams['type']))
             $this->_sFilter3Value = $aParams['type'];
+
+        if(!empty($aParams['include_contexts']))
+            $aParams = array_merge($aParams, ['include_contexts' => 1, 'include_contexts_sig' => $this->_getIncludeContextsSignature($aParams)]);
+        else
+            unset($aParams['include_contexts'], $aParams['include_contexts_sig']);
 
         parent::setBrowseParams($aParams);
 
@@ -152,6 +180,72 @@ class BxForumGrid extends BxBaseModGeneralGrid
         if(!empty($this->_aBrowseParams['per_page']))
             $iPerPage = $this->_bIsApi ? bx_api_get_per_page($this->_aBrowseParams['per_page'], $iPerPage) : (int)$this->_aBrowseParams['per_page'];
         $this->_aOptions['paginate_per_page'] = $iPerPage;
+    }
+
+    /**
+     * Only the params of $_aBrowseParamsRequest are kept: select, join and group_by are set by _getDataSql only. A 'where'
+     * keeps the conditions on the fields and with the operators of $_aBrowseWhereFields, without a table: the query
+     * names it. include_contexts shows discussions of every context, so it is kept only with the signature
+     * setBrowseParams gave it for the same author.
+     */
+    protected function _prepareBrowseParamsRequest($aBrowseParams)
+    {
+        $sIncludeContextsSig = isset($aBrowseParams['include_contexts_sig']) && is_string($aBrowseParams['include_contexts_sig']) ? $aBrowseParams['include_contexts_sig'] : '';
+        $bIncludeContexts = !empty($aBrowseParams['include_contexts']) && $sIncludeContextsSig !== '';
+
+        $aBrowseParams = array_intersect_key($aBrowseParams, array_flip($this->_aBrowseParamsRequest));
+        foreach($aBrowseParams as $sKey => $mixedValue)
+            if($sKey != 'where' && !is_scalar($mixedValue))
+                unset($aBrowseParams[$sKey]);
+
+        if($bIncludeContexts && hash_equals($this->_getIncludeContextsSignature($aBrowseParams), $sIncludeContextsSig))
+            $aBrowseParams['include_contexts'] = 1;
+
+        if(isset($aBrowseParams['where'])) {
+            $mixedWhere = is_array($aBrowseParams['where']) ? $this->_prepareBrowseWhereRequest($aBrowseParams['where']) : false;
+            if($mixedWhere !== false)
+                $aBrowseParams['where'] = $mixedWhere;
+            else
+                unset($aBrowseParams['where']);
+        }
+
+        return parent::_prepareBrowseParamsRequest($aBrowseParams);
+    }
+
+    protected function _getIncludeContextsSignature($aBrowseParams)
+    {
+        $iAuthor = isset($aBrowseParams['author']) && is_scalar($aBrowseParams['author']) ? (int)$aBrowseParams['author'] : 0;
+
+        return substr(hash_hmac('sha256', 'bx_forum_grid|include_contexts|' . $iAuthor, BX_DOL_SECRET), 0, 20);
+    }
+
+    protected function _prepareBrowseWhereRequest($aGrp, $iDepth = 0)
+    {
+        if(!isset($aGrp['grp']) || (bool)$aGrp['grp'] !== true) {
+            if(!isset($aGrp['fld'], $aGrp['val'], $aGrp['opr']) || !is_string($aGrp['fld']) || !isset($this->_aBrowseWhereFields[$aGrp['fld']]) || !in_array($aGrp['opr'], $this->_aBrowseWhereFields[$aGrp['fld']], true))
+                return false;
+
+            $mixedVal = $aGrp['val'];
+            if($aGrp['opr'] == 'IN') {
+                if(empty($mixedVal) || !is_array($mixedVal) || count($mixedVal) != count(array_filter($mixedVal, 'is_scalar')))
+                    return false;
+                $mixedVal = array_values($mixedVal);
+            }
+            else if(!is_scalar($mixedVal))
+                return false;
+
+            return ['fld' => $aGrp['fld'], 'val' => $mixedVal, 'opr' => $aGrp['opr']];
+        }
+
+        if($iDepth >= $this->_iBrowseWhereDepth || !isset($aGrp['opr'], $aGrp['cnds']) || !in_array($aGrp['opr'], ['AND', 'OR'], true) || !is_array($aGrp['cnds']) || count($aGrp['cnds']) > $this->_iBrowseWhereConditions)
+            return false;
+
+        $aCnds = [];
+        foreach($aGrp['cnds'] as $mixedCnd)
+            if(is_array($mixedCnd) && ($aCnd = $this->_prepareBrowseWhereRequest($mixedCnd, $iDepth + 1)) !== false)
+                $aCnds[] = $aCnd;
+
+        return $aCnds ? ['grp' => true, 'opr' => $aGrp['opr'], 'cnds' => $aCnds] : false;
     }
 
     public function getCode ($isDisplayHeader = true)
@@ -357,12 +451,21 @@ class BxForumGrid extends BxBaseModGeneralGrid
         if(!empty($aRestrictedCategories))
             $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_CATEGORY'] . "` NOT IN (" . implode(',', $aRestrictedCategories) . ")";
 
+        //--- The privacy below lets the author see all of their discussions and the author's friends the friends-only ones,
+        //--- so it is given the author only with the discussions limited to theirs. Partaken also lists the discussions
+        //--- the author commented on, which belong to others, so there it is given the author only when it is the viewer.
+        $bPartaken = $this->_sFilter3Value == BX_FORUM_FILTER_ORDER_PARTAKEN;
+        if($bAuthor && !$bPartaken)
+            $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_AUTHOR'] . "`=" . (int)$iAuthorId;
+
+        $iPrivacyOwner = $bAuthor && (!$bPartaken || $iAuthorId == bx_get_logged_profile_id()) ? $iAuthorId : 0;
+
     	//--- Check privacy
-        $bIncludeContexts = isset($this->_aBrowseParams['include_contexts']) && $this->_aBrowseParams['include_contexts'];
+        $bIncludeContexts = $bPartaken && !empty($this->_aBrowseParams['include_contexts']);
 
         $sPrivacy = $CNF['OBJECT_PRIVACY_VIEW'];
         $oPrivacy = BxDolPrivacy::getObjectInstance($sPrivacy);
-        $aCondition = $oPrivacy ? $oPrivacy->{'getContentPublic' . ($bIncludeContexts ? 'AndInContext' : '') . 'AsSQLPart'}($bAuthor ? $iAuthorId : 0) : [];
+        $aCondition = $oPrivacy ? $oPrivacy->{'getContentPublic' . ($bIncludeContexts ? 'AndInContext' : '') . 'AsSQLPart'}($iPrivacyOwner) : [];
         if(isset($aCondition['join']))
             $sJoinClause .= $aCondition['join'];
         if(isset($aCondition['where']))
@@ -498,17 +601,29 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlSelectFromCondition($aCnd)
     {
-    	$sResult = "";
     	if(!isset($aCnd['fld']))
-            return $sResult;
+            return "";
 
-        $sResult = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbla']))
-            $sResult = "`" . $aCnd['tbla'] . "`." . $sResult;
-        else if(!empty($aCnd['tbl']))
-            $sResult = "`" . $aCnd['tbl'] . "`." . $sResult;
+        return $this->_getSqlColumn($aCnd['fld'], !empty($aCnd['tbla']) ? $aCnd['tbla'] : ($aCnd['tbl'] ?? ''));
+    }
 
-        return $sResult;
+    /**
+     * Table, alias and field names here are letters, digits and underscores only.
+     */
+    protected function _isSqlName($s)
+    {
+        return $this->_oModule->_oDb->isValidFieldName($s, true);
+    }
+
+    /**
+     * `table`.`field`, or `field` without a table; '' when a name is not valid.
+     */
+    protected function _getSqlColumn($sField, $sTable = '')
+    {
+        if(!$this->_isSqlName($sField) || (!empty($sTable) && !$this->_isSqlName($sTable)))
+            return "";
+
+        return (!empty($sTable) ? "`" . $sTable . "`." : "") . "`" . $sField . "`";
     }
 
     protected function _getSqlJoinFromGroup($aGrp)
@@ -532,21 +647,17 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlJoinFromCondition($aCnd)
     {
-    	$sResult = "";
-    	if(!isset($aCnd['tp'], $aCnd['tbl1'], $aCnd['fld1'], $aCnd['fld2']))
-            return $sResult;
+        if(!isset($aCnd['tp'], $aCnd['tbl1'], $aCnd['fld1'], $aCnd['fld2']) || !in_array($aCnd['tp'], ['INNER', 'LEFT', 'RIGHT'], true) || !$this->_isSqlName($aCnd['tbl1']))
+            return "";
 
         $sTbl1A = $aCnd['tbl1'];
         if(!empty($aCnd['tbl1a']))
             $sTbl1A = $aCnd['tbl1a'];
 
-        $sField1 = "`" . $sTbl1A . "`.`" . $aCnd['fld1'] . "`";
-
-        $sField2 = "`" . $aCnd['fld2'] . "`";
-        if(!empty($aCnd['tbl2a']))
-            $sField2 = "`" . $aCnd['tbl2a'] . "`." . $sField2;
-        else if(!empty($aCnd['tbl2']))
-            $sField2 = "`" . $aCnd['tbl2'] . "`." . $sField2;
+        $sField1 = $this->_getSqlColumn($aCnd['fld1'], $sTbl1A);
+        $sField2 = $this->_getSqlColumn($aCnd['fld2'], !empty($aCnd['tbl2a']) ? $aCnd['tbl2a'] : ($aCnd['tbl2'] ?? ''));
+        if($sField1 === "" || $sField2 === "")
+            return "";
 
         return $aCnd['tp'] . " JOIN `" . $aCnd['tbl1'] . "` AS `" . $sTbl1A . "` ON (" . $sField1 . " = " . $sField2 . ")";
     }
@@ -557,7 +668,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
             return $this->_getSqlWhereFromCondition($aGrp);
 
         $sResult = "";
-        if(!isset($aGrp['opr'], $aGrp['cnds']) || empty($aGrp['cnds']) || !is_array($aGrp['cnds']))
+        if(!isset($aGrp['opr'], $aGrp['cnds']) || !in_array($aGrp['opr'], ['AND', 'OR'], true) || empty($aGrp['cnds']) || !is_array($aGrp['cnds']))
             return $sResult;
 
         $sOprGrp = " " . $aGrp['opr'] . " ";
@@ -578,7 +689,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected function _getSqlWhereFromCondition($aCnd)
     {
         $sResult = "";
-        if(!isset($aCnd['fld'], $aCnd['val'], $aCnd['opr']))
+        if(!isset($aCnd['fld'], $aCnd['val'], $aCnd['opr']) || !$this->_isSqlName($aCnd['fld']))
             return $sResult;
 
         $sMethod = '_getSqlWhereFromCondition' . bx_gen_method_name($aCnd['fld']);
@@ -589,25 +700,39 @@ class BxForumGrid extends BxBaseModGeneralGrid
             else
                 return $mixedResult;
         }
-        
-        $sField = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbl']))
-            $sField = "`" . $aCnd['tbl'] . "`." . $sField;
+
+        $sField = $this->_getSqlColumn($aCnd['fld'], $aCnd['tbl'] ?? '');
+        if($sField === "")
+            return $sResult;
 
         switch($aCnd['opr']) {
             case 'IN':
-                if(empty($aCnd['val']) || !is_array($aCnd['val']))
+            case 'NOT IN':
+                if(empty($aCnd['val']) || !is_array($aCnd['val']) || count($aCnd['val']) != count(array_filter($aCnd['val'], 'is_scalar')))
                     break;
 
-                $sResult .= $sField . " IN (" . $this->_oModule->_oDb->implode_escape($aCnd['val']) . ")";
+                $sResult .= $sField . " " . $aCnd['opr'] . " (" . $this->_oModule->_oDb->implode_escape($aCnd['val']) . ")";
                 break;
 
             case 'LIKE':
+                if(!is_scalar($aCnd['val']))
+                    break;
+
                 $sResult .= $sField . " LIKE " . $this->_oModule->_oDb->escape('%' . $aCnd['val'] . '%');
                 break;
 
-            default:
+            case '=':
+            case '<>':
+            case '!=':
+            case '<':
+            case '>':
+            case '<=':
+            case '>=':
+                if(!is_scalar($aCnd['val']))
+                    break;
+
                 $sResult .= $sField . " " . $aCnd['opr'] . " " . $this->_oModule->_oDb->escape($aCnd['val']);
+                break;
         }
 
         return $sResult;
@@ -634,22 +759,18 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getSqlGroupByFromCondition($aCnd)
     {
-    	$sResult = "";
     	if(!isset($aCnd['fld']))
-            return $sResult;
+            return "";
 
-        $sResult = "`" . $aCnd['fld'] . "`";
-        if(!empty($aCnd['tbla']))
-            $sResult = "`" . $aCnd['tbla'] . "`." . $sResult;
-        else if(!empty($aCnd['tbl']))
-            $sResult = "`" . $aCnd['tbl'] . "`." . $sResult;
-
-        return $sResult;
+        return $this->_getSqlColumn($aCnd['fld'], !empty($aCnd['tbla']) ? $aCnd['tbla'] : ($aCnd['tbl'] ?? ''));
     }
 
     protected function _getSqlWhereFromConditionAuthorComment($aCnd)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if(empty($aCnd['val']) || !is_array($aCnd['val']))
+            return '';
 
         $aEntriesIds = $this->_oModule->_oDb->getComments(array('type' => 'entries_author_search', 'author' => $aCnd['val']));
         if(!empty($aEntriesIds) && is_array($aEntriesIds))
@@ -661,6 +782,9 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected function _getSqlWhereFromConditionKeywordComment($aCnd)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if(!is_scalar($aCnd['val']))
+            return '';
 
         $aEntriesIds = $this->_oModule->_oDb->getComments(array('type' => 'entries_keyword_search', 'keyword' => $aCnd['val']));
         if(!empty($aEntriesIds) && is_array($aEntriesIds))
