@@ -50,7 +50,7 @@ For a full reinstall, add the **`reset-db`** label to a PR before merging it, or
 
 `.github/workflows/claude-review.yml` reviews a PR with Claude only when asked, because each review is paid for with the repository's API key (from about $0.20 for a small PR to over $1 for a large one).
 
-- Add the **`claude-review`** label to the PR. The review starts once all the PR's other checks have passed; if one fails, there is no review.
+- Add the **`claude-review`** label to the PR. The review starts once all the PR's other checks have passed; if one fails, there is no review. SonarCloud is not one of those checks: a failed, pending, or canceled SonarCloud analysis does not skip or delay the review.
 - Claude posts inline comments marked P1 (must fix), P2 (should fix) or P3 (minor), and one summary comment with its confidence that the PR is safe to merge.
 - The label comes off when the run ends. To review a newer commit, add it again.
 - It is advisory: not a required check, it never approves or blocks a merge. Drafts, forks and Dependabot PRs are not reviewed.
