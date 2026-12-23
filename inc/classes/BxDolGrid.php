@@ -317,7 +317,9 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if(!empty($sBrowseParams)) {
         	$aBrowseParams = bx_process_input(json_decode(urldecode($sBrowseParams), true));
         	if(!empty($aBrowseParams) && is_array($aBrowseParams))
-                $this->setBrowseParams($this->_prepareBrowseParamsRequest($aBrowseParams));
+                $aBrowseParams = $this->_prepareBrowseParamsRequest($aBrowseParams);
+        	if(!empty($aBrowseParams) && is_array($aBrowseParams))
+                $this->setBrowseParams($aBrowseParams);
         }
     }
 

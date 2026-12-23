@@ -40,12 +40,25 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected $_aFilter3Values;
 
     /**
-     * What a 'where' condition in bp from a request may use: the fields and operators of the module's browse services,
-     * whose conditions come back with pagination. Groups nest up to $_iBrowseWhereDepth levels, $_iBrowseWhereConditions
+     * What bp from a request may have: the params the module's browse services set, which come back with pagination.
+     * All but 'where' are scalars.
+     */
+    protected $_aBrowseParamsRequest = ['type', 'author', 'include_contexts', 'per_page', 'empty_message', 'where'];
+
+    /**
+     * What a 'where' condition in bp from a request may use: the fields of the module's browse services, each with the
+     * operators those services use on it. Groups nest up to $_iBrowseWhereDepth levels, $_iBrowseWhereConditions
      * conditions each.
      */
-    protected $_aBrowseWhereFields = ['author', 'author_comment', 'cat', 'title', 'text', 'text_comments', 'keyword_comment'];
-    protected $_aBrowseWhereOperators = ['=', 'IN', 'LIKE'];
+    protected $_aBrowseWhereFields = [
+        'author' => ['=', 'IN'],
+        'author_comment' => ['IN'],
+        'cat' => ['='],
+        'title' => ['LIKE'],
+        'text' => ['LIKE'],
+        'text_comments' => ['LIKE'],
+        'keyword_comment' => ['LIKE'],
+    ];
     protected $_iBrowseWhereDepth = 3;
     protected $_iBrowseWhereConditions = 20;
 
@@ -126,7 +139,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
             unset($aParams['ajax_paginate']);
         }
         
-        if ($aParams['type'])
+        if(!empty($aParams['type']) && is_string($aParams['type']))
             $this->_sFilter3Value = $aParams['type'];
 
         parent::setBrowseParams($aParams);
@@ -165,12 +178,16 @@ class BxForumGrid extends BxBaseModGeneralGrid
     }
 
     /**
-     * select, join and group_by are set by _getDataSql only. A 'where' keeps the conditions on the fields and with the
-     * operators of $_aBrowseWhereFields and $_aBrowseWhereOperators, without a table: the query names it.
+     * Only the params of $_aBrowseParamsRequest are kept: select, join and group_by are set by _getDataSql only. A 'where'
+     * keeps the conditions on the fields and with the operators of $_aBrowseWhereFields, without a table: the query
+     * names it.
      */
     protected function _prepareBrowseParamsRequest($aBrowseParams)
     {
-        unset($aBrowseParams['select'], $aBrowseParams['join'], $aBrowseParams['group_by']);
+        $aBrowseParams = array_intersect_key($aBrowseParams, array_flip($this->_aBrowseParamsRequest));
+        foreach($aBrowseParams as $sKey => $mixedValue)
+            if($sKey != 'where' && !is_scalar($mixedValue))
+                unset($aBrowseParams[$sKey]);
 
         if(isset($aBrowseParams['where'])) {
             $mixedWhere = is_array($aBrowseParams['where']) ? $this->_prepareBrowseWhereRequest($aBrowseParams['where']) : false;
@@ -186,7 +203,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected function _prepareBrowseWhereRequest($aGrp, $iDepth = 0)
     {
         if(!isset($aGrp['grp']) || (bool)$aGrp['grp'] !== true) {
-            if(!isset($aGrp['fld'], $aGrp['val'], $aGrp['opr']) || !in_array($aGrp['fld'], $this->_aBrowseWhereFields, true) || !in_array($aGrp['opr'], $this->_aBrowseWhereOperators, true))
+            if(!isset($aGrp['fld'], $aGrp['val'], $aGrp['opr']) || !is_string($aGrp['fld']) || !isset($this->_aBrowseWhereFields[$aGrp['fld']]) || !in_array($aGrp['opr'], $this->_aBrowseWhereFields[$aGrp['fld']], true))
                 return false;
 
             $mixedVal = $aGrp['val'];
@@ -415,8 +432,14 @@ class BxForumGrid extends BxBaseModGeneralGrid
         if(!empty($aRestrictedCategories))
             $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_CATEGORY'] . "` NOT IN (" . implode(',', $aRestrictedCategories) . ")";
 
+        //--- The privacy below lets the author see all of their discussions and the author's friends the friends-only ones,
+        //--- so it is given the author only with the discussions limited to theirs: partaken does it in its 'where'.
+        $bPartaken = $this->_sFilter3Value == BX_FORUM_FILTER_ORDER_PARTAKEN;
+        if($bAuthor && !$bPartaken)
+            $sWhereClause .= " AND `{$CNF['TABLE_ENTRIES']}`.`" . $CNF['FIELD_AUTHOR'] . "`=" . (int)$iAuthorId;
+
     	//--- Check privacy
-        $bIncludeContexts = isset($this->_aBrowseParams['include_contexts']) && $this->_aBrowseParams['include_contexts'];
+        $bIncludeContexts = $bPartaken && !empty($this->_aBrowseParams['include_contexts']);
 
         $sPrivacy = $CNF['OBJECT_PRIVACY_VIEW'];
         $oPrivacy = BxDolPrivacy::getObjectInstance($sPrivacy);
@@ -663,7 +686,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
         switch($aCnd['opr']) {
             case 'IN':
             case 'NOT IN':
-                if(empty($aCnd['val']) || !is_array($aCnd['val']))
+                if(empty($aCnd['val']) || !is_array($aCnd['val']) || count($aCnd['val']) != count(array_filter($aCnd['val'], 'is_scalar')))
                     break;
 
                 $sResult .= $sField . " " . $aCnd['opr'] . " (" . $this->_oModule->_oDb->implode_escape($aCnd['val']) . ")";
@@ -724,6 +747,9 @@ class BxForumGrid extends BxBaseModGeneralGrid
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
+        if(empty($aCnd['val']) || !is_array($aCnd['val']))
+            return '';
+
         $aEntriesIds = $this->_oModule->_oDb->getComments(array('type' => 'entries_author_search', 'author' => $aCnd['val']));
         if(!empty($aEntriesIds) && is_array($aEntriesIds))
             return array('tbl' => $CNF['TABLE_ENTRIES'], 'fld' => 'id', 'val' => $aEntriesIds, 'opr' => 'IN');
@@ -734,6 +760,9 @@ class BxForumGrid extends BxBaseModGeneralGrid
     protected function _getSqlWhereFromConditionKeywordComment($aCnd)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if(!is_scalar($aCnd['val']))
+            return '';
 
         $aEntriesIds = $this->_oModule->_oDb->getComments(array('type' => 'entries_keyword_search', 'keyword' => $aCnd['val']));
         if(!empty($aEntriesIds) && is_array($aEntriesIds))

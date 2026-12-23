@@ -3,14 +3,18 @@
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Browse params (bp) that come with a request to the Discussions grid: select, join and group_by are the grid's own,
- * and a 'where' keeps the conditions on the fields and with the operators of the module's browse services, which come
- * back with pagination. The rest of bp (type, per_page) is taken as before.
+ * Browse params (bp) that come with a request to the Discussions grid: only the params the module's browse services
+ * set are kept, select, join and group_by are the grid's own, and a 'where' keeps the conditions on the fields and with
+ * the operators of the module's browse services, which come back with pagination. An author or contexts from a request
+ * don't open discussions the viewer may not see.
  */
 #[Group('integration')]
 class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
 {
+    const TOKEN = 'ForumGridBrowseParamsTestProbe';
+
     protected $_aGetBackup;
+    protected $_aDiscussionIds = [];
 
     protected function setUp(): void
     {
@@ -25,9 +29,142 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->_aDiscussionIds as $iId)
+            BxDolDb::getInstance()->query("DELETE FROM `bx_forum_discussions` WHERE `id` = :id", ['id' => $iId]);
+        $this->_aDiscussionIds = [];
+
         unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
         $_GET = $this->_aGetBackup ?? [];
         parent::tearDown();
+    }
+
+    protected function addDiscussion(int $iAuthor, string $sAllowViewTo): int
+    {
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `bx_forum_discussions` SET `author` = :author, `added` = :now, `changed` = :now, `lr_timestamp` = :now, `thumb` = 0, `thumb_data` = '', `title` = :title, `cat` = 0, `multicat` = '', `text` = :text, `text_comments` = '', `lr_profile_id` = :author, `lr_comment_id` = 0, `labels` = '', `allow_view_to` = :allow", [
+            'author' => $iAuthor,
+            'now' => time(),
+            'title' => self::TOKEN,
+            'text' => '<p>' . self::TOKEN . '</p>',
+            'allow' => $sAllowViewTo,
+        ]);
+
+        return $this->_aDiscussionIds[] = (int)$oDb->lastId();
+    }
+
+    /**
+     * The ids the grid finds with these browse params coming with a request.
+     */
+    protected function requestIds(array $aBrowseParams): array
+    {
+        unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
+        $_GET['bp'] = urlencode(json_encode($aBrowseParams));
+
+        $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+        $this->assertNotFalse($oGrid);
+
+        $aRows = $this->bxCallProtected($oGrid, '_getDataSql', '', '', 'ASC', 0, 100);
+
+        return array_map('intval', array_column(is_array($aRows) ? $aRows : [], 'id'));
+    }
+
+    /**
+     * The member signed in, and an active profile of another account as the author of the others' discussions.
+     */
+    protected function memberAndOtherProfile(): array
+    {
+        $this->bxLoginAsUser();
+
+        $iMember = (int)bx_get_logged_profile_id();
+        $iOther = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_profiles` WHERE `account_id` <> :account AND `type` <> 'system' AND `status` = 'active' ORDER BY `id` LIMIT 1", [
+            'account' => (int)getLoggedId(),
+        ]);
+        if (!$iOther)
+            $this->markTestSkipped('No active profile of another account.');
+
+        return [$iMember, $iOther];
+    }
+
+    public function testOnlyListedParamsAreTakenFromARequest(): void
+    {
+        $aBrowseParams = $this->browseParams([
+            'type' => 'new',
+            'author' => 1,
+            'include_contexts' => 1,
+            'per_page' => 20,
+            'empty_message' => 1,
+            'unit_view' => 'table',
+            'tbl' => 'sys_accounts',
+        ]);
+
+        $this->assertSame(['type', 'author', 'include_contexts', 'per_page', 'empty_message'], array_keys($aBrowseParams));
+    }
+
+    public function testNonScalarParamsAreNotTakenFromARequest(): void
+    {
+        $aBrowseParams = $this->browseParams(['type' => ['new'], 'author' => [1], 'per_page' => 20]);
+
+        $this->assertSame(['per_page'], array_keys($aBrowseParams));
+    }
+
+    public function testRequestWithNothingListedSetsNoParams(): void
+    {
+        foreach ([['select' => ['fld' => 'id']], ['type' => ['x']], ['unit_view' => 'table']] as $aRequest) {
+            unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
+            $_GET['bp'] = urlencode(json_encode($aRequest));
+
+            $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+            $this->assertNotFalse($oGrid);
+
+            $this->assertEmpty($this->bxGetProtected($oGrid, '_aBrowseParams', BxDolGrid::class), json_encode($aRequest));
+            $this->assertArrayNotHasKey('bp', $this->bxGetProtected($oGrid, '_aQueryAppend', BxBaseGrid::class), json_encode($aRequest));
+        }
+    }
+
+    public function testWhereKeepsOperatorsOfEachField(): void
+    {
+        $aBrowseParams = $this->browseParams(['type' => 'new', 'where' => ['grp' => true, 'opr' => 'AND', 'cnds' => [
+            ['fld' => 'author', 'val' => 1, 'opr' => '='],
+            ['fld' => 'keyword_comment', 'val' => ['a', 'b'], 'opr' => 'IN'],
+            ['fld' => 'author_comment', 'val' => 1, 'opr' => '='],
+            ['fld' => 'title', 'val' => 'word', 'opr' => '='],
+            ['fld' => 'cat', 'val' => 'word', 'opr' => 'LIKE'],
+            ['fld' => 'keyword_comment', 'val' => 'word', 'opr' => 'LIKE'],
+        ]]]);
+
+        $this->assertSame(['grp' => true, 'opr' => 'AND', 'cnds' => [
+            ['fld' => 'author', 'val' => 1, 'opr' => '='],
+            ['fld' => 'keyword_comment', 'val' => 'word', 'opr' => 'LIKE'],
+        ]], $aBrowseParams['where']);
+    }
+
+    /**
+     * A member who names themselves the author sees all of their own discussions, and still none of the others' they
+     * may not see.
+     */
+    public function testAuthorFromRequestKeepsPrivacyOfOthers(): void
+    {
+        [$iMember, $iOther] = $this->memberAndOtherProfile();
+        $iOwn = $this->addDiscussion($iMember, BX_DOL_PG_MEONLY);
+        $iOthers = $this->addDiscussion($iOther, BX_DOL_PG_MEONLY);
+
+        $aWhere = ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE'];
+        foreach (['new', 'author', 'latest'] as $sType) {
+            $aIds = $this->requestIds(['type' => $sType, 'author' => $iMember, 'where' => $aWhere]);
+
+            $this->assertContains($iOwn, $aIds, $sType);
+            $this->assertNotContains($iOthers, $aIds, $sType);
+        }
+    }
+
+    public function testContextsFromRequestAreOnlyForPartaken(): void
+    {
+        [, $iOther] = $this->memberAndOtherProfile();
+        $iInContext = $this->addDiscussion($iOther, (string)(-$iOther));
+
+        $aIds = $this->requestIds(['type' => 'new', 'include_contexts' => 1, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
+
+        $this->assertNotContains($iInContext, $aIds);
     }
 
     /**
