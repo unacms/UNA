@@ -48,30 +48,36 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
         $oTranscoder = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_TRANSCODER_BROWSE']);
         $oTranscoderPoster = $CNF['OBJECT_VIDEOS_TRANSCODERS'] ? BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_VIDEOS_TRANSCODERS']['poster']) : false;
 
-        $aBrowseUnits = array ();
+        $aBrowseUnits = [];
         $aMediaList = $oModule->_oDb->getMediaListByContentId($aData[$CNF['FIELD_ID']], getParam('bx_podcasts_podcast_browsing_unit'));
         foreach ($aMediaList as $k => $a) {
             $aFileInfo = $oStorage->getFile($a['file_id']);
 
-            $bVideo = $oTranscoderPoster && strncmp('video/', $aFileInfo['mime_type'], 6) === 0 && $oTranscoderPoster->isMimeTypeSupported($aFileInfo['mime_type']);            
+            $bAudio = strncmp('audio/', $aFileInfo['mime_type'], 6) === 0;
+            $bVideo = $oTranscoderPoster && strncmp('video/', $aFileInfo['mime_type'], 6) === 0 && $oTranscoderPoster->isMimeTypeSupported($aFileInfo['mime_type']);
             $iVideoDuration = $bVideo ? $oModule->getMediaDuration($aFileInfo) : 0;
 
-            $aBrowseUnits[] = array (
-                'img_url' => $oTranscoder->getFileUrl($a['file_id']),
+            $sImgUrl = '';
+            if($bAudio)
+                $sImgUrl = $this->getIconUrl($oStorage->getIconNameByFileName($aFileInfo['file_name']));
+            else
+                $sImgUrl = $oTranscoder->getFileUrl($a['file_id']);
+
+            $aBrowseUnits[] = [
+                'img_url' => $sImgUrl,
                 'url' => $this->getViewMediaUrl($CNF, $a['id']),
                 'title_attr' => bx_html_attribute($a['title']),
-                'bx_if:show_play' => array(
-                    'condition' => $bVideo,
-                    'content' => array()
-                ),
-                'bx_if:show_duration' => array(
+                'bx_if:show_play' => [
+                    'condition' => $bAudio || $bVideo,
+                    'content' => []
+                ],
+                'bx_if:show_duration' => [
                     'condition' => $iVideoDuration > 0,
-                    'content' => array(
+                    'content' => [
                         'duration' => _t_format_duration($iVideoDuration)
-                    )
-                )
-
-            );
+                    ]
+                ]
+            ];
         }
 
         // get summary
@@ -154,8 +160,7 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
             return '';
 
         $aVars = $this->mediaVars($aMediaInfo, $CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'], $CNF['OBJECT_VIDEOS_TRANSCODERS']['poster_preview'], $aParams);
-
-        $aVarsTmp = $aVars['bx_if:image']['condition'] ? $aVars['bx_if:image']['content'] : $aVars['bx_if:video']['content'];
+        $aVarsByType = $this->_getMediaTmplVarsByType($aVars);
 
         $aVars = array_merge($aVars, array (
             'class' => $this->_getUnitClass($aData, $sTemplateName),
@@ -170,8 +175,8 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
                 'content' => array (
                     'title' => bx_process_output($aData['title']),
                     'summary_attr' => '',
-                    'content_url' => $aVarsTmp['url'],
-                    'thumb_url' => $aVarsTmp['url_img'],
+                    'content_url' => $aVarsByType['url'],
+                    'thumb_url' => $aVarsByType['url_img'],
                     'gallery_url' => '',
                     'strecher' => '',
                 ),
@@ -256,22 +261,23 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
         $aMediaItemsFormatted = [];
         foreach ($aMediaItems as $i => $r) {
             $a = $this->mediaVars($r, $CNF['OBJECT_IMAGES_TRANSCODER_BIG'], $CNF['OBJECT_VIDEOS_TRANSCODERS']['poster'], $aParams);
-            $aMedia = $a['bx_if:image']['condition'] ? $a['bx_if:image']['content'] : $a['bx_if:video']['content'];
-            $aMediaItemsFormatted[$i] = [
+            $aMedia = $this->_getMediaTmplVarsByType($a);
+
+            $aMediaItemsFormatted[$i] = array_merge([
                 'index' => $i,
                 'alt' => $aMedia['title'],
                 'url' => $aMedia['url'],
                 'media-id' => $r['id'],
 
-            ];
-            if ($a['bx_if:video']['condition']) {
-                $aMediaItemsFormatted[$i]['html'] = '<div class="pswp__video">' . $a['bx_if:video']['content']['video'] . '</div>';
-            } else {
-                $aMediaItemsFormatted[$i]['src'] = $aMedia['url_img'];
-                $aMediaItemsFormatted[$i]['width'] = $a['bx_if:image']['content']['w'];
-                $aMediaItemsFormatted[$i]['height'] = $a['bx_if:image']['content']['h'];
-            }
+            ], $a['bx_if:image']['condition'] ? [
+                'src' => $aMedia['url_img'],
+                'width' => $a['bx_if:image']['content']['w'],
+                'height' => $a['bx_if:image']['content']['h']
+            ] : ($a['bx_if:video']['condition'] ? [
+                'html' => '<div class="pswp__video">' . $a['bx_if:video']['content']['video'] . '</div>'
+            ] : []));
         }
+
         $aVars['media_items'] = json_encode($aMediaItemsFormatted);
 
         return $this->parseHtmlByName('media-view.html', $aVars);
@@ -349,8 +355,8 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
                 'title_attr' => $sMediaTitleAttr,
                 'title' => $sMediaTitle,
                 'url' => bx_append_url_params($sUrl, ['autoplay' => 1]),
-                'url_img' => $isVideo ? $aTranscodersVideo['poster']->getFileUrl($aMediaInfo['file_id']) : '',
-                'video' => $isVideo && $aTranscodersVideo ? BxTemplFunctions::getInstance()->videoPlayer(
+                'url_img' => $aTranscodersVideo ? $aTranscodersVideo['poster']->getFileUrl($aMediaInfo['file_id']) : '',
+                'video' => $aTranscodersVideo ? BxTemplFunctions::getInstance()->videoPlayer(
                     $aTranscodersVideo['poster']->getFileUrl($aMediaInfo['file_id']), 
                     $aTranscodersVideo['mp4']->getFileUrl($aMediaInfo['file_id']), 
                     $sVideoUrlHd, $mixedAttrs, 'max-height:' . $CNF['OBJECT_VIDEO_TRANSCODER_HEIGHT']
@@ -373,6 +379,8 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
             $iAudioDuration = (int)($aFileInfo['duration'] ?? 0);
             $sAudioDuration = _t_format_duration($iAudioDuration);
 
+            $sIcon = $oStorage->getIconNameByFileName($aFileInfo['file_name']);
+
             $aTmplVarsAudio = $this->_bIsApi ? [
                 'storage' => $sStorage,
                 'src' => $sAudioUrl,
@@ -381,7 +389,7 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
                 'title_attr' => $sMediaTitleAttr,
                 'title' => $sMediaTitle,
                 'url' => $sUrl,
-                'url_img' => '',
+                'url_img' => $this->getIconUrl($sIcon),
                 'audio' => $sAudioUrl,
                 'duration' => $sAudioDuration,
                 'bx_if:show_duration' => [
@@ -502,6 +510,20 @@ class BxPodcastsTemplate extends BxBaseModTextTemplate
             $sText = _t('_bx_podcasts_txt_media_title_empty');
 
         return $sText;
+    }
+
+    private function _getMediaTmplVarsByType($aTmplVars)
+    {
+        $aResult = [];
+
+        if(($sKey = 'bx_if:image') && $aTmplVars[$sKey]['condition'])
+            $aResult = $aTmplVars[$sKey]['content'];
+        else if(($sKey = 'bx_if:video') && $aTmplVars[$sKey]['condition'])
+            $aResult = $aTmplVars[$sKey]['content'];
+        else if(($sKey = 'bx_if:audio') && $aTmplVars[$sKey]['condition'])
+            $aResult = $aTmplVars[$sKey]['content'];
+
+        return $aResult;
     }
 }
 
