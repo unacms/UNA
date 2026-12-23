@@ -62,24 +62,24 @@ class BxBaseEmbedSystem extends BxDolEmbed
         $sImage = $sImage ?: ($sLogo ?: $this->_oTemplate->getImageUrl('embed.svg'));
 
         return $this->_oTemplate->parseHtmlByName('embed_system_link.html', [
-            'link' => $aData['url'],
+            'link' => htmlspecialchars_adv((string)($aData['url'] ?? '')),
             'attrs' => bx_convert_array2attrs($aAttrs),
-            'width' => $sMaxWidth,
+            'width' => htmlspecialchars_adv((string)$sMaxWidth),
             'bx_if:show_image' => [
                 'condition' => (bool)$sImage,
                 'content' => [
-                    'image' => $sImage
+                    'image' => htmlspecialchars_adv((string)$sImage)
                 ]
             ],
             'bx_if:show_logo' => [
                 'condition' => (bool)$sLogo,
                 'content' => [
-                    'logo' => $sLogo,
+                    'logo' => htmlspecialchars_adv((string)$sLogo),
                 ]
             ],
-            'title' => $aData['title'] ?? '',
-            'description' => $aData['description'] ?? '',
-            'domain' => $aData['domain'],
+            'title' => htmlspecialchars_adv((string)($aData['title'] ?? '')),
+            'description' => htmlspecialchars_adv((string)($aData['description'] ?? '')),
+            'domain' => htmlspecialchars_adv((string)($aData['domain'] ?? '')),
         ]);
     }
 
