@@ -50,13 +50,17 @@ export function nativeTabHref(url: string | null | undefined, tabPath = '/tab0',
 /**
  * In-tab link on native: a page pushed onto the tab's stack (`/tab0/page?url=`),
  * or the tab root itself when `url` is that tab's root page — navigating there
- * pops back to it instead of stacking a second copy.
+ * pops back to it instead of stacking a second copy. A link with a query of its own
+ * (`/persons-home?filters=...`) is another page: the root would open without it.
  */
 export function nativeTabPageHref(url: string | null | undefined, tabPath = '/tab0', currentUser?: unknown) {
     const key = getTabKeyFromPathname(tabPath);
     // The root check needs the session (logged-in and guest tab lists differ).
-    const isRoot = currentUser !== undefined
-        && tabHistoryPath(url) === tabHistoryPath(getTabRootUrl(key, currentUser));
+    const rootUrl = currentUser === undefined ? null : getTabRootUrl(key, currentUser);
+    const query = tabHistoryQuery(url);
+    const isRoot = rootUrl !== null
+        && tabHistoryPath(url) === tabHistoryPath(rootUrl)
+        && (!query || query === tabHistoryQuery(rootUrl));
     if (!url || isRoot) {
         return { pathname: key };
     }
@@ -130,6 +134,10 @@ function tabHistoryPath(url: string | null | undefined) {
     if (!url) return '';
     const path = String(url).split('?')[0]!;
     return (path === '/' || path === '') ? '/home' : path;
+}
+
+function tabHistoryQuery(url: string | null | undefined) {
+    return String(url || '').split('#')[0]!.split('?').slice(1).join('?');
 }
 
 type UrlRule = string | { prefix?: string; regex?: string };
