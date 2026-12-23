@@ -748,10 +748,10 @@
   resolved "https://registry.yarnpkg.com/@tanstack/devtools-event-client/-/devtools-event-client-0.4.4.tgz#c58185e737bee28b3afce206509412225e9f9031"
   integrity sha512-6T5Yop/793YI+H+5J8Hsyj4kCih9sl4t3ElLgKioW5hk3ocn+ZdSJ94tT7vL7uabxSugWYBZlOTMPzEw2puvQw==
 
-"@tanstack/devtools-event-client@^0.5.1":
-  version "0.5.1"
-  resolved "https://registry.yarnpkg.com/@tanstack/devtools-event-client/-/devtools-event-client-0.5.1.tgz#83e41475d4443e9abe3eb8ae6fb7e526b46f999b"
-  integrity sha512-MiBx6Ybr65MFatCnk8IJzhGxd4hvsvEap4aT0gXOC274rV4hm0UPNHxznB5KGYtu84aXrIAsJEBElqzdPe+eeg==
+"@tanstack/devtools-event-client@^0.5.2":
+  version "0.5.2"
+  resolved "https://registry.yarnpkg.com/@tanstack/devtools-event-client/-/devtools-event-client-0.5.2.tgz#38deccc5b8c92eb42375d697d6c875c6701c76f5"
+  integrity sha512-FKOQ6l5f8W7NtV2E+lrzI3cShSP4zYGTjypI1Zf1dQChD0txt6i7/qpdS3q05Fcfqff29VD/WNFPnVO6lvxX4g==
 
 "@tanstack/store@^0.11.1":
   version "0.11.2"
