@@ -15,25 +15,28 @@ class CoverEmptyHeadingTest extends BxDolIntegrationTestCase
     {
         parent::setUp();
 
+        // An earlier test may have made the cover with a module's template, which has no page header.
+        unset($GLOBALS['bxDolClasses']['BxDolCover']);
+
         $this->_sSavedHeader = BxDolTemplate::getInstance()->getPageHeader();
         BxDolTemplate::getInstance()->setPageHeader('Welcome to the <b>test</b> site');
     }
 
     protected function tearDown(): void
     {
-        BxDolCover::getInstance()->setPageHasHeading(false);
+        unset($GLOBALS['bxDolClasses']['BxDolCover']);
         BxDolTemplate::getInstance()->setPageHeader($this->_sSavedHeader);
 
         parent::tearDown();
     }
-/*
+
     public function testAPageWithoutACoverHasAHiddenHeading(): void
     {
         $s = BxDolCover::getInstance()->displayEmpty();
 
         $this->assertStringContainsString('<h1 class="sr-only">Welcome to the test site</h1>', $s);
     }
-*/
+
     public function testAPageWithItsOwnHeadingHasNoHiddenOne(): void
     {
         BxDolCover::getInstance()->setPageHasHeading();
