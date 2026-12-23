@@ -29,7 +29,7 @@ class AnalyticsCollectorTest extends BxDolIntegrationTestCase
 
         $this->_cleanup();
 
-        foreach (['bx_analytics_track_actions' => 'on', 'bx_analytics_track_bots' => 'on', 'bx_analytics_tracking' => 'on', 'bx_analytics_platforms' => 'core-web,next-web,rn-ios,rn-android,api,core', 'bx_analytics_respect_dnt' => 'on', 'bx_analytics_link_members' => 'on', 'bx_analytics_identity' => 'cookieless', 'bx_analytics_exclude_ips' => '', 'bx_analytics_exclude_levels' => '', 'bx_analytics_exclude_paths' => '', 'bx_analytics_geo_source' => 'headers', 'bx_analytics_limit_hits' => '300', 'bx_analytics_limit_visits' => '100'] as $sName => $sValue)
+        foreach (['bx_analytics_track_actions' => 'on', 'bx_analytics_track_bots' => 'on', 'bx_analytics_track_bot_pages' => 'on', 'bx_analytics_tracking' => 'on', 'bx_analytics_platforms' => 'core-web,next-web,rn-ios,rn-android,api,core', 'bx_analytics_respect_dnt' => 'on', 'bx_analytics_link_members' => 'on', 'bx_analytics_identity' => 'cookieless', 'bx_analytics_exclude_ips' => '', 'bx_analytics_exclude_levels' => '', 'bx_analytics_exclude_paths' => '', 'bx_analytics_geo_source' => 'headers', 'bx_analytics_limit_hits' => '300', 'bx_analytics_limit_visits' => '100'] as $sName => $sValue)
             $this->_setOption($sName, $sValue);
     }
 
@@ -489,6 +489,28 @@ class AnalyticsCollectorTest extends BxDolIntegrationTestCase
         $aReport = $this->_oModule->getReports()->getBots($this->_filter(['range' => 'custom', 'from' => '2001-09-09', 'to' => '2001-09-09']), ['tab_bots' => 'ai']);
         $this->assertSame('ai', $aReport['tab']);
         $this->assertSame(['ChatGPT'], array_column($aReport['bots']['rows'], 'label'));
+    }
+
+    public function testBotPagesOffKeepsDailyTotals()
+    {
+        $this->_setOption('bx_analytics_track_bot_pages', '');
+        $sGooglebot = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+        $oCollector = new BxAnalyticsCollector($this->_oModule, new BxAnalyticsRequest($this->_server('66.249.66.1')), self::NOW);
+        $this->assertTrue($oCollector->collectBot($sGooglebot, '/page/explore'));
+
+        $aFilter = $this->_filter(['range' => 'custom', 'from' => '2001-09-09', 'to' => '2001-09-09'])->get();
+        $this->assertEquals(['hits' => 1, 'bots' => 1], $this->_oModule->_oDb->getBotTotals($aFilter));
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_analytics_bot_pages` WHERE `day` < '2002-01-01'"), 'no pages while their recording is off');
+
+        $aReport = $this->_oModule->getReports()->getBots($this->_filter(['range' => 'custom', 'from' => '2001-09-09', 'to' => '2001-09-09']), []);
+        $this->assertSame(_t('_bx_analytics_txt_bot_pages_off'), $aReport['pages']['empty']);
+
+        // with bots not counted, the pages setting being on records nothing either
+        $this->_setOption('bx_analytics_track_bot_pages', 'on');
+        $this->_setOption('bx_analytics_track_bots', '');
+        $this->assertFalse($this->_oModule->_oConfig->isTrackBotPages());
+        $this->assertFalse($oCollector->collectBot($sGooglebot, '/page/explore'));
     }
 
     public function testSiteActionsJoinTheVisit()

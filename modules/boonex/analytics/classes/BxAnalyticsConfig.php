@@ -146,6 +146,15 @@ class BxAnalyticsConfig extends BxBaseModGeneralConfig
             // rows deleted per query when pruning, and the time one pruning run may take
             'PRUNING_BATCH' => 5000,
             'PRUNING_SECONDS' => 20,
+
+            // pages bots request: pages kept per day and bot category once the day is over (the
+            // rest are added up in one "other pages" row), new pages recorded per hour and
+            // category (more go to that row at once), the time one compaction run may take,
+            // and the last day compacted
+            'BOT_PAGES_PER_DAY' => 100,
+            'BOT_PAGES_NEW_PER_HOUR' => 500,
+            'COMPACTION_SECONDS' => 10,
+            'OPTION_BOT_PAGES_COMPACTED' => 'bx_analytics_bot_pages_compacted',
         ];
 
         $this->_aJsClasses = [
@@ -234,6 +243,14 @@ class BxAnalyticsConfig extends BxBaseModGeneralConfig
     public function isTrackBots()
     {
         return getParam('bx_analytics_track_bots') == 'on';
+    }
+
+    /**
+     * Pages bots request are recorded only while bots are counted at all.
+     */
+    public function isTrackBotPages()
+    {
+        return $this->isTrackBots() && getParam('bx_analytics_track_bot_pages') == 'on';
     }
 
     public function isRespectDnt()
@@ -342,6 +359,16 @@ class BxAnalyticsConfig extends BxBaseModGeneralConfig
     public function getVitalsRetentionDays()
     {
         return min($this->getRetentionDays(), max(1, (int)getParam('bx_analytics_vitals_retention_days')));
+    }
+
+    /**
+     * Pages bots request are kept for this many days: 0 is as long as the rest, never longer.
+     */
+    public function getBotPagesRetentionDays()
+    {
+        $iDays = (int)getParam('bx_analytics_bot_pages_retention_days');
+
+        return $iDays > 0 ? min($this->getRetentionDays(), $iDays) : $this->getRetentionDays();
     }
 
     /**

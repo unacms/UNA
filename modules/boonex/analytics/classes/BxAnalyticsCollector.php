@@ -347,6 +347,9 @@ class BxAnalyticsCollector
         if($sPath !== '' && $this->_isExcludedPath($sPath, $this->_oConfig->getExcludedPaths()))
             return false;
 
+        if(!$this->_oConfig->isTrackBotPages())
+            $sPath = '';
+
         return $this->_oDb->addBotHit(gmdate('Y-m-d', $this->_iNow), $aBot['name'], $aBot['category'], $sPlatform, $sPath, $this->_iNow);
     }
 

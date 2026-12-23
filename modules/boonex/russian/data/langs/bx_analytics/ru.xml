@@ -4,12 +4,14 @@
 	<string name="_bx_analytics_adm_stg_cpt_type"><![CDATA[Аналитика]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_retention_days"><![CDATA[Хранить данные о производительности, дней]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_sample"><![CDATA[Доля измеряемых загрузок, %]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Хранить страницы, запрошенные ботами, дней (0 = как остальные данные)]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_content"><![CDATA[Отчёты по контенту]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_general"><![CDATA[Аналитика]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_health"><![CDATA[Здоровье]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_privacy"><![CDATA[Приватность и данные]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_system"><![CDATA[Системные]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_tracking"><![CDATA[Сбор данных]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Более старые страницы удаляются каждый час. Дневные итоги по ботам хранятся как остальные данные. Срок может быть короче срока хранения остальных данных, но не длиннее.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_errors_ignore"><![CDATA[Сообщения об ошибках, которые не нужно записывать, по одному в строке. * означает любые символы, регистр не важен.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_ips"><![CDATA[Адреса или диапазоны CIDR через запятую или пробел.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_levels"><![CDATA[Например, администраторов, чтобы не учитывать собственные посещения.]]></string>
@@ -26,7 +28,8 @@
 	<string name="_bx_analytics_adm_stg_inf_retention_days"><![CDATA[Более старые посещения и события удаляются каждый час.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_session_timeout"><![CDATA[Посещение заканчивается после такого времени без активности.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_actions"><![CDATA[Регистрации, входы, новые профили и материалы, комментарии, реакции и связи записываются как события с указанием клиента.]]></string>
-	<string name="_bx_analytics_adm_stg_inf_track_bots"><![CDATA[Поисковые системы, ИИ-краулеры, ИИ-ассистенты, загружающие страницы, превью ссылок, мониторинг и скрипты. Учитываются по дням и страницам, отдельно от посетителей.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_track_bot_pages"><![CDATA[Какие страницы запрашивают боты, по дням и категориям ботов. Когда день заканчивается, для каждой категории хранится до 100 страниц, остальные учитываются вместе как прочие страницы. На сайте, который часто обходят краулеры, это самая большая таблица аналитики: отключите запись или храните страницы меньше дней, чтобы её уменьшить.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_track_bots"><![CDATA[Поисковые системы, ИИ-краулеры, ИИ-ассистенты, загружающие страницы, превью ссылок, мониторинг и скрипты. Учитываются по дням, отдельно от посетителей. Запрошенные ими страницы записываются отдельной настройкой.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_errors"><![CDATA[Ошибки JavaScript, необработанные отклонения промисов, неудачные запросы и сбои приложений со всех клиентов. Строки запросов, токены и адреса почты удаляются до сохранения.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_vitals"><![CDATA[Web Vitals загрузки страниц (LCP, INP, CLS, FCP, TTFB), а также загрузка экранов и запуск приложений.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_tracking"><![CDATA[Если выключено, сбор останавливается. Отчёты сохраняют уже собранные данные.]]></string>
@@ -175,6 +178,7 @@
 	<string name="_bx_analytics_adm_stg_cpt_retention_days"><![CDATA[Хранить данные, дней]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_session_timeout"><![CDATA[Тайм-аут сеанса, минут]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_actions"><![CDATA[Записывать действия на сайте]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_track_bot_pages"><![CDATA[Записывать страницы, которые запрашивают боты]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_bots"><![CDATA[Учитывать ботов и агентов]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_errors"><![CDATA[Записывать ошибки]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_vitals"><![CDATA[Измерять производительность]]></string>
@@ -642,6 +646,9 @@
 	<string name="_bx_analytics_txt_back_sessions"><![CDATA[Все сеансы]]></string>
 	<string name="_bx_analytics_txt_bot"><![CDATA[Бот]]></string>
 	<string name="_bx_analytics_txt_bot_pages"><![CDATA[Самые запрашиваемые страницы]]></string>
+	<string name="_bx_analytics_txt_bot_pages_off"><![CDATA[Страницы, которые запрашивают боты, не записываются. Запись включается в настройках аналитики.]]></string>
+	<string name="_bx_analytics_txt_bot_pages_other"><![CDATA[Ещё {0} запросов к другим страницам учтены вместе, без адресов.]]></string>
+	<string name="_bx_analytics_txt_bot_pages_retention"><![CDATA[Страницы, запрошенные ботами, хранятся {0} дн., поэтому за более ранние дни этого периода их нет.]]></string>
 	<string name="_bx_analytics_txt_cancel"><![CDATA[Отмена]]></string>
 	<string name="_bx_analytics_txt_chart_bots"><![CDATA[Запросы ботов по дням и категориям]]></string>
 	<string name="_bx_analytics_txt_chart_credits"><![CDATA[Кредиты по времени]]></string>

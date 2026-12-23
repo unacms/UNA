@@ -60,4 +60,4 @@ DELETE FROM `sys_alerts_handlers` WHERE `id` = @iHandler;
 
 
 -- CRON
-DELETE FROM `sys_cron_jobs` WHERE `name` LIKE 'bx_podcasts%';
+DELETE FROM `sys_cron_jobs` WHERE `name` = 'bx_podcasts_import';

@@ -287,9 +287,10 @@ export function usePageHeaderBase(pageData) {
     const isFullContextSelector = appSetting('context_selector', 'show_always');
     const lockUnconfirmed = isEmailConfirmationLocked(currentUser, appSetting('layout', 'lock_unconfirmed'));
     // Guests (and unconfirmed members on a locked site) have no bottom tab bar on phones and
-    // tablets, so the logo is their way home there; members see it on Home and on desktop.
+    // tablets, so the logo is their way home there; members see it on Home and on desktop, or on every page with
+    // `layout.header.logo_for_members`.
     const hasTabBar = !!currentUser && !lockUnconfirmed;
-    const isShowLogo = isDesktop || !hasTabBar || isHome;
+    const isShowLogo = isDesktop || !hasTabBar || isHome || !!appSetting('layout', 'header')?.logo_for_members;
     // The page title follows the page's title settings for this viewer (Studio → Pages → page → Title); a
     // page that passes `title` always shows it, one that draws its own heading sets
     // `showTitle={false}` (the splash, login and create-account pages are known from the page data,
@@ -579,10 +580,12 @@ export const PageHeaderBody = memo(({
         </>
     );
 
-    // The section's icon leads its name.
+    // The section's icon leads its name, unless the logo stands before it on every page (`logo_for_members`): the
+    // logo and an icon side by side crowd the row.
+    const isSectionIcon = !(isShowLogo && appSetting('layout', 'header')?.logo_for_members);
     const titleElement = isShowTitle && pageTitle ? (
         <Row className="min-w-0 shrink items-center gap-2">
-            <SectionIcon icon={sectionIcon} />
+            {isSectionIcon && <SectionIcon icon={sectionIcon} />}
             <View className="min-w-0 shrink"><TextHeader text={pageTitle} /></View>
         </Row>
     ) : null;

@@ -4,12 +4,14 @@
 	<string name="_bx_analytics_adm_stg_cpt_type"><![CDATA[Analytics]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_retention_days"><![CDATA[Keep performance data, days]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_sample"><![CDATA[Page loads measured, %]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Keep pages bots request, days (0 = as long as other data)]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_content"><![CDATA[Content reports]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_general"><![CDATA[Analytics]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_health"><![CDATA[Health]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_privacy"><![CDATA[Privacy and data]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_system"><![CDATA[System]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_tracking"><![CDATA[Tracking]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Older pages are deleted every hour. Daily totals of bots are kept as long as other data. It can be shorter than the retention of other data, never longer.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_errors_ignore"><![CDATA[Error messages not to record, one per line. * stands for any characters, and case does not matter.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_ips"><![CDATA[Addresses or CIDR ranges, separated by commas or spaces.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_levels"><![CDATA[For example, administrators, so your own visits don't count.]]></string>
@@ -26,7 +28,8 @@
 	<string name="_bx_analytics_adm_stg_inf_retention_days"><![CDATA[Older visits and events are deleted every hour.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_session_timeout"><![CDATA[A visit ends after this long without activity.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_actions"><![CDATA[Sign-ups, logins, new profiles and content, comments, reactions and connections become events, with the client they came from.]]></string>
-	<string name="_bx_analytics_adm_stg_inf_track_bots"><![CDATA[Search engines, AI crawlers, AI assistants fetching pages, link previews, monitors and scripts. They are counted per day and page, apart from visitors.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_track_bot_pages"><![CDATA[Which pages bots request, per day and bot category. Once a day is over, up to 100 pages are kept for each category, and the rest are counted together as other pages. On a site that crawlers visit a lot, this is the largest analytics table: turn it off or keep the pages for fewer days to make it smaller.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_track_bots"><![CDATA[Search engines, AI crawlers, AI assistants fetching pages, link previews, monitors and scripts. They are counted per day, apart from visitors. The pages they request are recorded by a setting of their own.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_errors"><![CDATA[JavaScript errors, unhandled promise rejections, failed requests and app crashes from every client. Query strings, tokens and emails are removed before anything is stored.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_track_vitals"><![CDATA[Web vitals of page loads (LCP, INP, CLS, FCP, TTFB), and screen loads and starts in the apps.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_tracking"><![CDATA[Off stops collecting. Reports keep the data already collected.]]></string>
@@ -178,6 +181,7 @@
 	<string name="_bx_analytics_adm_stg_cpt_retention_days"><![CDATA[Keep data, days]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_session_timeout"><![CDATA[Session timeout, minutes]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_actions"><![CDATA[Record site actions]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_track_bot_pages"><![CDATA[Record pages bots request]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_bots"><![CDATA[Count bots and agents]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_errors"><![CDATA[Record errors]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_track_vitals"><![CDATA[Measure performance]]></string>
@@ -645,6 +649,9 @@
 	<string name="_bx_analytics_txt_back_sessions"><![CDATA[All sessions]]></string>
 	<string name="_bx_analytics_txt_bot"><![CDATA[Bot]]></string>
 	<string name="_bx_analytics_txt_bot_pages"><![CDATA[Most requested pages]]></string>
+	<string name="_bx_analytics_txt_bot_pages_off"><![CDATA[Pages bots request are not recorded. Turn it on in the Analytics settings.]]></string>
+	<string name="_bx_analytics_txt_bot_pages_other"><![CDATA[{0} more requests of other pages are counted together, without their addresses.]]></string>
+	<string name="_bx_analytics_txt_bot_pages_retention"><![CDATA[Pages bots request are kept for {0} days, so the earlier days of this period have none.]]></string>
 	<string name="_bx_analytics_txt_cancel"><![CDATA[Cancel]]></string>
 	<string name="_bx_analytics_txt_chart_bots"><![CDATA[Bot requests per day by category]]></string>
 	<string name="_bx_analytics_txt_chart_credits"><![CDATA[Credits over time]]></string>
