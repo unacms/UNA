@@ -2,11 +2,12 @@ name: Claude review
 
 # AI review of a PR to master on request: adding the `claude-review` label starts it, once all
 # the PR's other checks have passed, so a PR that fails tests or lint is not reviewed (and paid
-# for) until it is fixed. The label is taken off when the run ends, so adding it again asks for
-# another review of the newest commit. Claude posts a summary comment and inline comments on the
-# lines with problems. When the repository variable GREPTILE_ON_GREEN is "true", the same gate
-# asks Greptile for a review on every push (turn its automatic reviews off in Greptile's
-# settings for that).
+# for) until it is fixed. SonarCloud is left out of that gate: a failed, pending, or canceled
+# SonarCloud check does not skip or delay the review. The label is taken off when the run ends,
+# so adding it again asks for another review of the newest commit. Claude posts a summary
+# comment and inline comments on the lines with problems. When the repository variable
+# GREPTILE_ON_GREEN is "true", the same gate asks Greptile for a review on every push (turn its
+# automatic reviews off in Greptile's settings for that).
 # Advisory only: not a required check, it never approves or blocks a merge. Forks and
 # Dependabot PRs are skipped, because they have no access to secrets. Separate from ci.yml so
 # a skipped or failed review never touches the required checks.
@@ -54,8 +55,10 @@ jobs:
         sleep 60
         deadline=$((SECONDS + 100 * 60))
         while :; do
+          # Drop this workflow's own jobs and every SonarCloud check (this repo's
+          # analysis is named "SonarCloud Code Analysis"). Other checks stay required.
           checks=$(gh pr checks "$PR" --repo "$REPO" --json name,bucket,workflow \
-            --jq "[.[] | select(.workflow != \"$SELF\")]" || true)
+            --jq "[.[] | select(.workflow != \"$SELF\") | select(.name | startswith(\"SonarCloud\") | not)]" || true)
           failed=$(jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' <<<"${checks:-[]}")
           pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"${checks:-[]}")
           if [ "$failed" -gt 0 ]; then
