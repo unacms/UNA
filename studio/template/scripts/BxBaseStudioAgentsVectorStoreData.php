@@ -13,7 +13,7 @@ class BxBaseStudioAgentsVectorStoreData extends BxTemplStudioGridAgents
     public function __construct ($aOptions, $oTemplate = false)
     {
         parent::__construct ($aOptions, $oTemplate);
-        $this->addMarkers($this->_aBrowseParams);
+        $this->addMarkers(['vector_store_id' => (int)($this->_aBrowseParams['vector_store_id'] ?? 0)]);
     }
 
     protected function _delete ($mixedId)
