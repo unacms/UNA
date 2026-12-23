@@ -553,6 +553,7 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('bx_podcasts_entry_edit', 'controls', 2147483647, 1, 21),
 ('bx_podcasts_entry_edit', 'do_submit', 2147483647, 1, 22),
 ('bx_podcasts_entry_edit', 'do_cancel', 2147483647, 1, 23),
+
 ('bx_podcasts_entry_add_images', 'delete_confirm', 2147483647, 0, 1),
 ('bx_podcasts_entry_add_images', 'title', 2147483647, 0, 2),
 ('bx_podcasts_entry_add_images', 'text', 2147483647, 0, 3),
@@ -607,9 +608,12 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_for_levels`, `active`, `order`) VALUES
 ('bx_podcasts_media_edit', 'title', 2147483647, 1, 1),
 ('bx_podcasts_media_edit', 'text', 2147483647, 1, 2),
-('bx_podcasts_media_edit', 'controls', 2147483647, 1, 3),
-('bx_podcasts_media_edit', 'do_submit', 2147483647, 1, 4),
-('bx_podcasts_media_edit', 'do_cancel', 2147483647, 1, 5),
+('bx_podcasts_media_edit', 'season', 2147483647, 1, 3),
+('bx_podcasts_media_edit', 'episode', 2147483647, 1, 4),
+('bx_podcasts_media_edit', 'published', 2147483647, 1, 5),
+('bx_podcasts_media_edit', 'controls', 2147483647, 1, 6),
+('bx_podcasts_media_edit', 'do_submit', 2147483647, 1, 7),
+('bx_podcasts_media_edit', 'do_cancel', 2147483647, 1, 8),
 
 ('bx_podcasts_media_move', 'content_id', 2147483647, 1, 1),
 ('bx_podcasts_media_move', 'controls', 2147483647, 1, 2),
@@ -619,10 +623,7 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('bx_podcasts_media_delete', 'delete_confirm', 2147483647, 1, 1),
 ('bx_podcasts_media_delete', 'controls', 2147483647, 1, 2),
 ('bx_podcasts_media_delete', 'do_submit', 2147483647, 1, 3),
-('bx_podcasts_media_delete', 'do_cancel', 2147483647, 1, 4),
-('bx_podcasts_media_edit', 'season', 2147483647, 1, 6),
-('bx_podcasts_media_edit', 'episode', 2147483647, 1, 7),
-('bx_podcasts_media_edit', 'published', 2147483647, 1, 8);
+('bx_podcasts_media_delete', 'do_cancel', 2147483647, 1, 4);
 
 
 -- PRE-VALUES
