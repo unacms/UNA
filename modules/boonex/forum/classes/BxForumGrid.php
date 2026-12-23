@@ -142,6 +142,11 @@ class BxForumGrid extends BxBaseModGeneralGrid
         if(!empty($aParams['type']) && is_string($aParams['type']))
             $this->_sFilter3Value = $aParams['type'];
 
+        if(!empty($aParams['include_contexts']))
+            $aParams = array_merge($aParams, ['include_contexts' => 1, 'include_contexts_sig' => $this->_getIncludeContextsSignature($aParams)]);
+        else
+            unset($aParams['include_contexts'], $aParams['include_contexts_sig']);
+
         parent::setBrowseParams($aParams);
 
     	$sField = 'added';
@@ -180,14 +185,21 @@ class BxForumGrid extends BxBaseModGeneralGrid
     /**
      * Only the params of $_aBrowseParamsRequest are kept: select, join and group_by are set by _getDataSql only. A 'where'
      * keeps the conditions on the fields and with the operators of $_aBrowseWhereFields, without a table: the query
-     * names it.
+     * names it. include_contexts shows discussions of every context, so it is kept only with the signature
+     * setBrowseParams gave it for the same author.
      */
     protected function _prepareBrowseParamsRequest($aBrowseParams)
     {
+        $sIncludeContextsSig = isset($aBrowseParams['include_contexts_sig']) && is_string($aBrowseParams['include_contexts_sig']) ? $aBrowseParams['include_contexts_sig'] : '';
+        $bIncludeContexts = !empty($aBrowseParams['include_contexts']) && $sIncludeContextsSig !== '';
+
         $aBrowseParams = array_intersect_key($aBrowseParams, array_flip($this->_aBrowseParamsRequest));
         foreach($aBrowseParams as $sKey => $mixedValue)
             if($sKey != 'where' && !is_scalar($mixedValue))
                 unset($aBrowseParams[$sKey]);
+
+        if($bIncludeContexts && hash_equals($this->_getIncludeContextsSignature($aBrowseParams), $sIncludeContextsSig))
+            $aBrowseParams['include_contexts'] = 1;
 
         if(isset($aBrowseParams['where'])) {
             $mixedWhere = is_array($aBrowseParams['where']) ? $this->_prepareBrowseWhereRequest($aBrowseParams['where']) : false;
@@ -198,6 +210,13 @@ class BxForumGrid extends BxBaseModGeneralGrid
         }
 
         return parent::_prepareBrowseParamsRequest($aBrowseParams);
+    }
+
+    protected function _getIncludeContextsSignature($aBrowseParams)
+    {
+        $iAuthor = isset($aBrowseParams['author']) && is_scalar($aBrowseParams['author']) ? (int)$aBrowseParams['author'] : 0;
+
+        return substr(hash_hmac('sha256', 'bx_forum_grid|include_contexts|' . $iAuthor, BX_DOL_SECRET), 0, 20);
     }
 
     protected function _prepareBrowseWhereRequest($aGrp, $iDepth = 0)

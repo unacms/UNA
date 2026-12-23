@@ -88,9 +88,41 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
         $oGrid = BxDolGrid::getObjectInstance('bx_forum');
         $this->assertNotFalse($oGrid);
 
+        return $this->gridIds($oGrid);
+    }
+
+    /**
+     * The ids the grid finds with these browse params set by the code, as a page block sets them.
+     */
+    protected function codeIds(array $aBrowseParams): array
+    {
+        unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum'], $_GET['bp']);
+
+        $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+        $this->assertNotFalse($oGrid);
+        $oGrid->setBrowseParams($aBrowseParams);
+
+        return $this->gridIds($oGrid);
+    }
+
+    protected function gridIds($oGrid): array
+    {
         $aRows = $this->bxCallProtected($oGrid, '_getDataSql', '', '', 'ASC', 0, 100);
 
         return array_map('intval', array_column(is_array($aRows) ? $aRows : [], 'id'));
+    }
+
+    /**
+     * The bp the grid puts in its links (pagination) after the code sets these browse params.
+     */
+    protected function queryAppendBp(array $aBrowseParams): string
+    {
+        unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum'], $_GET['bp']);
+
+        $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+        $oGrid->setBrowseParams($aBrowseParams);
+
+        return $this->bxGetProtected($oGrid, '_aQueryAppend', BxBaseGrid::class)['bp'];
     }
 
     /**
@@ -182,14 +214,53 @@ class ForumGridBrowseParamsTest extends BxDolIntegrationTestCase
         }
     }
 
-    public function testContextsFromRequestAreOnlyForPartaken(): void
+    /**
+     * include_contexts set by the code shows the discussions in contexts in a partaken list, and only there.
+     */
+    public function testContextsAreOnlyForPartaken(): void
     {
         [, $iOther] = $this->memberAndOtherProfile();
         $iInContext = $this->addDiscussion($iOther, (string)(-$iOther));
 
-        $aIds = $this->requestIds(['type' => 'new', 'include_contexts' => 1, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
+        $aWhere = ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE'];
+        $this->assertContains($iInContext, $this->codeIds(['type' => 'partaken', 'author' => $iOther, 'include_contexts' => 1, 'where' => $aWhere]));
 
-        $this->assertNotContains($iInContext, $aIds);
+        foreach (['new', 'author', 'latest'] as $sType)
+            $this->assertNotContains($iInContext, $this->codeIds(['type' => $sType, 'author' => $iOther, 'include_contexts' => 1, 'where' => $aWhere]), $sType);
+    }
+
+    /**
+     * A partaken list with contexts keeps them on its next pages.
+     */
+    public function testContextsComeBackWithPagination(): void
+    {
+        [, $iOther] = $this->memberAndOtherProfile();
+        $iInContext = $this->addDiscussion($iOther, (string)(-$iOther));
+
+        $_GET['bp'] = $this->queryAppendBp(['type' => 'partaken', 'author' => $iOther, 'include_contexts' => 1, 'where' => ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE']]);
+        unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
+        $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+
+        $this->assertSame(1, $this->bxGetProtected($oGrid, '_aBrowseParams', BxDolGrid::class)['include_contexts'] ?? null);
+        $this->assertContains($iInContext, $this->gridIds($oGrid));
+    }
+
+    /**
+     * The signature that comes with include_contexts in one author's links does not open the contexts of another
+     * author's partaken list.
+     */
+    public function testContextsSignatureIsForItsAuthorOnly(): void
+    {
+        [$iMember, $iOther] = $this->memberAndOtherProfile();
+        $iInContext = $this->addDiscussion($iOther, (string)(-$iOther));
+
+        $aWhere = ['fld' => 'text', 'val' => self::TOKEN, 'opr' => 'LIKE'];
+        $aRequest = json_decode(urldecode($this->queryAppendBp(['type' => 'partaken', 'author' => $iMember, 'include_contexts' => 1, 'where' => $aWhere])), true);
+        $this->assertNotEmpty($aRequest['include_contexts_sig']);
+
+        $aRequest['author'] = $iOther;
+        $this->assertArrayNotHasKey('include_contexts', $this->browseParams($aRequest));
+        $this->assertNotContains($iInContext, $this->requestIds($aRequest));
     }
 
     /**
