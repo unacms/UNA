@@ -463,7 +463,8 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
         return () => {
             sub1();
         };
-    }, [convoId]);
+        // not `convoId`: a conversation opened by its address can reach the list after it was chosen
+    }, [selectedConvo?.id]);
 
     useEffect(() => {
         setListError(null);
