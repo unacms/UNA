@@ -34,6 +34,8 @@ export default function FormFieldControls(props) {
         use_caption_as_placeholder: props.use_caption_as_placeholder,
         form_layout: props.form_layout,
         noPadding: true,
+        // The set draws the label column of a wide form; a field in the row fills its own share of it.
+        caption_column: false,
     };
 
     return (
