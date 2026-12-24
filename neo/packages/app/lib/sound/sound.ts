@@ -5,6 +5,7 @@ import {
     setIsAudioActiveAsync,
 } from 'expo-audio';
 import type { AudioPlayer, AudioSource } from 'expo-audio';
+import { Platform } from 'react-native';
 import { Sounds } from 'app/customization/sounds';
 import type { Cue, CueOptions, PressCue, SoundSet } from './cues';
 import { cueKeys, pressCueParts, SOUND_SETS } from './cues';
@@ -72,9 +73,10 @@ function createPlayer(source: AudioSource): AudioPlayer {
     const player = createAudioPlayer(source, playerOptions);
     player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
-            // Android's player still means to play when a sound ends, so a seek alone starts it again, in a loop.
+            // Android's player still means to play when a sound ends: a seek alone starts it again, in a loop.
             player.pause();
-            void player.seekTo(0, 0, 0);
+            // There the seek waits for the next play (see playReady).
+            if (Platform.OS !== 'android') void player.seekTo(0, 0, 0);
         }
     });
     return player;
@@ -92,6 +94,13 @@ function poolFor(key: string) {
 }
 
 function playReady(player: AudioPlayer) {
+    if (Platform.OS === 'android') {
+        // A cue is so short that a paused player reads all of it and closes its track, and a play after that is
+        // silent. Seeking while it is set to play fills a new track and starts it.
+        player.play();
+        void player.seekTo(0, 0, 0);
+        return;
+    }
     if (!player.playing && player.currentTime < 0.02) {
         player.play();
         return;
