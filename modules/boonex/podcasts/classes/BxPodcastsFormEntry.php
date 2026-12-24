@@ -46,7 +46,7 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
             'sSourceName' => $CNF['FIELD_SOURCE'],
             'aRows' => [
                 BxPodcastsConfig::SOURCE_MANUAL => $CNF['FIELD_PHOTO'],
-                BxPodcastsConfig::SOURCE_EXTERNAL => $CNF['FIELD_EXTERNAL_URL'],
+                BxPodcastsConfig::SOURCE_EXTERNAL => [$CNF['FIELD_EXTERNAL_URL'], $CNF['FIELD_EPISODES_LIMIT']],
             ],
         ]);
 
@@ -60,9 +60,18 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
         if (!$this->isSubmitted() || !$this->isValid() || !$this->_isExternalSource())
             return;
 
-        $sUrl = trim((string)$this->getCleanValue($this->_oModule->_oConfig->CNF['FIELD_EXTERNAL_URL']));
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $sUrl = trim((string)$this->getCleanValue($CNF['FIELD_EXTERNAL_URL']));
         if ($sUrl === '') {
-            $this->_setInputError($this->_oModule->_oConfig->CNF['FIELD_EXTERNAL_URL'], '_bx_podcasts_form_entry_input_external_url_err_empty');
+            $this->_setInputError($CNF['FIELD_EXTERNAL_URL'], '_bx_podcasts_form_entry_input_external_url_err_empty');
+            return;
+        }
+
+        // how many of the newest episodes of the feed the podcast takes: a number, 0 when it takes all of them
+        $sLimit = trim((string)$this->getCleanValueByPass($CNF['FIELD_EPISODES_LIMIT'], 'Xss'));
+        if (!ctype_digit($sLimit) || (int)$sLimit > BxPodcastsConfig::EPISODES_LIMIT_MAX) {
+            $this->_setInputError($CNF['FIELD_EPISODES_LIMIT'], '_bx_podcasts_form_entry_input_episodes_limit_err');
             return;
         }
 

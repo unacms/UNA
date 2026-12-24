@@ -26,8 +26,12 @@
     <string name="_bx_podcasts_form_entry_input_author"><![CDATA[Author]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_do_submit"><![CDATA[Submit]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_external_url"><![CDATA[RSS feed URL]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_episodes_limit"><![CDATA[Maximum episodes to import (0 = no limit)]]></string>
     <string name="_bx_podcasts_form_entry_input_do_submit"><![CDATA[Submit]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url"><![CDATA[RSS feed URL]]></string>
+    <string name="_bx_podcasts_form_entry_input_episodes_limit"><![CDATA[Maximum episodes to import (0 = no limit)]]></string>
+    <string name="_bx_podcasts_form_entry_input_episodes_limit_err"><![CDATA[Enter a number from 0 to 1000. 0 imports all episodes.]]></string>
+    <string name="_bx_podcasts_form_entry_input_episodes_limit_info"><![CDATA[How many of the newest episodes of the feed are imported. Older episodes are not imported, and new ones are added as they appear.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_err"><![CDATA[The RSS feed cannot be read. Please check the URL.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_err_empty"><![CDATA[RSS feed URL is required.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_info"><![CDATA[The RSS feed of a podcast hosted on Acast, Spreaker, Riverside, Buzzsprout, Libsyn or Spotify for Creators (Anchor), or on any other podcast host that provides an RSS feed. The episodes of the feed are added to the podcast automatically, the new ones as they appear.]]></string>

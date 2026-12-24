@@ -15,7 +15,11 @@ class BxPodcastsConfig extends BxBaseModTextConfig
     const SOURCE_MANUAL = 'manual';
     const SOURCE_EXTERNAL = 'external';
 
-    // the status of a podcast whose episodes come from a feed: it is shown to the viewers once they are all imported
+    // how many of the newest episodes of a feed a podcast takes when it is not told, and the most it may be told
+    const EPISODES_LIMIT_DEFAULT = 10;
+    const EPISODES_LIMIT_MAX = 1000;
+
+    // the status of a podcast whose episodes come from a feed: it is shown to the viewers once they are imported
     const STATUS_ACTIVE = 'active';
     const STATUS_AWAITING = 'awaiting';
     const STATUS_FAILED = 'failed';
@@ -66,6 +70,7 @@ class BxPodcastsConfig extends BxBaseModTextConfig
             'FIELD_LABELS' => 'labels',
             'FIELD_SOURCE' => 'source',
             'FIELD_EXTERNAL_URL' => 'external_url',
+            'FIELD_EPISODES_LIMIT' => 'episodes_limit',
             'FIELDS_WITH_KEYWORDS' => 'auto', // can be 'auto', array of fields or comma separated string of field names, works only when OBJECT_METATAGS is specified
             'FIELDS_DELAYED_PROCESSING' => 'pictures', // can be array of fields or comma separated string of field names
 

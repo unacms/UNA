@@ -427,7 +427,7 @@ class BxPodcastsModule extends BxBaseModTextModule
      * 
      * @code bx_srv('bx_podcasts', 'import_episodes', [...]); @endcode
      * 
-     * Adds all the episodes of the podcast's feed it does not have yet.
+     * Adds the newest episodes of the podcast's feed it does not have yet, as many as the podcast takes.
      * @param $iContentId podcast content id
      * @return int how many episodes were added
      * 
@@ -438,7 +438,7 @@ class BxPodcastsModule extends BxBaseModTextModule
      */
     public function serviceImportEpisodes ($iContentId)
     {
-        $iAdded = $this->getImporter()->import((int)$iContentId, 0);
+        $iAdded = $this->getImporter()->import((int)$iContentId);
 
         bx_log('bx_podcasts_import', 'Podcast ' . (int)$iContentId . ': imported ' . $iAdded . ' episode(s)', BX_LOG_INFO);
 
@@ -463,17 +463,16 @@ class BxPodcastsModule extends BxBaseModTextModule
     }
 
     /**
-     * Adds the new episodes of the feeds of the podcasts created from one (the cron job).
+     * Adds the episodes the feeds of the podcasts created from one got since their last import (the cron job).
      * @param int $iPodcastsLimit how many podcasts to read at most
-     * @param int $iEpisodesLimit how many episodes to add to each of them at most
      * @return int how many episodes were added
      */
-    public function importExternalPodcasts ($iPodcastsLimit = 20, $iEpisodesLimit = 5)
+    public function importExternalPodcasts ($iPodcastsLimit = 20)
     {
         $iAdded = 0;
 
         foreach ($this->_oDb->getPodcastsForImport($iPodcastsLimit) as $aContentInfo)
-            $iAdded += $this->getImporter()->import((int)$aContentInfo[$this->_oConfig->CNF['FIELD_ID']], $iEpisodesLimit);
+            $iAdded += $this->getImporter()->import((int)$aContentInfo[$this->_oConfig->CNF['FIELD_ID']]);
 
         return $iAdded;
     }
