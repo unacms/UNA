@@ -16,6 +16,8 @@ class TableOptionsTest extends \PHPUnit\Framework\TestCase
         'bx_tasks_time_track' => 'modules/boonex/tasks/install/sql/install.sql',
         'bx_tasks_timers' => 'modules/boonex/tasks/install/sql/install.sql',
         'bx_tasks_budget' => 'modules/boonex/tasks/install/sql/install.sql',
+        // Its covering keys with `path` and `title` are over MyISAM's 1000 bytes (error 1071).
+        'bx_analytics_events' => 'modules/boonex/analytics/install/sql/install.sql',
         // MariaDB vector tables, created only on MariaDB 11.7 and newer.
         'sys_agents_vector_mariadb_1024' => 'install/sql/mariadb.sql',
         'sys_agents_vector_mariadb_384' => 'install/sql/mariadb.sql',

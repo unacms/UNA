@@ -314,8 +314,8 @@ So neither a migration nor install SQL names them:
   in a query;
 - `ENGINE=InnoDB` stays only on the tables whose code needs it, which
   `tests/units/install/TableOptionsTest.php` lists (the tasks timers, which `BxTasksDb` changes in
-  a transaction, and the MariaDB vector tables). A migration that creates or converts one says so
-  in a line of its own:
+  a transaction, `bx_analytics_events`, whose keys are over MyISAM's 1000 bytes, and the MariaDB
+  vector tables). A migration that creates or converts one says so in a line of its own:
 
 ```php
 /*
@@ -325,9 +325,10 @@ So neither a migration nor install SQL names them:
 ```
 
 `--check` refuses a file with any of them (`BxDolMigrations::findTableOptions()`); `.xml` files
-are not checked. Don't add a table to the InnoDB list for new code: it does not use transactions
-(see `AGENTS.md`). `fold` leaves them out of the baselines it writes, and keeps an `ENGINE` only
-where the install SQL's `CREATE TABLE` names it, adding the `UNA-Migration-InnoDB` line.
+are not checked. Don't add a table to the InnoDB list for transactions in new code: it does not
+use them (see `AGENTS.md`). `fold` leaves them out of the baselines it writes, and keeps an
+`ENGINE` only where the install SQL's `CREATE TABLE` names it, adding the `UNA-Migration-InnoDB`
+line.
 
 ## Failures
 

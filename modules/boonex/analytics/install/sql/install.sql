@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_sessions` (
   KEY `profile_id` (`profile_id`, `started`, `last_seen`, `platform`)
 );
 
--- One row per pageview or event; visitor, profile and platform are copied from the session
+-- One row per pageview or event; visitor, profile and platform are copied from the session.
+-- InnoDB: the covering keys with `path` and `title` are over MyISAM's 1000 bytes
 CREATE TABLE IF NOT EXISTS `bx_analytics_events` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `session_id` bigint(20) unsigned NOT NULL,
@@ -85,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_events` (
   KEY `object` (`type`, `name`, `object_id`),
   -- a member's events: forgetting a deleted profile, the member's actions in a period
   KEY `profile_id` (`profile_id`, `ts`)
-);
+) ENGINE=InnoDB;
 
 -- A random salt per day for cookieless visitor ids; cron deletes old ones
 CREATE TABLE IF NOT EXISTS `bx_analytics_salts` (
