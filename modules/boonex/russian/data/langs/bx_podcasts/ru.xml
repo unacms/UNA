@@ -26,12 +26,12 @@
     <string name="_bx_podcasts_form_entry_input_author"><![CDATA[Автор]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_do_submit"><![CDATA[Опубликовать]]></string>
     <string name="_bx_podcasts_form_entry_input_sys_external_url"><![CDATA[URL RSS-ленты]]></string>
-    <string name="_bx_podcasts_form_entry_input_sys_episodes_limit"><![CDATA[Максимум эпизодов для импорта (0 — без ограничения)]]></string>
+    <string name="_bx_podcasts_form_entry_input_sys_episodes_limit"><![CDATA[Максимум эпизодов для импорта]]></string>
     <string name="_bx_podcasts_form_entry_input_do_submit"><![CDATA[Опубликовать]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url"><![CDATA[URL RSS-ленты]]></string>
-    <string name="_bx_podcasts_form_entry_input_episodes_limit"><![CDATA[Максимум эпизодов для импорта (0 — без ограничения)]]></string>
+    <string name="_bx_podcasts_form_entry_input_episodes_limit"><![CDATA[Максимум эпизодов для импорта]]></string>
     <string name="_bx_podcasts_form_entry_input_episodes_limit_err"><![CDATA[Укажите число от 0 до 1000. 0 — импортировать все эпизоды.]]></string>
-    <string name="_bx_podcasts_form_entry_input_episodes_limit_info"><![CDATA[Сколько самых новых эпизодов ленты импортируется. Более старые эпизоды не импортируются, новые добавляются по мере появления.]]></string>
+    <string name="_bx_podcasts_form_entry_input_episodes_limit_info"><![CDATA[Сколько самых новых эпизодов ленты импортируется  (0 — без ограничения). Более старые эпизоды не импортируются, новые добавляются по мере появления.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_err"><![CDATA[Не удалось прочитать RSS-ленту. Проверьте URL.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_err_empty"><![CDATA[Укажите URL RSS-ленты.]]></string>
     <string name="_bx_podcasts_form_entry_input_external_url_info"><![CDATA[RSS-лента подкаста, размещённого на Acast, Spreaker, Riverside, Buzzsprout, Libsyn или Spotify for Creators (Anchor), либо на любом другом хостинге подкастов, который даёт RSS-ленту. Эпизоды из ленты добавляются в подкаст автоматически — по мере появления новых.]]></string>

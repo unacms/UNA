@@ -68,9 +68,10 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
             return;
         }
 
-        // how many of the newest episodes of the feed the podcast takes: a number, 0 when it takes all of them
+        // how many of the newest episodes of the feed the podcast takes: a number, 0 when it takes all of
+        // them; a form that was given none (a podcast made through the API) is not refused
         $sLimit = trim((string)$this->getCleanValueByPass($CNF['FIELD_EPISODES_LIMIT'], 'Xss'));
-        if (!ctype_digit($sLimit) || (int)$sLimit > BxPodcastsConfig::EPISODES_LIMIT_MAX) {
+        if ($sLimit !== '' && (!ctype_digit($sLimit) || (int)$sLimit > BxPodcastsConfig::EPISODES_LIMIT_MAX)) {
             $this->_setInputError($CNF['FIELD_EPISODES_LIMIT'], '_bx_podcasts_form_entry_input_episodes_limit_err');
             return;
         }
@@ -82,9 +83,15 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
 
     public function insert ($aValsToAdd = [], $isIgnore = false)
     {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
         // a podcast of a feed is not shown to the viewers until its episodes are imported
         if ($this->_isExternalSource())
-            $aValsToAdd[$this->_oModule->_oConfig->CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_AWAITING;
+            $aValsToAdd[$CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_AWAITING;
+
+        // a form that was given no number takes the default, not 0 that would import the whole feed
+        if (isset($this->aInputs[$CNF['FIELD_EPISODES_LIMIT']]))
+            $aValsToAdd[$CNF['FIELD_EPISODES_LIMIT']] = $this->_getEpisodesLimit();
 
         $iContentId = parent::insert($aValsToAdd, $isIgnore);
 
@@ -116,6 +123,10 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
             // the episodes are added here now, nothing is waited for
             $aValsToAdd[$CNF['FIELD_STATUS']] = BxPodcastsConfig::STATUS_ACTIVE;
 
+        // a form that was given no number (a podcast changed through the API) keeps the one the podcast has
+        if (isset($this->aInputs[$CNF['FIELD_EPISODES_LIMIT']]))
+            $aValsToAdd[$CNF['FIELD_EPISODES_LIMIT']] = $this->_getEpisodesLimit($aContentInfo);
+
         $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
 
         // another feed is imported by a background job, the episodes a feed gets later are added by the cron job
@@ -128,6 +139,24 @@ class BxPodcastsFormEntry extends BxBaseModTextFormEntry
     protected function _isExternalSource()
     {
         return $this->getCleanValue($this->_oModule->_oConfig->CNF['FIELD_SOURCE']) === BxPodcastsConfig::SOURCE_EXTERNAL;
+    }
+
+    /**
+     * How many of the newest episodes of its feed a podcast takes: the number the form was given, 0 when
+     * it takes all of them. A form that was given none takes what the podcast has, the default when it
+     * is a new one.
+     * @param array $aContentInfo the podcast, when the form edits one
+     * @return int
+     */
+    protected function _getEpisodesLimit($aContentInfo = [])
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $sLimit = trim((string)$this->getCleanValueByPass($CNF['FIELD_EPISODES_LIMIT'], 'Xss'));
+        if (ctype_digit($sLimit))
+            return min((int)$sLimit, BxPodcastsConfig::EPISODES_LIMIT_MAX);
+
+        return isset($aContentInfo[$CNF['FIELD_EPISODES_LIMIT']]) ? (int)$aContentInfo[$CNF['FIELD_EPISODES_LIMIT']] : BxPodcastsConfig::EPISODES_LIMIT_DEFAULT;
     }
 
     protected function _setInputError($sName, $sKey)

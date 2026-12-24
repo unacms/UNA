@@ -60,8 +60,13 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
 
         // the feed's URL and the number of episodes to import are shown together, and the number is checked
         $this->assertStringContainsString('BxPodcastsConfig::SOURCE_EXTERNAL => [$CNF[\'FIELD_EXTERNAL_URL\'], $CNF[\'FIELD_EPISODES_LIMIT\']],', $sForm);
-        $this->assertStringContainsString('ctype_digit($sLimit)', $sForm);
+        $this->assertStringContainsString('if ($sLimit !== \'\' && (!ctype_digit($sLimit)', $sForm);
         $this->assertStringContainsString('BxPodcastsConfig::EPISODES_LIMIT_MAX', $sForm);
+
+        // a form that was given no number (a podcast made or changed through the API) takes the default, a podcast keeps its own
+        $this->assertStringContainsString('$aValsToAdd[$CNF[\'FIELD_EPISODES_LIMIT\']] = $this->_getEpisodesLimit(', $sForm);
+        $this->assertSame(2, substr_count($sForm, '$aValsToAdd[$CNF[\'FIELD_EPISODES_LIMIT\']] = $this->_getEpisodesLimit('));
+        $this->assertStringContainsString('isset($aContentInfo[$CNF[\'FIELD_EPISODES_LIMIT\']]) ? (int)$aContentInfo[$CNF[\'FIELD_EPISODES_LIMIT\']] : BxPodcastsConfig::EPISODES_LIMIT_DEFAULT', $sForm);
 
         // the uploaders and the feed's URL are shown by the choice made in the form
         $sJs = self::read('modules/boonex/podcasts/js/entry_form.js');
