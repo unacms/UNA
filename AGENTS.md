@@ -44,6 +44,14 @@ These apply to UNA PHP (`inc/`, `modules/`, `studio/`, `template/`, and install 
 
 Before writing or changing an English string that members or admins see (titles, menus, option captions, errors, email subjects), read [`.agents/skills/una-vocabulary/SKILL.md`](.agents/skills/una-vocabulary/SKILL.md). It also lists the legacy `bx_`/`Dol` names that are never renamed.
 
+## Icons
+
+A site draws icons with Lucide (`sys_lucide`, the default) or a Font Awesome set (`sys_fontawesome`, or `bx_fontawesome` with its Pro light and duotone modes), and the admin can switch at any time. Every icon name stored in the database (menu items, page blocks, grid actions, levels, statistics, mime types, a module's own tables) is a Lucide name and must draw under both sets, so every site stores the same names.
+
+- When install SQL or a migration writes a Lucide name, look for `.sys-icon.<name>` in `template/css/icons.css` (`:before`), `modules/boonex/fontawesome/template/css/icons.css` (`:before` and `.fad.sys-icon.<name>:after`) and `modules/boonex/fontawesome/template/css/fonts-duotone.css` (`:after`). Where it is missing, add it as one more selector of the rule of the Font Awesome 5 icon it stands for: the one it replaces, or the nearest one (`tag-plus` on `tag`). Font Awesome Pro already has some Lucide names (`file-spreadsheet`); leave those.
+- Never make an icon rename depend on `sys_iconset_default` or on the set a site uses. A migration renames the icon on every site, guarded only by the old value.
+- `FontAwesomeAliasesTest` checks the names migrations write, `StoredIconNamesTest` the names an installed site stores, under both sets.
+
 ## Studio app icons
 
 Before adding or changing a launcher tile (`studio/template/images/icons/wi-*.svg`, `modules/**/template/images/icons/std-icon.svg`), read [`.agents/skills/studio-icons/SKILL.md`](.agents/skills/studio-icons/SKILL.md).

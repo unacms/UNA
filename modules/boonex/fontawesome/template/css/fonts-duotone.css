@@ -704,7 +704,7 @@
 .sys-icon.bowling-pins:after, .fa-bowling-pins:after {
   content: "\10f437"; }
 
-.sys-icon.box:after, .fa-box:after {
+.sys-icon.package:after, .sys-icon.box:after, .fa-box:after {
   content: "\10f466"; }
 
 .sys-icon.box-alt:after, .fa-box-alt:after {
@@ -764,7 +764,7 @@
 .sys-icon.bread-slice:after, .fa-bread-slice:after {
   content: "\10f7ec"; }
 
-.sys-icon.briefcase:after, .fa-briefcase:after {
+.sys-icon.briefcase-plus:after, .sys-icon.briefcase:after, .fa-briefcase:after {
   content: "\10f0b1"; }
 
 .sys-icon.briefcase-medical:after, .fa-briefcase-medical:after {
@@ -1073,7 +1073,7 @@
 .sys-icon.check-check:after, .sys-icon.check-double:after, .fa-check-double:after {
   content: "\10f560"; }
 
-.sys-icon.square-check:after, .sys-icon.check-square:after, .fa-check-square:after {
+.sys-icon.square-check-big:after, .sys-icon.square-check:after, .sys-icon.check-square:after, .fa-check-square:after {
   content: "\10f14a"; }
 
 .sys-icon.cheese:after, .fa-cheese:after {
@@ -1460,7 +1460,7 @@
 .sys-icon.compass-slash:after, .fa-compass-slash:after {
   content: "\10f5e9"; }
 
-.sys-icon.compress:after, .fa-compress:after {
+.sys-icon.shrink:after, .sys-icon.compress:after, .fa-compress:after {
   content: "\10f066"; }
 
 .sys-icon.compress-alt:after, .fa-compress-alt:after {
@@ -1955,7 +1955,7 @@
 .sys-icon.file-archive:after, .fa-file-archive:after {
   content: "\10f1c6"; }
 
-.sys-icon.file-audio:after, .fa-file-audio:after {
+.sys-icon.file-headphone:after, .sys-icon.file-audio:after, .fa-file-audio:after {
   content: "\10f1c7"; }
 
 .sys-icon.file-certificate:after, .fa-file-certificate:after {
@@ -2048,7 +2048,7 @@
 .sys-icon.file-user:after, .fa-file-user:after {
   content: "\10f65c"; }
 
-.sys-icon.file-video:after, .fa-file-video:after {
+.sys-icon.file-play:after, .sys-icon.file-video:after, .fa-file-video:after {
   content: "\10f1c8"; }
 
 .sys-icon.file-word:after, .fa-file-word:after {
@@ -2885,7 +2885,7 @@
 .sys-icon.kerning:after, .fa-kerning:after {
   content: "\10f86f"; }
 
-.sys-icon.key:after, .fa-key:after {
+.sys-icon.key-round:after, .sys-icon.key:after, .fa-key:after {
   content: "\10f084"; }
 
 .sys-icon.key-skeleton:after, .fa-key-skeleton:after {
@@ -3713,7 +3713,7 @@
 .sys-icon.plus:after, .fa-plus:after {
   content: "\10f067"; }
 
-.sys-icon.circle-plus:after, .sys-icon.plus-circle:after, .fa-plus-circle:after {
+.sys-icon.circle-fading-plus:after, .sys-icon.circle-plus:after, .sys-icon.plus-circle:after, .fa-plus-circle:after {
   content: "\10f055"; }
 
 .sys-icon.plus-hexagon:after, .fa-plus-hexagon:after {
@@ -4103,7 +4103,7 @@
 .sys-icon.search-dollar:after, .fa-search-dollar:after {
   content: "\10f688"; }
 
-.sys-icon.search-location:after, .fa-search-location:after {
+.sys-icon.search-check:after, .sys-icon.search-location:after, .fa-search-location:after {
   content: "\10f689"; }
 
 .sys-icon.search-minus:after, .fa-search-minus:after {
@@ -4112,7 +4112,7 @@
 .sys-icon.search-plus:after, .fa-search-plus:after {
   content: "\10f00e"; }
 
-.sys-icon.seedling:after, .fa-seedling:after {
+.sys-icon.sprout:after, .sys-icon.seedling:after, .fa-seedling:after {
   content: "\10f4d8"; }
 
 .sys-icon.send-back:after, .fa-send-back:after {
@@ -4568,7 +4568,7 @@
 .sys-icon.stamp:after, .fa-stamp:after {
   content: "\10f5bf"; }
 
-.sys-icon.star:after, .fa-star:after {
+.sys-icon.star-plus:after, .sys-icon.star:after, .fa-star:after {
   content: "\10f005"; }
 
 .sys-icon.star-and-crescent:after, .fa-star-and-crescent:after {
@@ -4826,7 +4826,7 @@
 .sys-icon.tape:after, .fa-tape:after {
   content: "\10f4db"; }
 
-.sys-icon.list-checks:after, .sys-icon.tasks:after, .fa-tasks:after {
+.sys-icon.list-todo:after, .sys-icon.list-checks:after, .sys-icon.tasks:after, .fa-tasks:after {
   content: "\10f0ae"; }
 
 .sys-icon.tasks-alt:after, .fa-tasks-alt:after {
@@ -5243,7 +5243,7 @@
 .sys-icon.usd-square:after, .fa-usd-square:after {
   content: "\10f2e9"; }
 
-.sys-icon.user-round:after, .sys-icon.user:after, .fa-user:after {
+.sys-icon.user-round-arrow-left:after, .sys-icon.user-round:after, .sys-icon.user:after, .fa-user:after {
   content: "\10f007"; }
 
 .sys-icon.user-alien:after, .fa-user-alien:after {
@@ -5279,7 +5279,7 @@
 .sys-icon.user-crown:after, .fa-user-crown:after {
   content: "\10f6a4"; }
 
-.sys-icon.user-edit:after, .fa-user-edit:after {
+.sys-icon.user-round-pen:after, .sys-icon.user-edit:after, .fa-user-edit:after {
   content: "\10f4ff"; }
 
 .sys-icon.user-friends:after, .fa-user-friends:after {
@@ -5297,7 +5297,7 @@
 .sys-icon.user-injured:after, .fa-user-injured:after {
   content: "\10f728"; }
 
-.sys-icon.user-lock:after, .fa-user-lock:after {
+.sys-icon.user-round-key:after, .sys-icon.user-lock:after, .fa-user-lock:after {
   content: "\10f502"; }
 
 .sys-icon.user-md:after, .fa-user-md:after {
@@ -5327,7 +5327,7 @@
 .sys-icon.user-secret:after, .fa-user-secret:after {
   content: "\10f21b"; }
 
-.sys-icon.user-shield:after, .fa-user-shield:after {
+.sys-icon.shield-user:after, .sys-icon.user-shield:after, .fa-user-shield:after {
   content: "\10f505"; }
 
 .sys-icon.user-slash:after, .fa-user-slash:after {

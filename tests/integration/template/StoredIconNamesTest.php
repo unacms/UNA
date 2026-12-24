@@ -118,6 +118,38 @@ class StoredIconNamesTest extends BxDolIntegrationTestCase
         $this->assertSame([], $aProblems);
     }
 
+    /**
+     * A site on a Font Awesome set draws the same stored names: each has a rule (an alias) in the free set, in the Pro
+     * set of bx_fontawesome and in its duotone layer. A brand mark is drawn by its own rule.
+     */
+    public function testStoredIconsDrawInFontAwesome(): void
+    {
+        $aCss = [];
+        $aSets = [
+            'template/css/icons.css' => ['before'],
+            'modules/boonex/fontawesome/template/css/icons.css' => ['before'],
+            'modules/boonex/fontawesome/template/css/fonts-duotone.css' => ['after'],
+        ];
+        foreach ($aSets as $sPath => $aLayers)
+            $aCss[$sPath] = [file_get_contents(BX_DIRECTORY_PATH_ROOT . $sPath), $aLayers];
+
+        $iChecked = 0;
+        $aProblems = [];
+        foreach ($this->storedIcons() as [$sWhere, $sIcon]) {
+            if (!self::isIconCode($sIcon) || ($sName = BxBaseIconsetLucide::getCodeName($sIcon)) === '')
+                continue;
+
+            $iChecked++;
+            $sSelector = strncmp($sName, 'brand-', 6) === 0 ? '\.' . preg_quote($sName, '/') . '\b' : '\.sys-icon\.' . preg_quote($sName, '/') . ':(?:LAYER)[,\s]';
+            foreach ($aCss as $sPath => [$sCss, $aLayers])
+                if (!preg_match('/' . str_replace('LAYER', implode('|', $aLayers), $sSelector) . '/', $sCss))
+                    $aProblems[] = $sWhere . ': "' . $sIcon . '" has no rule in ' . $sPath;
+        }
+
+        $this->assertGreaterThan(500, $iChecked, 'The stored icons are found.');
+        $this->assertSame([], $aProblems);
+    }
+
     public function testFontAwesomeNamesFromElsewhereStillDraw(): void
     {
         $oIconset = self::iconset();
