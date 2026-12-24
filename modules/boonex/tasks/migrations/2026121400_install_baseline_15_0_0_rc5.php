@@ -2,6 +2,7 @@
 /*
  * UNA-Migration-Min-System-Version: 15.0.0-RC4
  * UNA-Migration-Scope: install
+ * UNA-Migration-InnoDB: bx_tasks_timers, bx_tasks_time_track, bx_tasks_time and bx_tasks_budget, which BxTasksDb::logPausedTimer() changes in a transaction
  * UNA-Migration-Baseline-Covers: 2026110900_label_changes_en 2026110930_rc4_tasks 2026110931_rc4_tasks_en 2026110940_budget_track_context 2026110990_rc4_tasks_version 2026111000_time_billable 2026111001_time_summary_blocks 2026111002_time_billable_en 2026111003_time_billable_column 2026111004_time_edit_context_administration 2026111005_time_edit_site_grids 2026111206_empty_title_en 2026111207_empty_title_ru 2026111208_time_logged_billed 2026111209_time_billed_grids_pages 2026111210_timer_stopped_notification 2026111211_time_logged_billed_en 2026112077_naming_defects_en 2026112079_english_grammar_en 2026112172_context_wording_en 2026112200_wording_modules_en 2026112600_task_numbers 2026112601_task_numbers_settings 2026112602_task_numbers_existing 2026112603_task_numbers_en 2026112630_pre_values_context_key 2026113000_board_claims 2026113001_board_dependencies_meta 2026120210_install_option_captions_en 2026120231_install_sentence_case_member_2 2026120810_install_strings_since_rc4_en 2026121180_install_budget_points_schema 2026121181_install_budget_points_forms 2026121182_enable_budget_points_rates 2026121183_app_budget_rates_block 2026121184_install_home_empty_en 2026121300_install_timer_transactions
  *
  * 15.0.0-RC4 to 15.0.0-RC5: what the install SQL of the two releases differs in, written by scripts/release/fold.php.
@@ -28,7 +29,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_prefixes` (
   `added` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`prefix`),
   KEY `context_id` (`context_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_former_links` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `page_uri` varchar(255) NOT NULL,
@@ -37,14 +38,14 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_former_links` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `page_uri` (`page_uri`(109),`uri`),
   KEY `content_id` (`content_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_dependencies` (
   `task_id` int(11) NOT NULL,
   `depends_on` int(11) NOT NULL,
   `added` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`task_id`,`depends_on`),
   KEY `depends_on` (`depends_on`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_task_meta` (
   `task_id` int(11) NOT NULL,
   `name` varchar(64) NOT NULL,
@@ -52,7 +53,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_task_meta` (
   `changed` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`task_id`,`name`),
   KEY `name_value` (`name`,`value`(100))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::dropIndex('bx_tasks_pre_values', 'list_value');
 BxDolMigrationsHelper::addIndex('bx_tasks_pre_values', 'list_value', array (
   0 => 'context_id',
@@ -77,7 +78,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_tasks_budget_usage_ra
   `rate` float NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `performer` (`context_id`,`profile_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 
 // 2026110940_budget_track_context
 $mixedResult = (static function () {

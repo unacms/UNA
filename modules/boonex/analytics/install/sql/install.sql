@@ -49,9 +49,10 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_sessions` (
   KEY `platform_seen` (`platform`, `last_seen`),
   -- a member's visits; with the last hit and the platform it pages the members list alone
   KEY `profile_id` (`profile_id`, `started`, `last_seen`, `platform`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
--- One row per pageview or event; visitor, profile and platform are copied from the session
+-- One row per pageview or event; visitor, profile and platform are copied from the session.
+-- InnoDB: the covering keys with `path` and `title` are over MyISAM's 1000 bytes
 CREATE TABLE IF NOT EXISTS `bx_analytics_events` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `session_id` bigint(20) unsigned NOT NULL,
@@ -85,14 +86,14 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_events` (
   KEY `object` (`type`, `name`, `object_id`),
   -- a member's events: forgetting a deleted profile, the member's actions in a period
   KEY `profile_id` (`profile_id`, `ts`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB;
 
 -- A random salt per day for cookieless visitor ids; cron deletes old ones
 CREATE TABLE IF NOT EXISTS `bx_analytics_salts` (
   `day` date NOT NULL,
   `salt` binary(32) NOT NULL,
   PRIMARY KEY (`day`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Rate limits of the public collector: hits per address and minute, new visits per address
 -- and hour. The key is a keyed hash of the kind and the address with the day's salt, never
@@ -103,7 +104,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_limits` (
   `hits` int(11) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`key`, `bucket`),
   KEY `bucket` (`bucket`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 
 -- Bots and agents per day: crawlers, AI fetchers, link previews and scripts don't run the
@@ -117,7 +118,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_bots` (
   `last_seen` int(11) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`day`, `bot`, `platform`),
   KEY `category` (`category`, `day`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Pages bots asked for, per day and bot category
 CREATE TABLE IF NOT EXISTS `bx_analytics_bot_pages` (
@@ -127,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_bot_pages` (
   `path` varchar(255) NOT NULL DEFAULT '',
   `hits` int(11) unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`day`, `category`, `path_hash`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Goals: a page (path, * for any characters) or an event (name, or name@module) that
 -- counts as a conversion
@@ -139,7 +140,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_goals` (
   `added` int(11) unsigned NOT NULL DEFAULT '0',
   `order` int(11) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Funnels: steps as a JSON list of {type, pattern}, matched in order within a visit
 CREATE TABLE IF NOT EXISTS `bx_analytics_funnels` (
@@ -149,7 +150,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_funnels` (
   `added` int(11) unsigned NOT NULL DEFAULT '0',
   `order` int(11) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Revenue ledger: one row per money movement the payment module reports (a sale, a renewal,
 -- a refund or a reversal of a processed order), with the amount in the site's default
@@ -195,7 +196,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_revenue` (
   KEY `module` (`module_id`, `ts`),
   KEY `seller` (`seller_id`, `ts`),
   KEY `client` (`client_id`, `ts`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Subscriptions as the ledger sees them: plan, price per period and per month (MRR) in the
 -- default currency, when they started, were first and last paid, and were cancelled
@@ -226,7 +227,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_subscriptions` (
   KEY `paid` (`first_paid`, `canceled`),
   KEY `started` (`started`),
   KEY `canceled` (`canceled`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Client errors grouped by fingerprint (kind, normalized message, top frame, HTTP status),
 -- with a sample stack. `created` is server time, for the limit of new groups an hour;
@@ -253,7 +254,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_errors` (
   UNIQUE KEY `fingerprint` (`fingerprint`),
   KEY `created` (`created`),
   KEY `last_seen` (`last_seen`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- One row per error report from a client (repeats on one page counted in `repeats`). The
 -- client's columns are copied, so an error outside a visit (`session_id` 0) still has them.
@@ -278,7 +279,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_error_hits` (
   KEY `ts` (`ts`, `platform`),
   KEY `error_id` (`error_id`, `ts`),
   KEY `profile_id` (`profile_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- Web vitals and app timings: one row per sampled page view or screen, NULL for what wasn't
 -- measured; milliseconds, CLS in thousandths. No visitor or member is stored.
@@ -301,7 +302,7 @@ CREATE TABLE IF NOT EXISTS `bx_analytics_vitals` (
   PRIMARY KEY (`id`),
   KEY `ts` (`ts`, `platform`),
   KEY `route` (`route`, `ts`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+);
 
 -- STUDIO: page & widget
 INSERT INTO `sys_std_pages`(`index`, `name`, `header`, `caption`, `icon`) VALUES

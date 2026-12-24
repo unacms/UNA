@@ -121,7 +121,32 @@ class BxDolMigrationsTest extends BxDolTestCase
             'app adds an index in php, spaced' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper ::\n    addIndex('t', 'i', ['c']);", 'changes no tables'],
             'enable adds a column in php' => ['2026120200_enable_first.php', self::PHP_HEAD . "// $sScope: enable\nreturn BxDolMigrationsHelper::addColumn('t', 'c', 'int');", 'changes no tables'],
             'app drops an index in php' => ['2026120200_app_first.php', self::PHP_HEAD . "// $sScope: app\nreturn BxDolMigrationsHelper::dropIndex('t', 'i');", 'changes no tables'],
+            // The site decides the engine and the collation.
+            'table options' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\nCREATE TABLE IF NOT EXISTS `t` (`id` int(11) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;", 'ENGINE=InnoDB, DEFAULT CHARSET=utf8mb4, COLLATE=utf8mb4_unicode_ci: the site decides'],
+            'myisam' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\nCREATE TABLE IF NOT EXISTS `t` (`id` int(11) NOT NULL) engine = myisam;", 'ENGINE=MyISAM'],
+            'myisam with the innodb line' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\n-- " . BxDolMigrations::META_INNODB . ": transactions\nALTER TABLE `t` ENGINE=MyISAM;", 'ENGINE=MyISAM'],
+            'innodb without its line' => ['2026120200_install_first.php', self::PHP_HEAD . "// $sScope: install\nBxDolMigrationsHelper::sql('ALTER TABLE `t` ENGINE=InnoDB');", 'ENGINE=InnoDB needs a ' . BxDolMigrations::META_INNODB . ' line'],
+            'column charset' => ['2026120200_install_first.php', self::PHP_HEAD . "// $sScope: install\nBxDolMigrationsHelper::addColumn('t', 'c', 'text CHARACTER SET utf8mb4 NOT NULL');", 'CHARACTER SET utf8mb4'],
+            'column collation' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\nALTER TABLE `t` MODIFY `c` varchar(10) COLLATE utf8mb4_general_ci NOT NULL;", 'COLLATE utf8mb4_general_ci'],
+            'table collation that is binary' => ['2026120200_install_first.sql', self::SQL_META . "-- $sScope: install\nCREATE TABLE IF NOT EXISTS `t` (`c` varchar(10)) DEFAULT CHARSET=ascii COLLATE=ascii_bin;", 'DEFAULT CHARSET=ascii, COLLATE=ascii_bin'],
         ];
+    }
+
+    public function testReadFileTakesWhatEverySiteCompares(): void
+    {
+        $sScope = BxDolMigrations::META_SCOPE;
+        $aFiles = [
+            '2026120200_install_binary_column.sql' => self::SQL_META . "-- $sScope: install\nCREATE TABLE IF NOT EXISTS `t` (\n  `key` varchar(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  `k` varchar(16) character set utf8 collate utf8_bin NOT NULL\n);",
+            '2026120201_install_binary_compare.sql' => self::SQL_META . "-- $sScope: install\nDELETE FROM `t` WHERE `a` COLLATE utf8mb4_bin = 'A';",
+            '2026120202_install_html.sql' => self::SQL_META . "-- $sScope: install\nUPDATE `sys_options` SET `value` = '<meta content=\"text/html; charset=UTF-8\" http-equiv=\"Content-Type\" />' WHERE `name` = 'x';",
+            '2026120203_install_grid_engine.sql' => self::SQL_META . "-- $sScope: install\nUPDATE `sys_objects_grid` SET engine = 'ag' WHERE engine = '';",
+            '2026120204_install_transactions.php' => self::PHP_HEAD . "// $sScope: install\n// " . BxDolMigrations::META_INNODB . ": bx_t, changed in a transaction\nBxDolMigrationsHelper::sql('ALTER TABLE `bx_t` ENGINE=InnoDB');",
+            '2026120205_install_strings_en.xml' => self::XML_HEAD . "<!-- $sScope: install -->\n<resources name=\"en\" flag=\"gb\" title=\"English\"><string_add name=\"_a\">DEFAULT CHARSET=utf8mb4</string_add></resources>",
+        ];
+        foreach ($aFiles as $sName => $sContent) {
+            file_put_contents($this->_sDir . '/' . $sName, $sContent);
+            $this->assertSame('install', BxDolMigrations::readFile($this->_sDir . '/' . $sName)['kind'], $sName);
+        }
     }
 
     #[DataProvider('providerBadFiles')]

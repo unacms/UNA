@@ -293,12 +293,42 @@ a failed migration runs again from its first statement.
 - Changed rows: `UPDATE ... WHERE` the old value, so an admin's own setting is left alone.
 - Never delete a row and insert it again to change it. It gets a new id, and anything that
   refers to the old one breaks.
-- Tables are created with UNA's storage engine default, so copy `CREATE TABLE` from install SQL
-  as it is.
+- Copy `CREATE TABLE` from install SQL as it is, which has no engine or collation (see "Table
+  options").
 
 Each migration runs in a transaction together with its record in the ledger. That only helps
 where its tables are InnoDB and it has no DDL: `CREATE`, `ALTER` and `DROP` commit on their own,
-and MyISAM tables ignore transactions. So write it to be run twice anyway.
+and MyISAM and Aria tables ignore transactions. So write it to be run twice anyway.
+
+## Table options
+
+A site's tables get the engine and the collation of its connection, which `BxDolDb` sets for every
+connection: `BX_DATABASE_ENGINE` (InnoDB or MyISAM, chosen at install, MyISAM when the server has no
+InnoDB or the constant is missing, or another engine such as Aria set by hand) and
+`BX_DATABASE_COLLATE` (`utf8mb4_unicode_ci` when it is missing).
+So neither a migration nor install SQL names them:
+
+- no `ENGINE=`, `DEFAULT CHARSET`, `CHARSET=`, `CHARACTER SET` or `COLLATE` on a table or a column;
+- except a column's binary collation, which compares the same on every site:
+  `` `key` varchar(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL ``, or `COLLATE utf8mb4_bin`
+  in a query;
+- `ENGINE=InnoDB` stays only on the tables whose code needs it, which
+  `tests/units/install/TableOptionsTest.php` lists (the tasks timers, which `BxTasksDb` changes in
+  a transaction, `bx_analytics_events`, whose keys are over MyISAM's 1000 bytes, and the MariaDB
+  vector tables). A migration that creates or converts one says so in a line of its own:
+
+```php
+/*
+ * UNA-Migration-Scope: install
+ * UNA-Migration-InnoDB: bx_tasks_timers, which BxTasksDb::logPausedTimer() changes in a transaction
+ */
+```
+
+`--check` refuses a file with any of them (`BxDolMigrations::findTableOptions()`); `.xml` files
+are not checked. Don't add a table to the InnoDB list for transactions in new code: it does not
+use them (see `AGENTS.md`). `fold` leaves them out of the baselines it writes, and keeps an
+`ENGINE` only where the install SQL's `CREATE TABLE` names it, adding the `UNA-Migration-InnoDB`
+line.
 
 ## Failures
 
@@ -316,8 +346,8 @@ anything.
 ## Changed or removed files
 
 A migration that has run is never run again, even when its file changes: a further change goes
-in a new migration. CI fails a PR that edits a migration already on master, or deletes one that
-no baseline covers.
+in a new migration. CI fails a PR that edits a migration already on master (except as below), or
+deletes one that no baseline covers.
 
 Before running anything, a run compares the files of the migrations this database ran with the
 checksums in the ledger. When one changed, or is gone and no baseline covers it, nothing runs
@@ -330,6 +360,13 @@ php periodic/migration.php --accept
 ```
 
 A disabled module is checked like any other, since its `install` migrations ran. A `skipped` one is not: it never ran, so a change to its file changes nothing in the database.
+
+The one change made to a migration on master on purpose is one that does nothing on a database
+that ran the file, such as taking `ENGINE` and `COLLATE` out of a baseline's
+`CREATE TABLE IF NOT EXISTS`. Its old checksum goes in `BxDolMigrations::REPLACED_CHECKSUMS`, by
+module (`''` for common) and id: a run on a database that recorded that checksum takes the file as
+it is now and logs it, without `--accept`, and CI lets the PR change a file whose checksum on the
+base branch is listed there. Every later change of the file stops runs as before.
 
 ## Update packs
 

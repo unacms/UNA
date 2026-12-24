@@ -7488,7 +7488,7 @@ CREATE TABLE `sys_api_idempotency` (
   `added` int(10) unsigned NOT NULL,
   PRIMARY KEY (`scope`, `key`),
   KEY `added` (`added`)
-) ENGINE=InnoDB;
+);
 
 -- API v2 rate limits (BxDolApiV2RateLimit): the requests of a subject counted in a bucket's current window.
 -- subject: a keyed sha256 of the profile or of a guest's address; started: when the window began; hits stops one above the limit.
@@ -7499,7 +7499,7 @@ CREATE TABLE `sys_api_rate_limits` (
   `hits` int(10) unsigned NOT NULL,
   PRIMARY KEY (`subject`, `bucket`),
   KEY `started` (`started`)
-) ENGINE=InnoDB;
+);
 
 -- Personal access tokens (BxDolApiTokens): keys an account makes for itself, for API v2 and the MCP server (/api/mcp).
 -- A request with one acts as the account's current profile, or as profile_id when it is set (a token pinned to one profile).
@@ -7518,7 +7518,7 @@ CREATE TABLE `sys_api_tokens` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `hash` (`hash`),
   KEY `account_id` (`account_id`)
-) ENGINE=InnoDB;
+);
 
 -- --------------------------------------------------------
 

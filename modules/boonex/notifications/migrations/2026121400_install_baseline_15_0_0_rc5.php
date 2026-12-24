@@ -18,7 +18,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_notifications_digest`
   `daily_hour` tinyint(4) NOT NULL DEFAULT -1,
   `last_sent` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`profile_id`,`delivery`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 
 // 2026120280_install_email_digest
 $mixedResult = (static function () {

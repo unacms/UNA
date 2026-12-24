@@ -1020,4 +1020,41 @@ class FoldTest extends TestCase
             }
         }
     }
+
+    /** A new table is created with the site's engine and collation, as the install SQL does. */
+    public function testCreateTableLeavesOutWhatTheSiteDecides(): void
+    {
+        $sColumns = "CREATE TABLE `t` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  `key` varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,\n  PRIMARY KEY (`id`)\n)";
+
+        $this->assertSame($sColumns, Fold::createTable("$sColumns ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"));
+        $this->assertSame($sColumns, Fold::createTable("$sColumns ENGINE=Aria DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci PAGE_CHECKSUM=1 TRANSACTIONAL=1"));
+        $this->assertSame("$sColumns ENGINE=InnoDB", Fold::createTable("$sColumns ENGINE=MyISAM DEFAULT CHARSET=utf8mb4", 'InnoDB'), 'the engine the install SQL names');
+        $this->assertSame("$sColumns COMMENT='a (b)'", Fold::createTable("$sColumns ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='a (b)'"));
+        $this->assertSame([], BxDolMigrations::findTableOptions(Fold::createTable("$sColumns ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci")));
+    }
+
+    public function testDeclaredEngineIsTheOneTheCreateTableNames(): void
+    {
+        $this->assertSame(['bx_t', 'InnoDB'], Fold::declaredEngine("CREATE TABLE IF NOT EXISTS `bx_t` (\n  `id` int(11) NOT NULL\n) ENGINE=InnoDB;"));
+        $this->assertSame(['bx_t', 'MyISAM'], Fold::declaredEngine("CREATE TABLE bx_t (`id` int(11)) ENGINE = MyISAM"));
+        $this->assertNull(Fold::declaredEngine("CREATE TABLE `bx_t` (\n  `engine` varchar(16) NOT NULL DEFAULT 'ag'\n);"));
+        $this->assertNull(Fold::declaredEngine("UPDATE `sys_objects_grid` SET `engine` = 'ag'"));
+        $this->assertNull(Fold::declaredEngine("CREATE TABLE `bx_t` (`c` text COMMENT 'ENGINE=InnoDB')"), 'not in a string');
+    }
+
+    public function testBaselineWithInnoDbSaysSo(): void
+    {
+        $sPhp = "<?php defined('BX_DOL') or die('hack attempt');\n/*\n * UNA-Migration-Min-System-Version: 15.0.0-RC4\n * UNA-Migration-Scope: install\n *\n */\n\n";
+        $sMeta = ' * ' . BxDolMigrations::META_INNODB . ": 15.0.0-RC4 to 15.0.0-RC5: as the install SQL or the covered migrations have it\n";
+
+        $sWith = foldInnoDbMeta($sPhp . "BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `t` (`id` int(11)) ENGINE=InnoDB;');\n", '15.0.0-RC4', '15.0.0-RC5');
+        $this->assertStringContainsString(" * UNA-Migration-Scope: install\n$sMeta", $sWith);
+        $this->assertSame($sWith, foldInnoDbMeta($sWith, '15.0.0-RC4', '15.0.0-RC5'), 'once');
+
+        $sSql = "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\n-- UNA-Migration-Scope: install\n\nALTER TABLE `t` ENGINE=InnoDB;\n";
+        $this->assertStringContainsString("-- UNA-Migration-Scope: install\n-- " . BxDolMigrations::META_INNODB . ':', foldInnoDbMeta($sSql, '15.0.0-RC4', '15.0.0-RC5'));
+
+        $sWithout = $sPhp . "BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `t` (`id` int(11));');\n";
+        $this->assertSame($sWithout, foldInnoDbMeta($sWithout, '15.0.0-RC4', '15.0.0-RC5'));
+    }
 }

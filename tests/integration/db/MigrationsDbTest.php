@@ -88,7 +88,9 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
     public function testFailureStopsAndRetries(): void
     {
         $sData = $this->_table('data');
-        $this->_write('2026110100_create.sql', self::SQL_META . "CREATE TABLE IF NOT EXISTS `$sData` (`v` varchar(32) NOT NULL, PRIMARY KEY (`v`)) ENGINE=MyISAM;");
+        // MyISAM, as a site may have it: no migration names an engine (--check refuses one).
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL, PRIMARY KEY (`v`)) ENGINE=MyISAM");
+        $this->_write('2026110100_create.sql', self::SQL_META . "CREATE TABLE IF NOT EXISTS `$sData` (`v` varchar(32) NOT NULL, PRIMARY KEY (`v`));");
         $this->_write('2026110200_broken.sql', self::SQL_META . "INSERT INTO `$sData` (`v`) VALUES ('before');\nINSERT INTO `{$sData}_missing` (`v`) VALUES ('x');\nSELECT 1;", 'module');
         $this->_write('2026110300_later.sql', self::SQL_META . "INSERT INTO `$sData` (`v`) VALUES ('later');");
 
@@ -823,6 +825,54 @@ class MigrationsDbTest extends BxDolIntegrationTestCase
         $this->assertSame([], $aResult['problems']);
         $this->assertSame(['bx_test: 2026110200_next.sql'], $aResult['applied']);
         $this->assertSame(['next' => '', 'one' => ''], $this->_rows($sData), 'the accepted file did not run again');
+    }
+
+    public function testReplacedFileIsTakenWithoutAccept(): void
+    {
+        $sData = $this->_table('data');
+        $this->_oPdo->exec("CREATE TABLE `$sData` (`v` varchar(32) NOT NULL)");
+        $sOld = self::SQL_META . "INSERT INTO `$sData` VALUES ('one');";
+        $this->_write('2026110100_row.sql', $sOld);
+        $this->_migrations()->run(function () { return ''; });
+
+        $this->_write('2026110100_row.sql', $sOld . "\n-- reworded");
+        $this->_write('2026110200_next.sql', self::SQL_META . "INSERT INTO `$sData` VALUES ('next');");
+
+        $aLog = [];
+        $oMigrations = new class(
+            new BxDolMigrationsQuery($this->_ledger('ledger')),
+            [$this->_source('common'), $this->_source('module')],
+            function (string $s) use (&$aLog) {
+                $aLog[] = $s;
+            },
+            '99.0.0',
+            'dev',
+            hash('sha256', $sOld)
+        ) extends BxDolMigrations {
+            public function __construct(BxDolMigrationsQuery $oQuery, array $aSources, callable $fLog, string $sVersion, string $sChannel, private string $_sReplaced)
+            {
+                parent::__construct($oQuery, $aSources, $fLog, $sVersion, $sChannel);
+            }
+
+            protected function _getReplacedChecksums(): array
+            {
+                return ['' => ['2026110100_row' => [$this->_sReplaced]]];
+            }
+        };
+
+        $this->assertSame([], $oMigrations->status()['problems'], 'a listed checksum is no problem');
+        $this->assertNotSame(hash_file('sha256', $this->_sDir . '/common/2026110100_row.sql'), $oMigrations->getRecorded()['']['2026110100_row']['checksum'], 'status changes nothing');
+
+        $aResult = $oMigrations->run(function () { return ''; });
+        $this->assertSame([], $aResult['problems']);
+        $this->assertSame(['common: 2026110200_next.sql'], $aResult['applied']);
+        $this->assertSame(['next' => '', 'one' => ''], $this->_rows($sData), 'the replaced file did not run again');
+        $this->assertSame(hash_file('sha256', $this->_sDir . '/common/2026110100_row.sql'), $oMigrations->getRecorded()['']['2026110100_row']['checksum']);
+        $this->assertContains('common: 2026110100_row.sql changed on purpose (REPLACED_CHECKSUMS); the ledger takes it', $aLog);
+
+        // Any other change still stops the run.
+        $this->_write('2026110100_row.sql', $sOld . "\n-- again");
+        $this->assertSame(['common: 2026110100_row.sql changed after it ran'], $oMigrations->run(function () { return ''; })['problems']);
     }
 
     public function testRemovedFileStopsUntilAccepted(): void

@@ -85,6 +85,39 @@ class BxDolMigrations
     public const META_MIN_VERSION = 'UNA-Migration-Min-System-Version';
     public const META_COVERS = 'UNA-Migration-Baseline-Covers';
     public const META_SCOPE = 'UNA-Migration-Scope';
+    /** `UNA-Migration-InnoDB: <tables and why>`: the file may say ENGINE=InnoDB (see findTableOptions()). */
+    public const META_INNODB = 'UNA-Migration-InnoDB';
+    /** Storage engines findTableOptions() looks for after ENGINE=, so a column named `engine` is not one. */
+    public const TABLE_ENGINES = ['InnoDB', 'MyISAM', 'Aria', 'MEMORY', 'HEAP', 'CSV', 'ARCHIVE', 'BLACKHOLE', 'MERGE', 'MRG_MyISAM', 'FEDERATED', 'FederatedX', 'RocksDB', 'TokuDB', 'ColumnStore', 'S3', 'Spider', 'CONNECT', 'Mroonga', 'SEQUENCE', 'NDB', 'NDBCLUSTER'];
+    /**
+     * Earlier checksums of migration files changed on master on purpose, by module ('' for common)
+     * and id. The change does nothing on a database that ran the old file, so a run takes the file
+     * as it is now instead of stopping until accept(). CI lets a PR change a migration only when
+     * the checksum of its file on the base branch is listed here.
+     *
+     * The 15.0.0-RC5 baselines lost the ENGINE, CHARSET and COLLATE that fold copied from
+     * SHOW CREATE TABLE: each is a CREATE TABLE IF NOT EXISTS.
+     */
+    public const REPLACED_CHECKSUMS = [
+        '' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['23fb1655fd8449ba6c37aa814d32b601d1225c57a91a0b0ac5a1aa844d2de2d2'],
+        ],
+        'bx_media' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['a00a68a87fc22d1411a285f762a0552747bb7fdb9e4a071cf276bc2b76223afd'],
+        ],
+        'bx_notifications' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['cc956bb5c3fd04161481d1bb68861679be2ed06afc21ad57095440ce3fcf8ed7'],
+        ],
+        'bx_oauth' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['cdaf6b959fdcfcb67c7c5979c4168168652cf2c919aee39dda59ca6cfeb02598'],
+        ],
+        'bx_podcasts' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['4912f08732eea6fd11cda24b6c1d53882d34efd1f161e9c9b8f6c03ec39089db'],
+        ],
+        'bx_tasks' => [
+            '2026121400_install_baseline_15_0_0_rc5' => ['5da0454b84a348167da6f003a8ad7de1a92ddbb8261169c0b318df6568499647'],
+        ],
+    ];
     public const KIND_INSTALL = 'install';
     public const KIND_ENABLE = 'enable';
     public const KIND_APP = 'app';
@@ -424,6 +457,7 @@ class BxDolMigrations
     protected function _runLocked(callable $fRefresh, bool $bSyncVersions, ?callable $fVersion, array &$aResult): void
     {
         $aMigrations = $this->listMigrations();
+        $this->_takeReplacedFiles($aMigrations);
         foreach ($this->_checkFiles($aMigrations) as $aProblem)
             $aResult['problems'][] = $aProblem['message'];
         if (!$aResult['problems'])
@@ -787,6 +821,13 @@ class BxDolMigrations
 
         $sKind = self::_readKind($sName, $sId, $sType, $sContent, $sLanguage);
 
+        if ($sType !== 'xml' && ($aOptions = self::findTableOptions($sContent))) {
+            if (self::parseMeta($sContent, self::META_INNODB) !== null)
+                $aOptions = array_values(array_diff($aOptions, ['ENGINE=InnoDB']));
+            if ($aOptions)
+                throw new UnexpectedValueException("$sName: " . implode(', ', array_unique($aOptions)) . ': the site decides the engine and the collation (BX_DATABASE_ENGINE, BX_DATABASE_COLLATE), so leave them out; a column may have a *_bin collation, and ENGINE=InnoDB needs a ' . self::META_INNODB . ' line (see migrations/README.md)');
+        }
+
         return [
             'name' => $sName,
             'id' => $sId,
@@ -828,6 +869,41 @@ class BxDolMigrations
             throw new UnexpectedValueException("$sName: an $sKind migration changes no tables; table changes are " . self::KIND_INSTALL);
 
         return $sKind;
+    }
+
+    /**
+     * What the SQL fixes that the site's connection decides: an engine (`ENGINE=InnoDB`), a
+     * charset (`DEFAULT CHARSET=utf8mb4`, `CHARACTER SET utf8mb4`) or a collation
+     * (`COLLATE=utf8mb4_unicode_ci`). A column's `CHARACTER SET x COLLATE x_bin` and a `COLLATE
+     * x_bin` are not listed: a binary comparison means the same on every site. An engine is only
+     * one of TABLE_ENGINES, so `engine` = 'ag' of sys_objects_grid is not one, and a charset is not
+     * followed by `-`, so the charset=UTF-8 of HTML in an option is not one either.
+     *
+     * @return list<string> each as found, the engine as `ENGINE=` and its name in the case of TABLE_ENGINES
+     */
+    public static function findTableOptions(string $sSql): array
+    {
+        $sQuote = '[\'"`]?';
+        $sName = $sQuote . '(\w+)(?![\w-])' . $sQuote;
+        $aResult = [];
+
+        preg_match_all('/\bENGINE\s*=\s*' . $sQuote . '(' . implode('|', self::TABLE_ENGINES) . ')(?![\w-])/i', $sSql, $aMatches);
+        foreach ($aMatches[1] as $sEngine)
+            foreach (self::TABLE_ENGINES as $sKnown)
+                if (strcasecmp($sKnown, $sEngine) === 0)
+                    $aResult[] = 'ENGINE=' . $sKnown;
+
+        preg_match_all('/\b(DEFAULT\s+)?(?:CHARSET|CHARACTER\s+SET)(\s*=\s*|\s+)' . $sName . '(\s+COLLATE\s+' . $sQuote . '\w+_bin(?![\w-]))?/i', $sSql, $aMatches, PREG_SET_ORDER);
+        foreach ($aMatches as $m)
+            if ($m[1] !== '' || strpos($m[2], '=') !== false || empty($m[4]))
+                $aResult[] = preg_replace('/\s+/', ' ', $m[0]);
+
+        preg_match_all('/\b(DEFAULT\s+)?COLLATE(\s*=\s*|\s+)' . $sName . '/i', $sSql, $aMatches, PREG_SET_ORDER);
+        foreach ($aMatches as $m)
+            if ($m[1] !== '' || strpos($m[2], '=') !== false || !preg_match('/_bin$/i', $m[3]))
+                $aResult[] = preg_replace('/\s+/', ' ', $m[0]);
+
+        return $aResult;
     }
 
     /**
@@ -1313,7 +1389,7 @@ class BxDolMigrations
                     continue;
 
                 $aFile = $aFiles[$sModule][$sId] ?? null;
-                if ($aFile !== null && $aFile['checksum'] !== $aRow['checksum'])
+                if ($aFile !== null && $aFile['checksum'] !== $aRow['checksum'] && !$this->_isReplaced($sModule, $sId, $aRow['checksum']))
                     $aResult[] = ['module' => $sModule, 'id' => $sId, 'checksum' => $aFile['checksum'],
                         'message' => $sPrefix . $aFile['name'] . ' changed after it ' . ($aRow['status'] === self::STATUS_BASELINE ? 'was recorded' : 'ran')];
                 else if ($aFile === null && $aRow['checksum'] !== '' && !isset($aCovered[$sModule][$sId]))
@@ -1323,6 +1399,35 @@ class BxDolMigrations
         }
 
         return $aResult;
+    }
+
+    /**
+     * The ledger takes the files whose recorded checksum is one of their REPLACED_CHECKSUMS.
+     */
+    protected function _takeReplacedFiles(array $aMigrations): void
+    {
+        $aRecorded = $this->getRecorded();
+        foreach ($aMigrations as $aMigration) {
+            $aRow = $aRecorded[$aMigration['module']][$aMigration['id']] ?? null;
+            if ($aRow === null || $aRow['checksum'] === $aMigration['checksum'] || !$this->_isReplaced($aMigration['module'], $aMigration['id'], $aRow['checksum']))
+                continue;
+
+            $this->_oQuery->setChecksum($aMigration['module'], $aMigration['id'], $aMigration['checksum']);
+            ($this->_fLog)($aMigration['label'] . ' changed on purpose (REPLACED_CHECKSUMS); the ledger takes it');
+        }
+    }
+
+    protected function _isReplaced(string $sModule, string $sId, string $sChecksum): bool
+    {
+        return in_array($sChecksum, $this->_getReplacedChecksums()[$sModule][$sId] ?? [], true);
+    }
+
+    /**
+     * @return array<string, array<string, list<string>>> REPLACED_CHECKSUMS
+     */
+    protected function _getReplacedChecksums(): array
+    {
+        return self::REPLACED_CHECKSUMS;
     }
 
     protected function _getRows(callable $fFilter): array
