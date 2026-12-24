@@ -2083,6 +2083,7 @@ class BxBaseGrid extends BxDolGrid
             'text_select_rows' => _t('_sys_grid_txt_select_rows'),
             'text_sort' => _t('_sys_grid_txt_sort_by'),
             'text_select' => _t('_sys_grid_lbl_select'),
+            'text_select_all' => _t('_sys_grid_lbl_select_all'),
             'text_order' => _t('_sys_grid_lbl_order'),
             'text_expand' => _t('_sys_grid_txt_show_items'),
             'text_reveal' => _t('_sys_grid_secret_reveal'),

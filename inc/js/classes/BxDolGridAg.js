@@ -348,6 +348,7 @@ BxDolGridAg.prototype._mount = function () {
         oOptions.rowSelection = {
             mode: 'multiRow',
             checkboxes: true,
+            // The grid's own one doesn't work with the infinite row model: BxDolGridAgCheckAll stands in the header.
             headerCheckbox: false,
             enableClickSelection: false,
             // A row the classic grid gives a disabled checkbox (_isCheckboxDisabled) cannot be selected here either,
@@ -361,6 +362,8 @@ BxDolGridAg.prototype._mount = function () {
             sortable: false,
             resizable: false,
             suppressHeaderMenuButton: true,
+            headerComponent: BxDolGridAgCheckAll,
+            headerClass: 'bx-grid-ag-select',
             cellClass: 'bx-grid-ag-select'
         };
         oOptions.onViewportChanged = fNameChecks;
@@ -408,7 +411,8 @@ BxDolGridAg.prototype._reveal = function () {
  * Tab inside the grid. Cells take no focus (suppressCellFocus), so the grid has no cell to move
  * Tab to: from a header it walks the headers in a circle, and from a switch or a button in a row
  * it does not move at all. So Tab is taken before the grid sees it:
- * - from a header, to the first control in the rows (a checkbox, a switch, a link, a button);
+ * - from a header, to the "Select all" checkbox when there is one;
+ * - from it, or from a header without it, to the first control in the rows (a checkbox, a switch, a link, a button);
  * - between the controls of the rows, in the order they are shown;
  * - from the last control out of the grid, and with Shift from the first one back to the headers.
  * Arrow keys between headers, Enter to sort and Shift+Tab from a header stay the grid's own.
@@ -425,8 +429,10 @@ BxDolGridAg.prototype._onTab = function (ev, eGrid) {
     const aControls = this._rowStops(eGrid);
     const iFrom = aControls.indexOf(eFrom);
     let eTo = null;
-    if (bHeader)
-        eTo = aControls[0];
+    if (bHeader) {
+        const eAll = eGrid.querySelector('.ag-header .bx-grid-ag-check-all input:not([disabled])');
+        eTo = eAll && eAll !== eFrom ? eAll : aControls[0];
+    }
     else if (ev.shiftKey)
         eTo = iFrom > 0 ? aControls[iFrom - 1] : eGrid.querySelector('.ag-header-cell');
     else
@@ -1549,6 +1555,83 @@ BxDolGridAgCard.prototype.init = function (params) {
     });
     this.eGui.appendChild(eLines);
     oAg._refreshIcons();
+};
+
+/**
+ * "Select all" in the header of the checkbox column: selects the loaded rows, as the classic grid selects the rows of
+ * its page. Rows that load later, as the grid is scrolled, are not selected, and the checkbox then shows a part is.
+ * The markup is the grid's own checkbox, so it looks as the ones in the rows.
+ */
+function BxDolGridAgCheckAll() {}
+
+BxDolGridAgCheckAll.prototype.init = function (params) {
+    this._oApi = params.api;
+
+    this._eInput = document.createElement('input');
+    this._eInput.type = 'checkbox';
+    this._eInput.className = 'ag-input-field-input ag-checkbox-input';
+    this._eInput.setAttribute('aria-label', params.context?.ag?._oCfg.text_select_all || '');
+    this._eInput.addEventListener('change', () => {
+        if (this._eInput.checked)
+            this._oApi.setNodesSelected({ nodes: this._nodes(), newValue: true });
+        else
+            this._oApi.deselectAll();
+        this._sync();
+    });
+
+    this._eBox = document.createElement('div');
+    this._eBox.className = 'ag-wrapper ag-input-wrapper ag-checkbox-input-wrapper';
+    this._eBox.appendChild(this._eInput);
+
+    this.eGui = document.createElement('div');
+    this.eGui.className = 'ag-selection-checkbox bx-grid-ag-check-all';
+    this.eGui.appendChild(this._eBox);
+
+    this._fSync = () => this._sync();
+    this._oApi.addEventListener('selectionChanged', this._fSync);
+    this._oApi.addEventListener('modelUpdated', this._fSync);
+    this._sync();
+};
+
+/**
+ * The loaded rows that can be selected.
+ */
+BxDolGridAgCheckAll.prototype._nodes = function () {
+    const a = [];
+    this._oApi.forEachNode((n) => {
+        if (n.data && n.selectable)
+            a.push(n);
+    });
+    return a;
+};
+
+BxDolGridAgCheckAll.prototype._sync = function () {
+    const aNodes = this._nodes();
+    const iSelected = aNodes.filter((n) => n.isSelected()).length;
+    const bAll = aNodes.length > 0 && iSelected === aNodes.length;
+    const bPart = iSelected > 0 && !bAll;
+
+    this._eInput.checked = bAll;
+    this._eInput.indeterminate = bPart;
+    this._eInput.disabled = !aNodes.length;
+    this._eBox.classList.toggle('ag-checked', bAll);
+    this._eBox.classList.toggle('ag-indeterminate', bPart);
+    this._eBox.classList.toggle('ag-disabled', !aNodes.length);
+};
+
+BxDolGridAgCheckAll.prototype.getGui = function () {
+    return this.eGui;
+};
+
+BxDolGridAgCheckAll.prototype.refresh = function () {
+    return true;
+};
+
+BxDolGridAgCheckAll.prototype.destroy = function () {
+    if (this._oApi.isDestroyed?.())
+        return;
+    this._oApi.removeEventListener('selectionChanged', this._fSync);
+    this._oApi.removeEventListener('modelUpdated', this._fSync);
 };
 
 /**
