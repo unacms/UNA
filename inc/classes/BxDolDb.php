@@ -1388,7 +1388,7 @@ class BxDolDb extends BxDolFactory implements iBxDolSingleton
             if (!$this->isValidFieldName($k))
                 throw new Exception('Invalid field name in arrayToSQL method');
             if ($bWildcardSpaceChars)
-                $v = preg_replace('/[\p{Zs}\p{Cc}\p{Pd}]/', '_', $v);
+                $v = preg_replace('/[\p{Zs}\p{Cc}\p{Pd}]/u', '_', $v) ?? $v; // without /u it breaks letters like U+015F, U+011F
             $s .= "`{$k}` {$sOperator} " . (is_null($v) ? 'NULL' : $this->escape($v)) . $sDiv;
         }
         return trim($s, $sDiv);
