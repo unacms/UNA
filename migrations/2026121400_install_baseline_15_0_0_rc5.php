@@ -13,7 +13,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_accounts_tours` (
   `tour` varchar(32) NOT NULL,
   `added` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`account_id`,`tour`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::addColumn('sys_modules', 'sync_app', 'tinyint(1) NOT NULL DEFAULT 1 AFTER `pending_uninstall`');
 BxDolMigrationsHelper::addColumn('sys_modules', 'deprecated', 'tinyint(1) NOT NULL DEFAULT 0 AFTER `sync_app`');
 BxDolMigrationsHelper::addColumn('sys_modules', 'replaced_by', 'varchar(32) NOT NULL DEFAULT \'\' AFTER `deprecated`');
@@ -36,7 +36,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_admin_log` (
   KEY `profile_id` (`profile_id`),
   KEY `source` (`source`),
   KEY `object_type` (`object_type`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::addColumn('sys_form_displays', 'label_style', 'varchar(16) NOT NULL DEFAULT \'\' AFTER `view_mode`');
 BxDolMigrationsHelper::addColumn('sys_form_inputs', 'privacy_default', 'varchar(16) NOT NULL DEFAULT \'\' AFTER `privacy`');
 BxDolMigrationsHelper::addColumn('sys_objects_menu', 'info', 'varchar(255) NOT NULL DEFAULT \'\' AFTER `title_public`');
@@ -66,7 +66,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_pages_sections` (
   `search` tinyint(4) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object` (`object`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::addColumn('sys_pages_blocks', 'header_icon', 'text NOT NULL AFTER `icon`');
 BxDolMigrationsHelper::addColumn('sys_pages_blocks', 'padding_size', 'varchar(16) NOT NULL DEFAULT \'\' AFTER `padding_hidden_on`');
 BxDolMigrationsHelper::addColumn('sys_pages_blocks', 'title_size', 'varchar(16) NOT NULL DEFAULT \'\' AFTER `padding_size`');
@@ -80,7 +80,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_api_idempotency` (
   `added` int(10) unsigned NOT NULL,
   PRIMARY KEY (`scope`,`key`),
   KEY `added` (`added`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_api_rate_limits` (
   `subject` binary(32) NOT NULL,
   `bucket` varchar(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -88,7 +88,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_api_rate_limits` (
   `hits` int(10) unsigned NOT NULL,
   PRIMARY KEY (`subject`,`bucket`),
   KEY `started` (`started`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_api_tokens` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `account_id` int(11) NOT NULL,
@@ -102,7 +102,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `sys_api_tokens` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `hash` (`hash`),
   KEY `account_id` (`account_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::addColumn('sys_agents_tools', 'mcp', 'tinyint(4) NOT NULL DEFAULT 0 AFTER `active`');
 BxDolMigrationsHelper::addColumn('sys_agents_tools', 'mcp_members', 'tinyint(4) NOT NULL DEFAULT 0 AFTER `mcp`');
 

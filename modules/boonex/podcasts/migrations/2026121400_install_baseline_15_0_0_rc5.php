@@ -42,7 +42,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_podcasts` (
   `status_admin` enum(\'active\',\'hidden\',\'pending\') NOT NULL DEFAULT \'active\',
   PRIMARY KEY (`id`),
   FULLTEXT KEY `title_text` (`title`,`text`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_files` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `profile_id` int(10) unsigned NOT NULL,
@@ -59,7 +59,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_files` (
   `private` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `remote_id` (`remote_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_photos_resized` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `profile_id` int(10) unsigned NOT NULL,
@@ -74,7 +74,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_photos_resiz
   `private` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `remote_id` (`remote_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_sounds_resized` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `profile_id` int(10) unsigned NOT NULL,
@@ -89,7 +89,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_sounds_resiz
   `private` int(11) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `remote_id` (`remote_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_files2podcasts` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `content_id` int(10) unsigned NOT NULL,
@@ -118,7 +118,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_files2podcas
   KEY `content_id` (`content_id`),
   KEY `published` (`content_id`,`published`),
   FULLTEXT KEY `search_fields` (`title`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts` (
   `cmt_id` int(11) NOT NULL AUTO_INCREMENT,
   `cmt_parent_id` int(11) NOT NULL DEFAULT 0,
@@ -137,7 +137,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts` (
   PRIMARY KEY (`cmt_id`),
   KEY `cmt_object_id` (`cmt_object_id`,`cmt_parent_id`),
   FULLTEXT KEY `search_fields` (`cmt_text`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts_notes` (
   `cmt_id` int(11) NOT NULL AUTO_INCREMENT,
   `cmt_parent_id` int(11) NOT NULL DEFAULT 0,
@@ -155,7 +155,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts_notes` 
   PRIMARY KEY (`cmt_id`),
   KEY `cmt_object_id` (`cmt_object_id`,`cmt_parent_id`),
   FULLTEXT KEY `search_fields` (`cmt_text`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts_media` (
   `cmt_id` int(11) NOT NULL AUTO_INCREMENT,
   `cmt_parent_id` int(11) NOT NULL DEFAULT 0,
@@ -174,7 +174,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_cmts_media` 
   PRIMARY KEY (`cmt_id`),
   KEY `cmt_object_id` (`cmt_object_id`,`cmt_parent_id`),
   FULLTEXT KEY `search_fields` (`cmt_text`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -182,7 +182,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes` (
   `sum` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -192,7 +192,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_track`
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `vote` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_media` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -200,7 +200,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_media`
   `sum` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_media_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -210,7 +210,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_votes_media_
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `vote` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reactions` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -219,7 +219,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reactions` (
   `sum` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `reaction` (`object_id`,`reaction`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reactions_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -230,7 +230,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reactions_tr
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `vote` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_views_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -239,7 +239,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_views_track`
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`viewer_id`,`viewer_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_views_media_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -248,7 +248,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_views_media_
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`viewer_id`,`viewer_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keywords` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(10) unsigned NOT NULL,
@@ -256,7 +256,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keyword
   PRIMARY KEY (`id`),
   KEY `object_id` (`object_id`),
   KEY `keyword` (`keyword`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keywords_media` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(10) unsigned NOT NULL,
@@ -264,7 +264,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keyword
   PRIMARY KEY (`id`),
   KEY `object_id` (`object_id`),
   KEY `keyword` (`keyword`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keywords_media_camera` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(10) unsigned NOT NULL,
@@ -272,7 +272,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_keyword
   PRIMARY KEY (`id`),
   KEY `object_id` (`object_id`),
   KEY `keyword` (`keyword`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_locations` (
   `object_id` int(10) unsigned NOT NULL,
   `lat` double NOT NULL,
@@ -285,7 +285,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_locatio
   `street_number` varchar(255) NOT NULL,
   PRIMARY KEY (`object_id`),
   KEY `country_state_city` (`country`,`state`(8),`city`(8))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_mentions` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(10) unsigned NOT NULL,
@@ -293,14 +293,14 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_meta_mention
   PRIMARY KEY (`id`),
   KEY `object_id` (`object_id`),
   KEY `profile_id` (`profile_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
   `count` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -313,14 +313,14 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports_trac
   `status` tinyint(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `report` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports_media` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
   `count` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports_media_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -333,7 +333,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_reports_medi
   `status` tinyint(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `report` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_favorites_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -342,7 +342,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_favorites_tr
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`author_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_fav_media_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -350,7 +350,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_fav_media_tr
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`author_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_favorites_lists` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `title` varchar(255) NOT NULL,
@@ -358,7 +358,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_favorites_li
   `date` int(11) NOT NULL DEFAULT 0,
   `allow_view_favorite_list_to` varchar(16) NOT NULL DEFAULT \'3\',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -366,7 +366,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores` (
   `count_down` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -376,7 +376,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_track
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `vote` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_media` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -384,7 +384,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_media
   `count_down` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `object_id` (`object_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_media_track` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `object_id` int(11) NOT NULL DEFAULT 0,
@@ -394,7 +394,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_podcasts_scores_media
   `date` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `vote` (`object_id`,`author_nip`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 
 BxDolMigrationsHelper::sql(<<<'SQL'
 INSERT INTO `sys_objects_storage` (`object`, `engine`, `params`, `token_life`, `cache_control`, `levels`, `table_files`, `ext_mode`, `ext_allow`, `ext_deny`, `quota_size`, `current_size`, `quota_number`, `current_number`, `max_file_size`, `ts`) SELECT 'bx_podcasts_files', 'Local', '', '360', '2592000', '3', 'bx_podcasts_files', 'allow-deny', '{image},{video},{audio}', '', '0', '0', '0', '0', '0', '0' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_objects_storage` WHERE `object` = 'bx_podcasts_files');

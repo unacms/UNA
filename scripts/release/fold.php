@@ -246,6 +246,7 @@ foreach ($aFolders as $sFolder) {
         foldFail("$sFolder needs $iNn baselines, more than one date holds");
 
     foreach ($aOut as $sName => $s) {
+        $s = foldInnoDbMeta($s, $aOpt['from'], $aOpt['release']);
         $aWritten[] = "$sFolder/$sName";
         $aPlan[] = [$sFolder, $sName, $s];
     }

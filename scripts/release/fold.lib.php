@@ -226,6 +226,8 @@ class Fold
     protected array $_aFolders = [];
     /** [old|new][table] => schema */
     protected array $_aSchema = [];
+    /** [old|new][table] => the ENGINE its CREATE TABLE in the install SQL names */
+    protected array $_aEngines = [];
     /** [old|new][table] => [id => natural key] */
     protected array $_aIds = [];
     /** [old|new][label] => statements that fold can't read, see unsupported() */
@@ -409,6 +411,8 @@ class Fold
                 }
                 foreach (self::tables($s) as $t)
                     $aTables[$t] = true;
+                if (($aEngine = self::declaredEngine($s)) !== null)
+                    $this->_aEngines[$sSide][$aEngine[0]] = $aEngine[1];
             }
             $aBefore = [];
             foreach (array_keys($aTables) as $t)
@@ -428,10 +432,39 @@ class Fold
             $this->_aFolders[$sSide][$sLabel] = [$sFolder, $sScope];
         }
 
-        $this->_aSchema[$sSide] = $this->_readSchema($sDb);
+        $this->_aSchema[$sSide] = $this->_readSchema($sDb, $this->_aEngines[$sSide] ?? []);
     }
 
-    protected function _readSchema(string $sDb): array
+    /**
+     * [table, engine] when the statement is a CREATE TABLE that names its ENGINE, otherwise null.
+     */
+    public static function declaredEngine(string $sSql): ?array
+    {
+        $sSql = self::withoutLiterals($sSql);
+        if (!preg_match('/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i', $sSql, $m))
+            return null;
+        if (!preg_match('/\)[^)]*\bENGINE\s*=\s*`?(\w+)/i', $sSql, $e))
+            return null;
+        return [$m[1], $e[1]];
+    }
+
+    /**
+     * The CREATE TABLE of SHOW CREATE TABLE without what the server adds on its own: the
+     * AUTO_INCREMENT counter, and the engine, charset and collation the site's connection decides.
+     * A column keeps its own CHARACTER SET and COLLATE, and $sEngine is the ENGINE the install
+     * SQL names ('' for none).
+     */
+    public static function createTable(string $sShow, string $sEngine = ''): string
+    {
+        $iEnd = strrpos($sShow, "\n)");
+        if ($iEnd === false)
+            return $sShow;
+        $iEnd++;
+        $sOptions = preg_replace('/\s*\b(?:AUTO_INCREMENT|ENGINE|(?:DEFAULT\s+)?(?:CHARSET|CHARACTER\s+SET)|(?:DEFAULT\s+)?COLLATE|PAGE_CHECKSUM|TRANSACTIONAL)\s*=\s*\w+/i', '', substr($sShow, $iEnd + 1));
+        return substr($sShow, 0, $iEnd + 1) . ($sEngine !== '' ? " ENGINE=$sEngine" : '') . rtrim($sOptions);
+    }
+
+    protected function _readSchema(string $sDb, array $aEngines = []): array
     {
         $aResult = [];
         $q = $this->_oPdo->prepare('SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION');
@@ -443,7 +476,7 @@ class Fold
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r)
             $aResult[$r['TABLE_NAME']]['indexes'][$r['INDEX_NAME']] = $r;
         foreach (array_keys($aResult) as $t) {
-            $aResult[$t]['create'] = preg_replace('/ AUTO_INCREMENT=\d+/', '', (string)$this->_oPdo->query("SHOW CREATE TABLE `$sDb`.`$t`")->fetchColumn(1));
+            $aResult[$t]['create'] = self::createTable((string)$this->_oPdo->query("SHOW CREATE TABLE `$sDb`.`$t`")->fetchColumn(1), $aEngines[$t] ?? '');
             $aResult[$t]['auto'] = '';
             foreach ($aResult[$t]['columns'] as $c => $r)
                 if (strpos($r['EXTRA'], 'auto_increment') !== false)
@@ -1495,6 +1528,20 @@ function foldCarriedSql(array $aPaths): string
         $sResult .= "\n";
     }
     return $sResult;
+}
+
+/**
+ * A baseline that keeps an ENGINE=InnoDB (from the install SQL, or the code of a covered
+ * migration) says so in its header, as --check asks (BxDolMigrations::META_INNODB).
+ */
+function foldInnoDbMeta(string $sBaseline, string $sFrom, string $sRelease): string
+{
+    if (!in_array('ENGINE=InnoDB', BxDolMigrations::findTableOptions($sBaseline), true) || BxDolMigrations::parseMeta($sBaseline, BxDolMigrations::META_INNODB) !== null)
+        return $sBaseline;
+
+    return preg_replace_callback('/^((?: \* |-- )?)' . preg_quote(BxDolMigrations::META_SCOPE, '/') . ':[^\n]*\n/m', function ($m) use ($sFrom, $sRelease) {
+        return $m[0] . $m[1] . BxDolMigrations::META_INNODB . ": $sFrom to $sRelease: as the install SQL or the covered migrations have it\n";
+    }, $sBaseline, 1);
 }
 
 /** The code of a .php migration, to run inside a baseline. */

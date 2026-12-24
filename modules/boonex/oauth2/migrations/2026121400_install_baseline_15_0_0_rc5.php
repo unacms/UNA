@@ -13,6 +13,6 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_oauth_profile_pins` (
   `added` int(10) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`client_id`,`profile_id`),
   KEY `profile_id` (`profile_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 
 

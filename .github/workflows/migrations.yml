@@ -41,12 +41,18 @@ jobs:
         # A site that ran a migration never runs it again, and the next run there stops until an
         # admin accepts the changed file. A file may be deleted once a baseline covers it, or when
         # the base has another migration in its folder with the same YYYYMMDDNN: there every run
-        # stops at the clash before running anything, so no site ran either file.
+        # stops at the clash before running anything, so no site ran either file. A change that does
+        # nothing on a database that ran the old file lists the old checksum in
+        # BxDolMigrations::REPLACED_CHECKSUMS, and sites then take the file without an admin.
         pattern='^(migrations|modules/[^/]+/[^/]+/migrations)/[^/]+\.(sql|php|xml)$'
         base=$(git merge-base "origin/$BASE_REF" HEAD)
         fail=0
         for f in $(git diff --no-renames --name-only --diff-filter=M "origin/$BASE_REF...HEAD" | grep -E "$pattern" || true); do
-          echo "::error file=$f::A migration on master is never changed: put the change in a new migration"
+          old=$(git show "$base:$f" | sha256sum | cut -d' ' -f1)
+          if grep -qF -- "'$old'" inc/classes/BxDolMigrations.php; then
+            continue
+          fi
+          echo "::error file=$f::A migration on master is never changed: put the change in a new migration, or list its old checksum $old in BxDolMigrations::REPLACED_CHECKSUMS when the change does nothing on a database that ran it"
           fail=1
         done
         for f in $(git diff --no-renames --name-only --diff-filter=D "origin/$BASE_REF...HEAD" | grep -E "$pattern" || true); do

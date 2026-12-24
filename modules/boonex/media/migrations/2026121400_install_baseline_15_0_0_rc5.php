@@ -13,7 +13,7 @@ BxDolMigrationsHelper::sql('CREATE TABLE IF NOT EXISTS `bx_media_input_settings`
   `value` varchar(255) NOT NULL,
   `values` text NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;');
+);');
 
 BxDolMigrationsHelper::sql(<<<'SQL'
 INSERT INTO `sys_objects_uploader` (`object`, `active`, `override_class_name`, `override_class_file`) SELECT 'bx_media_uploader', '1', 'BxMediaUploader', 'modules/boonex/media/classes/BxMediaUploader.php' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_objects_uploader` WHERE `object` = 'bx_media_uploader');
