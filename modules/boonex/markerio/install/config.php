@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_markerio',
     'title' => 'Marker.io',
     'note' => 'Marker.io, visual feedback, bug reports',
-    'version' => '13.0.3.DEV',
+    'version' => '15.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '13.0.x'
+        '15.0.x'
     ),
 
     /**
