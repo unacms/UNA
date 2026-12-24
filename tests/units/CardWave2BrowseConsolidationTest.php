@@ -92,14 +92,10 @@ class CardWave2BrowseConsolidationTest extends PHPUnit\Framework\TestCase
             'tests/fixtures/rc5/modules/boonex/videos/migrations/2026120701_app_card_meta.sql' => 'app',
         ];
 
-        $sVersionFile = self::read('inc/version.inc.php');
-        preg_match("/define\('BX_DOL_VERSION',\s*'([^']+)'\)/", $sVersionFile, $aMatch);
-        $sCurrentVersion = $aMatch[1] ?? '';
-        $this->assertNotEmpty($sCurrentVersion);
-
+        // Frozen copies of migrations folded into the RC5 baselines; they keep the version they were written for.
         foreach ($aMigrations as $sPath => $sScope) {
             $sSql = self::read($sPath);
-            $this->assertStringContainsString('-- UNA-Migration-Min-System-Version: ' . $sCurrentVersion, $sSql, $sPath);
+            $this->assertStringContainsString('-- UNA-Migration-Min-System-Version: 15.0.0-RC4', $sSql, $sPath);
             $this->assertStringContainsString('-- UNA-Migration-Scope: ' . $sScope, $sSql, $sPath);
             $this->assertStringContainsString('UPDATE ', $sSql, $sPath);
             $this->assertStringNotContainsString('DELETE FROM', $sSql, $sPath . ' must never delete and reinsert rows.');
