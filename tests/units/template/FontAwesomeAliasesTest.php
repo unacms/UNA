@@ -7,7 +7,7 @@ class FontAwesomeAliasesTest extends BxDolTestCase
      */
     public const SETS = [
         'template/css/icons.css' => ['before'],
-        'modules/boonex/fontawesome/template/css/icons.css' => ['before'],
+        'modules/boonex/fontawesome/template/css/icons.css' => ['before', 'after'],
         'modules/boonex/fontawesome/template/css/fonts-duotone.css' => ['after'],
     ];
 

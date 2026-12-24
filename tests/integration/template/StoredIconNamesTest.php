@@ -127,7 +127,7 @@ class StoredIconNamesTest extends BxDolIntegrationTestCase
         $aCss = [];
         $aSets = [
             'template/css/icons.css' => ['before'],
-            'modules/boonex/fontawesome/template/css/icons.css' => ['before'],
+            'modules/boonex/fontawesome/template/css/icons.css' => ['before', 'after'],
             'modules/boonex/fontawesome/template/css/fonts-duotone.css' => ['after'],
         ];
         foreach ($aSets as $sPath => $aLayers)
@@ -140,10 +140,11 @@ class StoredIconNamesTest extends BxDolIntegrationTestCase
                 continue;
 
             $iChecked++;
-            $sSelector = strncmp($sName, 'brand-', 6) === 0 ? '\.' . preg_quote($sName, '/') . '\b' : '\.sys-icon\.' . preg_quote($sName, '/') . ':(?:LAYER)[,\s]';
+            $bBrand = strncmp($sName, 'brand-', 6) === 0;
             foreach ($aCss as $sPath => [$sCss, $aLayers])
-                if (!preg_match('/' . str_replace('LAYER', implode('|', $aLayers), $sSelector) . '/', $sCss))
-                    $aProblems[] = $sWhere . ': "' . $sIcon . '" has no rule in ' . $sPath;
+                foreach ($bBrand ? [''] : $aLayers as $sLayer)
+                    if (!preg_match('/' . ($bBrand ? '\.' . preg_quote($sName, '/') . '\b' : '\.sys-icon\.' . preg_quote($sName, '/') . ':' . $sLayer . '[,\s]') . '/', $sCss))
+                        $aProblems[] = $sWhere . ': "' . $sIcon . '" has no ' . ($bBrand ? 'rule' : ':' . $sLayer . ' rule') . ' in ' . $sPath;
         }
 
         $this->assertGreaterThan(500, $iChecked, 'The stored icons are found.');
