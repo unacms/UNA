@@ -10,9 +10,9 @@
  */
 
 /**
- * The episodes of an external RSS feed: the feed is read, every item a podcast does not have yet is
- * downloaded into the module's storage and associated with the podcast, its guid remembered as the
- * episode's external id so that the next run does not add it again.
+ * The episodes of an external RSS feed: the feed is read, the newest items a podcast does not have yet
+ * are downloaded into the module's storage and associated with the podcast, their guid remembered as
+ * the episode's external id so that the next run does not add it again.
  */
 class BxPodcastsImport
 {
@@ -72,9 +72,11 @@ class BxPodcastsImport
         if ($sImage === '' && isset($oChannel->image->url))
             $sImage = trim((string)$oChannel->image->url);
 
+        $iNow = time();
+
         $aItems = [];
         foreach ($oChannel->item as $oItem) {
-            $aItem = $this->_parseItem($oItem, $sItunes);
+            $aItem = $this->_parseItem($oItem, $sItunes, $iNow);
             if ($aItem)
                 $aItems[] = $aItem;
         }
@@ -88,12 +90,14 @@ class BxPodcastsImport
     }
 
     /**
-     * Adds the feed's episodes a podcast does not have yet, the newest first as the feed lists them.
+     * Adds the episodes of a podcast's feed it does not have yet: the newest ones of the feed, as many
+     * as the podcast takes. An episode that is older than them is never added, so that a feed of
+     * hundreds of episodes is not downloaded whole and the runs after the first one add only what
+     * the feed got in the meantime.
      * @param int $iContentId the podcast
-     * @param int $iLimit how many episodes to add at most, the rest waits for the next run, 0 or less adds all of them
      * @return int how many episodes were added
      */
-    public function import($iContentId, $iLimit = 5)
+    public function import($iContentId)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
@@ -118,19 +122,10 @@ class BxPodcastsImport
         if (!$oStorage)
             return 0;
 
-        $aImported = $this->_oModule->_oDb->getImportedExternalIds($iContentId);
+        $aItems = $this->selectEpisodes($aFeed['items'], $this->_oModule->_oDb->getImportedExternalIds($iContentId), $this->_getEpisodesLimit($aContentInfo));
 
-        $iAdded = $iRemaining = $iFailed = 0;
-        foreach ($aFeed['items'] as $aItem) {
-            if (in_array($aItem['external_id'], $aImported, true))
-                continue;
-
-            // the episodes this run does not take wait for the next one
-            if ($iLimit > 0 && $iAdded >= (int)$iLimit) {
-                $iRemaining++;
-                continue;
-            }
-
+        $iAdded = $iFailed = 0;
+        foreach ($aItems as $aItem) {
             $iFileId = $this->_storeFile($oStorage, $aItem['url'], $aItem['type'], $iProfileId, $iContentId, $aItem['title']);
             if (!$iFileId) {
                 $iFailed++;
@@ -144,8 +139,6 @@ class BxPodcastsImport
                 continue;
             }
 
-            $aImported[] = $aItem['external_id'];
-
             $this->_oModule->queueMediaTranscoders($iFileId);
             $this->_onEpisodeAdded($iContentId, $iFileId, $aContentInfo);
 
@@ -153,11 +146,11 @@ class BxPodcastsImport
         }
 
         if ($iFailed)
-            bx_log('bx_podcasts_import', 'Podcast ' . $iContentId . ': ' . $iFailed . ' of ' . count($aFeed['items']) . ' episode(s) were not added', BX_LOG_WARN);
+            bx_log('bx_podcasts_import', 'Podcast ' . $iContentId . ': ' . $iFailed . ' of ' . count($aItems) . ' episode(s) were not added', BX_LOG_WARN);
 
-        // the podcast is shown to the viewers once the feed has no episode left to add; a podcast whose
+        // the podcast is shown to the viewers once the episodes it takes are imported; a podcast whose
         // episodes could not be stored is not published as an empty one
-        $sStatus = $iRemaining ? BxPodcastsConfig::STATUS_AWAITING : BxPodcastsConfig::STATUS_ACTIVE;
+        $sStatus = BxPodcastsConfig::STATUS_ACTIVE;
         if (!$iAdded && $iFailed)
             $sStatus = BxPodcastsConfig::STATUS_FAILED;
 
@@ -166,7 +159,74 @@ class BxPodcastsImport
         return $iAdded;
     }
 
-    protected function _parseItem($oItem, $sItunes)
+    /**
+     * The episodes of a feed a podcast does not have yet, the newest first whatever order the feed lists
+     * them in: the newest $iLimit ones of the feed, the older ones are not taken. An episode the
+     * podcast has is not one of them, so a run adds only what the feed got since the last one.
+     * @param array $aItems the feed's items, as parseFeed() returns them
+     * @param array $aImportedIds the external ids of the episodes the podcast has
+     * @param int $iLimit how many of the newest episodes the podcast takes, 0 takes all of them
+     * @return array the items to add
+     */
+    public function selectEpisodes($aItems, $aImportedIds, $iLimit = 0)
+    {
+        $aImportedIds = (array)$aImportedIds;
+
+        $aSorted = [];
+        foreach (array_values((array)$aItems) as $i => $aItem) {
+            if (!is_array($aItem) || !isset($aItem['external_id']))
+                continue;
+
+            $aItem['_feed_order'] = $i;
+            $aSorted[] = $aItem;
+        }
+
+        // the newest first; when the dates are the same the feed's own order tells which is newer
+        usort($aSorted, function($a, $b) {
+            $iA = (int)($a['published'] ?? 0);
+            $iB = (int)($b['published'] ?? 0);
+            if ($iA !== $iB)
+                return $iA > $iB ? -1 : 1;
+
+            return $a['_feed_order'] < $b['_feed_order'] ? -1 : 1;
+        });
+
+        if ((int)$iLimit > 0)
+            $aSorted = array_slice($aSorted, 0, (int)$iLimit);
+
+        $aTaken = [];
+        $aResult = [];
+        foreach ($aSorted as $aItem) {
+            unset($aItem['_feed_order']);
+
+            // an episode the podcast has, and a second item of the feed with the id of one that is taken
+            if (in_array($aItem['external_id'], $aImportedIds, true) || in_array($aItem['external_id'], $aTaken, true))
+                continue;
+
+            $aTaken[] = $aItem['external_id'];
+            $aResult[] = $aItem;
+        }
+
+        return $aResult;
+    }
+
+    /**
+     * How many of the newest episodes of its feed a podcast takes: the number it was given, 0 when it
+     * takes all of them, the default when it has none.
+     */
+    protected function _getEpisodesLimit($aContentInfo)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if (!isset($aContentInfo[$CNF['FIELD_EPISODES_LIMIT']]))
+            return BxPodcastsConfig::EPISODES_LIMIT_DEFAULT;
+
+        $iLimit = max(0, (int)$aContentInfo[$CNF['FIELD_EPISODES_LIMIT']]);
+
+        return $iLimit > 0 ? min($iLimit, BxPodcastsConfig::EPISODES_LIMIT_MAX) : 0;
+    }
+
+    protected function _parseItem($oItem, $sItunes, $iNow = 0)
     {
         if (!isset($oItem->enclosure))
             return false;
@@ -198,7 +258,7 @@ class BxPodcastsImport
             'text' => $this->_getItemText($oItem, $sItunes),
             'url' => $sUrl,
             'type' => $sType,
-            'published' => $iPublished > 0 ? $iPublished : time(),
+            'published' => $iPublished > 0 ? $iPublished : ($iNow > 0 ? $iNow : time()),
             'season' => $iSeason,
             'episode' => $iEpisode,
         ];

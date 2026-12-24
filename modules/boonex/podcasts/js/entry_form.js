@@ -39,14 +39,23 @@ BxPodcastsEntryForm.prototype.init = function() {
 
 BxPodcastsEntryForm.prototype.switchRows = function(sValue) {
     for(var sKey in this._aRows) {
-        var $oRow = $('#bx-form-element-' + this._aRows[sKey]);
-        if(!$oRow.length)
+        var aNames = this._aRows[sKey];
+        if(typeof aNames == 'string')
+            aNames = [aNames];
+
+        if(!aNames || typeof aNames.length == 'undefined')
             continue;
 
-        if(sKey == sValue)
-            $oRow.show();
-        else
-            $oRow.hide();
+        for(var i = 0; i < aNames.length; i++) {
+            var $oRow = $('#bx-form-element-' + aNames[i]);
+            if(!$oRow.length)
+                continue;
+
+            if(sKey == sValue)
+                $oRow.show();
+            else
+                $oRow.hide();
+        }
     }
 };
 

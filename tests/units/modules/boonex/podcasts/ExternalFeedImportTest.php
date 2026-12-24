@@ -22,6 +22,7 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("`source` varchar(16) NOT NULL default 'manual',", $sSql);
         $this->assertStringContainsString("`external_url` varchar(255) NOT NULL default '',", $sSql);
+        $this->assertStringContainsString("`episodes_limit` int(10) unsigned NOT NULL default '10',", $sSql);
 
         // an episode of a feed is imported once per podcast, an episode uploaded here has no external id
         $this->assertStringContainsString('`external_id` varchar(255) DEFAULT NULL,', $sSql);
@@ -37,6 +38,7 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString("('bx_podcasts', 'bx_podcasts', 'source', 'manual', '', 0, 'select',", $sSql);
         $this->assertStringContainsString("('bx_podcasts', 'bx_podcasts', 'external_url', '', '', 0, 'text',", $sSql);
+        $this->assertStringContainsString("('bx_podcasts', 'bx_podcasts', 'episodes_limit', '10', '', 0, 'text',", $sSql);
 
         foreach (['bx_podcasts_entry_add', 'bx_podcasts_entry_edit'] as $sDisplay) {
             // the source is asked for right after the description, and the feed's URL takes the place of the uploaders
@@ -44,6 +46,7 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString("('" . $sDisplay . "', 'source', 2147483647, 1, 7),", $sSql);
             $this->assertStringContainsString("('" . $sDisplay . "', 'pictures', 2147483647, 1, 8),", $sSql);
             $this->assertStringContainsString("('" . $sDisplay . "', 'external_url', 2147483647, 1, 9),", $sSql);
+            $this->assertStringContainsString("('" . $sDisplay . "', 'episodes_limit', 2147483647, 1, 10),", $sSql);
         }
 
         $sForm = self::read('modules/boonex/podcasts/classes/BxPodcastsFormEntry.php');
@@ -55,11 +58,22 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(2, substr_count($sForm, '$this->_oModule->queueImport($iContentId)'));
         $this->assertStringContainsString('if ($bUrlChanged && $mixedResult !== false)', $sForm);
 
+        // the feed's URL and the number of episodes to import are shown together, and the number is checked
+        $this->assertStringContainsString('BxPodcastsConfig::SOURCE_EXTERNAL => [$CNF[\'FIELD_EXTERNAL_URL\'], $CNF[\'FIELD_EPISODES_LIMIT\']],', $sForm);
+        $this->assertStringContainsString('if ($sLimit !== \'\' && (!ctype_digit($sLimit)', $sForm);
+        $this->assertStringContainsString('BxPodcastsConfig::EPISODES_LIMIT_MAX', $sForm);
+
+        // a form that was given no number (a podcast made or changed through the API) takes the default, a podcast keeps its own
+        $this->assertStringContainsString('$aValsToAdd[$CNF[\'FIELD_EPISODES_LIMIT\']] = $this->_getEpisodesLimit(', $sForm);
+        $this->assertSame(2, substr_count($sForm, '$aValsToAdd[$CNF[\'FIELD_EPISODES_LIMIT\']] = $this->_getEpisodesLimit('));
+        $this->assertStringContainsString('isset($aContentInfo[$CNF[\'FIELD_EPISODES_LIMIT\']]) ? (int)$aContentInfo[$CNF[\'FIELD_EPISODES_LIMIT\']] : BxPodcastsConfig::EPISODES_LIMIT_DEFAULT', $sForm);
+
         // the uploaders and the feed's URL are shown by the choice made in the form
         $sJs = self::read('modules/boonex/podcasts/js/entry_form.js');
         $this->assertStringContainsString('function BxPodcastsEntryForm(oOptions)', $sJs);
         $this->assertStringContainsString('BxPodcastsEntryForm.prototype.switchRows', $sJs);
         $this->assertStringContainsString('bx-form-element-', $sJs);
+        $this->assertStringContainsString("typeof aNames == 'string'", $sJs);
     }
 
     public function testTheCronJobAddsTheNewEpisodes(): void
@@ -74,12 +88,14 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('class BxPodcastsCronImport extends BxDolCron', $sCron);
         $this->assertStringContainsString('$oModule->importExternalPodcasts()', $sCron);
 
-        // the background job of a new podcast imports all the episodes of its feed at once
+        // the background job of a new podcast and the cron job add what the newest episodes of the feed are
         $sModule = self::read('modules/boonex/podcasts/classes/BxPodcastsModule.php');
-        $this->assertStringContainsString('$this->getImporter()->import((int)$iContentId, 0)', $sModule);
+        $this->assertStringContainsString('$this->getImporter()->import((int)$iContentId);', $sModule);
+        $this->assertStringContainsString('$this->getImporter()->import((int)$aContentInfo[$this->_oConfig->CNF[\'FIELD_ID\']]);', $sModule);
 
         $sImport = self::read('modules/boonex/podcasts/classes/BxPodcastsImport.php');
-        $this->assertStringContainsString('if ($iLimit > 0 && $iAdded >= (int)$iLimit) {', $sImport);
+        $this->assertStringContainsString('$this->selectEpisodes($aFeed[\'items\']', $sImport);
+        $this->assertStringContainsString('$this->_getEpisodesLimit($aContentInfo)', $sImport);
     }
 
     public function testAnEpisodeKeepsItsDescription(): void
@@ -113,7 +129,8 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
 
         $sImport = self::read('modules/boonex/podcasts/classes/BxPodcastsImport.php');
         $this->assertStringContainsString('BxPodcastsConfig::STATUS_FAILED', $sImport);
-        $this->assertStringContainsString('BxPodcastsConfig::STATUS_AWAITING : BxPodcastsConfig::STATUS_ACTIVE', $sImport);
+        $this->assertStringContainsString('$sStatus = BxPodcastsConfig::STATUS_ACTIVE;', $sImport);
+        $this->assertStringContainsString('if (!$iAdded && $iFailed)', $sImport);
 
         // the author is told why the podcast is not published yet
         $sConfig = self::read('modules/boonex/podcasts/classes/BxPodcastsConfig.php');
@@ -169,6 +186,10 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
             '_bx_podcasts_form_entry_input_external_url_info',
             '_bx_podcasts_form_entry_input_external_url_err',
             '_bx_podcasts_form_entry_input_external_url_err_empty',
+            '_bx_podcasts_form_entry_input_sys_episodes_limit',
+            '_bx_podcasts_form_entry_input_episodes_limit',
+            '_bx_podcasts_form_entry_input_episodes_limit_info',
+            '_bx_podcasts_form_entry_input_episodes_limit_err',
             '_bx_podcasts_form_entry_file_text',
             '_bx_podcasts_form_media_input_sys_text',
             '_bx_podcasts_form_media_input_text',
@@ -251,7 +272,7 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('the file is empty', $sImport);
 
         // an episode that was not added is counted, and a podcast whose episodes were not stored is not published as an empty one
-        $this->assertStringContainsString('$iAdded = $iRemaining = $iFailed = 0;', $sImport);
+        $this->assertStringContainsString('$iAdded = $iFailed = 0;', $sImport);
         $this->assertStringContainsString('if (!$iAdded && $iFailed)', $sImport);
         $this->assertStringContainsString('$sStatus = BxPodcastsConfig::STATUS_FAILED;', $sImport);
         $this->assertStringContainsString("' episode(s) were not added', BX_LOG_WARN)", $sImport);
@@ -262,5 +283,64 @@ class ExternalFeedImportTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString("'0-1023'", $sImport);
         $this->assertStringContainsString('Cannot remove the temporary file', $sImport);
         $this->assertStringContainsString('this site may not read the URL', $sImport);
+    }
+
+    public function testOnlyTheNewestEpisodesOfTheFeedAreImported(): void
+    {
+        require_once BX_DIRECTORY_PATH_MODULES . 'boonex/podcasts/classes/BxPodcastsImport.php';
+
+        $oImporter = new BxPodcastsImport(null);
+
+        // a feed that lists its episodes oldest first
+        $aItems = [
+            ['external_id' => 'e1', 'published' => 100],
+            ['external_id' => 'e2', 'published' => 200],
+            ['external_id' => 'e3', 'published' => 300],
+            ['external_id' => 'e4', 'published' => 400],
+            ['external_id' => 'e5', 'published' => 500],
+        ];
+        $aIds = function($a) { return array_column($a, 'external_id'); };
+
+        // 0 takes all of them, the newest first whatever order the feed lists them in
+        $this->assertSame(['e5', 'e4', 'e3', 'e2', 'e1'], $aIds($oImporter->selectEpisodes($aItems, [], 0)));
+
+        // a number takes the newest ones of the feed, the older ones are never added
+        $this->assertSame(['e5', 'e4'], $aIds($oImporter->selectEpisodes($aItems, [], 2)));
+
+        // the runs after the first one add only what the feed got in the meantime
+        $this->assertSame([], $aIds($oImporter->selectEpisodes($aItems, ['e5', 'e4'], 2)));
+        $this->assertSame(['e4'], $aIds($oImporter->selectEpisodes($aItems, ['e5'], 2)));
+
+        $aItems[] = ['external_id' => 'e6', 'published' => 600];
+        $this->assertSame(['e6'], $aIds($oImporter->selectEpisodes($aItems, ['e5', 'e4'], 2)));
+
+        // an episode the feed lists twice is added once
+        $aItems[] = ['external_id' => 'e6', 'published' => 600];
+        $this->assertSame(['e6'], $aIds($oImporter->selectEpisodes($aItems, [], 2)));
+
+        // when the dates are the same the feed's own order tells which is newer
+        $aSame = [
+            ['external_id' => 'a', 'published' => 100],
+            ['external_id' => 'b', 'published' => 100],
+            ['external_id' => 'c', 'published' => 100],
+        ];
+        $this->assertSame(['a', 'b'], $aIds($oImporter->selectEpisodes($aSame, [], 2)));
+
+        // what an item of the feed holds is kept
+        $aSelected = $oImporter->selectEpisodes([['external_id' => 'e1', 'published' => 100, 'title' => 'One']], [], 0);
+        $this->assertCount(1, $aSelected);
+        $this->assertSame('One', $aSelected[0]['title']);
+        $this->assertArrayNotHasKey('_feed_order', $aSelected[0]);
+
+        // a podcast is told how many of the newest episodes it takes
+        $sSql = self::read('modules/boonex/podcasts/install/sql/install.sql');
+        $this->assertStringContainsString("('bx_podcasts', 'bx_podcasts', 'episodes_limit', '10', '', 0, 'text',", $sSql);
+        foreach (['bx_podcasts_entry_add', 'bx_podcasts_entry_edit'] as $sDisplay)
+            $this->assertStringContainsString("('" . $sDisplay . "', 'episodes_limit', 2147483647, 1, 10),", $sSql);
+
+        $sConfig = self::read('modules/boonex/podcasts/classes/BxPodcastsConfig.php');
+        $this->assertStringContainsString("'FIELD_EPISODES_LIMIT' => 'episodes_limit',", $sConfig);
+        $this->assertStringContainsString('const EPISODES_LIMIT_DEFAULT = 10;', $sConfig);
+        $this->assertStringContainsString('const EPISODES_LIMIT_MAX = 1000;', $sConfig);
     }
 }
