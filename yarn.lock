@@ -12,10 +12,10 @@
   resolved "https://registry.yarnpkg.com/@ag-ui/core/-/core-1.0.0.tgz#b2840ab883713e01ef7f0803f0cab06c2256a0ec"
   integrity sha512-yCRhsQvb4+lmGMrDsi4TOJxqKpm/kb3H64wwL+Z90jNVrkhy17RErfzsNgybfbjNKLM0nenEDYDVJsZHJJSigQ==
 
-"@ag-ui/core@1.0.5":
-  version "1.0.5"
-  resolved "https://registry.yarnpkg.com/@ag-ui/core/-/core-1.0.5.tgz#7afb3d6585c0baea009fdc1e369a13fa7136c8e1"
-  integrity sha512-W7xg7E/bVco3svYxZCp3CMqJ6/fB15U7yAaMS3mhLCwwlJXFzZJ/bGwMqnNrx6Afmj1WmnjFKzliYds+KFXMMQ==
+"@ag-ui/core@1.0.6":
+  version "1.0.6"
+  resolved "https://registry.yarnpkg.com/@ag-ui/core/-/core-1.0.6.tgz#77092688eda09d41ffab37eb9d904a0b5badec63"
+  integrity sha512-R3g9Jqbo2YzxbLMGkafkcUdZL/9Kjgp1LxrmyxfHxQGprGmiVc1vEIb23q8EyONtkHwpZABAM/TkxyK3Z3n+BA==
 
 "@alloc/quick-lru@^5.2.0":
   version "5.3.0"
