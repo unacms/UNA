@@ -112,8 +112,8 @@ class Fold
             'sys_upgrade_channel' => ['value'],
             'sys_site_splash_enabled' => ['value'],
             'sys_account_require_profile' => ['value'],
-            // Updated sites keep their icon set (a migration converts icon names only where it is Lucide already),
-            // htmx off and the Jitsi server they have (the migration turns the calls off and leaves the server).
+            // Updated sites keep their icon set, htmx off and the Jitsi server they have (the migration turns the
+            // calls off and leaves the server). Icon names follow the release on every site, whatever its icon set.
             'sys_iconset_default' => ['value'],
             'bx_artificer_use_htmx' => ['value'],
             'bx_messenger_jitsi_server' => ['value'],
@@ -565,25 +565,6 @@ class Fold
         return $this->_oPdo->quote((string)$v);
     }
 
-    // RC5 keeps the installed icon set. Its original Lucide conversions only ran on Lucide sites.
-    private function _iconCondition(string $sTable, string $sColumn): string
-    {
-        if (($this->_aOpt['release'] ?? '') !== '15.0.0-RC5') {
-            return '';
-        }
-        $aColumns = [
-            'sys_acl_levels' => 'Icon',
-            'sys_grid_actions' => 'icon',
-            'sys_menu_items' => 'icon',
-            'sys_pages_blocks' => 'icon',
-            'sys_statistics' => 'icon',
-            'sys_storage_mime_types' => 'icon_font',
-        ];
-        return ($aColumns[$sTable] ?? '') === $sColumn
-            ? " AND EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_iconset_default' AND `value` = 'sys_lucide')"
-            : '';
-    }
-
     protected function _where(array $aRow): string
     {
         $a = [];
@@ -671,7 +652,7 @@ class Fold
                                 continue;
                             }
                             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
-                            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . $this->_iconCondition($t, $c) . ';';
+                            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
                         }
                     }
                     continue;
@@ -758,7 +739,7 @@ class Fold
             if ($c === 'active' || $c === 'active_api' || $v === $aOld[0][$c] || self::isNoise($t, $c, $aOld[0][$c], $v) || ($bTaken && !in_array($c, self::APP_COLUMNS, true)))
                 continue;
             $s = in_array($c, self::APP_COLUMNS, true) && $sScope !== 'app' ? 'app' : $sScope;
-            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . $this->_iconCondition($t, $c) . ';';
+            $aResult[$s]['rows'][] = "UPDATE `$t` SET `$c` = " . $this->_value($v) . ' WHERE ' . $this->_where($aMatch + [$c => $aOld[0][$c]]) . ';';
         }
     }
 

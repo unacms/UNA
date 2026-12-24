@@ -761,7 +761,7 @@ class FoldTest extends TestCase
         $this->assertStringContainsString("FROM `sys_objects_recommendation` WHERE `name` = 'sys_friends'", $aSql[0]);
     }
 
-    public function testRc5KeepsFontAwesomeNamesOnExistingMenus(): void
+    public function testIconNamesChangeOnEverySiteWhateverItsIconSet(): void
     {
         $sLabel = 'persons/enable.sql';
         $sTable = 'sys_menu_items';
@@ -781,9 +781,9 @@ class FoldTest extends TestCase
         $this->_set($o, '_aOpt', ['release' => '15.0.0-RC5']);
         $aSql = self::_statements($o->rows($sLabel, 'enable'), 'enable');
         $this->assertCount(2, $aSql);
-        $this->assertStringContainsString("`icon` = 'user'", $aSql[0]);
-        $this->assertStringContainsString("`name` = 'sys_iconset_default' AND `value` = 'sys_lucide'", $aSql[0]);
-        $this->assertStringNotContainsString('sys_iconset_default', $aSql[1]);
+        $this->assertStringContainsString("SET `icon` = 'user-round'", $aSql[0]);
+        $this->assertStringEndsWith("AND `icon` = 'user';", $aSql[0]);
+        $this->assertStringNotContainsString('sys_iconset_default', implode("\n", $aSql));
     }
 
     public function testSearchSectionsKeepSiteOrderAndStillReceiveTitleChanges(): void

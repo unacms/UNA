@@ -1,0 +1,17 @@
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: app
+
+-- The 15.0.0-RC5 baseline renamed these icons only where the icon set was Lucide.
+-- Every site gets the names a new install has, whatever its icon set.
+
+UPDATE `sys_menu_items` SET `icon` = 'camera' WHERE `set_name` = 'sys_site' AND `module` = 'bx_photos' AND `name` = 'photos-home' AND `icon` = 'camera-retro';
+UPDATE `sys_menu_items` SET `icon` = 'camera' WHERE `set_name` = 'sys_homepage' AND `module` = 'bx_photos' AND `name` = 'photos-home' AND `icon` = 'camera-retro';
+UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_photos_view' AND `module` = 'bx_photos' AND `name` = 'edit-photo' AND `icon` = 'pencil-alt';
+UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_photos_view' AND `module` = 'bx_photos' AND `name` = 'delete-photo' AND `icon` = 'remove';
+UPDATE `sys_menu_items` SET `icon` = 'triangle-exclamation-point' WHERE `set_name` = 'bx_photos_view_actions' AND `module` = 'bx_photos' AND `name` = 'notes' AND `icon` = 'exclamation-triangle';
+UPDATE `sys_menu_items` SET `icon` = 'rotate-ccw-clock' WHERE `set_name` = 'bx_photos_view_actions' AND `module` = 'bx_photos' AND `name` = 'audit' AND `icon` = 'history';
+UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_photos_view_actions' AND `module` = 'bx_photos' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
+UPDATE `sys_menu_items` SET `icon` = 'image-plus' WHERE `set_name` = 'bx_photos_my' AND `module` = 'bx_photos' AND `name` = 'create-photo' AND `icon` = 'plus';
+UPDATE `sys_menu_items` SET `icon` = 'camera' WHERE `set_name` = 'sys_profile_stats' AND `module` = 'bx_photos' AND `name` = 'profile-stats-my-photos' AND `icon` = 'camera-retro';
+UPDATE `sys_menu_items` SET `icon` = 'camera' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_photos' AND `name` = 'photos-administration' AND `icon` = 'camera-retro';
+UPDATE `sys_menu_items` SET `icon` = 'camera' WHERE `set_name` = 'sys_add_content_links' AND `module` = 'bx_photos' AND `name` = 'create-photo' AND `icon` = 'camera-retro';

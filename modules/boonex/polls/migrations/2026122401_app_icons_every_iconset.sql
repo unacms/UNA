@@ -1,0 +1,7 @@
+-- UNA-Migration-Min-System-Version: 15.0.0-RC4
+-- UNA-Migration-Scope: app
+
+-- The 15.0.0-RC5 baseline renamed these icons only where the icon set was Lucide.
+-- Every site gets the names a new install has, whatever its icon set.
+
+UPDATE `sys_menu_items` SET `icon` = 'list-plus' WHERE `set_name` = 'bx_polls_my' AND `module` = 'bx_polls' AND `name` = 'create-poll' AND `icon` = 'plus';
