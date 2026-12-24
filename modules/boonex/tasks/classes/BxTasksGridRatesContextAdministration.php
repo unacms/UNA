@@ -153,6 +153,19 @@ class BxTasksGridRatesContextAdministration extends BxBaseModGeneralGrid
         return $this->_oModule->isAdministratorByContext($iContextPid);
     }
 
+    /**
+     * A rate belongs to the context it was set in: only its own context's rates are deleted,
+     * as the grid is shown in one context and its administrator may not touch another one's rates.
+     */
+    protected function _delete ($mixedId)
+    {
+        $aRate = $this->_oModule->_oDb->getUsageRates(['sample' => 'id', 'id' => (int)$mixedId]);
+        if(empty($aRate) || !is_array($aRate) || (int)$aRate['context_id'] !== $this->_iContextPid)
+            return false;
+
+        return parent::_delete($mixedId);
+    }
+
     protected function _getCellProfileId($mixedValue, $sKey, $aField, $aRow)
     {
         if($this->_bIsApi)

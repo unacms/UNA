@@ -28,6 +28,46 @@ class BxTasksFormRate extends BxTemplFormView
         $this->_iContextPid = (int)$iContextPid;
     }
 
+    /**
+     * The rate's member must be a member of the context: the form offers the context's members,
+     * but the submitted value is checked here, as a request may carry any profile id.
+     */
+    public function initChecker($aValues = [], $aSpecificValues = [])
+    {
+        parent::initChecker($aValues, $aSpecificValues);
+
+        if(!$this->isSubmitted() || !$this->_iContextPid)
+            return;
+
+        foreach($this->_getSubmittedProfileIds() as $iProfileId)
+            if(!$iProfileId || !$this->_oModule->isMemberByContext($this->_iContextPid, $iProfileId)) {
+                $this->setValid(false);
+                $this->aInputs['profile_id']['error'] = _t('_bx_tasks_txt_err_rate_profile_not_member');
+                return;
+            }
+    }
+
+    /**
+     * The profile ids the request carries for the rate: one of them, or several in the API.
+     * @return array of int
+     */
+    protected function _getSubmittedProfileIds()
+    {
+        $mixedValue = BxDolForm::getSubmittedValue('profile_id', $this->aFormAttrs['method'], $this->_aSpecificValues);
+
+        if($mixedValue === false || $mixedValue === null || $mixedValue === '')
+            return [];
+
+        if(!is_array($mixedValue))
+            $mixedValue = [$mixedValue];
+
+        $aResult = [];
+        foreach($mixedValue as $mixedId)
+            $aResult[] = (int)$mixedId;
+
+        return $aResult;
+    }
+
     protected function genCustomInputProfileId ($aInput)
     {
         if($this->_bIsApi) {
