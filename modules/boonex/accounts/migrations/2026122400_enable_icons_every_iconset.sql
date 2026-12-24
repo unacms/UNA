@@ -6,5 +6,3 @@
 
 UPDATE `sys_menu_items` SET `icon` = 'at-sign' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `module` = 'bx_accounts' AND `name` = 'accounts-administration' AND `icon` = 'at';
 
--- 2026112195_lucide_icon_names, which the baseline folded, had the same condition on sites that ran it before.
-UPDATE `sys_menu_items` SET `icon` = 'at-sign' WHERE `set_name` = 'sys_account_dashboard_manage_tools' AND `name` = 'accounts-administration' AND `icon` = 'at';

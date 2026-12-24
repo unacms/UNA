@@ -35,28 +35,6 @@ UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'bx_events_view_
 UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'bx_groups_view_submenu' AND `name` = 'timeline-view' AND `icon` = 'far clock';
 UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'bx_organizations_view_submenu' AND `name` = 'timeline-view' AND `icon` = 'far clock';
 UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'bx_persons_view_submenu' AND `name` = 'timeline-view' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'message-circle' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `name` = 'item-comment' AND `icon` = 'comment';
-UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `name` = 'item-more' AND `icon` = 'ellipsis-v';
-UPDATE `sys_menu_items` SET `icon` = 'share-2' WHERE `set_name` = 'bx_timeline_menu_item_actions' AND `name` = 'item-share' AND `icon` = 'share-alt';
-UPDATE `sys_menu_items` SET `icon` = 'ellipsis-vertical' WHERE `set_name` = 'bx_timeline_menu_item_actions_all' AND `name` = 'more-auto' AND `icon` = 'ellipsis-v';
-UPDATE `sys_menu_items` SET `icon` = 'x' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-delete' AND `icon` = 'remove';
-UPDATE `sys_menu_items` SET `icon` = 'pencil-line' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-edit' AND `icon` = 'pencil-alt';
-UPDATE `sys_menu_items` SET `icon` = 'user-x' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-mute' AND `icon` = 'user-slash';
-UPDATE `sys_menu_items` SET `icon` = 'triangle-exclamation-point' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-notes' AND `icon` = 'exclamation-triangle';
-UPDATE `sys_menu_items` SET `icon` = 'pin' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-pin' AND `icon` = 'thumbtack';
-UPDATE `sys_menu_items` SET `icon` = 'award' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-promote' AND `icon` = 'certificate ';
-UPDATE `sys_menu_items` SET `icon` = 'pin' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-stick' AND `icon` = 'thumbtack';
-UPDATE `sys_menu_items` SET `icon` = 'pin' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-unpin' AND `icon` = 'thumbtack';
-UPDATE `sys_menu_items` SET `icon` = 'award' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-unpromote' AND `icon` = 'certificate';
-UPDATE `sys_menu_items` SET `icon` = 'pin' WHERE `set_name` = 'bx_timeline_menu_item_manage' AND `name` = 'item-unstick' AND `icon` = 'thumbtack';
-UPDATE `sys_menu_items` SET `icon` = 'mail' WHERE `set_name` = 'bx_timeline_menu_item_share' AND `name` = 'item-send' AND `icon` = 'envelope';
-UPDATE `sys_menu_items` SET `icon` = 'square-check' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `name` = 'add-poll' AND `icon` = 'tasks';
-UPDATE `sys_menu_items` SET `icon` = 'circle' WHERE `set_name` = 'bx_timeline_menu_post_attachments' AND `name` = 'add-video-record' AND `icon` = 'fas circle';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_add_content_links' AND `name` = 'create-item' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_create_post' AND `name` = 'create-item' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'sys_profile_stats' AND `name` = 'profile-stats-my-timeline' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'trigger_group_view_submenu' AND `name` = 'timeline-view' AND `icon` = 'far clock';
-UPDATE `sys_menu_items` SET `icon` = 'clock' WHERE `set_name` = 'trigger_profile_view_submenu' AND `name` = 'timeline-view' AND `icon` = 'far clock';
 
 -- 2026122100_enable_update_tab moved and renamed it again.
 -- The old defaults were appended in installation order. Leave Studio reorders
