@@ -72,6 +72,8 @@ function createPlayer(source: AudioSource): AudioPlayer {
     const player = createAudioPlayer(source, playerOptions);
     player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
+            // Android's player still means to play when a sound ends, so a seek alone starts it again, in a loop.
+            player.pause();
             void player.seekTo(0, 0, 0);
         }
     });
