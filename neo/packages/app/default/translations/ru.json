@@ -687,5 +687,6 @@
     "thread_replies_0": "{{count}} ответ",
     "thread_replies_1": "{{count}} ответа",
     "thread_replies_2": "{{count}} ответов",
+    "This required field can’t be filled in here. Please contact the site administrator.": "Это обязательное поле нельзя заполнить здесь. Обратитесь к администратору сайта.",
     "Rate the app": "Оценить приложение"
 }

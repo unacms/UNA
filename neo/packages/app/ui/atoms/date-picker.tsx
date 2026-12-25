@@ -25,17 +25,17 @@ const timeInputKeyboard: Record<string, string> = Platform.OS === 'web'
     ? { type: 'text', inputMode: 'numeric' }
     : { keyboardType: 'numeric' };
 
-const hours = Array.from({ length: 24 }, (_, i) => {
+export const hours = Array.from({ length: 24 }, (_, i) => {
     const label = String(i).padStart(2, '0');
     return { value: label, label };
 });
 
-const minutes = Array.from({ length: 60 }, (_, i) => {
+export const minutes = Array.from({ length: 60 }, (_, i) => {
     const label = String(i).padStart(2, '0');
     return { value: label, label };
 });
 
-function TimeSelectField({ value, options, onChange, label }: { value: string; options: Option[]; onChange: (value: DropdownValue) => void; label: string }) {
+export function TimeSelectField({ value, options, onChange, label, disabled }: { value: string; options: Option[]; onChange: (value: DropdownValue) => void; label: string; disabled?: boolean }) {
     return (
         <View className="w-24 shrink-0">
             <Dropdown
@@ -45,18 +45,20 @@ function TimeSelectField({ value, options, onChange, label }: { value: string; o
                 data={options}
                 value={value}
                 accessibilityLabel={label}
+                disabled={disabled}
             />
         </View>
     );
 }
 
-function TimeSpinField({ value, onChangeText, onBlur, onStep, label }: {
+function TimeSpinField({ value, onChangeText, onBlur, onStep, label, disabled }: Readonly<{
     value: string;
     onChangeText: (text: string) => void;
     onBlur: () => void;
     onStep: (delta: number) => void;
     label: string;
-}) {
+    disabled?: boolean;
+}>) {
     return (
         // 44px high with rounded-lg corners, concentric with the 52px box around it. The digits are
         // 16px, the input text size (smaller text makes iOS zoom the page on focus).
@@ -70,12 +72,14 @@ function TimeSpinField({ value, onChangeText, onBlur, onStep, label }: {
                 placeholderTextColor="#6b7280"
                 value={value}
                 accessibilityLabel={label}
+                editable={!disabled}
                 {...timeInputKeyboard}
             />
             {/* Stepper fills follow a chip: bg-button at rest, bg-button-hover on hover. */}
             <View className="w-6 shrink-0 bg-button">
                 <Pressable
                     className="flex-1 items-center justify-center web:hover:bg-button-hover web:active:bg-button-hover"
+                    disabled={disabled}
                     onPress={() => onStep(1)}
                     accessibilityRole="button"
                     accessibilityLabel={`Increase ${label}`}
@@ -84,6 +88,7 @@ function TimeSpinField({ value, onChangeText, onBlur, onStep, label }: {
                 </Pressable>
                 <Pressable
                     className="flex-1 items-center justify-center web:hover:bg-button-hover web:active:bg-button-hover"
+                    disabled={disabled}
                     onPress={() => onStep(-1)}
                     accessibilityRole="button"
                     accessibilityLabel={`Decrease ${label}`}
@@ -396,6 +401,7 @@ export default function DatePicker({ name, value = '', type, onChange, children,
                                 options={hours}
                                 onChange={val => applyTimeValues(val, tValue[1], false)}
                                 label={t('hours')}
+                                disabled={disabled}
                             />
                             <View className="w-2 shrink-0 items-center justify-center">
                                 <Text className="text-base text-muted-foreground">:</Text>
@@ -405,6 +411,7 @@ export default function DatePicker({ name, value = '', type, onChange, children,
                                 options={minutes}
                                 onChange={val => applyTimeValues(tValue[0], val, false)}
                                 label={t('minutes')}
+                                disabled={disabled}
                             />
                         </Row>
                     ) : (
@@ -415,6 +422,7 @@ export default function DatePicker({ name, value = '', type, onChange, children,
                                 onBlur={handleChangeTime2}
                                 onStep={delta => adjustTime('h', delta)}
                                 label={t('hours')}
+                                disabled={disabled}
                             />
                             <View className="w-2 shrink-0 items-center justify-center">
                                 <Text className="text-base text-muted-foreground">:</Text>
@@ -425,6 +433,7 @@ export default function DatePicker({ name, value = '', type, onChange, children,
                                 onBlur={handleChangeTime2}
                                 onStep={delta => adjustTime('m', delta)}
                                 label={t('minutes')}
+                                disabled={disabled}
                             />
                         </Row>
                     )

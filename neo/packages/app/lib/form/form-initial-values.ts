@@ -13,6 +13,7 @@ import {
     normalizePriceValue,
     ownInitialValue,
     selectorInitialValue,
+    sliderInitialValue,
     stringArrayInitialValue,
     switcherInitialValue,
     syncedInitialValue,
@@ -42,6 +43,8 @@ const own = single((input) => ownInitialValue(input.value));
 
 const INITIAL_VALUES_BY_TYPE: Record<string, (input: Input) => InitialValues> = {
     text: synced,
+    number: synced,
+    time: synced,
     password: synced,
     hidden: synced,
     submit: synced,
@@ -73,6 +76,8 @@ const INITIAL_VALUES_BY_TYPE: Record<string, (input: Input) => InitialValues> = 
     doublerange: single(doubleRangeInitialValue),
     datetime: single(datetimeInitialValue),
     datepicker: single(datetimeInitialValue),
+    dateselect: single(datetimeInitialValue),
+    slider: single(sliderInitialValue),
     list: single((input) => JSON.stringify(listInitialRows(input))),
     multi_field: (input) => multiFieldFormValues(input.name, multiFieldInitialRows(input)),
     location: (input) => locationInitialValues(input, true),

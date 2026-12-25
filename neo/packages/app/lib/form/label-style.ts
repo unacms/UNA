@@ -5,7 +5,7 @@ export type FormLabelStyle = 'regular' | 'adaptive';
 
 /** Field types that can draw a floating label; every other field keeps its label above it. */
 // Not price: its currency sits where a resting label would.
-const ADAPTIVE_LABEL_TYPES = new Set(['text', 'password', 'phone', 'embed']);
+const ADAPTIVE_LABEL_TYPES = new Set(['text', 'number', 'password', 'phone', 'embed']);
 
 /**
  * The label style of a form. UNA sends it with every form as `params.label_style`

@@ -662,5 +662,6 @@
     "View thread": "Thread öffnen",
     "thread_replies": "{{count}} Antwort",
     "thread_replies_plural": "{{count}} Antworten",
+    "This required field can’t be filled in here. Please contact the site administrator.": "Dieses Pflichtfeld kann hier nicht ausgefüllt werden. Bitte wenden Sie sich an die Administration der Website.",
     "Rate the app": "App bewerten"
 }

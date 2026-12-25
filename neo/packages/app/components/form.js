@@ -24,6 +24,7 @@ import { NeoButton } from 'app/design/controls';
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { FormError, fieldShowsCaption } from 'app/components/form-fields/_field'
 import { resolveLabelStyle, resolveRequiredMark } from 'app/lib/form/label-style'
+import { drawnFields } from 'app/lib/form/form-field-list'
 import { useTranslation } from 'react-i18next'
 import { useRouter, usePathname, redirectTo, useIsFocused } from 'app/lib/hooks/router'
 import { getTabKeyFromPathname } from 'app/lib/navigation/tab-history'
@@ -756,11 +757,7 @@ function FormContent({
     let inputs = getFormFieldList(name, filteredInputs, _handleSubmit, true, null, saveOnChanges, formProps, formType);
 
     if (inputs?.length) {
-        inputs = inputs.filter(
-            item =>
-                (item.key !== null && item.key.toString() !== '') ||
-                item.props.type === 'block_end'
-        );
+        inputs = drawnFields(inputs);
 
         const lastNonHiddenIndexFromEnd = [...inputs].reverse().findIndex(
             input => input.props?.type !== 'hidden'

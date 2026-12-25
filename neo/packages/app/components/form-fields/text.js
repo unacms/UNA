@@ -1,6 +1,7 @@
 import Field from './_field';
 import { Input } from 'app/design/controls'
 import { useFormField, autofillSyncProps } from 'app/lib/form/use-form-field';
+import { isWeb } from 'app/lib/util';
 
 function getTextFieldInputMode(props) {
     const caption = String(props.caption || '');
@@ -15,6 +16,16 @@ function getTextFieldInputMode(props) {
         name === 'login' ||
         name === 'username' ||
         /user\s*name/i.test(caption);
+
+    // A `number` field may be a fraction or negative: the phone keyboards for digits only have neither key.
+    if (props.type === 'number' && !isWeb) {
+        const canBeNegative = Number(props.attrs?.min ?? 0) < 0;
+        return {
+            keyboardType: canBeNegative ? 'numbers-and-punctuation' : 'decimal-pad',
+            autoComplete: 'off',
+            textContentType: 'none',
+        };
+    }
 
     // UNA marks number inputs `attrs.type = number` (hours and minutes of time): digits only.
     if (attrType === 'number') {
