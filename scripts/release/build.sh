@@ -14,6 +14,8 @@ name=${2:?package name, for example UNA-v.15.0.0-RC5}
 root=$(git rev-parse --show-toplevel)
 out=${3:-$root/packages/release}
 image=una-release-build
+# Servers are x64. Without this the package gets the ffmpeg of the machine that builds it (arm64 on a Mac).
+ffmpeg=${UNA_FFMPEG_PLATFORM:-linux-x64}
 
 commit=$(git -C "$root" rev-parse --verify "$ref^{commit}")
 mkdir -p "$out"
@@ -30,6 +32,7 @@ docker build -q -t "$image" "$root/scripts/release" > /dev/null
 git -C "$root" archive "$commit" | docker run -i --name "$container" \
     -w /build \
     -v una-release-cache:/cache \
+    -e UNA_FFMPEG_PLATFORM="$ffmpeg" \
     "$image" bash -euc '
         tar -x -C /build
         # highlight.js stamps its bundle with `git rev-parse HEAD`. The sources here are an archive, so give it
@@ -41,6 +44,7 @@ git -C "$root" archive "$commit" | docker run -i --name "$container" \
         # would instead tell the updater to delete the previous binary.
         if test -f scripts/composer/ffmpeg.php; then
             test -s plugins/ffmpeg/ffmpeg.exe || { echo "build.sh: missing bundled ffmpeg after composer install" >&2; exit 1; }
+            grep -q " $UNA_FFMPEG_PLATFORM\$" plugins/ffmpeg/.platform || { echo "build.sh: bundled ffmpeg is not for $UNA_FFMPEG_PLATFORM" >&2; exit 1; }
         fi
         yarn install --frozen-lockfile --non-interactive
         rm -rf .git
