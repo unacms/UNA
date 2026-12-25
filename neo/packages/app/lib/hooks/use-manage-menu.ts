@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { getDataForMenu, isWeb } from 'app/lib/util';
 
 type ManageMenu = { object?: unknown; params?: unknown; items?: unknown };
-type LoadedMenu = { items?: unknown[]; [key: string]: unknown } | false | null | undefined;
+type LoadedMenu = { items?: unknown[]; [key: string]: unknown } | false | null;
 
 /** How long the pointer rests on the button before its menu loads: a list scrolling under it loads nothing. */
 const HOVER_DELAY = 80;
