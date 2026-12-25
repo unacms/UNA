@@ -1,4 +1,4 @@
-import { parseDocument } from 'yaml'
+import { parseDocument, YAMLParseError } from 'yaml'
 
 const delimiterPattern = /^---[ \t]*$/
 
@@ -47,6 +47,7 @@ export function parseFrontMatter(markdown: string) {
             attributes: null,
             body: source,
             error: new Error('Front matter is missing its closing --- delimiter.'),
+            unclosed: true,
         }
     }
 
@@ -69,6 +70,18 @@ export function parseFrontMatter(markdown: string) {
             error: error instanceof Error ? error : new Error(String(error)),
         }
     }
+}
+
+/**
+ * The line of `markdown` where the YAML of its front matter breaks, or null when it is valid.
+ * A first `---` with no second one is a horizontal rule, not a broken front matter.
+ */
+export function getFrontMatterErrorLine(markdown: string): number | null {
+    const { error, unclosed } = parseFrontMatter(markdown)
+    if (!error || unclosed) return null
+    // YAML lines are counted from the one after the opening `---`.
+    const line = error instanceof YAMLParseError ? error.linePos?.[0]?.line : undefined
+    return (line ?? 1) + 1
 }
 
 export function parseWikiFrontMatter(contents: any) {

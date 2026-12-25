@@ -187,6 +187,7 @@
     "media_permission_camera_title": "Camera access",
     "media_permission_library_title": "Photo library access",
     "media_permission_denied": "Permission was denied. You can enable it in Settings.",
+    "front_matter_invalid": "The settings at the top of the page (between the --- lines) have an error on line {{line}}. If the value there contains a colon, put it in quotes.",
     "media_permission_required": "Permission is required to continue.",
     "messenger_create_first": "Create your first conversation",
     "messenger_add_users": "Add users to start messaging",

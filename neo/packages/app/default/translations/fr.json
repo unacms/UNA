@@ -219,6 +219,7 @@
     "media_permission_camera_title": "Accès à la caméra",
     "media_permission_library_title": "Accès aux photos",
     "media_permission_denied": "Autorisation refusée. Vous pouvez l’activer dans Réglages.",
+    "front_matter_invalid": "Les paramètres en haut de la page (entre les lignes ---) contiennent une erreur à la ligne {{line}}. Si la valeur contient un deux-points, mettez-la entre guillemets.",
     "media_permission_required": "Une autorisation est requise pour continuer.",
     "Open Settings": "Ouvrir les réglages",
     "Upload error": "Erreur de téléversement",

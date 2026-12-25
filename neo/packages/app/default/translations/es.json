@@ -219,6 +219,7 @@
     "media_permission_camera_title": "Acceso a la cámara",
     "media_permission_library_title": "Acceso a las fotos",
     "media_permission_denied": "Permiso denegado. Puedes activarlo en Ajustes.",
+    "front_matter_invalid": "Los ajustes al principio de la página (entre las líneas ---) tienen un error en la línea {{line}}. Si el valor contiene dos puntos, escríbelo entre comillas.",
     "media_permission_required": "Se requiere permiso para continuar.",
     "Open Settings": "Abrir ajustes",
     "Upload error": "Error de carga",

@@ -238,6 +238,8 @@ export default function Field({
                 const el = document.querySelector(
                     `.form-control-${CSS.escape(String(name))}`
                 )
+                // The viewer is already in this field: an error that changes while they type moves nothing.
+                if (el?.contains(document.activeElement)) return
                 if (el?.getBoundingClientRect) {
                     reportY(el.getBoundingClientRect().top)
                     const control = el.querySelector?.('input, textarea, select')

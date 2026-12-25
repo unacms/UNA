@@ -219,6 +219,7 @@
     "media_permission_camera_title": "Kamerazugriff",
     "media_permission_library_title": "Zugriff auf Fotos",
     "media_permission_denied": "Berechtigung verweigert. Du kannst sie in den Einstellungen aktivieren.",
+    "front_matter_invalid": "Die Einstellungen am Seitenanfang (zwischen den Zeilen mit ---) enthalten einen Fehler in Zeile {{line}}. Wenn der Wert dort einen Doppelpunkt enthält, setzen Sie ihn in Anführungszeichen.",
     "media_permission_required": "Zum Fortfahren ist eine Berechtigung erforderlich.",
     "Open Settings": "Einstellungen öffnen",
     "Upload error": "Upload-Fehler",

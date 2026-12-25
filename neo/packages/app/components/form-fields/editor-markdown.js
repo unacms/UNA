@@ -11,6 +11,7 @@ import { useCSSVariable } from 'uniwind'
 import { appSetting, cn } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter'
 import { useTranslation } from 'react-i18next'
+import { frontMatterErrorText, withFrontMatterRule } from 'app/lib/form/front-matter-rule'
 
 const inputSettings = appSetting('theme', 'inputs')
 
@@ -37,7 +38,7 @@ export default function FormFieldMarkdownEditor(props) {
         !!props.disabled
 
     return (
-        <Field {...props} error2={formContext.formState.errors[props.name]}>
+        <Field {...props} error={frontMatterErrorText(formContext.formState, props.name) || props.error}>
             <MarkdownTextInput
                 name={props.name}
                 value={props.value}
@@ -72,7 +73,8 @@ export function MarkdownTextInput({
     const externalValue = valueProp ?? ''
     const { field } = useFieldController({
         name,
-        rules,
+        // A read-only field can't be fixed, so it doesn't stop Save.
+        rules: disabled ? rules : withFrontMatterRule(rules, (line) => t('front_matter_invalid', { line })),
         defaultValue: externalValue,
     })
     const { setValue } = useFormContext()
