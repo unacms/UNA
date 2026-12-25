@@ -209,7 +209,8 @@ export default function (props) {
     const uploadMultiple = bMultiple || !!props.image_type;
     const url = useMemo(() => {
         // Sent only when the form has this switch: any value here overrides the profile's own setting in UNA.
-        const obfuscate = obfuscateFaces == null ? '' : '&obfuscate_faces=' + (Number(obfuscateFaces) ? 1 : 0);
+        const facesValue = Number(obfuscateFaces) ? 1 : 0;
+        const obfuscate = obfuscateFaces == null ? '' : '&obfuscate_faces=' + facesValue;
         return '/api.php?r=system/get_data_api/TemplUploaderServices/&params[]=' + obfuscate + '&uo=' + (props.uploaders?.[0] ?? '') + '&so=' + props.storage_object + '&uid=' + genRnd(8) + '&img_trans=' + props.images_transcoder + '&m=' + (uploadMultiple ? 1 : 0) + '&c=' + props.content_id + '&p=' + (props.privacy ? 1 : 0);
     }, [obfuscateFaces, props.uploaders, props.storage_object, props.images_transcoder, props.content_id, props.privacy, uploadMultiple]);
 
