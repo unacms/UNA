@@ -60,7 +60,7 @@ export function doubleRangeInitialValue(input: Input) {
 /** Limits of a `slider`: UNA's attrs, else 0 to 100 by 1, as the site's slider. */
 export function sliderBounds(input: Input) {
     const number = (value: any, fallback: number) => {
-        const parsed = parseFloat(value);
+        const parsed = Number.parseFloat(value);
         return Number.isNaN(parsed) ? fallback : parsed;
     };
     const step = number(input.attrs?.step, 1);

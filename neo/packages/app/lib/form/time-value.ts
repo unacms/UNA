@@ -3,7 +3,7 @@
  * none. No app imports, so `node --test packages/app/lib/form/time-value.test.ts` runs it from the NEO root.
  */
 export function timeParts(value: unknown): [string, string] {
-    const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value ?? '').trim());
+    const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(typeof value === 'string' ? value.trim() : '');
     if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return ['', ''];
     return [String(match[1]).padStart(2, '0'), String(match[2])];
 }
