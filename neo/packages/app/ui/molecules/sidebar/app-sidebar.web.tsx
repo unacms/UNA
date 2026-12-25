@@ -127,8 +127,8 @@ function SidebarGroup({ groupKey, item, url }: Readonly<{ groupKey: string; item
 }
 
 /** One of the panel's menus: its rows, and its groups (an item without a link that has items of its own). */
-function SidebarMenu({ object, url }: Readonly<{ object: string; url: string }>) {
-    const { menuData } = useMenuData(object);
+function SidebarMenu({ object, url, viewer }: Readonly<{ object: string; url: string; viewer: string | null }>) {
+    const { menuData } = useMenuData(object, { rememberFor: viewer });
     const items: MenuItem[] = Array.isArray(menuData?.items) ? menuData.items : [];
     if (!items.length) return null;
 
@@ -313,10 +313,8 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
     const sidebarRef = useRef<HTMLElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
     const { currentUser } = useCurrentUser();
-    const { menuData } = useMenuData(
-        appSetting('menus', 'objects', 'panel') || 'sys_site_panel',
-        { rememberFor: menuViewerKey(currentUser) }
-    );
+    const viewer = menuViewerKey(currentUser);
+    const { menuData } = useMenuData(appSetting('menus', 'objects', 'panel') || 'sys_site_panel', { rememberFor: viewer });
     // Without the items marked for the native apps' drawer: the header and the footer have what they list.
     const panels = panelSubmenus(menuData);
     const url = comparable(pageData?.url);
@@ -397,7 +395,7 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
                     </View>
                 )}
                 <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
-                    {panels.map((object) => <SidebarMenu key={object} object={object} url={url} />)}
+                    {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
                 </View>
                 <SidebarAccount />
                 <SidebarResizer sidebarRef={sidebarRef} />

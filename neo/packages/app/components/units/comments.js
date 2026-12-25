@@ -16,6 +16,7 @@ import { fetcher } from 'app/lib/fetcher'
 import Form from 'app/components/elements/form'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
 import { useManageMenu } from 'app/lib/hooks/use-manage-menu'
+import MenuLoaderRow from 'app/components/menu-items/loader-row'
 import { useTranslation } from 'react-i18next'
 import Link from 'app/ui/atoms/link'
 import { toUnaDisplayImageItem } from 'app/lib/image-helpers'
@@ -566,7 +567,7 @@ const MenuManage_ = memo(
                 }
 
                 if (aItem.name == 'loader') {
-                    sTitle = <View className="h-4 w-28 rounded-full bg-muted animate-pulse" />
+                    sTitle = <MenuLoaderRow />
                 }
 
                 return {

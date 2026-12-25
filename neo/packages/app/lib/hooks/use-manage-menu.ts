@@ -13,6 +13,11 @@ const HOVER_TTL = 30000;
 const lastRowCounts = new Map<string, number>();
 const DEFAULT_ROWS = 3;
 
+type EarlyMenu = { key: string; at: number; promise: Promise<LoadedMenu>; data?: LoadedMenu };
+
+/** What a menu is loaded by: one loaded on hover is not shown for a menu that has changed since. */
+const menuKey = (menu: ManageMenu | null | undefined) => JSON.stringify([menu?.object, menu?.params]);
+
 const placeholders = (object: unknown) =>
     Array.from({ length: lastRowCounts.get(String(object)) ?? DEFAULT_ROWS }, (_, index) => ({ id: `loader-${index}`, name: 'loader' }));
 
@@ -22,7 +27,7 @@ const placeholders = (object: unknown) =>
  */
 export function useManageMenu(menu: ManageMenu | null | undefined) {
     const [menuData, setMenuData] = useState<LoadedMenu>(false);
-    const early = useRef<{ at: number; promise: Promise<LoadedMenu>; data?: LoadedMenu } | null>(null);
+    const early = useRef<EarlyMenu | null>(null);
 
     const load = useCallback(async (): Promise<LoadedMenu> => {
         const data: LoadedMenu = await getDataForMenu(menu);
@@ -30,17 +35,20 @@ export function useManageMenu(menu: ManageMenu | null | undefined) {
         return data;
     }, [menu]);
 
-    const freshEarly = () => (early.current && Date.now() - early.current.at < HOVER_TTL ? early.current : null);
+    const freshEarly = () => {
+        const entry = early.current;
+        return entry?.key === menuKey(menu) && Date.now() - entry.at < HOVER_TTL ? entry : null;
+    };
 
     const prefetch = () => {
         if (freshEarly()) return;
-        const entry: NonNullable<typeof early.current> = { at: Date.now(), promise: load() };
+        // A failed request answers with no menu, or throws: the press then loads it again.
+        const entry: EarlyMenu = { key: menuKey(menu), at: Date.now(), promise: load().catch(() => null) };
         early.current = entry;
-        entry.promise.then(
-            (data) => { entry.data = data; },
-            // The press loads it again.
-            () => { if (early.current === entry) early.current = null; }
-        );
+        entry.promise.then((data) => {
+            entry.data = data;
+            if (!data && early.current === entry) early.current = null;
+        });
     };
 
     const open = async () => {
@@ -52,7 +60,7 @@ export function useManageMenu(menu: ManageMenu | null | undefined) {
         }
         if (isWeb) setMenuData({ ...menu, items: placeholders(menu?.object) });
         try {
-            setMenuData(await (entry?.promise ?? load()));
+            setMenuData((await entry?.promise) || await load());
         } catch {
             // The button comes back for another try.
             setMenuData(false);
