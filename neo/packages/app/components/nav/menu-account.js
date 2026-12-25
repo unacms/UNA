@@ -21,6 +21,7 @@ import Redirect from 'app/ui/atoms/redirect'
 import MenuFooter from 'app/components/nav/menu-footer'
 import { useIsDesktop } from 'app/context/measure';
 import { useMenuData } from 'app/context/menu-data';
+import { menuViewerKey } from 'app/lib/menu-remember';
 import { appStatic } from 'app/lib/app-static';
 import { useScreenPagePath } from 'app/lib/navigation/screen-page-path';
 import { isStoreReviewEnabled, openStoreReviewPage } from 'app/lib/store-review';
@@ -46,7 +47,10 @@ export default function MenuAccount({ buttonProps, children }) {
     // MenuFooter handles its own static settings and the shared Navigation menu.
     const staticAccount = appSetting('menu_items', 'menu_account');
     const useStaticAccount = Array.isArray(staticAccount) && staticAccount.length > 0;
-    const { menuData: accountMenuData } = useMenuData(useStaticAccount ? null : appSetting('menu_items', 'objects', 'account'));
+    const { menuData: accountMenuData } = useMenuData(
+        useStaticAccount ? null : appSetting('menu_items', 'objects', 'account'),
+        { rememberFor: menuViewerKey(currentUser) }
+    );
     
     const [data, setData] = useState(false)
     const profileFetchRef = useRef(null)

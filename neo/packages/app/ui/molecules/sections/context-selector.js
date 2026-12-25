@@ -134,6 +134,8 @@ export default function ContextSelector({ data: initialData, url, uri, mode }) {
     const isLinkSelected = data.links?.some(item => item.url == contextRoot.url);
     
     const contextList = data.list ?? [];
+    // Contexts the viewer is invited to. Their page asks to accept or decline (elements/context-invitation).
+    const invitations = (data.invitations ?? []).filter((item) => item?.url && item.display_name);
 
     const List = <View className="flex-col gap-px">
         {data.links?.filter(item => (item.hidden != true)).map((item) =>
@@ -163,6 +165,20 @@ export default function ContextSelector({ data: initialData, url, uri, mode }) {
                     isActive={item.id === data.current?.id && !isLinkSelected}
                 />
             ) : null
+        )}
+        {invitations.length > 0 && (
+            <>
+                <Text className="px-2 pt-3 pb-1 text-sm font-medium text-muted-foreground">{t('Invitations')}</Text>
+                {invitations.map((item) => (
+                    <ListItem
+                        key={'invitation-' + (item.id || item.url)}
+                        url={item.url}
+                        text={item.display_name}
+                        icon={<Profile {...item} displayType="unit_wo_info" displaySize="sm" showLinks={false} />}
+                        isActive={false}
+                    />
+                ))}
+            </>
         )}
     </View>
     const DropDown = (
@@ -198,7 +214,7 @@ export default function ContextSelector({ data: initialData, url, uri, mode }) {
     }*/
 
     return (
-        contextList.length > 0 || data?.links?.length > 0 ? (
+        contextList.length > 0 || invitations.length > 0 || data?.links?.length > 0 ? (
             <Row className="items-center min-w-0 gap-2 ">
                 {!!contextRoot.name &&
                     appSetting('context_selector', 'logo') && (

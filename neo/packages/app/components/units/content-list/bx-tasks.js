@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { View, Row, Pressable } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -16,7 +17,7 @@ import { appSetting, cn, decodeTextNode } from 'app/lib/util';
 import { formatTaskClock, iconForTaskStatus, iconForTaskPriority, normalizeTaskLabel, parseTaskTime } from 'app/lib/tasks-meta';
 import { UnitTitle } from 'app/components/units/helpers';
 import { runTaskAction } from 'app/components/elements/tasks/actions';
-import { apiUrl, emitTasksListOpen, emitTasksListRefresh } from 'app/components/elements/tasks/helpers';
+import { apiUrl, emitTasksListOpen, emitTasksListRefresh, taskViewHref } from 'app/components/elements/tasks/helpers';
 import { TaskPropertySelect } from 'app/components/elements/tasks/property-select';
 import { TaskAssigneeSelect } from 'app/components/elements/tasks/assignee-select';
 import { Timer } from 'app/ui/atoms/timer';
@@ -44,13 +45,6 @@ function actionsToMenuItems(actions = []) {
         display_type: 'button',
         action,
     }));
-}
-
-function shouldIgnoreTaskRowPress(event) {
-    const target = event?.nativeEvent?.target ?? event?.target;
-    if (!target || typeof target.closest !== 'function') return false;
-    const nested = target.closest('a, button, [role="button"], [role="menuitem"], input, select, textarea');
-    return Boolean(nested && nested !== event.currentTarget);
 }
 
 function TaskRowControl({ children }) {
@@ -263,6 +257,38 @@ function TaskMeta({ data, module, isCompleted }) {
     );
 }
 
+// Web: the row's link lies under its content, so the content lets the pointer through, except to the controls.
+const ROW_CONTENT_CLASS = 'web:pointer-events-none web:[&_a]:pointer-events-auto web:[&_button]:pointer-events-auto web:[&_[role=button]]:pointer-events-auto';
+
+/**
+ * The row opens the task in the list's own view. On the web it is a real link, so Ctrl/Cmd or middle click and the
+ * browser's link menu work; the link lies beside the row's controls, not around them (no buttons inside a link).
+ */
+function TaskRow({ href, label, onPress, children }) {
+    const className = cn(appSetting('tasks', 'item_wrapper'), 'w-full group/task');
+
+    if (Platform.OS !== 'web')
+        return (
+            <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className={className}>
+                {children}
+            </Pressable>
+        );
+
+    return (
+        <View className={cn(className, 'relative')}>
+            {href ? (
+                <Pressable
+                    href={href}
+                    onPress={onPress}
+                    accessibilityLabel={label}
+                    className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+            ) : null}
+            {children}
+        </View>
+    );
+}
+
 export default function Unit({ data, module }) {
     const tasksModule = module || 'bx_tasks';
     const [formBlock, setFormBlock] = useState(null);
@@ -288,18 +314,11 @@ export default function Unit({ data, module }) {
             : 'text-card-foreground'
     );
 
-    const openTask = (event) => {
-        if (shouldIgnoreTaskRowPress(event)) return;
-        emitTasksListOpen(data);
-    };
+    const openTask = () => emitTasksListOpen(data);
+    const taskLabel = decodeTextNode(data.title);
 
     return (
-        <Pressable
-            onPress={openTask}
-            accessibilityRole="button"
-            accessibilityLabel={decodeTextNode(data.title)}
-            className={cn(appSetting('tasks', 'item_wrapper'), 'w-full group/task')}
-        >
+        <TaskRow href={taskViewHref(data.url)} label={taskLabel} onPress={openTask}>
             {formBlock ? (
                 <Modal
                     title={formBlock.title || ' '}
@@ -312,7 +331,7 @@ export default function Unit({ data, module }) {
                 </Modal>
             ) : null}
 
-            <Row className="items-center gap-3 min-w-0">
+            <Row className={cn('items-center gap-3 min-w-0', ROW_CONTENT_CLASS)}>
                 <Row className="flex-auto min-w-0 items-center gap-2">
                     <TaskPropertySelect
                         taskId={data.id}
@@ -363,6 +382,6 @@ export default function Unit({ data, module }) {
                     </TaskRowControl>
                 ) : null}
             </Row>
-        </Pressable>
+        </TaskRow>
     );
 }

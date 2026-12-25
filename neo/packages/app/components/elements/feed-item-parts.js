@@ -33,8 +33,9 @@ import { subscribeTimelineEdit } from 'app/lib/timeline-edits'
 import { commentsObjectKey, objectStateGeneration, storeObjectsFrom, useObjectState } from 'app/lib/object-state'
 import Form from 'app/components/elements/form'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
+import { useManageMenu } from 'app/lib/hooks/use-manage-menu'
+import MenuLoaderRow from 'app/components/menu-items/loader-row'
 import { useTranslation } from 'react-i18next'
-import Loading from 'app/ui/atoms/loading'
 import * as FeedItems from 'app/lib/feed-items'
 import { Icon } from 'app/ui/atoms/icon'
 import { SafeMenuTrigger } from 'app/ui/atoms/safe-menu-trigger'
@@ -381,7 +382,7 @@ const ManageMenuShown = (props) => {
 
 export const MenuManage = ({ id, menu, setViewState, data }) => {
     const { t } = useTranslation()
-    const [menuData, setMenuData] = useState(false)
+    const { menuData, setMenuData, open, hoverProps } = useManageMenu(menu)
     const fetchedRef = useRef(false)
     const dataRef = useRef(data)
 
@@ -390,7 +391,7 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
         dataRef.current = data
         if (!fetchedRef.current || !menu?.object || menu.items) return
         getDataForMenu(menu, setMenuData)
-    }, [data, menu])
+    }, [data, menu, setMenuData])
 
     if (!menu?.object) return null
 
@@ -410,13 +411,9 @@ export const MenuManage = ({ id, menu, setViewState, data }) => {
                     classNames={{ root: 'self-center' }}
                     onPress={() => {
                         fetchedRef.current = true
-                        if (Platform.OS === 'web')
-                            setMenuData({
-                                ...menu,
-                                items: [{ name: 'loader' }],
-                            })
-                        getDataForMenu(menu, setMenuData)
+                        void open()
                     }}
+                    {...hoverProps}
                 />
             </SafeMenuTrigger>
         )
@@ -477,7 +474,7 @@ const MenuManage_ = memo(({ id, menu, setViewState, defaultOpen }) => {
                 }
 
                 if (aItem.name == 'loader') {
-                    sTitle = <Loading size="small" />
+                    sTitle = <MenuLoaderRow />
                 }
 
                 return {
