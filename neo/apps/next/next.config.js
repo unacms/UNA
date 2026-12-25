@@ -227,6 +227,9 @@ const nextConfig = {
         // Set by `next upgrade --agent=security` (16.4.0 to 16.4.2, security advisory).
         agentUpgrade: 'security',
         authInterrupts: true,
+        // Requests to UNA pass through proxy.js, and Next cuts a body over 10 MB there. Big uploads go straight to UNA
+        // (`direct_upload_over_mb`); this is for when that isn't possible and they fall back to the proxy.
+        proxyClientMaxBodySize: '200mb',
         // Short client RSC cache so pointer-down prefetch of dynamic pages
         // (profiles) is reused on click. 0 made every tap wait on UNA again.
         staleTimes: {

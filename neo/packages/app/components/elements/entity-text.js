@@ -15,7 +15,6 @@ import { FormInstanceProvider } from 'app/context/form-instance'
 import emitter, { EVENTS } from 'app/context/emitter'
 import { ContentMore } from 'app/ui/molecules/content/content-more';
 import EntityAttachments from './entity-attachments';
-import TextMore from 'app/ui/molecules/content/text-more';
 import Video from 'app/ui/atoms/video';
 import Youtube from 'app/ui/molecules/content/youtube'
 import InlineVideo from 'app/ui/molecules/content/inline-video'
@@ -407,7 +406,6 @@ function HtmlWithMedia({ html }) {
 
 function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, afterTitle, priorityCover }) {
     const att = getImagesData(data);
-    const isSmall = block?.module == "bx_market";
     const checked = checkEntityText(data);
     const videoId = checked?.videoId ?? null;
     const requestUrl = data?.params?.request_url;
@@ -438,11 +436,7 @@ function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, a
                         initialValue={decodeText(data.entry_title)}
                         inputClassName="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-title"
                     >
-                        {(title) => (
-                            isSmall
-                                ? <TextMore tagName='h1' text={title} numberOfLines={2} className="font-bold tracking-tight text-foreground"></TextMore>
-                                : <H1C>{title}</H1C>
-                        )}
+                        {(title) => <H1C>{title}</H1C>}
                     </EditableTitleField>
                     </View>
                     </Row>
@@ -453,11 +447,7 @@ function Default({ data, showPad, sidebar, block, blockWrapperProps, editable, a
                         module={block?.module}
                         initialValue={data.entry_text}
                     >
-                        {(body) => {
-                            return isSmall
-                                ? <ContentMore showLess={true} content={clearLinks(body)} numberOfLines={3} numberOfSymbols={360} openSmall={false} customClassName="u-vanilla-html" />
-                                : <HtmlWithMedia html={body} />
-                        }}
+                        {(body) => <HtmlWithMedia html={body} />}
                     </EditableTextField>
                 </View>
                 <EntityAttachments data={att} />
