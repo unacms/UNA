@@ -85,6 +85,58 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(['2026121400_install_baseline_1_0_0.sql', '2026122590_install_v2_chat_version.php'],
                              sorted(os.listdir(new_pack / 'source/migrations')))
 
+    def test_release_sets_compatible_with_and_back_to_dev_restores_it(self):
+        config = "<?php // \u00e9\r\n'name' => 'bx_%s',\r\n'version' => '%s',\r\n'compatible_with' => array(\r\n    '%s'\r\n),\r\n"
+        pack_config = "'compatible_with' => array(\n    '%s'\n),"
+        with TemporaryDirectory() as root:
+            def path(module, rel='install/config.php'):
+                return Path(root) / 'modules/boonex' / module / rel
+
+            def write(module, text, rel='install/config.php'):
+                path(module, rel).parent.mkdir(parents=True, exist_ok=True)
+                path(module, rel).write_bytes(text.encode())
+
+            def commit():
+                subprocess.run(['git', 'add', '-A'], cwd=root, check=True)
+                subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c'], cwd=root, check=True)
+                return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            def check(module, version, compatible):
+                self.assertEqual((config % (module, version, compatible)).encode(), path(module).read_bytes())
+
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            write('chat', config % ('chat', '1.0.2.DEV', '15.0.x'))
+            write('quiet', config % ('quiet', '1.0.2.DEV', '15.0.x'))
+            write('quiet', pack_config % '15.0.0-RC4', 'updates/1.0.0_1.0.1/install/config.php')
+            write('never', config % ('never', '1.0.0.DEV', '15.0.x'))
+            before = commit()
+            write('chat', pack_config % '15.0.0-RC5', 'updates/1.0.1_1.0.2/install/config.php')
+
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                with self.assertRaisesRegex(SystemExit, 'system-version'):
+                    packs.versions(SimpleNamespace(mode='release', system_version=None, write=True))
+                packs.versions(SimpleNamespace(mode='release', system_version='15.0.0-RC5', write=True))
+                check('chat', '1.0.2', '15.0.0-RC5')
+                check('quiet', '1.0.1', '15.0.x')
+                check('never', '1.0.0', '15.0.x')
+                release = commit()
+
+                packs.versions(SimpleNamespace(mode='dev', system_version=None, orig_ref=before, write=True))
+                check('chat', '1.0.3.DEV', '15.0.x')
+                check('quiet', '1.0.2.DEV', '15.0.x')
+                check('never', '1.0.0.DEV', '15.0.x')
+                commit()
+
+                # Back to DEV alone makes no packs in the next release.
+                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since=release, module=['chat'], rebuild=False,
+                                                   first_packs=True, exclude=[], out=root, date='20261225',
+                                                   system_version='15.0.0-RC6', min_system_version='15.0.0-RC5', require_coverage=True))
+                self.assertEqual(['1.0.1_1.0.2'], os.listdir(path('chat', 'updates')))
+            finally:
+                os.chdir(cwd)
+
 
 if __name__ == '__main__':
     unittest.main()

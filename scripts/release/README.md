@@ -32,12 +32,12 @@ The maintenance branch `v.<major>` (`v.15`) is not part of `prepare` or `promote
 
 A release branch is never merged into master. Master already has the fold (step 1). What the branch adds is only for the release:
 
-- the release version in `inc/version.inc.php` and the modules' `install/config.php`;
+- the release version in `inc/version.inc.php` and the modules' `install/config.php`, and there also the exact system version in `compatible_with` of the modules that have a pack of this release;
 - the update channel of the package (`beta` or `stable`);
 - the packs in `modules/*/*/updates/` and `upgrade/files/`;
 - the migrations that set versions (`..._install_..._version.php`, `..._system_finish.php`).
 
-Master needs the packs, so that the next release finds where each module's last pack was cut, and `BX_DOL_VERSION` equal to the release. Make a branch from master, merge the release tag into it, and run `release.sh back-to-dev <the commit before the release commit>`. That command puts the module versions back to `.DEV` and the update channel back to `dev` in one commit. Then open that branch as a pull request to master.
+Master needs the packs, so that the next release finds where each module's last pack was cut, and `BX_DOL_VERSION` equal to the release. Make a branch from master, merge the release tag into it, and run `release.sh back-to-dev <the commit before the release commit>`. That command puts the module versions back to `.DEV`, `compatible_with` back to what it was before the release and the update channel back to `dev` in one commit. Then open that branch as a pull request to master.
 
 ## Updating a site from the command line
 
