@@ -14,6 +14,7 @@ import { appSetting, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util';
 import { appStatic } from 'app/lib/app-static';
 import { components } from 'app/components/registry';
 import { useMenuData } from 'app/context/menu-data';
+import { menuViewerKey } from 'app/lib/menu-remember';
 import { useCurrentUser } from 'app/context/user';
 import { usePref, setPref } from 'app/context/prefs';
 import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
@@ -311,7 +312,11 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
     const open = useAppSidebarOpen();
     const sidebarRef = useRef<HTMLElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
-    const { menuData } = useMenuData(appSetting('menus', 'objects', 'panel') || 'sys_site_panel');
+    const { currentUser } = useCurrentUser();
+    const { menuData } = useMenuData(
+        appSetting('menus', 'objects', 'panel') || 'sys_site_panel',
+        { rememberFor: menuViewerKey(currentUser) }
+    );
     // Without the items marked for the native apps' drawer: the header and the footer have what they list.
     const panels = panelSubmenus(menuData);
     const url = comparable(pageData?.url);

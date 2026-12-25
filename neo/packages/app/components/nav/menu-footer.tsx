@@ -11,6 +11,7 @@ import { Icon } from 'app/ui/atoms/icon'
 import Image from 'app/ui/atoms/image'
 import { useCurrentUserNoCounters } from 'app/context/user';
 import { InitialMenusContext, useMenuData } from 'app/context/menu-data';
+import { menuViewerKey } from 'app/lib/menu-remember';
 import { useInplaceMarksOn } from 'app/context/inplace-edit';
 import { inplaceItemMarks, inplaceMenuMarks } from 'app/components/elements/inplace-edit/inplace-marks';
 import { useLayoutSettings } from 'app/context/layout-settings';
@@ -628,7 +629,7 @@ function MenuFooterComponent({
     const object = usesRemoteFooter ? appSetting('menu_items', 'objects', 'footer') : null;
     const ready = hydrated || (Platform.OS === 'web' && !currentUser && typeof object === 'string'
         && canRenderInitialFooter(initialMenus?.[object]?.items));
-    const { menuData, isFetched, isLoading } = useMenuData(ready ? object : null);
+    const { menuData, isFetched, isLoading } = useMenuData(ready ? object : null, { rememberFor: menuViewerKey(currentUser) });
 
     const remoteItems = useMemo((): FooterMenuItem[] => (
         usesRemoteFooter ? menuItemsByNameNew('', menuData, currentUser) : []
@@ -652,7 +653,8 @@ function MenuFooterComponent({
         [btnStyle, variant, size, itemClassName, switchStyle]
     );
 
-    if (usesRemoteFooter && (!ready || isLoading || !isFetched))
+    // A member's copy from the last visit shows while UNA answers (lib/menu-remember.ts).
+    if (usesRemoteFooter && (!ready || (!menuData && (isLoading || !isFetched))))
         return <MenuFooterSkeleton cntClasses={cntClasses} />;
 
     // A caller or a fork can still supply a standalone footer without the server menu.

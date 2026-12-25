@@ -1,7 +1,7 @@
 import { countersModeParams, menuCountersMode } from 'app/lib/counters-mode'
 import { useMemo, memo, useCallback, useState, useEffect } from 'react'
-import { Platform, Animated } from 'react-native'
-import { menuItemsByName, FeedbackHaptics, appSetting, getDataForMenu, attachmentKindByName } from 'app/lib/util';
+import { Animated } from 'react-native'
+import { menuItemsByName, FeedbackHaptics, appSetting, attachmentKindByName } from 'app/lib/util';
 import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { NeoButton, NeoButtonLink, Modal } from 'app/design/controls'
@@ -15,6 +15,7 @@ import DropdownMenu from 'app/ui/atoms/dropdown-menu'
 import { fetcher } from 'app/lib/fetcher'
 import Form from 'app/components/elements/form'
 import useFetchForm from 'app/lib/hooks/use-fetch-form'
+import { useManageMenu } from 'app/lib/hooks/use-manage-menu'
 import { useTranslation } from 'react-i18next'
 import Link from 'app/ui/atoms/link'
 import { toUnaDisplayImageItem } from 'app/lib/image-helpers'
@@ -22,7 +23,6 @@ import Carousel from 'app/ui/molecules/content/carousel'
 import FileCard from 'app/ui/molecules/content/file-card'
 import { components } from 'app/components/registry'
 import { StarsView } from 'app/ui/atoms/stars'
-import Loading from 'app/ui/atoms/loading'
 import { Icon } from 'app/ui/atoms/icon'
 import { usePulseOne } from 'app/lib/hooks/use-pulse-once'
 import emitter, { EVENTS } from 'app/context/emitter';
@@ -444,7 +444,7 @@ const MenuManage = ({
     cmt_object_id,
     cmt_id,
 }) => {
-    const [menuData, setMenuData] = useState(false)
+    const { menuData, open, hoverProps } = useManageMenu(menu)
     const { t } = useTranslation()
 
     if (!menu?.object) return null
@@ -469,11 +469,8 @@ const MenuManage = ({
                 borderShape="circle"
                 image="Ellipsis"
                 accessibilityLabel={t('More options')}
-                onPress={() => {
-                    if (Platform.OS === 'web')
-                        setMenuData({ ...menu, items: [{ name: 'loader' }] })
-                    getDataForMenu(menu, setMenuData)
-                }}
+                onPress={() => { void open() }}
+                {...hoverProps}
             />
         )
 
@@ -569,7 +566,7 @@ const MenuManage_ = memo(
                 }
 
                 if (aItem.name == 'loader') {
-                    sTitle = <Loading size="small" />
+                    sTitle = <View className="h-4 w-28 rounded-full bg-muted animate-pulse" />
                 }
 
                 return {
