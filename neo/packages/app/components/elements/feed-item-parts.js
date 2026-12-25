@@ -440,7 +440,8 @@ const MenuManage_ = memo(({ id, menu, setViewState, defaultOpen }) => {
                 const oResultEdit = await fetcher(
                     '/api.php?r=bx_timeline/get_edit_form/&params[]=' + id
                 )
-                setViewState({ view: 'edited', data: oResultEdit.data })
+                if (oResultEdit?.data?.form)
+                    setViewState({ view: 'edited', data: oResultEdit.data })
                 break
 
             case 'item-delete':

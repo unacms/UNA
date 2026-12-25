@@ -9,36 +9,31 @@ import Html from 'app/ui/atoms/html';
 import { useState, useEffect } from 'react'
 import Embed from 'app/ui/molecules/content/embed'
 import { cloneObject, appSetting } from 'app/lib/util';
+import emitter, { EVENTS } from 'app/context/emitter';
 import { subscribeTimelineEdit } from 'app/lib/timeline-edits';
-import { ActionsAndStats } from 'app/components/elements/feed-item-parts'
+import { ActionsAndStats, reloadEditedFeedItem } from 'app/components/elements/feed-item-parts'
 import { UnitImages } from 'app/lib/feed-items'
 import { PollItem } from 'app/components/elements/entity-poll';
 import { BlockWrapper } from 'app/components/block-wrapper'
-import { fetcher } from 'app/lib/fetcher'
-import { objectStateGeneration, storeObjectsFrom } from 'app/lib/object-state'
 
 export default function ElementFeedItem({ data, url, isModal, blockWrapperProps, priorityCover, initialGuestEntry }) {
     const eventId = data?.event?.id
     const [content, setContent] = useState(data.event.content)
 
-    // Same as UnitFeed card: refetch on timeline "edited" socket
+    // Same as the feed card: the socket reloads the post, and any edit of it (here or by the
+    // socket) arrives as EVENTS.feed edited_content.
     useEffect(() => {
         if (eventId == null) return undefined
+        return subscribeTimelineEdit(eventId, () => reloadEditedFeedItem(eventId))
+    }, [eventId])
 
-        return subscribeTimelineEdit(eventId, async () => {
-            const generation = objectStateGeneration()
-            const result = await fetcher(
-                '/api.php?r=' +
-                appSetting('urls', 'feed_item') +
-                '{"params":{"browse":"id","value":' +
-                eventId +
-                '}}'
-            )
-            // Counters and reactions of the post for every widget, unless the
-            // viewer logged out or switched profiles meanwhile.
-            if (result.data && generation === objectStateGeneration()) storeObjectsFrom(result.data)
-            if (result.data?.content) setContent(result.data.content)
+    useEffect(() => {
+        if (eventId == null) return undefined
+        const subscription = emitter.addListener(EVENTS.feed, (event) => {
+            if (event?.action == 'edited_content' && event.data?.id == eventId && event.data.content)
+                setContent(event.data.content)
         })
+        return () => subscription.remove()
     }, [eventId])
 
     const source = isModal ? null : timelineSource(content, url, UNA_URL)
