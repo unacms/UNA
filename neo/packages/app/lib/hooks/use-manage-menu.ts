@@ -45,7 +45,7 @@ export function useManageMenu(menu: ManageMenu | null | undefined) {
         // A failed request answers with no menu, or throws: the press then loads it again.
         const entry: EarlyMenu = { key: menuKey(menu), at: Date.now(), promise: load().catch(() => null) };
         early.current = entry;
-        entry.promise.then((data) => {
+        void entry.promise.then((data) => {
             entry.data = data;
             if (!data && early.current === entry) early.current = null;
         });
