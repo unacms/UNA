@@ -98,11 +98,12 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
         handleMenuManageSelect = async (oItem, event) => {
             switch (oItem.name) {
                 case 'item-edit':
-                    setPageData('loading');
+                    // No loading popup here, as in the feed: the form has its own popup, and iOS can't show one over the other.
                     const oResultEdit = await fetcher(
                         '/api.php?r=bx_timeline/get_edit_form/&params[]=' + item_id
                     )
-                    setViewState({ view: 'edited', data: oResultEdit.data.form })
+                    if (oResultEdit?.data?.form)
+                        setViewState({ view: 'edited', data: oResultEdit.data.form })
                     break
 
                 case 'item-delete':
