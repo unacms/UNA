@@ -19,6 +19,14 @@ class LegalPagesCompleteTextTest extends BxDolIntegrationTestCase
         'ru' => 'modules/boonex/russian/data/langs/system/ru.xml',
     ];
 
+    private const UPDATE_MIGRATIONS = [
+        'common' => [
+            'migrations/2026122500_install_terms_privacy_review.sql',
+            'migrations/2026122501_install_terms_privacy_en.xml',
+        ],
+        'bx_ru' => ['modules/boonex/russian/migrations/2026122501_install_terms_privacy_ru.xml'],
+    ];
+
     private PDO $_oPdo;
     private array $_aBackup = [];
     private string $_sReviewBackup = '';
@@ -95,6 +103,41 @@ class LegalPagesCompleteTextTest extends BxDolIntegrationTestCase
         }
     }
 
+    /**
+     * 2026122500 and 2026122501 bring the texts to a site of an earlier release, since the packs of the language
+     * modules leave them out: any earlier default is replaced and marked for review, an operator's text is neither.
+     */
+    public function testUpdateReplacesOnlyAnUntouchedDefault(): void
+    {
+        if (!$this->_languageId('ru'))
+            $this->_addTempLanguage('ru');
+
+        foreach (array_keys(self::FILES) as $sLang)
+            foreach (self::KEYS as $sKey)
+                $this->_backup($sLang, $sKey);
+
+        foreach (array_keys(self::FILES) as $sLang)
+            foreach (self::KEYS as $sKey) {
+                $sTemplate = str_replace("\r\n", "\n", $this->_previous($sLang, $sKey));
+                $sTemplateCrlf = str_replace("\n", "\r\n", $sTemplate);
+                $this->assertNotSame($sTemplate, $sTemplateCrlf);
+
+                $aDefaults = ['one line' => $this->_previous($sLang, $sKey, 'one_line'), 'LF' => $sTemplate, 'CRLF' => $sTemplateCrlf];
+                foreach ($aDefaults as $sCase => $sText) {
+                    $this->_updateFrom($sLang, $sKey, $sText);
+                    $this->assertSame($this->_shipped($sLang, $sKey), $this->_getString($sLang, $sKey), "$sLang $sKey, $sCase: the default is replaced");
+                    $this->assertSame($sKey, getParam('sys_page_lang_blocks_review'), "$sLang $sKey, $sCase: the operator is asked to review it, and only it");
+                }
+
+                $aOwn = ['own' => 'Our own text.', 'edited LF' => $sTemplate . "\n<p>Our addition.</p>", 'edited CRLF' => $sTemplateCrlf . "\r\n<p>Our addition.</p>"];
+                foreach ($aOwn as $sCase => $sText) {
+                    $this->_updateFrom($sLang, $sKey, $sText);
+                    $this->assertSame($sText, $this->_getString($sLang, $sKey), "$sLang $sKey, $sCase: the operator's text stays");
+                    $this->assertSame('', getParam('sys_page_lang_blocks_review'), "$sLang $sKey, $sCase: no review of the operator's text");
+                }
+            }
+    }
+
     public function testSavingTheBlockEndsTheReview(): void
     {
         setParam('sys_page_lang_blocks_review', '_sys_page_lang_block_terms,_sys_page_lang_block_privacy');
@@ -110,6 +153,53 @@ class LegalPagesCompleteTextTest extends BxDolIntegrationTestCase
         // A key that isn't waiting changes nothing.
         BxDolPage::setLangBlockReviewed('_sys_page_lang_block_about');
         $this->assertSame('_sys_page_lang_block_privacy', getParam('sys_page_lang_blocks_review'));
+    }
+
+    /**
+     * Runs the shipped update migrations, with a ledger of their own, on a site where this string has the given text
+     * and the others are the operator's.
+     */
+    private function _updateFrom(string $sLang, string $sKey, string $sText): void
+    {
+        foreach (array_keys(self::FILES) as $sLangOther)
+            foreach (self::KEYS as $sKeyOther)
+                $this->_setString($sLangOther, $sKeyOther, 'Our own text.');
+        $this->_setString($sLang, $sKey, $sText);
+        setParam('sys_page_lang_blocks_review', '');
+
+        $sSuffix = bin2hex(random_bytes(4));
+        $sLedger = 'test_migrations_ledger_legal_' . $sSuffix;
+        $sDir = sys_get_temp_dir() . '/una_legal_' . $sSuffix;
+        $aSources = [];
+        $this->_oPdo->exec("CREATE TABLE `$sLedger` LIKE `sys_migrations`");
+        try {
+            foreach (self::UPDATE_MIGRATIONS as $sModule => $aFiles) {
+                mkdir("$sDir/$sModule", 0777, true);
+                foreach ($aFiles as $sFile)
+                    copy(BX_DIRECTORY_PATH_ROOT . $sFile, "$sDir/$sModule/" . basename($sFile));
+                $aSources[] = $sModule === 'common'
+                    ? ['scope' => 'common', 'module' => '', 'dir' => "$sDir/common", 'lang_category' => '']
+                    : ['scope' => 'module', 'module' => $sModule, 'dir' => "$sDir/$sModule", 'lang_category' => 'System'];
+            }
+
+            $aResult = (new BxDolMigrations(new BxDolMigrationsQuery($sLedger), $aSources, null, '15.0.0-RC4', 'dev'))->run(function () {
+                return '';
+            });
+            $this->assertSame('', $aResult['failed'], $aResult['failed'] . ': ' . $aResult['error']);
+            $this->assertSame([], $aResult['waiting']);
+            $this->assertSame(3, (int)$this->_oPdo->query("SELECT COUNT(*) FROM `$sLedger`")->fetchColumn(), 'every migration ran');
+        }
+        finally {
+            $this->_oPdo->exec("DROP TABLE IF EXISTS `$sLedger`");
+            foreach (self::UPDATE_MIGRATIONS as $sModule => $aFiles) {
+                foreach ($aFiles as $sFile)
+                    @unlink("$sDir/$sModule/" . basename($sFile));
+                @rmdir("$sDir/$sModule");
+            }
+            @rmdir($sDir);
+        }
+
+        $this->_clearOptionsCache();
     }
 
     private function _runMigration(): void
@@ -128,11 +218,11 @@ class LegalPagesCompleteTextTest extends BxDolIntegrationTestCase
         setParam('sys_page_lang_blocks_review', (string)BxDolDb::getInstance()->getOne("SELECT `value` FROM `sys_options` WHERE `name` = 'sys_page_lang_blocks_review'"));
     }
 
-    /** The template a site had before this change (2026110510), kept as fixtures. */
-    private function _previous(string $sLang, string $sKey): string
+    /** An earlier default, kept as fixtures: the template of 15.0.0-RC4 (2026110510) or the one line before it. */
+    private function _previous(string $sLang, string $sKey, string $sVersion = '2026110510'): string
     {
         $sName = str_replace('_sys_page_lang_block_', '', $sKey);
-        $sText = file_get_contents(__DIR__ . '/fixtures/legal_2026110510_' . $sName . '_' . $sLang . '.html');
+        $sText = file_get_contents(__DIR__ . '/fixtures/legal_' . $sVersion . '_' . $sName . '_' . $sLang . '.html');
         $this->assertNotFalse($sText);
 
         return $sText;

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- The default Terms of Service and Privacy Policy, only where the site still has a default of an earlier release:
+     the one-line text before 15.0.0-RC4, or the template of 15.0.0-RC4 with LF or CRLF line breaks. Update packs of
+     the language modules do not carry these two strings (KEPT_STRINGS in scripts/release/packs.py). -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_page_lang_block_terms" old_md5="27fab0162490be8719e86d1d154b3abf 73d6000079128a6f808390473a980731 9097aae550885b1e7d7e6d31175a1924"><![CDATA[<h2>About these terms</h2>
+<p>These terms apply to everyone who visits or uses {site_title} (the "site"). By using the site or signing up for an account, you agree to them. If you do not agree, please do not use the site.</p>
+<h2>Who runs this site</h2>
+<p>{site_title} is run by its operator ("we", "us"). We set these terms, decide how they apply and enforce them.</p>
+<p>The site is built with UNA, open-source community software made by UNA, Inc. UNA, Inc. does not run this site, is not a party to these terms and has no control over them, over what is posted here or over how we enforce them. Send questions and complaints about the site to us, not to UNA, Inc.</p>
+<h2>Your account</h2>
+<ul>
+<li>You must be at least 16 years old to sign up, or older if the law where you live sets a higher age.</li>
+<li>Give accurate information when you sign up and keep it up to date.</li>
+<li>Keep your password safe. You are responsible for what happens in your account, so tell us straight away if you think someone else has used it.</li>
+<li>Do not create an account for someone else without their permission.</li>
+</ul>
+<h2>Your content</h2>
+<p>You keep the rights to what you post. By posting it, you let us store it, show it to the audience you choose and make the copies that running the site needs. This permission ends when you delete the content or your account, apart from copies that other members have already shared and copies we must keep for a limited time, such as backups.</p>
+<p>You are responsible for what you post. Post only what you have the right to share.</p>
+<h2>Rules</h2>
+<p>When you use the site, do not:</p>
+<ul>
+<li>break the law, or help or encourage others to break it;</li>
+<li>harass, threaten or bully anyone, or attack people for who they are;</li>
+<li>share other people's private information without their consent;</li>
+<li>post content that infringes someone else's copyright, trademark or other rights;</li>
+<li>post anything that sexualises or exploits children;</li>
+<li>send spam, run scams or pretend to be someone else;</li>
+<li>upload malware, try to get into accounts or areas you are not allowed to use, collect other members' data without their consent, or disrupt the site.</li>
+</ul>
+<p>The community may also have rules of its own, which are shown on the site. They apply too.</p>
+<h2>Moderation</h2>
+<p>We may review, hide or remove content, and limit, suspend or close accounts that break these terms or put the site or other people at risk. Where we can, we will tell you what we did and why. To report content or a member, use the Report option on the site or contact us.</p>
+<h2>Paid features</h2>
+<p>If the site offers paid memberships or other paid features, the price, what you get and how to cancel are shown before you pay. Renewals and refunds follow the conditions shown when you pay and the law that applies to you.</p>
+<h2>Other people's content and other sites</h2>
+<p>Content posted by members belongs to them and does not necessarily reflect our views. Links to other websites are provided for convenience. We are not responsible for those websites.</p>
+<h2>Closing your account</h2>
+<p>You can stop using the site at any time and delete your account in your account settings. We may close an account as described under Moderation.</p>
+<h2>No warranty and limits of liability</h2>
+<p>We provide the site "as is" and "as available". We work to keep it running and safe, but we cannot promise that it will always be available, free of errors or secure. As far as the law allows, we are not liable for indirect losses or for losses caused by other members' content or actions. Nothing in these terms takes away rights that the law gives you and that cannot be waived.</p>
+<h2>Changes to these terms</h2>
+<p>We may update these terms. The current version is always on this page. If a change is significant, we will tell members before it takes effect, for example on the site or by email. If you keep using the site after a change takes effect, you accept the updated terms.</p>
+<h2>Applicable law</h2>
+<p>These terms are governed by the law of the country where we are based. If you live in another country, you also keep the protection that its mandatory consumer laws give you.</p>
+<h2>Contact</h2>
+<p>For questions about these terms, contact us through the contact details shown on the site.</p>]]></string_upd>
+    <string_upd name="_sys_page_lang_block_privacy" old_md5="61ff5a5353e823e6b946cfbdf901545b 226ca533873afe6907c5912701dbf51c b31b50ef2e41625c019d0a52053cce04"><![CDATA[<h2>Who is responsible for your data</h2>
+<p>{site_title} (the "site") is run by its operator ("we", "us"). We decide what personal data the site collects, why and for how long, and we are responsible for it. Some laws call this role the data controller.</p>
+<p>The site is built with UNA, open-source community software made by UNA, Inc. UNA, Inc. does not run this site. Collecting, using and storing personal data here is entirely at our discretion and under our control, not UNA, Inc.'s. Send questions and requests about your data to us.</p>
+<h2>What we collect</h2>
+<ul>
+<li><strong>Account details:</strong> your email address and password, and a phone number if you add one. We do not store your password in readable form.</li>
+<li><strong>Profile and content:</strong> your profile details and pictures, and what you post, comment, react to, follow or join. Who can see each item depends on the privacy settings you choose.</li>
+<li><strong>Messages:</strong> private messages are stored on the site's servers so they can be delivered.</li>
+<li><strong>Usage and device data:</strong> the pages you open and the actions you take, with the time, your IP address, browser, device type and language. Our servers also keep logs of requests and errors.</li>
+<li><strong>Cookies and local storage:</strong> a cookie keeps you signed in, and others remember settings such as language and theme. If you use our mobile app and allow notifications, we keep a device token to send them. If we add services of other companies, such as analytics or advertising, we name them in this policy together with the cookies they set.</li>
+<li><strong>Payments:</strong> if you buy something on the site, a payment provider handles the payment. We get a confirmation, not your full card details.</li>
+<li><strong>From other people:</strong> other members may mention you, tag you or invite you by email.</li>
+</ul>
+<h2>Why we use it</h2>
+<ul>
+<li>to run your account and show your content to the audience you chose;</li>
+<li>to send you emails and notifications about your account and activity, which you can turn off in your settings, except for essential ones such as password resets;</li>
+<li>to send you news about the site, only if you agreed to receive it;</li>
+<li>to keep the site safe: to stop spam, abuse and fraud and to handle reports;</li>
+<li>to understand how the site is used and improve it;</li>
+<li>to meet our legal obligations.</li>
+</ul>
+<p>Where the law requires a legal basis for using personal data, we rely on our agreement with you (the Terms of Service), our legitimate interest in running a safe and useful site, your consent (which you can withdraw at any time), and our legal obligations.</p>
+<h2>Who can see it</h2>
+<ul>
+<li><strong>Other members and visitors</strong> see your profile and posts as your privacy settings allow.</li>
+<li><strong>Service providers</strong> that help us run the site, such as hosting, storage, email delivery and payment providers, process data for us and only to provide their service.</li>
+<li><strong>Authorities</strong> get data when the law requires it, or when it is needed to protect someone's rights or safety.</li>
+<li><strong>A new operator</strong> gets the data if the site is transferred to someone else, and this policy continues to apply.</li>
+</ul>
+<p>We do not sell your personal data and do not share it for advertising.</p>
+<p>Our servers and service providers may be in countries other than yours. Where the law requires it, data sent there is protected by the safeguards that law sets out, such as standard contractual clauses.</p>
+<h2>How long we keep it</h2>
+<p>We keep your account data and content for as long as your account exists. When you delete your account, we delete your profile and delete or anonymise your content within 30 days, apart from what the law requires us to keep. Copies in backups are deleted within 90 days. Server logs are kept for up to 90 days.</p>
+<h2>Your rights</h2>
+<ul>
+<li><strong>Access and copy:</strong> you can ask us what data we hold about you and for a copy of it.</li>
+<li><strong>Correction:</strong> you can correct most of your data yourself in your profile and account settings, or ask us to.</li>
+<li><strong>Deletion:</strong> you can delete your content, or your whole account in your account settings.</li>
+<li><strong>Objection and consent:</strong> you can object to some uses of your data and withdraw any consent you gave, for example by unsubscribing from emails.</li>
+</ul>
+<p>To use these rights, contact us. We may need to confirm your identity first. Depending on where you live, you may also be able to complain to your data protection authority.</p>
+<h2>Security</h2>
+<p>We take reasonable steps to protect your data, such as limiting who can access it. No system is completely secure, so we cannot guarantee it. Use a strong password that you do not use anywhere else. If a breach affects your data, we will tell you where the law requires us to.</p>
+<h2>Children</h2>
+<p>The site is not meant for children under 16. We do not knowingly collect their data. If you believe a child has given us personal data, contact us and we will delete it.</p>
+<h2>Changes to this policy</h2>
+<p>We may update this policy. The current version is always on this page. If a change is significant, we will tell members before it takes effect, for example on the site or by email.</p>
+<h2>Contact</h2>
+<p>For questions or requests about your data, contact us through the contact details shown on the site.</p>]]></string_upd>
+</resources>

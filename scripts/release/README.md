@@ -2,6 +2,8 @@
 
 These scripts build a UNA release: version, module update packs, the system update pack, the package and the patch. Update packs carry no SQL of their own. They run the migrations they bring (`migrations/README.md`).
 
+A language module's pack sets changed strings whatever the site has now. The texts of Terms of Service and Privacy Policy are left out of it (`KEPT_STRINGS` in `packs.py`), because operators write their own. A new default text for them needs a migration that names the old ones: `string_upd` with `old_md5`.
+
 | Script | What it does |
 | --- | --- |
 | `release.sh prepare <version> --from <previous>` | On a release branch: sets the version, writes module packs and the system pack, builds the package |
