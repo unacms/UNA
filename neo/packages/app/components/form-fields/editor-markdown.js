@@ -11,6 +11,7 @@ import { useCSSVariable } from 'uniwind'
 import { appSetting, cn } from 'app/lib/util'
 import emitter, { EVENTS } from 'app/context/emitter'
 import { useTranslation } from 'react-i18next'
+import { getFrontMatterErrorLine } from 'app/lib/markdown/frontmatter'
 
 const inputSettings = appSetting('theme', 'inputs')
 
@@ -72,7 +73,14 @@ export function MarkdownTextInput({
     const externalValue = valueProp ?? ''
     const { field } = useFieldController({
         name,
-        rules,
+        rules: {
+            // A page saved with broken YAML shows its settings block as text.
+            validate: (value) => {
+                const line = disabled ? null : getFrontMatterErrorLine(value)
+                return line == null || t('front_matter_invalid', { line })
+            },
+            ...rules,
+        },
         defaultValue: externalValue,
     })
     const { setValue } = useFormContext()

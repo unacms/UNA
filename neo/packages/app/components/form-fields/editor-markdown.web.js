@@ -36,7 +36,9 @@ import {
 import '@mdxeditor/editor/style.css'
 // After MDXEditor styles — overrides --basePageBg: white and toolbar chrome.
 import './editor-markdown.web.css'
-import { EditorView } from '@codemirror/view'
+import { insertNewlineKeepIndent } from '@codemirror/commands'
+import { Prec } from '@codemirror/state'
+import { EditorView, keymap } from '@codemirror/view'
 import {
     $createParagraphNode,
     $createTextNode,
@@ -48,6 +50,8 @@ import emitter, { EVENTS } from 'app/context/emitter'
 import Loading from 'app/ui/atoms/loading'
 import { UNA_URL } from 'app/config'
 import { resolveMarkdownImagePreviewUrl } from 'app/lib/markdown/images'
+import { getFrontMatterErrorLine } from 'app/lib/markdown/frontmatter'
+import { useTranslation } from 'react-i18next'
 
 const inputSettings = appSetting('theme', 'inputs')
 
@@ -112,6 +116,13 @@ const neoCmDarkTheme = EditorView.theme(
 )
 
 /**
+ * Enter in Source mode is a plain new line. CodeMirror's Markdown keymap repeats the `>` or the
+ * list marker of the line above, so text typed there got prefixes nobody wrote. It has the same
+ * precedence, and custom extensions come first.
+ */
+const sourceEnterKeymap = Prec.high(keymap.of([{ key: 'Enter', run: insertNewlineKeepIndent }]))
+
+/**
  * Wiki Markdown form field (web) — @mdxeditor/editor.
  * Native resolves `editor-markdown.js` (EnrichedMarkdownTextInput).
  */
@@ -164,10 +175,18 @@ export function MarkdownTextInput({
     showToolbar = true,
     rules = {},
 }) {
+    const { t } = useTranslation()
     const externalValue = valueProp ?? ''
     const { field } = useFieldController({
         name,
-        rules,
+        rules: {
+            // A page saved with broken YAML shows its settings block as text.
+            validate: (value) => {
+                const line = disabled ? null : getFrontMatterErrorLine(value)
+                return line == null || t('front_matter_invalid', { line })
+            },
+            ...rules,
+        },
         defaultValue: externalValue,
     })
     const { setValue } = useFormContext()
@@ -259,7 +278,7 @@ export function MarkdownTextInput({
             }),
             diffSourcePlugin({
                 viewMode: 'rich-text',
-                codeMirrorExtensions: cmExtensions,
+                codeMirrorExtensions: [sourceEnterKeymap, ...cmExtensions],
             }),
         ]
         if (toolbarVisible) {

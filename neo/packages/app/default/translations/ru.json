@@ -222,6 +222,7 @@
     "media_permission_camera_title": "Доступ к камере",
     "media_permission_library_title": "Доступ к фото",
     "media_permission_denied": "Разрешение отклонено. Вы можете включить его в Настройках.",
+    "front_matter_invalid": "В настройках в начале страницы (между строками ---) ошибка в строке {{line}}. Если значение содержит двоеточие, возьмите его в кавычки.",
     "media_permission_required": "Для продолжения требуется разрешение.",
     "Open Settings": "Открыть настройки",
     "Upload error": "Ошибка загрузки",
