@@ -96,7 +96,8 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
         <View className='w-full p-3 rounded-xl bg-muted/50 gap-1.5'>
         <Row className='items-center justify-between w-full gap-x-2 flex-wrap '>
             {showTitle && <Text className="text-foreground p-1 rounded-xl  text-lg tracking-tight font-semibold">{data.title}</Text>}
-            {(!data.is_hidden_results && totalVotes > 0) && (
+            {/* Hidden results are hidden only until the vote. */}
+            {((!data.is_hidden_results || state.isVoted) && totalVotes > 0) && (
                 
                     <NeoButton
                         label={state.isShowResults ? t('poll_show_poll') : t('poll_show_results')}
