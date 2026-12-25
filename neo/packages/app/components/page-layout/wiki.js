@@ -49,6 +49,11 @@ const BREADCRUMB_ROW_PULL = {
     '2xl': '2xl:-mb-2',
 }
 
+function scrollToWikiHeading(heading, headerHeight, behavior) {
+    const top = heading.getBoundingClientRect().top + window.scrollY - getWikiHeaderOffset(headerHeight)
+    window.scrollTo({ top: Math.max(0, top), behavior })
+}
+
 /**
  * Wiki page layout — 3-column docs chrome (nav / article / TOC).
  *
@@ -107,6 +112,9 @@ function PageContentWiki({ data, scrollRef, url }) {
     // focusedTocId: last clicked item — keeps bg while that heading stays in view.
     const [pendingScrollId, setPendingScrollId] = useState(null)
     const [focusedTocId, setFocusedTocId] = useState(null)
+    // Heading id from the address, until the page has scrolled to it.
+    const hashScrollIdRef = useRef(null)
+    const pageKey = wikiCacheKey(pageData.url)
 
     const centerCell = pageData?.data?.elements?.cell_center
     const wikiCenterBlocks = useMemo(
@@ -157,7 +165,7 @@ function PageContentWiki({ data, scrollRef, url }) {
     // Scroll-spy active anchors (Fumadocs-style multi-highlight).
     const spyActiveIds = useWikiTocSpy(tocItems, {
         headerOffset,
-        pageKey: wikiCacheKey(pageData.url),
+        pageKey,
         contentRootRef: centerContentRef,
         headingRefs,
         scrollRef,
@@ -166,11 +174,15 @@ function PageContentWiki({ data, scrollRef, url }) {
     useEffect(() => {
         setPendingScrollId(null)
         setFocusedTocId(null)
+        hashScrollIdRef.current = null
         if (isWeb && typeof window !== 'undefined') {
             const hashId = window.location.hash.replace(/^#/, '')
-            if (hashId) setFocusedTocId(hashId)
+            if (hashId) {
+                setFocusedTocId(hashId)
+                hashScrollIdRef.current = hashId
+            }
         }
-    }, [isWeb, pageData.url])
+    }, [isWeb, pageKey])
 
     useEffect(() => {
         if (pendingScrollId && spyActiveIds.includes(pendingScrollId)) {
@@ -194,14 +206,12 @@ function PageContentWiki({ data, scrollRef, url }) {
         // Dismiss mobile DropdownPopup menus before scrolling.
         emitter.emit(EVENTS.link, { action: 'pressed' })
 
-        const offset = getWikiHeaderOffset(headerHeight)
-
         if (isWeb) {
             const target = document.getElementById(id)
             if (!target) return
 
-            const top = target.getBoundingClientRect().top + window.scrollY - offset
-            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+            hashScrollIdRef.current = null
+            scrollToWikiHeading(target, headerHeight, 'smooth')
             window.history.replaceState(null, '', `#${id}`)
             return
         }
@@ -210,6 +220,7 @@ function PageContentWiki({ data, scrollRef, url }) {
         const scrollView = scrollRef?.current
         if (!target?.measureLayout || !scrollView?.scrollTo) return
 
+        const offset = getWikiHeaderOffset(headerHeight)
         target.measureLayout(
             scrollView,
             (_x, y) => {
@@ -241,13 +252,22 @@ function PageContentWiki({ data, scrollRef, url }) {
                     heading.style.scrollMarginTop = scrollMargin
                 }
             })
+
+            // The browser looked for the address's #heading before the ids existed,
+            // so scroll to it here, once per page.
+            const hashId = hashScrollIdRef.current
+            const target = hashId && headings.find((heading) => heading.id === hashId)
+            if (target) {
+                hashScrollIdRef.current = null
+                scrollToWikiHeading(target, headerHeight, 'auto')
+            }
         }
 
         assignIds()
         const observer = new MutationObserver(assignIds)
         observer.observe(root, { childList: true, subtree: true })
         return () => observer.disconnect()
-    }, [headerOffset, isWeb, tocItems])
+    }, [headerHeight, headerOffset, isWeb, pageKey, tocItems])
 
     const pageTitle = stripTags(pageData.data?.title)
     const mountLeftSidebar = Boolean(leftMenu)
