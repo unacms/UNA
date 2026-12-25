@@ -7,6 +7,7 @@ import Loading from 'app/ui/atoms/loading';
 import { useBreakpoint } from 'app/context/measure';
 import { LAYOUT_BREAKPOINTS } from 'app/lib/util';
 import { resolveGridTableState } from 'app/lib/grid-table-state';
+import { isDragHandleCell } from 'app/lib/grid-status';
 import GridRow, { GridMobileCard } from './row';
 import { useGrid } from './context';
 
@@ -20,15 +21,15 @@ export default function GridTable({ rows, query }) {
     const breakpoint = useBreakpoint();
     const isMobileCardMode = breakpoint < LAYOUT_BREAKPOINTS.md;
     const { status, hasNextPage, isFetchingNextPage, isRefetching, handleEndReached, reloadGrid } = query;
-    const { columns, tableMinWidth, isSortable, sortRows } = useGrid(
+    const { columns, tableMinWidth, sortRows } = useGrid(
         useShallow((state) => ({
             columns: state.columns,
             tableMinWidth: state.tableMinWidth,
-            isSortable: state.isSortable,
             sortRows: state.sortRows,
         }))
     );
 
+    const isSortable = isDragHandleCell(rows?.[0]?.order);
     const tableState = resolveGridTableState({ rows, status, hasNextPage });
 
     const listFooter = hasNextPage && isFetchingNextPage ? (

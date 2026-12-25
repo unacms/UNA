@@ -139,6 +139,14 @@ const PRIMARY_COL_RE = /^(title|fullname|name|text)$/i;
 const STATUS_OR_SWITCH_COL_RE = /^(switcher|switcher_api|status|status_admin|state)$/i;
 
 /**
+ * Whether an `order` cell is a drag handle, so the grid's rows can be reordered.
+ * Some grids have a data column of the same name: an order number in Credits is a `text` cell.
+ */
+export function isDragHandleCell(cell: { type?: string } | null | undefined): boolean {
+    return cell?.type === 'order';
+}
+
+/**
  * Partition columns of a grid row into structured slots for `<768px` mobile stacked cards.
  */
 export function partitionMobileCardColumns<T extends GridColumnLike>(
@@ -184,7 +192,10 @@ export function partitionMobileCardColumns<T extends GridColumnLike>(
     }
 
     const reserved = new Set([checkboxCol, primaryCol, statusCol, actionsCol].filter(Boolean));
-    const metaCols = columns.filter((col) => !reserved.has(col) && col.name !== 'order');
+    // A drag handle has nothing to read in a card; an `order` with data (an order number) does.
+    const metaCols = columns.filter(
+        (col) => !reserved.has(col) && (col.name !== 'order' || (!!item?.order && !isDragHandleCell(item.order)))
+    );
 
     return { checkboxCol, primaryCol, statusCol, actionsCol, metaCols };
 }

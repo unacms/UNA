@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    isDragHandleCell,
     partitionMobileCardColumns,
     resolveGridStatusTone,
     splitRowActions,
@@ -80,5 +81,23 @@ describe('partitionMobileCardColumns', () => {
         assert.equal(parts.statusCol?.name, 'switcher');
         assert.equal(parts.actionsCol?.name, 'actions');
         assert.deepEqual(parts.metaCols.map((c) => c.name), ['added', 'author']);
+    });
+
+    it('shows an order number in the card but not a drag handle', () => {
+        const columns = [{ name: 'title' }, { name: 'order' }, { name: 'added' }];
+        const metaNames = (order?: { type?: string }) =>
+            partitionMobileCardColumns(columns, { title: { type: 'text' }, order }).metaCols.map((c) => c.name);
+
+        assert.deepEqual(metaNames({ type: 'text' }), ['order', 'added']);
+        assert.deepEqual(metaNames({ type: 'order' }), ['added']);
+        assert.deepEqual(metaNames(undefined), ['added']);
+    });
+});
+
+describe('isDragHandleCell', () => {
+    it('tells a drag handle from an order number', () => {
+        assert.equal(isDragHandleCell({ type: 'order' }), true);
+        assert.equal(isDragHandleCell({ type: 'text' }), false);
+        assert.equal(isDragHandleCell(undefined), false);
     });
 });
