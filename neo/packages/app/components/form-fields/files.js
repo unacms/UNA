@@ -181,7 +181,6 @@ export default function (props) {
     };
     const formContext = useFormContext();
     const formValue = formContext.watch(name);
-    const obfuscateFaces = formContext.watch('obfuscate_faces');
     const video_source = formContext.watch('video_source');
     const rules = getValidationRules(props);
     // Same as Form's default for the type (field-initial-values).
@@ -208,8 +207,8 @@ export default function (props) {
     // (Market cover, icon and photos), so they upload as `m=1` and keep the field's last file.
     const uploadMultiple = bMultiple || !!props.image_type;
     const url = useMemo(() => {
-        return '/api.php?r=system/get_data_api/TemplUploaderServices/&params[]=&obfuscate_faces=' + obfuscateFaces + '&uo=' + (props.uploaders?.[0] ?? '') + '&so=' + props.storage_object + '&uid=' + genRnd(8) + '&img_trans=' + props.images_transcoder + '&m=' + (uploadMultiple ? 1 : 0) + '&c=' + props.content_id + '&p=' + (props.privacy ? 1 : 0);
-    }, [obfuscateFaces, props.uploaders, props.storage_object, props.images_transcoder, props.content_id, props.privacy, uploadMultiple]);
+        return '/api.php?r=system/get_data_api/TemplUploaderServices/&params[]=&uo=' + (props.uploaders?.[0] ?? '') + '&so=' + props.storage_object + '&uid=' + genRnd(8) + '&img_trans=' + props.images_transcoder + '&m=' + (uploadMultiple ? 1 : 0) + '&c=' + props.content_id + '&p=' + (props.privacy ? 1 : 0);
+    }, [props.uploaders, props.storage_object, props.images_transcoder, props.content_id, props.privacy, uploadMultiple]);
 
     const getImageMergeKey = (img) => {
         // Preload items use hash; server ghosts often have no hash — use stable ids.
@@ -334,6 +333,14 @@ export default function (props) {
         }
     }, [images]);
 
+    // Read when the upload starts: the pick, paste and drop handlers keep an older `uploadImages`.
+    // Sent only when the form has this switch: any value here overrides the profile's own setting in UNA.
+    const obfuscateParam = () => {
+        const obfuscateFaces = formContext.getValues('obfuscate_faces');
+        if (obfuscateFaces == null) return '';
+        return '&obfuscate_faces=' + (Number(obfuscateFaces) ? 1 : 0);
+    };
+
     const uploadImages = async (asset) => {
         const existing = persistKey
             ? (readFieldImages(persistKey) || [])
@@ -371,7 +378,7 @@ export default function (props) {
 
             const sendFile = (fileUri, fileMeta = extraVar) => uploadImage(
                 fileUri,
-                url + '&a=upload',
+                url + obfuscateParam() + '&a=upload',
                 onUploadFinished,
                 fileMeta,
                 {

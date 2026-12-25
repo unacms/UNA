@@ -38,7 +38,8 @@ function OwnerAvatar({ owner, displaySize = '3xs', displayType = 'unit_wo_info',
     );
 }
 
-function friendOptions(values) {
+/** Options for a list of profiles: UNA sends friends and relations as `{ key, value: profile }`. */
+function profileOptions(values) {
     return (values || []).map((item) => ({
         value: item.key,
         label: item.value?.display_name,
@@ -47,6 +48,7 @@ function friendOptions(values) {
                 {...item.value}
                 displayType="unit_wo_info"
                 displaySize="sm"
+                showLinks={false}
             />
         ),
     }));
@@ -88,8 +90,8 @@ export default function FormFieldVisibility(props) {
     const openModal = () => setIsModal(true);
 
     const subOptionsMap = {
-        6: friendOptions(props.values_friends),
-        8: getVisibilityValues(props.values_relations || []),
+        6: profileOptions(props.values_friends),
+        8: profileOptions(props.values_relations),
         9: getVisibilityValues(props.values_memberships || []),
     };
     const subOptions = subOptionsMap[Number(field.value)] || [];
