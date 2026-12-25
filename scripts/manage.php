@@ -428,6 +428,9 @@ class BxDolManageCmd
 
     function _cmdModules($sOperation, $aOptions = [])
     {
+        // Enabling a module can build its form while indexing searchable fields.
+        require_once($this->_sPathToUna . '/inc/design.inc.php');
+
         $aModules = $this->_parseOptions($this->_sCmdOptions);
         foreach ($aModules as $sModule) {
             $sModule = trim($sModule, '/') . '/';
