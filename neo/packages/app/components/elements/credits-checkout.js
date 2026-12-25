@@ -31,12 +31,13 @@ function formatCredits(value) {
     return amount.toFixed(2)
 }
 
+/** Money to credits, as UNA charges it: the rate is the price of one credit (BxCreditsConfig::convertM2C). */
 function resolveCreditsAmount(amount, rate) {
     const value = Number(amount?.value)
     if (!Number.isFinite(value)) return 0
     const parsedRate = parseFloat(rate)
     if (Number.isFinite(parsedRate) && parsedRate > 0) {
-        return value * parsedRate
+        return value / parsedRate
     }
     return value
 }
