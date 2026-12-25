@@ -331,6 +331,36 @@ class BxDolMigrationsTest extends BxDolTestCase
     public function testMissingFolderHasNone(): void
     {
         $this->assertSame([], BxDolMigrations::readFolder($this->_sDir . '/nonexistent'));
+        $this->assertSame([], BxDolMigrations::coveredFiles($this->_sDir . '/nonexistent'));
+    }
+
+    public function testCoveredFilesAreWhatAFoldDeleted(): void
+    {
+        $sCovers = '-- ' . BxDolMigrations::META_COVERS . ': 2026110100_install_old 2026110200_install_never_here 2026110300_install_old_en';
+        $this->_files('googlecon', [
+            '2026110100_install_old.sql' => self::SQL_META . 'SELECT 1;',
+            '2026110300_install_old_en.xml' => self::XML_HEAD . '<resources name="en" flag="gb" title="English"/>',
+            '2026121400_install_baseline_15_0_0_rc5.sql' => self::SQL_META . "-- UNA-Migration-Scope: install\n" . $sCovers . "\nSELECT 2;",
+            '2026122000_install_after_fold.sql' => self::SQL_META . "-- UNA-Migration-Scope: install\nSELECT 3;",
+            'README.md' => '2026110100_install_old',
+        ]);
+
+        $this->assertSame(['2026110100_install_old.sql', '2026110300_install_old_en.xml'], BxDolMigrations::coveredFiles($this->_sDir . '/googlecon'));
+
+        foreach (BxDolMigrations::coveredFiles($this->_sDir . '/googlecon') as $sName)
+            unlink($this->_sDir . '/googlecon/' . $sName);
+        $this->assertSame(['2026121400_install_baseline_15_0_0_rc5', '2026122000_install_after_fold'], array_keys(BxDolMigrations::readFolder($this->_sDir . '/googlecon')));
+    }
+
+    public function testCoveredFilesKeepBaselinesAndLaterFiles(): void
+    {
+        $this->_files('common', [
+            '2026110100_install_baseline_15_0_0_rc4.sql' => self::SQL_META . '-- ' . BxDolMigrations::META_COVERS . ": 2026100100_gone\nSELECT 1;",
+            '2026110200_install_later.sql' => self::SQL_META . 'SELECT 2;',
+            '2026110150_install_baseline_15_0_0_rc5.sql' => self::SQL_META . '-- ' . BxDolMigrations::META_COVERS . ": 2026110100_install_baseline_15_0_0_rc4 2026110200_install_later\nSELECT 3;",
+        ]);
+
+        $this->assertSame([], BxDolMigrations::coveredFiles($this->_sDir . '/common'));
     }
 
     public function testOrderAcrossFolders(): void

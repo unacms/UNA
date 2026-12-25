@@ -142,6 +142,11 @@ class BxDolStudioUpdater extends BxDolStudioInstaller
 				if(!$oFile->delete('modules/' . $this->_aConfig['module_dir'] . $sFile))
 					return BX_DOL_STUDIO_INSTALLER_FAILED;
 
+		$sMigrations = 'modules/' . $this->_aConfig['module_dir'] . 'migrations/';
+		foreach(BxDolMigrations::coveredFiles(BX_DIRECTORY_PATH_ROOT . $sMigrations) as $sFile)
+			if(!$oFile->delete($sMigrations . $sFile))
+				return BX_DOL_STUDIO_INSTALLER_FAILED;
+
 		//--- Update files' tracks
 		$aModuleInfo = $this->oDb->getModulesBy(array('type' => 'path_and_uri', 'path' => $this->_aConfig['module_dir'], 'uri' => $this->_aConfig['module_uri']));
 
