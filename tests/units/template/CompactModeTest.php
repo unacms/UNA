@@ -52,14 +52,16 @@ class CompactModeTest extends BxDolTestCase
         $this->assertStringContainsString('function bx_tl_set_feed_density', $sJs);
     }
 
-    /** Compact hides media, attachments and link previews and clamps the text, in the module's and Artificer's styles. */
-    public function testCompactFeedHidesMediaAndClampsText()
+    public function testCompactRowsLimitPreviewToOneThumbnailAndTwoLines(): void
     {
         foreach (['boonex/timeline/template/css/view.css', 'boonex/artificer/data/template/bx_timeline/css/view.css'] as $sPath) {
-            $sCss = str_replace("\r", '', file_get_contents(BX_DIRECTORY_PATH_MODULES . $sPath));
-            $sContext = str_contains($sPath, 'artificer/') ? '\.bx-tl-item:not\(\.bx-tl-context-card\) ' : '';
-            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact ' . $sContext . '\.bx-tl-item-images,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-attachments,\n[^{]*\.bx-tl-view-compact \.bx-tl-item-links,[^{]*\{\s*display: none !important;/', $sCss, $sPath);
-            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-text \.bx-tl-content > div:first-child \{[^}]*-webkit-line-clamp: 2;/', $sCss, $sPath);
+            $sCss = file_get_contents(BX_DIRECTORY_PATH_MODULES . $sPath);
+            $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-images,[^{]*\.bx-tl-item-attachments:has\(img\)\s*\{\s*grid-area: thumb;/', $sCss, $sPath);
+            foreach (['image:not(:first-child)', 'attachment:not(:first-child)', 'links', 'videos', 'comments-holder'] as $sHidden) {
+                $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-' . preg_quote($sHidden, '/') . '[^{]*\{\s*display: none !important;/', $sCss, $sPath);
+            }
+            $this->assertMatchesRegularExpression('/\.bx-tl-title \+ \.bx-tl-content > div:first-child \{[^}]*-webkit-line-clamp: 1;/', $sCss, $sPath);
+            $this->assertMatchesRegularExpression('/\.bx-tl-item-text:not\(:has\(\.bx-tl-title\)\) \.bx-tl-content > div:first-child \{[^}]*-webkit-line-clamp: 2;/', $sCss, $sPath);
         }
     }
 }

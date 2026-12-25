@@ -64,7 +64,7 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         $s = self::read('modules/boonex/artificer/data/template/bx_timeline/css/view.css');
 
         $this->assertMatchesRegularExpression('/div\.bx-tl-item-cnt \{\s*container-type: inline-size;/', $s);
-        $this->assertMatchesRegularExpression('/@container \(max-width: 24rem\) \{\s*\.bx-menu-object-bx_timeline_menu_item_actions \.bx-menu-item-title,\s*\.bx-menu-object-bx_timeline_menu_item_actions \.sys-action-do-text \{[^}]*clip: rect\(0, 0, 0, 0\);/', $s, 'Labels are visually hidden, not removed, so they still name the controls.');
+        $this->assertMatchesRegularExpression('/@container \(max-width: 24rem\) \{\s*\.bx-menu-object-bx_timeline_menu_item_actions a:not\(\[data-cmt-count\]\) \.bx-menu-item-title,\s*\.bx-menu-object-bx_timeline_menu_item_actions \.sys-action-do-text \{[^}]*clip: rect\(0, 0, 0, 0\);/', $s, 'Labels are visually hidden, not removed, so they still name the controls.');
     }
 
     public function testFeedManagePopupReusesConsolidatedMenuRows(): void
@@ -122,7 +122,7 @@ class BxTimelineFeedMarkupTest extends BxDolTestCase
         }
 
         $this->assertStringNotContainsString('html[data-density="compact"] body:not(.bx-std) .bx-tl-item-owner', self::read('template/css/tailwind.css'), 'Feed headers own their top inset in both site densities.');
-        $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-footer\s*\{\s*padding-top: 0\.25rem;\s*\}/', $sView, 'Compact cards keep the footer side and bottom insets.');
+        $this->assertMatchesRegularExpression('/\.bx-tl-view-compact \.bx-tl-item-footer\s*\{\s*display: contents !important;\s*\}/', $sView, 'Compact rows place the footer controls in the grid.');
         $this->assertStringContainsString('.bx-artificer .bx-tl-item-owner .bx-tl-item-manage', $sView, 'Artificer pins the top-right manage trigger at concentric 12px insets.');
         $this->assertStringContainsString('.bx-artificer .bx-tl-item-footer .bx-tl-ia-counters .bx-vc-hidden', $sView, 'Artificer hides zero-count reaction icons inside footer counter pills.');
         $this->assertStringContainsString('var(--bx-color-embed, rgb(10 10 12 / 0.045))', $sView, 'Artificer styles shared entity and link embed wells with the borderless --bx-color-embed token.');
