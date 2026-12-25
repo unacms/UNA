@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_add name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Хранить страницы, запрошенные ботами, дней (0 = как остальные данные)]]></string_add>
+	<string_add name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Более старые страницы удаляются каждый час. Дневные итоги по ботам хранятся как остальные данные. Срок может быть короче срока хранения остальных данных, но не длиннее.]]></string_add>
+	<string_add name="_bx_analytics_adm_stg_inf_track_bot_pages"><![CDATA[Какие страницы запрашивают боты, по дням и категориям ботов. Когда день заканчивается, для каждой категории хранится до 100 страниц, остальные учитываются вместе как прочие страницы. На сайте, который часто обходят краулеры, это самая большая таблица аналитики: отключите запись или храните страницы меньше дней, чтобы её уменьшить.]]></string_add>
+	<string_upd name="_bx_analytics_adm_stg_inf_track_bots"><![CDATA[Поисковые системы, ИИ-краулеры, ИИ-ассистенты, загружающие страницы, превью ссылок, мониторинг и скрипты. Учитываются по дням, отдельно от посетителей. Запрошенные ими страницы записываются отдельной настройкой.]]></string_upd>
+	<string_add name="_bx_analytics_adm_stg_cpt_track_bot_pages"><![CDATA[Записывать страницы, которые запрашивают боты]]></string_add>
+	<string_upd name="_bx_analytics_txt_online_now"><![CDATA[посетителей за последние {0} мин.]]></string_upd>
+	<string_add name="_bx_analytics_txt_bot_pages_off"><![CDATA[Страницы, которые запрашивают боты, не записываются. Запись включается в настройках аналитики.]]></string_add>
+	<string_add name="_bx_analytics_txt_bot_pages_other"><![CDATA[Ещё {0} запросов к другим страницам учтены вместе, без адресов.]]></string_add>
+	<string_add name="_bx_analytics_txt_bot_pages_retention"><![CDATA[Страницы, запрошенные ботами, хранятся {0} дн., поэтому за более ранние дни этого периода их нет.]]></string_add>
+</resources>

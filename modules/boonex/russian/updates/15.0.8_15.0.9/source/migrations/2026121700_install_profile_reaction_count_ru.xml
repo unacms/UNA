@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_vote_n_reactions"><![CDATA[{0} реакций]]></string_add>
+    <string_add name="_vote_n_reactions_few"><![CDATA[{0} реакции]]></string_add>
+    <string_add name="_vote_n_reactions_one"><![CDATA[{0} реакция]]></string_add>
+</resources>

@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_spaces',
     'title' => 'Spaces',
     'note' => 'Spaces, communities',
-    'version' => '15.0.6.DEV',
+    'version' => '15.0.6',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

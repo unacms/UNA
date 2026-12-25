@@ -1,0 +1,54 @@
+/* Lucide icons are drawn by the page's code (BxBaseIconsetLucide::getCode), from the drawings the page carries or from
+   an icon's file. Until it has drawn an icon, its placeholder takes the room the icon will: Lucide's 24px square,
+   which the rules for .sys-icon size as they size the icon itself. So nothing moves when the icons arrive. A
+   placeholder the script has been to (data-lucide) and left, for a name the set does not have, takes no room. */
+i.sys-icon:empty:not([data-lucide]) {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
+}
+
+/* Where a rule sizes the drawn icon by its tag (svg) or by Lucide's own class (.lucide), the placeholder has the same
+   size: actions (votes, views, reports), comment counters, the password field's eye, the search popup's Close, a
+   content card's byline, the footer menu. A new rule of that kind needs its line here. */
+.sys-action .sys-action-element-holder .sys-action-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-vote .sys-action-element-holder .sys-action-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-vote-counter .bx-vote-counter-label .bx-vote-counter-icon i.sys-icon:empty:not([data-lucide]),
+.bx-form-input-wrapper-password > .password-show i.sys-icon:empty:not([data-lucide]),
+.bx-form-input-wrapper-password > .password-hide i.sys-icon:empty:not([data-lucide]),
+.bx-tl-item-manage .bx-menu-item-icon i.sys-icon:empty:not([data-lucide]),
+#bx-site-search-popup .bx-popup-element-close i.sys-icon:empty:not([data-lucide]) {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+.cmt-counter .cmt-counter-icon i.sys-icon:empty:not([data-lucide]),
+.bx-score .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-base-content-card .bx-base-content-card-meta i.sys-icon:empty:not([data-lucide]),
+#bx-menu-footer > ul > li > a > i.sys-icon:empty:not([data-lucide]),
+.bx-map-footer-cnt .bx-menu-object-sys_footer > ul > li > a > i.sys-icon:empty:not([data-lucide]),
+.bx-map-switch-icon > i.sys-icon:empty:not([data-lucide]),
+.bx-map-manage-btn > i.sys-icon:empty:not([data-lucide]) {
+    width: 1rem;
+    height: 1rem;
+}
+.bx-score.bx-score-button .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-score.bx-score-button-small .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]),
+.bx-base-general-entity-actions .bx-score .bx-score-capsule .bx-score-do-icon i.sys-icon:empty:not([data-lucide]) {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+.bx-tl-item-meta i.sys-icon:empty:not([data-lucide]) {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+.bx-forum-card .bx-forum-card-top i.sys-icon:empty:not([data-lucide]),
+.bx-forum-card .bx-forum-card-replies i.sys-icon:empty:not([data-lucide]) {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+/* An action that is on (liked, saved, featured) fills its icon: `sys-icon-filled` with the icon's name. */
+.sys-icon.sys-icon-filled {
+    fill: currentColor;
+}

@@ -1,0 +1,19 @@
+<div class="bx-rep-home">
+    <div class="bx-rep-head">
+        __badge__
+        <div><strong>__level__</strong><small>__name__</small></div>
+    </div>
+    <div class="bx-rep-counts">
+        <bx_repeat:counts><div><small>__title__</small><b>__score__</b></div></bx_repeat:counts>
+    </div>
+    <bx_if:progress>
+        <div class="bx-rep-goal">
+            <div class="bx-rep-track"><div style="width:__percent__%"></div></div>
+            __progress__
+        </div>
+    </bx_if:progress>
+    <div class="bx-rep-links">
+        <a href="__history_url__">__history__</a>
+        <a href="__levels_url__">__levels__</a>
+    </div>
+</div>

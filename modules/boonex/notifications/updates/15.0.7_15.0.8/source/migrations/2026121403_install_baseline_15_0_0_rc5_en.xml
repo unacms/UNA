@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110900_apps_menu_notifications 2026110930_rc4_notifications 2026110931_rc4_notifications_en 2026110990_rc4_notifications_version 2026111202_empty_state_en 2026111203_empty_state_ru 2026111898_settings_profile_section 2026111911_email_layout_en 2026112079_english_grammar_en 2026112160_dashboard_notifications 2026112170_vocabulary_en 2026112195_lucide_icon_names 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112330_success_toasts_en 2026112345_phone_header_bell 2026112346_settings_toggles_only 2026112530_etemplates_filter 2026112720_email_summary_length 2026120210_install_email_wording_en 2026120230_install_sentence_case_member_1 2026120280_install_email_digest 2026120281_enable_email_digest 2026120282_install_email_digest_en 2026120380_enable_options_categories 2026120381_install_options_categories_en 2026120810_install_strings_since_rc4_en -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_ntfs_txt_empty_title"><![CDATA[No notifications yet]]></string_add>
+    <string_add name="_bx_ntfs_txt_empty_text"><![CDATA[Reactions, comments, mentions and new followers show here.]]></string_add>
+    <string_add name="_bx_ntfs_email_sample_profile"><![CDATA[profile]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_reply"><![CDATA[Reply]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_view_entry"><![CDATA[View {entry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_view_post"><![CDATA[View post]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_see_request"><![CDATA[See request]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_view_profile"><![CDATA[View profile]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_review_request"><![CDATA[Review request]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_see_invitation"><![CDATA[See invitation]]></string_add>
+    <string_add name="_bx_ntfs_email_btn_view_members"><![CDATA[View members]]></string_add>
+    <string_add name="_bx_ntfs_email_comment_own"><![CDATA[{author_name_wrapped} commented on your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_comment_own_subject"><![CDATA[{author_name} commented on “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_comment"><![CDATA[{author_name_wrapped} commented on <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_comment_subject"><![CDATA[{author_name} commented on “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_reply_own"><![CDATA[{author_name_wrapped} replied to your comment]]></string_add>
+    <string_add name="_bx_ntfs_email_reply_own_subject"><![CDATA[{author_name} replied to your comment]]></string_add>
+    <string_add name="_bx_ntfs_email_reply"><![CDATA[{author_name_wrapped} replied to a comment]]></string_add>
+    <string_add name="_bx_ntfs_email_reply_subject"><![CDATA[{author_name} replied to a comment]]></string_add>
+    <string_add name="_bx_ntfs_email_reaction_own"><![CDATA[{author_name_wrapped} reacted{reaction} to your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_reaction_own_subject"><![CDATA[{author_name} reacted to your {entry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_reaction"><![CDATA[{author_name_wrapped} reacted{reaction} to <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_reaction_subject"><![CDATA[{author_name} reacted to “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_like_own"><![CDATA[{author_name_wrapped} liked your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_like_own_subject"><![CDATA[{author_name} liked your {entry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_like"><![CDATA[{author_name_wrapped} liked <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_like_subject"><![CDATA[{author_name} liked “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_upvote_own"><![CDATA[{author_name_wrapped} upvoted your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_upvote_own_subject"><![CDATA[{author_name} upvoted your {entry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_upvote"><![CDATA[{author_name_wrapped} upvoted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_upvote_subject"><![CDATA[{author_name} upvoted “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_downvote_own"><![CDATA[{author_name_wrapped} downvoted your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_downvote_own_subject"><![CDATA[{author_name} downvoted your {entry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_downvote"><![CDATA[{author_name_wrapped} downvoted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_downvote_subject"><![CDATA[{author_name} downvoted “{entry_caption}”]]></string_add>
+    <string_add name="_bx_ntfs_email_post"><![CDATA[{author_name_wrapped} posted <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_post_subject"><![CDATA[New {entry_sample} from {author_name}: {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_email_post_untitled"><![CDATA[{author_name_wrapped} posted]]></string_add>
+    <string_add name="_bx_ntfs_email_post_untitled_subject"><![CDATA[New post from {author_name}]]></string_add>
+    <string_add name="_bx_ntfs_email_mention"><![CDATA[{author_name_wrapped} mentioned you in a {subentry_sample}]]></string_add>
+    <string_add name="_bx_ntfs_email_mention_subject"><![CDATA[{author_name} mentioned you]]></string_add>
+    <string_add name="_bx_ntfs_email_mention_bare"><![CDATA[{author_name_wrapped} mentioned you]]></string_add>
+    <string_add name="_bx_ntfs_email_mention_bare_subject"><![CDATA[{author_name} mentioned you]]></string_add>
+    <string_add name="_bx_ntfs_email_join_request"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> asked to join <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_join_request_subject"><![CDATA[{subentry_sample} asked to join {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_email_join_invitation"><![CDATA[You’re invited to join <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_join_invitation_subject"><![CDATA[You’re invited to join {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_email_fan_added"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> joined <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string_add>
+    <string_add name="_bx_ntfs_email_fan_added_subject"><![CDATA[{subentry_sample} joined {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_email_reminder_1"><![CDATA[<b class="bx-ntfs-content-entry">{entry_caption}</b> starts in an hour]]></string_add>
+    <string_add name="_bx_ntfs_email_reminder_1_subject"><![CDATA[Starts in an hour: {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_email_reminder_24"><![CDATA[<b class="bx-ntfs-content-entry">{entry_caption}</b> starts in 24 hours]]></string_add>
+    <string_add name="_bx_ntfs_email_reminder_24_subject"><![CDATA[Starts in 24 hours: {entry_caption}]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_frequency"><![CDATA[Default email frequency]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_frequency_inf"><![CDATA[For members who haven't chosen their own. Important notifications are always emailed at once.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_push_frequency"><![CDATA[Default push notification frequency]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_push_frequency_inf"><![CDATA[For members who haven't chosen their own. Important notifications are always sent at once.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window"><![CDATA[Wait before an "As it happens" email or push notification, minutes]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_window_inf"><![CDATA[The first notification is emailed at once. The ones after it wait this long and come in one email.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour"><![CDATA[Daily digest hour]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_hour_inf"><![CDATA[In the site's time zone. Default for members who haven't chosen their own.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen"><![CDATA[Don't send notifications that were seen on the site]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_skip_seen_inf"><![CDATA[If nothing is left, nothing is sent.]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects"><![CDATA[Maximum items per email]]></string_add>
+    <string_add name="_bx_ntfs_option_digest_max_objects_inf"><![CDATA[Posts, discussions, tasks and other content. The rest are counted under a link to all notifications.]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant"><![CDATA[As it happens]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_instant_inf"><![CDATA[Right away. If more come in, they wait {0} minutes and arrive in one email]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly"><![CDATA[Hourly]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_hourly_inf"><![CDATA[One email an hour with everything new]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily"><![CDATA[Daily]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_daily_inf"><![CDATA[One email a day at the hour you choose]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never"><![CDATA[Never]]></string_add>
+    <string_add name="_bx_ntfs_digest_frequency_never_inf"><![CDATA[Only important ones, such as join requests]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_form_frequency"><![CDATA[Send me push notifications]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_form_hour"><![CDATA[Send the daily push notification at]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_instant_inf"><![CDATA[Right away. If more come in, they wait {0} minutes and arrive as one]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_hourly_inf"><![CDATA[One push notification an hour with everything new]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_daily_inf"><![CDATA[One push notification a day at the hour you choose]]></string_add>
+    <string_add name="_bx_ntfs_digest_push_frequency_never_inf"><![CDATA[Only important ones, such as join requests]]></string_add>
+    <string_add name="_bx_ntfs_push_digest_subject"><![CDATA[New notifications: {0}]]></string_add>
+    <string_add name="_bx_ntfs_page_block_title_digest"><![CDATA[Email frequency]]></string_add>
+    <string_add name="_bx_ntfs_page_block_title_digest_push"><![CDATA[Push notification frequency]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_frequency"><![CDATA[Send me emails]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_hour"><![CDATA[Send the daily email at]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_submit"><![CDATA[Save]]></string_add>
+    <string_add name="_bx_ntfs_digest_form_saved"><![CDATA[Saved]]></string_add>
+    <string_add name="_bx_ntfs_grid_column_title_important"><![CDATA[Important]]></string_add>
+    <string_add name="_bx_ntfs_digest_subject"><![CDATA[{0} new notifications on {1}]]></string_add>
+    <string_add name="_bx_ntfs_digest_title"><![CDATA[{0} new notifications]]></string_add>
+    <string_add name="_bx_ntfs_digest_text"><![CDATA[Here's what happened since the last email.]]></string_add>
+    <string_add name="_bx_ntfs_digest_more"><![CDATA[And {0} more]]></string_add>
+    <string_add name="_bx_ntfs_digest_btn_all"><![CDATA[View all notifications]]></string_add>
+    <string_add name="_bx_ntfs_digest_footer"><![CDATA[Change how often these emails come in your <a href="{0}">notification settings</a>.]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Comments: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_replies"><![CDATA[Replies: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Reactions: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_posts"><![CDATA[New posts: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Mentions: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[New friends: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[New followers: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Friend requests: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Join requests: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Invitations: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[New members: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Reminders: {0}]]></string_add>
+    <string_add name="_bx_ntfs_digest_cnt_other"><![CDATA[Other: {0}]]></string_add>
+    <string_add name="_bx_ntfs_options_category_site"><![CDATA[Notifications on the site]]></string_add>
+    <string_add name="_bx_ntfs_options_category_events"><![CDATA[Rules and grouping]]></string_add>
+    <string_add name="_bx_ntfs_options_category_digest"><![CDATA[Email and push digests]]></string_add>
+    <string_add name="_bx_ntfs_options_category_queue"><![CDATA[Email and push queue]]></string_add>
+    <string_add name="_bx_ntfs_options_category_text"><![CDATA[Text length in notifications and emails]]></string_add>
+    <string_add name="_bx_ntfs_alert_action_info_publish_failed_personal"><![CDATA[Content you scheduled could not be published.]]></string_add>
+    <string_add name="_bx_ntfs_alert_action_info_publish_succeeded_personal"><![CDATA[Content you scheduled was published.]]></string_add>
+    <string_upd name="_bx_ntfs_email_new_event_body"><![CDATA[{email_header}
+<div class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;">{content}</div>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_ntfs_form_etemplate_input_err_select"><![CDATA[This field is required. Please select a value.]]></string_upd>
+    <string_upd name="_bx_ntfs_form_etemplate_input_err_enter"><![CDATA[This field is required. Please fill it in.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_fan_personal"><![CDATA[Someone joined your group, page or organization.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_fan_follow_member"><![CDATA[Someone you follow gained new members.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_fan_follow_context"><![CDATA[A space you follow gained new members.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_fan_added_personal"><![CDATA[New members]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_fan_added_follow_member"><![CDATA[New members]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_fan_added_follow_context"><![CDATA[New members]]></string_upd>
+    <string_upd name="_bx_ntfs_page_title_settings"><![CDATA[Notification settings]]></string_upd>
+    <string_upd name="_bx_ntfs_menu_item_title_notifications_all"><![CDATA[All notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_menu_item_title_notifications_site"><![CDATA[On site]]></string_upd>
+    <string_upd name="_bx_ntfs_page_title_system_settings"><![CDATA[Notification settings]]></string_upd>
+    <string_upd name="_bx_ntfs_menu_item_title_system_notifications_all"><![CDATA[All notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_menu_item_title_system_notifications_site"><![CDATA[On site]]></string_upd>
+    <string_upd name="_bx_ntfs_txt_object_publish_succeeded"><![CDATA[Your {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b> is published.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_doVoteDown_personal" old_md5="0be9dcf73f53fdf9e0922eed94f79025"><![CDATA[New 'Down' votes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_doVoteUp_personal" old_md5="154df655458a49578bcd927e5c86f9c0"><![CDATA[New 'Up' votes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_doVote_personal" old_md5="85501a3a3d8d3db91bc02e3ba5a06104"><![CDATA[New likes]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_friendship_added_personal" old_md5="e197699979e47a86d938b13d96f677bf"><![CDATA[New friends]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_action_required" old_md5="67e40d0ce78fb211bb41c966f5efa013"><![CDATA[Action required]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_content_personal" old_md5="285d09baf7816fa64bc0b2a4f24ce564"><![CDATA[New posts on your profile or in your spaces, reposts of your posts and updates to tasks assigned to you.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_group_info_timeline_post_personal" old_md5="e050c31b3270045725c478fe71eb2acc"><![CDATA[Someone posted on your timeline.]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_join_invitation_notif_personal" old_md5="6bc4476be38cc9254fabe9d2f034666f"><![CDATA[Invitations to join]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_mention_added_personal" old_md5="e7a83c14662ac9a94ce98fb5c968b07d"><![CDATA[Mentions]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_publish_failed_personal" old_md5="33e3ce468fc4b80c974234b47ef530a0"><![CDATA[Scheduled publishing failed]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_publish_succeeded_personal" old_md5="2141861f35358f4f72645e847adb563f"><![CDATA[Scheduled publishing succeeded]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_replyPost_personal" old_md5="f72332e244793152312dcb7be3498624"><![CDATA[Replies to your comments]]></string_upd>
+    <string_upd name="_bx_ntfs_alert_action_subscription_added_personal" old_md5="4471f9daab745fea67343ac5ab49d4cb"><![CDATA[New followers]]></string_upd>
+    <string_upd name="_bx_ntfs_grid_column_title_active" old_md5="4d3d769b812b6faa6b76e1a8abaece2d"><![CDATA[Available]]></string_upd>
+    <string_upd name="_bx_ntfs_grid_column_title_value" old_md5="31ce3cdcd67850870b616f75b555bbc5"><![CDATA[On by default]]></string_upd>
+    <string_upd name="_bx_ntfs_option_clear_interval" old_md5="00cccb51173f6ea1ef079bfa1cb75551"><![CDATA[Keep notifications for, in days (0: no limit)]]></string_upd>
+    <string_upd name="_bx_ntfs_option_content_chars" old_md5="3c8a57a635d6cb61d06c931e2f014e1b"><![CDATA[Content title length in notifications, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_delivery_timeout" old_md5="31c546c17195a248617f28a963c05eaf"><![CDATA[Delay before sending email and push notifications, in seconds]]></string_upd>
+    <string_upd name="_bx_ntfs_option_delivery_timeout_inf" old_md5="34b3941cba24880f21a605733b6322ed"><![CDATA[With 0 they go to the email and push queues at once. Any other value holds them in the Notifications queue first.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_email_subject_chars" old_md5="e821d0f760ae8dc0cd6fe4f79d5a859a"><![CDATA[Email subject length, in characters (0: no limit)]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_clicked_indicator" old_md5="6ddb3d72397b17147535e8d8fff1217e"><![CDATA[Mark notifications that haven't been clicked yet with a dot]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_comment_post_ext" old_md5="6e371bc40c4449a6d384f58ec4fe0d1f"><![CDATA[Notify members about new comments on content they have commented on]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_group_settings" old_md5="88660b3c9fd22a8ba7361b1ce77147bf"><![CDATA[Group notification settings by category]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_own_actions" old_md5="d4d081d6369d1c462232cb58ced71d2a"><![CDATA[Notify members about their own actions]]></string_upd>
+    <string_upd name="_bx_ntfs_option_enable_reply_as_comment" old_md5="27180b942603e8d584b28388d20afe04"><![CDATA[Count replies as comments in 'New comments' notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_email" old_md5="a67ce68ccac082ad54a552bdbcb6ecd7"><![CDATA[Hidden email notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_push" old_md5="50bf76184caebd1b00396c54dedbf94b"><![CDATA[Hidden push notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_hide_site" old_md5="af7e5a69d251a6ac5b1b0c66f3114c59"><![CDATA[Hidden on-site notifications]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_per_page" old_md5="c3df17e140be2407fccd3d5dc8dbd548"><![CDATA[Notifications per page]]></string_upd>
+    <string_upd name="_bx_ntfs_option_events_per_preview" old_md5="738d637510aa4635668750f717900092"><![CDATA[Notifications in the preview]]></string_upd>
+    <string_upd name="_bx_ntfs_option_owner_name_chars" old_md5="b28db452ce198d7ce1f08410922de767"><![CDATA[Author name length in notifications, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_processed_event" old_md5="56c6d1a71ca9234ce6aeb5962447c028"><![CDATA[Last processed notification event]]></string_upd>
+    <string_upd name="_bx_ntfs_option_push_message_chars" old_md5="61a606fbc12ffb4bc24ffc2d3c7644af"><![CDATA[Push message length, in characters]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_limit" old_md5="9393e6980f1c665bbd22ee36459b98fd"><![CDATA[Notifications to process per cron run]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_limit_inf" old_md5="42b003cade67bade4c7e95ad3bacc8b6"><![CDATA[With 0 all waiting notifications are processed at once.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_threshold" old_md5="5a02e6f13e6822834b62d1fe86d1337f"><![CDATA[Notifications queue limit]]></string_upd>
+    <string_upd name="_bx_ntfs_option_queue_add_threshold_inf" old_md5="f76fc77e0b2f14305c2d82945a7ecf8d"><![CDATA[New notifications wait while the Notifications queue holds more items than this. With 0 they wait until it is empty.]]></string_upd>
+    <string_upd name="_bx_ntfs_option_summary_chars" old_md5="5d269f9efc17cb6cdf8cc774e6f2e4be"><![CDATA[Summary length, in characters (cropped when a notification is saved)]]></string_upd>
+    <string_upd name="_bx_ntfs_setting_type_follow_context" old_md5="3ef49265a62ed399129d133a60dae3ca"><![CDATA[Activity in groups, events and other spaces you follow]]></string_upd>
+    <string_upd name="_bx_ntfs_setting_type_other" old_md5="4fd97ef6c464de35dfa412e3463716de"><![CDATA[Other activity]]></string_upd>
+</resources>

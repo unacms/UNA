@@ -1,0 +1,36 @@
+.bx-rep-avatar, .bx-reputation-lp-unit {
+    position: relative;
+}
+.bx-rep-avatar, .bx-rep-avatar > .bx-base-pofile-unit-wo-info,
+:is(.bx-rep-avatar, .bx-reputation-lp-unit) :is(.bx-def-unit-img, .bx-base-pofile-unit-thumb) {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    margin: 0;
+}
+:is(.bx-rep-avatar, .bx-reputation-lp-unit) .bx-base-pofile-unit-online { display: none; }
+.bx-rep-rank {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    pointer-events: none;
+    box-sizing: border-box;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 3px;
+    border: 2px solid white;
+    border-radius: 999px;
+    background: #505968;
+    color: white;
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+}
+.dark .bx-rep-rank { border-color: #22252c; }
+.bx-reputation-lp-unit .bx-rep-rank { right: auto; inset-inline-start: 40px; transform: translate(-100%, 0); top: calc(50% + 2px); }
+[dir="rtl"] .bx-reputation-lp-unit .bx-rep-rank { inset-inline-start: -4px; transform: none; }
+.bx-rep-rank[data-rank="1"] { background: #ffd66b; color: #684000; }
+.bx-rep-rank[data-rank="2"] { background: #d5dfea; color: #35465a; }
+.bx-rep-rank[data-rank="3"] { background: #e9b284; color: #612e10; }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_quoteofday_lmi_cpt_quotes"><![CDATA[Quotes list]]></string_upd>
+	<string_upd name="_bx_quoteofday_rss_max_items"><![CDATA[Maximum items from RSS]]></string_upd>
+	<string_upd name="_bx_quoteofday_grid_action_title_adm_publish"><![CDATA[Mark as today quote]]></string_upd>
+	<string_upd name="_bx_quoteofday_grid_action_title_adm_publish_text"><![CDATA[Item set as today quote]]></string_upd>
+</resources>

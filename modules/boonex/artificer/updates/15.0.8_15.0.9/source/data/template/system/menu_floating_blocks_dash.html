@@ -1,0 +1,24 @@
+<ul class="bx-menu-floating-blocks-dash bx-menu-object-__object__ grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 -m-2">
+    <bx_repeat:menu_items>
+        <li class="min-w-0">
+            <div class="bx-menu-floating-blocks-dash-item group h-full min-w-0 rounded-xl bg-gray-950/[0.04] hover:bg-gray-950/[0.08] active:bg-gray-950/[0.12] dark:bg-gray-50/[0.05] dark:hover:bg-gray-50/[0.09] dark:active:bg-gray-50/[0.14] transition-colors duration-150 box-border __class_add__">
+                <a class="group flex h-full items-center gap-2 min-h-11 ps-2 pe-3 py-1.5 rounded-xl min-w-0" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
+                    <div class="bx-menu-floating-blocks-icon bx-stl-mii shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-gray-950/[0.06] group-hover:bg-gray-950/[0.12] group-active:bg-gray-950/[0.18] dark:bg-gray-50/[0.08] dark:group-hover:bg-gray-50/[0.15] dark:group-active:bg-gray-50/[0.22] text-gray-600 group-hover:text-gray-950 group-active:text-gray-950 dark:text-gray-400 dark:group-hover:text-gray-50 dark:group-active:text-gray-50 transition-colors duration-150">
+                        <bx_include_auto:menu_icon.html />
+                    </div>
+                    <bx_if:title>
+                        <div class="bx-menu-floating-blocks-dash-title flex-1 min-w-0">
+                            <div class="bx-menu-floating-blocks-title bx-stl-mit text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 truncate">__title__</div>
+                            <bx_if:info>
+                                <div class="bx-menu-floating-blocks-info bx-def-font-small bx-def-font-grayed truncate">__info__</div>
+                            </bx_if:info>
+                        </div>
+                    </bx_if:title>
+                    <bx_if:addon>
+                        <div class="bx-menu-addon bx-stl-mia ms-auto flex-none">__addonf__</div>
+                    </bx_if:addon>
+                </a>
+            </div>
+        </li>
+    </bx_repeat:menu_items>
+</ul>

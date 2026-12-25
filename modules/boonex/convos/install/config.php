@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_convos',
     'title' => 'Private messages',
     'note' => 'Conversations, private messages, inbox',
-    'version' => '15.0.5.DEV',
+    'version' => '15.0.5',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**
