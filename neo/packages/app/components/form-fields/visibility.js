@@ -48,6 +48,7 @@ function profileOptions(values) {
                 {...item.value}
                 displayType="unit_wo_info"
                 displaySize="sm"
+                showLinks={false}
             />
         ),
     }));
