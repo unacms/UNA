@@ -1,5 +1,5 @@
 import { View, Row, ScrollView } from 'app/design/view'
-import { useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { getFormFieldByData } from 'app/lib/form/form-helpers'
 import { Keyboard, Platform } from 'react-native'
 import { useFormContext } from 'react-hook-form'
@@ -116,7 +116,9 @@ export default function FormComments(props) {
     const isRichBar = isRich && !hasMood
     // A picture shows while it uploads, before it is in the field's value.
     const isUploading = useFormUploading(props.name)
-    const hasContent = !!hasText || !!imagesValue || isUploading || isRich
+    // The upload ends one render before its file is in the value: the deferred copy covers that render.
+    const wasUploading = useDeferredValue(isUploading)
+    const hasContent = !!hasText || hasFiles(imagesValue) || isUploading || wasUploading || isRich
 
     // The attached files, between the text and the buttons. Always mounted: the field holds the uploads.
     const attachments = (
@@ -285,6 +287,8 @@ export default function FormComments(props) {
                                         classes: 'text-card-foreground tiptap-comments',
                                         autofocus: isAutoFocus,
                                         bg: 'transparent',
+                                        // With stars a rich editor still draws its own toolbar.
+                                        aboveToolbar: isRich ? attachments : undefined,
                                         placeholder: t('Leave a comment...'),
                                         noPadding: true,
                                         initialHeight: minHeightEditor,
@@ -295,7 +299,7 @@ export default function FormComments(props) {
                                         onEnterSubmit: handleEditorEnterSubmit,
                                     }
                                 )}
-                                {attachments}
+                                {isRich ? null : attachments}
                             </View>
                             <View className={actionsClass}>
                                 <Row className="items-center justify-center gap-1.5">
