@@ -146,7 +146,7 @@ test('blockRepeatingPageTitle finds the first block that says the page title aga
 
 test('blockRepeatingPageTitle skips blocks desktop does not show', () => {
     const form = { id: 12, title: 'Create Group', content: [{ type: 'form' }] };
-    const elements = { cell_1: [{ id: 1, title: 'A' }, { id: 2, title: 'B', content: [1], hidden: true }, { id: 3, title: 'C', content: [1], hidden_on: ['desktop'] }, form] };
+    const elements = { cell_1: [{ id: 1, title: 'A' }, { id: 4, title: 'D', content: [] }, { id: 2, title: 'B', content: [1], hidden: true }, { id: 3, title: 'C', content: [1], hidden_on: ['desktop'] }, form] };
     assert.equal(blockRepeatingPageTitle({ name: 'Create Group', elements }), '12');
 });
 

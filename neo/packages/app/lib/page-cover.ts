@@ -86,7 +86,11 @@ export function resolvePageTitleMode(
     return isOwnHeading ? 'none' : 'sr-only';
 }
 
-type TitledBlock = { id?: unknown; title?: unknown; content?: unknown; hidden?: unknown; hidden_on?: unknown };
+type TitledBlock = { id?: string | number; title?: unknown; content?: unknown; hidden?: unknown; hidden_on?: unknown };
+
+/** A block with nothing in it (`content: []`) draws nothing. */
+const hasBlockContent = (content: unknown): boolean =>
+    !!content && (typeof content !== 'object' || Object.keys(content).length > 0);
 
 /**
  * The block right under the page's title that says the same ("Create Group" on the Create Group page), so
@@ -103,7 +107,7 @@ export function blockRepeatingPageTitle(
 
     const first = Object.values(page.elements)
         .flatMap((cell): TitledBlock[] => (Array.isArray(cell) ? cell : []))
-        .find((block) => block?.content && block.hidden != true
+        .find((block) => hasBlockContent(block?.content) && block.hidden != true
             && !(Array.isArray(block.hidden_on) && block.hidden_on.includes('desktop')));
     return first?.id != null && text(first.title) === pageTitle ? String(first.id) : undefined;
 }
