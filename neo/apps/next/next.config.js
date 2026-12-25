@@ -227,6 +227,11 @@ const nextConfig = {
         // Set by `next upgrade --agent=security` (16.4.0 to 16.4.2, security advisory).
         agentUpgrade: 'security',
         authInterrupts: true,
+        // Requests to UNA pass through proxy.js, and Next cuts a body over 10 MB there. Big uploads go straight to UNA
+        // (`direct_upload_over_mb`); this is for when that isn't possible and they fall back to the proxy.
+        // Next holds the whole body in memory per request, on every route, so it stays at the 64 MB of PHP in UNA's Railway image.
+        // A site with a higher PHP limit raises it in customization/config/next.config.js.
+        proxyClientMaxBodySize: '64mb',
         // Short client RSC cache so pointer-down prefetch of dynamic pages
         // (profiles) is reused on click. 0 made every tap wait on UNA again.
         staleTimes: {

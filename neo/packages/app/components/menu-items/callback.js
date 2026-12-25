@@ -53,8 +53,10 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
 
     const setBadges = async (val) => {
         oProps.data.value = val;
-        const request_url = '/api.php?r=system/set_badges/TemplServices&params[]=' + oProps.data.content_id + '&params[]=' + val + '&params[]=' + oProps.data.module;
-        await fetcher(request_url);
+        // In the body, not the URL: UNA reads `params` from a POST only when the URL has none.
+        const body = new FormData();
+        [oProps.data.content_id, val, oProps.data.module].forEach((param) => body.append('params[]', String(param)));
+        await fetcher(['/api.php?r=system/set_badges/TemplServices', null, body]);
         setBottomSheetData(false);
         refreshPage();
     };
