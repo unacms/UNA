@@ -44,7 +44,7 @@ const patchCachedRows = ({ queryClient, queryKey }, mapRows) => {
  * only — never to whole handler dependency sets.
  */
 const createGridStore = (initial) => createStore((set, get) => ({
-    /** Column tracks, table width, sortability and `field_id` — see `GridProvider`. */
+    /** Column tracks, table width and `field_id` — see `GridProvider`. */
     ...initial,
 
     /** Injected from React — see `useGridData`. */
@@ -393,8 +393,11 @@ const ROW_PAD_X = 24; // px-3 each side
  * Text columns (title, provider, …): flex-auto — share leftover space.
  * Controls / date / actions: flex-none — fixed tracks.
  */
-const getColumnStyle = (name, cellType) => {
-    if (CONTROL_COL_STYLE[name]) {
+const getColumnStyle = (name, cellType, title) => {
+    // UNA leaves a drag handle's column untitled; a titled `order` holds data (an order number in Credits).
+    const isDataOrder = name === 'order' && !!title;
+
+    if (CONTROL_COL_STYLE[name] && !isDataOrder) {
         return CONTROL_COL_STYLE[name];
     }
 
@@ -446,7 +449,7 @@ const buildGridColumns = (rawHeader, sampleRow) => {
         return {
             name,
             // The first row's cell tells a profile column, whatever the field is called.
-            style: getColumnStyle(name, sampleRow?.[name]?.type),
+            style: getColumnStyle(name, sampleRow?.[name]?.type, col?.title),
             align: isActions ? 'items-end' : 'items-start',
             // Actions keeps a blank label so date/meta columns stay on their tracks;
             // the checkbox column has no label at all.
@@ -463,7 +466,6 @@ const buildGridColumns = (rawHeader, sampleRow) => {
     return {
         columns,
         tableMinWidth: colsMin + gaps + ROW_PAD_X,
-        isSortable: columns.some((col) => col.name == 'order'),
     };
 };
 
