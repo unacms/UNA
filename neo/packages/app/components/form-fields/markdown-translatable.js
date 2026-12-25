@@ -1,6 +1,7 @@
 import Field, { getValidationRules } from './_field';
 import { View } from 'app/design/view';
 import { lazyComponent } from 'app/lib/lazy-component';
+import { frontMatterErrorText } from 'app/lib/form/front-matter-rule';
 
 // Same heavy editor as the `markdown` field — code-split (see form-fields/_map.js).
 const MarkdownTextInput = lazyComponent(
@@ -66,16 +67,18 @@ export default function FormFieldMarkdownTranslatable(props) {
     const isCommentsForm = props.container_class === 'comments';
     const initialHeight = props.height || (isCommentsForm ? 48 : 120);
 
+    // The language on screen first; another one's error says which language it is in.
+    const currentError = frontMatterErrorText(formContext.formState, currentFieldName);
+    const otherError = errorFieldName && frontMatterErrorText(formContext.formState, errorFieldName);
+    const otherTitle = entries.find((entry) => entry.fieldName === errorFieldName)?.title;
+    const frontMatterError = currentError || (otherError && `${otherTitle}: ${otherError}`);
+
     if (!entries.length) return null;
 
     return (
         <Field
             {...props}
-            error2={
-                errorFieldName
-                    ? formContext.formState.errors[errorFieldName]
-                    : formContext.formState.errors[props.name]
-            }
+            error={frontMatterError || props.error}
             captionAccessory={
                 <TranslatableLangTabs
                     entries={entries}
