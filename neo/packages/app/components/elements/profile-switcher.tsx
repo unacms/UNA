@@ -7,6 +7,7 @@ import Profile from 'app/ui/molecules/profile/profile'
 import { useCurrentUser } from 'app/context/user'
 import { fetcher } from 'app/lib/fetcher';
 import { useFetch } from 'app/lib/hooks/use-fetch';
+import { getAddProfileItems, hasProfileSwitcher } from 'app/lib/profile-switcher';
 import { BlockWrapper as BlockWrapperJs } from 'app/components/block-wrapper'
 import RadioButton from 'app/ui/atoms/radiobutton'
 
@@ -77,12 +78,11 @@ export default function ProfileSwitcher({ className, children, hideTitle, listOn
     );
     const data = sResponse?.data?.[0]?.data;
     const profileList = data?.profiles;
-    const menuItems: AddProfileItem[] | undefined = currentUser ? currentUser.menu?.items : undefined;
-    const addItems = menuItems ?? [];
+    // UNA leaves the menu out when the account can't add a profile (the limit is reached, with its hook and the
+    // operators' exemption applied), so the limit isn't checked here: the profiles there are can still be switched.
+    const addItems: AddProfileItem[] = getAddProfileItems(currentUser);
 
-    // Nothing to switch to and nothing to add (an empty add menu; a missing one still shows it).
-    const nothingToOffer = !!currentUser && (currentUser.profiles_count ?? 0) < 2 && Array.isArray(menuItems) && menuItems.length === 0;
-    if (!currentUser || nothingToOffer || currentUser.profiles_count == currentUser.profiles_limit) {
+    if (!currentUser || !hasProfileSwitcher(currentUser)) {
         return <></>;
     }
 

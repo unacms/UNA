@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useCurrentUser, seedCurrentUserFromPageData, isWebAuthReady } from 'app/context/user';
-import { storageClear } from 'app/lib/util';
+import { isObjectsEqual, storageClear } from 'app/lib/util';
 import { clearClientSessionState } from 'app/lib/platform/session-cleanup';
 import { useRouter, redirectTo } from 'app/lib/hooks/router'
 import Layouts from 'app/components/layouts';
@@ -91,6 +91,10 @@ export function Root(props) {
                 || String(currentUser?.toolbar) !== String(data.user.toolbar)
                 || currentUser?.membership !== data.user.membership
                 || currentUser?.confirmed !== data.user.confirmed
+                // A profile added or deleted, or the limit changed in Studio: the profile switcher follows.
+                || currentUser?.profiles_count !== data.user.profiles_count
+                || currentUser?.profiles_limit !== data.user.profiles_limit
+                || !isObjectsEqual(currentUser?.menu, data.user.menu)
             )) {
                 setCurrentUser({
                     informer: data.user.informer,
@@ -102,6 +106,8 @@ export function Root(props) {
                     membership_name: data.user.membership_name,
                     membership_icon: data.user.membership_icon,
                     confirmed: data.user.confirmed,
+                    profiles_count: data.user.profiles_count,
+                    profiles_limit: data.user.profiles_limit,
                 });
             }
         }

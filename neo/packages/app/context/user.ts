@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Platform } from 'react-native';
 import { isObjectsEqual, appSetting, clearNotif } from 'app/lib/util'
+import { withoutStaleMenu } from 'app/lib/profile-switcher'
 import { useShallow } from 'zustand/react/shallow';
 
 /**
@@ -173,6 +174,8 @@ export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
             set({ currentUser: userUpdate as false | null });
             return;
         }
+
+        userUpdate = withoutStaleMenu(userUpdate);
 
         if (isNotifCountStale(options?.requestedAt)) {
             const kept = (currentUser || undefined)?.notifications ?? 0;
