@@ -220,6 +220,14 @@
         height: auto !important;
     }
 
+    /* A phone screenshot at the full column width takes several screens (markdown.tsx). */
+    .u-vanilla-html .enrm-text > img.markdown-portrait,
+    .u-vanilla-html-small .enrm-text > img.markdown-portrait {
+        width: auto !important;
+        max-width: min(100%, 400px) !important;
+        margin-inline: auto !important;
+    }
+
     .u-vanilla-html
         div
         > :where(:first-child):not(

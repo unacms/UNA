@@ -38,3 +38,14 @@ diff --git a/node_modules/react-native-enriched-markdown/lib/module/web/Enriched
 
    // Only the first load waits; once the WASM is up, every render parses the
    // markdown it was given, so no commit shows empty or previous content.
+diff --git a/node_modules/react-native-enriched-markdown/lib/module/web/renderers/ListRenderers.js b/node_modules/react-native-enriched-markdown/lib/module/web/renderers/ListRenderers.js
+--- a/node_modules/react-native-enriched-markdown/lib/module/web/renderers/ListRenderers.js
++++ b/node_modules/react-native-enriched-markdown/lib/module/web/renderers/ListRenderers.js
+@@ -20,6 +20,7 @@
+   // the indent moved from the list onto each item.
+   return /*#__PURE__*/_jsx(ListTag, {
+     style: resolvedStyle,
++    start: ListTag === 'ol' && node.attributes?.start ? Number(node.attributes.start) : undefined,
+     dir: capabilities.blockDir,
+     children: renderChildren(node)
+   });
