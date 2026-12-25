@@ -1,3 +1,5 @@
+import os
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -44,6 +46,44 @@ class ReleaseTests(unittest.TestCase):
             check = (pack / 'check.php').read_text()
             self.assertLess(check.index('PHP_VERSION_ID < 80300'), check.index('getOne'))
             self.assertIn("!== '5'", (pack / 'script.php').read_text())
+
+    def test_pack_deletes_migrations_folded_into_a_baseline(self):
+        config = ("'name' => 'bx_chat',\n'title' => 'Chat',\n'version' => '%s',\n'vendor' => 'UNA',\n'home_dir' => 'boonex/chat/',\n"
+                  "'home_uri' => 'chat',\n'db_prefix' => 'bx_chat_',\n'class_prefix' => 'BxChat',\n'language_category' => 'Chat',\n"
+                  "'compatible_with' => array('1'),\n")
+        pack_config = ("'version_from' => '1', 'version_to' => '2', 'home_dir' => 'x', 'home_uri' => 'x', "
+                       "'compatible_with' => array('1'), 'install' => array(), 'delete_files' => array(),")
+        with TemporaryDirectory() as root:
+            def commit(files, removed=()):
+                for path, text in files.items():
+                    (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(root) / path).write_text(text)
+                for path in removed:
+                    (Path(root) / path).unlink()
+                subprocess.run(['git', 'add', '-A'], cwd=root, check=True)
+                subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c'], cwd=root, check=True)
+
+            home, pack = 'modules/boonex/chat/', 'modules/boonex/chat/updates/1_2/'
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            commit({home + 'install/config.php': config % '2', home + 'migrations/2026110100_install_old.sql': 'a',
+                    pack + 'install/config.php': pack_config, pack + 'source/migrations/2026110100_install_old.sql': 'a'})
+            commit({home + 'install/config.php': config % '3.DEV', home + 'migrations/2026121400_install_baseline_1_0_0.sql': 'b'},
+                   removed=[home + 'migrations/2026110100_install_old.sql'])
+
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since='HEAD~1', module=None, rebuild=False,
+                                                   first_packs=False, exclude=[], out=root, date='20261225',
+                                                   system_version='2', min_system_version='1', require_coverage=False))
+            finally:
+                os.chdir(cwd)
+
+            new_pack = Path(root) / 'modules/boonex/chat/updates/2_3'
+            self.assertIn("'delete_files' => array(\n        'migrations/2026110100_install_old.sql',\n    )",
+                          (new_pack / 'install/config.php').read_text())
+            self.assertEqual(['2026121400_install_baseline_1_0_0.sql', '2026122590_install_v2_chat_version.php'],
+                             sorted(os.listdir(new_pack / 'source/migrations')))
 
 
 if __name__ == '__main__':
