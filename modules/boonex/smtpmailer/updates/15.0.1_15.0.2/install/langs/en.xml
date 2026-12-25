@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_smtp_send_ok"><![CDATA[The email was sent.]]></string_upd>
+</resources>

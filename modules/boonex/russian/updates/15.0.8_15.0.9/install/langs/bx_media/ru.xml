@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_add name="_bx_media_editor_aspect_free"><![CDATA[Свободно]]></string_add>
+	<string_add name="_bx_media_editor_aspect_original"><![CDATA[Как в оригинале]]></string_add>
+	<string_add name="_bx_media_editor_brightness"><![CDATA[Яркость]]></string_add>
+	<string_add name="_bx_media_editor_close"><![CDATA[Закрыть]]></string_add>
+	<string_add name="_bx_media_editor_contrast"><![CDATA[Контраст]]></string_add>
+	<string_add name="_bx_media_editor_crop"><![CDATA[Обрезка]]></string_add>
+	<string_add name="_bx_media_editor_done"><![CDATA[Готово]]></string_add>
+	<string_add name="_bx_media_editor_err_load"><![CDATA[Не удалось открыть изображение. Попробуйте другой файл.]]></string_add>
+	<string_add name="_bx_media_editor_err_save"><![CDATA[Не удалось сохранить изображение. Попробуйте ещё раз.]]></string_add>
+	<string_add name="_bx_media_editor_filter"><![CDATA[Фильтр]]></string_add>
+	<string_add name="_bx_media_editor_filter_cool"><![CDATA[Холодный]]></string_add>
+	<string_add name="_bx_media_editor_filter_fade"><![CDATA[Выцветание]]></string_add>
+	<string_add name="_bx_media_editor_filter_mono"><![CDATA[Ч/б]]></string_add>
+	<string_add name="_bx_media_editor_filter_noir"><![CDATA[Нуар]]></string_add>
+	<string_add name="_bx_media_editor_filter_none"><![CDATA[Без фильтра]]></string_add>
+	<string_add name="_bx_media_editor_filter_sepia"><![CDATA[Сепия]]></string_add>
+	<string_add name="_bx_media_editor_filter_vintage"><![CDATA[Винтаж]]></string_add>
+	<string_add name="_bx_media_editor_filter_vivid"><![CDATA[Сочный]]></string_add>
+	<string_add name="_bx_media_editor_filter_warm"><![CDATA[Тёплый]]></string_add>
+	<string_add name="_bx_media_editor_finetune"><![CDATA[Коррекция]]></string_add>
+	<string_add name="_bx_media_editor_flip_horizontal"><![CDATA[Отразить по горизонтали]]></string_add>
+	<string_add name="_bx_media_editor_flip_vertical"><![CDATA[Отразить по вертикали]]></string_add>
+	<string_add name="_bx_media_editor_height"><![CDATA[Высота]]></string_add>
+	<string_add name="_bx_media_editor_keep_ratio"><![CDATA[Сохранять пропорции]]></string_add>
+	<string_add name="_bx_media_editor_redo"><![CDATA[Повторить]]></string_add>
+	<string_add name="_bx_media_editor_reset"><![CDATA[Сбросить]]></string_add>
+	<string_add name="_bx_media_editor_resize"><![CDATA[Размер]]></string_add>
+	<string_add name="_bx_media_editor_resize_note"><![CDATA[Изображение нельзя сделать больше обрезанной области.]]></string_add>
+	<string_add name="_bx_media_editor_rotate_left"><![CDATA[Повернуть влево]]></string_add>
+	<string_add name="_bx_media_editor_saturation"><![CDATA[Насыщенность]]></string_add>
+	<string_add name="_bx_media_editor_straighten"><![CDATA[Выравнивание]]></string_add>
+	<string_add name="_bx_media_editor_undo"><![CDATA[Отменить]]></string_add>
+	<string_add name="_bx_media_editor_warmth"><![CDATA[Теплота]]></string_add>
+	<string_add name="_bx_media_editor_width"><![CDATA[Ширина]]></string_add>
+	<string_add name="_bx_media_txt_click_to_edit"><![CDATA[Нажмите на фото, чтобы отредактировать его перед загрузкой.]]></string_add>
+</resources>

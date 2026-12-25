@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_azrcon',
     'title' => 'Microsoft Connect',
     'note' => 'Azure AD login, join with an Azure AD account',
-    'version' => '13.0.0.DEV',
+    'version' => '13.0.1',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '13.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

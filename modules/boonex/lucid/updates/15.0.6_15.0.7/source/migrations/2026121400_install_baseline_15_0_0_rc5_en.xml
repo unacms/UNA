@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110990_rc4_lucid_version 2026112170_vocabulary_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_lucid_menu_item_title_system_login"><![CDATA[Sign in]]></string_upd>
+    <string_upd name="_bx_lucid_menu_item_title_login"><![CDATA[Sign in]]></string_upd>
+    <string_upd name="_bx_lucid_menu_item_title_system_join"><![CDATA[Sign up]]></string_upd>
+    <string_upd name="_bx_lucid_menu_item_title_join"><![CDATA[Sign up]]></string_upd>
+</resources>

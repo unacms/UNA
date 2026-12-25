@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_dev_hash_msg_reset_hash_system"><![CDATA[System hash reset.]]></string_upd>
+	<string_upd name="_bx_dev_hash_msg_reset_hash_modules"><![CDATA[Hash reset for these modules:]]></string_upd>
+</resources>

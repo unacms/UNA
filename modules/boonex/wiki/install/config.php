@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_wiki',
     'title' => 'Wiki',
     'note' => 'Wiki pages, documentation',
-    'version' => '15.0.3.DEV',
+    'version' => '15.0.3',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

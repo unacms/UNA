@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_upd name="_bx_messenger_title_search"><![CDATA[Найти]]></string_upd>
+	<string_add name="_bx_messenger_menu_item_title_system_messages"><![CDATA[Сообщения (приложения)]]></string_add>
+	<string_add name="_bx_messenger_informer_no_server"><![CDATA[Новые сообщения появляются после обновления страницы.]]></string_add>
+	<string_add name="_bx_messenger_informer_no_server_action"><![CDATA[Настройки мессенджера]]></string_add>
+	<string_add name="_bx_messenger_informer_no_server_operator"><![CDATA[Сообщения не приходят в реальном времени: у мессенджера нет сервера Jot. Укажите его адрес в настройках мессенджера.]]></string_add>
+	<string_add name="_bx_messenger_jitsi_conference_ended"><![CDATA[<b>Видео конференция</b> завершена]]></string_add>
+	<string_upd name="_bx_messenger_allow_to_use_jitsi"><![CDATA[Видеозвонки]]></string_upd>
+	<string_upd name="_bx_messenger_jitsi_server"><![CDATA[Домен сервера Jitsi, например meet.example.com. Нужен, когда сервис видеозвонков jitsi.]]></string_upd>
+	<string_add name="_bx_messenger_empty_action_new"><![CDATA[Новое сообщение]]></string_add>
+	<string_add name="_bx_messenger_empty_history_text"><![CDATA[Выберите беседу или начните новую.]]></string_add>
+	<string_add name="_bx_messenger_empty_history_title"><![CDATA[Здесь пока нет сообщений]]></string_add>
+	<string_add name="_bx_messenger_empty_inbox_text"><![CDATA[Здесь появятся беседы, которые вы начнёте или в которые вас добавят.]]></string_add>
+	<string_add name="_bx_messenger_empty_inbox_title"><![CDATA[Пока нет бесед]]></string_add>
+	<string_add name="_bx_messenger_empty_list_text"><![CDATA[Здесь появятся беседы этого вида.]]></string_add>
+	<string_add name="_bx_messenger_empty_people_text"><![CDATA[Введите имя, чтобы найти собеседника.]]></string_add>
+	<string_add name="_bx_messenger_empty_search_text"><![CDATA[Попробуйте другое имя или слово.]]></string_add>
+	<string_add name="_bx_messenger_reply_thread_back"><![CDATA[Назад]]></string_add>
+	<string_add name="_bx_messenger_reply_thread_many"><![CDATA[Ответов: {0}]]></string_add>
+	<string_add name="_bx_messenger_reply_thread_one"><![CDATA[1 ответ]]></string_add>
+	<string_add name="_bx_messenger_reply_thread_title"><![CDATA[Тред]]></string_add>
+	<string_add name="_bx_messenger_search_clear"><![CDATA[Очистить поиск]]></string_add>
+	<string_add name="_bx_messenger_txt_email_message"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> прислал(а) вам сообщение]]></string_add>
+	<string_add name="_bx_messenger_txt_email_message_in"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> прислал(а) сообщение в «{entry_caption}»]]></string_add>
+	<string_add name="_bx_messenger_txt_email_mention"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> упомянул(а) вас в сообщении]]></string_add>
+	<string_add name="_bx_messenger_txt_email_broadcast"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> прислал(а) рассылку]]></string_add>
+	<string_add name="_bx_messenger_lot_options_hide_replies"><![CDATA[Показывать ответы только в тредах]]></string_add>
+	<string_add name="_bx_messenger_menu_item_title_messages"><![CDATA[Сообщения]]></string_add>
+	<string_add name="_bx_messenger_livekit_api_key"><![CDATA[Ключ API LiveKit]]></string_add>
+	<string_add name="_bx_messenger_livekit_api_secret"><![CDATA[Секрет API LiveKit]]></string_add>
+	<string_add name="_bx_messenger_livekit_url"><![CDATA[Адрес сервера LiveKit, например wss://example.livekit.cloud]]></string_add>
+	<string_add name="_bx_messenger_call_answer_audio"><![CDATA[Ответить без видео]]></string_add>
+	<string_add name="_bx_messenger_call_answer_video"><![CDATA[Ответить с видео]]></string_add>
+	<string_add name="_bx_messenger_call_camera_off"><![CDATA[Выключить камеру]]></string_add>
+	<string_add name="_bx_messenger_call_camera_on"><![CDATA[Включить камеру]]></string_add>
+	<string_add name="_bx_messenger_call_decline"><![CDATA[Отклонить]]></string_add>
+	<string_add name="_bx_messenger_call_leave"><![CDATA[Выйти из звонка]]></string_add>
+	<string_add name="_bx_messenger_call_mute"><![CDATA[Выключить микрофон]]></string_add>
+	<string_add name="_bx_messenger_call_not_available"><![CDATA[Видеозвонки в этом чате недоступны.]]></string_add>
+	<string_add name="_bx_messenger_call_unmute"><![CDATA[Включить микрофон]]></string_add>
+	<string_add name="_bx_messenger_calls_provider"><![CDATA[Сервис видеозвонков]]></string_add>
+	<string_upd name="_bx_messenger_cpt_category_jitsi"><![CDATA[Видеозвонки]]></string_upd>
+</resources>

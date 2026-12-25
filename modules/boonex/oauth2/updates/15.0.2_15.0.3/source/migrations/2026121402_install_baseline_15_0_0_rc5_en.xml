@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110601_consent_texts_en 2026110990_rc4_oauth2_version 2026111300_consent_page 2026111301_consent_page_en 2026111934_connected_apps_en 2026112197_consent_no_profile_en 2026112201_sentence_case_member_en 2026120300_install_profile_pins 2026120301_install_profile_pins_en -->
+<resources name="en" flag="gb" title="English">
+    <string_del name="_bx_oauth_authorize_app"></string_del>
+    <string_del name="_bx_oauth_authorize_scope_api"></string_del>
+</resources>

@@ -1,0 +1,9 @@
+/*--- Manage Rates grid ---*/
+.bx-grid-cell.bx-gc-profile_id .bx-base-pofile-unit {
+	width: 100%;
+}
+
+/*--- Add/Edit Usage Rate popup ---*/
+.ui-autocomplete.ui-front {
+	z-index: 10001;
+}
