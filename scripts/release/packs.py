@@ -591,6 +591,16 @@ def module_packs(args):
         for path in migrations:
             write(os.path.join(pack, 'source', path[len(home) + 1:]), git('show', '%s:%s' % (to_ref, path), binary=True))
 
+        # A fold replaces migrations with a baseline that covers them, and BxDolMigrations refuses a folder that has
+        # both, so the pack deletes what sites have and the folder no longer does. Sites have the folder the previous
+        # pack brought (a first pack: the one at --since). Only those: on FTP, deleting a missing file fails the pack.
+        kept = {path[len(home) + 1:] for path in migrations}
+        had_ref, had = (to_ref, previous_source + 'migrations/') if last else (from_ref, home + '/migrations/')
+        for path in git('ls-tree', '-r', '--name-only', had_ref, had).splitlines():
+            rel = 'migrations/' + path[len(had):]
+            if rel not in kept:
+                deleted.append(rel)
+
         # For sites that follow the repository and get no packs: the module's version, as this pack leaves it.
         uri = config_value(config, 'home_uri')
         version_file = 'migrations/%s90_install_%s_%s_version.php' % (args.date, release_slug(args.system_version), re.sub(r'[^a-z0-9]+', '_', module.lower()))
@@ -611,7 +621,7 @@ def module_packs(args):
         write(os.path.join(pack, 'install/installer.php'), MODULE_INSTALLER % config_value(config, 'class_prefix'))
 
         sql_changed = [rel for state, rel in changes if re.fullmatch(r'install/sql/(install|enable|enable-app)\.sql', rel)]
-        built.append((module, v_from, v_to, len(changes) - len(deleted), len(deleted), sql_changed))
+        built.append((module, v_from, v_to, sum(state != 'D' for state, _ in changes), len(deleted), sql_changed))
 
     for module, v_from, v_to, files, deleted, sql_changed in built:
         note = ('  install SQL changed: ' + ', '.join(os.path.basename(p) for p in sql_changed)) if sql_changed else ''

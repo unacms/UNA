@@ -730,6 +730,41 @@ class BxDolMigrations
     }
 
     /**
+     * Files of a folder that a baseline of the same folder covers, which readFolder() refuses. An
+     * update pack deletes them (BxDolStudioUpdater): a site installed from a release package can
+     * have migrations the previous pack never brought, so the pack cannot list them all. A file
+     * with covers of its own, or one not earlier than the baseline, is never in the list.
+     *
+     * @return list<string> file names
+     */
+    public static function coveredFiles(string $sDir): array
+    {
+        if (!is_dir($sDir))
+            return [];
+
+        $aNames = [];
+        $aCoveredBy = [];
+        foreach (scandir($sDir) as $sName) {
+            if (!in_array(strtolower(pathinfo($sName, PATHINFO_EXTENSION)), self::TYPES, true) || !is_file($sDir . '/' . $sName))
+                continue;
+
+            $sId = pathinfo($sName, PATHINFO_FILENAME);
+            if (($sCovers = self::parseMeta((string)file_get_contents($sDir . '/' . $sName), self::META_COVERS)) === null) {
+                $aNames[$sId] = $sName;
+                continue;
+            }
+
+            foreach (preg_split('/[\s,]+/', $sCovers, -1, PREG_SPLIT_NO_EMPTY) as $sCovered)
+                if (strcmp($sCovered, $sId) < 0)
+                    $aCoveredBy[$sCovered] = $sId;
+        }
+
+        $aResult = array_values(array_intersect_key($aNames, $aCoveredBy));
+        sort($aResult, SORT_STRING);
+        return $aResult;
+    }
+
+    /**
      * The rules for what the baselines of a folder cover (see the class docblock).
      *
      * @param array<string, array> $aFiles readFile() fields by id
