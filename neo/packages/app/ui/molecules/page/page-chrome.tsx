@@ -11,10 +11,13 @@ type Tiers = boolean | InsetTier[];
  *   `u-block-rounded-default`.
  * - `designbox`: the page config's `designbox`, the default for every block on the page.
  *   A block's own `designbox` keys win over it, key by key.
+ * - `titleBlockId`: the block whose title only repeats the page's title right above it, which
+ *   leaves it out on desktop (blockRepeatingPageTitle in lib/page-cover.ts).
  */
 export type PageChrome = {
     inset?: Tiers | null;
     designbox?: Record<string, unknown> | null;
+    titleBlockId?: string | null;
 };
 
 const PageChromeContext = createContext<PageChrome>({});
@@ -22,11 +25,15 @@ const PageChromeContext = createContext<PageChrome>({});
 type PageChromeProviderProps = PageChrome & { children?: ReactNode };
 
 /** Sets what it's given and keeps the rest from the enclosing provider. */
-export function PageChromeProvider({ inset, designbox, children }: Readonly<PageChromeProviderProps>) {
+export function PageChromeProvider({ inset, designbox, titleBlockId, children }: Readonly<PageChromeProviderProps>) {
     const parent = useContext(PageChromeContext);
     const nextInset = inset === undefined ? parent.inset : inset;
     const nextDesignbox = designbox === undefined ? parent.designbox : designbox;
-    const value = useMemo(() => ({ inset: nextInset, designbox: nextDesignbox }), [nextInset, nextDesignbox]);
+    const nextTitleBlockId = titleBlockId === undefined ? parent.titleBlockId : titleBlockId;
+    const value = useMemo(
+        () => ({ inset: nextInset, designbox: nextDesignbox, titleBlockId: nextTitleBlockId }),
+        [nextInset, nextDesignbox, nextTitleBlockId],
+    );
     return <PageChromeContext.Provider value={value}>{children}</PageChromeContext.Provider>;
 }
 

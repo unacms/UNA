@@ -86,6 +86,31 @@ export function resolvePageTitleMode(
     return isOwnHeading ? 'none' : 'sr-only';
 }
 
+type TitledBlock = { id?: string | number; title?: unknown; content?: unknown; hidden?: unknown; hidden_on?: unknown };
+
+/** A block with nothing in it (`content: []`) draws nothing. */
+const hasBlockContent = (content: unknown): boolean =>
+    !!content && (typeof content !== 'object' || Object.keys(content).length > 0);
+
+/**
+ * The block right under the page's title that says the same ("Create Group" on the Create Group page), so
+ * the title is not shown twice in a row: the first block desktop shows, when its title is the page's.
+ * `plain` turns a stored title into the text on screen.
+ */
+export function blockRepeatingPageTitle(
+    page: { name?: unknown; cover_title?: unknown; elements?: unknown } | null | undefined,
+    plain: (title: string) => string = (title) => title,
+): string | undefined {
+    const text = (title: unknown) => (typeof title === 'string' ? plain(title).trim().toLowerCase() : '');
+    const pageTitle = text(page?.cover_title || page?.name);
+    if (!pageTitle || !page?.elements || typeof page.elements !== 'object') return undefined;
+
+    const first = Object.values(page.elements)
+        .flatMap((cell): TitledBlock[] => (Array.isArray(cell) ? cell : []))
+        .find((block) => hasBlockContent(block?.content) && block.hidden != true
+            && !(Array.isArray(block.hidden_on) && block.hidden_on.includes('desktop')));
+    return first?.id != null && text(first.title) === pageTitle ? String(first.id) : undefined;
+}
 
 /** An explicit header preference wins. Otherwise a page with its own heading
  * suppresses the default title, even if a section supplies a custom title. */

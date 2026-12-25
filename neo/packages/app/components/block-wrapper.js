@@ -121,7 +121,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
     const searchParams = useLocalSearchParams()
-    const { inset, designbox: pageDesignbox } = usePageChrome()
+    const { inset, designbox: pageDesignbox, titleBlockId } = usePageChrome()
     const { densityPref } = useLayoutSettings()
     // The operator's edit mode marks the block and its title for its overlay (inplace-overlay.web.tsx), as UNA's site.
     const inplacePage = useInplacePage()
@@ -203,6 +203,13 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
 
     if (blockMenu && standaloneActions === undefined) {
         bIsShowTitle = true;
+    }
+    // The page's title right above says the same: not twice on desktop. A header with more than the title stays,
+    // and so does the title the operator is editing.
+    const repeatsPageTitle = titleBlockId != null && String(block.id) === titleBlockId && !inplacePage
+        && !pureHelp && !blockMenu && !config?.header_more_url && !block.description && !block.icon && !block.header_icon;
+    if (repeatsPageTitle) {
+        bIsShowTitle = withoutHiddenOn(bIsShowTitle, ['desktop'], isApp);
     }
     // Last: Studio's "Title hidden on" wins over the help and menu that bring the title back.
     bIsShowTitle = withoutHiddenOn(bIsShowTitle, block.title_hidden_on, isApp);

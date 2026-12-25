@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode } from './page-cover.ts';
+import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode, blockRepeatingPageTitle } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -133,4 +133,27 @@ test('header preference, own heading and custom title take precedence in that or
     assert.equal(resolveHeaderTitleOverride(null, false, 'Section'), true);
     assert.equal(resolveHeaderTitleOverride(undefined, false, ''), undefined);
     assert.equal(resolveHeaderTitleOverride(null, false, null), null);
+});
+
+test('blockRepeatingPageTitle finds the first block that says the page title again', () => {
+    const page = (blocks: unknown[], title = 'Create Group') => ({ cover_title: title, elements: { cell_top: [], cell_center: blocks } });
+    const form = { id: 12, title: 'Create group', content: [{ type: 'form' }] };
+    assert.equal(blockRepeatingPageTitle(page([form])), '12');
+    assert.equal(blockRepeatingPageTitle({ name: 'Create Group', elements: { cell_1: [form] } }), '12');
+    assert.equal(blockRepeatingPageTitle(page([form], 'Groups')), undefined);
+    assert.equal(blockRepeatingPageTitle(page([{ id: 1, title: 'Other', content: [1] }, form])), undefined, 'not right under the title');
+});
+
+test('blockRepeatingPageTitle skips blocks desktop does not show', () => {
+    const form = { id: 12, title: 'Create Group', content: [{ type: 'form' }] };
+    const elements = { cell_1: [{ id: 1, title: 'A' }, { id: 4, title: 'D', content: [] }, { id: 2, title: 'B', content: [1], hidden: true }, { id: 3, title: 'C', content: [1], hidden_on: ['desktop'] }, form] };
+    assert.equal(blockRepeatingPageTitle({ name: 'Create Group', elements }), '12');
+});
+
+test('blockRepeatingPageTitle compares titles as shown', () => {
+    const plain = (title: string) => title.replace(/&amp;/g, '&');
+    const elements = { cell_1: [{ id: 5, title: 'Q&A', content: [1] }] };
+    assert.equal(blockRepeatingPageTitle({ name: 'Q&amp;A', elements }, plain), '5');
+    assert.equal(blockRepeatingPageTitle({ name: '', elements: { cell_1: [{ id: 5, title: '', content: [1] }] } }), undefined);
+    assert.equal(blockRepeatingPageTitle(null), undefined);
 });
