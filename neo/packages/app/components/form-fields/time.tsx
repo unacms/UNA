@@ -11,8 +11,10 @@ const EMPTY = { value: '', label: '--' };
 const hourOptions = [EMPTY, ...hours];
 const minuteOptions = [EMPTY, ...minutes];
 
+type FormFieldTimeProps = { name: string; value?: string | null } & Record<string, any>;
+
 /** UNA's `time` field: "HH:MM". */
-export default function FormFieldTime(props) {
+export default function FormFieldTime(props: Readonly<FormFieldTimeProps>) {
     const { t } = useTranslation();
     const { field, readOnly } = useFormField(props);
     const [h, m] = timeParts(field.value);
@@ -28,6 +30,7 @@ export default function FormFieldTime(props) {
                     options={hourOptions}
                     onChange={(next) => field.onChange(withTimePart(field.value, 'h', String(next)))}
                     label={t('hours')}
+                    disabled={readOnly}
                 />
                 <Text className="text-base text-muted-foreground">:</Text>
                 <TimeSelectField
@@ -35,6 +38,7 @@ export default function FormFieldTime(props) {
                     options={minuteOptions}
                     onChange={(next) => field.onChange(withTimePart(field.value, 'm', String(next)))}
                     label={t('minutes')}
+                    disabled={readOnly}
                 />
             </Row>
         </Field>

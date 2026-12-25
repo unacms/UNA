@@ -9,10 +9,10 @@ import { isWeb } from 'app/lib/util';
  * Native Web drops `var()` colours, so the colour is read from a hidden probe instead, again
  * whenever the theme changes.
  */
-export function useClassColor(className) {
+export function useClassColor(className?: string) {
     const resolved = useResolveClassNames(className || '');
     const themeName = useThemeName();
-    const [webColor, setWebColor] = useState(undefined);
+    const [webColor, setWebColor] = useState<string>();
 
     useEffect(() => {
         if (!isWeb || !className) return;

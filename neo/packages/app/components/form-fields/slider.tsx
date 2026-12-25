@@ -11,8 +11,15 @@ import { useClassColor } from 'app/lib/hooks/use-class-color';
 // One look with the range slider (doublerange.js).
 const themeSettings = appSetting('theme', 'doublerange');
 
+type FormFieldSliderProps = {
+    name: string;
+    caption?: string;
+    value?: string | number | null;
+    attrs?: { min?: string | number; max?: string | number; step?: string | number };
+} & Record<string, any>;
+
 /** UNA's `slider` field: one number between `attrs.min` and `attrs.max`. */
-export default function FormFieldSlider(props) {
+export default function FormFieldSlider(props: Readonly<FormFieldSliderProps>) {
     const themeName = useThemeName();
     const { min, max, step } = sliderBounds(props);
     const { field, readOnly } = useFormField(props, {
@@ -32,7 +39,7 @@ export default function FormFieldSlider(props) {
                     <Slider
                         accessibilityLabel={props.caption}
                         value={Number.isNaN(value) ? min : value}
-                        onValueChange={(next) => field.onChange(String(Number(next.toFixed(6))))}
+                        onValueChange={(next: number) => field.onChange(String(Number(next.toFixed(6))))}
                         trackHeight={themeSettings.track_height}
                         thumbSize={themeSettings.thumb_size}
                         slideOnTap={true}

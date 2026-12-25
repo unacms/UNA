@@ -2,6 +2,7 @@ import Field, { getValidationRules } from './_field';
 import DatePicker from 'app/ui/atoms/date-picker'
 import { useFormField } from 'app/lib/form/use-form-field';
 import { datetimeInitialValue } from 'app/lib/form/field-initial-values';
+import { datetimeFieldValue } from 'app/lib/form/datetime-value';
 
 export default function FormFieldDatetime({ name, value = '', type, ...props }) {
     const defaultValue = datetimeInitialValue({ value, type, required: props.required });
@@ -21,16 +22,7 @@ export default function FormFieldDatetime({ name, value = '', type, ...props }) 
     if (minDate && isNaN(minDate)) minDate = undefined;
 
     const setParamValue = (next) => {
-        const date = new Date(next * 1000);
-        if (props?.db?.pass == 'Date' || props?.db?.pass == 'DateTs') {
-            field.onChange(
-                `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-            );
-            return;
-        }
-        field.onChange(
-            `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:00Z`
-        );
+        field.onChange(datetimeFieldValue(new Date(next * 1000), { type, pass: props?.db?.pass }));
     };
 
     return (

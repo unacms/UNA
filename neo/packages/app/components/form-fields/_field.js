@@ -182,6 +182,7 @@ export function fieldShowsCaption({ caption, format, use_caption_as_placeholder,
     )
 }
 
+/** @param {Record<string, any>} props UNA's input, with what the form adds to it */
 export default function Field({
     format,
     caption: captionProp,
