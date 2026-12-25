@@ -1,0 +1,234 @@
+
+/* common styles */
+.bx-layout-row.bx-lr-dump {
+    display: block;
+}
+.bx-layout-row.bx-lr-dump .adm-bp-cell {
+    margin-top: 0;
+    margin-bottom: 0;
+    border-style: dashed;
+}
+
+/* menu visibility */
+.bx-layout-column-thin .bx-def-thin-col-hide{
+    display: none;
+}
+.bx-layout-column-half .bx-def-half-col-hide{
+    display: none;
+}
+.bx-layout-column-wide .bx-def-wide-col-hide{
+    display: none;
+}
+.bx-layout-column-full .bx-def-full-col-hide{
+    display: none;
+}
+
+/* Grapesjs integration */
+/*
+.bx-cp-top.gjs-pn-panel {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 10000;
+
+    display: flex;
+    justify-content: space-between;   
+}
+.bx-cp-top .bx-cp {
+    position: relative;
+}
+.bx-cp-top .bx-cp.bx-cp-views-container {
+    width: 8rem;
+}
+*/
+
+.bx-creative-content.gjs-editor-cont {
+    min-height: 50rem;
+    border: 1px solid #dddddd;
+}
+
+/*
+.bx-creative-content .gjs-cv-canvas {
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+*/
+
+/* A block's title and padding sizes (Studio > Pages > block: "Title size", "Padding"; BxDolPageDesignbox adds the
+   classes to the block's container). Padding: 8px compact, 24px large (20px in compact mode), for the content and the title above it; regular
+   is the design box's 16px. "Padding hidden on" below still takes it off. Title: 16px on a 24px line (compact), 20px on
+   28px (regular, tailwind.css .bx-db-title) or 24px on 32px (large). Over a description the title sits on a 20px, 24px
+   or 32px line, so with the 4px gap and the description's 20px line it is as tall as the header icon: 44px, 48px
+   (Artificer general.css) or 56px.
+   The content's side padding is also --bx-db-padding, which parts that reach the block's edges take back (the
+   footer's rule, Artificer general.css .bx-db-footer); unset, it is the regular 16px. */
+:root {
+    --bx-db-padding-compact: 0.5rem;
+    --bx-db-padding-large: 1.5rem;
+}
+html[data-density="compact"] body:not(.bx-std) {
+    --bx-db-padding-large: 1.25rem;
+}
+.bx-db-padding-compact > .bx-db-container > :is(.bx-db-header, .bx-content-padding-block) {
+    --bx-db-padding: var(--bx-db-padding-compact);
+}
+.bx-db-padding-large > .bx-db-container > :is(.bx-db-header, .bx-content-padding-block) {
+    --bx-db-padding: var(--bx-db-padding-large);
+}
+:is(.bx-db-padding-compact, .bx-db-padding-large) > .bx-db-container > .bx-db-header {
+    padding: var(--bx-db-padding) var(--bx-db-padding) 0;
+}
+:is(.bx-db-padding-compact, .bx-db-padding-large) > .bx-db-container > .bx-content-padding-block {
+    padding: var(--bx-db-padding);
+}
+.bx-db-title-compact > .bx-db-container > .bx-db-header .bx-db-title,
+.bx-db-container.bx-db-title-compact > .bx-db-header .bx-db-title {
+    font-size: 1rem;
+    line-height: 1.5rem;
+}
+.bx-db-title-large > .bx-db-container > .bx-db-header .bx-db-title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+}
+.bx-db-title-compact > .bx-db-container > .bx-db-header .bx-db-title:has(.bx-dbt-dsc) .bx-dbt-ttl {
+    line-height: 1.25rem;
+}
+.bx-db-title-compact > .bx-db-container > .bx-db-header .bx-db-title > .bx-dbt-hic {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+.bx-db-title-large > .bx-db-container > .bx-db-header .bx-db-title:has(.bx-dbt-dsc) .bx-dbt-ttl {
+    line-height: 2rem;
+}
+.bx-db-title-large > .bx-db-container > .bx-db-header .bx-db-title > .bx-dbt-hic {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 0.75rem;
+    font-size: 1.75rem;
+}
+.bx-db-title-large > .bx-db-container > .bx-db-header .bx-db-title > .bx-dbt-hic :is(svg, .sys-icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+/* Match the inset and capsule of the block header's more link in NEO. */
+.bx-db-actions > .bx-btn.bx-db-more {
+    margin-block: -.25rem;
+    margin-inline-end: -.375rem;
+    min-height: 1.75rem;
+    border-width: 0;
+    color: inherit;
+}
+.bx-db-actions > .bx-btn.bx-db-more:not(:hover, :active, :focus-visible) {
+    background-color: transparent;
+}
+
+/* A block's design box per screen size (Studio > Pages > block: "Title / Background / Padding hidden on",
+   kept in its App config; BxDolPageDesignbox adds the classes to the block's container). */
+.bx-media-phone .bx-db-hide-title-phone .bx-db-header,
+.bx-media-tablet .bx-db-hide-title-tablet .bx-db-header,
+.bx-media-desktop .bx-db-hide-title-desktop .bx-db-header {
+    display: none;
+}
+/* Only blocks with independent actions retain a toolbar when Studio hides the caption. */
+.bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header {
+    flex-wrap: wrap;
+}
+.bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header > .bx-db-menu {
+    min-width: 0;
+    max-width: 100%;
+    flex-basis: max-content;
+}
+:is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
+    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header:has(> .bx-db-menu) {
+    display: flex;
+}
+:is(.bx-media-phone .bx-db-hide-title-phone, .bx-media-tablet .bx-db-hide-title-tablet, .bx-media-desktop .bx-db-hide-title-desktop)
+    > .bx-db-container:has(> .bx-db-content > [data-bx-block-actions]) > .bx-db-header > .bx-db-title {
+    display: none;
+}
+.bx-media-phone .bx-db-hide-bg-phone > .bx-db-container,
+.bx-media-tablet .bx-db-hide-bg-tablet > .bx-db-container,
+.bx-media-desktop .bx-db-hide-bg-desktop > .bx-db-container {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.bx-media-phone .bx-db-hide-padding-phone .bx-db-content,
+.bx-media-tablet .bx-db-hide-padding-tablet .bx-db-content,
+.bx-media-desktop .bx-db-hide-padding-desktop .bx-db-content {
+    --bx-db-padding: 0px;
+    padding: 0 !important;
+}
+/* The title lines up with the content it no longer insets. */
+.bx-media-phone .bx-db-hide-padding-phone .bx-db-header,
+.bx-media-tablet .bx-db-hide-padding-tablet .bx-db-header,
+.bx-media-desktop .bx-db-hide-padding-desktop .bx-db-header {
+    padding-inline: 0;
+}
+
+/* Collapse a column whose blocks are all hidden at the current breakpoint so the sibling column fills the row. */
+.bx-media-tablet .bx-layout-row:not(.bx-lr-dump) > .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-tablet-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-tablet-hide))) {
+    display: none;
+}
+.bx-media-tablet .bx-layout-row:not(.bx-lr-dump):has(> .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-tablet-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-tablet-hide)))) > .bx-layout-col {
+    width: 100%;
+}
+.bx-media-phone .bx-layout-row:not(.bx-lr-dump) > .bx-layout-col:has(> .bx-layout-cell > .bx-page-block-container.bx-def-media-phone-hide):not(:has(> .bx-layout-cell > .bx-page-block-container:not(.bx-def-media-phone-hide))) {
+    display: none;
+}
+
+/* Empty Explore starts as one row. The filter moves beside the field on
+   setup, leaving its dropdown panels here. A search fills the results. */
+.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-chips-wrap:has(.bx-search-window-chips > .bx-search-window-chip-wrap:only-child .bx-search-window-chip-add),
+.bx-user-unauthorized .bx-search-window[data-mode="explore"] .bx-search-window-results:empty + .bx-search-window-footer {
+    display: none;
+}
+
+/* The asynchronous feed placeholder appears before the timeline stylesheet loads. */
+.bx-tl-skeleton {
+    display: grid;
+    gap: .75rem;
+}
+.bx-tl-skeleton-card {
+    padding: 1rem 1rem .75rem;
+}
+.bx-tl-skeleton-card span {
+    display: block;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: .13;
+}
+.bx-tl-skeleton-author {
+    display: grid;
+    gap: .375rem;
+}
+.bx-tl-skeleton-text > :last-child {
+    width: 75%;
+}
+.bx-tl-skeleton-text {
+    margin-top: 1rem;
+}
+.bx-tl-skeleton-actions {
+    margin: .75rem -.25rem 0;
+    height: var(--bx-control-small);
+}
+.bx-tl-skeleton-actions > :last-child {
+    margin-inline-start: auto;
+}
+.bx-tl-skeleton.bx-tl-view-compact {
+    gap: .5rem;
+}
+.bx-tl-skeleton.bx-tl-view-compact .bx-tl-skeleton-card {
+    padding-block: .625rem .75rem;
+}
+.bx-tl-view-compact .bx-tl-skeleton-text {
+    margin-top: .375rem;
+}
+.bx-tl-view-compact .bx-tl-skeleton-text > :nth-child(-n+2) {
+    display: none;
+}
+.bx-tl-view-compact .bx-tl-skeleton-actions {
+    margin-top: .25rem;
+}

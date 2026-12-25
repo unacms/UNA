@@ -1,0 +1,67 @@
+/* Reserve FullCalendar's default month grid while the script is loading. */
+[data-bx-calendar]:empty {
+    aspect-ratio: var(--bx-calendar-aspect-ratio, 1.35);
+}
+
+.fc-header-toolbar{
+    display: flex;
+    flex-direction: column;
+    grid-row-gap: 5px;
+}
+
+/* WCAG 2.1 AA (1.4.3 Contrast Minimum).
+   FullCalendar dims the adjacent-month days to 30% opacity and tints the current
+   day's cell, which pushes both day numbers under 4.5:1 in the light and the dark
+   scheme alike. The month hierarchy is kept, but with explicit colours instead of
+   transparency. The library stylesheets are loaded before this file, and the
+   theme rules are more specific, so the opacity reset has to be flagged important. */
+.fc .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-700));
+}
+
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-top {
+    opacity: 1 !important;
+}
+
+.fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-500));
+}
+
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-900));
+    font-weight: 600;
+}
+
+.dark .fc .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-200));
+}
+
+.dark .fc .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-400));
+}
+
+.dark .fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    color: rgb(var(--bx-text-gray-100));
+}
+
+/* FullCalendar 7 generates its theme classes. Use the day header and date
+   hooks to keep the hit area separate from the events in the same cell. */
+.bx-user-unauthorized [data-bx-calendar] .bx-calendar-day-heading .bx-calendar-date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--bx-control-mini);
+    min-block-size: var(--bx-control-mini);
+}
+
+.bx-user-unauthorized [data-bx-calendar] a.bx-calendar-event {
+    min-block-size: var(--bx-control-mini);
+    align-items: center;
+}
+
+[data-bx-calendar] .bx-calendar-adjacent .bx-calendar-date {
+    color: rgb(var(--bx-text-gray-600));
+}
+.dark [data-bx-calendar] .bx-calendar-adjacent .bx-calendar-date {
+    color: rgb(var(--bx-text-gray-400));
+}

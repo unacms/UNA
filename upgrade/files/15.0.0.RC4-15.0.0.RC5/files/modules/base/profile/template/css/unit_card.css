@@ -1,0 +1,724 @@
+@charset "UTF-8";
+/**
+ * A profile's card in a gallery (unit_card.html: people, organizations, groups, events, spaces), laid out as the apps' card (NEO:
+ * components/units/content-list/bx-persons.js): a square picture, the name, one group of avatars for the friends and
+ * followers before their counts, then the card's two buttons, the first one the main one. Below 640px a card is a row: a round
+ * picture, the name over the counts, and the buttons as icons at the end.
+ *
+ * Spacing, as NEO's: the name and the counts are 8px apart, like the two buttons; the counts and the buttons 12px.
+ */
+
+/* A recommendation list is a flex item inside a second gallery. Give it
+   the row before its cards resolve their percentage widths. */
+.bx-recommendation.bx-base-pofile-units-wrapper > .bx-recommendation-content.bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+/* ---------- the row (phones) ---------- */
+
+.bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+#sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    display: block;
+    -webkit-flex: 0 0 100%;
+    flex: 0 0 100%;
+    max-width: 100%;
+    padding: 0.25rem 0.5rem;
+    overflow: visible;
+}
+.bx-base-unit-showcase-wrapper .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    padding: 0.5rem;
+    overflow: visible;
+    text-align: left;
+}
+
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt {
+    position: relative;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    border-radius: calc(1.25rem * var(--bx-radius-scale, 1));
+}
+
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
+    position: relative;
+    display: block;
+    -webkit-flex: none;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: rgba(127, 127, 127, 0.16);
+    outline: 1px solid rgb(0 0 0 / 0.10);
+    outline-offset: -1px;
+}
+.dark .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
+    outline-color: rgb(255 255 255 / 0.10);
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
+    /* the profile's colour, which the template gives as "r, g, b, a" */
+    background-color: rgba(var(--bx-card-letter, 127, 127, 127, 1));
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 1.5rem;
+    line-height: 1;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture .bx-base-pofile-unit-online {
+    right: 0.25rem;
+    bottom: 0.25rem;
+}
+
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info {
+    position: relative;
+    -webkit-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    /* the two icon buttons at the end of the row: 44px + 8px + 44px, and 8px before them */
+    padding-right: 6.5rem;
+}
+
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-name {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    height: 1.5rem;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    /* NEO's text-foreground: neutral-950, and neutral-100 in dark */
+    color: #0a0a0c;
+}
+.dark .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-title {
+    color: #f4f4f5;
+}
+
+/* a line under the name: an event's date */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+/* the meta menu: the counts on one line, then the buttons */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-wrap: nowrap;
+    flex-wrap: nowrap;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: flex-start;
+    justify-content: flex-start;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item {
+    -webkit-flex: 0 1 auto;
+    flex: 0 1 auto;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-nl {
+    display: none;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item:not(.bx-menu-item-button) .bx-base-profile-unit-meta-item {
+    display: -webkit-flex;
+    display: flex;
+    min-width: 0;
+}
+
+/* Guests can open the counts. Keep their hit area at the mini control size
+   even when the text uses the shorter caption line. */
+.bx-user-unauthorized .bx-base-pofile-card .bx-base-general-unit-meta a.bx-conn-counter {
+    min-height: var(--bx-control-mini);
+}
+
+/* the counts: "2 friends · 3 followers", 14px on a 20px line, after one group of avatars for both (the card grid only) */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    height: 1.25rem;
+    border-radius: 0;
+    background-color: transparent;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter:hover .bx-conn-counter-text {
+    text-decoration: underline;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview {
+    display: none;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter-label {
+    min-width: 0;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter-text {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item:not(.bx-menu-item-button) + li.bx-menu-item:not(.bx-menu-item-button):not(.bx-menu-item-nl)::before {
+    content: "·";
+    -webkit-flex: none;
+    flex: none;
+    margin: 0 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: #71717a;
+}
+
+/* the buttons: icons alone at the end of the row; their labels stay for screen readers */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button,
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view {
+    margin-top: 0;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    -webkit-transform: translateY(-50%);
+    transform: translateY(-50%);
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button-first {
+    right: 3.25rem;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button-first:last-child {
+    right: 0;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .bx-base-profile-unit-meta-item {
+    display: block;
+    padding: 0;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn {
+    -webkit-justify-content: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    white-space: nowrap;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    gap: 0.375rem;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do-icon {
+    display: -webkit-flex;
+    display: flex;
+}
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do-text,
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn u {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+/* a button without an icon keeps its label */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn:not(:has(svg, i, img)) .sys-action-do-text,
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn:not(:has(svg, i, img)) u {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+}
+
+/* "You" on the viewer's own card: not a button, a slot of a button's size with a dashed outline */
+.bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-you {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    box-sizing: border-box;
+    border-width: 1px;
+    border-style: dashed;
+    border-radius: calc(0.625rem * var(--bx-radius-scale, 1));
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---------- the card (from 640px) ---------- */
+
+@media (min-width: 640px) {
+    /* 2 cards in a row; 3 from 768px and 4 from 1024px in a full-width column, 3 from 1024px in a wide one */
+    .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html .bx-layout-column-wide .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+        -webkit-flex: 0 0 50%;
+        flex: 0 0 50%;
+        max-width: 50%;
+        padding: 0.5rem;
+    }
+    html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+        -webkit-flex: 0 0 100%;
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt {
+        -webkit-flex-direction: column;
+        flex-direction: column;
+        -webkit-align-items: stretch;
+        align-items: stretch;
+        gap: 0.25rem;
+    }
+
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        border-radius: calc(0.75rem * var(--bx-radius-scale, 1));
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
+        font-size: 3.75rem;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture .bx-base-pofile-unit-online {
+        right: 0.5rem;
+        bottom: 0.5rem;
+    }
+
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info {
+        padding: 0.25rem;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-name {
+        margin-bottom: 0.5rem;
+    }
+    /* the date belongs to the name: 4px under it, then the 8px before the counts */
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-subtitle {
+        margin-top: -0.25rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor {
+        -webkit-flex-wrap: wrap;
+        flex-wrap: wrap;
+    }
+    /* the counts' line keeps its 20px on a card with no count, so every card's buttons start at the same place */
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor::before {
+        content: "";
+        -webkit-flex: none;
+        flex: none;
+        width: 0;
+        height: 1.25rem;
+    }
+    .bx-user-unauthorized .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor::before {
+        min-height: var(--bx-control-mini);
+    }
+    /* one group of 20px avatars for the friends and the followers, before their counts */
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview {
+        display: -webkit-flex;
+        display: flex;
+        -webkit-flex: none;
+        flex: none;
+        margin-right: 0.25rem;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview .bx-def-icon-size {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview p.bx-base-pofile-unit-thumb {
+        font-size: 0.625rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview .bx-base-pofile-unit-online {
+        display: none;
+    }
+
+    /* the buttons start on their own line, 12px under the counts */
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-nl {
+        display: block;
+        -webkit-flex: 0 0 100%;
+        flex: 0 0 100%;
+        height: 0;
+    }
+
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button,
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view {
+        /* in the grid's flow, 12px under the counts */
+        margin-top: 0.75rem;
+        position: static;
+        -webkit-transform: none;
+        transform: none;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button {
+        display: block;
+        -webkit-flex: 0 0 100%;
+        flex: 0 0 100%;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button + li.bx-menu-item.bx-menu-item-button {
+        margin-top: 0.5rem;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action,
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action-cnt,
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action-element-holder {
+        display: block;
+        width: 100%;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view {
+        -webkit-flex-direction: column;
+        flex-direction: column;
+        -webkit-align-items: stretch;
+        align-items: stretch;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn {
+        display: -webkit-flex;
+        display: flex;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do {
+        width: 100%;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do-text,
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn u {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+    }
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn u {
+        margin-left: 0.375rem;
+    }
+}
+
+@media (min-width: 768px) {
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+        -webkit-flex: 0 0 33.3333%;
+        flex: 0 0 33.3333%;
+        max-width: 33.3333%;
+    }
+}
+
+@media (min-width: 1024px) {
+    html .bx-layout-column-fullwidth .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    html #sys_search_results .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+        -webkit-flex: 0 0 25%;
+        flex: 0 0 25%;
+        max-width: 25%;
+    }
+    html .bx-layout-column-wide .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+        -webkit-flex: 0 0 33.3333%;
+        flex: 0 0 33.3333%;
+        max-width: 33.3333%;
+    }
+}
+
+@media (min-width: 1280px) {
+    .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
+        font-size: 4.5rem;
+    }
+}
+
+/* ---------- narrow sidebar row (.bx-layout-column-thin only) ----------
+ * In narrow sidebar columns (e.g. "People you may know"), keep profile cards
+ * as canonical 44px horizontal SidebarItemRows rather than nested 300x420px
+ * vertical photo cards. Wide, full-width, half, and showcase layouts keep the
+ * full vertical unit_card above.
+ */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    margin-inline: -0.5rem;
+    gap: 0.125rem;
+}
+/* a wrapper inside a wrapper (recommendation_block.html) takes the inset once: the rows' hover fill stays 8px from the block's
+   edges and their content 16px, as the menu rows', and the inner list is as wide as the block, not as its widest row */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) {
+    -webkit-flex: 1 1 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: 0;
+}
+/* the pager under the rows: 12px from the block's bottom edge, lined up with the rows' fill at the start */
+html .bx-layout-column-thin .bx-content-padding-block > .bx-recommendation .bx-recommendation-paginate {
+    margin-bottom: -0.25rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card {
+    -webkit-flex: 0 0 100%;
+    flex: 0 0 100%;
+    max-width: 100%;
+    padding: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt {
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: calc(0.75rem * var(--bx-radius-scale, 1));
+    background-color: transparent;
+    box-shadow: none;
+    transition: background-color 150ms ease;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt:hover {
+    background-color: rgba(10, 10, 12, 0.05);
+}
+html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-cnt:hover {
+    background-color: rgba(250, 250, 252, 0.06);
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture {
+    width: 2.25rem;
+    height: 2.25rem;
+    aspect-ratio: 1 / 1;
+    border-radius: 9999px;
+    overflow: visible;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-img,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
+    border-radius: 9999px;
+    overflow: hidden;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-letter {
+    font-size: 0.875rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-picture .bx-base-pofile-unit-online {
+    width: 0.75rem;
+    height: 0.75rem;
+    right: auto;
+    inset-inline-end: -0.0625rem;
+    bottom: -0.0625rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info {
+    position: relative;
+    -webkit-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+}
+/* room for the buttons at the end: 28px icon buttons 6px apart, and 8px before them; a button with a label keeps up to 100px */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button) {
+    padding-inline-end: 2.25rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button + .bx-menu-item-button) {
+    padding-inline-end: 4.375rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-base-pofile-card-view, .bx-menu-item-button-first .bx-btn > u:only-child, .bx-menu-item-button-first .sys-action-do-text:only-child) {
+    padding-inline-end: 6.25rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info:has(.bx-menu-item-button-first .bx-btn > u:only-child, .bx-menu-item-button-first .sys-action-do-text:only-child):has(.bx-menu-item-button + .bx-menu-item-button) {
+    padding-inline-end: 8rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-name {
+    height: 1.25rem;
+    margin-bottom: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-title {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-subtitle {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor {
+    -webkit-flex-wrap: nowrap;
+    flex-wrap: nowrap;
+    overflow: hidden;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor::before,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-base-pofile-connections-preview,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-nl {
+    display: none;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-def-font-meta {
+    height: 1rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: #71717a;
+}
+html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-conn-counter,
+html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor .bx-def-font-meta {
+    color: #a1a1aa;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view {
+    position: absolute;
+    top: 50%;
+    right: auto;
+    inset-inline-end: 0;
+    margin-top: 0;
+    -webkit-flex: none;
+    flex: none;
+    -webkit-transform: translateY(-50%);
+    transform: translateY(-50%);
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button-first {
+    inset-inline-end: 2.125rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item.bx-menu-item-button-first:last-child {
+    inset-inline-end: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action-cnt,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button .sys-action-element-holder {
+    display: inline-flex;
+    width: auto;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn {
+    display: inline-flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    width: auto;
+    min-width: 0;
+    max-width: 6.25rem;
+    height: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+}
+/* a button in the meta line, not one of the card's own (Guest follow's "Follow anonymously"), takes the room its
+   label needs and shortens the label only where the line has less */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-base-general-unit-meta li.bx-menu-item:not(.bx-menu-item-button) {
+    min-width: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-base-general-unit-meta li.bx-menu-item:not(.bx-menu-item-button) .bx-btn {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.75rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-info .bx-btn .sys-action-do {
+    width: auto;
+    min-width: 0;
+    gap: 0.25rem;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn:has(u) > :is(i.sys-icon, svg.sys-icon, svg.lucide) {
+    display: none;
+}
+/* the main button is an icon, like the one beside it, with its label for screen readers; a button with no icon shows its label */
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) {
+    width: 1.75rem;
+    min-width: 1.75rem;
+    max-width: 1.75rem;
+    padding: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn > u:only-child,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn .sys-action-do-text:only-child,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-view .bx-btn u {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    clip: auto;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn {
+    width: 1.75rem;
+    min-width: 1.75rem;
+    max-width: 1.75rem;
+    height: 1.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border-radius: 9999px;
+    background-color: transparent;
+    box-shadow: none;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn:hover,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn:hover {
+    background-color: rgba(10, 10, 12, 0.08);
+}
+html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn:hover,
+html.dark .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn:hover {
+    background-color: rgba(250, 250, 252, 0.10);
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn .sys-action-do-text,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button:not(.bx-menu-item-button-first) .bx-btn u,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn .sys-action-do-text,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-dismiss .bx-btn u,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) .sys-action-do-text,
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-general-unit-meta ul.bx-menu-custom.bx-menu-custom-hor > li.bx-menu-item-button-first .bx-btn:has(svg, i, img) u {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+html .bx-layout-column-thin .bx-base-pofile-units-wrapper:not(.bx-base-unit-showcase-wrapper) .bx-base-pofile-unit-with-cover.bx-base-pofile-card .bx-base-pofile-card-you {
+    min-height: 1.75rem;
+    padding: 0 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
