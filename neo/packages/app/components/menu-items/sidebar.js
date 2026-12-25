@@ -11,15 +11,19 @@ function isImageSource(value) {
     return typeof value === 'string' && /^(https?:|file:|content:|data:)/i.test(value)
 }
 
+function getChipClassName(isActive, isImage, restClassName) {
+    // A solid circle would hide an image: it gets a ring instead.
+    if (isActive) return isImage ? 'ring-2 ring-primary' : 'bg-primary text-primary-foreground'
+    return `bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${restClassName}`
+}
+
 /** `danger`: an item that does something that can't be undone (deleting the account), in the destructive colour. */
 export default function MenuItemSidebar({ title, icon, isActive, addon, iconEnd, danger = false }) {
     const CounterIndicator = components['molecule']['counter_indicator']
     const restClassName = danger ? 'text-destructive' : 'text-secondary-foreground web:group-hover:text-foreground group-active:text-foreground'
     const iconClassName = isActive ? 'text-primary-foreground' : restClassName
     const isImage = isImageSource(icon)
-    let chipClassName = `bg-neutral-950/[0.06] dark:bg-neutral-50/[0.08] web:group-hover:bg-neutral-950/[0.12] web:dark:group-hover:bg-neutral-50/[0.15] group-active:bg-neutral-950/[0.18] dark:group-active:bg-neutral-50/[0.22] web:transition-colors web:duration-150 web:ease-[cubic-bezier(0.22,1,0.36,1)] ${restClassName}`
-    // A solid circle would hide an image: it gets a ring instead.
-    if (isActive) chipClassName = isImage ? 'ring-2 ring-primary' : 'bg-primary text-primary-foreground'
+    const chipClassName = getChipClassName(isActive, isImage, restClassName)
     const resolvedAddon = addon && typeof addon === 'object' && addon.variant === 'neutral' && isActive
         ? { ...addon, active: true }
         : addon

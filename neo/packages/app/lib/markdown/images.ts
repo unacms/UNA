@@ -2,7 +2,7 @@
 // explicitly sized images before rendering and leave ordinary Markdown images
 // to Enriched's native renderer.
 const sizedMarkdownImagePattern = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?\s+=\s*(\d{1,4})x(\d{1,4})\s*\)/gi
-const htmlImagePattern = /<img\b[^>]*>/gi
+const htmlImagePattern = /<img\b[^<>]*>/gi
 const htmlAttributePattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
 const cssWidthPattern = /(?:^|;)\s*width\s*:\s*(\d{1,4})(?:px)?\s*(?:;|$)/i
 const cssHeightPattern = /(?:^|;)\s*height\s*:\s*(\d{1,4})(?:px)?\s*(?:;|$)/i
@@ -48,8 +48,8 @@ function readHtmlImage(tag: string) {
     return {
         src: attributes.src || '',
         alt: attributes.alt || '',
-        width: parseDimension(attributes.width ?? style.match(cssWidthPattern)?.[1]),
-        height: parseDimension(attributes.height ?? style.match(cssHeightPattern)?.[1]),
+        width: parseDimension(attributes.width ?? cssWidthPattern.exec(style)?.[1]),
+        height: parseDimension(attributes.height ?? cssHeightPattern.exec(style)?.[1]),
     }
 }
 
@@ -138,7 +138,56 @@ export function resolveMarkdownImagePreviewUrl(source: string, unaBaseUrl = ''):
     return `/_next/image?url=${encodeURIComponent(fullUrl)}&w=${markdownImagePreviewWidth}&q=75`
 }
 
-const codeSpanOrHtmlImagePattern = /(`+)[^`][\s\S]*?\1|<img\b[^>]*>/gi
+const backticksOrHtmlImagePattern = /`+|<img\b[^<>]*>/gi
+
+/** The Markdown image of an `<img>` without a size; null for one that has a size or no address. */
+function toMarkdownImage(tag: string) {
+    const { src, alt, width, height } = readHtmlImage(tag)
+    if (!src || width || height) return null
+
+    const destination = src.trim().replace(/[\s()<>]/g, (character) => (
+        `%${character.codePointAt(0)!.toString(16).toUpperCase().padStart(2, '0')}`
+    ))
+    return `![${alt.replace(/[[\]\s]+/g, ' ').trim()}](${destination})`
+}
+
+/** Whether the line at `offset` has only HTML tags, from its first character. */
+function isHtmlOnlyLine(text: string, offset: number) {
+    const lineStart = text.lastIndexOf('\n', offset) + 1
+    const lineEnd = text.indexOf('\n', offset)
+    const line = text.slice(lineStart, lineEnd < 0 ? undefined : lineEnd)
+    return line.startsWith('<') && !line.replace(/<[^<>]*>/g, '').trim()
+}
+
+function convertParagraphImages(paragraph: string) {
+    const tokens = [...paragraph.matchAll(backticksOrHtmlImagePattern)]
+    // For each run of backticks, the next run of the same length: it closes the code span.
+    const closing: (number | undefined)[] = []
+    const nextOfLength = new Map<number, number>()
+    for (let index = tokens.length - 1; index >= 0; index -= 1) {
+        const token = tokens[index]![0]
+        if (!token.startsWith('`')) continue
+        closing[index] = nextOfLength.get(token.length)
+        nextOfLength.set(token.length, index)
+    }
+
+    let result = ''
+    let cursor = 0
+    let codeSpanEnd = -1
+    for (const [index, match] of tokens.entries()) {
+        if (index <= codeSpanEnd) continue
+        if (match[0].startsWith('`')) {
+            codeSpanEnd = closing[index] ?? index
+            continue
+        }
+        const image = toMarkdownImage(match[0])
+        if (!image) continue
+        result += paragraph.slice(cursor, match.index)
+        result += isHtmlOnlyLine(paragraph, match.index) ? `\n\n${image}\n\n` : image
+        cursor = match.index + match[0].length
+    }
+    return result + paragraph.slice(cursor)
+}
 
 /**
  * `<img>` without a size, as a Markdown image: Enriched drops raw HTML. Code spans stay as typed.
@@ -146,21 +195,8 @@ const codeSpanOrHtmlImagePattern = /(`+)[^`][\s\S]*?\1|<img\b[^>]*>/gi
  * doesn't keep it inside raw HTML.
  */
 function convertUnsizedHtmlImages(markdown: string) {
-    return markdown.replace(codeSpanOrHtmlImagePattern, (tag, codeSpan, offset: number) => {
-        if (codeSpan) return tag
-        const { src, alt, width, height } = readHtmlImage(tag)
-        if (!src || width || height) return tag
-
-        const destination = src.trim().replace(/[\s()<>]/g, (character) => (
-            `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`
-        ))
-        const image = `![${alt.replace(/[[\]\s]+/g, ' ').trim()}](${destination})`
-        const lineStart = markdown.lastIndexOf('\n', offset - 1) + 1
-        const lineEnd = markdown.indexOf('\n', offset)
-        const line = markdown.slice(lineStart, lineEnd < 0 ? undefined : lineEnd)
-        const isAloneOnLine = /^</.test(line) && !line.replace(/<[^>]*>/g, '').trim()
-        return isAloneOnLine ? `\n\n${image}\n\n` : image
-    })
+    // A code span ends with its paragraph.
+    return markdown.split('\n\n').map(convertParagraphImages).join('\n\n')
 }
 
 export function splitSizedMarkdownImages(markdown: string) {

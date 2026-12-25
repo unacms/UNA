@@ -50,6 +50,9 @@ test('an <img> without a size becomes a Markdown image', () => {
     assert.equal(text('<p align="center"><img src="/a (1).png" width="100%"></p>').replace(/\s+/g, ' '), '<p align="center"> ![](/a%20%281%29.png) </p>')
     assert.equal(text('Use `<img src="a">` for it'), 'Use `<img src="a">` for it')
     assert.equal(text('<img src="a" width="100">'), 'image')
+    // A stray backtick doesn't open a code span over the next paragraph.
+    assert.equal(text('a ` b\n\nc <img src="a"> d ` e'), 'a ` b\n\nc ![](a) d ` e')
+    assert.equal(text('``a ` <img src="a">`` <img src="b">'), '``a ` <img src="a">`` ![](b)')
 })
 
 test('storage paths of any module are recognized', () => {
