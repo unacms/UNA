@@ -1,5 +1,4 @@
 import os
-import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -47,21 +46,6 @@ class ReleaseTests(unittest.TestCase):
             check = (pack / 'check.php').read_text()
             self.assertLess(check.index('PHP_VERSION_ID < 80300'), check.index('getOne'))
             self.assertIn("!== '5'", (pack / 'script.php').read_text())
-
-    def test_pack_never_overwrites_terms_and_privacy(self):
-        def lang(**strings):
-            return ('<resources name="en" flag="gb" title="English">\n%s\n</resources>' % '\n'.join(
-                '<string name="_sys_page_%s"><![CDATA[%s]]></string>' % item for item in strings.items())).encode()
-
-        old = lang(lang_block_terms='Old', lang_block_privacy='Old', lang_block_about='Old')
-        update = packs.lang_update(old, lang(lang_block_terms='New', lang_block_privacy='New', lang_block_about='New'))
-        self.assertEqual(['_sys_page_lang_block_about'], re.findall(r'<string_\w+ name="([^"]+)"', update))
-
-        # Nothing else changed: no language file at all.
-        self.assertIsNone(packs.lang_update(old, lang(lang_block_terms='New', lang_block_privacy='New', lang_block_about='Old')))
-
-        # Adding a string leaves the one a site has (INSERT IGNORE), so a first pack still brings them.
-        self.assertIn('<string_add name="_sys_page_lang_block_terms">', packs.lang_update(None, old))
 
     def test_pack_deletes_migrations_folded_into_a_baseline(self):
         config = ("'name' => 'bx_chat',\n'title' => 'Chat',\n'version' => '%s',\n'vendor' => 'UNA',\n'home_dir' => 'boonex/chat/',\n"

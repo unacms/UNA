@@ -252,8 +252,7 @@ def language_categories(ref):
     return categories
 
 
-# Texts that operators replace with their own: a pack never overwrites them, because string_upd in a pack does not
-# look at what the site has. A new default comes as a migration that names the old ones (string_upd with old_md5).
+# Operators write their own texts for these, so a pack does not update them.
 KEPT_STRINGS = ('_sys_page_lang_block_terms', '_sys_page_lang_block_privacy')
 
 STRING_RE = re.compile(r'<string\s+name="([^"]+)"\s*>(.*?)</string>', re.S)
