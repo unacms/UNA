@@ -130,6 +130,7 @@ class BxDolAlerts extends BxDol
 
     public static function cacheInvalidate()
     {
+        self::$_aCacheData = null;
         return BxDolDb::getInstance()->cleanCache ('sys_alerts');
     }
 
