@@ -16,7 +16,8 @@ class BxHelpToursModule extends BxDolModule
         parent::__construct($aModule);
     }
 
-    public function serviceGetHelpTour($iTourId) {
+    public function serviceGetHelpTour($iTourId)
+    {
         static $_bAlreadyPlacedATour;
 
         // avoid running multiple tours at once on a single page
@@ -36,16 +37,27 @@ class BxHelpToursModule extends BxDolModule
         return $this->_oTemplate->getHelpTourCode($aTour, $aHelpTourItems);
     }
 
-    public function serviceResponseAccountDelete($oAlert) {
+    public function serviceResponseAccountDelete($oAlert)
+    {
         if ('account' != $oAlert->sUnit || 'delete' != $oAlert->sAction) return;
 
         $this->_oDb->deleteAccountData($oAlert->iObject);
     }
 
-    public function actionTourSeen() {
-        if (!isLogged() || !$iTourId = bx_get('tour')) return;
+    public function actionTourSeen()
+    {
+        $iLoggedId = getLoggedId();
+        if(!$iLoggedId)
+            return echoJson(['code' => 1]);
 
-        $this->_oDb->trackTourSeen(getLoggedId(), $iTourId);
+        $sToken = bx_process_input(bx_get('csrf_token'));
+        if(!BxDolForm::isCsrfTokenValid($sToken, false))
+            return echoJson(['code' => 2]);
+
+        if(!($iTourId = (int)bx_get('tour')) || !$this->_oDb->isTour($iTourId))
+            return echoJson(['code' => 3]);
+
+        return echoJson(['code' => $this->_oDb->trackTourSeen($iLoggedId, $iTourId) ? 0 : 4]);
     }
 }
 

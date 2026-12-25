@@ -26,8 +26,8 @@ class BxHelpToursGridItems extends BxTemplGrid
 
     	parent::__construct ($aOptions, $oTemplate);
 
-    	$this->_iTourId = bx_get('tour');
-        if ($this->_iTourId) {
+    	$this->_iTourId = 0;
+        if (($iTourId = bx_get('tour')) !== false && ($this->_iTourId = (int)$iTourId)) {
             $this->_aQueryAppend['tour'] = $this->_iTourId;
             $this->_aTourPageBlocks = $this->_oModule->_oDb->getPageBlocksForHelpTour($this->_iTourId);
         }
@@ -292,16 +292,20 @@ class BxHelpToursGridItems extends BxTemplGrid
     }
 
     public function _getActionPreview($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array()) {
-        $sUrl = $this->_oModule->_oDb->getTourPageUrl($this->_iTourId);
-        if (!$sUrl) return '';
-        $sUrl = trim($sUrl, '/');
+        $sUrl = trim($this->_oModule->_oDb->getTourPageUrl($this->_iTourId), '/');
+        if(!$sUrl) 
+            return '';
 
-        $a['attr']['href'] = bx_absolute_url(bx_append_url_params(BxDolPermalinks::getInstance()->permalink($sUrl), ['help_tour_preview' => $this->_iTourId, 'help_tour_item' => $aRow['id']]));
-        $a['attr']['target'] = '_blank';
+        $a['attr'] = array_merge(($a['attr'] ?? []), [
+            'href' => bx_absolute_url(bx_append_url_params(BxDolPermalinks::getInstance()->permalink($sUrl), ['help_tour_preview' => $this->_iTourId, 'help_tour_item' => $aRow['id']])),
+            'target' => '_blank'
+        ]);
 
-        $sButton = $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
-        $sA = str_replace('button', 'a', $sButton);
-        return $sA;
+        $mixedButton = $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+        if(!$this->_bIsApi)
+            $mixedButton = str_replace('button', 'a', $mixedButton);
+
+        return $mixedButton;
     }
 
     protected function canAdd()
