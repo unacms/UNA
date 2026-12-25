@@ -12,11 +12,11 @@ import Markdown from 'app/ui/atoms/markdown'
 import Menu from 'app/components/menu'
 import { BlockWrapper } from 'app/components/block-wrapper'
 import Time from 'app/ui/atoms/time'
+import { unaStoragePathPattern } from 'app/lib/markdown/images'
 import { useGuestWiki } from './use-guest-wiki'
 import { getWikiBlockPayload } from './helpers'
 import { useTranslation } from 'react-i18next'
 
-const unaStoragePathPattern = /^\/?sys_[^/]+_files\//
 const markdownSourceStoragePrefix = 'wiki-markdown-source:v1:'
 const defaultAiPrompt = 'Read this documentation page, so I can ask questions about it:\n\n{url}'
 const markdownBaseMenuItems = [

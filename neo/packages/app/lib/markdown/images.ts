@@ -151,12 +151,15 @@ function toMarkdownImage(tag: string) {
     return `![${alt.replace(/[[\]\s]+/g, ' ').trim()}](${destination})`
 }
 
-/** Whether the line at `offset` has only HTML tags, from its first character. */
-function isHtmlOnlyLine(text: string, offset: number) {
+/**
+ * Whether the line at `offset` has only HTML tags and is part of raw HTML, which starts at `htmlStart` (the paragraph's
+ * first line that begins with a tag) and lasts to the paragraph's end. An indented tag before that is a list item's text.
+ */
+function isRawHtmlLine(text: string, offset: number, htmlStart: number) {
     const lineStart = text.lastIndexOf('\n', offset) + 1
     const lineEnd = text.indexOf('\n', offset)
     const line = text.slice(lineStart, lineEnd < 0 ? undefined : lineEnd)
-    return line.startsWith('<') && !line.replace(/<[^<>]*>/g, '').trim()
+    return htmlStart >= 0 && lineStart >= htmlStart && !line.replace(/<[^<>]*>/g, '').trim()
 }
 
 function convertParagraphImages(paragraph: string) {
@@ -171,6 +174,7 @@ function convertParagraphImages(paragraph: string) {
         nextOfLength.set(token.length, index)
     }
 
+    const htmlStart = paragraph.search(/^</m)
     let result = ''
     let cursor = 0
     let codeSpanEnd = -1
@@ -183,7 +187,7 @@ function convertParagraphImages(paragraph: string) {
         const image = toMarkdownImage(match[0])
         if (!image) continue
         result += paragraph.slice(cursor, match.index)
-        result += isHtmlOnlyLine(paragraph, match.index) ? `\n\n${image}\n\n` : image
+        result += isRawHtmlLine(paragraph, match.index, htmlStart) ? `\n\n${image}\n\n` : image
         cursor = match.index + match[0].length
     }
     return result + paragraph.slice(cursor)

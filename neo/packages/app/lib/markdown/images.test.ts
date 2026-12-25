@@ -55,6 +55,15 @@ test('an <img> without a size becomes a Markdown image', () => {
     assert.equal(text('``a ` <img src="a">`` <img src="b">'), '``a ` <img src="a">`` ![](b)')
 })
 
+test('an indented <img> leaves its HTML wrapper, but not its list item', () => {
+    const text = (markdown: string) => splitSizedMarkdownImages(markdown).map((part: any) => part.markdown ?? part.kind).join('|')
+    assert.equal(
+        text('<p align="center">\n  <img src="sys_wiki_files/a" alt="Demo">\n</p>'),
+        '<p align="center">\n  \n\n![Demo](sys_wiki_files/a)\n\n\n</p>',
+    )
+    assert.equal(text('1. Step\n   <img src="a">\n2. Next'), '1. Step\n   ![](a)\n2. Next')
+})
+
 test('storage paths of any module are recognized', () => {
     const id = 'iqmxpqwxxsgwwia7utbuhy3kzx7r9qvw'
     assert.ok(unaStoragePathPattern.test(`bx_wiki_files/${id}`))
