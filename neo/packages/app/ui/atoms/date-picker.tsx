@@ -51,14 +51,14 @@ export function TimeSelectField({ value, options, onChange, label, disabled }: {
     );
 }
 
-function TimeSpinField({ value, onChangeText, onBlur, onStep, label, disabled }: {
+function TimeSpinField({ value, onChangeText, onBlur, onStep, label, disabled }: Readonly<{
     value: string;
     onChangeText: (text: string) => void;
     onBlur: () => void;
     onStep: (delta: number) => void;
     label: string;
     disabled?: boolean;
-}) {
+}>) {
     return (
         // 44px high with rounded-lg corners, concentric with the 52px box around it. The digits are
         // 16px, the input text size (smaller text makes iOS zoom the page on focus).
