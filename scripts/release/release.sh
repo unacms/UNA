@@ -5,7 +5,7 @@
 #       0. refuses to run while migrations older than the fold's cutoff are not folded into baselines
 #       1. sets BX_DOL_VERSION (inc/version.inc.php, install/index.php)
 #       2. writes module update packs (files, languages, migrations) and the version migrations
-#       3. sets module versions for the release (no .DEV)
+#       3. sets module versions (no .DEV) and compatible_with for the release
 #       4. commits, builds the package from that commit in a container
 #       5. writes the system update pack from the previous release's zip and the new package, commits
 #       By default make a first update pack for every changed module
@@ -28,7 +28,8 @@
 #       builds UNA-Patch-v.<from>-to-v.<version>.zip from HEAD, next to the package that prepare built.
 #
 #   scripts/release/release.sh back-to-dev <commit before the release commit>
-#       module versions back to .DEV and the package's update channel back to dev, as one commit. Run it on a
+#       module versions back to .DEV, compatible_with back to what it was at that commit, and the package's
+#       update channel back to dev, as one commit. Run it on a
 #       branch made after the release is tagged.
 #
 # The previous release's zip is taken from packages/release/UNA-v.<from>.zip, or downloaded from the
@@ -136,7 +137,7 @@ prepare)
         python3 $here/packs.py modules --since "$from" --to-ref HEAD --system-version "$version" \
             --date "$date" --min-system-version "$from" ${first[@]+"${first[@]}"} | tee "$out/modules.txt"
         echo "== Module versions"
-        python3 $here/packs.py versions --mode release --write | tail -n 1
+        python3 $here/packs.py versions --mode release --system-version "$version" --write | tail -n 1
 
         python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
 
@@ -213,7 +214,7 @@ package)
 
 back-to-dev)
     need_clean_branch
-    [ -n "${1:-}" ] || die "give the commit before the release commit, where modules without packs take their version from"
+    [ -n "${1:-}" ] || die "give the commit before the release commit, where the versions and compatible_with that the release replaced come from"
     python3 $here/packs.py versions --mode dev --orig-ref "$1" --write
     set_channel dev
     git add -A modules install/sql/system.sql
@@ -221,7 +222,7 @@ back-to-dev)
     ;;
 
 *)
-    sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

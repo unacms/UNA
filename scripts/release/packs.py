@@ -7,7 +7,8 @@ runs them, so a database change is written once, as a migration, and reaches eve
   packs.py modules --since 15.0.0-RC4 --to-ref HEAD --system-version 15.0.0-RC5 [--out DIR] [--module NAME ...]
   packs.py built   --new-tree DIR --system-version 15.0.0-RC5 [--stage]
   packs.py system-finish --from 15.0.0-RC4 --to 15.0.0-RC5 --date 20261126
-  packs.py versions --mode release|dev [--write]
+  packs.py versions --mode release --system-version 15.0.0-RC5 [--write]
+  packs.py versions --mode dev [--orig-ref REF] [--write]
   packs.py folded
   packs.py verify  --generated DIR --ref 15.0.0-RC4
 
@@ -18,7 +19,7 @@ modules: for every module under modules/boonex that changed since its last updat
          install/installer.php, install/langs/ and source/, with the module's migrations in source/migrations/.
 built:   adds a module's build outputs that are not in git to its pack of this release.
 system-finish: writes the migration that sets the system version on sites that follow the repository.
-versions: sets module versions for the release commit, or back to .DEV after it (see versions()).
+versions: sets module versions and compatible_with for the release commit, or back after it (see versions()).
 folded:  fails while migrations older than BxDolMigrations::SCOPE_REQUIRED_AFTER are still in the tree, that is,
          while the fold into baselines was not made. Goes away with that constant.
 verify:  compares generated packs with the ones committed at a git ref and prints every difference.
@@ -424,10 +425,27 @@ BxDolMigrationsHelper::moduleUpdated('system', '%s', '%s');
     print(path)
 
 
+COMPATIBLE_RE = re.compile(r"('compatible_with'\s*=>\s*array\(\s*)'([^']*)'")
+
+
+def compatible_with(config):
+    match = COMPATIBLE_RE.search(config)
+    return match.group(2) if match else None
+
+
+def set_compatible_with(config, value):
+    return COMPATIBLE_RE.sub(lambda m: m.group(1) + "'%s'" % value, config, count=1)
+
+
+def without_release_values(config):
+    """A module's config without the values a release sets itself: they alone are not a change to deliver."""
+    return set_compatible_with(re.sub(r"'version'\s*=>\s*'[^']*'", '', config), '')
+
+
 def release_config(config, version, system_version):
     """A module's install/config.php as a release ships it: no .DEV, compatible with this system version."""
     config = re.sub(r"('version'\s*=>\s*')[^']*'", lambda m: m.group(1) + version + "'", config, count=1)
-    return re.sub(r"('compatible_with'\s*=>\s*array\(\s*)'[^']*'", lambda m: m.group(1) + "'%s'" % system_version, config, count=1)
+    return set_compatible_with(config, system_version)
 
 
 def module_changes(start, end, home):
@@ -456,9 +474,8 @@ def check_coverage(args, built, modules):
             print(module + ': explicitly excluded')
             continue
         if files == [config]:
-            def without_version(ref):
-                return re.sub(r"'version'\s*=>\s*'[^']*'", '', git('show', ref + ':' + config))
-            if without_version(args.since) == without_version(args.to_ref):
+            before, after = (without_release_values(git('show', ref + ':' + config)) for ref in (args.since, args.to_ref))
+            if before == after:
                 continue
         missing.append(module)
     if missing:
@@ -533,9 +550,8 @@ def module_packs(args):
                 changes.append(('M', rel))
         changes.sort(key=lambda c: c[1])
         if [rel for _, rel in changes] == ['install/config.php']:
-            # A version line alone ("Back to DEV") is not a change to deliver.
-            strip = lambda text: re.sub(r"'version'\s*=>\s*'[^']*'", '', text)
-            if strip(git('show', '%s:%s/install/config.php' % (from_ref, home))) == strip(config):
+            # Only what "Back to DEV" changes is not a change to deliver.
+            if without_release_values(git('show', '%s:%s/install/config.php' % (from_ref, home))) == without_release_values(config):
                 changes = []
         if not changes and not migrations_changed:
             continue
@@ -649,8 +665,8 @@ def release_packs(system_version):
             config = os.path.join(folder, name, 'install/config.php')
             if os.path.isfile(config):
                 with open(config, encoding='utf-8', errors='replace') as f:
-                    match = re.search(r"'compatible_with'\s*=>\s*array\(\s*'([^']*)'", f.read())
-                if match and match.group(1) == system_version:
+                    compatible = compatible_with(f.read())
+                if compatible == system_version:
                     found.append((module, os.path.join(folder, name)))
     return found
 
@@ -699,10 +715,16 @@ def versions(args):
     """
     release: every module gets the version sites will have after this release: its own version without
              .DEV when it has an update pack to that version (or never had packs), else the version its
-             last pack leaves. Run it after `modules`.
+             last pack leaves. A module with a pack of this release also gets the exact system version in
+             compatible_with, as the pack's copy has it, so a fresh site and an updated one have the same file.
+             Run it after `modules`.
     dev:     back to development: a module whose version is the one its last pack leaves gets the next
-             version with .DEV; a module without packs gets the line it had at --orig-ref.
+             version with .DEV; a module without packs gets the line it had at --orig-ref. compatible_with
+             that the release set goes back to what it was at --orig-ref.
     """
+    if args.mode == 'release' and not args.system_version:
+        fail('versions --mode release needs --system-version')
+    released = {module for module, _ in release_packs(args.system_version)} if args.mode == 'release' else set()
     changed = 0
     for module in sorted(os.listdir(MODULES_DIR)):
         path = '%s/%s/install/config.php' % (MODULES_DIR, module)
@@ -721,21 +743,35 @@ def versions(args):
             base = re.sub(r'\.DEV$', '', current, flags=re.I)
             new = base if not last or last == base else last
         elif last:
-            if current != last:
-                continue
-            parts = last.split('.')
-            parts[-1] = str(int(parts[-1]) + 1)
-            new = '.'.join(parts) + '.DEV'
+            new = current
+            if current == last:
+                parts = last.split('.')
+                parts[-1] = str(int(parts[-1]) + 1)
+                new = '.'.join(parts) + '.DEV'
         else:
             original = git('show', '%s:%s' % (args.orig_ref, path)) if git_has(args.orig_ref, path) else ''
             new = config_value(original, 'version') or current
 
-        if new != current:
+        text = (raw[:match.start(1)] + new.encode() + raw[match.end(1):]).decode('utf-8', 'surrogateescape')
+        compatible = new_compatible = compatible_with(text)
+        if module in released:
+            new_compatible = args.system_version
+        elif args.mode == 'dev' and last and compatible and git_has(args.orig_ref, path):
+            last_pack = max(packs, key=lambda p: version_key(p[1]))
+            pack_config = '%s/%s/updates/%s_%s/install/config.php' % (MODULES_DIR, module, last_pack[0], last_pack[1])
+            with open(pack_config, encoding='utf-8', errors='replace') as f:
+                if compatible_with(f.read()) == compatible:
+                    new_compatible = compatible_with(git('show', '%s:%s' % (args.orig_ref, path))) or compatible
+        if compatible and new_compatible != compatible:
+            text = set_compatible_with(text, new_compatible)
+
+        data = text.encode('utf-8', 'surrogateescape')
+        if data != raw:
             changed += 1
-            print('%-22s %s -> %s' % (module, current, new))
+            print('%-22s %s -> %s, compatible with %s -> %s' % (module, current, new, compatible, new_compatible))
             if args.write:
                 with open(path, 'wb') as f:
-                    f.write(raw[:match.start(1)] + new.encode() + raw[match.end(1):])
+                    f.write(data)
     print('%d modules %s' % (changed, 'changed' if args.write else 'would change (pass --write)'))
 
 
@@ -880,7 +916,8 @@ def main():
 
     p = commands.add_parser('versions')
     p.add_argument('--mode', required=True, choices=('release', 'dev'))
-    p.add_argument('--orig-ref', default='HEAD', help='dev: where modules without packs take their version line from')
+    p.add_argument('--orig-ref', default='HEAD', help='dev: the commit before the release commit, where the values that the release replaced come from')
+    p.add_argument('--system-version', help='release: new system version, for compatible_with')
     p.add_argument('--write', action='store_true', help='change the files; without it only the list is printed')
     p.set_defaults(run=versions)
 
