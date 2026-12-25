@@ -8,20 +8,23 @@ import { Text } from 'app/design/typography'
 import { fetcher } from 'app/lib/fetcher'
 import Redirect from 'app/ui/atoms/redirect'
 import { useRef, useState } from 'react';
-import useFetchForm from 'app/lib/hooks/use-fetch-form'
-import { Modal } from 'app/design/controls'
-import Form from 'app/components/elements/form'
+import { lazyComponent } from 'app/lib/lazy-component'
 import FormModal, { handleFormModal } from 'app/ui/molecules/dialogs/form-modal';
 import { useIsDesktop } from 'app/context/measure';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { runMenuItemCallback } from 'app/lib/util'
 import { useTranslation } from 'react-i18next'
 
+// Loaded on Edit only: this block is on every content page.
+const FeedEditForm = lazyComponent(
+    () => import('./feed-item-parts').then((m) => ({ default: m.FeedEditForm })),
+    { name: 'FeedEditForm' }
+)
+
 export default function ElementEntityAuthor({ data, blockWrapperProps }) {
     const { t } = useTranslation();
     const { currentUser } = useCurrentUser();
     const [viewState, setViewState] = useState({ view: '' })
-    const [postData, setPostData] = useState(null)
     const [pageData, setPageData] = useState(false);
     const isDesktop = useIsDesktop();
     const context = data?.entry_context;
@@ -64,16 +67,6 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
     const item_id = data?.entry_id;
     const redirectdRef = useRef();
 
-    // Submit edit form; UI refresh comes via bx_timeline_0 "edited" socket
-    useFetchForm('/api.php?r=bx_timeline/get_edit_form/&params[]=' + item_id, postData);
-
-
-    const onFormSubmit = (formData, d) => {
-        setViewState({ view: '' })
-        setPostData(formData);
-
-    }
-
     let aMenuManageItems = [];
     if (!!currentUser && data?.menu_manage?.items) {
         data.menu_manage.items.forEach((aItem) => {
@@ -98,11 +91,12 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
         handleMenuManageSelect = async (oItem, event) => {
             switch (oItem.name) {
                 case 'item-edit':
-                    setPageData('loading');
+                    // No loading popup here, as in the feed: the form has its own popup, and iOS can't show one over the other.
                     const oResultEdit = await fetcher(
                         '/api.php?r=bx_timeline/get_edit_form/&params[]=' + item_id
                     )
-                    setViewState({ view: 'edited', data: oResultEdit.data.form })
+                    if (oResultEdit?.data?.form)
+                        setViewState({ view: 'edited', data: oResultEdit.data })
                     break
 
                 case 'item-delete':
@@ -129,25 +123,9 @@ export default function ElementEntityAuthor({ data, blockWrapperProps }) {
             <Row className="justify-between gap-2">
                 <FormModal pageData={pageData} setPageData={setPageData} />
                 <Redirect ref={redirectdRef} />
-                {viewState.view == 'edited' && (<Modal
-                    onVisible={true}
-                    // An outside click would lose the edited text: only the popup's own close closes it.
-                    onClose={() => { setViewState({ view: '' }) }}
-                    outerClickClose={false}
-                    transparent={true}
-                    headerBorder={true}
-                    padding=' '
-                >
-                    <Form
-                        {...viewState.data}
-                        classContainerName="flex-row flex-wrap px-2 w-full items-start justify-between"
-                        onFormSubmit={onFormSubmit}
-                        exProps={{
-                            onClose: () => { setViewState({ view: '' }) }
-                        }}
-                    />
-                </Modal>)
-                }
+                {viewState.view == 'edited' && (
+                    <FeedEditForm setViewState={setViewState} id={item_id} viewState={viewState} />
+                )}
 
                 <View className={data.text ? '' : 'flex-auto'}>
                     {/* The avatar shows on every size: on phones the header names no author either. */}
