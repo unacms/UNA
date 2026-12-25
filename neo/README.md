@@ -107,7 +107,7 @@ yarn build
 yarn prod2          # or: yarn prod:pm2
 ```
 
-`yarn prod:pm2` starts the `neoapp` PM2 process from `apps/next/pm2.config.js`: 2 instances with a 250 MB memory limit, or 4 instances with 1 GB in the production profile. The `Dockerfile` builds an image the same way; it needs a `yarn.lock` in the build context.
+`yarn prod:pm2` starts the `neoapp` PM2 process from `apps/next/pm2.config.js`: 2 instances with a 250 MB memory limit, or 4 instances with 1 GB in the production profile. The `Dockerfile` only installs the dependencies: it needs a `yarn.lock` in the build context, and you run `yarn build` and a start command in the container yourself. `.dockerignore` keeps `.env.local` out of the image, so pass the variables to the container.
 
 ### Native apps
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown'
 import { Image as ReactNativeImage, Platform } from 'react-native'
 import { useCSSVariable, useResolveClassNames } from 'uniwind'
@@ -13,7 +13,7 @@ import { Icon } from 'app/ui/atoms/icon'
 import LazyCodeBlock from 'app/ui/atoms/code-block-lazy'
 import Image from 'app/ui/atoms/image'
 import { splitMarkdownSegments } from 'app/lib/markdown/segments'
-import { splitSizedMarkdownImages } from 'app/lib/markdown/images'
+import { splitSizedMarkdownImages, unaStoragePathPattern } from 'app/lib/markdown/images'
 import { APP_URL, UNA_URL } from 'app/config'
 
 type AlertType = 'NOTE' | 'TIP' | 'IMPORTANT' | 'WARNING' | 'CAUTION'
@@ -87,7 +87,6 @@ const alertConfig: Record<AlertType, { label: string; icon: string; surfaceClass
 }
 
 const markdownImageDestinationPattern = /(!\[[^\]]*\]\(\s*<?)([^)\s>]+)(>?)/g
-const unaStoragePathPattern = /^\/?sys_[^/]+_files\//
 const markdownImageWidth = 1920
 
 function normalizeMarkdownImageSources(markdown: string) {
@@ -199,6 +198,8 @@ function SizedMarkdownImage({ alt, height, src, width }: { alt?: string; height?
             style={{
                 borderRadius: 8,
                 height: resolvedHeight,
+                marginLeft: 'auto',
+                marginRight: 'auto',
                 // Web: spaced like a paragraph (`.u-vanilla-html p` margins; they
                 // collapse with neighbours in `.markdown-flow`, and the first/last-child
                 // rules zero the outer edges). Native collapses nothing, so it keeps
@@ -211,6 +212,15 @@ function SizedMarkdownImage({ alt, height, src, width }: { alt?: string; height?
             width={resolvedWidth}
         />
     )
+}
+
+// A nearly square diagram isn't a portrait; a phone screenshot is about 2.
+const portraitRatio = 1.2
+
+/** Web: marks an unsized portrait image, which utilities.css caps and centers. */
+function markPortraitImage(target: EventTarget | null) {
+    if (!(target instanceof HTMLImageElement) || !target.naturalWidth) return
+    target.classList.toggle('markdown-portrait', target.naturalHeight > target.naturalWidth * portraitRatio)
 }
 
 type MarkdownSegmentsProps = {
@@ -434,7 +444,9 @@ export default function ElementMarkdown({ renderOnServer = false, data, customCl
             h4: { ...headingStyle, ...headings.h4 },
             h5: { ...headingStyle, ...headings.h5 },
             h6: { ...headingStyle, ...headings.h6 },
-            list: { color: foreground, fontSize, lineHeight },
+            // The paragraph gap above a list on web, where margins collapse. Native has it from
+            // the paragraph before. Between items: `.u-vanilla-html li` (utilities.css).
+            list: { color: foreground, fontSize, lineHeight, itemSpacing: 6, ...(Platform.OS === 'web' ? { marginTop: 16 } : {}) },
             blockquote: { color: foreground, borderColor, backgroundColor: background },
             link: { color: link, underline: false },
             strong: { color: foreground },
@@ -503,10 +515,23 @@ export default function ElementMarkdown({ renderOnServer = false, data, customCl
     const selectionColor = (colors.outline || colors.primary) as string
     const handleLinkPress = useCallback((event: { url?: string }) => navigate(event?.url), [navigate])
 
+    const rootRef = useRef<any>(null)
+    const hasData = !!data
+    useImperativeHandle(innerRef, () => rootRef.current)
+    useEffect(() => {
+        const root = rootRef.current
+        if (Platform.OS !== 'web' || !root) return
+        const handleLoad = (event: Event) => markPortraitImage(event.target)
+        // `load` doesn't bubble. Images of a server-rendered article may have loaded already.
+        root.addEventListener('load', handleLoad, true)
+        root.querySelectorAll('img').forEach(markPortraitImage)
+        return () => root.removeEventListener('load', handleLoad, true)
+    }, [hasData])
+
     if (!data) return null
 
     return (
-        <View className={`max-w-full u-vanilla-html markdown-flow ${customClassName || ''} ${className}`.trim()} ref={innerRef}>
+        <View className={`max-w-full u-vanilla-html markdown-flow ${customClassName || ''} ${className}`.trim()} ref={rootRef}>
             <MarkdownSegments
                 renderOnServer={Platform.OS === 'web' && renderOnServer}
                 alertMarkdownStyle={alertMarkdownStyle}
