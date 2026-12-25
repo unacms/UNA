@@ -6,7 +6,7 @@ import { useFormContext } from 'react-hook-form'
 import { editorHtmlHasContent, editorHtmlIsSubmittable, hasFiles, removeEmptyTags, getStoragePickerKind } from 'app/lib/util'
 import { useCurrentUser } from 'app/context/user'
 import Profile from 'app/ui/molecules/profile/profile'
-import { FileButton } from 'app/lib/form/form-helpers'
+import { FileButton, useFormUploading } from 'app/lib/form/form-helpers'
 import { useWindowHeight, useIsDesktop } from 'app/context/measure';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { useTranslation } from 'react-i18next'
@@ -114,7 +114,23 @@ export default function FormComments(props) {
     // With rating stars the actions stay on the standard composer row.
     const isRich = props.data.inputs['cmt_text'].html == 2 || props.data.inputs['cmt_text'].html == 1
     const isRichBar = isRich && !hasMood
-    const hasContent = !!hasText || !!imagesValue || isRich
+    // A picture shows while it uploads, before it is in the field's value.
+    const isUploading = useFormUploading(props.name)
+    const hasContent = !!hasText || !!imagesValue || isUploading || isRich
+
+    // The attached files, between the text and the buttons. Always mounted: the field holds the uploads.
+    const attachments = (
+        <ScrollView horizontal={true} className="w-full grow-0">
+            <Row className="flex-wrap">
+                {getFormFieldByData(
+                    imageInput,
+                    props.handleSubmit,
+                    'notitle',
+                    { hide_button: true, list_only: true, asDefaultStorage: true, form_name: props.name }
+                )}
+            </Row>
+        </ScrollView>
+    )
 
     // Class strings picked by plain statements (each one written out for Tailwind).
     let textBoxClass = 'px-4 pt-3 pb-2 min-h-10 flex-auto min-w-0 w-full'
@@ -217,6 +233,7 @@ export default function FormComments(props) {
                                                 ) : null}
                                             </>
                                         ),
+                                        aboveToolbar: attachments,
                                         toolbarTrailing: getFormFieldByData(
                                             submitInput,
                                             handleSubmitWithSanitization,
@@ -278,6 +295,7 @@ export default function FormComments(props) {
                                         onEnterSubmit: handleEditorEnterSubmit,
                                     }
                                 )}
+                                {attachments}
                             </View>
                             <View className={actionsClass}>
                                 <Row className="items-center justify-center gap-1.5">
@@ -336,16 +354,6 @@ export default function FormComments(props) {
                     )}
                 </View>
             </Row>
-            <ScrollView horizontal={true}>
-                <Row className={imagesValue ? 'flex-wrap mb-1 mx-1' : 'flex-wrap'}>
-                    {getFormFieldByData(
-                        imageInput,
-                        props.handleSubmit,
-                        'notitle',
-                        { hide_button: true, list_only: true, asDefaultStorage: true, form_name: props.name}
-                    )}
-                </Row>
-            </ScrollView>
         </View>
     )
 }

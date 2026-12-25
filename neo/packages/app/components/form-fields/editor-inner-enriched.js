@@ -104,6 +104,8 @@ export default function RftTextEnriched(props) {
         toolbarToggleShape,
         toolbarLeading,
         toolbarTrailing,
+        // Drawn between the text and the toolbar: a composer's attachments.
+        aboveToolbar,
         enableSubmitOnEnter = false,
         placeholder,
         form_name,
@@ -563,6 +565,7 @@ export default function RftTextEnriched(props) {
 
 
                 {embedViews}
+                {isToolBar ? aboveToolbar : null}
                 {isToolBar ? (
                     <EditorToolbar
                         items={toolbarItems}
