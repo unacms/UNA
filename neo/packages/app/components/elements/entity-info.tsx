@@ -714,6 +714,7 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
     function getValue(a: InfoField): ReactNode {
         switch (a.type) {
             case 'datepicker':
+            case 'dateselect':
             case 'datetime':
                 if (a.editable) {
                     return (

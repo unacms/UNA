@@ -57,6 +57,21 @@ export function doubleRangeInitialValue(input: Input) {
     return typeof value === 'string' && value !== '' ? value : `${attrs?.min}-${attrs?.max}`;
 }
 
+/** Limits of a `slider`: UNA's attrs, else 0 to 100 by 1, as the site's slider. */
+export function sliderBounds(input: Input) {
+    const number = (value: any, fallback: number) => {
+        const parsed = parseFloat(value);
+        return Number.isNaN(parsed) ? fallback : parsed;
+    };
+    const step = number(input.attrs?.step, 1);
+    return { min: number(input.attrs?.min, 0), max: number(input.attrs?.max, 100), step: step > 0 ? step : 1 };
+}
+
+export function sliderInitialValue(input: Input) {
+    const { value } = input;
+    return value === undefined || value === null || value === '' ? String(sliderBounds(input).min) : String(value);
+}
+
 /** `list` rows: saved non-empty rows, or one empty row of `params.fields`. */
 export function listInitialRows(input: Input): Record<string, string>[] {
     const params = strToObj(input.params) || {};

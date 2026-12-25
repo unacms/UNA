@@ -47,11 +47,6 @@ export function useEditableRequest({ initialValue, requestUrl, fieldName, toPara
     return { value, setValue, commit }
 }
 
-/** Ignores injected field props (e.g. use_caption_as_placeholder) — do not use DOM Text. */
-function UnsupportedFormField() {
-    return null;
-}
-
 const isWeb = Platform.OS === 'web';
 const dirtyFormInstances = new Set();
 
@@ -275,10 +270,11 @@ export function getFormFieldByData(inputData: any, handleSubmit: () => void, for
     // that would otherwise overwrite the stable list key and warn in FormAds / maps.
     const type = resolveFormFieldType(inputData);
     const fallbackKey = uniqueKey || inputData.key || inputData.name || `${type}_${inputData.caption || 'field'}`;
-    const InputType = (components as any)['form-field'][type];
-    if (!InputType){
-        return <UnsupportedFormField key={fallbackKey} />;
-    }
+    const fields = (components as any)['form-field'];
+    // `reset` is a popup's Close or a form's Reset button: the app's own popups close themselves.
+    if (type === 'reset' && !fields.reset) return null;
+    const InputType = fields[type] ?? fields.unsupported;
+    if (!InputType) return null;
     return <InputType {...inputData} format={format} handleSubmit={handleSubmit} {...externalProps} type={type} key={fallbackKey} />;
 
 }

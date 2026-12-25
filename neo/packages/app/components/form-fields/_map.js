@@ -46,6 +46,9 @@ const Polls = dynamic(() => import('./polls'));
 const StripeConnect = dynamic(() => import('./stripe-connect'));
 const List = dynamic(() => import('./list'));
 const Price = dynamic(() => import('./price'));
+const Time = dynamic(() => import('./time'));
+const Slider = dynamic(() => import('./slider'));
+const Unsupported = dynamic(() => import('./unsupported'));
 
 export const componentsMapDefault = {
     input_set: InputSet,
@@ -66,6 +69,7 @@ export const componentsMapDefault = {
     switcher: Switcher,
     checkbox: Switcher,
     text: TextField,
+    number: TextField,
     text_translatable: TextTranslatable,
     markdown_translatable: MarkdownTranslatable,
     phone: Phone,
@@ -83,13 +87,18 @@ export const componentsMapDefault = {
     location_radius: LocationRadius,
     datetime: Datetime,
     datepicker: Datetime,
+    dateselect: Datetime,
+    time: Time,
+    slider: Slider,
     suggestion: Suggestion,
     block_header: BlockHeader,
     block_end: BlockEnd,
     labels: Labels,
     doublerange: DoubleRange,
     checkbox_set: CheckboxSet,
-    list: List
+    list: List,
+    // Drawn for a type that is not in this map (getFormFieldByData).
+    unsupported: Unsupported,
 };
 
 Object.assign(coreFormFields, componentsMapDefault);

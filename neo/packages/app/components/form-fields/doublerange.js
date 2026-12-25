@@ -1,44 +1,15 @@
 import Field from './_field';
 import { Text } from 'app/design/typography'
 import { RangeSlider } from '@react-native-assets/slider'
-import { useResolveClassNames } from 'uniwind';
 import { useThemeName } from 'app/design/theme';
 import { View, Row } from 'app/design/view'
-import { appSetting, isWeb } from 'app/lib/util';
+import { appSetting } from 'app/lib/util';
 import { useFormField } from 'app/lib/form/use-form-field';
 import { doubleRangeInitialValue } from 'app/lib/form/field-initial-values';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useClassColor } from 'app/lib/hooks/use-class-color';
 
 const themeSettings = appSetting('theme', 'doublerange');
-
-/**
- * A colour value for the slider from a colour class (`bg-border`). Native uses Uniwind's
- * resolved style. On web that style keeps the light value after a switch to dark, and React
- * Native Web drops `var()` colours, so the colour is read from a hidden probe instead, again
- * whenever the theme changes.
- */
-function useClassColor(className) {
-    const resolved = useResolveClassNames(className || '');
-    const themeName = useThemeName();
-    const [webColor, setWebColor] = useState(undefined);
-
-    useEffect(() => {
-        if (!isWeb || !className) return;
-        // Next frame: the theme's class or attribute on the document is set by then.
-        const frame = requestAnimationFrame(() => {
-            const probe = document.createElement('div');
-            probe.className = className;
-            probe.style.display = 'none';
-            document.body.appendChild(probe);
-            setWebColor(getComputedStyle(probe).backgroundColor);
-            probe.remove();
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [className, themeName]);
-
-    return webColor ?? resolved?.backgroundColor;
-}
 
 function toRange(value, min, max) {
     if (typeof value === 'string' && value.includes('-')) {

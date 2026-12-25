@@ -25,17 +25,17 @@ const timeInputKeyboard: Record<string, string> = Platform.OS === 'web'
     ? { type: 'text', inputMode: 'numeric' }
     : { keyboardType: 'numeric' };
 
-const hours = Array.from({ length: 24 }, (_, i) => {
+export const hours = Array.from({ length: 24 }, (_, i) => {
     const label = String(i).padStart(2, '0');
     return { value: label, label };
 });
 
-const minutes = Array.from({ length: 60 }, (_, i) => {
+export const minutes = Array.from({ length: 60 }, (_, i) => {
     const label = String(i).padStart(2, '0');
     return { value: label, label };
 });
 
-function TimeSelectField({ value, options, onChange, label }: { value: string; options: Option[]; onChange: (value: DropdownValue) => void; label: string }) {
+export function TimeSelectField({ value, options, onChange, label }: { value: string; options: Option[]; onChange: (value: DropdownValue) => void; label: string }) {
     return (
         <View className="w-24 shrink-0">
             <Dropdown

@@ -45,10 +45,13 @@ const LAYOUT_CONFIGS = {
     layout_top_area_2_columns: [row(0, 'top'), col(1, 50), col(2, 50, 'md')],
     layout_top_area_3_columns: [row(0, 'top'), col(1, 33.33), col(2, 33.33, 'md'), col(3, 33.33, 'lg')],
     layout_top_area_bar_content_bar: [row(0, 'top'), col(1, 25), col(2, 50, 'md'), col(3, 25, 'lg')],
+    // Its first cell is the row under the columns (UNA's layout_bottom_area_2_columns.html).
+    layout_bottom_area_2_columns: [row(0, 'bottom'), col(1, 50), col(2, 50, 'md')],
     layout_topbottom_area_2_columns: [row(0, 'top'), col(1, 50), col(2, 50, 'md'), row(3, 'bottom')],
     layout_topbottom_area_bar_right: [row(0, 'top'), col(1, 66.66), col(2, 33.33, 'md'), row(3, 'bottom')],
     layout_topbottom_area_bar_left: [row(0, 'top'), col(1, 33.33), col(2, 66.66, 'md'), row(3, 'bottom')],
     layout_topbottom_area_col1_col3_col2: [row(0, 'top'), col(1, 16.67), col(2, 50, 'md'), col(3, 33.33, 'lg'), row(4, 'bottom')],
+    layout_topbottom_area_col1_col5: [row(0, 'top'), col(1, 16.67), col(2, 83.33, 'md'), row(3, 'bottom')],
     layout_topbottom_area_col2_col5_col3: [row(0, 'top'), col(1, 20), col(2, 50, 'md'), col(3, 30, 'lg'), row(4, 'bottom')],
 };
 
