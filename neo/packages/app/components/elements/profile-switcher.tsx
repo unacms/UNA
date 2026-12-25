@@ -77,12 +77,13 @@ export default function ProfileSwitcher({ className, children, hideTitle, listOn
     );
     const data = sResponse?.data?.[0]?.data;
     const profileList = data?.profiles;
-    const menuItems: AddProfileItem[] | undefined = currentUser ? currentUser.menu?.items : undefined;
-    const addItems = menuItems ?? [];
+    // UNA leaves the menu out when the account can't add a profile (the limit is reached, with its hook and the
+    // operators' exemption applied), so the limit isn't checked here: the profiles there are can still be switched.
+    const addItems: AddProfileItem[] = (currentUser ? currentUser.menu?.items : undefined) ?? [];
 
-    // Nothing to switch to and nothing to add (an empty add menu; a missing one still shows it).
-    const nothingToOffer = !!currentUser && (currentUser.profiles_count ?? 0) < 2 && Array.isArray(menuItems) && menuItems.length === 0;
-    if (!currentUser || nothingToOffer || currentUser.profiles_count == currentUser.profiles_limit) {
+    // Nothing to switch to and nothing to add.
+    const nothingToOffer = !!currentUser && (currentUser.profiles_count ?? 0) < 2 && addItems.length === 0;
+    if (!currentUser || nothingToOffer) {
         return <></>;
     }
 

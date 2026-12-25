@@ -174,6 +174,12 @@ export const useCurrentUserStore = create<CurrentUserStore>()((set, get) => ({
             return;
         }
 
+        // UNA's whole user (not a patch of ours) has no `menu` when the account can add no more profiles:
+        // the one received before the limit was reached must not outlive it.
+        if (userUpdate.profiles_count != null && !('menu' in userUpdate)) {
+            userUpdate = { ...userUpdate, menu: undefined };
+        }
+
         if (isNotifCountStale(options?.requestedAt)) {
             const kept = (currentUser || undefined)?.notifications ?? 0;
             userUpdate = { ...userUpdate, notifications: kept };
