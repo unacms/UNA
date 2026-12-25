@@ -252,6 +252,9 @@ def language_categories(ref):
     return categories
 
 
+# Operators write their own texts for these, so a pack does not update them.
+KEPT_STRINGS = ('_sys_page_lang_block_terms', '_sys_page_lang_block_privacy')
+
 STRING_RE = re.compile(r'<string\s+name="([^"]+)"\s*>(.*?)</string>', re.S)
 
 
@@ -266,7 +269,7 @@ def lang_update(old, new):
     for key, value in new_strings.items():
         if key not in old_strings:
             lines.append('\t<string_add name="%s">%s</string_add>' % (key, value))
-        elif old_strings[key] != value:
+        elif old_strings[key] != value and key not in KEPT_STRINGS:
             lines.append('\t<string_upd name="%s">%s</string_upd>' % (key, value))
     # A string that left the file is not deleted from sites: the updater deletes a key for every language,
     # and another language's file may still have it.
