@@ -27,3 +27,18 @@ The four PHP groups run in separate processes. Skips, empty groups, missing requ
 | Messenger | Open an existing conversation and replies, reconnect two clients after a network interruption and end a call. Compare a private Jitsi site and a configured LiveKit site. |
 | Tasks and digests | Reconcile concurrent timer stops against points and budget. Interrupt a test delivery, enqueue another event and confirm both are accounted for after retry. |
 | Web and apps | Compare home feeds with a customised menu. Check empty columns, keyboard focus, narrow screens and reduced motion. Exercise CSS and a saved Liquid Glass preset on the web and check native controls. |
+
+## RC4 legal pages in the packaged upgrade
+
+Use a site from the published RC4 archive with all six shipped modules, including Russian. Take a digest of the four texts before the system patch, then check it after all module packs. This check expects a stock RC4 site without earlier review flags. Keep the snapshot outside the web root. It contains only SHA-256 digests.
+
+```sh
+check=scripts/release/check
+python3 "$check/rc5_legal.py" stock --snapshot "$HOME/rc4-legal.json"
+"$check/upgrade.sh" stock "$PATCH" 15.0.0-RC5 "$RELEASE_CHECKOUT"
+python3 "$check/rc5_legal.py" stock --check "$HOME/rc4-legal.json"
+```
+
+Use the same `UNA_CHECK_DIR` for every step. Set `PATCH` to the system patch zip and `RELEASE_CHECKOUT` to the prepared tree containing the module packs. Run the verifier from the checkout with the proposed text and the RC4 test fixtures.
+
+Repeat on a separate site with one edit per language before taking its snapshot. For example, change English Terms and Russian Privacy. Every untouched template must become the corresponding shipped text. Every edited text must retain its exact bytes. Studio keeps one review flag per page if any translation of that page was replaced. Also test a site with all four translations edited, where neither flag should be added. A missing translation or a duplicated row fails the check.
