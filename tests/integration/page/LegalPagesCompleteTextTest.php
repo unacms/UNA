@@ -112,11 +112,48 @@ class LegalPagesCompleteTextTest extends BxDolIntegrationTestCase
         $this->assertSame('_sys_page_lang_block_privacy', getParam('sys_page_lang_blocks_review'));
     }
 
-    private function _runMigration(): void
+    public function testLanguagePacksUpgradeOnlyShippedRc4Templates(): void
+    {
+        if (!$this->_languageId('ru'))
+            $this->_addTempLanguage('ru');
+
+        foreach (array_keys(self::FILES) as $sLang)
+            foreach (self::KEYS as $sKey)
+                $this->_backup($sLang, $sKey);
+
+        foreach (['en' => 'english', 'ru' => 'russian'] as $sLang => $sModule) {
+            $sPath = BX_DIRECTORY_PATH_ROOT . "modules/boonex/$sModule/migrations/2026122601_install_restore_rc4_legal_defaults.php";
+            foreach (self::KEYS as $i => $sKey) {
+                $sOther = self::KEYS[1 - $i];
+                foreach (["\r\n", "\n"] as $sEol) {
+                    setParam('sys_page_lang_blocks_review', 'existing');
+                    $sOld = str_replace("\n", $sEol, str_replace("\r\n", "\n", $this->_previous($sLang, $sKey)));
+                    $sCustom = $this->_previous($sLang, $sOther) . ' ';
+                    $this->_setString($sLang, $sKey, $sOld);
+                    $this->_setString($sLang, $sOther, $sCustom);
+
+                    $this->_runMigration($sPath);
+                    $this->_runMigration($sPath);
+                    $this->_clearOptionsCache();
+                    $this->assertSame($this->_shipped($sLang, $sKey), $this->_getString($sLang, $sKey));
+                    $this->assertSame($sCustom, $this->_getString($sLang, $sOther));
+                    $this->assertSame('existing,' . $sKey, getParam('sys_page_lang_blocks_review'));
+
+                    // A later replay must respect a completed review.
+                    setParam('sys_page_lang_blocks_review', '');
+                    $this->_runMigration($sPath);
+                    $this->_clearOptionsCache();
+                    $this->assertSame('', getParam('sys_page_lang_blocks_review'));
+                }
+            }
+        }
+    }
+
+    private function _runMigration(?string $sPath = null): void
     {
         (static function (string $sPath) {
             return require $sPath; // NOSONAR
-        })(BX_DIRECTORY_PATH_ROOT . self::MIGRATION);
+        })($sPath ?? BX_DIRECTORY_PATH_ROOT . self::MIGRATION);
     }
 
     /**
