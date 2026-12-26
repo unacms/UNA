@@ -1,0 +1,151 @@
+path,upgrade_http,fresh_http,viewports_per_site,page_errors,failed_assets,max_overflow_upgrade_px,max_overflow_fresh_px,note
+/,200,200,3,0,0,0,0,
+/about,200,200,3,0,0,0,0,
+/contact,200,200,3,0,0,0,0,
+/terms,200,200,3,0,0,0,0,
+/privacy,200,200,3,0,0,0,0,
+/login,200,200,3,0,0,0,0,
+/create-account,200,200,3,0,0,0,0,
+/forgot-password,200,200,3,0,0,0,0,
+/explore,200,200,3,0,0,0,0,
+/updates,200,200,3,0,0,0,0,
+/trends,200,200,3,0,0,0,0,
+/search-keyword,200,200,3,0,0,0,0,
+/home,200,200,3,0,0,0,0,Redirects to / on both
+/wiki-pages-list,200,200,3,0,0,0,0,
+/persons-home,200,200,3,0,0,0,0,
+/persons-active,200,200,3,0,0,0,0,
+/persons-online,200,200,3,0,0,0,0,
+/persons-search,200,200,3,0,0,0,0,
+/posts-popular,200,200,3,0,0,0,0,
+/posts-top,200,200,3,0,0,0,0,
+/posts-updated,200,200,3,0,0,0,0,
+/posts-home,200,200,3,0,0,0,0,
+/posts-search,200,200,3,0,0,0,0,
+/timeline-view,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/timeline-view-home,200,200,3,0,0,3,0,Transient mobile overflow after resize. Direct load and repeat resize passed
+/timeline-view-hot,200,200,3,0,0,0,0,
+/organizations-home,200,200,3,0,0,0,0,
+/organizations-active,200,200,3,0,0,0,0,
+/organizations-online,200,200,3,0,0,0,0,
+/organizations-search,200,200,3,0,0,0,0,
+/joined-organizations,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/notifications-view,200,200,3,0,0,0,0,
+/albums-popular,200,200,3,0,0,0,0,
+/albums-popular-media,200,200,3,0,0,0,0,
+/albums-top,200,200,3,0,0,0,0,
+/albums-top-media,200,200,3,0,0,0,0,
+/albums-home,200,200,3,0,0,0,0,
+/albums-search,200,200,3,0,0,0,0,
+/products-categories,200,200,3,0,0,0,0,
+/products-latest,200,200,3,0,0,0,0,
+/products-popular,200,200,3,0,0,0,0,
+/products-top,200,200,3,0,0,0,0,
+/products-updated,200,200,3,0,0,0,0,
+/products-home,200,200,3,0,0,0,0,
+/products-search,200,200,3,0,0,0,0,
+/groups-home,200,200,3,0,0,0,0,
+/groups-top,200,200,3,0,0,0,0,
+/groups-search,200,200,3,0,0,0,0,
+/joined-groups,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/discussions-categories,200,200,3,0,0,0,0,
+/discussions,200,200,3,0,0,0,0,
+/discussions-home,200,200,3,0,0,0,0,
+/discussions-search,200,200,3,0,0,0,0,
+/acl-view,200,200,3,0,0,0,0,
+/events-home,200,200,3,0,0,0,0,
+/events-top,200,200,3,0,0,0,0,
+/events-upcoming,200,200,3,0,0,0,0,
+/events-past,200,200,3,0,0,0,0,
+/events-calendar,200,200,3,0,0,0,0,
+/events-search,200,200,3,0,0,0,0,
+/joined-events,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/files-popular,200,200,3,0,0,0,0,
+/files-top,200,200,3,0,0,0,0,
+/files-updated,200,200,3,0,0,0,0,
+/files-home,200,200,3,0,0,0,0,
+/files-search,200,200,3,0,0,0,0,
+/glossary-popular,200,200,3,0,0,0,0,
+/glossary-top,200,200,3,0,0,0,0,
+/glossary-updated,200,200,3,0,0,0,0,
+/glossary-home,200,200,3,0,0,0,0,
+/glossary-search,200,200,3,0,0,0,0,
+/photos-popular,200,200,3,0,0,0,0,
+/photos-top,200,200,3,0,0,0,0,
+/photos-updated,200,200,3,0,0,0,0,
+/photos-home,200,200,3,0,0,0,0,
+/photos-search,200,200,3,0,0,0,0,
+/polls-popular,200,200,3,0,0,0,0,
+/polls-top,200,200,3,0,0,0,0,
+/polls-updated,200,200,3,0,0,0,0,
+/polls-home,200,200,3,0,0,0,0,
+/polls-search,200,200,3,0,0,0,0,
+/shopify-popular,200,200,3,0,0,0,0,
+/shopify-updated,200,200,3,0,0,0,0,
+/shopify-home,200,200,3,0,0,0,0,
+/shopify-search,200,200,3,0,0,0,0,
+/snipcart-popular,200,200,3,0,0,0,0,
+/snipcart-updated,200,200,3,0,0,0,0,
+/snipcart-home,200,200,3,0,0,0,0,
+/snipcart-search,200,200,3,0,0,0,0,
+/spaces-home,200,200,3,0,0,0,0,
+/spaces-top,200,200,3,0,0,0,0,
+/spaces-search,200,200,3,0,0,0,0,
+/joined-spaces,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/videos-popular,200,200,3,0,0,0,0,
+/videos-top,200,200,3,0,0,0,0,
+/videos-updated,200,200,3,0,0,0,0,
+/videos-home,200,200,3,0,0,0,0,
+/videos-search,200,200,3,0,0,0,0,
+/channels-home,200,200,3,0,0,0,0,
+/channels-top,200,200,3,0,0,0,0,
+/channels-toplevel,200,200,3,0,0,0,0,
+/channels-search,200,200,3,0,0,0,0,
+/ads-popular,404,200,3,0,0,0,0,Ads disabled on upgrade
+/ads-updated,404,200,3,0,0,0,0,Ads disabled on upgrade
+/ads-categories,404,200,3,0,0,0,0,Ads disabled on upgrade
+/ads-home,404,200,3,0,0,0,0,Ads disabled on upgrade
+/ads-search,404,200,3,0,0,0,0,Ads disabled on upgrade
+/credits-home,200,200,3,0,0,0,0,
+/wiki-home,200,200,3,0,0,0,0,
+/courses-home,200,200,3,0,0,0,0,
+/courses-top,200,200,3,0,0,0,0,
+/courses-search,200,200,3,0,0,0,0,
+/joined-courses,404,404,3,0,0,0,0,Requires a profile identifier. Retested with a valid ID and got 200
+/donations-make,200,200,3,0,0,0,0,
+/analytics,200,200,3,0,0,0,0,
+/leaderboard,200,200,3,0,0,0,0,
+/points-info,200,200,3,0,0,0,0,
+/messenger,200,200,3,0,0,0,0,
+/invites-request,200,200,3,0,0,0,0,
+/podcasts-popular,404,404,3,0,0,0,0,Podcasts absent on both sites
+/podcasts-popular-media,404,404,3,0,0,0,0,Podcasts absent on both sites
+/podcasts-top,404,404,3,0,0,0,0,Podcasts absent on both sites
+/podcasts-top-media,404,404,3,0,0,0,0,Podcasts absent on both sites
+/podcasts-home,404,404,3,0,0,0,0,Podcasts absent on both sites
+/podcasts-search,404,404,3,0,0,0,0,Podcasts absent on both sites
+/view-discussion/which-route-should-we-walk-first,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-glossary/golden-hour,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-album/photo-walk-highlights,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-poll/19opvq4,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-group-profile/local-photo-walks,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/courses-joined,200,200,3,0,0,0,0,
+/points-history,200,200,3,0,0,0,0,
+/products-featured,200,200,3,0,0,0,0,
+/spaces-joined,200,200,3,0,0,0,0,
+/view-album-media/19opvq4,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-file/local-walk-txt,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-persons-profile/casey-finch,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-persons-profile/rowan-reed,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-photo/19opvq4,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-photo/1mlqxpo,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-video/colour-and-motion-test,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/wiki/wiki-home,200,200,3,0,0,0,0,
+/view-persons-profile/morgan-vale,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-post/welcome-to-the-local-rc5-community,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/wiki/local-photo-walks,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-course-profile/photography-basics,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-organization-profile/community-photography-club,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-space-profile/photography-corner,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-event-profile/harbour-photo-walk,404,404,3,0,0,0,0,Sample slug absent from both datasets
+/view-post/a-morning-walk-by-the-harbour,404,404,3,0,0,0,0,Sample slug absent from both datasets
