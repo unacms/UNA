@@ -11,7 +11,7 @@ import { useDebouncedValue } from '@tanstack/react-pacer'
 import { SEARCH_DEBOUNCE_MS } from 'app/lib/search-debounce'
 import { FeedSegments } from './feed-controls'
 import { useState, useCallback, useMemo } from 'react'
-import { keepPreviousData, useQueries } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { useFetch, fetchQueryOptions } from 'app/lib/hooks/use-fetch'
 import Tabs from 'app/ui/molecules/tabs/tabs'
 import {
@@ -274,7 +274,7 @@ function Standings({ data, blockWrapperProps }) {
             standings: true, context_id: data.context_id, days: Number(period), username: term,
         }))
         : null
-    const { data: response, isFetching, isError } = useFetch(url, { placeholderData: keepPreviousData })
+    const { data: response, isFetching, isError } = useFetch(url, { keepPreviousData: true })
     const result = url ? response?.data ?? (isFetching ? data : undefined) : data
     const { labels } = data
     const { profiles } = result ?? {}
