@@ -1598,6 +1598,15 @@ Clients of the versions before `2026-07-28` open with `initialize` and send no `
 answers them too (`2025-11-25`, `2025-06-18`, `2025-03-26`, the `MCP-Protocol-Version` header), with
 no session.
 
+The server's `instructions` tell an assistant how the tools work together. A module adds its own with
+`apiV2McpInstructions()` in its ApiV2 class (Tasks: how to claim, work on and finish a task; the guide
+for people is [tasks-board.md](tasks-board.md)).
+
+**Files.** A message can't carry a file, so the `createUploadLink` tool (with the upload's `purpose`)
+answers a link to `api_mcp.php?_up=<key>` and a `curl` command: the file is POSTed there as
+multipart/form-data `file`, once, within ten minutes, with no token. It runs POST /uploads as the
+profile that asked (API v2 may be off) and answers its Media, whose `id` goes in `media_ids`.
+
 The tools act as the token's account, so the site's permission checks decide what they may do:
 
 - Every API v2 operation is a tool named by its operationId (`getMe`, `getProfile`, ...), except

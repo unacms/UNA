@@ -185,6 +185,31 @@ class BxTasksCmts extends BxTemplCmts
         return $aTmplVarsText;
     }
 
+    /**
+     * Any comment but the site's own lines answers the question a task waits for.
+     */
+    public function onPostAfter($iCmtId, $aDp = [])
+    {
+        $mixedResult = parent::onPostAfter($iCmtId, $aDp);
+
+        if($mixedResult !== false && ($aCmt = $this->_oQuery->getCommentSimple((int)$this->getId(), $iCmtId)) && !$this->_isAutoComment($aCmt))
+            $this->_oModule->answerQuestion((int)$this->getId(), abs((int)$aCmt['cmt_author_id']), $iCmtId);
+
+        return $mixedResult;
+    }
+
+    /**
+     * A deleted question waits for no answer.
+     */
+    public function remove($iCmtId)
+    {
+        $aResult = parent::remove($iCmtId);
+        if(empty($aResult['msg']))
+            $this->_oModule->_oDb->clearQuestion((int)$this->getId(), (int)$iCmtId);
+
+        return $aResult;
+    }
+
     protected function _callAlert($sUnit, $sAction, $iObjectId, $iSender = false, $aExtras = [])
     {
         if($iSender && $iSender == $this->_iAuthorAuto)

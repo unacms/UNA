@@ -2196,7 +2196,7 @@
         "tags": [
           "comments"
         ],
-        "description": "Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. 409 comments_disabled when the item takes no comments.",
+        "description": "Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. `media_ids` attaches uploads (POST /uploads) of the purpose the item's comments take: `task_comment` on a task; 422 where they take none. 409 comments_disabled when the item takes no comments.",
         "security": [
           {
             "oauth2": [
@@ -16416,7 +16416,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.",
+        "description": "v2 only. The oldest task of the context that is ready: open, in Backlog or Todo, waiting for no open task (`depends_on_ids`) and for no answer (`question`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. It moves to In Progress, the viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody may claim it again while it is in progress. When the lease ends before the work does, the site puts it back in Todo (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task, with one profile either. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.",
         "security": [
           {
             "oauth2": [
@@ -16990,7 +16990,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.",
+        "description": "v2 only, as POST /tasks/claim claims one: it moves to In Progress, the viewer holds it for `lease_seconds` and becomes one of its assignees. 409 `completed` for a completed task, `claimed` while someone holds it (the viewer too: renew it), `in_progress` when someone moved it to In Progress without a claim, `in_review` for one in review, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.",
         "security": [
           {
             "oauth2": [
@@ -17118,7 +17118,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.",
+        "description": "v2 only: it goes back to Todo and may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task or moving it out of In Progress ends the claim too, and the state stays as set. The module tells `bx_tasks` `released`.",
         "security": [
           {
             "oauth2": [
@@ -17258,6 +17258,136 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TaskLease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/question": {
+      "post": {
+        "operationId": "askTaskQuestion",
+        "summary": "Ask a person about a task and stop until they answer",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only, for work that can't go on without a person. `body` is posted as the viewer's comment on the task, the viewer's claim is released (the task goes back to Todo), and it waits (`question`): POST /tasks/claim leaves it out until someone comments on it. That comment is the answer, whoever writes it. POST /tasks/{id}/claim takes it without one. Who holds the task, or manages it (`viewer.can_complete`), asks (403 otherwise). 409 `claimed` while someone else holds it, `completed` for a completed one, `comments_disabled` when it takes no comments; a task in no context is 422 `context_needed`. The module tells `bx_tasks` `asked`, and `answered` after.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTaskQuestion"
               }
             }
           }
@@ -19692,6 +19822,13 @@
           "body_html": {
             "type": "string",
             "description": "The text as HTML, filtered by the site; sanitize it again before display"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "The files attached to it"
           },
           "replies": {
             "type": "integer",
@@ -22702,6 +22839,14 @@
               }
             ],
             "description": "Reply to this comment of the item (a Comment id)"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads to attach, of the purpose the item's comments take (`task_comment` on a task)"
           }
         }
       },
@@ -23354,6 +23499,14 @@
               "$ref": "#/components/schemas/Id"
             },
             "description": "GET /tasks/choices?context_id= `labels`"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `task` to attach"
           }
         }
       },
@@ -23396,6 +23549,21 @@
             "minLength": 3,
             "maxLength": 160,
             "description": "As the site's form takes it (its own checks apply too: 422 with its message)"
+          }
+        }
+      },
+      "NewTaskQuestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The question, plain text: what is done, what is needed to go on, the choices there are"
           }
         }
       },
@@ -26240,7 +26408,28 @@
                 "type": "null"
               }
             ],
-            "description": "Who works on it now; null when nobody holds it (or the lease has ended)"
+            "description": "Who took it with a claim and works on it now; null for nobody (one that a person moved to In Progress has none)"
+          },
+          "question": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TaskQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The question it waits for a person's answer to (POST /tasks/{id}/question); null for none. The queue (POST /tasks/claim) leaves such a task out"
+          },
+          "attachments": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "Its files. Only on single answers; null in lists"
           },
           "depends_on_ids": {
             "type": "array",
@@ -26542,6 +26731,17 @@
             ],
             "description": "Members of the context, replacing those it has; [] for nobody"
           },
+          "media_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `task` to attach, next to the files it has"
+          },
           "depends_on_ids": {
             "type": [
               "array",
@@ -26658,7 +26858,7 @@
       },
       "TaskClaim": {
         "type": "object",
-        "description": "Who holds a task, and until when: nobody else may claim it until then.",
+        "description": "Who holds a task, and until when: then it goes back to Todo, unless the claim is renewed.",
         "required": [
           "holder",
           "until"
@@ -27110,6 +27310,39 @@
           }
         }
       },
+      "TaskQuestion": {
+        "type": "object",
+        "required": [
+          "comment_id",
+          "author",
+          "body",
+          "asked_at"
+        ],
+        "properties": {
+          "comment_id": {
+            "$ref": "#/components/schemas/Id",
+            "description": "The comment on the task that asks it: reply to it, or comment on the task"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "TaskStats": {
         "type": "object",
         "required": [
@@ -27375,7 +27608,7 @@
               "file",
               "post_cover"
             ],
-            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only. Another is 422."
+            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type. Another is 422."
           }
         }
       },

@@ -223,6 +223,34 @@ class ApiMcpTest extends ApiV2TestCase
         $this->assertTrue($a['result']['isError'], json_encode($a));
     }
 
+    public function testAFileGoesThroughAOneTimeLink()
+    {
+        list(, $sToken) = $this->personalToken($this->bxAccount('user'));
+        $this->assertContains('createUploadLink', $this->toolNames($sToken));
+
+        $a = $this->mcp($sToken, 'tools/call', ['name' => 'createUploadLink', 'arguments' => ['purpose' => 'nothing']]);
+        $this->assertTrue($a['result']['isError'], json_encode($a));
+
+        $a = $this->mcp($sToken, 'tools/call', ['name' => 'createUploadLink', 'arguments' => ['purpose' => 'post']]);
+        $this->assertFalse($a['result']['isError'], json_encode($a));
+        $aLink = $a['result']['structuredContent'];
+        $this->assertStringContainsString($aLink['url'], $aLink['command']);
+        $sUri = '/api_mcp.php?' . parse_url($aLink['url'], PHP_URL_QUERY);
+
+        // the link alone: no token, and API v2 may be off; a GET leaves it unused
+        setParam(BxDolApiV2Router::OPTION_ENABLE, '');
+        $this->assertSame(405, $this->raw('GET', $sUri)['status']);
+        $sBody = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" . self::png(2, 2) . "\r\n--b--\r\n";
+        $aHeaders = ['Content-Type' => 'multipart/form-data; boundary=b'];
+        $a = $this->raw('POST', $sUri, $aHeaders, $sBody);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertNotEmpty($a['json']['id']);
+
+        $a = $this->raw('POST', $sUri, $aHeaders, $sBody);
+        $this->assertSame([404, 'link_not_found'], [$a['status'], $a['json']['code'] ?? null], 'it works once');
+        $this->assertSame(404, $this->raw('POST', '/api_mcp.php?_up=' . str_repeat('0', 32), $aHeaders, $sBody)['status']);
+    }
+
     public function testOperatorGetsOperatorTools()
     {
         $aSelect = BxDolDb::getInstance()->getRow("SELECT `mcp` FROM `sys_agents_tools` WHERE `type` = 'mysql_select' ORDER BY `id` LIMIT 1");

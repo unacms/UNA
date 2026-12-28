@@ -208,6 +208,30 @@ class BxBaseApiV2Uploads
     }
 
     /**
+     * `media_ids` of a body as uploads that may be taken: the viewer's own, that nothing took yet, of a
+     * storage $fnStorage says yes to. 422 names each that is not one.
+     * @param callable $fnStorage gets a storage (storages()), says whether its files are taken here
+     * @return array of [storage, file id], in the order given
+     */
+    public function takeable($aIds, $iViewerId, $fnStorage)
+    {
+        $aResult = $aErrors = $aSeen = [];
+        foreach (array_values((array)$aIds) as $i => $sId) {
+            $aUpload = $this->find((int)$sId);
+            if (isset($aSeen[(int)$sId]))
+                $aErrors[] = ['field' => 'media_ids[' . $i . ']', 'code' => 'duplicate', 'message' => 'Is given twice'];
+            elseif (!$aUpload || (int)$aUpload[2]['profile_id'] !== (int)$iViewerId || (int)$aUpload[2]['content_id'] !== 0 || !$fnStorage($aUpload[0]))
+                $aErrors[] = ['field' => 'media_ids[' . $i . ']', 'code' => 'not_found', 'message' => 'No upload of yours for this that nothing took yet'];
+            else
+                $aResult[] = [$aUpload[0], $aUpload[1]];
+            $aSeen[(int)$sId] = true;
+        }
+        if ($aErrors)
+            throw BxDolApiV2Problem::validation($aErrors, 'Some media are not uploads of yours');
+        return $aResult;
+    }
+
+    /**
      * One of the viewer's uploads, or 404: someone else's upload is not told apart from none.
      */
     protected function _own($iId, $iViewerId)
@@ -248,7 +272,7 @@ class BxBaseApiV2Uploads
                 'required' => ['file'],
                 'properties' => [
                     'file' => ['type' => 'string', 'format' => 'binary', 'description' => 'A photo or a video, with its file name (the extension says which)'],
-                    'purpose' => ['type' => 'string', 'default' => 'post', 'maxLength' => 32, 'examples' => ['post', 'message', 'conversation', 'profile', 'video', 'photo', 'album', 'file', 'post_cover'], 'description' => 'What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only. Another is 422.'],
+                    'purpose' => ['type' => 'string', 'default' => 'post', 'maxLength' => 32, 'examples' => ['post', 'message', 'conversation', 'profile', 'video', 'photo', 'album', 'file', 'post_cover'], 'description' => 'What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type. Another is 422.'],
                 ],
             ],
         ];

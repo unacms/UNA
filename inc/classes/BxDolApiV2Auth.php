@@ -61,6 +61,24 @@ class BxDolApiV2Auth
         return $o;
     }
 
+    /**
+     * Acts as a profile that a token named earlier: a one-time upload link of the MCP server
+     * (BxDolMcpServer::serveUpload()). The same checks of the account and the profile as a token's.
+     */
+    public static function fromProfile($iProfileId)
+    {
+        $oProfile = BxDolProfile::getInstance((int)$iProfileId);
+        $oAccount = $oProfile ? $oProfile->getAccountObject() : false;
+        if (!$oProfile || !$oAccount || $oAccount->isLocked() || $oProfile->getStatus() != BX_PROFILE_STATUS_ACTIVE)
+            throw new BxDolApiV2Problem(401, 'invalid_token', 'The profile of this link is not available');
+
+        $o = new static();
+        $o->_actAs($oProfile, $oAccount);
+        $o->_sMode = self::MODE_TOKEN;
+        $o->_iProfileId = $oProfile->id();
+        return $o;
+    }
+
     public function getMode()
     {
         return $this->_sMode;

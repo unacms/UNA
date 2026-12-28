@@ -13,7 +13,9 @@ ini_set('display_errors', '0');
 
 // /.well-known/oauth-protected-resource and /.well-known/oauth-authorization-server are rewritten here with _wk
 $sMcpWellKnown = isset($_GET['_wk']) && is_string($_GET['_wk']) ? $_GET['_wk'] : '';
-unset($_GET['_wk'], $_GET['api'], $_POST['api'], $_REQUEST['api']);
+// a one-time upload link of the createUploadLink tool
+$sMcpUpload = isset($_GET['_up']) && is_string($_GET['_up']) ? $_GET['_up'] : '';
+unset($_GET['_wk'], $_GET['_up'], $_GET['api'], $_POST['api'], $_REQUEST['api']);
 
 require_once('./inc/header.inc.php');
 require_once(BX_DIRECTORY_PATH_INC . 'profiles.inc.php');
@@ -25,5 +27,7 @@ bx_import('BxDolLanguages');
 
 if ($sMcpWellKnown !== '')
     BxDolMcpServer::serveWellKnown($sMcpWellKnown);
+elseif ($sMcpUpload !== '')
+    BxDolMcpServer::serveUpload($sMcpUpload);
 else
     BxDolMcpServer::serve();

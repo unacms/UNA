@@ -1,9 +1,9 @@
 /** A field of the view form as `entity-info.tsx` reads it. */
 type TimeField = { name?: string; type?: string; value?: unknown }
 
-/** Start and end describe a scheduled interval. Activity timestamps still use elapsed time. */
+/** Start and end describe a scheduled interval, and a task's claim ends at a set time. Activity timestamps still use elapsed time. */
 export function infoTimeFormat(field: TimeField) {
-    return field.type === 'datetime' && ['date_start', 'date_end', 'start_date', 'end_date'].includes(field.name ?? '')
+    return field.type === 'datetime' && ['date_start', 'date_end', 'start_date', 'end_date', 'lease_until'].includes(field.name ?? '')
         ? 'datetime'
         : undefined
 }

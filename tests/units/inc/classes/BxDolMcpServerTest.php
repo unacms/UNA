@@ -6,6 +6,13 @@
  */
 class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
 {
+    /** The modules with instructions of their own open their database object, which sets an exception handler: before a test counts them. */
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        BxDolApiV2Router::hooks('apiV2McpInstructions');
+    }
+
     protected function server(): BxDolMcpServer
     {
         return new BxDolMcpServer(new BxDolApiV2Auth());

@@ -23,6 +23,8 @@ class BxTasksCronExpiring extends BxDolCron
 
     function processing()
     {
+        $this->_oModule->returnExpiredClaims();
+
         $mixedIds = $this->_oModule->_oDb->expireEntries();
         if($mixedIds === false)
             return;

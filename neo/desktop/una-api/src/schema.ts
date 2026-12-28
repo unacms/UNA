@@ -284,7 +284,7 @@ export interface paths {
         put?: never;
         /**
          * Comment on an item, or reply to a comment of it
-         * @description Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. 409 comments_disabled when the item takes no comments.
+         * @description Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. `media_ids` attaches uploads (POST /uploads) of the purpose the item's comments take: `task_comment` on a task; 422 where they take none. 409 comments_disabled when the item takes no comments.
          */
         post: operations["createComment"];
         delete?: never;
@@ -2559,7 +2559,7 @@ export interface paths {
         put?: never;
         /**
          * Claim the next ready task of a context
-         * @description v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.
+         * @description v2 only. The oldest task of the context that is ready: open, in Backlog or Todo, waiting for no open task (`depends_on_ids`) and for no answer (`question`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. It moves to In Progress, the viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody may claim it again while it is in progress. When the lease ends before the work does, the site puts it back in Todo (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task, with one profile either. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.
          */
         post: operations["claimNextTask"];
         delete?: never;
@@ -2627,12 +2627,12 @@ export interface paths {
         put?: never;
         /**
          * Claim a task
-         * @description v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.
+         * @description v2 only, as POST /tasks/claim claims one: it moves to In Progress, the viewer holds it for `lease_seconds` and becomes one of its assignees. 409 `completed` for a completed task, `claimed` while someone holds it (the viewer too: renew it), `in_progress` when someone moved it to In Progress without a claim, `in_review` for one in review, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.
          */
         post: operations["claimTask"];
         /**
          * Release a claimed task
-         * @description v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.
+         * @description v2 only: it goes back to Todo and may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task or moving it out of In Progress ends the claim too, and the state stays as set. The module tells `bx_tasks` `released`.
          */
         delete: operations["releaseTaskClaim"];
         options?: never;
@@ -2654,6 +2654,26 @@ export interface paths {
          * @description v2 only: who holds the task holds it for `lease_seconds` from now. 409 `not_held` when the viewer does not hold it (or their lease has ended: claim it again).
          */
         post: operations["renewTaskClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a person about a task and stop until they answer
+         * @description v2 only, for work that can't go on without a person. `body` is posted as the viewer's comment on the task, the viewer's claim is released (the task goes back to Todo), and it waits (`question`): POST /tasks/claim leaves it out until someone comments on it. That comment is the answer, whoever writes it. POST /tasks/{id}/claim takes it without one. Who holds the task, or manages it (`viewer.can_complete`), asks (403 otherwise). 409 `claimed` while someone else holds it, `completed` for a completed one, `comments_disabled` when it takes no comments; a task in no context is 422 `context_needed`. The module tells `bx_tasks` `asked`, and `answered` after.
+         */
+        post: operations["askTaskQuestion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3156,6 +3176,8 @@ export interface components {
             body: string;
             /** @description The text as HTML, filtered by the site; sanitize it again before display */
             body_html: string;
+            /** @description The files attached to it */
+            attachments?: components["schemas"]["Media"][];
             /** @description How many comments answer this one */
             replies: number;
             pinned: boolean;
@@ -4162,6 +4184,8 @@ export interface components {
             body_html?: string;
             /** @description Reply to this comment of the item (a Comment id) */
             parent_id?: components["schemas"]["Id"] | null;
+            /** @description Uploads to attach, of the purpose the item's comments take (`task_comment` on a task) */
+            media_ids?: components["schemas"]["Id"][];
         };
         NewConversation: {
             recipients: components["schemas"]["Id"][];
@@ -4370,6 +4394,8 @@ export interface components {
             state_id?: components["schemas"]["Id"] | null;
             /** @description GET /tasks/choices?context_id= `labels` */
             label_ids?: components["schemas"]["Id"][];
+            /** @description Uploads of purpose `task` to attach */
+            media_ids?: components["schemas"]["Id"][];
         };
         NewTaskBudgetEntry: {
             /** @description Whole hours, not 0; below 0 takes hours off */
@@ -4381,6 +4407,10 @@ export interface components {
             context_id: components["schemas"]["Id"];
             /** @description As the site's form takes it (its own checks apply too: 422 with its message) */
             title: string;
+        };
+        NewTaskQuestion: {
+            /** @description The question, plain text: what is done, what is needed to go on, the choices there are */
+            body: string;
         };
         NewTimeRecord: {
             minutes: number;
@@ -5317,8 +5347,12 @@ export interface components {
             time_spent: number;
             /** @description The viewer's timer on it; null for none (and for guests) */
             timer: components["schemas"]["TaskTimer"] | null;
-            /** @description Who works on it now; null when nobody holds it (or the lease has ended) */
+            /** @description Who took it with a claim and works on it now; null for nobody (one that a person moved to In Progress has none) */
             claim: components["schemas"]["TaskClaim"] | null;
+            /** @description The question it waits for a person's answer to (POST /tasks/{id}/question); null for none. The queue (POST /tasks/claim) leaves such a task out */
+            question?: components["schemas"]["TaskQuestion"] | null;
+            /** @description Its files. Only on single answers; null in lists */
+            attachments?: components["schemas"]["Media"][] | null;
             /** @description The tasks of its context it waits for, the first added first */
             depends_on_ids: components["schemas"]["Id"][];
             /** @description Whether one of them is open: then nobody may claim it */
@@ -5402,6 +5436,8 @@ export interface components {
             due_at?: string | null;
             /** @description Members of the context, replacing those it has; [] for nobody */
             assignee_ids?: components["schemas"]["Id"][] | null;
+            /** @description Uploads of purpose `task` to attach, next to the files it has */
+            media_ids?: components["schemas"]["Id"][] | null;
             /** @description Other tasks of its context it waits for, replacing those; [] for none. None of them may wait for this one (422 `cycle`) */
             depends_on_ids?: components["schemas"]["Id"][] | null;
             /** @description Named values to set (lowercase letters, digits, `_`, `.` and `-`, a letter first); null for a name removes it, the others stay */
@@ -5429,7 +5465,7 @@ export interface components {
             states: components["schemas"]["TaskChoice"][];
             labels: components["schemas"]["TaskChoice"][];
         };
-        /** @description Who holds a task, and until when: nobody else may claim it until then. */
+        /** @description Who holds a task, and until when: then it goes back to Todo, unless the claim is renewed. */
         TaskClaim: {
             holder: components["schemas"]["Profile"];
             /**
@@ -5544,6 +5580,15 @@ export interface components {
             priorities: components["schemas"]["TaskChoice"][];
             states: components["schemas"]["TaskChoice"][];
         };
+        TaskQuestion: {
+            /** @description The comment on the task that asks it: reply to it, or comment on the task */
+            comment_id: components["schemas"]["Id"];
+            author: components["schemas"]["Profile"] | null;
+            /** @description Plain text */
+            body: string;
+            /** Format: date-time */
+            asked_at: string;
+        };
         TaskStats: {
             comments: number;
             reactions: number;
@@ -5626,7 +5671,7 @@ export interface components {
              */
             file: string;
             /**
-             * @description What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only. Another is 422.
+             * @description What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type. Another is 422.
              * @default post
              * @example post
              * @example message
@@ -17183,6 +17228,99 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaskLease"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askTaskQuestion: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTaskQuestion"];
             };
         };
         responses: {

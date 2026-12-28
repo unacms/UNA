@@ -1656,7 +1656,8 @@ class BxTasksDb extends BxBaseModTextDb
     }
 
     /*
-     * Claims: a profile holds a task until its lease ends; then anyone may claim it again.
+     * Claims: the state says whether a task may be taken. Claiming a task moves it to In Progress for a
+     * lease; released, or when the lease ends (returnExpiredClaims, by cron), it goes back to Todo.
      */
 
     /**
@@ -1671,12 +1672,13 @@ class BxTasksDb extends BxBaseModTextDb
     }
 
     /**
-     * Claims a task for a profile until a time, in one statement: only an open task that nobody
-     * else holds (or whose lease has ended) and that waits for no open task. The profile that
-     * holds it already claims it again (a new lease).
-     * @return bool whether the profile holds it now
+     * Claims a task for a profile until a time and moves it to In Progress, in one statement: only an
+     * open task in Backlog or Todo that waits for no open task. So nobody claims a task twice, not
+     * even one profile that two assistants share. Claimed by name, a task that waits for an answer
+     * (askQuestion) goes on without one.
+     * @return bool whether this call claimed it
      */
-    public function claimTask($iId, $iProfileId, $iUntil, $iNow)
+    public function claimTask($iId, $iProfileId, $iUntil)
     {
         $CNF = &$this->_oConfig->CNF;
 
@@ -1684,16 +1686,19 @@ class BxTasksDb extends BxBaseModTextDb
         // materialized first: a derived table with DISTINCT is, and it needs no correlation, as
         // it reads this one task's open dependencies
         $sBlocked = "SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = :blocked_id AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0";
-        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :holder) OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND NOT EXISTS (SELECT 1 FROM (" . $sBlocked . ") AS `b`)", [
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` AS `t` SET `t`.`" . $CNF['FIELD_STATE'] . "` = :progress, `t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile, `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until, `t`.`" . $CNF['FIELD_QUESTION'] . "` = 0 WHERE `t`.`" . $CNF['FIELD_ID'] . "` = :id AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `t`.`" . $CNF['FIELD_STATE'] . "` IN (" . $this->_sqlReadyStates() . ") AND NOT EXISTS (SELECT 1 FROM (" . $sBlocked . ") AS `b`)", [
             'id' => (int)$iId,
             'blocked_id' => (int)$iId,
+            'progress' => BX_TASKS_STATE_IN_PROGRESS,
             'profile' => (int)$iProfileId,
-            'holder' => (int)$iProfileId,
             'until' => (int)$iUntil,
-            'now' => (int)$iNow,
-        ]);
+        ]) === 1;
+    }
 
-        return $this->_holds($iId, $iProfileId, $iUntil);
+    /** The states a task may be claimed in: none, Backlog and Todo. */
+    protected function _sqlReadyStates()
+    {
+        return implode(', ', [0, BX_TASKS_STATE_BACBLOG, BX_TASKS_STATE_TODO]);
     }
 
     /**
@@ -1704,7 +1709,7 @@ class BxTasksDb extends BxBaseModTextDb
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` >= :now", [
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . " AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` >= :now", [
             'id' => (int)$iId,
             'profile' => (int)$iProfileId,
             'until' => (int)$iUntil,
@@ -1726,7 +1731,38 @@ class BxTasksDb extends BxBaseModTextDb
         ]) === 1;
     }
 
-    /** Nobody holds the task any more. */
+    /**
+     * Gives a claimed task back before its lease ends, or once it has ended: nobody holds it, and it is
+     * in Todo.
+     * @param $iEndedBy only when the lease ended before this time; 0 for any
+     * @return bool whether this call gave it back
+     */
+    public function returnClaim($iId, $iProfileId, $iEndedBy = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = ['id' => (int)$iId, 'profile' => (int)$iProfileId];
+        $sWhere = '';
+        if($iEndedBy) {
+            $sWhere = " AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :ended";
+            $aBindings['ended'] = (int)$iEndedBy;
+        }
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_TODO . ", `" . $CNF['FIELD_CLAIMED_BY'] . "` = 0, `" . $CNF['FIELD_LEASE_UNTIL'] . "` = 0 WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . " AND `" . $CNF['FIELD_CLAIMED_BY'] . "` = :profile" . $sWhere, $aBindings) === 1;
+    }
+
+    /**
+     * Tasks in progress whose holder let the lease end.
+     * @return array task id => profile id of the holder
+     */
+    public function getExpiredClaims($iNow, $iLimit = 100)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return array_map('intval', $this->getPairs("SELECT `" . $CNF['FIELD_ID'] . "` AS `id`, `" . $CNF['FIELD_CLAIMED_BY'] . "` AS `holder` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_CLAIMED_BY'] . "` <> 0 AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . " ORDER BY `" . $CNF['FIELD_LEASE_UNTIL'] . "` ASC LIMIT " . (int)$iLimit, 'id', 'holder', ['now' => (int)$iNow]));
+    }
+
+    /** Nobody holds the task any more; its state stays. */
     public function releaseClaim($iId)
     {
         $CNF = &$this->_oConfig->CNF;
@@ -1735,18 +1771,53 @@ class BxTasksDb extends BxBaseModTextDb
     }
 
     /**
-     * Tasks of a context that may be claimed now, the oldest first: open and active, held by
-     * nobody (or their lease has ended) and waiting for no open task. `$mixedListId` null for
+     * The task waits for an answer to a question, a comment on it, and nobody holds it: only an
+     * open task that nobody but this profile holds. A claimed one goes back to Todo.
+     * @return bool whether it waits now
+     */
+    public function askQuestion($iId, $iProfileId, $iCmtId, $iNow)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_QUESTION'] . "` = :question, `" . $CNF['FIELD_STATE'] . "` = IF(`" . $CNF['FIELD_CLAIMED_BY'] . "` <> 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . ", " . BX_TASKS_STATE_TODO . ", `" . $CNF['FIELD_STATE'] . "`), `" . $CNF['FIELD_CLAIMED_BY'] . "` = 0, `" . $CNF['FIELD_LEASE_UNTIL'] . "` = 0 WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND (`" . $CNF['FIELD_CLAIMED_BY'] . "` IN (0, :profile) OR `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now)", [
+            'id' => (int)$iId,
+            'question' => (int)$iCmtId,
+            'profile' => (int)$iProfileId,
+            'now' => (int)$iNow,
+        ]) === 1;
+    }
+
+    /**
+     * The task waits for no answer any more.
+     * @param $iCmtId only when it waits for the answer to this comment; 0 for any
+     * @return bool whether it waited
+     */
+    public function clearQuestion($iId, $iCmtId = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = ['id' => (int)$iId];
+        $sWhere = "`" . $CNF['FIELD_QUESTION'] . "` <> 0";
+        if($iCmtId) {
+            $sWhere = "`" . $CNF['FIELD_QUESTION'] . "` = :question";
+            $aBindings['question'] = (int)$iCmtId;
+        }
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_QUESTION'] . "` = 0 WHERE `" . $CNF['FIELD_ID'] . "` = :id AND " . $sWhere, $aBindings) === 1;
+    }
+
+    /**
+     * Tasks of a context that may be claimed now, the oldest first: open and active, in Backlog or
+     * Todo, waiting for no open task and for no answer. `$mixedListId` null for
      * any list, 0 for the Inbox; `$iType` 0 for any type.
      * @return array of task ids
      */
-    public function getReadyTaskIds($iContextId, $mixedListId, $iType, $iNow, $iLimit)
+    public function getReadyTaskIds($iContextId, $mixedListId, $iType, $iLimit)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $aBindings = [
             'privacy' => -(int)$iContextId,
-            'now' => (int)$iNow,
         ];
         $sWhere = '';
         if($mixedListId !== null) {
@@ -1758,7 +1829,7 @@ class BxTasksDb extends BxBaseModTextDb
             $aBindings['type'] = (int)$iType;
         }
 
-        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_ENTRIES'] . "` AS `t` WHERE `t`.`" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` = :privacy AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `t`.`" . $CNF['FIELD_STATUS'] . "` = 'active' AND `t`.`" . $CNF['FIELD_STATUS_ADMIN'] . "` = 'active' AND (`t`.`" . $CNF['FIELD_CLAIMED_BY'] . "` = 0 OR `t`.`" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now) AND " . $this->_sqlNotBlocked('t') . $sWhere . " ORDER BY `t`.`" . $CNF['FIELD_ADDED'] . "` ASC, `t`.`" . $CNF['FIELD_ID'] . "` ASC LIMIT " . (int)$iLimit, $aBindings));
+        return array_map('intval', $this->getColumn("SELECT `t`.`" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_ENTRIES'] . "` AS `t` WHERE `t`.`" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` = :privacy AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `t`.`" . $CNF['FIELD_STATUS'] . "` = 'active' AND `t`.`" . $CNF['FIELD_STATUS_ADMIN'] . "` = 'active' AND `t`.`" . $CNF['FIELD_STATE'] . "` IN (" . $this->_sqlReadyStates() . ") AND `t`.`" . $CNF['FIELD_QUESTION'] . "` = 0 AND " . $this->_sqlNotBlocked('t') . $sWhere . " ORDER BY `t`.`" . $CNF['FIELD_ADDED'] . "` ASC, `t`.`" . $CNF['FIELD_ID'] . "` ASC LIMIT " . (int)$iLimit, $aBindings));
     }
 
     /*
@@ -1797,6 +1868,17 @@ class BxTasksDb extends BxBaseModTextDb
             return [];
 
         return array_map('intval', $this->getColumn("SELECT DISTINCT `d`.`task_id` FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` IN (" . $this->implode_escape($aIds) . ") AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0"));
+    }
+
+    /**
+     * The open tasks this one waits for, in the order they were added.
+     * @return array of tasks
+     */
+    public function getOpenDependencies($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return $this->getAll("SELECT `dt`.* FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` AS `d` INNER JOIN `" . $CNF['TABLE_ENTRIES'] . "` AS `dt` ON `dt`.`" . $CNF['FIELD_ID'] . "` = `d`.`depends_on` WHERE `d`.`task_id` = :id AND `dt`.`" . $CNF['FIELD_COMPLETED'] . "` = 0 ORDER BY `d`.`added`, `d`.`depends_on`", ['id' => (int)$iId]);
     }
 
     /**
