@@ -2935,8 +2935,8 @@
 	<string name="_sys_acl_action_not_allowed_after"><![CDATA[Ваше текущее членство ({2}) более не позволяет '{1}' {5}.]]></string>
 	<string name="_sys_acl_action_not_allowed_before"><![CDATA[Ваше текущее членство ({2}) позволит '{1}' {6}.]]></string>
         <string name="_sys_acl_action_pending"><![CDATA[Ваш аккаунт ждёт одобрения. После одобрения вы сможете <b>{1}</b>. Есть вопросы? <a href="mailto:{7}">Напишите нам</a>.]]></string>
-	<string name="_sys_acl_action_post_links"><![CDATA[Публикация ссылок]]></string>
-        <string name="_sys_acl_action_post_links_desc"><![CDATA[Публикация ссылок в формах]]></string>
+	<string name="_sys_acl_action_post_links"><![CDATA[Публикация внешних ссылок]]></string>
+        <string name="_sys_acl_action_post_links_desc"><![CDATA[Разрешить ссылки на другие сайты в текстовых полях. Для ссылок на этот сайт разрешение не требуется.]]></string>
 	<string name="_sys_acl_action_use_connectors"><![CDATA[Использовать коннекторы (ключи доступа для ассистентов и приложений)]]></string>
 	<string name="_sys_acl_action_use_macros"><![CDATA[Использовать макросы]]></string>
         <string name="_sys_acl_action_use_macros_desc"><![CDATA[Использовать специально сконструированный вызов, для вставки динамического контента практически в любой текст]]></string>

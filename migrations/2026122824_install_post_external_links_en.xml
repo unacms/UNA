@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_acl_action_post_links" old="Post links"><![CDATA[Post external links]]></string_upd>
+    <string_upd name="_sys_acl_action_post_links_desc" old="Post links in text and textarea form fields"><![CDATA[Allow links to other sites in text fields. Links to this site do not require this permission.]]></string_upd>
+</resources>
