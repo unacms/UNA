@@ -85,6 +85,13 @@ class BxDolMProfiles extends BxDolMData
         return isset($this -> _aProfiles[$iAccountId]) && strcasecmp($this -> _aProfiles[$iAccountId]['fullname'], $sFullName) === 0 ? $this -> _aProfiles[$iAccountId] : false;
     }
 
+    private function formatDescription(string $sText, bool $bHtml): string
+    {
+        // Dolphin supplies plain text. Escape it in either mode, but only
+        // create line-break elements for a rich-text destination.
+        return $bHtml ? bx_process_input($sText, BX_DATA_TEXT_MULTILINE) : htmlspecialchars_adv($sText);
+    }
+
 	function profilesMigration()
     {
 			$this -> createMIdField();
@@ -99,6 +106,9 @@ class BxDolMProfiles extends BxDolMData
 
 			$aResult = $this -> _mDb -> getAll("SELECT * FROM `"  . $this -> _oConfig -> _aMigrationModules[$this -> _sModuleName]['table_name'] . "` {$sStart} ORDER BY `ID` ASC");
 			$aSex = $this -> getPreValuesBy('Sex', 'Value', 'Order');
+
+            $aDescription = BxDolFormQuery::getInputByName('bx_person', 'description');
+            $bDescriptionHtml = !empty($aDescription['html']);
 
 			foreach($aResult as $iKey => $aValue)
 			{
@@ -215,7 +225,7 @@ class BxDolMProfiles extends BxDolMData
                             $this -> getPrivacy($aValue['ID'], isset($aValue['allow_view_to']) ? $aValue['allow_view_to'] : 0, '', '', $aValue['PrivacyDefaultGroup']),
 							isset($aValue['Featured']) ? (int)$aValue['Featured'] : 0,
 							isset($aValue['Views']) ? (int)$aValue['Views'] : 0,
-							isset($aValue['DescriptionMe']) && $aValue['DescriptionMe'] ? nl2br(htmlspecialchars_adv($aValue['DescriptionMe'])) : ''
+							$this->formatDescription($aValue['DescriptionMe'] ?? '', $bDescriptionHtml)
 							);
 						
 						$this -> _oDb -> query($sQuery);	
