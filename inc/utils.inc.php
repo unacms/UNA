@@ -542,16 +542,17 @@ function sendMailTemplateSystem($sTemplateName, $aReplaceVars = array(), $iEmail
  * @param $isDisableAlert - disable alert
  * @param $aCustomHeaders - custom email headers
  * @param $bAddToQueue - add message to email queue
+ * @param $fnTransport - explicit delivery for a synchronous message, after the site mail checks
  * @return true if message was send or false otherwise
  */
-function sendMail($mRecipientEmails, $sMailSubject, $sMailBody, $iRecipientID = 0, $aPlus = array(), $iEmailType = BX_EMAIL_NOTIFY, $sEmailFlag = 'html', $isDisableAlert = false, $aCustomHeaders = array(), $bAddToQueue = false)
+function sendMail($mRecipientEmails, $sMailSubject, $sMailBody, $iRecipientID = 0, $aPlus = array(), $iEmailType = BX_EMAIL_NOTIFY, $sEmailFlag = 'html', $isDisableAlert = false, $aCustomHeaders = array(), $bAddToQueue = false, ?Closure $fnTransport = null)
 {
     if (is_string($mRecipientEmails)){
         if(strpos($mRecipientEmails, ',') !== false){
             $mRecipientEmails = explode(',', $mRecipientEmails);
         }
         else{
-            return _sendMail($mRecipientEmails, $sMailSubject, $sMailBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders, $bAddToQueue);
+            return _sendMail($mRecipientEmails, $sMailSubject, $sMailBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders, $bAddToQueue, $fnTransport);
         }
     }
     
@@ -559,15 +560,19 @@ function sendMail($mRecipientEmails, $sMailSubject, $sMailBody, $iRecipientID = 
         $bReturn = false;
         foreach($mRecipientEmails as $sRecipientEmail) {
             $sRecipientEmail = trim($sRecipientEmail);
-            if (_sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders, $bAddToQueue))
+            if (_sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders, $bAddToQueue, $fnTransport))
                 $bReturn = true;
         }
         return $bReturn;
     }
 }
 
-function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 0, $aPlus = array(), $iEmailType = BX_EMAIL_NOTIFY, $sEmailFlag = 'html', $isDisableAlert = false, $aCustomHeaders = array(), $bAddToQueue = false)
+function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 0, $aPlus = array(), $iEmailType = BX_EMAIL_NOTIFY, $sEmailFlag = 'html', $isDisableAlert = false, $aCustomHeaders = array(), $bAddToQueue = false, ?Closure $fnTransport = null)
 {
+    // A queue worker cannot reuse a request-local transport.
+    if ($fnTransport && $bAddToQueue)
+        return false;
+
     // make sure that recipient's email is valid and message isn't empty
     if (!$sMailBody || !$sRecipientEmail || preg_match('/\(2\)$/', $sRecipientEmail))
         return false;
@@ -695,7 +700,13 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
     bx_alert('system', 'check_send_mail', (isset($aRecipientInfo['ID']) ? $aRecipientInfo['ID'] : 0), '', $aAlert);
     
     if ($bResult !== null)
-        return $bResult;
+        return $fnTransport ? false : $bResult;
+
+    // An explicit transport must actually deliver the message. Never fall back to a different sender.
+    if ($fnTransport) {
+        unset($aAlert['override_result']);
+        return $fnTransport($aAlert);
+    }
 
     // system alert
     if (!$isDisableAlert) {

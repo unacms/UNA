@@ -18,6 +18,26 @@ class BxSMTPModule extends BxDolModule
 
     function serviceSend ($sRecipientEmail, $sMailSubject, $sMailBody, $sMailHeader, $sMailParameters, $isHtml, $aRecipientInfo = array(), $aCustomHeaders = array())
     {
+        return $this->_sendMessage([
+            'email' => $sRecipientEmail, 'subject' => $sMailSubject, 'body' => $sMailBody,
+            'header' => $sMailHeader, 'params' => $sMailParameters, 'html' => $isHtml,
+            'recipient' => $aRecipientInfo, 'custom_headers' => $aCustomHeaders,
+        ], getParam('bx_smtp_on') == 'on');
+    }
+
+    protected function _createMailer()
+    {
+        return new PHPMailer\PHPMailer\PHPMailer(true);
+    }
+
+    protected function _sendMessage($aMessage, $bSmtp)
+    {
+        [
+            'email' => $sRecipientEmail, 'subject' => $sMailSubject, 'body' => $sMailBody,
+            'header' => $sMailHeader, 'params' => $sMailParameters, 'html' => $isHtml,
+            'recipient' => $aRecipientInfo, 'custom_headers' => $aCustomHeaders,
+        ] = $aMessage;
+
         $iRet = true;
         $sErrorMessage = '';
 
@@ -25,9 +45,8 @@ class BxSMTPModule extends BxDolModule
 
             try {
 
-                $mail = new PHPMailer\PHPMailer\PHPMailer(true);
-
-                if ('on' == getParam('bx_smtp_on'))
+                $mail = $this->_createMailer();
+                if ($bSmtp)
                     $mail->IsSMTP();
                 // $mail->SMTPDebug = 2;
 
@@ -131,7 +150,7 @@ class BxSMTPModule extends BxDolModule
                     }
                 }
 
-                $mail->Send();
+                $iRet = $mail->send();
                 
             } catch (PHPMailer\PHPMailer\Exception $e) {
                 $iRet = false;
@@ -181,21 +200,8 @@ class BxSMTPModule extends BxDolModule
 
     function formTester()
     {
-        $sMsg  = '';
-        if (isset($_POST['tester_submit']) && $_POST['tester_submit']) {
-
-            $isHTML = bx_get('html') == 'on' ? true : false;
-            $sRecipient = bx_process_pass(bx_get('recipient'));
-            $sSubj = bx_get('subject');
-            $sBody = bx_process_pass(bx_get('body'), $isHTML ? BX_DATA_HTML : BX_DATA_TEXT);
-
-            if (sendMail($sRecipient, $sSubj, $sBody, 0, array(), BX_EMAIL_SYSTEM, $isHTML ? 'html' : ''))
-                $sMsg = MsgBox(_t('_bx_smtp_send_ok'));
-            else
-                $sMsg = MsgBox(_t('_bx_smtp_send_fail'));
-        }
-
         $aForm = array(
+            'params' => ['db' => ['submit_name' => 'tester_submit']],
             'form_attrs' => array(
                 'method'   => 'post',
             ),
@@ -224,7 +230,7 @@ class BxSMTPModule extends BxDolModule
                     'caption' => _t('_bx_smtp_is_html'),
                     'checked' => false,
                 ),
-                'Submit' => array(
+                'tester_submit' => array(
                     'type' => 'submit',
                     'name' => 'tester_submit',
                     'value' => _t("_Submit"),
@@ -233,6 +239,22 @@ class BxSMTPModule extends BxDolModule
         );
 
         $oForm = new BxTemplFormView($aForm);
+        $oForm->initChecker();
+        $sMsg = '';
+        if ($oForm->isSubmittedAndValid()) {
+            $bHtml = bx_get('html', 'post') == 'on';
+            $sRecipient = bx_get('recipient', 'post');
+            $sSubject = bx_get('subject', 'post');
+            $sBody = bx_get('body', 'post');
+
+            // Exercise SMTP even before the operator enables it for site mail.
+            $bSent = is_string($sRecipient) && is_string($sSubject) && is_string($sBody)
+                && sendMail(bx_process_pass($sRecipient), $sSubject,
+                    bx_process_pass($sBody, $bHtml ? BX_DATA_HTML : BX_DATA_TEXT), 0, [], BX_EMAIL_SYSTEM, $bHtml ? 'html' : '',
+                    fnTransport: fn($aMessage) => $this->_sendMessage($aMessage, true));
+            $sMsg = MsgBox(_t($bSent ? '_bx_smtp_send_ok' : '_bx_smtp_send_fail'));
+        }
+
         return $sMsg . $oForm->getCode();
     }
 
