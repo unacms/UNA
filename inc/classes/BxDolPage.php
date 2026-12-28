@@ -364,16 +364,17 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     /** Check a configured preview without constructing the page or running its redirects. */
     public static function canPreviewInStudio($aPage)
     {
-        if (empty($aPage['url']))
-            return false;
+        if (empty($aPage['override_class_name'])) {
+            return self::hasStudioPreviewTarget($aPage);
+        }
 
         $sClass = self::getStudioPageClass($aPage);
-        return $sClass ? $sClass::hasStudioPreviewTarget($aPage) : empty($aPage['override_class_name']);
+        return $sClass && $sClass::hasStudioPreviewTarget($aPage);
     }
 
     protected static function hasStudioPreviewTarget($aPage)
     {
-        return true;
+        return !empty($aPage['url']);
     }
 
     private static function getStudioPageClass($aPage)
@@ -390,10 +391,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             require_once(BX_DIRECTORY_PATH_ROOT . $aPage['override_class_file']);
         }
 
-        if(!is_subclass_of($sClass, 'BxDolPage'))
-            return '';
-
-        return $sClass;
+        return is_subclass_of($sClass, 'BxDolPage') ? $sClass : '';
     }
 
     /**

@@ -145,35 +145,36 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
     /** A bare profile route needs an owner. Keep explicit, operator-provided destinations. */
     protected static function hasStudioPreviewTarget($aPage)
     {
-        $sUrl = $aPage['url'];
-        if (!str_starts_with($sUrl, 'page.php?'))
-            return true;
+        $sUrl = $aPage['url'] ?? '';
+        if (!str_starts_with($sUrl, 'page.php?')) {
+            return parent::hasStudioPreviewTarget($aPage);
+        }
 
         parse_str(parse_url($sUrl, PHP_URL_QUERY), $aQuery);
-        if (!empty($aQuery['id']) || !empty($aQuery['profile_id']))
+        if (!empty($aQuery['id']) || !empty($aQuery['profile_id'])) {
             return true;
+        }
 
         $sModule = $aPage['module'];
-        if (($aQuery['i'] ?? '') !== $aPage['uri'] || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
-            return false;
-
-        return self::ownProfileTarget($sModule, $aPage['uri'], BxDolModule::getInstance($sModule)->_oConfig->CNF) !== '';
+        return ($aQuery['i'] ?? '') === $aPage['uri']
+            && BxDolModuleQuery::getInstance()->isEnabledByName($sModule)
+            && self::ownProfileTarget($sModule, $aPage['uri'], BxDolModule::getInstance($sModule)->_oConfig->CNF) !== '';
     }
 
     private static function ownProfileTarget($sModule, $sUri, $aConfig)
     {
         $oProfile = isLogged() ? BxDolProfile::getInstance() : false;
-        if (!$oProfile || $oProfile->getModule() !== $sModule)
+        if (!$oProfile || $oProfile->getModule() !== $sModule) {
             return '';
+        }
 
         $sUrl = 'page.php?i=' . $sUri;
-        if ($sUri === ($aConfig['URI_VIEW_ENTRY'] ?? null))
+        if ($sUri === ($aConfig['URI_VIEW_ENTRY'] ?? null)) {
             return $sUrl . '&id=' . $oProfile->getContentId();
+        }
 
-        if ($sUri === ($aConfig['URI_VIEW_FRIENDS'] ?? null) || $sUri === ($aConfig['URI_VIEW_RELATIONS'] ?? null))
-            return $sUrl . '&profile_id=' . $oProfile->id();
-
-        return '';
+        $bConnections = $sUri === ($aConfig['URI_VIEW_FRIENDS'] ?? null) || $sUri === ($aConfig['URI_VIEW_RELATIONS'] ?? null);
+        return $bConnections ? $sUrl . '&profile_id=' . $oProfile->id() : '';
     }
 
     /**
