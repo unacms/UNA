@@ -18,7 +18,7 @@ $aConfig = array(
     'name' => 'bx_persons',
     'title' => 'People',
     'note' => 'People, members, users, profiles',
-    'version' => '15.0.7.DEV',
+    'version' => '15.0.8.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

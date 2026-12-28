@@ -1,0 +1,31 @@
+<div class="sys-privacy-friends-picker" data-done-label="<bx_text_attribute:_sys_done />">
+    <label class="sys-privacy-friends-search">
+        <span aria-hidden="true"><bx_image_auto:search /></span>
+        <input type="search" class="bx-form-input-text bx-form-input-small" aria-label="<bx_text_attribute:_sys_ps_search_friends />" placeholder="<bx_text_attribute:_sys_ps_search_friends />" />
+    </label>
+    <section class="sys-privacy-friends-selected" hidden>
+        <div class="sys-privacy-friends-heading">
+            <strong><bx_text:_sys_ps_selected_friends /> <span aria-live="polite"></span></strong>
+            <button type="button" class="bx-btn bx-btn-mini sys-privacy-friends-clear"><bx_text:_sys_ps_clear_friends /></button>
+        </div>
+        <div class="sys-privacy-friends-chips"></div>
+    </section>
+    <strong><bx_text:_sys_ps_all_friends /></strong>
+    <div class="sys-privacy-friends-list">
+        <bx_repeat:friends>
+            <div class="sys-privacy-friends-row">
+                <div class="sys-privacy-friends-avatar" aria-hidden="true">__avatar__</div>
+                <label id="__id__-label" for="__id__">__name__</label>
+                __checkbox__
+            </div>
+        </bx_repeat:friends>
+    </div>
+    <div class="sys-privacy-friends-empty" role="status" hidden><bx_text:_sys_search_window_no_results /></div>
+    <template>
+        <button type="button" class="bx-btn bx-btn-small sys-privacy-friends-chip" data-remove-label="<bx_text_attribute:_sys_search_chip_remove />">
+            <span class="sys-privacy-friends-avatar" aria-hidden="true"></span>
+            <span class="sys-privacy-friends-chip-name"></span>
+            <span class="sys-privacy-friends-chip-remove" aria-hidden="true"><bx_image_auto:x /></span>
+        </button>
+    </template>
+</div>

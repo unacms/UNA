@@ -4,18 +4,18 @@ Builds UNA update packs. A pack carries no SQL of its own: it brings the migrati
 runs them, so a database change is written once, as a migration, and reaches every kind of site.
 
   packs.py system  --old-tree DIR --new-tree DIR --from 15.0.0-RC4 --to 15.0.0-RC5 [--out DIR]
-  packs.py modules --since 15.0.0-RC4 --to-ref HEAD --system-version 15.0.0-RC5 [--out DIR] [--module NAME ...]
+  packs.py modules --since 15.0.0-RC4 --to-ref HEAD --system-version 15.0.0-RC5 --published published.txt [--out DIR] [--module NAME ...]
   packs.py built   --new-tree DIR --system-version 15.0.0-RC5 [--stage]
   packs.py system-finish --from 15.0.0-RC4 --to 15.0.0-RC5 --date 20261126
-  packs.py versions --mode release --system-version 15.0.0-RC5 [--write]
-  packs.py versions --mode dev [--orig-ref REF] [--write]
+  packs.py versions --mode release --system-version 15.0.0-RC5 --published published.txt [--write]
+  packs.py versions --mode dev --system-version 15.0.0-RC5 --published published.txt [--orig-ref REF] [--write]
   packs.py folded
   packs.py verify  --generated DIR --ref 15.0.0-RC4
 
 system:  compares two unpacked release packages (the previous release and the new build) and writes
          upgrade/files/<from>-<to>/ with files/, files_delete.php, check.php, sql.sql (the version) and
          script.php (runs the migrations); the last two are written only when they are missing.
-modules: for every module under modules/boonex that changed since its last update pack was made, writes modules/boonex/<module>/updates/<from>_<to>/ with install/config.php,
+modules: for every published module (published.txt) under modules/boonex that changed since its last update pack was made, writes modules/boonex/<module>/updates/<from>_<to>/ with install/config.php,
          install/installer.php, install/langs/ and source/, with the module's migrations in source/migrations/.
 built:   adds a module's build outputs that are not in git to its pack of this release.
 system-finish: writes the migration that sets the system version on sites that follow the repository.
@@ -453,11 +453,11 @@ def module_changes(start, end, home):
     return git('diff', '--name-only', start, end, '--', home, ':!' + home + '/updates').splitlines()
 
 
-def check_coverage(args, built, modules):
+def check_coverage(args, built, modules, unpublished=()):
     """Include migration-only changes even when the version already has a pack."""
     delivered = {row[0] for row in built}
     excluded = set(args.exclude or [])
-    unknown = excluded.difference(modules)
+    unknown = excluded.difference(modules, unpublished)
     if unknown:
         fail('unknown module exclusions: ' + ', '.join(sorted(unknown)))
     missing = []
@@ -488,6 +488,9 @@ def module_packs(args):
     modules = sorted(os.path.basename(p) for p in git('ls-tree', '-d', '--name-only', to_ref, MODULES_DIR + '/').split())
     if args.module:
         modules = [m for m in modules if m in args.module]
+    published = published_modules(args.published)
+    unpublished = [m for m in modules if m not in published]
+    modules = [m for m in modules if m in published]
 
     built, skipped = [], []
     for module in modules:
@@ -647,9 +650,12 @@ def module_packs(args):
         print('%-22s %s -> %s  %d files, %d deleted%s' % (module, v_from, v_to, files, deleted, note))
     for module, reason in skipped:
         print('%-22s SKIPPED: %s' % (module, reason))
+    for module in unpublished:
+        if module_changes(args.since, to_ref, '%s/%s' % (MODULES_DIR, module)):
+            print('%-22s changed, but not in %s: no pack' % (module, args.published))
     print('%d packs, %d modules skipped' % (len(built), len(skipped)))
     if args.require_coverage:
-        check_coverage(args, built, modules)
+        check_coverage(args, built, modules, unpublished)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -711,24 +717,56 @@ def disk_packs(module):
     return [m.groups() for m in (re.fullmatch(r'(.+)_(.+)', n) for n in names) if m]
 
 
+def published_names(path):
+    """
+    Names of the modules listed in a file: module names, one per line (published.txt), or the log of
+    publishing to the Market (its "<name> <version> package added" lines).
+    """
+    with open(path, encoding='utf-8') as f:
+        lines = f.read().splitlines()
+    matches = (re.fullmatch(r'(?:\[[\d:]+\]\s*)?(\w+)(?:\s+\S+\s+package added\b.*)?', line.strip()) for line in lines)
+    names = {match.group(1) for match in matches if match}
+    if not names:
+        fail('%s lists no published modules' % path)
+    return names
+
+
+def published_modules(path):
+    """Folders of the modules that published_names() reads from a file."""
+    names = published_names(path)
+    folders = {}
+    for module in os.listdir(MODULES_DIR):
+        config = '%s/%s/install/config.php' % (MODULES_DIR, module)
+        if os.path.isfile(config):
+            with open(config, encoding='utf-8', errors='replace') as f:
+                folders[config_value(f.read(), 'name')] = module
+    unknown = names.difference(folders)
+    if unknown:
+        fail('unknown modules in %s: %s' % (path, ', '.join(sorted(unknown))))
+    return {folders[name] for name in names}
+
+
 def versions(args):
     """
-    release: every module gets the version sites will have after this release: its own version without
+    release: every published module gets the version sites will have after this release: its own version without
              .DEV when it has an update pack to that version (or never had packs), else the version its
              last pack leaves. A module with a pack of this release also gets the exact system version in
              compatible_with, as the pack's copy has it, so a fresh site and an updated one have the same file.
-             Run it after `modules`.
-    dev:     back to development: a module whose version is the one its last pack leaves gets the next
-             version with .DEV; a module without packs gets the line it had at --orig-ref. compatible_with
-             that the release set goes back to what it was at --orig-ref.
+             Other modules are not changed. Run it after `modules`.
+    dev:     back to development: a module with a pack of this release gets the next version with .DEV, and
+             compatible_with as it was at --orig-ref. A module without one, or not in the --published list,
+             gets both as they were at --orig-ref, so the release changes nothing in its config on master.
     """
-    if args.mode == 'release' and not args.system_version:
-        fail('versions --mode release needs --system-version')
-    released = {module for module, _ in release_packs(args.system_version)} if args.mode == 'release' else set()
+    if not args.system_version:
+        fail('versions needs --system-version')
+    if not args.published:
+        fail('versions needs --published')
+    released = {module for module, _ in release_packs(args.system_version)}
+    published = published_modules(args.published)
     changed = 0
     for module in sorted(os.listdir(MODULES_DIR)):
         path = '%s/%s/install/config.php' % (MODULES_DIR, module)
-        if not os.path.isfile(path):
+        if not os.path.isfile(path) or (args.mode == 'release' and module not in published):
             continue
         with open(path, 'rb') as f:
             raw = f.read()
@@ -742,26 +780,22 @@ def versions(args):
         if args.mode == 'release':
             base = re.sub(r'\.DEV$', '', current, flags=re.I)
             new = base if not last or last == base else last
-        elif last:
+        elif current.upper().endswith('.DEV'):
             new = current
-            if current == last:
-                parts = last.split('.')
-                parts[-1] = str(int(parts[-1]) + 1)
-                new = '.'.join(parts) + '.DEV'
+        elif module in released and module in published and current == last:
+            parts = last.split('.')
+            parts[-1] = str(int(parts[-1]) + 1)
+            new = '.'.join(parts) + '.DEV'
         else:
             original = git('show', '%s:%s' % (args.orig_ref, path)) if git_has(args.orig_ref, path) else ''
             new = config_value(original, 'version') or current
 
         text = (raw[:match.start(1)] + new.encode() + raw[match.end(1):]).decode('utf-8', 'surrogateescape')
         compatible = new_compatible = compatible_with(text)
-        if module in released:
+        if module in released and args.mode == 'release':
             new_compatible = args.system_version
-        elif args.mode == 'dev' and last and compatible and git_has(args.orig_ref, path):
-            last_pack = max(packs, key=lambda p: version_key(p[1]))
-            pack_config = '%s/%s/updates/%s_%s/install/config.php' % (MODULES_DIR, module, last_pack[0], last_pack[1])
-            with open(pack_config, encoding='utf-8', errors='replace') as f:
-                if compatible_with(f.read()) == compatible:
-                    new_compatible = compatible_with(git('show', '%s:%s' % (args.orig_ref, path))) or compatible
+        elif module in released and compatible == args.system_version and git_has(args.orig_ref, path):
+            new_compatible = compatible_with(git('show', '%s:%s' % (args.orig_ref, path))) or compatible
         if compatible and new_compatible != compatible:
             text = set_compatible_with(text, new_compatible)
 
@@ -891,6 +925,7 @@ def main():
     p.add_argument('--from-ref', help='compare every module with this ref instead of the commit that added its last pack')
     p.add_argument('--to-ref', required=True, help='git ref of the new release')
     p.add_argument('--system-version', required=True, help='new system version, for compatible_with')
+    p.add_argument('--published', required=True, help='file with the published modules (published.txt); others get no packs')
     p.add_argument('--module', action='append', help='only this module folder (repeatable)')
     p.add_argument('--date', required=True, help='YYYYMMDD, the day of the release, for migration file names')
     p.add_argument('--min-system-version', required=True, help='previous system version, for the version migrations')
@@ -917,7 +952,8 @@ def main():
     p = commands.add_parser('versions')
     p.add_argument('--mode', required=True, choices=('release', 'dev'))
     p.add_argument('--orig-ref', default='HEAD', help='dev: the commit before the release commit, where the values that the release replaced come from')
-    p.add_argument('--system-version', help='release: new system version, for compatible_with')
+    p.add_argument('--system-version', required=True, help='system version of the release')
+    p.add_argument('--published', required=True, help='file with the published modules (published.txt); release: others are not changed, dev: they get the version they had at --orig-ref')
     p.add_argument('--write', action='store_true', help='change the files; without it only the list is printed')
     p.set_defaults(run=versions)
 

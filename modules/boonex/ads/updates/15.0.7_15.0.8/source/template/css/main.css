@@ -1,0 +1,9 @@
+/*--- Categories ---*/
+.bx-ads-subcategories {
+    margin-top: 0.25rem;
+}
+
+/*--- Snippet ---*/
+div.bx-base-general-unit-meta .bx-menu-item-price span.price {
+    color: #307424;
+}

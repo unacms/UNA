@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Courses">
+    <string_add name="_bx_courses_form_profile_input_sys_allow_pass_to"><![CDATA[Пройти могут]]></string_add>
+    <string_add name="_bx_courses_form_profile_input_allow_pass_to"><![CDATA[Пройти могут]]></string_add>
+    <string_upd name="_bx_courses_form_profile_input_sys_allow_view_to" old="Доступена для"><![CDATA[Доступен для]]></string_upd>
+    <string_upd name="_bx_courses_form_profile_input_allow_view_to" old="Доступена для"><![CDATA[Доступен для]]></string_upd>
+    <string_upd name="_bx_courses_form_profile_input_sys_allow_post_to" old="Оставлять сообщения в профиле могут"><![CDATA[Оставлять сообщения могут]]></string_upd>
+    <string_upd name="_bx_courses_form_profile_input_allow_post_to" old="Оставлять сообщения в профиле могут"><![CDATA[Оставлять сообщения могут]]></string_upd>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110930_rc4_system_en 2026110990_rc4_english_version 2026111213_tasks_time_roles_en 2026111610_block_padding_size_en 2026111620_block_title_size_en -->
+<resources name="en" flag="gb" title="English" category="System">
+    <string_add name="_adm_form_txt_groups_role_time_log"><![CDATA[Log time]]></string_add>
+    <string_add name="_adm_form_txt_groups_role_time_view_logged_any"><![CDATA[View logged time of everybody]]></string_add>
+    <string_add name="_adm_form_txt_groups_role_time_view_billed"><![CDATA[View billable time]]></string_add>
+    <string_add name="_adm_form_txt_groups_role_time_edit_billed"><![CDATA[Edit billable time]]></string_add>
+    <string_add name="_adm_form_txt_groups_role_manage_properties"><![CDATA[Manage properties]]></string_add>
+    <string_add name="_adm_bp_txt_block_padding_size"><![CDATA[Padding]]></string_add>
+    <string_add name="_adm_bp_txt_block_padding_size_info"><![CDATA[Space between the block's edge and its title and content. Only for block layouts with padding.]]></string_add>
+    <string_add name="_adm_bp_txt_block_size_compact"><![CDATA[Compact]]></string_add>
+    <string_add name="_adm_bp_txt_block_size_large"><![CDATA[Large]]></string_add>
+    <string_add name="_adm_bp_txt_block_size_regular"><![CDATA[Regular]]></string_add>
+    <string_add name="_adm_bp_txt_block_title_size"><![CDATA[Title size]]></string_add>
+    <string_add name="_adm_bp_txt_block_title_size_info"><![CDATA[Text size of the block's title, on the site and in the apps. Only for block layouts with a title.]]></string_add>
+</resources>

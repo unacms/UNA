@@ -17,7 +17,7 @@ $aConfig = array(
     'name' => 'bx_ru',
     'title' => 'Russian',
     'note' => 'Russian language, translations',
-    'version' => '15.0.9.DEV',
+    'version' => '15.0.10.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

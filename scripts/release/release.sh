@@ -9,7 +9,8 @@
 #       4. commits, builds the package from that commit in a container
 #       5. writes the system update pack from the previous release's zip and the new package, commits
 #       By default make a first update pack for every changed module
-#       that never had one; --no-pack-for leaves a module out of that.
+#       that never had one; --no-pack-for leaves a module out of that. Only modules listed in published.txt
+#       (repository root) get packs and release versions.
 #
 #       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
 #       with a suffix (-RC5, -B1, -A1), stable otherwise. Master installs on dev. A site keeps the channel its
@@ -27,10 +28,11 @@
 #   scripts/release/release.sh package 15.0.0-RC5 --from 15.0.0-RC4
 #       builds UNA-Patch-v.<from>-to-v.<version>.zip from HEAD, next to the package that prepare built.
 #
-#   scripts/release/release.sh back-to-dev <commit before the release commit>
-#       module versions back to .DEV, compatible_with back to what it was at that commit, and the package's
-#       update channel back to dev, as one commit. Run it on a
-#       branch made after the release is tagged.
+#   scripts/release/release.sh back-to-dev <commit before the release commit> [--published <file>]
+#       the next .DEV version for modules with an update pack of this release, the version as it was at that
+#       commit for the others, compatible_with as it was there for all, and the package's update channel back
+#       to dev, as one commit. A module that published.txt in the repository root does not list counts as the
+#       others; --published gives another list. Run it on a branch made after the release is tagged.
 #
 # The previous release's zip is taken from packages/release/UNA-v.<from>.zip, or downloaded from the
 # GitHub release <from> when it is not there.
@@ -42,6 +44,8 @@ cd "$root"
 here=scripts/release
 out=packages/release
 image=una-release-build
+# Modules that are in the Market: only they get update packs and release versions.
+published=published.txt
 
 die() { echo "release.sh: $*" >&2; exit 1; }
 dotted() { echo "${1//-/.}"; }
@@ -122,6 +126,7 @@ case $cmd in
 prepare)
     parse "$@"
     need_clean_branch
+    [ -f "$published" ] || die "no list of published modules: $published"
     # The fold into baselines is made on master before the branch is cut; packs carry whole migrations folders.
     python3 $here/packs.py folded
 
@@ -135,9 +140,9 @@ prepare)
         mkdir -p "$out"
         echo "== Module update packs"
         python3 $here/packs.py modules --since "$from" --to-ref HEAD --system-version "$version" \
-            --date "$date" --min-system-version "$from" ${first[@]+"${first[@]}"} | tee "$out/modules.txt"
+            --date "$date" --min-system-version "$from" --published "$published" ${first[@]+"${first[@]}"} | tee "$out/modules.txt"
         echo "== Module versions"
-        python3 $here/packs.py versions --mode release --system-version "$version" --write | tail -n 1
+        python3 $here/packs.py versions --mode release --system-version "$version" --published "$published" --write | tail -n 1
 
         python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
 
@@ -168,7 +173,7 @@ promote)
         echo "== The version is $version already: continuing with the package and the system update pack"
     else
         # Only the version and the channel change: the code is the one that was tested as $from.
-        git diff --quiet "refs/tags/$from" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' \
+        git diff --quiet "refs/tags/$from" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' ':!published.txt' \
             || die "$branch differs from $from (code, or an earlier promote to another version); promote makes the tested code stable without changes"
         set_version
         set_channel stable
@@ -194,7 +199,7 @@ package)
     # system update pack was made from that zip.
     built=$(cat "$out/UNA-v.$version.commit" 2> /dev/null || true)
     if [ -n "$built" ] && [ -f "$out/UNA-v.$version.zip" ] \
-        && git diff --quiet "$built" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' ':!tests'; then
+        && git diff --quiet "$built" HEAD -- . ':!upgrade' ':(exclude,glob)modules/boonex/*/updates/**' ':!scripts' ':!published.txt' ':!tests'; then
         echo "== UNA-v.$version.zip from $built is current"
     else
         die "the code changed since the package was built ($built): run prepare again on a fresh release branch, the system update pack depends on it"
@@ -215,14 +220,22 @@ package)
 back-to-dev)
     need_clean_branch
     [ -n "${1:-}" ] || die "give the commit before the release commit, where the versions and compatible_with that the release replaced come from"
-    python3 $here/packs.py versions --mode dev --orig-ref "$1" --write
+    orig=$1; shift
+    case ${1:-} in
+        '') ;;
+        --published) published=${2:-} ;;
+        *) die "unknown option $1" ;;
+    esac
+    [ -f "$published" ] || die "no list of published modules: $published"
+    python3 $here/packs.py versions --mode dev --orig-ref "$orig" --system-version "$(current_version)" \
+        --published "$published" --write
     set_channel dev
     git add -A modules install/sql/system.sql
     git commit -q -m "Modules and the update channel back to DEV"
     ;;
 
 *)
-    sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

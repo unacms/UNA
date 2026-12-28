@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Reputation">
+    <string_upd name="_bx_reputation_home_total" old="Всего баллов"><![CDATA[Всего]]></string_upd>
+</resources>

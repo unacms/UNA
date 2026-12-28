@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_feedback_alert_action_added_question_follow_member"><![CDATA[New questions]]></string_add>
+    <string_add name="_bx_feedback_alert_action_added_answer_notif_follow_member"><![CDATA[New answers]]></string_add>
+</resources>

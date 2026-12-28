@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110990_rc4_donations_version 2026111911_email_layout_en 2026112200_wording_modules_en 2026120220_install_leftover_words_en 2026120233_install_sentence_case_member_4 -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_donations_et_txt_body_donated"><![CDATA[{email_header}
+<h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Hello, {client_name}</h1>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">You've made a donation.<br />Thank you!</p>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_donations_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string_upd>
+    <string_upd name="_bx_donations_msg_performed"><![CDATA[Done.]]></string_upd>
+</resources>

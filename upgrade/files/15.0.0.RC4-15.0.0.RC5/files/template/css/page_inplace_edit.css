@@ -1,0 +1,293 @@
+/**
+ * Edit mode of a page (BxDolPageInplaceEdit.js): the operator's switch, and the blocks they can edit in place.
+ */
+
+/* The footer's Edit mode switch (BxBaseMenuFooter::getInplaceEditMenu) shows in the accent colour while it is on. */
+.bx-page-inplace-edit-on [data-bx-inplace-edit-switch],
+.bx-page-inplace-edit-on [data-bx-inplace-edit-switch]:hover {
+    color: rgb(var(--bx-accent-600, 37 99 235));
+}
+
+.dark.bx-page-inplace-edit-on [data-bx-inplace-edit-switch] {
+    color: rgb(var(--bx-accent-400, 96 165 250));
+}
+
+.bx-page-inplace-edit-bar button:focus-visible {
+    outline: 2px solid rgb(var(--bx-accent-500, 59 130 246));
+    outline-offset: -2px;
+    border-radius: 9999px;
+}
+
+/*
+ * What the pointer is at, in edit mode: an outline drawn over the page around the text itself (or a block's content),
+ * that never takes a click. One for the whole page (BxDolPageInplaceEdit.js places it).
+ */
+.bx-page-inplace-edit-outline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5001; /* over the fixed toolbar (5000), under popups and overlays */
+    border: 2px dashed rgb(var(--bx-accent-500, 59 130 246));
+    border-radius: 0.375rem;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+}
+
+.bx-page-inplace-edit-outline.bx-page-inplace-edit-outline-block {
+    border-style: solid;
+    border-radius: 0.5rem;
+}
+
+.bx-page-inplace-edit-outline.bx-page-inplace-edit-outline-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms ease-out;
+}
+
+/*
+ * Two bars over the page, each for its own thing. The pencil's, at a text: a click on it edits the text. The
+ * object's, on the start side of a menu item, a form's field or a block: the grip it is dragged by to another place,
+ * the settings button that opens Studio's window of it and, after a line, the button of the whole menu or form it is
+ * in. The object's bar is the quiet one, and shows its first button only until the pointer comes to it, so it covers
+ * no more of the page than the grip alone.
+ */
+.bx-page-inplace-edit-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5002;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    background-color: rgb(var(--bx-accent-600, 37 99 235));
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+}
+
+.dark .bx-page-inplace-edit-bar {
+    border-color: #27272a;
+}
+
+.bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-object {
+    z-index: 5003; /* over the pencil where they meet: it grows under the pointer */
+    border-color: rgb(var(--bx-accent-600, 37 99 235));
+    background-color: #ffffff;
+    color: rgb(var(--bx-accent-600, 37 99 235));
+}
+
+.dark .bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-object {
+    border-color: rgb(var(--bx-accent-400, 96 165 250));
+    background-color: #27272a;
+    color: rgb(var(--bx-accent-400, 96 165 250));
+}
+
+.bx-page-inplace-edit-bar.bx-page-inplace-edit-bar-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 120ms ease-out;
+}
+
+.bx-page-inplace-edit-bar button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+}
+
+.bx-page-inplace-edit-bar button span {
+    display: inline-flex;
+}
+
+.bx-page-inplace-edit-bar [hidden] {
+    display: none;
+}
+
+.bx-page-inplace-edit-bar button:hover {
+    background-color: rgb(255 255 255 / 0.2);
+}
+
+.bx-page-inplace-edit-bar-object button:hover {
+    background-color: rgb(var(--bx-accent-600, 37 99 235) / 0.12);
+}
+
+.bx-page-inplace-edit-bar .sys-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+/* The grip is held, not clicked. */
+.bx-page-inplace-edit-bar .bx-page-inplace-edit-grip {
+    cursor: grab;
+    touch-action: none;
+}
+
+/* The whole menu or form, after a line: not the item the buttons before it are for. */
+.bx-page-inplace-edit-bar button + .bx-page-inplace-edit-bar-whole {
+    border-inline-start: 1px solid rgb(var(--bx-accent-600, 37 99 235) / 0.35);
+}
+
+/* Its first button only, until the pointer or the keyboard comes to it, and while something is dragged. */
+.bx-page-inplace-edit-bar-object:not(:hover):not(:focus-within) button:not(.bx-page-inplace-edit-bar-first),
+.bx-page-inplace-edit-dragging .bx-page-inplace-edit-bar-object button:not(.bx-page-inplace-edit-bar-first) {
+    display: none;
+}
+
+/*
+ * While something is dragged by its grip: it fades where it was, a line shows where it goes, and the page's text is
+ * not selected on the way.
+ */
+.bx-page-inplace-edit-dragging,
+.bx-page-inplace-edit-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.bx-page-inplace-edit-moving {
+    opacity: 0.4;
+}
+
+.bx-page-inplace-edit-drop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5003;
+    border-radius: 9999px;
+    background-color: rgb(var(--bx-accent-600, 37 99 235));
+    pointer-events: none;
+}
+
+/*
+ * The HTML editor's Editor switch hangs 28px above the field, where a form has the field's caption. The block's
+ * form has no caption: room for the switch, so it stays inside the block and off its outline (a text block on a
+ * site with several languages has its Language field there). Padding: the block's
+ * text styles take the margin off its first element.
+ */
+.bx-page-inplace-edit-form:has(.bx-form-input-textarea-switcher):not(:has(.bx-page-inplace-edit-language)) {
+    padding-top: 2.25rem;
+}
+
+/*
+ * Save and Cancel of a block being edited float at the bottom of the window while the block goes on below it, so a
+ * long block is saved without scrolling to its end. At the end (inline-end) side, off the Edit mode bar in the middle.
+ */
+.bx-page-inplace-edit-form .bx-page-inplace-edit-controls {
+    position: sticky;
+    bottom: 1rem;
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+}
+
+.bx-page-inplace-edit-form .bx-page-inplace-edit-controls > * {
+    padding: 0.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0.875rem;
+    background-color: #ffffff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    pointer-events: auto;
+}
+
+.dark .bx-page-inplace-edit-form .bx-page-inplace-edit-controls > * {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgb(39, 39, 42);
+}
+
+.bx-page-inplace-edit-block.bx-page-inplace-edit-editing {
+    outline: 2px solid rgb(var(--bx-accent-600, 37 99 235));
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+    cursor: auto;
+}
+
+/*
+ * Studio's Edit window opened from the edit mode (BxDolGrid puts it in #grid-popup-<grid>-<action>, the page builder
+ * a block's in #adm-bp-edit-block-popup). The site's popups scroll their content inside .bx-popup-gap, which Studio's
+ * window doesn't have, and the site lets the popup be as tall as its content: the window is held in the screen here,
+ * its header stays and its form scrolls.
+ */
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box {
+    /* As wide as in Studio (studio/template/css/common.less), not the site's narrower popups. */
+    width: 50rem;
+    max-width: calc(100vw - 2rem);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-box .bx-popup-content {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Its header as the site's popups have it: the title, and the close button at the end of its line. */
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+}
+
+.bx-popup-applied:is([id^="grid-popup-sys_studio_"], #adm-bp-edit-block-popup) .bx-popup-header .bx-popup-element-close {
+    position: static;
+    flex: none;
+    margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="full"]) .bx-page-inplace-edit-bar,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-bar button,
+    html:not([data-motion="full"]) .bx-page-inplace-edit-outline {
+        transition: none;
+    }
+}
+html[data-motion="reduce"] .bx-page-inplace-edit-bar,
+html[data-motion="reduce"] .bx-page-inplace-edit-bar button,
+html[data-motion="reduce"] .bx-page-inplace-edit-outline {
+    transition: none;
+}
+
+@media print {
+    .bx-page-inplace-edit-bar,
+    .bx-page-inplace-edit-drop,
+    .bx-page-inplace-edit-outline {
+        display: none;
+    }
+}
