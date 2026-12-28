@@ -3425,6 +3425,8 @@
     <string name="_sys_connect_option_privacy"><![CDATA[Default privacy for created profiles]]></string>
 
     <string name="_sys_currency"><![CDATA[{0}{1}]]></string>
+    <string name="_sys_currency_decimal_separator"><![CDATA[.]]></string>
+    <string name="_sys_currency_thousands_separator"><![CDATA[,]]></string>
     <string name="_sys_decline"><![CDATA[Decline]]></string>
     <string name="_sys_designbox_0"><![CDATA[Content]]></string>
     <string name="_sys_designbox_1"><![CDATA[Content + Title + Background]]></string>

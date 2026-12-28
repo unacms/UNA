@@ -334,6 +334,19 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
         return date($sFormat, $iTime);
     }
 
+    /** Language packs may predate the separator keys. Never print a missing key in a price. */
+    public function getCurrencySeparators()
+    {
+        $sDecimal = $this->_t('_sys_currency_decimal_separator');
+        $sGroup = $this->_t('_sys_currency_thousands_separator');
+        if (!preg_match('/^[.,\x{066B}]$/uD', $sDecimal))
+            $sDecimal = '.';
+        if (!preg_match('/^[.,\x{27}\x{2019}\x{066C}\p{Zs}]?$/uD', $sGroup))
+            $sGroup = ',';
+
+        return [$sDecimal, $sGroup === $sDecimal ? '' : $sGroup];
+    }
+
     function _t_format_currency ($fPrice, $iPrecision = 2, $bFormatThousands = true, $sSign = '')
     {
         if(empty($sSign)) {
@@ -342,10 +355,11 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
                 $sSign = getParam('currency_sign');
         }
 
-        if($bFormatThousands)
-            $fPrice = number_format((float)$fPrice, $iPrecision);
+        [$sDecimal, $sGroup] = $this->getCurrencySeparators();
+        if ($bFormatThousands)
+            $fPrice = number_format((float)$fPrice, $iPrecision, $sDecimal, $sGroup);
         else
-            $fPrice = sprintf("%." . $iPrecision . "f", (float)$fPrice);
+            $fPrice = str_replace('.', $sDecimal, sprintf("%." . $iPrecision . "F", (float)$fPrice));
 
         return $this->_t('_sys_currency', html_entity_decode($sSign), $fPrice);
     }

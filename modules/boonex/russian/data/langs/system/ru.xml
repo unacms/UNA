@@ -3395,6 +3395,8 @@
     <string name="_sys_connect_option_privacy"><![CDATA[Настройки конфиденциальности для созданных профилей]]></string>
 
     <string name="_sys_currency"><![CDATA[{0}{1}]]></string>
+    <string name="_sys_currency_decimal_separator"><![CDATA[,]]></string>
+    <string name="_sys_currency_thousands_separator"><![CDATA[ ]]></string>
     <string name="_sys_decline"><![CDATA[Отклонить]]></string>
     <string name="_sys_designbox_0"><![CDATA[Содержимое]]></string>
     <string name="_sys_designbox_1"><![CDATA[Содержимое + заголовок + фон]]></string>
