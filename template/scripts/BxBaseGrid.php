@@ -1272,11 +1272,26 @@ class BxBaseGrid extends BxDolGrid
     protected function getActionIconLabel($sKey, $a)
     {
         foreach ([$a['attr']['aria-label'] ?? '', $a['attr']['title'] ?? '', $a['title'] ?? '', $a['label'] ?? '', $a['attr']['data-bx-tooltip'] ?? ''] as $sLabel) {
-            if ($sLabel !== '')
+            if (is_string($sLabel) && $sLabel !== '') {
                 return $sLabel;
+            }
         }
 
         return isset($this->_aAgActionNames[$sKey]) ? _t($this->_aAgActionNames[$sKey]) : '';
+    }
+
+    private function applyActionIconTooltip($sKey, &$a)
+    {
+        if (empty($a['icon']) || (empty($a['icon_only']) && !empty($a['title']))) {
+            return;
+        }
+
+        $sLabel = $this->getActionIconLabel($sKey, $a);
+        if ($sLabel !== '') {
+            $a['attr']['aria-label'] = $sLabel;
+            $a['attr']['data-bx-tooltip'] ??= !empty($a['attr']['title']) ? $a['attr']['title'] : $sLabel;
+            unset($a['attr']['title']);
+        }
     }
 
     protected function _getActionDefault ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
@@ -1295,14 +1310,6 @@ class BxBaseGrid extends BxDolGrid
         }
 
         $bOverflowMenu = !empty($a['overflow_menu']);
-        if (!$bOverflowMenu && !empty($a['icon']) && ($a['icon_only'] || empty($a['title']))) {
-            $sLabel = $this->getActionIconLabel($sKey, $a);
-            if ($sLabel !== '') {
-                $a['attr']['aria-label'] = $sLabel;
-                $a['attr']['data-bx-tooltip'] = $a['attr']['data-bx-tooltip'] ?? (($a['attr']['title'] ?? '') ?: $sLabel);
-                unset($a['attr']['title']);
-            }
-        }
         if ($bOverflowMenu) {
             $bDanger = bx_mb_strpos($sKey, 'delete') !== false || bx_mb_strpos($sKey, 'remove') !== false;
             $sLabel = !empty($a['title']) ? $a['title'] : ucfirst(str_replace('_', ' ', $sKey));
@@ -1314,6 +1321,7 @@ class BxBaseGrid extends BxDolGrid
                 . ($isDisabled ? ' bx-btn-disabled' : '')
             );
         } else {
+            $this->applyActionIconTooltip($sKey, $a);
             $sTypeClass = '';
             if ($sType === 'single' && !empty($a['icon_only']))
                 $sTypeClass = ' bx-grid-action-btn';

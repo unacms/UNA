@@ -2221,9 +2221,11 @@ BxDolGridAgCell.prototype._action = function (oAction, sId, oAg) {
 BxDolGridAgCell.prototype._actionLink = function (eBtn, sHref, sTarget) {
     const eLink = document.createElement('a');
     eLink.className = eBtn.className;
-    for (const sAttr of ['title', 'aria-label', 'data-bx-tooltip'])
-        if (eBtn.hasAttribute(sAttr))
+    for (const sAttr of ['title', 'aria-label', 'data-bx-tooltip']) {
+        if (eBtn.hasAttribute(sAttr)) {
             eLink.setAttribute(sAttr, eBtn.getAttribute(sAttr));
+        }
+    }
     eLink.append(...eBtn.childNodes);
     eLink.setAttribute('href', sHref);
     if (sTarget === '_blank') {
@@ -2249,10 +2251,11 @@ BxDolGridAgCell.prototype._actionButton = function (oAction, oAttr, sId) {
     const sLabel = oAttr['aria-label'] || oAttr.title || oAction.title || oAction.label || oAttr['data-bx-tooltip'];
     if (sLabel) {
         eBtn.setAttribute('aria-label', sLabel);
-        if (bShowTitle)
+        if (bShowTitle) {
             eBtn.title = oAttr.title || oAction.title;
-        else
+        } else {
             eBtn.dataset.bxTooltip = oAttr['data-bx-tooltip'] ?? (oAttr.title || sLabel);
+        }
     }
     if (oAction.icon)
         this._actionIcon(eBtn, oAction.icon);
