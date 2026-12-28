@@ -644,6 +644,63 @@ function bx_a11y_toggle(sName)
 if(typeof jQuery !== 'undefined')
     $(document).ready(bx_a11y_mark_switches);
 
+// Ignore sign-outs that predate this page. The marker grants no access and
+// stays changed even if another account has signed in by the time we return.
+function bx_watch_logout() {
+    if (typeof aDolOptions === 'undefined' || aDolOptions.logoutMarker === undefined) {
+        return;
+    }
+
+    let bEdited = false;
+    let bNotified = false;
+    const fEdited = (ev) => {
+        if (ev.target.form || ev.target.isContentEditable) {
+            bEdited = true;
+        }
+    };
+    const fSignedOut = () => {
+        const sMarker = document.cookie.match(/(?:^|;\s*)bxLogout=([a-f0-9]{16})(?:;|$)/)?.[1];
+        return !!sMarker && sMarker !== aDolOptions.logoutMarker;
+    };
+    const fWarn = () => bx_alert(_t('_sys_form_signed_out_other_tab'));
+    const fResume = () => {
+        if (document.hidden || bNotified || !fSignedOut()) {
+            return;
+        }
+        bNotified = true;
+        // A POST response must never be resubmitted by a reload.
+        if (!bEdited && aDolOptions.canRefreshAfterLogout === '1') {
+            window.location.reload();
+        } else {
+            fWarn();
+        }
+    };
+    const fStop = (ev) => {
+        if (!fSignedOut()) {
+            return;
+        }
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        bNotified = true;
+        fWarn();
+    };
+
+    document.addEventListener('input', fEdited, true);
+    document.addEventListener('change', fEdited, true);
+    document.addEventListener('visibilitychange', fResume);
+    window.addEventListener('focus', fResume);
+    window.addEventListener('pageshow', fResume);
+    // Catch keyboard submission and AJAX handlers bound directly to the button.
+    document.addEventListener('submit', fStop, true);
+    document.addEventListener('click', (ev) => {
+        const eButton = ev.target.closest?.('button, input');
+        if (eButton?.form && (eButton.type === 'submit' || eButton.type === 'image')) {
+            fStop(ev);
+        }
+    }, true);
+}
+$(document).ready(bx_watch_logout);
+
 // A choice made in another tab applies here too.
 window.addEventListener('storage', function(oEvent) {
     for(var sName in BX_A11Y_PREFS)
