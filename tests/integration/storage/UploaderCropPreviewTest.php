@@ -103,6 +103,21 @@ class UploaderCropPreviewTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('bx-uploader-crop-preview', $this->button($oUploader));
     }
 
+    public function testProfilePictureAndCoverDeleteThroughTheirUploader(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons')) {
+            $this->markTestSkipped('People is not installed.');
+        }
+
+        foreach (['bx_person_add' => 'picture', 'bx_person_edit' => 'picture', 'bx_person_edit_cover' => 'cover'] as $sDisplay => $sField) {
+            $oForm = BxDolForm::getObjectInstance('bx_person', $sDisplay, false);
+            $oForm->initChecker();
+            $sTemplate = $oForm->aInputs[$sField]['ghost_template'];
+            $this->assertStringNotContainsString('__editor_id__', $sTemplate, $sDisplay);
+            $this->assertStringContainsString('{js_instance_name}.deleteGhost({file_id})', $sTemplate, $sDisplay);
+        }
+    }
+
     public function testProfileCoverIsWide(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
