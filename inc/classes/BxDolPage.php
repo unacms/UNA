@@ -843,7 +843,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
                         $sSeoTitle = $oProfile->getDisplayName();
                     }
 
-                    $sSeoTitleLimited = BxTemplFunctions::getInstance()->getStringWithLimitedLength($sSeoTitle, 45);
+                    $sSeoTitleLimited = BxTemplFunctions::getInstance()->getStringWithLimitedLength(uriSlugTitle($sSeoTitle), 45);
                     $sUri = uriGenerate ($sSeoTitleLimited, 'sys_seo_links', 'uri', ['cond' => ['module' => $sPageModule, 'page_uri' => $sPageUri]]);
 
                     /**
