@@ -118,10 +118,27 @@ class BxAclGridView extends BxAclGridLevels
 
     public function getJsCode()
     {
+        // AG loads the rows in a later request, after the page has collected its scripts.
+        if ($this->_isAgEngine() && $this->_iLogged && !$this->_bIsApi) {
+            if ($this->_bTypeSingle && !empty($this->_aOptions['actions_single']['buy']['active'])) {
+                $this->addPaymentScript($this->_oPayment->getCartJs(BX_PAYMENT_TYPE_SINGLE, $this->_iOwner));
+            }
+            if ($this->_bTypeRecurring && !empty($this->_aOptions['actions_single']['subscribe']['active'])) {
+                $this->addPaymentScript($this->_oPayment->getCartJs(BX_PAYMENT_TYPE_RECURRING, $this->_iOwner));
+            }
+        }
+
         if(empty($this->_aJsCodes) || !is_array($this->_aJsCodes))
             return '';
 
         return implode('', $this->_aJsCodes);
+    }
+
+    private function addPaymentScript($sCode)
+    {
+        if (!empty($sCode) && !in_array($sCode, $this->_aJsCodes, true)) {
+            $this->_aJsCodes[] = $sCode;
+        }
     }
 
     public function decodeDataAPI($aData)
@@ -154,8 +171,9 @@ class BxAclGridView extends BxAclGridLevels
         if((float)$aRow['price'] != 0 || BxDolAcl::getInstance()->isMemberLevelInSet(array($aRow['level_id'])))
             return $this->_bIsApi ? [] : '';
 
-        if($this->_bIsApi)
+        if ($this->_bIsApi && !$this->_bAgRows) {
             return array_merge($a, ['name' => $sKey, 'type' => 'callback', 'on_callback' => 'hide']);
+        }
 
         if(!$this->_iLogged)
             $a['attr'] = array_merge($a['attr'], [
@@ -165,6 +183,34 @@ class BxAclGridView extends BxAclGridLevels
         return  parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
     }
 
+    private function paymentAction($sPaymentType, $iItemId, $sTitle, $aAction)
+    {
+        if (!$this->_iLogged) {
+            $aAction['attr']['onclick'] = "window.open('" . $this->_getLoginUrl() . "','_self');";
+            return $aAction;
+        }
+
+        if ($this->_bAgRows) {
+            $sMethod = $this->_oPayment->getCartActionJs($sPaymentType, $this->_iOwner, $this->_oModule->_oConfig->getId(), $iItemId);
+        } else {
+            $aJs = $sPaymentType === BX_PAYMENT_TYPE_SINGLE
+                ? $this->_oPayment->getAddToCartJs($this->_iOwner, $this->MODULE, $iItemId, 1, true)
+                : $this->_oPayment->getSubscribeJs($this->_iOwner, '', $this->MODULE, $iItemId);
+            if (!is_array($aJs) || empty($aJs[1])) {
+                return [];
+            }
+            $this->addPaymentScript($aJs[0]);
+            $sMethod = $aJs[1];
+        }
+
+        if (empty($sMethod)) {
+            return [];
+        }
+
+        $aAction['attr'] = ['title' => bx_html_attribute(_t($sTitle)), 'onclick' => $sMethod];
+        return $aAction;
+    }
+
     protected function _getActionBuy ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
@@ -172,7 +218,7 @@ class BxAclGridView extends BxAclGridLevels
         if((float)$aRow['price'] == 0 || !$this->_bTypeSingle || ($this->_bTypeRecurring && getParam($CNF['PARAM_RECURRING_PRIORITIZE']) == 'on' && !$this->_isLifetime($aRow)))
             return $this->_bIsApi ? [] : '';
 
-        if($this->_bIsApi)
+        if ($this->_bIsApi && !$this->_bAgRows) {
             return array_merge($a, [
                 'name' => $sKey, 
                 'type' => 'callback', 
@@ -182,28 +228,14 @@ class BxAclGridView extends BxAclGridLevels
                 'seller_id' => $this->_iOwner,
                 'items' => [$this->_oPayment->getCartItemDescriptor($this->_iOwner, $this->_oModule->_oConfig->getId(), $aRow['id'], 1)],
             ]);
-        
-        if($this->_iLogged) {
-            $aJs = $this->_oPayment->getAddToCartJs($this->_iOwner, $this->MODULE, $aRow['id'], 1, true);
-            if(!empty($aJs) && is_array($aJs)) {
-                list($sJsCode, $sJsMethod) = $aJs;
-
-                $sJsCodeCheckSum = md5($sJsCode);
-                if(!isset($this->_aJsCodes[$sJsCodeCheckSum]))
-                    $this->_aJsCodes[$sJsCodeCheckSum] = $sJsCode;
-
-                $a['attr'] = array(
-                    'title' => bx_html_attribute(_t('_bx_acl_grid_action_buy_title')),
-                    'onclick' => $sJsMethod
-                );
-            }
         }
-        else
-            $a['attr'] = array_merge($a['attr'], [
-                'onclick' => "window.open('" . $this->_getLoginUrl() . "','_self');"
-            ]);
+        
+        $a = $this->paymentAction(BX_PAYMENT_TYPE_SINGLE, $aRow['id'], '_bx_acl_grid_action_buy_title', $a);
+        if (!$a) {
+            return $this->_bIsApi ? [] : '';
+        }
 
-        return  parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+        return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
     }
 
     protected function _getActionSubscribe ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
@@ -211,7 +243,7 @@ class BxAclGridView extends BxAclGridLevels
         if((float)$aRow['price'] == 0 || !$this->_bTypeRecurring || ($this->_bTypeSingle && $this->_isLifetime($aRow)))
             return $this->_bIsApi ? [] : '';
 
-        if($this->_bIsApi)
+        if ($this->_bIsApi && !$this->_bAgRows) {
             return array_merge($a, [
                 'name' => $sKey, 
                 'type' => 'object', 
@@ -220,28 +252,14 @@ class BxAclGridView extends BxAclGridLevels
                 'seller_id' => $this->_iOwner,
                 'items' => [$this->_oPayment->getCartItemDescriptor($this->_iOwner, $this->_oModule->_oConfig->getId(), $aRow['id'], 1)],
             ]);
-
-        if($this->_iLogged) {
-            $aJs = $this->_oPayment->getSubscribeJs($this->_iOwner, '', $this->MODULE, $aRow['id'], 1);
-            if(!empty($aJs) && is_array($aJs)) {
-                list($sJsCode, $sJsMethod) = $aJs;
-
-                $sJsCodeCheckSum = md5($sJsCode);
-                if(!isset($this->_aJsCodes[$sJsCodeCheckSum]))
-                    $this->_aJsCodes[$sJsCodeCheckSum] = $sJsCode;
-
-                $a['attr'] = array(
-                    'title' => bx_html_attribute(_t('_bx_acl_grid_action_subscribe_title')),
-                    'onclick' => $sJsMethod
-                );
-            }
         }
-        else
-            $a['attr'] = array_merge($a['attr'], [
-                'onclick' => "window.open('" . $this->_getLoginUrl() . "','_self');"
-            ]);
 
-    	return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+        $a = $this->paymentAction(BX_PAYMENT_TYPE_RECURRING, $aRow['id'], '_bx_acl_grid_action_subscribe_title', $a);
+        if (!$a) {
+            return $this->_bIsApi ? [] : '';
+        }
+
+        return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
     }
 
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)

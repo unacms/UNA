@@ -23,6 +23,31 @@ class BxPaymentCart extends BxBaseModPaymentCart
      */
     
     /**
+     * Rows loaded after the page cannot install a provider's per-item scripts.
+     * Use the cart's provider selector for subscriptions, even for a single provider.
+     */
+    public function serviceGetCartActionJs($sType, $iVendorId, $mixedModuleId, $iItemId)
+    {
+        $iModuleId = $this->_oModule->_oConfig->getModuleId($mixedModuleId);
+        if (!$iModuleId || !in_array($sType, [BX_PAYMENT_TYPE_SINGLE, BX_PAYMENT_TYPE_RECURRING], true)) {
+            return '';
+        }
+
+        $sTemplate = $sType === BX_PAYMENT_TYPE_SINGLE ? 'add_to_cart_js.html' : 'subscribe_js.html';
+        return $this->_oModule->_oTemplate->parseHtmlByName($sTemplate, [
+            'js_object' => $this->_oModule->_oConfig->getJsObject('cart'),
+            'vendor_id' => (int)($this->_bSingleSeller ? $this->_iSingleSeller : $iVendorId),
+            'module_id' => (int)$iModuleId,
+            'item_id' => (int)$iItemId,
+            'item_count' => 1,
+            'need_redirect' => 1,
+            'vendor_provider' => '',
+            'redirect' => '',
+            'custom' => '',
+        ]);
+    }
+
+    /**
      * @page service Service Calls
      * @section bx_payment Payment
      * @subsection bx_payment-page_blocks Page Blocks
