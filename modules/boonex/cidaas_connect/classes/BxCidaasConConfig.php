@@ -21,8 +21,6 @@ class BxCidaasConConfig extends BxBaseModConnectConfig
     public $sPageStart;
     public $sPageHandle;
 
-    public $sSessionCodeVerifier;
-
     function __construct($aModule)
     {
         parent::__construct($aModule);
@@ -36,7 +34,6 @@ class BxCidaasConConfig extends BxBaseModConnectConfig
 
         $this->sSessionUid = 'cidaascon_session';
         $this->sSessionProfile = 'cidaascon_session_profile';
-        $this->sSessionCodeVerifier = 'cidaascon_code_verifier';
 
         $this->sEmailTemplatePasswordGenerated = 'bx_cidaascon_password_generated';
         $this->sDefaultTitleLangKey = '_bx_cidaascon';
