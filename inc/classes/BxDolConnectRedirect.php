@@ -83,7 +83,7 @@ class BxDolConnectRedirect
         $sTarget = BX_DOL_URL_ROOT . ltrim($sPath, '/');
         $sObject = self::pageObject($sTarget);
         $aAuth = ['sys_login', 'sys_login_step2', 'sys_login_step3', 'sys_logout', 'sys_create_account',
-            'sys_forgot_password', 'sys_confirm_email', 'sys_confirm_phone'];
+            'sys_forgot_password', 'sys_confirm_email', 'sys_confirm_phone', 'sys_redirect', 'sys_account_profile_switcher'];
         return $sObject && !in_array($sObject, $aAuth, true) ? $sTarget : '';
     }
 

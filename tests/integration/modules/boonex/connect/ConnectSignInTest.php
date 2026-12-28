@@ -105,10 +105,27 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
     public function testReturnPagesStayInsideTheSite(): void
     {
         foreach (['//example.invalid/', 'https://example.invalid/', 'login', 'logout', 'create-account', 'forgot-password',
-            'login-step2', 'unknown-phpunit-page', 'modules/?r=unknown', "about\r\n", 'about%0a', '../about', ['about']] as $sLink) {
+            'login-step2', 'redirect', 'account-profile-switcher', 'unknown-phpunit-page', 'modules/?r=unknown', "about\r\n", 'about%0a', '../about', ['about']] as $sLink) {
             $this->assertSame('', BxDolConnectRedirect::localPage($sLink));
         }
         $this->assertSame(BX_DOL_URL_ROOT . 'page.php?i=about', BxDolConnectRedirect::localPage('page.php?i=about'));
+    }
+
+    public function testSiteOptionsDoNotChangeApiDestinationsOrAcceptExpiredPages(): void
+    {
+        $oApi = clone $this->bxModule('bx_facebook');
+        $this->bxSetProtected($oApi, '_bIsApi', true, BxBaseModGeneralModule::class);
+        $this->bxParam('sys_connect_login_url', '');
+        $this->bxParam('sys_connect_join_url', '');
+        $sLogin = $this->bxCall($oApi, '_getRelocateUrl');
+        $sJoin = $oApi->_getRedirectUrl(0);
+        $this->bxParam('sys_connect_login_url', 'network');
+        $this->bxParam('sys_connect_join_url', 'about');
+        $this->bxParam('sys_connect_return_page', 'on');
+        $this->assertSame($sLogin, $this->bxCall($oApi, '_getRelocateUrl'));
+        $this->assertSame($sJoin, $oApi->_getRedirectUrl(0));
+        BxDolSession::getInstance()->setValue('sys_connect_from_bx_facebook', ['url' => 'about', 'time' => time() - 3600]);
+        $this->assertSame(BX_DOL_URL_ROOT . 'network', BxDolConnectRedirect::destination('bx_facebook', true));
     }
 
     public function testConnectSettingSurvivesTheSmsStep(): void
