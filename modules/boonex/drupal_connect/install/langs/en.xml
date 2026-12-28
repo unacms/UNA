@@ -3,6 +3,7 @@
 	<string name="_sys_module_drupal"><![CDATA[Drupal Connect]]></string>
 	<string name="_bx_drupal"><![CDATA[Drupal Connect]]></string>
 	<string name="_bx_drupal_settings"><![CDATA[Drupal Connect]]></string>
+	<string name="_bx_drupal_username"><![CDATA[Drupal username]]></string>
 	<string name="_bx_drupal_information_block"><![CDATA[
         <p>This module can be used to sign in to this site using Drupal credentials.</p>]]></string>
 	<string name="_bx_drupal_profile_error_api_keys"><![CDATA[Please configure the module in admin panel (can't define Client ID and Secret)]]></string>

@@ -118,6 +118,42 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Checking the password signs nobody in.');
     }
 
+    public function testDrupalCoreUsesOnlyTheLinkedRemoteIdentity(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/community/user/login?lang=en&_format=json');
+        [, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxLink('bx_drupal', $iProfileId, '812345');
+
+        $oForm = $this->bxDrupalForm(['current_user' => ['uid' => 812345, 'name' => 'reader']]);
+        $this->assertSame('', $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(['name', 'pass'], $oForm->aKeys);
+        $this->assertSame($iProfileId, (int)$oForm->getProfileId());
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+
+        foreach ([null, false, [], '0', -1, '812345suffix', '12345678901234567'] as $mixedId) {
+            $oForm->aDrupalUser = ['current_user' => ['uid' => $mixedId], 'user' => ['uid' => '812345']];
+            $this->assertNotSame('', $oForm->checkPassword('reader', 'fixture'));
+            $this->assertSame(0, (int)$oForm->getProfileId());
+        }
+    }
+
+    public function testDrupalCoreRequiresAnExistingLink(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/user/login?_format=json');
+        $oForm = $this->bxDrupalForm(['current_user' => ['uid' => '9273648139645378', 'mail' => $this->bxTestEmail('admin')]]);
+        $this->assertSame(_t('_sys_connect_profile_error_info'), $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(0, (int)$oForm->getProfileId());
+    }
+
+    public function testDrupalCustomLoginKeepsItsPayloadAndOwnSession(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/custom/login?_format=json');
+        $oForm = $this->bxDrupalForm(['user' => []]);
+        $this->assertNotSame('', $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(['username', 'password'], $oForm->aKeys);
+        $this->assertSame('drupal_session', $this->bxModule('bx_drupal')->_oConfig->sSessionUid);
+    }
+
     public function testDrupalSignInOfLockedAccountIsRefused(): void
     {
         [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
@@ -179,7 +215,11 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
 
         $o = new class($aObject, false) extends BxDrupalFormLogin {
             public $aDrupalUser = [];
-            function call($aData) { return $this->aDrupalUser; }
+            public $aKeys = [];
+            function call($aData) {
+                $this->aKeys = array_keys($aData);
+                return $this->aDrupalUser;
+            }
         };
         $o->aDrupalUser = $aDrupalUser;
         return $o;

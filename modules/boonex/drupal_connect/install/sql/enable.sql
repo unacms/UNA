@@ -33,7 +33,7 @@ VALUES (@iTypeId, 'bx_drupal_general', '_sys_connect_adm_stg_cpt_category_genera
 SET @iCategId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `check`, `check_error`, `order`, `extra`) VALUES
-('bx_drupal_login_url', '', @iCategId, '_bx_drupal_option_login_url', 'digit', '', '', 10, ''),
+('bx_drupal_login_url', '', @iCategId, '_bx_drupal_option_login_url', 'text', '', '', 10, ''),
 ('bx_drupal_redirect_page', 'index', @iCategId, '_sys_connect_option_redirect', 'select', '', '', 40, 'join,settings,dashboard,index'),
 ('bx_drupal_module', 'bx_persons', @iCategId, '_sys_connect_option_module', 'select', '', '', 50, 'a:2:{s:6:"module";s:9:"bx_drupal";s:6:"method";s:20:"get_profiles_modules";}'),
 ('bx_drupal_privacy', '3', @iCategId, '_sys_connect_option_privacy', 'select', '', '', 54, 'a:2:{s:6:"module";s:9:"bx_drupal";s:6:"method";s:18:"get_privacy_groups";}'),

@@ -21,7 +21,7 @@ class BxDrupalModule extends BxBaseModConnectModule
      */
     public function isConfigured()
     {
-        return (bool)getParam('bx_drupal_login_url');
+        return trim((string)getParam('bx_drupal_login_url')) !== '';
     }
 
     /**
@@ -135,6 +135,10 @@ class BxDrupalModule extends BxBaseModConnectModule
             bx_alert($this->getName(), 'login', 0, $oProfile->id(), array('remote_profile_info' => $aRemoteProfileInfo));
             return $oProfile->id();
         }
+
+        // Drupal core returns no email. It can authenticate a linked profile only.
+        if (!empty($aRemoteProfileInfo['linked_only']))
+            return _t('_sys_connect_profile_error_info');
 
         // register new user, or link an existing account with the same verified email
         $aRemoteProfileInfo['id'] = $mixedRemoteId;
