@@ -127,6 +127,28 @@ class StudioStorePolyglotTest extends BxDolIntegrationTestCase
             $this->assertStringContainsString('href="' . bx_html_attribute(BX_DOL_URL_STUDIO . 'language.php?name=' . $sModule) . '"', $sRows);
     }
 
+    public function testEmailTemplateEditKeepsOnlyGridStateOnSave(): void
+    {
+        $oGrid = BxDolGrid::getObjectInstance('sys_studio_lang_etemplates');
+        $aGet = $_GET;
+        $aPost = $_POST;
+        try {
+            $aState = ['filter' => 'bx_events#-#Invitation & 50%+', 'order_field' => 'Subject', 'order_dir' => 'desc', 'start' => '20'];
+            $_GET = $aState + ['ids' => [80], 'o' => 'other', 'a' => 'delete', '_r' => '123'];
+            $_POST = ['token' => 'ignored'];
+            parse_str(parse_url($this->call($oGrid, 'getEditUrl', ['edit']), PHP_URL_QUERY), $aQuery);
+            $this->assertEquals(['o' => 'sys_studio_lang_etemplates', 'a' => 'edit'] + $aState, $aQuery);
+
+            $_GET = ['start' => ['invalid']];
+            $_POST['filter'] = 'bx_events#-#';
+            parse_str(parse_url($this->call($oGrid, 'getEditUrl', ['edit']), PHP_URL_QUERY), $aQuery);
+            $this->assertEquals(['o' => 'sys_studio_lang_etemplates', 'a' => 'edit', 'filter' => 'bx_events#-#'], $aQuery);
+        } finally {
+            $_GET = $aGet;
+            $_POST = $aPost;
+        }
+    }
+
     public function testLanguagesGridStatus(): void
     {
         $oGrid = BxDolGrid::getObjectInstance('sys_studio_lang_languages');
