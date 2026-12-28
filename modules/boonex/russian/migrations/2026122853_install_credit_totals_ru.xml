@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Credits">
+    <string_add name="_bx_credits_profiles_totals"><![CDATA[Всего кредитов {0} · Изменение за последние 24 часа {1}]]></string_add>
+</resources>

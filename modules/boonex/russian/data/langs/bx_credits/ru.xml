@@ -127,6 +127,7 @@
     <string name="_bx_credits_page_title_profiles_administration"><![CDATA[Профили]]></string>
     <string name="_bx_credits_page_block_title_sys_profiles_administration"><![CDATA[Все профили]]></string>
     <string name="_bx_credits_page_block_title_profiles_administration"><![CDATA[Профили]]></string>
+    <string name="_bx_credits_profiles_totals"><![CDATA[Всего кредитов {0} · Изменение за последние 24 часа {1}]]></string>
 
 
     <!-- Menus -->

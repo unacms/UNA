@@ -127,6 +127,7 @@
     <string name="_bx_credits_page_title_profiles_administration"><![CDATA[Profiles]]></string>
     <string name="_bx_credits_page_block_title_sys_profiles_administration"><![CDATA[All Profiles]]></string>
     <string name="_bx_credits_page_block_title_profiles_administration"><![CDATA[Profiles]]></string>
+    <string name="_bx_credits_profiles_totals"><![CDATA[Total credits {0} · Net change in the last 24 hours {1}]]></string>
 
 
     <!-- Menus -->
