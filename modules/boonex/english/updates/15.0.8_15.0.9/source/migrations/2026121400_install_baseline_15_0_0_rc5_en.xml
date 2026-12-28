@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110930_rc4_system_en 2026110990_rc4_english_version 2026111213_tasks_time_roles_en 2026111610_block_padding_size_en 2026111620_block_title_size_en -->
+<resources name="en" flag="gb" title="English">
+    <string_del name="_adm_bp_txt_block_padding_size_compact"></string_del>
+    <string_del name="_adm_bp_txt_block_padding_size_regular"></string_del>
+    <string_del name="_adm_bp_txt_block_padding_size_relaxed"></string_del>
+</resources>

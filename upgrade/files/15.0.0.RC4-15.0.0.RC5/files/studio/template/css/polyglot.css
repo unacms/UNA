@@ -1,0 +1,23 @@
+/*-- Text Keys page -> Panel Top style --*/
+div.bx-grid-header div.bx-form-element-wrapper {
+    position: relative;
+    float: left;
+    width: 165px;
+}
+div.bx-grid-header div#bx-form-element-keyword {
+	margin-top: 0px;
+}
+
+/*-- Text Keys page -> Add Key block --*/
+div.bx-pgt-new-key {}
+div.bx-pgt-new-key-cnt {}
+
+/*-- Email Texts page -> Edit Email Text block --*/
+div.bx-pgt-new-etemplate {}
+div.bx-pgt-new-etemplate-cnt {}
+
+/*-- Email Templates -> Edit Email Template block --*/
+#etc_content {
+    padding: 0.5rem 1.0rem;
+    border: 1px dotted red;
+}

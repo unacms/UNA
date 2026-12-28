@@ -191,8 +191,8 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
             'started' => !empty($aSubscription['start']) ? bx_time_js($aSubscription['start'], BX_FORMAT_DATE_TIME, true) : $sNone,
             'trial_start' => !empty($aSubscription['trial_start']) ? bx_time_js($aSubscription['trial_start'], BX_FORMAT_DATE_TIME, true) : $sNone,
             'trial_end' => !empty($aSubscription['trial_end']) ? bx_time_js($aSubscription['trial_end'], BX_FORMAT_DATE_TIME, true) : $sNone,
-            'cperiod_start' => !empty($aSubscription['current_period_start']) ? bx_time_js($aSubscription['current_period_start'], BX_FORMAT_DATE_TIME, true) : $sNone,
-            'cperiod_end' => !empty($aSubscription['current_period_end']) ? bx_time_js($aSubscription['current_period_end'], BX_FORMAT_DATE_TIME, true) : $sNone,
+            'cperiod_start' => ($iCperiodStart = $this->_getPeriod($aSubscription, 'current_period_start')) ? bx_time_js($iCperiodStart, BX_FORMAT_DATE_TIME, true) : $sNone,
+            'cperiod_end' => ($iCperiodEnd = $this->_getPeriod($aSubscription, 'current_period_end')) ? bx_time_js($iCperiodEnd, BX_FORMAT_DATE_TIME, true) : $sNone,
         ));
     }
 
@@ -311,9 +311,9 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         ));
     }
 
-    public function cancelRecurring($iPendingId, $sCustomerId, $sSubscriptionId)
+    public function cancelRecurring($iPendingId, $sCustomerId, $sSubscriptionId, $bAtPeriodEnd = false)
     {
-        $oSubscription = $this->_cancelSubscription($sCustomerId, $sSubscriptionId);
+        $oSubscription = $this->_cancelSubscription($sCustomerId, $sSubscriptionId, $bAtPeriodEnd);
         if($oSubscription === false)
             return false;
 
@@ -330,17 +330,35 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if(empty($aSubscription) || !is_array($aSubscription))
             return array();
 
-        $sStatus = isset($this->_aSbsStatuses[$aSubscription['status']]) ? $this->_aSbsStatuses[$aSubscription['status']] : BX_PAYMENT_SBS_STATUS_UNKNOWN;
-
         return array(
-            'status' => $sStatus,
+            'status' => $this->getSubscriptionStatus($aSubscription['status'] ?? ''),
             'created' => $aSubscription['created'],
             'started' => !empty($aSubscription['start']) ? $aSubscription['start'] : 0,
             'trial_start' => !empty($aSubscription['trial_start']) ? $aSubscription['trial_start'] : 0,
             'trial_end' => !empty($aSubscription['trial_end']) ? $aSubscription['trial_end'] : 0,
-            'cperiod_start' => !empty($aSubscription['current_period_start']) ? $aSubscription['current_period_start'] : 0,
-            'cperiod_end' => !empty($aSubscription['current_period_end']) ? $aSubscription['current_period_end'] : 0,
+            'cperiod_start' => $this->_getPeriod($aSubscription, 'current_period_start'),
+            'cperiod_end' => $this->_getPeriod($aSubscription, 'current_period_end'),
         );
+    }
+
+    /**
+     * The start or the end of the period a subscription is paid for. Newer API versions keep them
+     * on the subscription's items only, so they are read from there when the subscription has none.
+     */
+    protected function _getPeriod($aSubscription, $sKey)
+    {
+        if(!empty($aSubscription[$sKey]))
+            return (int)$aSubscription[$sKey];
+
+        if(empty($aSubscription['items']['data']) || !is_array($aSubscription['items']['data']))
+            return 0;
+
+        $iResult = 0;
+        foreach($aSubscription['items']['data'] as $aItem)
+            if(!empty($aItem[$sKey]))
+                $iResult = max($iResult, (int)$aItem[$sKey]);
+
+        return $iResult;
     }
 
     protected function _getPublicKey()
@@ -446,11 +464,14 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         return $oSubscription;
     }
 
-    protected function _cancelSubscription($sCustomerId, $sSubscriptionId)
+    protected function _cancelSubscription($sCustomerId, $sSubscriptionId, $bAtPeriodEnd = false)
     {
         try {
             $oSubscription = $this->_retrieveSubscription($sCustomerId, $sSubscriptionId);
-            $oSubscription = $oSubscription->cancel();
+            if($bAtPeriodEnd)
+                $oSubscription = \Stripe\Subscription::update($sSubscriptionId, array('cancel_at_period_end' => true));
+            else
+                $oSubscription = $oSubscription->cancel();
         }
         catch (Exception $oException) {
                 return $this->_processException('Cancel Subscription Error: ', $oException);
@@ -578,6 +599,19 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
 
     protected function _processEventInvoicePaymentSucceeded(&$aEvent)
     {
+        /*
+         * Only the invoice of a new billing period renews a subscription. An invoice for a change of
+         * the subscription (an upgrade) is paid at the moment of the change and must not prolong the
+         * subscription or register a payment, and neither must any other invoice a member pays by hand.
+         * The first invoice of a subscription is registered when its checkout is finalized; it is
+         * handled here only while the checkout hasn't registered it yet (the payment came before the
+         * member returned from the payment provider).
+         */
+        $sBillingReason = (string)($aEvent['data']['object']['billing_reason'] ?? '');
+        $bFirstInvoice = $sBillingReason != 'subscription_cycle';
+        if($bFirstInvoice && $sBillingReason != 'subscription_create')
+            return true;
+
         $mixedResult = $this->_getDataInvoicePaymentSucceeded($aEvent);
         if($mixedResult === false)
             return false;
@@ -588,6 +622,9 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
 
         if(is_string($mixedPending))
             return $this->_oModule->_oDb->insertStrpPaymentPending($mixedPending, $aPaid['amount'], $aPaid['currency']);
+
+        if($bFirstInvoice && (int)$mixedPending['processed'] != 0)
+            return true;
 
         if($this->_bCheckAmount && ((float)$mixedPending['amount'] != $aPaid['amount'] || strcasecmp($this->_oModule->_oConfig->getDefaultCurrencyCode(), $aPaid['currency']) !== 0))
             return false;
@@ -613,12 +650,19 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
 
     protected function _processEventCustomerSubscriptionDeleted(&$aEvent)
     {
-        $mixedResult = $this->_getData($aEvent);
-        if($mixedResult === false)
+        $oEvent = $this->_retrieveEvent($aEvent['id']);
+        if(empty($oEvent))
             return false;
 
-        list($aPending) = $mixedResult;
-        if(empty($aPending) || !is_array($aPending))
+        /*
+         * The object of the event is the subscription itself, it has no 'subscription' field.
+         */
+        $sSubscriptionId = (string)($oEvent->data->object->id ?? '');
+        if(empty($sSubscriptionId))
+            return true;
+
+        $aPending = $this->_oModule->_oDb->getOrderPending(array('type' => 'order', 'order' => $sSubscriptionId));
+        if(empty($aPending) || !is_array($aPending) || !$this->_oModule->_oDb->isSubscriptionByPending($aPending['id']))
             return true;
 
         return $this->_oModule->getObjectSubscriptions()->cancelLocal($aPending);

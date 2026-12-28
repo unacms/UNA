@@ -412,6 +412,19 @@ class BxBaseModPaymentModule extends BxBaseModGeneralModule
         return $this->callGetCartItem($mixedModule, $aParams);
     }
 
+    /**
+     * Whether a module lets a member have one subscription only, so that what the member
+     * subscribes to next is a change of the subscription the member has.
+     */
+    public function callIsSingleSubscription($mixedModule)
+    {
+        $mixedModuleInfo = is_numeric($mixedModule) ? BxDolModuleQuery::getInstance()->getModuleById((int)$mixedModule) : $mixedModule;
+        if(empty($mixedModuleInfo) || !BxDolRequest::serviceExists($mixedModuleInfo, 'is_single_subscription'))
+            return false;
+
+        return (bool)BxDolService::call($mixedModule, 'is_single_subscription');
+    }
+
     public function callGetCartItems($mixedModule, $aParams)
     {
     	return BxDolService::call($mixedModule, 'get_cart_items', $aParams);

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111911_email_layout_en 2026121145_install_tile_help_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_api_et_txt_body_password_reset"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your new password is:</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><b>{password}</b></p>
+{email_footer}]]></string_upd>
+    <string_upd name="_bx_api" old_md5="db974238714ca8de634a7ce1d083a14f"><![CDATA[API endpoints]]></string_upd>
+    <string_upd name="_bx_api_help" old_md5="0dcfa8feeade0e664d50c1c885a93b57"><![CDATA[This module doesn't provide any functionality to the end user, instead it provides additional API endpoints. It works only with the OAuth2 Server module.]]></string_upd>
+</resources>

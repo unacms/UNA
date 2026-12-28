@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_txt_launcher_release_installed"><![CDATA[Добро пожаловать в UNA CMS {0}]]></string_add>
+    <string_add name="_adm_txt_launcher_release_updated"><![CDATA[Установлено обновление UNA CMS {0}]]></string_add>
+    <string_add name="_adm_txt_launcher_release_tip"><![CDATA[Чтобы получать уведомления о новых версиях на GitHub, выберите Watch → Custom → Releases.]]></string_add>
+    <string_add name="_adm_txt_launcher_release_notes"><![CDATA[Описание выпуска]]></string_add>
+    <string_add name="_adm_txt_launcher_release_star"><![CDATA[Поставить звезду на GitHub]]></string_add>
+    <string_add name="_adm_txt_launcher_release_dismiss"><![CDATA[Скрыть для этой версии]]></string_add>
+</resources>

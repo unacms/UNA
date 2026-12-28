@@ -171,7 +171,7 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertTrue($iTools !== false && $iTools < $iBody && $iBody < $iFoot, 'The context switcher, then the menus, then the account at the foot.');
         $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-tools">\s*__sys_app_context_switcher__\s*<\/div>/', $sApp);
         $this->assertTrue(strpos($sApp, '<bx_menu:sys_toolbar_application />') > strpos($sApp, '__main_logo__') && strpos($sApp, '<bx_menu:sys_toolbar_application />') < strpos($sApp, 'id="toggleSidebar"'), 'Search and Add on the logo\'s row.');
-        $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-foot">\s*__sys_app_account__/', $sApp);
+        $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-foot">\s*__sys_app_tools__\s*__sys_app_account__/', $sApp, 'Notifications and Messenger over the account.');
         $this->assertStringContainsString(".bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item {\n    width: 2.75rem;\n    height: 2.75rem;", self::read('modules/boonex/artificer/data/template/system/css/common.css'), 'Search and Add are 44px, as the header toolbar\'s buttons and NEO\'s.');
 
         $sSql = self::read('install/sql/system.sql');
@@ -186,6 +186,37 @@ class ApplicationSidebarTest extends BxDolTestCase
         $sFn = self::read('modules/boonex/artificer/data/template/system/scripts/BxTemplFunctions.php');
         $this->assertStringContainsString("case 'sys_app_context_switcher':", $sFn);
         $this->assertStringContainsString("getParam('sys_api_context_switcher')", $sFn, 'The apps\' context switcher setting.');
+    }
+
+    public function testNotificationsAndMessengerAtTheFoot(): void
+    {
+        $sFn = self::read('modules/boonex/artificer/data/template/system/scripts/BxTemplFunctions.php');
+        $this->assertStringContainsString("case 'sys_app_tools':", $sFn);
+        $this->assertStringContainsString("getObjectInstance('sys_toolbar_member')", $sFn, 'The member toolbar\'s own items: Studio switches them in one place.');
+        $this->assertStringContainsString("['notifications-preview', 'notifications-messenger']", $sFn);
+
+        // the notifications popup is anchored on the foot, above it: what the toolbar's onclick says and the foot replaces
+        $sToolbar = self::read('modules/boonex/artificer/data/template/system/scripts/BxTemplMenuToolbar.php');
+        $this->assertStringContainsString('$sAnchor = "$(this).parents(\'ul:first\')";', $sToolbar);
+        $this->assertStringContainsString('pointer:{el:\' . $sAnchor . \', ', $sToolbar);
+        $this->assertStringContainsString("[\"el:$(this).parents('ul:first'), \", \"align:'right'\"]", $sFn);
+        $this->assertStringContainsString("pointer:{align:''right''}", self::read('modules/boonex/notifications/install/sql/enable.sql'));
+
+        // the classes a live update finds the item by (bx_menu_show_live_update)
+        $sHtml = self::read('modules/boonex/artificer/template/application_tools.html');
+        $this->assertStringContainsString('bx-menu-object-__object__', $sHtml);
+        $this->assertStringContainsString('bx-menu-item-__name__', $sHtml);
+        $this->assertStringContainsString('sidebar-toggle-item>__title__', $sHtml, 'The narrow sidebar shows the icon alone.');
+
+        $sCss = self::read('modules/boonex/artificer/data/template/system/css/common.css');
+        $this->assertStringContainsString(".bx-app-sidebar-notices {\n    display: none;", $sCss, 'The drawer has none: the header above it has the toolbar.');
+        preg_match_all('/\.bx-app-sidebar-notice \.bx-menu-item-addon \{([^}]*)\}/', $sCss, $aCount);
+        $this->assertCount(2, $aCount[1], 'The count, in the wide and in the narrow sidebar.');
+        foreach ($aCount[1] as $sRule) {
+            $this->assertStringContainsString('inset-inline-end:', $sRule, 'At the row\'s end, off the icon, in right-to-left languages too.');
+            $this->assertDoesNotMatchRegularExpression('/^\s*(left|right):/m', $sRule);
+        }
+        $this->assertStringContainsString(".bx-app-sidebar-notices {\n        display: flex;", substr($sCss, strpos($sCss, '@media (min-width: 1280px) {')));
     }
 
     public function testContentIsOneBlockScrollingInside(): void

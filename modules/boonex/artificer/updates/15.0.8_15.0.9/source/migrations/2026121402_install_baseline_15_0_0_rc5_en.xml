@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110931_rc4_artificer_en 2026110990_rc4_artificer_version 2026111871_header_width_align 2026111874_header_width_align_en 2026111886_page_width_designer 2026112170_vocabulary_en 2026112201_sentence_case_member_en 2026112202_sentence_case_studio_en 2026112302_custom_images_lucide_en 2026112312_splash_system_title 2026112313_splash_system_title_en 2026112900_artificer_htmx_caption_en 2026120252_install_menu_names 2026120253_install_menu_info_en 2026120254_enable_menu_info 2026120260_enable_compact_site_menu 2026120261_install_compact_site_menu_en -->
+<resources name="en" flag="gb" title="English">
+    <string_del name="_bx_artificer_stg_cpt_option_header_stretched"></string_del>
+</resources>
