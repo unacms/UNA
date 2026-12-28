@@ -1,0 +1,17 @@
+<details class="bx-def-margin-sec-bottom">
+    <summary><bx_text:_sys_menu_item_title_sm_votes /></summary>
+    <dl>
+        <bx_repeat:choices>
+            <dt>__choice__</dt>
+            <dd>__votes__</dd>
+        </bx_repeat:choices>
+    </dl>
+    <bx_if:comments>
+        <h3 class="bx-def-font-h3"><bx_text:_sys_menu_item_title_sm_comments /></h3>
+        <ul>
+            <bx_repeat:items>
+                <li><strong>__choice__</strong> &middot; __comment__</li>
+            </bx_repeat:items>
+        </ul>
+    </bx_if:comments>
+</details>

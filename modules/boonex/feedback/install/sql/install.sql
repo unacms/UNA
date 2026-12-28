@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS `bx_fdb_answers` (
 CREATE TABLE IF NOT EXISTS `bx_fdb_answers2users` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `answer_id` int(11) unsigned NOT NULL default '0',
+  `private` tinyint(1) NOT NULL DEFAULT '0',
   `profile_id` int(11) unsigned NOT NULL default '0',
   `text` varchar(255) NOT NULL default '',
   `added` int(11) NOT NULL default '0',
