@@ -286,6 +286,10 @@ class BxBaseServiceLogin extends BxDol
         $bJoinText = strpos($sParams, 'no_join_text') === false;
         $bFormShown = !(bool)getParam('sys_account_disable_login_form');
 
+        if (!$bApi && $bAuthButtons && bx_get('i') === 'login') {
+            BxDolConnectRedirect::rememberLoginPage($oForm->aInputs['relocate']['value'] ?? '');
+        }
+
         if ($bApi) {
             // With the form go the parts the block shows around it, for the apps to draw inside the block as the site
             // does: whether other sign-in methods are offered here, the link to the join form and the block's footer.

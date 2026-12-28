@@ -135,7 +135,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
      */
     protected function _forgetHandoffOnSiteStart()
     {
-        if (empty($_GET['r']) || !is_string($_GET['r']) || isset($_GET[self::HANDOFF_START_PARAM]) || !$this->isAppHandoffSupported()) {
+        if (empty($_GET['r']) || !is_string($_GET['r']) || isset($_GET[self::HANDOFF_START_PARAM])) {
             return;
         }
 
@@ -146,8 +146,11 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             return;
         }
 
+        if (!$this->_bIsApi) {
+            BxDolConnectRedirect::start($this->getName());
+        }
         $oSession = BxDolSession::getInstance();
-        if ($oSession->isValue(BxDolAuthHandoff::SESSION_KEY)) {
+        if ($this->isAppHandoffSupported() && $oSession->isValue(BxDolAuthHandoff::SESSION_KEY)) {
             $oSession->unsetValue(BxDolAuthHandoff::SESSION_KEY);
         }
     }
@@ -222,7 +225,8 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
         }
 
         // the page the member was going to waits through the SMS code steps
-        $sUrl2fa = BxTemplServiceLogin::start2faLogin($iAccountId, $bRememberMe, $this->_getRelocateUrl($sCallbackUrl));
+        $sDestination = $this->_getRelocateUrl($sCallbackUrl);
+        $sUrl2fa = BxTemplServiceLogin::start2faLogin($iAccountId, $bRememberMe, $sDestination);
         if ($sUrl2fa) {
             $sUrl2fa = BX_DOL_URL_ROOT . $sUrl2fa;
         }
@@ -234,7 +238,7 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             return $sUrl2fa ? ['redirect' => $sUrl2fa] : true;
         }
 
-        return $this->_redirectAfterLogin($sUrl2fa ? $sUrl2fa : $this->_getRelocateUrl($sCallbackUrl));
+        return $this->_redirectAfterLogin($sUrl2fa ?: $sDestination);
     }
 
     /**
@@ -244,6 +248,10 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     {
         if ($sFinish = $this->_getHandoffFinishUrl()) {
             return $sFinish;
+        }
+
+        if (!$this->_bIsApi && !$sCallbackUrl) {
+            $sCallbackUrl = BxDolConnectRedirect::destination($this->getName(), true);
         }
 
         $oSession = BxDolSession::getInstance();
@@ -504,11 +512,13 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
         // sign in to the existing account it was linked to (a new account is signed in when it is created)
         $sRedirectUrl = '';
         if ($oExistingAccount && $isSetLoggedIn) {
-            $mixedLogged = $this->setLogged($iProfileId, '', false);
+            // Linking a verified provider to an existing account is a sign-in, not a new registration.
+            $sTarget = $this->_bIsApi ? '' : BxDolConnectRedirect::destination($this->getName(), true);
+            $mixedLogged = $this->setLogged($iProfileId, $sTarget, false);
             if (is_string($mixedLogged)) {
                 return $mixedLogged;
             }
-            $sRedirectUrl = is_array($mixedLogged) ? $mixedLogged['redirect'] : '';
+            $sRedirectUrl = is_array($mixedLogged) ? $mixedLogged['redirect'] : ($this->_getHandoffFinishUrl() ?: $sTarget);
         }
 
         // auto-friend members if they are already friends on remote site
@@ -564,7 +574,10 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             return $sFinish;
         }
 
-        $sRedirectUrl = $this->_oConfig->sDefaultRedirectUrl;
+        $sRedirectUrl = $this->_bIsApi ? '' : BxDolConnectRedirect::destination($this->getName(), $isExistingProfile);
+        if ($sRedirectUrl) {
+            return $sRedirectUrl;
+        }
 
         switch($this->_oConfig->sRedirectPage) {
             case 'index':

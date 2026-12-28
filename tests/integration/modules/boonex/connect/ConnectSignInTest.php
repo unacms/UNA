@@ -48,6 +48,79 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testOptionalSiteDestinationsAndExistingDefaults(): void
+    {
+        $oModule = $this->bxModule('bx_facebook');
+        $this->bxParam('sys_connect_login_url', '');
+        $this->bxParam('sys_connect_join_url', '');
+        $this->bxParam('sys_connect_return_page', '');
+        $this->assertSame(BX_DOL_URL_ROOT, $this->bxCall($oModule, '_getRelocateUrl'));
+        $sOriginal = $oModule->_getRedirectUrl(0);
+        $this->assertNotEmpty($sOriginal);
+        $this->bxParam('sys_connect_login_url', '/about');
+        $this->bxParam('sys_connect_join_url', 'network');
+        $this->assertSame(BX_DOL_URL_ROOT . 'about', $this->bxCall($oModule, '_getRelocateUrl'));
+        $this->assertSame(BX_DOL_URL_ROOT . 'about', $oModule->_getRedirectUrl(0, true));
+        $this->assertSame(BX_DOL_URL_ROOT . 'network', $oModule->_getRedirectUrl(0));
+        $this->assertSame(BX_DOL_URL_ROOT . 'home', $this->bxCall($oModule, '_getRelocateUrl', BX_DOL_URL_ROOT . 'home'));
+        $this->bxParam('sys_connect_join_url', 'https://example.invalid/join');
+        $this->assertSame($sOriginal, $oModule->_getRedirectUrl(0));
+    }
+
+    public function testPreviousPageIsScopedToProviderAndConsumedOnce(): void
+    {
+        $oModule = $this->bxModule('bx_facebook');
+        $this->bxParam('sys_connect_login_url', 'network');
+        $this->bxParam('sys_connect_join_url', 'home');
+        $this->bxParam('sys_connect_return_page', 'on');
+        $aServer = $_SERVER;
+        $aGet = $_GET;
+        try {
+            $sPage = BX_DOL_URL_ROOT . 'about?page=2';
+            $_SERVER['HTTP_REFERER'] = $sPage;
+            $_GET = ['r' => 'facebook_connect/login_form'];
+            $this->bxCall($oModule, '_forgetHandoffOnSiteStart');
+            $_GET = ['r' => 'facebook_connect/login_callback'];
+            $_SERVER['HTTP_REFERER'] = 'https://example.invalid/';
+            $this->bxCall($oModule, '_forgetHandoffOnSiteStart');
+            $this->assertSame(BX_DOL_URL_ROOT . 'network', BxDolConnectRedirect::destination('other_provider', true));
+            $this->assertSame($sPage, $this->bxCall($oModule, '_getRelocateUrl'));
+            $this->assertSame(BX_DOL_URL_ROOT . 'network', $this->bxCall($oModule, '_getRelocateUrl'));
+
+            BxDolConnectRedirect::rememberLoginPage($sPage);
+            $_SERVER['HTTP_REFERER'] = BX_DOL_URL_ROOT . 'login';
+            BxDolConnectRedirect::start($oModule->getName());
+            $this->assertSame($sPage, $this->bxCall($oModule, '_getRelocateUrl'));
+
+            $_SERVER['HTTP_REFERER'] = $sPage;
+            BxDolConnectRedirect::start($oModule->getName());
+            $this->assertSame(BX_DOL_URL_ROOT . 'home', $oModule->_getRedirectUrl(0));
+            $this->assertSame(BX_DOL_URL_ROOT . 'network', $this->bxCall($oModule, '_getRelocateUrl'));
+        } finally {
+            $_SERVER = $aServer;
+            $_GET = $aGet;
+        }
+    }
+
+    public function testReturnPagesStayInsideTheSite(): void
+    {
+        foreach (['//example.invalid/', 'https://example.invalid/', 'login', 'logout', 'create-account', 'forgot-password',
+            'login-step2', 'unknown-phpunit-page', 'modules/?r=unknown', "about\r\n", 'about%0a', '../about', ['about']] as $sLink) {
+            $this->assertSame('', BxDolConnectRedirect::localPage($sLink));
+        }
+        $this->assertSame(BX_DOL_URL_ROOT . 'page.php?i=about', BxDolConnectRedirect::localPage('page.php?i=about'));
+    }
+
+    public function testConnectSettingSurvivesTheSmsStep(): void
+    {
+        [, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0]);
+        $this->bxParam('sys_account_activation_2fa_enable', 'on');
+        $this->bxParam('sys_sms_default', 'phpunit');
+        $this->bxParam('sys_connect_login_url', 'about');
+        $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
+        $this->assertSame(BX_DOL_URL_ROOT . 'about', BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_RELOCATE));
+    }
+
     public function testRemoteSignInOfLockedAccountIsRefused(): void
     {
         [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);

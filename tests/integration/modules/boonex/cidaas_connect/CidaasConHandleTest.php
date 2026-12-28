@@ -28,7 +28,7 @@ class CidaasConHandleTest extends BxDolIntegrationTestCase
 
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_cidaascon'))
             $this->markTestSkipped('Cidaas Connect is not installed.');
-        if (!is_file(BX_DIRECTORY_PATH_MODULES . 'boonex/cidaas_connect/vendor/autoload.php'))
+        if (!class_exists(\Cidaas\OAuth2\Client\Provider\Cidaas::class))
             $this->markTestSkipped('The composer packages of Cidaas Connect are not installed.');
 
         $this->bxBecomeGuest();

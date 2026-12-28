@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_connect_join_url"><![CDATA[Page on this site after signing up with a connected account]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_connect_login_url"><![CDATA[Page on this site after signing in with a connected account]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_connect_return_page"><![CDATA[Return members to the previous page after signing in with a connected account]]></string_add>
+</resources>

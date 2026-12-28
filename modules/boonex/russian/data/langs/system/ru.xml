@@ -2132,6 +2132,9 @@
     <string name="_adm_stg_cpt_option_sys_cf_prohibited"><![CDATA[Запрещенный контент]]></string>
     <string name="_adm_stg_cpt_option_sys_cf_unauthenticated"><![CDATA[Контент, видимый неавторизованным пользователям]]></string>
     <string name="_adm_stg_cpt_option_sys_confirmation_before_redirect"><![CDATA[Требовать подтверждение перед переходом по ссылке на внешний сайт]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_join_url"><![CDATA[Страница этого сайта после регистрации через внешний аккаунт]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_login_url"><![CDATA[Страница этого сайта после входа через внешний аккаунт]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_return_page"><![CDATA[Возвращать пользователей на предыдущую страницу после входа через внешний аккаунт]]></string>
     <string name="_adm_stg_cpt_option_sys_email_attachable_email_templates"><![CDATA[Список присоединяемых email темплейтов]]></string>
     <string name="_adm_stg_cpt_option_sys_db_cache_enable"><![CDATA[Задействовать кэш БД]]></string>
     <string name="_adm_stg_cpt_option_sys_db_cache_engine"><![CDATA[Кэш-движок для БД (значение, отличное от File, может потребовать дополнительной настройки сервера)]]></string>
