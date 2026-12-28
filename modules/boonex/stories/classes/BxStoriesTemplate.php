@@ -338,13 +338,13 @@ class BxStoriesTemplate extends BxBaseModTextTemplate
     // Navigation stays in the story authorized by actionGetSiblingMedia.
     public function getNextPrevMedia($aMediaInfo, $bNext)
     {
-        $CNF = &$this->_oConfig->CNF;
+        $aConfig = &$this->_oConfig->CNF;
         $aRow = $this->getModule()->_oDb->getAdjacentMedia($aMediaInfo, $bNext);
         if (!$aRow) {
             return false;
         }
 
-        $aVars = $this->mediaVars($aRow, $CNF['OBJECT_IMAGES_TRANSCODER_BIG'], $CNF['OBJECT_VIDEOS_TRANSCODERS']['poster']);
+        $aVars = $this->mediaVars($aRow, $aConfig['OBJECT_IMAGES_TRANSCODER_BIG'], $aConfig['OBJECT_VIDEOS_TRANSCODERS']['poster']);
         $aMedia = $aVars['bx_if:image']['content'] ?? [];
         if (!$aMedia) {
             $aMedia = $aVars['bx_if:video']['content'] ?? [];

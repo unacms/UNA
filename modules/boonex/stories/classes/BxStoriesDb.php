@@ -94,7 +94,7 @@ class BxStoriesDb extends BxBaseModTextDb
 
     public function getMediaListByContentId($iContentId, $iLimit = false)
     {
-        $sQuery = $this->_mediaQuery((int)$iContentId);
+        $sQuery = $this->mediaQuery((int)$iContentId);
         if ((int)$iLimit > 0) {
             $sQuery .= $this->prepareAsString(" LIMIT ?", (int)$iLimit);
         }
@@ -108,7 +108,7 @@ class BxStoriesDb extends BxBaseModTextDb
         $aQueries = [];
         foreach (array_unique(array_map('intval', $aIds)) as $iId) {
             if ($iId > 0) {
-                $aQueries[] = '(' . $this->_mediaQuery($iId) . ' LIMIT 1)';
+                $aQueries[] = '(' . $this->mediaQuery($iId) . ' LIMIT 1)';
             }
         }
 
@@ -117,10 +117,10 @@ class BxStoriesDb extends BxBaseModTextDb
 
     public function getAdjacentMedia(array $aCurrent, bool $bNext)
     {
-        return $this->getRow($this->_mediaQuery($aCurrent['content_id'], $aCurrent, $bNext) . ' LIMIT 1');
+        return $this->getRow($this->mediaQuery($aCurrent['content_id'], $aCurrent, $bNext) . ' LIMIT 1');
     }
 
-    private function _mediaQuery($iContentId, array $aCurrent = [], bool $bNext = true)
+    private function mediaQuery($iContentId, array $aCurrent = [], bool $bNext = true)
     {
         $CNF = &$this->_oConfig->CNF;
         $sSelectClause = "`f2e`.*";

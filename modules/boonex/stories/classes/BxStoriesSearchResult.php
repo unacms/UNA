@@ -141,10 +141,10 @@ class BxStoriesSearchResult extends BxBaseModTextSearchResult
             }
         }
 
-        $CNF = &$this->oModule->_oConfig->CNF;
+        $aConfig = &$this->oModule->_oConfig->CNF;
         $aMedia = $this->oModule->_oDb->getStoryPreviews($aIds);
-        $oTranscoder = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_TRANSCODER_BROWSE']);
-        BxDolTranscoder::primeFilesOfStorage($CNF['OBJECT_STORAGE'], array_column($aMedia, 'file_id'));
+        $oTranscoder = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_TRANSCODER_BROWSE']);
+        BxDolTranscoder::primeFilesOfStorage($aConfig['OBJECT_STORAGE'], array_column($aMedia, 'file_id'));
         foreach ($aIds as $i => $iId) {
             $aFirst = $aMedia[$iId] ?? [];
             if (trim((string)$aRows[$i]['title']) === '') {
@@ -152,7 +152,7 @@ class BxStoriesSearchResult extends BxBaseModTextSearchResult
             }
             if ($aFirst && empty($aRows[$i]['image']) && $oTranscoder && ($sUrl = $oTranscoder->getFileUrl($aFirst['file_id']))) {
                 [$iWidth, $iHeight] = array_pad(explode('x', (string)$aFirst['data']), 2, 0);
-                $aRows[$i]['image'] = ['storage' => $CNF['OBJECT_STORAGE'], 'src' => $sUrl, 'width' => (int)$iWidth, 'height' => (int)$iHeight];
+                $aRows[$i]['image'] = ['storage' => $aConfig['OBJECT_STORAGE'], 'src' => $sUrl, 'width' => (int)$iWidth, 'height' => (int)$iHeight];
             }
         }
         return $aRows;
