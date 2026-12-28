@@ -24,6 +24,10 @@ These scripts build a UNA release: version, module update packs, the system upda
 
 A beta becomes stable with `release.sh promote 15.0.0 --from 15.0.0-RC5`. It cuts `release/15.0.0` (one branch per version, like `prepare`) from the beta's tag, refuses when the code differs, and sets only the version, the update channel and the migration that sets the system version. It then builds a new package with that version and the system update pack from the beta to it. Then come step 4 (a site of the beta upgraded) and steps 5 and 6. The stable record on the update server is made by hand.
 
+## Rehearse updates for installed modules outside the Market
+
+Use [module update coverage](../../docs/module-update-coverage.md) to build separate packs for named, previously shipped modules with `packs.py modules --installed-only`. The trial requires a new output directory outside the checkout. It leaves `published.txt`, normal release preparation and the candidate versions unchanged.
+
 ## After a major release
 
 The maintenance branch `v.<major>` (`v.15`) is not part of `prepare` or `promote`. It is made once, after the stable release is tagged, when master starts the next major version (16): `git branch v.15 15.0.0`, then push it. Fixes for 15.x go to `v.15`, and their releases (`release/15.0.1`) are cut from it, not from master.
