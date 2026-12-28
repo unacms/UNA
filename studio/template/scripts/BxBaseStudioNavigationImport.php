@@ -159,10 +159,9 @@ class BxBaseStudioNavigationImport extends BxDolStudioNavigationImport
         $aSets = $aCounter = array();
         $this->oDb->getSets(array('type' => 'all', 'except' => $this->sSet), $aSets, false);
         $this->oDb->getItems(array('type' => 'counter_by_sets'), $aCounter, false);
-        foreach($aSets as $aSet)
-            $aInputSets['values'][$aSet['name']] = _t($aSet['title']) . " (" . (isset($aCounter[$aSet['name']]) ? $aCounter[$aSet['name']] : "0") . ")";
+        foreach ($this->getSetLabels($aSets) as $sName => $sLabel)
+            $aInputSets['values'][$sName] = $sLabel . ' (' . ($aCounter[$sName] ?? 0) . ')';
 
-        asort($aInputSets['values']);
         $aInputSets['values'] = array_merge(array('' => _t('_adm_nav_txt_select_set')), $aInputSets['values']);
 
         return $oForm->genRow($aInputSets) . $this->getModulesSelectAll('getItems') . $this->getSearchInput();
