@@ -1914,7 +1914,7 @@ BLAH;
         if (!isset($aAttrs['data-format-datetime']))
             $aAttrs['data-frmt-datetime'] = getParam('sys_format_datetime');
 
-        if(($sAreaLabel = $this->_genInputAreaLabel($aInput) ?: bx_html_attribute($this->_genInputCaption($aInput))))
+        if(($sAreaLabel = $this->_genInputAccessibleName($aInput)))
             $aAttrs['aria-label'] = $sAreaLabel;
 
         $this->_addAriaRequired($aInput, $aAttrs);
@@ -1955,19 +1955,15 @@ BLAH;
 
     /**
      * The switch's visible control is a button, not the checkbox the field's <label> points at, so it carries its own name:
-     * the aria-label given in attrs, or the field's caption. Returns the bx_if block for form_field_switcher.html.
+     * use the same caption and configured label as the other visible controls.
      */
     protected function genInputSwitcherLabel($aInput)
     {
-        $sLabel = '';
-        if(!empty($aInput['attrs']['aria-label']))
-            $sLabel = $aInput['attrs']['aria-label'];
-        else if(!empty($aInput['caption']))
-            $sLabel = strip_tags(_t($aInput['caption']));
+        $sLabel = $this->_genInputAccessibleName($aInput);
 
         return [
             'condition' => $sLabel !== '',
-            'content' => ['label' => bx_html_attribute($sLabel)]
+            'content' => ['label' => $sLabel]
         ];
     }
     
@@ -2041,7 +2037,7 @@ BLAH;
         if(isset($aInput['name'])) 
             $aAttrs['name'] = $aInput['name'];
 
-        if(($sAreaLabel = $this->_genInputAreaLabel($aInput) ?: bx_html_attribute($aInput['value'])))
+        if(($sAreaLabel = $this->_genInputAccessibleName($aInput, $aInput['value'] ?? '')))
             $aAttrs['aria-label'] = $sAreaLabel;
         
         return $aAttrs;
@@ -2181,7 +2177,7 @@ BLAH;
 
         $aAttrs['name'] = $aInput['name'];
 
-        if(($sAreaLabel = $this->_genInputAreaLabel($aInput) ?: bx_html_attribute($this->_genInputCaption($aInput))))
+        if(($sAreaLabel = $this->_genInputAccessibleName($aInput)))
             $aAttrs['aria-label'] = $sAreaLabel;
 
         $this->_addAriaRequired($aInput, $aAttrs);
@@ -2774,7 +2770,7 @@ BLAH;
             $aAttrs['multiple'] = 'multiple';
         }
 
-        if(($sAreaLabel = $this->_genInputAreaLabel($aInput) ?: bx_html_attribute($this->_genInputCaption($aInput))))
+        if(($sAreaLabel = $this->_genInputAccessibleName($aInput)))
             $aAttrs['aria-label'] = $sAreaLabel;
 
         $this->_addAriaRequired($aInput, $aAttrs);
@@ -2812,7 +2808,7 @@ BLAH;
 
         $aAttrs['name']  = $aInput['name'];
 
-        if(($sAreaLabel = $this->_genInputAreaLabel($aInput) ?: bx_html_attribute($this->_genInputCaption($aInput))))
+        if(($sAreaLabel = $this->_genInputAccessibleName($aInput)))
             $aAttrs['aria-label'] = $sAreaLabel;
 
         // for inputs with labels generate id
@@ -3179,6 +3175,20 @@ BLAH;
     protected function _genInputCaption($aInput)
     {
         return ($sCaption = $aInput['caption'] ?? '') ? bx_process_output($sCaption, BX_DATA_HTML) : '';
+    }
+
+    protected function _genInputAccessibleName($aInput, $sVisible = null)
+    {
+        $sName = $this->_genInputAreaLabel($aInput);
+        if ($sName === '' && !empty($aInput['attrs']['aria-label']))
+            $sName = bx_html_attribute(strip_tags($aInput['attrs']['aria-label']));
+
+        $sVisible ??= $this->_genInputCaption($aInput);
+        // A native option label already names its input unless ARIA overrides it.
+        if ($sVisible === '' && $sName !== '' && !empty($aInput['label']))
+            $sVisible = $aInput['label'];
+
+        return BxBaseFunctions::labelInName(bx_html_attribute(strip_tags((string)$sVisible)), $sName);
     }
 
     protected function _genInputAreaLabel($aInput)

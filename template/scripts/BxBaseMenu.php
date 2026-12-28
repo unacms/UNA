@@ -1123,6 +1123,9 @@ class BxBaseMenu extends BxDolMenu
     {
         $sAction = ($sAreaLabel = $a['area_label'] ?? '') && ($sAreaLabel = strip_tags(_t($sAreaLabel))) ? bx_html_attribute($sAreaLabel) : '';
         if (!isset($a['area_label_count'])) {
+            if ($sAction !== '' && $this->_isMenuTitleVisible($a))
+                return BxBaseFunctions::labelInName(bx_html_attribute(strip_tags($a['title'])), $sAction);
+
             return $sAction;
         }
 
@@ -1250,7 +1253,7 @@ class BxBaseMenu extends BxDolMenu
             $sAttrs .= ' role="button"';
 
         /**
-         * An explicit `area_label` always wins. Otherwise the item title is used as the accessible name, but only
+         * An explicit `area_label` supplements the visible title. Otherwise the item title is used as the accessible name, but only
          * when the visible content of the link does not already provide one - an aria-label that repeats the title
          * while the link also renders an addon (a counter) hides that counter from the accessible name and breaks
          * WCAG 2.5.3 Label in Name.

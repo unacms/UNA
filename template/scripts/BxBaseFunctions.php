@@ -1520,6 +1520,25 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         return '';
     }
 
+    /**
+     * Keep visible words in a more descriptive accessible name (WCAG 2.5.3).
+     * Both strings are already attribute-escaped. Decode only for comparison.
+     */
+    public static function labelInName($sLabel, $sName)
+    {
+        $sLabel = trim($sLabel);
+        $sName = trim($sName);
+        if ($sName === '' || $sName === $sLabel)
+            return $sLabel;
+        if ($sLabel === '')
+            return $sName;
+
+        $normalize = static function ($sText) {
+            return trim(preg_replace('/\s+/u', ' ', html_entity_decode($sText, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        };
+        return mb_stripos($normalize($sName), $normalize($sLabel)) !== false ? $sName : $sLabel . ' ' . $sName;
+    }
+
     /** The same explicit style axis as menu buttons. Auto follows Designer's web preset. */
     public static function getSwitcherStyleClass($sStyle)
     {

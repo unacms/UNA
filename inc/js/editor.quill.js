@@ -436,7 +436,22 @@ function bx_editor_init(oParams) {
         }
     }
 
-    oEditor = new Quill('#' + oParams.name, oConfig)
+    oEditor = new Quill('#' + oParams.name, oConfig);
+
+    // Quill hides the submitted textarea. Its editable surface needs the same name and field state.
+    var oField = $(oParams.selector)[0];
+    var oRoot = oEditor.root;
+    oRoot.setAttribute('role', 'textbox');
+    oRoot.setAttribute('aria-multiline', 'true');
+    ['aria-label', 'aria-labelledby', 'aria-describedby', 'aria-required', 'aria-invalid', 'aria-errormessage'].forEach(function (sAttr) {
+        if (oField.hasAttribute(sAttr))
+            oRoot.setAttribute(sAttr, oField.getAttribute(sAttr));
+    });
+    if (!oRoot.hasAttribute('aria-labelledby') && !oRoot.hasAttribute('aria-label') && oField.labels?.length)
+        oRoot.setAttribute('aria-label', Array.from(oField.labels, oLabel => oLabel.textContent.trim()).join(' '));
+    if (oField.required)
+        oRoot.setAttribute('aria-required', 'true');
+
     $(oParams.selector).next().find('button.ql-bold').attr('title', _t('_sys_txt_quill_tooltip_bold'));
     $(oParams.selector).next().find('button.ql-italic').attr('title', _t('_sys_txt_quill_tooltip_italic'));
     $(oParams.selector).next().find('button.ql-underline').attr('title', _t('_sys_txt_quill_tooltip_underline'));
