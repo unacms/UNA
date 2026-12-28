@@ -660,6 +660,8 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 $sMethodFilter = 'applyFilter_' . $aParams['filter'];
                 if (!method_exists($this, $sMethodFilter))
                     continue;
+                $aParams['filter_params'] = $this->resolveFilterOutput($aParams['filter'], $aParams['filter_params']);
+
                 if (!$this->$sMethodFilter($sTmpFile, $aParams['filter_params'])) {
                     unlink($sTmpFile);
                     $this->_oDb->updateQueueStatus($mixedHandler, BX_DOL_QUEUE_FAILED, "filter failed: $sMethodFilter\n" . $this->getLog());
@@ -1005,6 +1007,16 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         return $this->_oDb->addToQueue ($mixedHandler, $sFileUrl, $iProfileId);
     }
 
+    // The encoder, temporary extension and queue must agree on the fallback.
+    protected function resolveFilterOutput($sFilter, $aParams)
+    {
+        if (in_array($sFilter, ['Resize', 'ResizeVar'], true) && ($aParams['force_type'] ?? '') === 'webp'
+            && !BxDolImageResize::getInstance()->supportsWebp())
+            $aParams['force_type'] = 'jpg';
+
+        return $aParams;
+    }
+
     protected function applyFilter_Resize ($sFile, $aParams)
     {
         $o = BxDolImageResize::getInstance();
@@ -1027,10 +1039,14 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             $o->setJpegQuality((int)$aParams['quality']);
         }
 
-        $iResult = $o->resize($sFile);
-
-        if ($iQualityPrev !== null)
-            $o->setJpegQuality($iQualityPrev);
+        // The temporary file still has the input extension until the filter returns.
+        $sFormat = !empty($aParams['force_type']) ? $aParams['force_type'] : null;
+        try {
+            $iResult = $o->resize($sFile, '', $sFormat);
+        } finally {
+            if ($iQualityPrev !== null)
+                $o->setJpegQuality($iQualityPrev);
+        }
 
         if (IMAGE_ERROR_SUCCESS == $iResult)
             return true;

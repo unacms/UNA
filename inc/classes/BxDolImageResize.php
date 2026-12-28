@@ -76,16 +76,16 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
         return true;
     }
 
-    function resize ($mixedImage, $sDstImage = '')
+    function resize ($mixedImage, $sDstImage = '', $sFormat = null)
     {
         if (is_array($mixedImage)) {
             $aRet = array();
             foreach ($mixedImage as $s) {
-                $aRet[] = $this->_resize ($s, $s);
+                $aRet[] = $this->_resize ($s, $s, $sFormat);
             }
             return $aRet;
         } else {
-            return $this->_resize ($mixedImage, $sDstImage);
+            return $this->_resize ($mixedImage, $sDstImage, $sFormat);
         }
     }
 
@@ -146,6 +146,14 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     function setSquareResize ($b)
     {
         $this->_isSquareResize = ($b ? true : false);
+    }
+
+    public function supportsWebp()
+    {
+        if ($this->_isUseGD)
+            return function_exists('imagewebp');
+
+        return extension_loaded('imagick') && !empty(Imagick::queryFormats('WEBP'));
     }
 
     function isUsedGD ()
@@ -279,7 +287,7 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
         return $oImgBack->insert($oImg);
     }
 
-    function _resize ($sSrcImage, $sDstImage = '')
+    function _resize ($sSrcImage, $sDstImage = '', $sFormat = null)
     {       
         $this->_sError = '';
         try {
@@ -294,7 +302,7 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
 
                 $oImg
                     ->fit($this->w, $this->_isSquareResize ? $this->w : $this->h)
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
+                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality, $sFormat);
 
             } 
             else {
@@ -311,7 +319,7 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
                         $constraint->aspectRatio();
                         $constraint->upsize();
                     })
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
+                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality, $sFormat);
             }
             chmod($sDstImage ? $sDstImage : $sSrcImage, BX_DOL_FILE_RIGHTS);
         }
