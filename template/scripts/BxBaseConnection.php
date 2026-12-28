@@ -393,8 +393,11 @@ class BxBaseConnection extends BxDolConnection
         ];
         if ($this instanceof BxDolConnectionSubscription && isLogged()
             && (getParam('sys_private_follows') === 'on' || $this->hasOwnPrivateFollows((int)bx_get_logged_profile_id()))) {
-            static $sToken;
-            $aParamsJs['privateToken'] = $sToken ??= (string)BxDolForm::getCsrfToken();
+            static $sToken = null;
+            if ($sToken === null) {
+                $sToken = (string)BxDolForm::getCsrfToken();
+            }
+            $aParamsJs['privateToken'] = $sToken;
         }
 
         // The button may initialize the shared instance before its first counter exists.

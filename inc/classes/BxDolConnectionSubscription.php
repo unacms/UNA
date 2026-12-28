@@ -9,8 +9,8 @@
 
 class BxDolConnectionSubscription extends BxTemplConnection
 {
-    protected array $_aHasPrivateFollows = [];
-    protected array $_aPrivateTargets = [];
+    protected array $aHasPrivateFollows = [];
+    protected array $aPrivateTargets = [];
 
     // A private follow is a personal feed preference. Never return it through
     // public relationships, counters, connection hooks or permission checks.
@@ -20,7 +20,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
             return false;
         }
 
-        return $this->_aHasPrivateFollows[$iViewer] ??= $this->_oQuery->hasPrivateFollows($iViewer);
+        return $this->aHasPrivateFollows[$iViewer] ??= $this->_oQuery->hasPrivateFollows($iViewer);
     }
 
     public function isFollowingPrivately(int $iTarget): bool
@@ -29,7 +29,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
         if ($iTarget <= 0 || !$this->hasOwnPrivateFollows($iViewer)) {
             return false;
         }
-        return $this->_aPrivateTargets[$iViewer][$iTarget] ??= $this->_oQuery->hasPrivateFollows($iViewer, $iTarget);
+        return $this->aPrivateTargets[$iViewer][$iTarget] ??= $this->_oQuery->hasPrivateFollows($iViewer, $iTarget);
     }
 
     public function getOwnFollowsJoin(int $iViewer, bool $bGrid = true): string
@@ -69,7 +69,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
 
         $this->_iInitiator = $iViewer;
         $this->_iContent = $iTarget;
-        unset($this->_aHasPrivateFollows[$iViewer], $this->_aPrivateTargets[$iViewer][$iTarget]);
+        unset($this->aHasPrivateFollows[$iViewer], $this->aPrivateTargets[$iViewer][$iTarget]);
         return $bAdd
             ? $this->_action($iViewer, $iTarget, 'addPrivateFollow', '_sys_conn_err_connection_already_exists')
             : $this->_action($iViewer, $iTarget, 'removePrivateFollow', '_sys_conn_err_connection_does_not_exists');
@@ -100,7 +100,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
     protected function checkAllowedRemovePrivateFollow($iViewer, $iTarget)
     {
         // Withdrawal remains possible after a setting or permission change.
-        return $iViewer === (int)bx_get_logged_profile_id() ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
+        return $iTarget > 0 && $iViewer === (int)bx_get_logged_profile_id() ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
     }
 
     protected function removePrivateFollow($iViewer, $iTarget)
@@ -112,7 +112,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
     {
         if (getParam('sys_private_follows') !== false) {
             $this->_oQuery->clearPrivateFollowsForModule($sModuleName);
-            $this->_aHasPrivateFollows = $this->_aPrivateTargets = [];
+            $this->aHasPrivateFollows = $this->aPrivateTargets = [];
         }
         return parent::onModuleProfileDeleteInitiatorAndContent($sModuleName);
     }
@@ -121,7 +121,7 @@ class BxDolConnectionSubscription extends BxTemplConnection
     {
         if (getParam('sys_private_follows') !== false) {
             $this->_oQuery->clearPrivateFollows($iId);
-            $this->_aHasPrivateFollows = $this->_aPrivateTargets = [];
+            $this->aHasPrivateFollows = $this->aPrivateTargets = [];
         }
         return parent::onDeleteInitiatorAndContent($iId);
     }
