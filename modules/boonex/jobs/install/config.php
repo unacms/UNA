@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_jobs',
     'title' => 'Jobs',
     'note' => 'Jobs, vacancies',
-    'version' => '14.0.1',
+    'version' => '14.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '14.0.x'
     ),
 
     /**

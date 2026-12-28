@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_dolcon',
     'title' => 'Dolphin connect',
     'note' => 'Dolphin login, join with a Dolphin account',
-    'version' => '15.0.1',
+    'version' => '15.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

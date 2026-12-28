@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_forum',
     'title' => 'Discussions',
     'note' => 'Forum discussions, threads, questions',
-    'version' => '15.0.8',
+    'version' => '15.0.9.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

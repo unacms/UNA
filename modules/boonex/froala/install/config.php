@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_froala',
     'title' => 'Froala (not supported)',
     'note' => 'Froala, rich text editor',
-    'version' => '13.0.3',
+    'version' => '13.0.4.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '13.0.x'
     ),
 
     /**

@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_channels',
     'title' => 'Channels',
     'note' => 'Channels, hashtags, topics',
-    'version' => '15.0.3',
+    'version' => '15.0.4.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

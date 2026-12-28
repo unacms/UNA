@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_persons',
     'title' => 'People',
     'note' => 'People, members, users, profiles',
-    'version' => '15.0.7',
+    'version' => '15.0.8.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_elasticsearch',
     'title' => 'ElasticSearch',
     'note' => 'Elasticsearch, search index, translate site content into different languages',
-    'version' => '15.0.3',
+    'version' => '15.0.4.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

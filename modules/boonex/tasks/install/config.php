@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_tasks',
     'title' => 'Tasks',
     'note' => 'Tasks, to-dos',
-    'version' => '15.0.9',
+    'version' => '15.0.10.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

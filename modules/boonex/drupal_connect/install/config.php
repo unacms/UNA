@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_drupal',
     'title' => 'Drupal connect',
     'note' => 'Drupal login, join with a Drupal account',
-    'version' => '9.0.1',
+    'version' => '9.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '9.0.x'
     ),
 
     /**

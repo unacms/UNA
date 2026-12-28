@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_googlecon',
     'title' => 'Google connect',
     'note' => 'Google login, join with a Google account',
-    'version' => '15.0.3',
+    'version' => '15.0.4.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

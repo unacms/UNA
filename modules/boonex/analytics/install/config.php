@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_analytics',
     'title' => 'Analytics',
     'note' => 'Analytics, statistics, site metrics',
-    'version' => '15.0.4',
+    'version' => '15.0.5.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

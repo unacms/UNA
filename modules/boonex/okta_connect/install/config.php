@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_oktacon',
     'title' => 'Okta Connect',
     'note' => 'Okta login, join with an Okta account',
-    'version' => '13.0.1',
+    'version' => '13.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '13.0.x'
     ),
 
     /**

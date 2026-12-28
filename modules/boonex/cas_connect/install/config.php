@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_cas',
     'title' => 'CAS connect',
     'note' => 'CAS login, join with a CAS identity provider',
-    'version' => '12.0.1',
+    'version' => '12.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '12.0.x'
     ),
 
     /**

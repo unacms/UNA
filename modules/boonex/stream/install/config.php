@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_stream',
     'title' => 'Live',
     'note' => 'Live streams, broadcasts',
-    'version' => '15.0.5',
+    'version' => '15.0.6.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '15.0.x'
     ),
 
     /**

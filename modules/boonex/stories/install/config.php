@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_stories',
     'title' => 'Stories',
     'note' => 'Stories, photo stories, video stories',
-    'version' => '14.0.1',
+    'version' => '14.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '14.0.x'
     ),
 
     /**

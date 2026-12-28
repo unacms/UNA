@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_decorous',
     'title' => 'Decorous (discontinued)',
     'note' => 'Decorous, design template, site theme',
-    'version' => '13.0.10',
+    'version' => '13.0.11.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '13.0.x'
     ),
 
     /**

@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_dolphin_migration',
     'title' => 'Dolphin Migration',
     'note' => 'Dolphin migration, import from Dolphin',
-    'version' => '9.0.7',
+    'version' => '9.0.8.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '9.0.x'
     ),
 
     /**

@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_mapshow',
     'title' => 'Map',
     'note' => 'Maps, locations shown on a map',
-    'version' => '1.0.1',
+    'version' => '1.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.0-RC5'
+        '9.0.x'
     ),
 
     /**
