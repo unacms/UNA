@@ -54,12 +54,14 @@ class BxAzrConConfig extends BxBaseModConnectConfig
         $sHost = 'login.microsoftonline.com';
         if ($sExternal !== '') {
             if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/iD', $sExternal)
-                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $sTenant))
+                || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $sTenant)) {
                 return '';
+            }
 
             $sHost = $sExternal . '.ciamlogin.com';
-        } elseif (!filter_var($sTenant, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME))
+        } elseif (!filter_var($sTenant, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
             return '';
+        }
 
         return 'https://' . $sHost . '/' . $sTenant . '/oauth2/v2.0';
     }

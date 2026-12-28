@@ -40,20 +40,26 @@ class BxAzrConModule extends BxBaseModConnectModule
      */
     function actionStart()
     {
-        if (isLogged())
-            return $this->_redirect($this->_oConfig->sDefaultRedirectUrl);
+        if (isLogged()) {
+            $this->_redirect($this->_oConfig->sDefaultRedirectUrl);
+            return;
+        }
 
-        if (!$this->isConfigured())
-            return $this->showSignInError('_bx_azrcon_profile_error_api_keys');
+        if (!$this->isConfigured()) {
+            $this->showSignInError('_bx_azrcon_profile_error_api_keys');
+            return;
+        }
 
-        return $this->authorize();
+        $this->authorize();
     }
 
     public function actionLink()
     {
         $iProfile = (int)bx_get_logged_profile_id();
-        if (!$this->isConfigured() || !$this->canLink($iProfile))
-            return $this->showSignInError('_sys_connect_profile_error_info');
+        if (!$this->isConfigured() || !$this->canLink($iProfile)) {
+            $this->showSignInError('_sys_connect_profile_error_info');
+            return;
+        }
 
         $oForm = new BxTemplFormView([
             'form_attrs' => [
@@ -67,8 +73,10 @@ class BxAzrConModule extends BxBaseModConnectModule
             ],
         ]);
         $oForm->initChecker();
-        if ($oForm->isSubmittedAndValid())
-            return $this->authorize($iProfile);
+        if ($oForm->isSubmittedAndValid()) {
+            $this->authorize($iProfile);
+            return;
+        }
 
         $this->_oTemplate->getPage(_t('_bx_azrcon_link'), $oForm->getCode());
     }
@@ -98,9 +106,10 @@ class BxAzrConModule extends BxBaseModConnectModule
             'client_id' => $this->_oConfig->sClientID,
             'redirect_uri' => $this->_oConfig->sPageHandle,
         ];
-        if ($iLink)
+        if ($iLink) {
             $aParams['prompt'] = 'select_account';
-        return $this->_redirect(bx_append_url_params($this->_oConfig->sAuthority . '/authorize', $aParams));
+        }
+        $this->_redirect(bx_append_url_params($this->_oConfig->sAuthority . '/authorize', $aParams));
     }
 
     protected function consumeState($sState, &$iLink): bool
@@ -108,8 +117,9 @@ class BxAzrConModule extends BxBaseModConnectModule
         $oSession = BxDolSession::getInstance();
         $sKey = $this->getName() . '_authorization';
         $aRequest = $oSession->getValue($sKey);
-        if (!is_string($sState) || empty($aRequest['state']) || !hash_equals($aRequest['state'], $sState))
+        if (!is_string($sState) || empty($aRequest['state']) || !hash_equals($aRequest['state'], $sState)) {
             return false;
+        }
 
         $oSession->unsetValue($sKey);
         $iLink = (int)$aRequest['link'];
@@ -120,13 +130,28 @@ class BxAzrConModule extends BxBaseModConnectModule
 
     function actionHandle()
     {
-        if (!$this->isConfigured() || !$this->consumeState(bx_get('state'), $iLink))
-            return $this->showSignInError('_sys_connect_state_invalid');
+        if (!$this->isConfigured() || !$this->consumeState(bx_get('state'), $iLink)) {
+            $this->showSignInError('_sys_connect_state_invalid');
+            return;
+        }
 
         $sCode = bx_get('code');
-        if (!is_string($sCode) || $sCode === '' || bx_get('error'))
-            return $this->showSignInError('_sys_connect_profile_error_info');
+        $aProfile = is_string($sCode) && $sCode !== '' && !bx_get('error') ? $this->fetchProfile($sCode) : [];
+        if (!$aProfile) {
+            $this->showSignInError('_sys_connect_profile_error_info');
+        } elseif ($iLink) {
+            if ($this->_oDb->linkOnce($iLink, $aProfile['id'])) {
+                $this->_redirect($this->_oConfig->sDefaultRedirectUrl);
+            } else {
+                $this->showSignInError('_sys_connect_profile_error_info');
+            }
+        } else {
+            $this->signInProfile($aProfile);
+        }
+    }
 
+    private function fetchProfile(string $sCode): array
+    {
         $aToken = $this->requestMicrosoft($this->_oConfig->sAuthority . '/token', [
             'grant_type' => 'authorization_code',
             'client_id' => $this->_oConfig->sClientID,
@@ -134,40 +159,46 @@ class BxAzrConModule extends BxBaseModConnectModule
             'code' => $sCode,
             'client_secret' => $this->_oConfig->sSecret,
         ], 'post', ['Content-Type: application/x-www-form-urlencoded']);
-        if (empty($aToken['access_token']) || !is_string($aToken['access_token']) || preg_match('/[\r\n]/', $aToken['access_token']))
-            return $this->showSignInError('_sys_connect_profile_error_info');
+        if (empty($aToken['access_token']) || !is_string($aToken['access_token']) || preg_match('/[\r\n]/', $aToken['access_token'])) {
+            return [];
+        }
 
         $aProfile = $this->requestMicrosoft('https://graph.microsoft.com/v1.0/me', [], 'get', [
             'Accept: application/json',
             'Authorization: Bearer ' . $aToken['access_token'],
         ]);
-        if (empty($aProfile['id']) || !is_string($aProfile['id']) || get_mb_len($aProfile['id']) > 64)
-            return $this->showSignInError('_sys_connect_profile_error_info');
+        if (empty($aProfile['id']) || !is_string($aProfile['id']) || get_mb_len($aProfile['id']) > 64) {
+            return [];
+        }
 
         // Keep workforce IDs unchanged. External tenants have a separate namespace
         // within the existing 64-character remote_profile column.
-        if ($this->_oConfig->sExternalTenant !== '')
+        if ($this->_oConfig->sExternalTenant !== '') {
             $aProfile['id'] = hash('sha256', 'external:' . mb_strtolower($this->_oConfig->sTenantID) . ':' . $aProfile['id']);
-
-        if ($iLink) {
-            if (!$this->_oDb->linkOnce($iLink, $aProfile['id']))
-                return $this->showSignInError('_sys_connect_profile_error_info');
-
-            return $this->_redirect($this->_oConfig->sDefaultRedirectUrl);
         }
 
-        $iId = $this->_oDb->getProfileId($aProfile['id']);
-        if ($iId && BxDolProfile::getInstance($iId))
-            return $this->setLogged($iId, '', true, true);
+        return $aProfile;
+    }
 
-        if ($this->_oConfig->sExternalTenant !== '' && !filter_var($aProfile['mail'] ?? '', FILTER_VALIDATE_EMAIL))
-            return $this->showSignInError('_sys_connect_profile_error_info');
+    private function signInProfile(array $aProfile)
+    {
+        $iId = $this->_oDb->getProfileId($aProfile['id']);
+        if ($iId && BxDolProfile::getInstance($iId)) {
+            return $this->setLogged($iId, '', true, true);
+        }
+
+        if ($this->_oConfig->sExternalTenant !== '' && !filter_var($aProfile['mail'] ?? '', FILTER_VALIDATE_EMAIL)) {
+            $this->showSignInError('_sys_connect_profile_error_info');
+            return;
+        }
 
         // Even a verified workforce address must not silently migrate a B2C account.
         $sEmail = $aProfile['mail'] ?? $aProfile['userPrincipalName'] ?? '';
         if (is_string($sEmail) && $sEmail !== '' && ($oExisting = BxDolAccount::getInstance($sEmail))
-            && $this->_oDb->hasLegacyLink((int)$oExisting->id()))
-            return $this->showSignInError('_sys_txt_error_account_creation');
+            && $this->_oDb->hasLegacyLink((int)$oExisting->id())) {
+            $this->showSignInError('_sys_txt_error_account_creation');
+            return;
+        }
 
         $this->_createProfile($aProfile);
     }
@@ -214,11 +245,13 @@ class BxAzrConModule extends BxBaseModConnectModule
      */
     protected function _isRemoteEmailVerified($aProfileInfo)
     {
-        if (!empty($this->_oConfig->sExternalTenant))
+        if (!empty($this->_oConfig->sExternalTenant)) {
             return false;
+        }
 
-        if (empty($aProfileInfo['mail']))
+        if (empty($aProfileInfo['mail'])) {
             return !empty($aProfileInfo['userPrincipalName']);
+        }
 
         return !empty($aProfileInfo['userPrincipalName']) && is_string($aProfileInfo['mail']) && is_string($aProfileInfo['userPrincipalName']) && 0 === strcasecmp($aProfileInfo['mail'], $aProfileInfo['userPrincipalName']);
     }

@@ -17,8 +17,9 @@ class BxAzrConDb extends BxBaseModConnectDb
     }
     public function hasLegacyLink(int $iAccount): bool
     {
-        if (!BxDolModuleQuery::getInstance()->getModuleByName('bx_azrb2c'))
+        if (!BxDolModuleQuery::getInstance()->getModuleByName('bx_azrb2c')) {
             return false;
+        }
 
         return (bool)$this->getOne("SELECT 1 FROM `sys_profiles` p
             INNER JOIN `bx_azrb2c_accounts` b ON b.`local_profile` = p.`id`
