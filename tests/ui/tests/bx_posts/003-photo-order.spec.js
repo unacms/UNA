@@ -1,10 +1,10 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const { login, discardHelpTour } = require("../../lib/util.js");
-const { cover } = require("../../fixtures/bx_posts/post1.js");
+const { cover, email } = require("../../fixtures/bx_posts/post1.js");
 
 test("Post photos follow selection order even when uploads finish out of order", async ({ page }) => {
-    await login(page, process.env.userRegularEmail);
+    await login(page, email);
     await discardHelpTour(page);
     await page.goto("create-post");
 
