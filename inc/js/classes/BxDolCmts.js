@@ -76,10 +76,46 @@ BxDolCmts.prototype.cmtInit = function()
     });
 };
 
+// Capture before the rich text editor can embed clipboard images in the comment.
+BxDolCmts.onPasteImages = function(oEvent)
+{
+    var oData = oEvent.clipboardData;
+    if(oEvent.defaultPrevented || !oData || !oData.files.length || oData.getData('text/plain') || oData.getData('text/uri-list'))
+        return;
+
+    var oForm = oEvent.currentTarget;
+    var oText = oForm.querySelector('textarea[name="cmt_text"]');
+    if(!oText || oText.disabled || oText.readOnly || !oText.closest('.bx-form-input-wrapper')?.contains(oEvent.target))
+        return;
+
+    var oRoot = oForm.querySelector('.cmts-uploader .filepond--root');
+    var oUploader = oRoot && window.FilePond && FilePond.find(oRoot);
+    if(!oUploader || oUploader.disabled || !oUploader.allowBrowse)
+        return;
+
+    var aImages = Array.from(oData.files);
+    if(!aImages.every(oFile => oFile.type.startsWith('image/')))
+        return;
+
+    oEvent.preventDefault();
+    oEvent.stopPropagation();
+    oUploader.addFiles(aImages).catch(function() {
+        // FilePond already reports validation failures through the uploader's onerror callback.
+    });
+};
+
+BxDolCmts.initPasteImages = function(oForm)
+{
+    oForm.each(function() {
+        this.addEventListener('paste', BxDolCmts.onPasteImages, true);
+    });
+};
+
 BxDolCmts.prototype.cmtInitFormPost = function(oCmtForm)
 {
     var $this = this;
 
+    BxDolCmts.initPasteImages(oCmtForm);
     oCmtForm.ajaxForm({
         dataType: "json",
         beforeSubmit: function (formData, jqForm, options) {
@@ -185,6 +221,7 @@ BxDolCmts.prototype.cmtInitFormEdit = function(sCmtFormId)
 	var $this = this;
 	var oCmtForm = $('#' + sCmtFormId);
 
+    BxDolCmts.initPasteImages(oCmtForm);
 	oCmtForm.ajaxForm({
         dataType: "json",
         beforeSubmit: function (formData, jqForm, options) {
