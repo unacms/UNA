@@ -349,4 +349,50 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
         $this->assertNotSame('_sys_profile_unit_you', _t('_sys_profile_unit_you'));
         $this->assertSame('circle-user-round', BxDolIconset::getObjectInstance('sys_lucide')->getLucideName('user-circle'));
     }
+
+    public function testOnlyConfirmedFriendsCanMessageFromTheCard(): void
+    {
+        if(!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            $this->markTestSkipped('Messenger is not installed.');
+
+        [$iRecipient, $iContent] = $this->otherPerson($this->_iProfileId);
+        if(!$iRecipient)
+            $this->markTestSkipped('The site has no other person.');
+
+        $this->bxLoginAsAdmin();
+        $this->viewAs($this->_iProfileId);
+        $oMessenger = BxDolModule::getInstance('bx_messenger');
+        $iPrevious = $oMessenger->setProfileId($this->_iProfileId);
+        $sKey = 'BxTemplConnection!sys_profiles_friends';
+        $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        $oMenu = BxDolMenu::getObjectInstance(self::MENU);
+        $oMenu->setContentId($iContent);
+        $oMenu->setCard(true);
+
+        try {
+            // Only the direction and confirmation of the relationship are simulated.
+            $bConfirmed = false;
+            $oStub = $this->createStub(BxDolConnection::class);
+            $oStub->method('isConnected')->willReturnCallback(function ($iFrom, $iTo, $bMutual) use (&$bConfirmed, $iRecipient) {
+                return $iFrom == $this->_iProfileId && $iTo == $iRecipient && (!$bMutual || $bConfirmed);
+            });
+            $GLOBALS['bxDolClasses'][$sKey] = $oStub;
+            $this->assertFalse($oMenu->getMenuItem('message-friend'));
+            $bConfirmed = true;
+            $oMenu->setContext('recom_friends');
+            $this->assertFalse($oMenu->getMenuItem('message-friend'));
+            $oMenu->setContext('');
+            $sItem = $oMenu->getMenuItem('message-friend')['item'];
+            $sUrl = BxDolPermalinks::getInstance()->permalink('page.php?i=messenger&profile_id=' . $iRecipient);
+            $this->assertStringContainsString($sUrl, $sItem);
+            $this->assertStringContainsString(_t('_bx_messenger_menu_new_chat_action_title'), $sItem);
+            $oMenu->setCard(false);
+            $this->assertFalse($oMenu->getMenuItem('message-friend'));
+        }
+        finally {
+            $GLOBALS['bxDolClasses'][$sKey] = $oFriends;
+            $oMessenger->setProfileId($iPrevious);
+        }
+    }
+
 }
