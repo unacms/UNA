@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_menu_item_title_unread_comment"><![CDATA[Mark unread comments as new]]></string_add>
+    <string_add name="_cmt_badge_new"><![CDATA[New]]></string_add>
+</resources>

@@ -150,6 +150,10 @@ class BxBaseCmts extends BxDolCmts
         if($this->_aParams)
             $aParams['aParams'] = $this->_aParams;
 
+        if ($this->tracksUnreadComments()) {
+            $aParams['sReadToken'] = (string)BxDolForm::getCsrfToken();
+        }
+
         $sIncludes = $this->addCssJs($aBp, $aDp);
         return ($bDynamicMode ? $sIncludes : '') . $this->_oTemplate->_wrapInTagJsCode("if(window['" . $this->_sJsObjName . "'] == undefined) var " . $this->_sJsObjName . " = new " . $this->_sJsObjClass . "(" . json_encode($aParams) . "); " . $this->_sJsObjName . ".cmtInit();");
     }
@@ -1152,6 +1156,10 @@ class BxBaseCmts extends BxDolCmts
             'bx_if:meta' => [
                 'condition' => !empty($aTmplVarsMeta),
                 'content' => $aTmplVarsMeta
+            ],
+            'bx_if:track_read' => [
+                'condition' => $this->shouldObserveComment($aCmt),
+                'content' => ['comment_id' => (int)$aCmt['cmt_id']]
             ],
             'bx_if:show_pinned' => [
                 'condition' => (int)$aCmt['cmt_pinned'] > 0,

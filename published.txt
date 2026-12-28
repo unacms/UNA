@@ -43,6 +43,7 @@ bx_mailchimp
 bx_market
 bx_massmailer
 bx_messenger
+bx_new_comments
 bx_nexus
 bx_notifications
 bx_oauth

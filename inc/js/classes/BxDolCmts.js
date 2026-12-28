@@ -34,6 +34,7 @@ function BxDolCmts (options) {
     this._sRootId = '#cmts-box-' + this._sSystem + '-' + this._iObjId;
 
     this._bLiveUpdatePaused = false;
+    this._sReadToken = options.sReadToken;
 }
 
 /*--- Main layout functionality ---*/
@@ -73,6 +74,7 @@ BxDolCmts.prototype.cmtInit = function()
 
         // init gallery
         $this._cmtsInitGallery($($this._sRootId));
+        $this._observeComments($($this._sRootId));
     });
 };
 
@@ -870,6 +872,7 @@ BxDolCmts.prototype._getCmt = function (e, iCmtId)
 
                 $this._cmtsInitSeeMore($(this));
                 $this._cmtsInitGallery($(this));
+                $this._observeComments($(this));
             });
         },
         'json'
@@ -949,6 +952,7 @@ BxDolCmts.prototype._cmtsReplace = function(oReplace, sContent, onLoad)
 
             $this._cmtsInitSeeMore($(this));
             $this._cmtsInitGallery($(this));
+            $this._observeComments($(this));
 
             if(typeof onLoad == 'function')
                 onLoad();
@@ -965,6 +969,7 @@ BxDolCmts.prototype._cmtsReplaceContent = function(oParent, sContent, onLoad)
 
             $this._cmtsInitSeeMore($(this));
             $this._cmtsInitGallery($(this));
+            $this._observeComments($(this));
 
             if(typeof onLoad == 'function')
             onLoad();
@@ -980,6 +985,50 @@ BxDolCmts.prototype._cmtsBlink = function(oParent)
         opacity: 0
     }, 5000, function() {
         oParent.find('.' + sBlinkClass).removeClass(sBlinkClass);
+    });
+};
+
+// Observe the header, not the whole subtree of replies. A render alone is not a read.
+BxDolCmts.prototype._observeComments = function(oParent) {
+    if (this._sReadToken === undefined || !window.IntersectionObserver) {
+        return;
+    }
+
+    if (!this._oReadObserver) {
+        this._iSeen = 0;
+        this._oReadObserver = new IntersectionObserver(entries => {
+            let latest = this._iSeen;
+            for (const entry of entries) {
+                if (!entry.isIntersecting || entry.intersectionRatio <= 0) {
+                    continue;
+                }
+                const header = entry.target;
+                this._oReadObserver.unobserve(header);
+                if (document.hidden) {
+                    document.addEventListener('visibilitychange', () => {
+                        if (header.isConnected) {
+                            this._oReadObserver.observe(header);
+                        }
+                    }, {once: true});
+                    continue;
+                }
+                latest = Math.max(latest, Number(header.dataset.bxCommentRead));
+            }
+            if (latest > this._iSeen) {
+                this._iSeen = latest;
+                const data = this._getDefaultActions();
+                data.action = 'MarkRead';
+                data.comment = latest;
+                data.token = this._sReadToken;
+                $.post(this._sActionsUrl, data);
+            }
+        }, {threshold: 0.01});
+    }
+    const root = document.getElementById(this._sRootId.slice(1));
+    oParent.find('[data-bx-comment-read]').each((_, header) => {
+        if (header.closest('[id^="cmts-box-"]') === root && root) {
+            this._oReadObserver.observe(header);
+        }
     });
 };
 

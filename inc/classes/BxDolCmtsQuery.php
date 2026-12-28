@@ -701,6 +701,24 @@ class BxDolCmtsQuery extends BxDolDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    public function getReadPosition(int $iAccount, int $iObject): int
+    {
+        return (int)$this->getOne($this->prepare(
+            "SELECT `comment_id` FROM `sys_cmts_reads` WHERE `account_id` = ? AND `system_id` = ? AND `object_id` = ?",
+            $iAccount, $this->_oMain->getSystemId(), $iObject
+        ));
+    }
+
+    /** A delayed request from another tab cannot move the reader backwards. */
+    public function advanceReadPosition(int $iAccount, int $iObject, int $iComment): void
+    {
+        $this->query($this->prepare(
+            "INSERT INTO `sys_cmts_reads` (`account_id`, `system_id`, `object_id`, `comment_id`) VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE `comment_id` = GREATEST(`comment_id`, ?)",
+            $iAccount, $this->_oMain->getSystemId(), $iObject, $iComment, $iComment
+        ));
+    }
+
     function getComment ($iId, $iCmtId)
     {
         $sFields = $sJoin = "";
@@ -900,6 +918,7 @@ class BxDolCmtsQuery extends BxDolDb
             $aCmtIds = $this->getColumn ($sQuery);
         }
 
+        $this->query($this->prepare("DELETE FROM `sys_cmts_reads` WHERE `system_id` = ? AND `object_id` = ?", $aSystem['system_id'], $iObjectId));
         $sQuery = $this->prepare("DELETE FROM {$this->_sTable} WHERE `cmt_object_id` = ?", $iObjectId);
         $this->query ($sQuery);
         $this->query ("OPTIMIZE TABLE {$this->_sTable}");
@@ -921,6 +940,7 @@ class BxDolCmtsQuery extends BxDolDb
             $aCmtIds = $this->getColumn ("SELECT `cmt_id` FROM {$this->_sTable}");
 
         // delete comments
+        $this->query($this->prepare("DELETE FROM `sys_cmts_reads` WHERE `system_id` = ?", $iSystemId));
         $sQuery = $this->prepare("TRUNCATE TABLE {$this->_sTable}");
         $this->query ($sQuery);
     }

@@ -4683,6 +4683,7 @@
     <string name="_sys_menu_item_title_updates"><![CDATA[Updates]]></string>
     <string name="_sys_menu_item_title_system_trends"><![CDATA[Trends]]></string>
     <string name="_sys_menu_item_title_trends"><![CDATA[Trends]]></string>
+    <string name="_sys_menu_item_title_unread_comment"><![CDATA[Mark unread comments as new]]></string>
     <string name="_sys_menu_title_profiles_create"><![CDATA[Create Profiles]]></string>
     <string name="_sys_menu_title_profile_followings"><![CDATA[Following]]></string>
     <string name="_sys_menu_title_profile_memberships"><![CDATA[Memberships]]></string>
@@ -5844,4 +5845,5 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_cmt_badge_new"><![CDATA[New]]></string>
 </resources>
