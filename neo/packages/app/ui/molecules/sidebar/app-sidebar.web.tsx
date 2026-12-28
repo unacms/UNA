@@ -1,6 +1,6 @@
 'use client';
 import { useHeaderLogo } from 'app/lib/hooks/use-header-logo';
-import { useContext, useEffect, useRef, type ComponentType } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
@@ -10,11 +10,12 @@ import { Icon } from 'app/ui/atoms/icon';
 import Image from 'app/ui/atoms/image';
 import Link from 'app/ui/atoms/link';
 import { UNA_URL } from 'app/config';
-import { appSetting, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util';
+import { appSetting, getDataForMenu, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util';
 import { appStatic } from 'app/lib/app-static';
 import { components } from 'app/components/registry';
 import { useMenuData } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
+import { appendMoreRows, splitMoreRow } from 'app/lib/menu-load-more';
 import { useCurrentUser } from 'app/context/user';
 import { usePref, setPref } from 'app/context/prefs';
 import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
@@ -60,7 +61,7 @@ function isCurrent(item: MenuItem, url: string): boolean {
     return !!url && comparable(appHref(item)) === url;
 }
 
-function SidebarRow({ item, url, icon }: Readonly<{ item: MenuItem; url: string; icon?: string }>) {
+function SidebarRow({ item, url, icon, onPress, disabled }: Readonly<{ item: MenuItem; url: string; icon?: string; onPress?: () => void; disabled?: boolean }>) {
     const href = appHref(item);
     const current = isCurrent(item, url);
     const title = item?.title || item?.name;
@@ -95,18 +96,36 @@ function SidebarRow({ item, url, icon }: Readonly<{ item: MenuItem; url: string;
 
     return href
         ? <NeoButtonLink href={href} {...common}>{content}</NeoButtonLink>
-        : <NeoButton {...common} interactive>{content}</NeoButton>;
+        : <NeoButton {...common} interactive disabled={disabled} onPress={onPress}>{content}</NeoButton>;
 }
 
 /**
  * A group of a menu (a followings module's: Persons, Groups...): its title, which opens and closes it as on UNA's site
- * (kept per device, `sidebarCollapsed`), over its rows. The narrow sidebar shows the rows alone.
+ * (kept per device, `sidebarCollapsed`), over its rows. The narrow sidebar shows the rows alone. A long group ends with
+ * UNA's "Show more", which adds the next rows in its place.
  */
-function SidebarGroup({ groupKey, item, url }: Readonly<{ groupKey: string; item: MenuItem; url: string }>) {
+function SidebarGroup({ object, groupKey, item, url }: Readonly<{ object: string; groupKey: string; item: MenuItem; url: string }>) {
     const collapsed = usePref('sidebarCollapsed') || [];
     const isCollapsed = collapsed.includes(groupKey);
     const title = item?.title || item?.name;
-    const children: MenuItem[] = Array.isArray(item?.subitems) ? item.subitems : [];
+    const subitems = item?.subitems;
+    // The rows "Show more" added, for the menu they were added to: a menu loaded again starts from its first rows.
+    const [added, setAdded] = useState<{ to: unknown; items: MenuItem[] } | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const { rows, more } = splitMoreRow(added && added.to === subitems ? added.items : subitems);
+    const loadMore = async () => {
+        if (!more || isLoading) return;
+        setIsLoading(true);
+        try {
+            const data = await getDataForMenu({ object, params: more.load_more });
+            // No answer (a network error): the button stays, to try again.
+            if (Array.isArray(data?.items)) setAdded({ to: subitems, items: appendMoreRows(rows, data.items) });
+        } catch {
+            // The same.
+        } finally {
+            setIsLoading(false);
+        }
+    };
     const toggle = () => setPref('sidebarCollapsed', isCollapsed ? collapsed.filter((key) => key !== groupKey) : [...collapsed, groupKey]);
 
     return (
@@ -119,9 +138,10 @@ function SidebarGroup({ groupKey, item, url }: Readonly<{ groupKey: string; item
                     </View>
                 </NeoButton>
             </View>
-            {!isCollapsed && children.map((child, index) => (
+            {!isCollapsed && rows.map((child, index) => (
                 <SidebarRow key={`${groupKey}-${child?.name ?? index}`} item={child} url={url} icon={typeof item?.icon === 'string' ? item.icon : undefined} />
             ))}
+            {!isCollapsed && !!more && <SidebarRow item={more} url={url} onPress={loadMore} disabled={isLoading} />}
         </View>
     );
 }
@@ -138,7 +158,7 @@ function SidebarMenu({ object, url, viewer }: Readonly<{ object: string; url: st
                 const key = `${object}-${item?.name ?? index}`;
                 const subitems: MenuItem[] = Array.isArray(item?.subitems) ? item.subitems : [];
                 if (subitems.length && !appHref(item))
-                    return <SidebarGroup key={key} groupKey={key} item={item} url={url} />;
+                    return <SidebarGroup key={key} object={object} groupKey={key} item={item} url={url} />;
 
                 return (
                     <View key={key} className="w-full gap-0.5">
