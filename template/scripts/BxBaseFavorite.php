@@ -325,43 +325,68 @@ class BxBaseFavorite extends BxDolFavorite
 
         $oForm->aInputs['action']['value'] = 'Favorite';
         
+        $bPrivate = $this->usesPrivateLists();
         $aListsValues = [];
         $aLists = $this->_oQuery->getList(array('type' => 'all', 'author_id' => $iAuthorId, 'need_default' => true));
         foreach($aLists as $aList)
             $aListsValues[$aList['id']] = $this->_oTemplate->parseHtmlByName('favorite_do_favorite_privacy_item.html', [
-                'title' => $aList['title'],
+                'title' => $bPrivate ? htmlspecialchars($aList['title']) : $aList['title'],
                 'icon' => BxDolPrivacy::getIcon($aList['allow_view_favorite_list_to'])
             ]);
 
         $oForm->aInputs['list']['values'] = $aListsValues;
-        $oForm->aInputs['list']['value'] = $this->_oQuery->getList(array('type' => 'object_and_author', 'object_id' => $iObjectId, 'author_id' => $iAuthorId));
+        $oForm->aInputs['list']['value'] = $aCurrent = $this->_oQuery->getList(array('type' => 'object_and_author', 'object_id' => $iObjectId, 'author_id' => $iAuthorId));
         $oForm->aInputs['list']['label_as_html'] = true;
 
-        $oModule = BxDolModule::getInstance($this->_aSystem["name"]);
-        $CNF = $oModule->_oConfig->CNF;    
+        if($bPrivate) {
+            unset($oForm->aInputs['allow_view_favorite_list_to'], $oForm->aInputs['list']['checker']);
+            $oForm->aInputs['list']['required'] = false;
+            $oForm->initChecker();
+        }
+        elseif(!$this->_setListPrivacy($oForm))
+            return ['code' => 5, 'message' => _t('_favorite_err_cannot_perform_action')];
 
-        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF["OBJECT_PRIVACY_LIST_VIEW"]);
-        if (!$oPrivacy) 
-            return array('code' => 5, 'message' => _t('_favorite_err_cannot_perform_action'));
-
-        $aSave = array('db' => array('pass' => 'Xss'));
-        $aGroupChooser = $oPrivacy->getGroupChooser($CNF["OBJECT_PRIVACY_LIST_VIEW"]);
-        $oForm->aInputs["allow_view_favorite_list_to"] = array_merge($oForm->aInputs["allow_view_favorite_list_to"], $aGroupChooser, $aSave);
-        
         if ($oForm->isSubmittedAndValid()) {
             $mList = $oForm->getCleanValue('list');
             $aList = is_array($mList) ? $mList : array();
 
             $sTitle = $oForm->getCleanValue('title');
-            if ($sTitle) {
-                 $sAllowViewTo = $oForm->getCleanValue('allow_view_favorite_list_to');
-                 $iAddList = $this->_oQuery->addList($iAuthorId, $sTitle, $sAllowViewTo);
-                 array_push($aList, $iAddList);
+            if($bPrivate) {
+                if(!is_string($sTitle) || (!is_array($mList) && !empty($mList)))
+                    return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+
+                foreach($aList as $mixedId)
+                    if(!is_scalar($mixedId) || !isset($aListsValues[$mixedId]))
+                        return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+
+                $aList = array_unique($aList);
+                $sTitle = trim((string)$sTitle);
+                if(get_mb_len($sTitle) > 255)
+                    return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
             }
 
-            $this->_oQuery->clearFavorite($iObjectId, $iAuthorId);
-            foreach ($aList as $iList) {
-                $this->_oQuery->doFavorite($iObjectId, $iAuthorId, $iList);
+            if($bPrivate ? $sTitle !== '' : $sTitle) {
+                 $sAllowViewTo = $bPrivate ? BX_DOL_PG_MEONLY : $oForm->getCleanValue('allow_view_favorite_list_to');
+                 $iAddList = $this->_oQuery->addList($iAuthorId, $sTitle, $sAllowViewTo);
+                 if(!$iAddList)
+                     return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+                 $aList[] = $iAddList;
+            }
+
+            if($bPrivate) {
+                if(!$aList)
+                    return $this->isUndo() && $aCurrent ? $this->doFavorite() : ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+
+                if(!$this->_oQuery->savePrivateMemberships($iObjectId, $iAuthorId, $aList, $aCurrent))
+                    return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+
+                if(!$aCurrent)
+                    $this->isAllowedFavorite(true);
+            }
+            else {
+                $this->_oQuery->clearFavorite($iObjectId, $iAuthorId);
+                foreach ($aList as $iList)
+                    $this->_oQuery->doFavorite($iObjectId, $iAuthorId, $iList);
             }
 
             $this->_trigger();
@@ -407,6 +432,19 @@ class BxBaseFavorite extends BxDolFavorite
         return array('popup' => $sPopupContent, 'popup_id' => $sPopupId);
     }
     
+    protected function _setListPrivacy($oForm)
+    {
+        $oModule = BxDolModule::getInstance($this->_aSystem['name']);
+        $sObject = $oModule->_oConfig->CNF['OBJECT_PRIVACY_LIST_VIEW'];
+        $oPrivacy = BxDolPrivacy::getObjectInstance($sObject);
+        if(!$oPrivacy)
+            return false;
+
+        $oForm->aInputs['allow_view_favorite_list_to'] = array_merge($oForm->aInputs['allow_view_favorite_list_to'],
+            $oPrivacy->getGroupChooser($sObject), ['db' => ['pass' => 'Xss']]);
+        return true;
+    }
+
     protected function _getEditList($aData)
     {
         if (!$this->isEnabled())
@@ -420,25 +458,27 @@ class BxBaseFavorite extends BxDolFavorite
         $oForm->aInputs['list_id']['value'] = $aData['id'];
         $oForm->aInputs['object_id']['value'] = 0;
         $oForm->aInputs['action']['value'] = 'EditList';
-        $oModule = BxDolModule::getInstance($this->_aSystem["name"]);
-        $CNF = $oModule->_oConfig->CNF;    
-        
-        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF["OBJECT_PRIVACY_LIST_VIEW"]);
-        if(!$oPrivacy) 
-            return;
-        
-        $aSave = array('db' => array('pass' => 'Xss'));
-        $aGroupChooser = $oPrivacy->getGroupChooser($CNF["OBJECT_PRIVACY_LIST_VIEW"]);
-        $oForm->aInputs["allow_view_favorite_list_to"] = array_merge($oForm->aInputs["allow_view_favorite_list_to"], $aGroupChooser, $aSave);
-        
+        $bPrivate = $this->usesPrivateLists();
         $oForm->aInputs['title']['value'] = $aData['title'];
-        $oForm->aInputs['allow_view_favorite_list_to']['value'] = $aData['allow_view_favorite_list_to'];
+        if($bPrivate) {
+            unset($oForm->aInputs['allow_view_favorite_list_to']);
+            $oForm->initChecker();
+        }
+        elseif(!$this->_setListPrivacy($oForm))
+            return;
+        else
+            $oForm->aInputs['allow_view_favorite_list_to']['value'] = $aData['allow_view_favorite_list_to'];
 
         if($oForm->isSubmittedAndValid()) {
             
             $sTitle = $oForm->getCleanValue('title');
-            if ($sTitle){
-                $sAllowViewTo = $oForm->getCleanValue('allow_view_favorite_list_to');
+            if($bPrivate) {
+                if(!is_string($sTitle) || trim($sTitle) === '' || get_mb_len($sTitle) > 255)
+                    return ['code' => 4, 'message' => _t('_favorite_err_cannot_perform_action')];
+                $sTitle = trim($sTitle);
+            }
+            if($bPrivate || $sTitle) {
+                $sAllowViewTo = $bPrivate ? BX_DOL_PG_MEONLY : $oForm->getCleanValue('allow_view_favorite_list_to');
                 $this->_oQuery->editList($aData['id'], $sTitle, $sAllowViewTo);
             }
             return array(

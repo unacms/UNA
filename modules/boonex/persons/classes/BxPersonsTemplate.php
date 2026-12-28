@@ -21,6 +21,30 @@ class BxPersonsTemplate extends BxBaseModProfileTemplate
 
         $this->_bUnitCard = true;
     }
+
+    public function getFavoriteFilters($oFavorite, $aLists, $iOwner, $mixedList)
+    {
+        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $this->_oConfig->CNF['URI_VIEW_FAVORITES'] . '&profile_id=' . $iOwner));
+        $aItems = [];
+        array_unshift($aLists, ['id' => null, 'title' => _t('_all')]);
+        foreach($aLists as $aList) {
+            $iId = $aList['id'];
+            $aItems[] = [
+                'url' => htmlspecialchars($iId === null ? $sUrl : bx_append_url_params($sUrl, ['list_id' => (int)$iId])),
+                'title' => htmlspecialchars($aList['title']),
+                'current' => (string)$mixedList === (string)$iId ? 'page' : 'false',
+                'style' => (string)$mixedList === (string)$iId ? 'bx-btn-primary' : ''
+            ];
+        }
+
+        return $this->parseHtmlByName('favorite-filters.html', [
+            'bx_repeat:lists' => $aItems,
+            'bx_if:edit' => [
+                'condition' => (int)$mixedList > 0,
+                'content' => ['js_object' => $oFavorite->getJsObjectName(), 'id' => (int)$mixedList, 'script' => $oFavorite->getJsScript()]
+            ]
+        ]);
+    }
 }
 
 /** @} */

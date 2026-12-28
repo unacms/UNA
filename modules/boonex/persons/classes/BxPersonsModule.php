@@ -21,6 +21,52 @@ class BxPersonsModule extends BxBaseModProfileModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_AUTHOR'];
     }
 
+    public function serviceBrowseFavorite($iProfileId = 0, $aParams = [])
+    {
+        $oFavorite = $this->getObjectFavorite();
+        if(!$oFavorite)
+            return '';
+
+        if(!$oFavorite->usesPrivateLists())
+            return parent::serviceBrowseFavorite($iProfileId, $aParams);
+
+        $iOwner = (int)bx_get_logged_profile_id();
+        if(!$iOwner || (int)($iProfileId ?: bx_get('profile_id') ?: $iOwner) !== $iOwner)
+            return '';
+
+        $aParams['user'] = $iOwner;
+        if(!isset($aParams['list_id']) && bx_get('list_id') !== false)
+            $aParams['list_id'] = (int)bx_get('list_id');
+
+        $bEmpty = $aParams['empty_message'] ?? true;
+        unset($aParams['empty_message']);
+        $aBlock = $this->_serviceBrowse('favorite', $aParams, BX_DB_PADDING_DEF, $bEmpty);
+        if($this->_bIsApi || !is_array($aBlock) || !isset($aBlock['content']))
+            return $aBlock;
+
+        $aLists = $oFavorite->getQueryObject()->getList(['type' => 'all', 'author_id' => $iOwner, 'need_default' => true]);
+        if(count($aLists) > 1)
+            $aBlock['content'] = $this->_oTemplate->getFavoriteFilters($oFavorite, $aLists, $iOwner, $aParams['list_id'] ?? null) . $aBlock['content'];
+
+        return $aBlock;
+    }
+
+    // The shared list services include public sharing and list metadata.
+    public function serviceBrowseFavoriteLists($iProfileId = 0, $aParams = [])
+    {
+        return $this->serviceBrowseFavorite($iProfileId, $aParams);
+    }
+
+    public function serviceFavoritesListInfo($aParams = [])
+    {
+        return false;
+    }
+
+    public function serviceFavoritesListActions()
+    {
+        return false;
+    }
+
     public function servicePrepareFields ($aFieldsProfile)
     {
         $a = parent::_servicePrepareFields($aFieldsProfile, array(), array());
