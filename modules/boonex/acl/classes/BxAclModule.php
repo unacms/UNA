@@ -564,10 +564,14 @@ class BxAclModule extends BxBaseModGeneralModule
      */
     public function serviceCancelSubscriptionItem($iClientId, $iSellerId, $iItemId, $iItemCount, $sOrder)
     {
-        $iItemTrial = 0;
         $aItemInfo = $this->_oDb->getPrices(['type' => 'by_id', 'value' => $iItemId]);
-        if(empty($aItemInfo) || !is_array($aItemInfo) || !($iItemTrial = (int)$aItemInfo['trial']))
+        if(empty($aItemInfo) || !is_array($aItemInfo))
             return false;
+
+        // Stopping renewal leaves paid access to expire on its saved date.
+        $iItemTrial = (int)$aItemInfo['trial'];
+        if(!$iItemTrial)
+            return true;
 
         $oAcl = BxDolAcl::getInstance();
 

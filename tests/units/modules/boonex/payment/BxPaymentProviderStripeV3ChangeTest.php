@@ -25,6 +25,7 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
 
         $this->_oModule = new class {
             public $aLogs = [];
+            public $_oConfig;
 
             public function log($mixedContents, $sName = '', $sTitle = '', $iLevel = 0)
             {
@@ -96,6 +97,40 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
             }
             $this->assertSame($aExpected, json_decode($sResponse, true, 512, JSON_THROW_ON_ERROR));
         }
+    }
+
+    public function testCancellationSchedulesTheEndOfThePaidPeriod(): void
+    {
+        $this->_oModule->_oConfig = new class {
+            public function getName()
+            {
+                return 'test_payment';
+            }
+        };
+        $oStripe = $this->bxFakeStripe(null);
+        $oStripe->subscriptions = new class {
+            public array $aUpdated = [];
+
+            public function retrieve($sId)
+            {
+                return $this;
+            }
+
+            public function jsonSerialize(): array
+            {
+                return ['status' => 'active'];
+            }
+
+            public function update($sId, $aParams)
+            {
+                $this->aUpdated[] = [$sId, $aParams];
+                return $this;
+            }
+        };
+        $this->bxSetProtected($this->_oProvider, '_oStripe', $oStripe);
+        $this->assertTrue($this->_oProvider->isCancelAtPeriodEndSupported());
+        $this->assertTrue($this->_oProvider->cancelRecurring(1, 'customer_1', 'sub_1', true));
+        $this->assertSame([['sub_1', ['cancel_at_period_end' => true]]], $oStripe->subscriptions->aUpdated);
     }
 
     public function testGetPeriod(): void
