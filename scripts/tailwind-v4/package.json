@@ -1,0 +1,13 @@
+{
+  "name": "una-tailwind-preview",
+  "private": true,
+  "scripts": {
+    "generate": "node generate.cjs",
+    "test": "node --test generate.test.cjs"
+  },
+  "dependencies": {
+    "@tailwindcss/node": "4.3.5",
+    "@tailwindcss/oxide": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}
