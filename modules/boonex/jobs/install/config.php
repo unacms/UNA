@@ -18,7 +18,7 @@ $aConfig = array(
     'name' => 'bx_jobs',
     'title' => 'Jobs',
     'note' => 'Jobs, vacancies',
-    'version' => '14.0.2.DEV',
+    'version' => '14.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

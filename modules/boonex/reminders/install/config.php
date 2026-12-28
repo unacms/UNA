@@ -18,7 +18,7 @@ $aConfig = array(
     'name' => 'bx_reminders',
     'title' => 'Reminders',
     'note' => 'Reminders, scheduled reminders',
-    'version' => '11.0.2.DEV',
+    'version' => '11.0.0',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

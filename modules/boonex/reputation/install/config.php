@@ -17,7 +17,7 @@ $aConfig = [
     'name' => 'bx_reputation',
     'title' => 'Reputation',
     'note' => 'Reputation, points, ranks',
-    'version' => '15.0.2.DEV',
+    'version' => '15.0.0',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

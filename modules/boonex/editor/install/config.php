@@ -17,7 +17,7 @@ $aConfig = array(
     'name' => 'bx_editor',
     'title' => 'Editor',
     'note' => 'Editor, rich text editor',
-    'version' => '14.0.2.DEV',
+    'version' => '14.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

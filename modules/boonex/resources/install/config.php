@@ -17,7 +17,7 @@ $aConfig = [
     'name' => 'bx_resources',
     'title' => 'Resources',
     'note' => 'Resources, shared resources',
-    'version' => '15.0.2.DEV',
+    'version' => '15.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

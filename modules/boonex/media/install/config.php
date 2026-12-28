@@ -18,7 +18,7 @@ $aConfig = array(
     'name' => 'bx_media',
     'title' => 'Media Manager',
     'note' => 'Uploader with recent files, and an image editor for uploads, profile covers, profile pictures and header images.',
-    'version' => '15.0.1.DEV',
+    'version' => '15.0.0',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
