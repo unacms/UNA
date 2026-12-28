@@ -4,7 +4,6 @@ bx_acl
 bx_ads
 bx_albums
 bx_analytics
-bx_anon_follow
 bx_antispam
 bx_api
 bx_artificer
