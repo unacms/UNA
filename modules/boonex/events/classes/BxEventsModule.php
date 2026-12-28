@@ -86,7 +86,16 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         if ($sLocation)
             $oICalLink->address($sLocation);
 
-        $sCalendar = $oICalLink->ics([], ['format' => Ics::FORMAT_FILE]);
+        $aOptions = [];
+        $iHours = (int)($aContentInfo[$CNF['FIELD_REMINDER']] ?? 0);
+        if ($iHours > 0 && $this->_oConfig->isInternalNotifications()) {
+            // Match the notification job's elapsed hours, including across daylight saving changes.
+            $aOptions['REMINDER'] = [
+                'TIME' => new DateTimeImmutable('@' . ($oDateStart->getTimestamp() - 3600 * $iHours)),
+                'DESCRIPTION' => $aContentInfo[$CNF['FIELD_TITLE']],
+            ];
+        }
+        $sCalendar = $oICalLink->ics($aOptions, ['format' => Ics::FORMAT_FILE]);
 
         header('Content-Type: text/calendar; charset=utf-8');
         header('Content-Disposition: inline; filename="event.ics"');
