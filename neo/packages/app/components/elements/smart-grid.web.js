@@ -162,6 +162,9 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 storage_object: 'sys_images_editor',
                 images_transcoder: 'sys_images_editor',
                 multiple: false,
+                // One picture, uploaded beside the others: a plain single field makes UNA delete the pictures
+                // of the other tiles that it still counts as pending uploads.
+                image_type: 'image',
                 uploaders: [
                     "sys_html5"
                 ],
@@ -213,6 +216,11 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         }
         if (addType.type === 'image') {
             content = lastFileId(d.content);
+            // Saved without a new picture: the tile stays as it was.
+            if (!content) {
+                setAddType(false);
+                return;
+            }
             content_data = { id: content };
         }
         if (addType.type === 'link') {
