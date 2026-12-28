@@ -180,7 +180,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
             $iId = $oStorage->storeFileFromForm($_FILES['file'], $bPrivate, $iProfileId, $iContentId);
 
         if ($iId) {
-            $oStorage->updateGhostsUploaderId($iId, $this->_aObject['id']);
+            $this->recordUpload($oStorage, $iId);
 
             $aResponse = ['success' => 1, 'id' => $iId];
         } else {

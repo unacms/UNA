@@ -49,6 +49,7 @@ BxDolUploaderBase.prototype.init = function (sUploaderObject, sStorageObject, sU
     this._iContentId = undefined == options.content_id || '' == options.content_id ? '' : parseInt(options.content_id);
 
     this._sImagesTranscoder = options.images_transcoder ? options.images_transcoder : '';
+    this._sFormScope = options.form_scope || '';
     this._sUploadToken = options.upload_token ? options.upload_token : '';
 
     this._isPrivate = undefined == options.storage_private || parseInt(options.storage_private) ? 1 : 0;
@@ -194,7 +195,8 @@ BxDolUploaderBase._restoreGhostsBatch = function (aBatch) {
             return $.extend({
                 uo: oItem.uploader._sUploaderObject,
                 so: oItem.uploader._sStorageObject,
-                uid: oItem.uploader._sUniqId
+                uid: oItem.uploader._sUniqId,
+                form_scope: oItem.uploader._sFormScope
             }, oItem.uploader._getRestoreGhostsParams());
         })
     }, function (aData) {
@@ -345,7 +347,7 @@ BxDolUploaderBase.prototype._getFileContainerId = function (iFileId) {
 };
 
 BxDolUploaderBase.prototype._getUrlWithStandardParams = function () {
-    return sUrlRoot + 'storage_uploader.php?uo=' + this._sUploaderObject + '&so=' + this._sStorageObject + '&uid=' + this._sUniqId;
+    return sUrlRoot + 'storage_uploader.php?uo=' + this._sUploaderObject + '&so=' + this._sStorageObject + '&uid=' + this._sUniqId + (this._sFormScope ? '&form_scope=' + this._sFormScope : '');
 }
 
 BxDolUploaderBase.prototype._lockPageFromLeaving = function () {
@@ -613,6 +615,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
 					formData.append('c', this._iContentId);
 					formData.append('p', this._isPrivate);
 					formData.append('a', 'upload');
+					if (this._sFormScope) formData.append('form_scope', this._sFormScope);
 					if (this._sUploadToken)
 					    formData.append('ut', this._sUploadToken);
 
@@ -891,6 +894,7 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
                 $.each(oOptions.bx_form, function (sName) {
                     fd.append(sName, this);
                 });
+                if ($this._sFormScope) fd.append('form_scope', $this._sFormScope);
                 if ($this._sUploadToken)
                     fd.append('ut', $this._sUploadToken);
                 
@@ -1236,6 +1240,7 @@ function BxDolUploaderRecordVideo (sUploaderObject, sStorageObject, sUniqId, opt
 
         var data = new FormData(form);
         if (this._blob != null) data.append("f[]", this._blob, new Date().toISOString() + '.webm');
+        if (this._sFormScope) data.append('form_scope', this._sFormScope);
         if (this._sUploadToken)
             data.append('ut', this._sUploadToken);
 

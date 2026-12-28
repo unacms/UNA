@@ -42,6 +42,7 @@ BxMediaUploader.prototype.init = function (sUploaderObject, sStorageObject, sUni
     this._sImagesTranscoder = options.images_transcoder ? options.images_transcoder : '';
     this._isPrivate = undefined == options.storage_private || parseInt(options.storage_private) ? 1 : 0;
     this._sUploaderInstanceName = options.uploader_instance_name ? options.uploader_instance_name : '';
+    this._sFormScope = options.form_scope || '';
     this._sUploadToken = options.upload_token ? options.upload_token : '';
     this._sCsrfToken = options.csrf_token ? options.csrf_token : '';
     
@@ -89,6 +90,7 @@ BxMediaUploader.prototype.popupShow = function (oLabels)
 				formData.append('c', $this._iContentId);
 				formData.append('p', $this._isPrivate);
 				formData.append('a', 'upload');
+				if ($this._sFormScope) formData.append('form_scope', $this._sFormScope);
 				if ($this._sUploadToken)
 					formData.append('ut', $this._sUploadToken);
 
@@ -248,6 +250,7 @@ BxMediaUploader.prototype.uploadFile = function (oFile) {
         formData.append('c', this._iContentId);
         formData.append('p', this._isPrivate);
         formData.append('a', 'upload');
+        if (this._sFormScope) formData.append('form_scope', this._sFormScope);
         if (this._sUploadToken) formData.append('ut', this._sUploadToken);
 
         const request = new XMLHttpRequest();
@@ -271,7 +274,7 @@ BxMediaUploader.prototype.uploadFile = function (oFile) {
     }
     else{
         // a recent file unchanged: the server copies it by its id
-        $.post(sUrlRoot + $this._sActionsUri + 'CopyFile/', { csrf_token: this._sCsrfToken, FileId: oFile.id, SourceStorage: oFile.object, StorageObject: this._sStorageObject, UniqId: this._sUniqId, UploaderInstanceName: this._sUploaderInstanceName, UploaderObject: this._sUploaderObject, isPrivate: this._isPrivate, ContentId: this._iContentId, isMultiple: this._isMultiple ? 1 : 0 }, function (data) {
+        $.post(sUrlRoot + $this._sActionsUri + 'CopyFile/', { csrf_token: this._sCsrfToken, FileId: oFile.id, SourceStorage: oFile.object, StorageObject: this._sStorageObject, UniqId: this._sUniqId, form_scope: this._sFormScope, UploaderInstanceName: this._sUploaderInstanceName, UploaderObject: this._sUploaderObject, isPrivate: this._isPrivate, ContentId: this._iContentId, isMultiple: this._isMultiple ? 1 : 0 }, function (data) {
 			var sResult = jQuery(data).text();
 			oFile.status = true;
 			oFile.failed = !sResult || $this._getUploadError(sResult) !== '';
@@ -562,7 +565,7 @@ BxMediaUploader.prototype._getFileContainerId = function (iFileId) {
 };
 
 BxMediaUploader.prototype._getUrlWithStandardParams = function () {
-    return sUrlRoot + 'storage_uploader.php?uo=' + this._sUploaderObject + '&so=' + this._sStorageObject + '&uid=' + this._sUniqId;
+    return sUrlRoot + 'storage_uploader.php?uo=' + this._sUploaderObject + '&so=' + this._sStorageObject + '&uid=' + this._sUniqId + (this._sFormScope ? '&form_scope=' + this._sFormScope : '');
 }
 
 BxMediaUploader.prototype._lockPageFromLeaving = function () {

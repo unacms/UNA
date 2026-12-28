@@ -187,6 +187,7 @@ abstract class BxDolUploader extends BxDolFactory
     protected $_sStorageObject; ///< storage object name
     protected $_bMultiple;
 
+    protected $_sFormScope = '';
     protected $_sUniqId; ///< uniq id used to generate UploaderJsInstance, ResultContainerId, UploadInProgressContainerId and PopupContainerId
     protected $_sUploaderJsInstance; ///< uplooader js object instance name
     protected $_sUploadInProgressContainerId; ///< container id where upload in progress element resides
@@ -231,6 +232,42 @@ abstract class BxDolUploader extends BxDolFactory
 
         $this->_aJs = ['BxDolUploader.js'];
         $this->_aCss = ['uploaders.css'];
+    }
+
+    // A pending field groups uploads within the existing profile and storage checks.
+    public static function isFormScope($mixedScope)
+    {
+        return is_string($mixedScope) && preg_match('/^[a-f0-9]{16}$/D', $mixedScope);
+    }
+
+    public function setFormScope($mixedScope)
+    {
+        // Old clients send no scope. A malformed one must never widen a replacement to every pending file.
+        if ($mixedScope === false || $mixedScope === '' || $mixedScope === null)
+            $this->_sFormScope = '';
+        else
+            $this->_sFormScope = self::isFormScope($mixedScope) ? $mixedScope : bin2hex(random_bytes(8));
+    }
+
+    public function hasFormScope()
+    {
+        return $this->_sFormScope !== '';
+    }
+
+    public function recordUpload($oStorage, $iFileId)
+    {
+        return $oStorage->updateGhostsUploaderId($iFileId, $this->_iId, $this->_sFormScope);
+    }
+
+    public function getGhostFilter($mixedContent)
+    {
+        if (!$this->hasFormScope() || (is_array($mixedContent) ? !empty($mixedContent[0]) : $mixedContent))
+            return $mixedContent;
+
+        $aFilter = is_array($mixedContent) ? $mixedContent : [$mixedContent];
+        $aFilter[0] = 0;
+        $aFilter['form_scope'] = $this->_sFormScope;
+        return $aFilter;
     }
 
     static public function getObjectInstance($sObject, $sStorageObject, $sResultContainerId, $oTemplate = false)
@@ -294,6 +331,9 @@ abstract class BxDolUploader extends BxDolFactory
         $mixedContentId = '' === $mixedContentId || !is_scalar($mixedContentId) ? false : bx_process_input($mixedContentId, BX_DATA_INT);
 
         $sImagesTranscoder = isset($aItem['img_trans']) && is_string($aItem['img_trans']) ? bx_process_input($aItem['img_trans']) : '';
+
+        if (!$mixedContentId)
+            $oUploader->setFormScope($aItem['form_scope'] ?? '');
 
         $mixedGhosts = $oUploader->getGhostsWithOrder($iProfileId, 'array', $sImagesTranscoder, $mixedContentId, !empty($aItem['l']));
 
@@ -375,7 +415,7 @@ abstract class BxDolUploader extends BxDolFactory
 
         if($this->_bIsApi && $mixedFiles) {
             if(($iId = $oStorage->storeFileFromForm($mixedFiles, $bPrivate, $iProfileId, $iContentId)))
-                $oStorage->updateGhostsUploaderId($iId, $this->_iId);
+                $this->recordUpload($oStorage, $iId);
 
             return [
                 'success' => 1, 
@@ -388,7 +428,7 @@ abstract class BxDolUploader extends BxDolFactory
 
         foreach($aMultipleFiles as $aFile) {
             if(($iId = $oStorage->storeFileFromForm($aFile, $bPrivate, $iProfileId, $iContentId)))
-                $oStorage->updateGhostsUploaderId($iId, $this->_iId);
+                $this->recordUpload($oStorage, $iId);
             else 
                 $this->appendUploadErrorMessage(_t('_sys_uploader_err_msg', $aFile['name'], $oStorage->getErrorString()));
 
@@ -443,6 +483,7 @@ abstract class BxDolUploader extends BxDolFactory
             'storage_object' => $this->_sStorageObject,
             'images_transcoder' => '',
             'uniq_id' => $this->_sUniqId,
+            'form_scope' => '',
             'template_ghost' => $sJsValue,
             'multiple' => $isMultiple ? 1 : 0,
             'latest' => 0, //--- Return the latest one uploaded ghost only.
@@ -544,7 +585,7 @@ abstract class BxDolUploader extends BxDolFactory
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sImagesTranscoder);
 
         $a = [];
-        $aGhosts = $oStorage->getGhosts($this->isAdmin($iContent) && $iContent ? false : $iProfileId, $mixedContent);
+        $aGhosts = $oStorage->getGhosts($this->isAdmin($iContent) && $iContent ? false : $iProfileId, $this->getGhostFilter($mixedContent));
         foreach($aGhosts as $aFile) {
             $sFileIcon = '';
 
@@ -657,7 +698,7 @@ abstract class BxDolUploader extends BxDolFactory
         if($oStorage === false)
             return $iCount;
 
-        $aGhosts = $oStorage->getGhosts($iProfileId, $mixedContent, $mixedContent ? true : false);
+        $aGhosts = $oStorage->getGhosts($iProfileId, $this->getGhostFilter($mixedContent), !$this->hasFormScope() && $mixedContent);
         foreach ($aGhosts as $aFile)
             $iCount += $oStorage->deleteFile($aFile['id']);
 
