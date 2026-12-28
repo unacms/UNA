@@ -383,7 +383,7 @@ function bx_process_output ($mixedData, $iDataType = BX_DATA_TEXT, $mixedParams 
         return empty($mixedData) ? '' : gmdate("Y-m-d H:i:s\Z", (int)$mixedData);
 
     case BX_DATA_HTML:
-        $s = bx_linkify_html($mixedData, 'class="' . BX_DOL_LINK_CLASS . '"');
+        $s = bx_linkify_html($mixedData, 'class="' . BX_DOL_LINK_CLASS . '"', is_array($mixedParams) && in_array('bare_domains', $mixedParams, true));
 
         // remove empty tags from html content: #4203, #4486, #4827, #4979
         $s = preg_replace('/<(div|p|blockquote|pre|section|article)(?:\s[^>]*)?'.'>((?:\s|<br\s*\/?'.'>)*)<\/\1>/i', '', $s);
@@ -3305,14 +3305,61 @@ REGEX;
 }
 
 /**
- * Wrap in A tag links in HTML string, which aren't wrapped in A tag yet
- * @param $sHtmlOrig - HTML string
- * @param $sAttrs - attributes string to add to the added A tag
- * @return modified HTML string, in case of errror original string is returned
+ * Common domain endings recognized by the NEO editor (editor-mention-html.js).
+ * Share the actual expression with Messenger's live renderer. The first capture
+ * is the opening boundary, the second the address, without sentence punctuation.
  */
-function bx_linkify_html($sHtmlOrig, $sAttrs = '') 
+function bx_bare_domain_pattern()
+{
+    $sEndings = 'com|org|net|edu|gov|mil|int|io|co|dev|app|ai|me|info|biz|tv|xyz|online|site|tech|store|blog|news|live|cloud|design|space|world|life|email|link|page|fm|gg|to|us|uk|ca|au|de|fr|es|it|nl|ru|jp|cn|in|br|mx|pl|se|no|fi|dk|ch|at|be|pt|gr|cz|ie|nz|za|kr|sg|hk|tr|ua|ro|hu';
+    $sLabel = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+    return '(^|[\s(\[>"\x27])((?:' . $sLabel . '\.)+(?:' . $sEndings . ')(?=$|[\s,;!?)\]<"\x27/#]|\.(?=$|[\s<])|:(?=[\s<]|$))(?:[/?#][^\s<>"\x27]*[^\s<>"\x27,.;:!?)\]]|/)?)';
+}
+
+/** Link text nodes only. Inferred URLs stay plain links, without a preview fetch. */
+function bx_linkify_domains_in_dom($dom, $xpath)
+{
+    $sPattern = '~' . bx_bare_domain_pattern() . '~iu';
+    $bChanged = false;
+    $sRel = getParam('sys_add_nofollow') == 'on' ? 'noopener nofollow' : 'noopener';
+    foreach($xpath->query('//text()[not(ancestor::a or ancestor::pre or ancestor::code or ancestor::script or ancestor::style or ancestor::textarea)]') as $oText) {
+        $aParts = preg_split($sPattern, $oText->nodeValue, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if(!$aParts || count($aParts) < 4)
+            continue;
+
+        $oFragment = $dom->createDocumentFragment();
+        foreach($aParts as $i => $sPart) {
+            if($i % 3 !== 2) {
+                $oFragment->appendChild($dom->createTextNode($sPart));
+                continue;
+            }
+
+            $oLink = $dom->createElement('a');
+            $oLink->setAttribute('href', 'https://' . $sPart);
+            $oLink->setAttribute('class', BX_DOL_LINK_CLASS . ' ' . BX_LINK_PLAIN_CLASS);
+            $oLink->setAttribute('target', '_blank');
+            $oLink->setAttribute('rel', $sRel);
+            $oLink->appendChild($dom->createTextNode($sPart));
+            $oFragment->appendChild($oLink);
+        }
+        $oText->parentNode->replaceChild($oFragment, $oText);
+        $bChanged = true;
+    }
+
+    return $bChanged;
+}
+
+/**
+ * Wrap addresses in HTML text. Null attributes mean the caller already
+ * processed explicit URLs and email addresses with its own renderer.
+ */
+function bx_linkify_html($sHtmlOrig, $sAttrs = '', $bBareDomains = false)
 {
     if (!trim($sHtmlOrig))
+        return $sHtmlOrig;
+
+    $bBareDomains = $bBareDomains && preg_match('~' . bx_bare_domain_pattern() . '~iu', $sHtmlOrig);
+    if ($sAttrs === null && !$bBareDomains)
         return $sHtmlOrig;
 
     $sId = 'bx-linkify-' . md5(microtime());
@@ -3320,13 +3367,18 @@ function bx_linkify_html($sHtmlOrig, $sAttrs = '')
     @$dom->loadHTML('<?xml encoding="UTF-8"><div id="' . $sId . '">' . $sHtmlOrig . '</div>');
     $xpath = new DOMXpath($dom);
 
-    foreach ($xpath->query('//text()') as $text) {
-        if (!empty($text->parentNode) && !empty($text->parentNode->tagName) && 'a' == $text->parentNode->tagName)
-            continue;
-        $frag = $dom->createDocumentFragment();
-        @$frag->appendXML(bx_linkify($text->nodeValue, $sAttrs, true));
-        $text->parentNode->replaceChild($frag, $text);
+    if ($sAttrs !== null) {
+        foreach ($xpath->query('//text()') as $text) {
+            if (!empty($text->parentNode) && !empty($text->parentNode->tagName) && 'a' == $text->parentNode->tagName)
+                continue;
+            $frag = $dom->createDocumentFragment();
+            @$frag->appendXML(bx_linkify($text->nodeValue, $sAttrs, true));
+            $text->parentNode->replaceChild($frag, $text);
+        }
     }
+
+    if ($bBareDomains && !bx_linkify_domains_in_dom($dom, $xpath) && $sAttrs === null)
+        return $sHtmlOrig;
 
     if (version_compare(PHP_VERSION, '5.3.6') >= 0)
         $s = $dom->saveHTML($dom->getElementById($sId));

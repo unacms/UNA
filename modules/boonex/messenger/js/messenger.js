@@ -52,6 +52,7 @@
         this.sDefaultFavIcon = $('link[rel="shortcut icon"]').attr('href');
         this.iAttachmentUpdate = false;
         this.iTimer = null;
+        this.bareDomains = oOptions.bare_domains;
         this.sEmbedTemplate = (oOptions.templates && oOptions.templates['embed_template']) || '<a href="__url__">__url__</a>';
         this.sThumbIcon = (oOptions.templates && oOptions.templates['thumb_icon']) || '';
         this.sThumbLetter = (oOptions.templates && oOptions.templates['thumb_letter']) || '';
@@ -1542,6 +1543,44 @@
         return this;
     };
 
+    // Add plain HTTPS links after preview selection. Never interpret text as HTML.
+    function linkBareDomains(root, options) {
+        if (!options)
+            return;
+
+        const pattern = new RegExp(options.pattern, 'giu');
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (node.data.includes('.') && !node.parentElement.closest('a, pre, code, script, style, textarea'))
+                nodes.push(node);
+        }
+
+        for (const node of nodes) {
+            const parts = node.data.split(pattern);
+            if (parts.length === 1)
+                continue;
+
+            const fragment = document.createDocumentFragment();
+            parts.forEach((part, index) => {
+                if (index % 3 !== 2) {
+                    fragment.append(part);
+                    return;
+                }
+
+                const link = document.createElement('a');
+                link.textContent = part;
+                link.href = 'https://' + part;
+                link.className = options.classes;
+                link.target = '_blank';
+                link.rel = options.nofollow ? 'noopener nofollow' : 'noopener';
+                fragment.append(link);
+            });
+            node.replaceWith(fragment);
+        }
+    }
+
     /**
      * Convert plan text links/emails to urls, mailto
      *@param string sText text of the message
@@ -1576,13 +1615,17 @@
                 })
                 .replace(sEmailPattern, str => `<a href="mailto:${str}">${str}</a>`);
 
+        $(oJot).html(sText);
         if (!sUrl) {
-            const aMatch = sText.match(/<a[^"](?!class="bx-mention[^"]*").*href="(https?:\/\/[a-z0-9-+&@#\/%?=~_|!:,.;]*[a-z0-9-+&@#\/%=~_|])".*a>/);
-            if (Array.isArray(aMatch) && aMatch.length >= 2)
-                sUrl = aMatch[1];
+            const links = oJot[0].querySelectorAll('a[href]:not(.bx-mention, .bx-link-plain)');
+            for (const link of links) {
+                const href = link.getAttribute('href');
+                if (/^https?:\/\/[a-z0-9-+&@#\/%?=~_|!:,.;]*[a-z0-9-+&@#\/%=~_|]$/i.test(href))
+                    sUrl = href;
+            }
         }
 
-        $(oJot).html(sText);
+        linkBareDomains(oJot[0], _oMessenger.bareDomains);
         if ($(oJot).siblings(attachmentArea).length)
             return this;
 

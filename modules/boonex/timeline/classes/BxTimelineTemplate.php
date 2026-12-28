@@ -4140,7 +4140,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     protected function _prepareTextForOutput($s, $iEventId = 0)
     {
-    	$s = bx_process_output($s, BX_DATA_HTML);
+        $s = bx_process_output($s, BX_DATA_HTML, ['bare_domains']);
 
         $oMetatags = BxDolMetatags::getObjectInstance($this->_oConfig->getObject('metatags'));
         $s = $oMetatags->metaParse($iEventId, $s);

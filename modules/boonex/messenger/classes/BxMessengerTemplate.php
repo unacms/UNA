@@ -1518,6 +1518,11 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
             'ident' => md5(BX_DOL_URL_ROOT . BX_DOL_SECRET),
 			'ip' => gethostbyname($aUrlInfo['host']),
 			'embed_template' => $sEmbedTemplate,
+            'bare_domains' => json_encode([
+                'pattern' => bx_bare_domain_pattern(),
+                'classes' => BX_DOL_LINK_CLASS . ' ' . BX_LINK_PLAIN_CLASS,
+                'nofollow' => getParam('sys_add_nofollow') == 'on',
+            ], JSON_HEX_TAG),
 			'thumb_icon' => $this->parseHtmlByName('thumb-icon.html', []),
 			'thumb_letter' => $this->parseHtmlByName('thumb-letter.html', []),
 			'add_user_item' => $this->parseHtmlByName('add-user-item.html', []),
