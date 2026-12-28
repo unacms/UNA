@@ -752,7 +752,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     static public function transformSeoLink ($sLink, $sPrefix, $aParams = array())
     {
         static $aMemoryUrls = [];
-        $sMemoryUrlCacheKey = $sLink . serialize($aParams);
+        $sMemoryUrlCacheKey = serialize([$sPrefix, $sLink, $aParams]);
         if (isset($aMemoryUrls[$sMemoryUrlCacheKey]))
             return $aMemoryUrls[$sMemoryUrlCacheKey];
 
@@ -766,10 +766,24 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if (false === $sQuery)
             return false;
 
-        if (function_exists('bx_parse_str'))
+        // A bare page.php can receive its page selector and content ID together in $aParams.
+        $bFromParams = $sQuery === null || $sQuery === '';
+        if ($bFromParams) {
+            if ($sLink !== 'page.php' || empty($aParams['i']) || !is_string($aParams['i']) || !BxDolPageQuery::getPageObjectNameByURI($aParams['i'])) {
+                return false;
+            }
+            foreach (['id', 'profile_id'] as $sKey) {
+                if (isset($aParams[$sKey]) && !is_scalar($aParams[$sKey])) {
+                    return false;
+                }
+            }
+            $aQueryParams = ['i' => $aParams['i']];
+            unset($aParams['i']);
+        } elseif (function_exists('bx_parse_str')) {
             $aQueryParams = bx_parse_str($sQuery);
-        else
+        } else {
             parse_str($sQuery, $aQueryParams);
+        }
 
         $sPageUri = !empty($aQueryParams['i']) ? $aQueryParams['i'] : false;
         unset($aQueryParams['i']);
@@ -890,7 +904,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
         $sRet = false;        
         if ($sSeoPageUri) {
-            $sLinkTransformed = $sPrefix . bx_append_url_params($sSeoPageUri, array_merge($aQueryParams, $aParams), false);
+            $sLinkTransformed = $sPrefix . bx_append_url_params($sSeoPageUri, array_merge($aQueryParams, $aParams), $bFromParams);
             if (defined('BX_MULTISITE_MODULE')) {
                 $s = BxDolPage::multisiteLinkCheck ($sLinkTransformed, $sPageUri, $sPageModule, [$sSeoParamName => $sSeoParamValue]);
                 if (false !== $s) 

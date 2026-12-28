@@ -119,6 +119,35 @@ class SeoLinkTitleTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $this->_oSpy->iTitleCalls);
     }
 
+    public function testPageAndIdInParametersUseTheSameSeoLink(): void
+    {
+        $sId = $this->newValue();
+        $this->_oSpy->sTitle = 'Page from params ' . $sId;
+        $oLinks = BxDolPermalinks::getInstance();
+        $sPage = $oLinks->permalink('page.php?i=home', ['id' => $sId]);
+        $aParams = ['i' => 'home', 'id' => $sId, 'label' => 'A & B'];
+        $this->assertSame($sPage . '?label=A%20%26%20B', $oLinks->permalink('page.php', $aParams));
+        $this->assertSame(BX_DOL_URL_ROOT . $sPage . '?label=A%20%26%20B', $oLinks->permalink(BX_DOL_URL_ROOT . 'page.php', $aParams));
+        $this->assertSame(1, $this->_oSpy->iTitleCalls);
+    }
+
+    public function testBarePageNeedsARegisteredSelector(): void
+    {
+        $this->assertFalse(BxDolPage::transformSeoLink('page.php', ''));
+        $this->assertFalse(BxDolPage::transformSeoLink('page.php?', ''));
+        $this->assertFalse(BxDolPage::transformSeoLink('page.php', '', ['i' => ['home']]));
+        $this->assertFalse(BxDolPage::transformSeoLink('page.php', '', ['i' => 'unknown-test-page', 'id' => 12]));
+        $this->assertFalse(BxDolPage::transformSeoLink('page.php', '', ['i' => 'home', 'id' => [12]]));
+        $this->assertSame($this->_sHome, BxDolPage::transformSeoLink('page.php', '', ['i' => 'home']));
+    }
+
+    public function testDisabledSeoKeepsParameters(): void
+    {
+        $this->bxSetParamCache(self::OPTION, '');
+        $aParams = ['i' => 'home', 'label' => 'A & B'];
+        $this->assertSame('page.php?i=home&label=A%20%26%20B', BxDolPermalinks::getInstance()->permalink('page.php', $aParams));
+    }
+
     public function testNewLinkUsesTitle(): void
     {
         $sId = $this->newValue();
