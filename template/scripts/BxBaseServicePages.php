@@ -419,7 +419,8 @@ class BxBaseServicePages extends BxDol
 
         foreach ($aRefs as $aRef) {
             $aData = json_decode($aRef['data'], true);
-            if (!$this->_editorDataHasImage($aData, $iImageId))
+            // The same tiles whose pictures are checked when a grid is saved, nothing nested deeper.
+            if (!isset(BxDolPage::getBentoGridImages($aData)[$iImageId]))
                 continue;
 
             $iContentId = (int)$aRef['content_id'];
@@ -431,25 +432,6 @@ class BxBaseServicePages extends BxDol
 
             if (BxDolPage::isViewerAllowedBlock($aRef['block_id'], $iContentId, $sContentModule))
                 return bx_api_get_image(['sys_images_editor', 'sys_images_editor'], $iImageId);
-        }
-
-        return false;
-    }
-
-    protected function _editorDataHasImage($aData, $iImageId)
-    {
-        if (!is_array($aData))
-            return false;
-
-        foreach ($aData as $mixed) {
-            if (!is_array($mixed))
-                continue;
-
-            if (isset($mixed['type'], $mixed['content']) && $mixed['type'] === 'image' && (int)$mixed['content'] === (int)$iImageId)
-                return true;
-
-            if ($this->_editorDataHasImage($mixed, $iImageId))
-                return true;
         }
 
         return false;

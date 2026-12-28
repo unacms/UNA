@@ -1205,9 +1205,9 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         $oStorage = BxDolStorage::getObjectInstance('sys_images_editor');
 
         $aSaved = json_decode((string)$oDb->getPageBlockData($iBlockId, $iContentId, $sContentModule), true);
-        $aSavedImages = self::_getBentoGridImages($aSaved);
+        $aSavedImages = self::getBentoGridImages($aSaved);
 
-        $aImages = self::_getBentoGridImages($aTiles);
+        $aImages = self::getBentoGridImages($aTiles);
         foreach ($aImages as $iImageId) {
             if (isset($aSavedImages[$iImageId]) || isAdmin())
                 continue;
@@ -1264,9 +1264,10 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     }
 
     /**
-     * Ids of the pictures of a bento grid, by id.
+     * Ids of the pictures of a bento grid, by id: of its image tiles only. Who may see a picture and who may save it
+     * are both told by this list.
      */
-    static protected function _getBentoGridImages($aData)
+    static public function getBentoGridImages($aData)
     {
         $aImages = [];
         foreach (is_array($aData) ? $aData : [] as $aTiles)
