@@ -334,6 +334,14 @@ BxDolGridAg.prototype._mount = function () {
     if (this._bCardView) {
         oOptions.columnDefs = [{ colId: '_bx_card', headerName: '', flex: 1, sortable: false, resizable: false, suppressHeaderMenuButton: true }];
         oOptions.headerHeight = 0;
+        // There is no header or focusable cell in card view. AG Grid would keep
+        // looking for one when Tab enters the grid, before reaching the actions.
+        oOptions.focusGridInnerElement = ({ fromBottom }) => {
+            const aStops = this._rowStops(eGrid);
+            const eStop = aStops.at(fromBottom ? -1 : 0) || this._outsideStop(eGrid, fromBottom);
+            eStop?.focus();
+            return true;
+        };
         oOptions.isFullWidthRow = () => true;
         oOptions.fullWidthCellRenderer = BxDolGridAgCard;
         if (this._hasKind('checkbox'))
@@ -434,13 +442,13 @@ BxDolGridAg.prototype._onTab = function (ev, eGrid) {
         eTo = eAll && eAll !== eFrom ? eAll : aControls[0];
     }
     else if (ev.shiftKey)
-        eTo = iFrom > 0 ? aControls[iFrom - 1] : eGrid.querySelector('.ag-header-cell');
+        eTo = iFrom > 0 ? aControls[iFrom - 1] : this._backFromFirst(eGrid);
     else
         eTo = aControls[iFrom + 1];
 
     // Past the last control: the first one after the grid.
     if (!eTo && !ev.shiftKey)
-        eTo = this._tabStops([document.body]).find((e) => !eGrid.contains(e) && (eGrid.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
+        eTo = this._outsideStop(eGrid, false);
 
     if (!eTo)
         return;
@@ -448,6 +456,16 @@ BxDolGridAg.prototype._onTab = function (ev, eGrid) {
     ev.stopPropagation();
     ev.preventDefault();
     eTo.focus();
+};
+
+BxDolGridAg.prototype._backFromFirst = function (eGrid) {
+    return this._bCardView ? this._outsideStop(eGrid, true) : eGrid.querySelector('.ag-header-cell');
+};
+
+BxDolGridAg.prototype._outsideStop = function (eGrid, bBack) {
+    const aStops = this._tabStops([document.body]);
+    const iDirection = bBack ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    return (bBack ? aStops.reverse() : aStops).find((e) => !eGrid.contains(e) && (eGrid.compareDocumentPosition(e) & iDirection));
 };
 
 /**
