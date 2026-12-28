@@ -33,6 +33,7 @@ class BxStoriesSearchResultMedia extends BxBaseModTextSearchResult
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),
                 'story' => array('value' => '', 'field' => 'content_id', 'operator' => '='),
                 'featured' => array('value' => '', 'field' => 'featured', 'operator' => '<>'),
+                'expired' => ['value' => time(), 'field' => 'expired', 'operator' => '>', 'table' => 'bx_stories_entries'],
                 'status' => array('value' => 'active', 'field' => 'status', 'operator' => '=', 'table' => 'bx_stories_entries'),
                 'statusAdmin' => array('value' => 'active', 'field' => 'status_admin', 'operator' => '=', 'table' => 'bx_stories_entries'),
             ),
@@ -80,11 +81,18 @@ class BxStoriesSearchResultMedia extends BxBaseModTextSearchResult
 
         switch ($sMode) {
             case 'story':
-                $iAlbumId = (int)$aParams['story_id'];
-                $this->aCurrent['restriction']['story']['value'] = $iAlbumId;
-                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $iAlbumId);
+                $iStoryId = (int)($aParams['story_id'] ?? 0);
+                $aStory = $this->oModule->_oDb->getContentInfoById($iStoryId);
+                if (!$aStory || $this->oModule->checkAllowedView($aStory) !== CHECK_ACTION_RESULT_ALLOWED) {
+                    $this->isError = true;
+                    break;
+                }
+                // A specific story already passed its expiry and privacy checks, including archive access.
+                unset($this->aCurrent['restriction']['expired']);
+                $this->aCurrent['restriction']['story']['value'] = $iStoryId;
+                $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $iStoryId);
                 $this->aCurrent['title'] = _t('_bx_stories_page_title_browse_media_in_story');
-                $this->aCurrent['rss']['link'] = 'modules/?r=stories/rss_media/' . $sMode . '/' . $iAlbumId;
+                $this->aCurrent['rss']['link'] = 'modules/?r=stories/rss_media/' . $sMode . '/' . $iStoryId;
                 $this->aCurrent['sorting'] = 'order';
                 $this->sOrderDirection = 'ASC';
                 $this->setProcessPrivateContent(true);

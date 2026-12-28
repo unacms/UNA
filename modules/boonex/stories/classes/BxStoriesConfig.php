@@ -87,6 +87,10 @@ class BxStoriesConfig extends BxBaseModTextConfig
 
             // objects
             'OBJECT_STORAGE' => 'bx_stories_files',
+            // Stories keep both kinds of attachment in one ordered upload field.
+            'OBJECT_STORAGE_PHOTOS' => 'bx_stories_files',
+            'OBJECT_STORAGE_VIDEOS' => 'bx_stories_files',
+            'OBJECT_IMAGES_TRANSCODER_PREVIEW_PHOTOS' => 'bx_stories_proxy_preview',
             'OBJECT_IMAGES_TRANSCODER_PREVIEW' => 'bx_stories_proxy_preview',
             'OBJECT_IMAGES_TRANSCODER_GALLERY' => '',
             'OBJECT_IMAGES_TRANSCODER_BIG' => 'bx_stories_big',

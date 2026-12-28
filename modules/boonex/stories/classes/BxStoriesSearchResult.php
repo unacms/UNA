@@ -30,7 +30,7 @@ class BxStoriesSearchResult extends BxBaseModTextSearchResult
             'object_metatags' => 'bx_stories',
             'title' => _t('_bx_stories_page_title_browse'),
             'table' => 'bx_stories_entries',
-            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added'),
+            'ownFields' => array('id', 'title', 'text', 'thumb', 'author', 'added', 'expired'),
             'searchFields' => array(),
             'restriction' => array(
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),
@@ -70,10 +70,11 @@ class BxStoriesSearchResult extends BxBaseModTextSearchResult
         switch ($sMode) {
 
             case 'author':
-                $this->aCurrent['restriction']['expired'] = '';
-
-                if(!$this->_updateCurrentForAuthor($sMode, $aParams, $oProfileAuthor))
+                if (!$this->_updateCurrentForAuthor($sMode, $aParams, $oProfileAuthor)) {
                     $this->isError = true;
+                } elseif (bx_get_logged_profile_id() == $oProfileAuthor->id() || $this->oModule->_isModerator()) {
+                    unset($this->aCurrent['restriction']['expired']);
+                }
                 break;
                 
             case 'context':
@@ -123,6 +124,38 @@ class BxStoriesSearchResult extends BxBaseModTextSearchResult
 
         $this->addConditionsForPrivateContent($CNF, $oProfileAuthor);
         $this->addCustomConditions($CNF, $oProfileAuthor, $sMode, $aParams);
+    }
+
+    // The default story form collects media captions, but no story title or thumbnail.
+    public function decodeDataAPI($a, $sMethod = 'getDataAPI')
+    {
+        $aRows = parent::decodeDataAPI($a, $sMethod);
+        if (!is_array($aRows) || !$aRows || $sMethod !== 'getDataAPI') {
+            return $aRows;
+        }
+
+        $aIds = [];
+        foreach ($aRows as $i => $aRow) {
+            if (($aRow['module'] ?? '') === $this->oModule->getName() && !empty($aRow['id'])) {
+                $aIds[$i] = $aRow['id'];
+            }
+        }
+
+        $CNF = &$this->oModule->_oConfig->CNF;
+        $aMedia = $this->oModule->_oDb->getStoryPreviews($aIds);
+        $oTranscoder = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_TRANSCODER_BROWSE']);
+        BxDolTranscoder::primeFilesOfStorage($CNF['OBJECT_STORAGE'], array_column($aMedia, 'file_id'));
+        foreach ($aIds as $i => $iId) {
+            $aFirst = $aMedia[$iId] ?? [];
+            if (trim((string)$aRows[$i]['title']) === '') {
+                $aRows[$i]['title'] = trim($aFirst['title'] ?? '') ?: _t('_bx_stories_menu_item_title_view_entry_submenu_entry');
+            }
+            if ($aFirst && empty($aRows[$i]['image']) && $oTranscoder && ($sUrl = $oTranscoder->getFileUrl($aFirst['file_id']))) {
+                [$iWidth, $iHeight] = array_pad(explode('x', (string)$aFirst['data']), 2, 0);
+                $aRows[$i]['image'] = ['storage' => $CNF['OBJECT_STORAGE'], 'src' => $sUrl, 'width' => (int)$iWidth, 'height' => (int)$iHeight];
+            }
+        }
+        return $aRows;
     }
 
     function displayResultBlock ()

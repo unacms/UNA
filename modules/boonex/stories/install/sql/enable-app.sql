@@ -1,0 +1,26 @@
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_home' AND `title` IN ('_bx_stories_page_block_title_recent_entries') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_popular' AND `title` IN ('_bx_stories_page_block_title_popular_entries') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_top' AND `title` IN ('_bx_stories_page_block_title_top_entries') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_author' AND `title` IN ('_bx_stories_page_block_title_entries_of_author', '_bx_stories_page_block_title_entries_in_context') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_context' AND `title` IN ('_bx_stories_page_block_title_entries_in_context') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_view_entry' AND `title` IN ('_bx_stories_page_block_title_entry_text', '_bx_stories_page_block_title_entry_attachments', '_bx_stories_page_block_title_entry_comments', '_bx_stories_page_block_title_entry_author', '_bx_stories_page_block_title_entry_info', '_bx_stories_page_block_title_entry_all_actions', '_bx_stories_page_block_title_entry_context') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_create_entry' AND `title` IN ('_bx_stories_page_block_title_create_entry') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_edit_entry' AND `title` IN ('_bx_stories_page_block_title_edit_entry') AND `active`=1 AND `active_api`=0;
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `module`='bx_stories' AND `object`='bx_stories_delete_entry' AND `title` IN ('_bx_stories_page_block_title_delete_entry') AND `active`=1 AND `active_api`=0;
+
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='bx_stories' AND `name`='profile-stats-my-stories';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='bx_stories' AND `name`='stories-home';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_homepage' AND `module`='bx_stories' AND `name`='stories-home';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_add_content_links' AND `module`='bx_stories' AND `name`='create-story';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_submenu' AND `module`='bx_stories' AND `name`='stories-home';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_submenu' AND `module`='bx_stories' AND `name`='stories-popular';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_submenu' AND `module`='bx_stories' AND `name`='stories-top';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view' AND `module`='bx_stories' AND `name`='edit-story';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view' AND `module`='bx_stories' AND `name`='delete-story';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view_actions' AND `module`='bx_stories' AND `name`='edit-story';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view_actions' AND `module`='bx_stories' AND `name`='delete-story';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view_actions' AND `module`='bx_stories' AND `name`='view';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view_actions' AND `module`='bx_stories' AND `name`='reaction';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_view_actions' AND `module`='bx_stories' AND `name`='report';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_snippet_meta' AND `module`='bx_stories' AND `name`='date';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_stories_snippet_meta' AND `module`='bx_stories' AND `name`='author';

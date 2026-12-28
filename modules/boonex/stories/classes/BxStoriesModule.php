@@ -23,6 +23,35 @@ class BxStoriesModule extends BxBaseModTextModule
         parent::__construct($aModule);
     }
 
+    // Expiry ends public distribution. The author and moderators keep their archive.
+    public function isStoryAvailable($aStory, $iProfileId = false)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if (!isset($aStory[$CNF['FIELD_EXPIRED']], $aStory[$CNF['FIELD_AUTHOR']])) {
+            return false;
+        }
+        if ((int)$aStory[$CNF['FIELD_EXPIRED']] > time()) {
+            return true;
+        }
+
+        $iViewer = $iProfileId === false ? $this->_iProfileId : (int)$iProfileId;
+        return $iViewer > 0 && ($iViewer == abs($aStory[$CNF['FIELD_AUTHOR']]) || $this->_isModeratorForProfile(false, $iViewer));
+    }
+
+    public function isEntryActive($aContentInfo)
+    {
+        return $this->isStoryAvailable($aContentInfo) && parent::isEntryActive($aContentInfo);
+    }
+
+    protected function _serviceCheckAllowedViewForProfile($aDataEntry, $isPerformAction, $iProfileId)
+    {
+        if (!$this->isStoryAvailable($aDataEntry, $iProfileId)) {
+            return _t('_sys_txt_not_found');
+        }
+
+        return parent::_serviceCheckAllowedViewForProfile($aDataEntry, $isPerformAction, $iProfileId);
+    }
+
     public function actionEmbed($iContentId, $sUnitTemplate = '', $sAddCode = '')
     {
         return $this->_oTemplate->getJsCode('main') . parent::actionEmbed($iContentId);
@@ -36,8 +65,13 @@ class BxStoriesModule extends BxBaseModTextModule
         if(($sMsg = $this->checkAllowedView($aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED)
             return echoJson(['msg' => $sMsg]);
 
+        $sPlayer = $this->_oTemplate->entryPlay($aContentInfo);
+        if (!$sPlayer) {
+            return echoJson(['msg' => _t('_sys_txt_not_found')]);
+        }
+
         return echoJson(['popup' => [
-            'html' => $this->_oTemplate->entryPlay($aContentInfo), 
+            'html' => $sPlayer,
             'options' => [
                 'closeOnOuterClick' => true,
                 'removeOnClose' => true,
@@ -51,14 +85,13 @@ class BxStoriesModule extends BxBaseModTextModule
     {
         $oTemplate = BxDolTemplate::getInstance();
         
-        $aContentInfo = $this->_oDb->getMediaInfoById($iContentId);
-        if(empty($aContentInfo))
-            $oTemplate->getEmbed(false);
+        $aMedia = $this->_oDb->getMediaInfoById($iContentId);
+        $aStory = $aMedia ? $this->_oDb->getContentInfoById($aMedia['content_id']) : false;
+        if (!$aStory || $this->checkAllowedView($aStory) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return $oTemplate->getEmbed(false);
+        }
 
-        if(empty($sUnitTemplate))
-            $sUnitTemplate = 'unit_media_gallery.html';
-
-        $oTemplate->getEmbed($this->_oTemplate->unit($aContentInfo, true, $sUnitTemplate));
+        return $oTemplate->getEmbed($this->_oTemplate->unitMedia($aMedia, true, 'unit_media_gallery.html'));
     }
 
     public function actionEditMedia($iMediaId)
@@ -112,7 +145,7 @@ class BxStoriesModule extends BxBaseModTextModule
         return echoJson(['redirect' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aMediaInfo['content_id']))]);            
     }
 
-    public function actionGetSiblingMedia($iMediaId, $mixedContext)
+    public function actionGetSiblingMedia($iMediaId, $mixedContext = false)
     {
         $aSiblings = false;
         $sErrorMsg = false;
@@ -127,8 +160,8 @@ class BxStoriesModule extends BxBaseModTextModule
 
         if (empty($sErrorMsg)) {
             $aSiblings = array (
-                'next' => $this->_oTemplate->getNextPrevMedia($aMediaInfo, true, $mixedContext),
-                'prev' => $this->_oTemplate->getNextPrevMedia($aMediaInfo, false, $mixedContext),
+                'next' => $this->_oTemplate->getNextPrevMedia($aMediaInfo, true),
+                'prev' => $this->_oTemplate->getNextPrevMedia($aMediaInfo, false),
             );
         }
     
