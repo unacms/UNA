@@ -1531,6 +1531,16 @@ class BxBaseCmts extends BxDolCmts
         if($oForm->isSubmittedAndValid()) {
             $sCmtText = $oForm->getCleanValue('cmt_text');
 
+            // Blank editor paragraphs can disappear during cleaning. Keep image-only comments valid.
+            if ($sCmtText === '') {
+                $aImages = isset($oForm->aInputs['cmt_image']) ? $oForm->getCleanValue('cmt_image') : null;
+                if ((!is_array($aImages) || !$aImages) && !$this->_oQuery->getFiles($this->_aSystem['system_id'], $iCmtId)) {
+                    $oForm->aInputs['cmt_text']['error'] = _t('_Please enter characters');
+                    $oForm->setValid(false);
+                    return bx_is_api() ? ['form' => $oForm, 'res' => 0] : ['form' => $oForm->getCode($bDynamic), 'form_id' => $oForm->id];
+                }
+            }
+
             if($oForm->update($iCmtId) !== false) {
                 $iCmtUniqId = $this->_oQuery->getUniqId($this->_aSystem['system_id'], $iCmtId, [
                     'author_id' => (int)$aCmt['cmt_author_id']
