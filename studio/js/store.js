@@ -309,12 +309,10 @@ BxDolStudioStore.prototype.initScreenshots = function(iCount) {
 };
 
 BxDolStudioStore.prototype.install = function(sValue, oInput) {
-	var $this = this;
-	var onSuccess = function(oData) {
-		$(oInput).parent('.bx-std-pc-buttons:first').hide(0, function() {
-			$(this).siblings('.bx-std-pcb-installed:hidden').show(0);
-		});
-	};
+    var onSuccess = function(oData) {
+        var sState = Number(oData.code) === 2 ? '.bx-std-pcb-queued' : '.bx-std-pcb-installed';
+        $(oInput).closest('.bx-std-pcb-install').hide().siblings(sState).show();
+    };
 
 	return this.perform('install', sValue, onSuccess, oInput);
 };
@@ -354,7 +352,7 @@ BxDolStudioStore.prototype.perform = function(sType, sValue, onSuccess, oInput) 
 	var oDate = new Date();
 	var $this = this;
 
-	if(!sValue)
+	if(!sValue || $(oInput).data('bx-loading'))
         return false;
 
 	bx_std_loading_btn(oInput, true);
@@ -370,19 +368,20 @@ BxDolStudioStore.prototype.perform = function(sType, sValue, onSuccess, oInput) 
     	function (oData) {
     		bx_std_loading_btn(oInput, false);
 
-    		if(oData.message.length > 0)
-    			$this.showNotification(oData.message);
+            if(!oData)
+                return;
 
-    		switch(parseInt(oData.code)) {
-	    		case 0:
-	    		case 2:
-	    			if(typeof onSuccess == 'function')
-	    				onSuccess(oData);
-	    			break;
-    		}
-    	},
-    	'json'
-    );
+            if(oData.message)
+                $this.showNotification(oData.message);
+
+            var iCode = parseInt(oData.code, 10);
+            if((iCode === 0 || iCode === 2) && typeof onSuccess === 'function')
+                onSuccess(oData);
+        },
+        'json'
+    ).fail(function() {
+        bx_std_loading_btn(oInput, false);
+    });
 };
 
 /**
