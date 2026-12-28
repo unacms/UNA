@@ -56,7 +56,13 @@
             eForm.find('[name="__name___lat"]').val(position.coords.latitude);
             eForm.find('[name="__name___lng"]').val(position.coords.longitude);
 
-            $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
+            var server = '__nominatim_server__';
+            if (!server) {
+                eStatus.find('span').text(position.coords.latitude + ', ' + position.coords.longitude);
+                return;
+            }
+
+            $.getJSON(server + '/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
 
                 if (currentRequest !== requestId) return;
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_location_ph_latitude"><![CDATA[Latitude]]></string_add>
+    <string_add name="_sys_location_ph_longitude"><![CDATA[Longitude]]></string_add>
+</resources>

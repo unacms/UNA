@@ -4235,6 +4235,8 @@
     <string name="_sys_location_ph_street"><![CDATA[Улица]]></string>
     <string name="_sys_location_ph_city"><![CDATA[Город]]></string>
     <string name="_sys_location_ph_country"><![CDATA[Страна]]></string>
+    <string name="_sys_location_ph_latitude"><![CDATA[Широта]]></string>
+    <string name="_sys_location_ph_longitude"><![CDATA[Долгота]]></string>
     <string name="_sys_location_ph_state"><![CDATA[Область]]></string>
     <string name="_sys_location_ph_zip"><![CDATA[Почтовый код]]></string>
     <string name="_sys_location_status_undef"><![CDATA[Выберите страну, чтобы найти адрес]]></string>

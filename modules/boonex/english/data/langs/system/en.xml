@@ -4265,6 +4265,8 @@
     <string name="_sys_location_ph_street"><![CDATA[Street]]></string>
     <string name="_sys_location_ph_city"><![CDATA[City / District]]></string>
     <string name="_sys_location_ph_country"><![CDATA[Country]]></string>
+    <string name="_sys_location_ph_latitude"><![CDATA[Latitude]]></string>
+    <string name="_sys_location_ph_longitude"><![CDATA[Longitude]]></string>
     <string name="_sys_location_ph_state"><![CDATA[State / Province]]></string>
     <string name="_sys_location_ph_zip"><![CDATA[Postal Code]]></string>
     <string name="_sys_location_status_undef"><![CDATA[Choose a country to find the address]]></string>

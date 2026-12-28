@@ -18,6 +18,10 @@ class BxDolLocationMapGoogleStatic extends BxDolLocationMap
      */
     public function getMapSingle($aLocation, $sLocationHtml = '', $aParams = array())
     {
+        $sMapKey = trim(getParam('sys_maps_api_key'));
+        if ($sMapKey === '')
+            return $sLocationHtml;
+
         $sMapSize = '1000x144';
         if (!empty($aParams['location_map_google_static_size']))
             $sMapSize = $aParams['location_map_google_static_size'];
@@ -32,7 +36,6 @@ class BxDolLocationMapGoogleStatic extends BxDolLocationMap
         if (!empty($aParams['location_map_google_static_maptype']))
             $sMapType = $aParams['location_map_google_static_maptype'];
 
-		$sMapKey = trim(getParam('sys_maps_api_key'));
         $sLocationEncoded = rawurlencode(trim(strip_tags($sLocationHtml)));
         $iScale = isset($_COOKIE['devicePixelRatio']) && (int)$_COOKIE['devicePixelRatio'] >= 2 ? 2 : 1;
         $sLang = bx_lang_name();
@@ -40,7 +43,7 @@ class BxDolLocationMapGoogleStatic extends BxDolLocationMap
         $this->addCssJs();
 
         return $this->_oTemplate->parseHtmlByName('location_map_google_static.html', array (
-            'map_img' => bx_proto() . '://maps.googleapis.com/maps/api/staticmap?center=' . $sLocationEncoded . '&zoom=' . $sZoom . '&size=' . $sMapSize . '&maptype=' . $sMapType . '&markers=size:small%7C' . $sLocationEncoded . '&scale=' . $iScale . '&language=' . $sLang  . ($sMapKey ? '&key=' . $sMapKey : ''),
+            'map_img' => bx_proto() . '://maps.googleapis.com/maps/api/staticmap?center=' . $sLocationEncoded . '&zoom=' . $sZoom . '&size=' . $sMapSize . '&maptype=' . $sMapType . '&markers=size:small%7C' . $sLocationEncoded . '&scale=' . $iScale . '&language=' . $sLang . '&key=' . $sMapKey,
             'location_string' => $sLocationHtml,
         ));
     }
