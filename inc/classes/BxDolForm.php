@@ -1508,6 +1508,20 @@ class BxDolFormChecker
             if (isset(BxDolForm::$TYPES_FILE[$a['type']]))
                 $val = isset($_FILES[$a['name']]['name']) ? $_FILES[$a['name']]['name'] : '';
 
+            if ($a['type'] === 'price' && $val !== false && $val !== '' && !is_int($val) && !is_float($val)
+                && in_array($this->_sFormMethod, [BX_DOL_FORM_METHOD_GET, BX_DOL_FORM_METHOD_POST], true) && !bx_is_api()) {
+                $sPrice = is_string($val) ? BxDolLanguages::getInstance()->normalizePriceInput($val) : null;
+                if ($sPrice === null) {
+                    ++$iErrors;
+                    $aInputs[$k]['error'] = _t('_sys_form_err_price_format');
+                    $aInputs[$k]['value'] = is_string($val) ? bx_process_input($val) : '';
+                    continue;
+                }
+
+                // getCleanValue and serializeDbValues read the submitted value again.
+                $val = BxDolForm::setSubmittedValue($a['name'], $sPrice, $this->_sFormMethod, $this->_aSpecificValues);
+            }
+
             // check for unique
             if(isset($aInputs[$k]['unique']) && $aInputs[$k]['unique'] && !empty($this->_aFormParams['db']['key']) && !empty($this->_aFormParams['db']['table'])) {
                 $sKey = $this->_aFormParams['db']['key'];

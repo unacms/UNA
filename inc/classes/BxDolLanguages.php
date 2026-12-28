@@ -347,6 +347,40 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
         return [$sDecimal, $sGroup === $sDecimal ? '' : $sGroup];
     }
 
+    /** Return a decimal string for the existing form checkers, or null if the amount is unclear. */
+    public function normalizePriceInput(string $sValue): ?string
+    {
+        $sValue = trim($sValue);
+        // A single dot or comma can be either a decimal point or a grouping mark.
+        if (preg_match('/^[+-]?[1-9][0-9]{0,2}[.,][0-9]{3}$/D', $sValue))
+            return null;
+
+        // Ungrouped values also come from existing forms as decimal strings.
+        if (preg_match('/^[+-]?(?:[0-9]+|[0-9]*\.[0-9]+)$/D', $sValue))
+            return $sValue;
+
+        [$sDecimal, $sGroup] = $this->getCurrencySeparators();
+        if (preg_match('/^\p{Zs}$/uD', $sGroup)) {
+            $sValue = preg_replace('/\p{Zs}/u', ' ', $sValue) ?? $sValue;
+            $sGroup = ' ';
+        }
+
+        $aParts = explode($sDecimal, $sValue, 2);
+        if (isset($aParts[1]) && !preg_match('/^[0-9]+$/D', $aParts[1]))
+            return null;
+
+        $sWhole = $aParts[0];
+        if (isset($aParts[1]) && in_array($sWhole, ['', '+', '-'], true))
+            $sWhole .= '0';
+        if ($sGroup !== '' && preg_match('/^[+-]?[1-9][0-9]{0,2}(?:' . preg_quote($sGroup, '/') . '[0-9]{3})+$/D', $sWhole))
+            $sWhole = str_replace($sGroup, '', $sWhole);
+
+        if (!preg_match('/^[+-]?[0-9]+$/D', $sWhole))
+            return null;
+
+        return $sWhole . (isset($aParts[1]) ? '.' . $aParts[1] : '');
+    }
+
     function _t_format_currency ($fPrice, $iPrecision = 2, $bFormatThousands = true, $sSign = '')
     {
         if(empty($sSign)) {
