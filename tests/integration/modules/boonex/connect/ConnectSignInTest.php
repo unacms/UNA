@@ -48,96 +48,6 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
-    public function testRemoteSignInOfLockedAccountIsRefused(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
-
-        $mixed = $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
-
-        $this->assertIsString($mixed, 'A locked account gets an error.');
-        $this->assertNotSame('', $mixed);
-        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Nobody is signed in.');
-    }
-
-    public function testRemoteSignInWaitsForTheSmsCode(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0]);
-        $this->bxParam('sys_account_activation_2fa_enable', 'on');
-        $this->bxParam('sys_sms_default', 'phpunit');
-
-        $mixed = $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
-
-        $this->assertIsArray($mixed, 'The sign-in continues with the code.');
-        $this->assertStringContainsString('login-step2', $mixed['redirect']);
-        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Nobody is signed in before the code.');
-        $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID));
-    }
-
-    public function testPageToGoToWaitsThroughTheSmsCode(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0]);
-        $this->bxParam('sys_account_activation_2fa_enable', 'on');
-        $this->bxParam('sys_sms_default', 'phpunit');
-
-        $sUrl = BX_DOL_URL_ROOT . 'page.php?i=phpunit-start';
-        $this->bxModule('bx_facebook')->setLogged($iProfileId, $sUrl, false);
-
-        $this->assertSame($sUrl, BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_RELOCATE));
-    }
-
-    public function testRemoteSignInOfAllowedAccount(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
-        $this->bxParam('sys_account_activation_2fa_enable', 'off');
-
-        $this->assertTrue($this->bxModule('bx_facebook')->setLogged($iProfileId, '', false));
-        $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getUserId());
-    }
-
-    public function testExistingAccountIsLinkedOnlyByVerifiedEmail(): void
-    {
-        $this->assertFalse($this->bxEmailVerified('bx_drupal', ['user' => ['mail' => 'a@example.com']]), 'Sites that report nothing about the email: not linked.');
-        $this->assertTrue($this->bxEmailVerified('bx_facebook', ['email' => 'a@example.com']), 'Facebook gives only confirmed emails.');
-        $this->assertFalse($this->bxEmailVerified('bx_facebook', ['email' => '']));
-        $this->assertTrue($this->bxEmailVerified('bx_twitter', ['email' => 'a@example.com']), 'X gives only verified emails.');
-        $this->assertTrue($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com', 'email_verified' => true]));
-        $this->assertFalse($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com', 'email_verified' => false]));
-        $this->assertFalse($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com']));
-    }
-
-    public function testDrupalSignsInTheAccountDrupalChecked(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
-        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-1');
-
-        // the admin's email is typed, Drupal accepts the password of its user that is linked to the user test account
-        $oForm = $this->bxDrupalForm(['user' => ['uid' => 'phpunit-drupal-1', 'mail' => 'someone@example.com']]);
-        $this->assertSame('', $oForm->checkPassword($this->bxTestEmail('admin'), 'any'));
-
-        $this->assertSame($iProfileId, (int)$oForm->getProfileId(), 'The Drupal user\'s account, not the typed one.');
-        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Checking the password signs nobody in.');
-    }
-
-    public function testDrupalSignInOfLockedAccountIsRefused(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
-        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-2');
-
-        $oForm = $this->bxDrupalForm(['user' => ['uid' => 'phpunit-drupal-2']]);
-        $this->assertNotSame('', $oForm->checkPassword('anyone', 'any'));
-        $this->assertSame(0, (int)$oForm->getProfileId());
-    }
-
-    public function testDrupalUserServiceSignsNobodyIn(): void
-    {
-        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
-        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-3');
-
-        $this->assertSame($iProfileId, (int)$this->bxModule('bx_drupal')->serviceHandleUser(['user' => ['uid' => 'phpunit-drupal-3']]));
-        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
-        $this->assertIsString($this->bxModule('bx_drupal')->serviceHandleUser(['user' => []]), 'No uid: an error.');
-    }
-
     public function testEntraAuthoritiesAreLimitedToMicrosoftHosts(): void
     {
         $this->assertInstanceOf(BxAzrConConfig::class, $this->bxModule('bx_azrcon')->_oConfig);
@@ -267,6 +177,96 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
     }
 
 
+
+    public function testRemoteSignInOfLockedAccountIsRefused(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
+
+        $mixed = $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
+
+        $this->assertIsString($mixed, 'A locked account gets an error.');
+        $this->assertNotSame('', $mixed);
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Nobody is signed in.');
+    }
+
+    public function testRemoteSignInWaitsForTheSmsCode(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0]);
+        $this->bxParam('sys_account_activation_2fa_enable', 'on');
+        $this->bxParam('sys_sms_default', 'phpunit');
+
+        $mixed = $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
+
+        $this->assertIsArray($mixed, 'The sign-in continues with the code.');
+        $this->assertStringContainsString('login-step2', $mixed['redirect']);
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Nobody is signed in before the code.');
+        $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID));
+    }
+
+    public function testPageToGoToWaitsThroughTheSmsCode(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0]);
+        $this->bxParam('sys_account_activation_2fa_enable', 'on');
+        $this->bxParam('sys_sms_default', 'phpunit');
+
+        $sUrl = BX_DOL_URL_ROOT . 'page.php?i=phpunit-start';
+        $this->bxModule('bx_facebook')->setLogged($iProfileId, $sUrl, false);
+
+        $this->assertSame($sUrl, BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_RELOCATE));
+    }
+
+    public function testRemoteSignInOfAllowedAccount(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxParam('sys_account_activation_2fa_enable', 'off');
+
+        $this->assertTrue($this->bxModule('bx_facebook')->setLogged($iProfileId, '', false));
+        $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getUserId());
+    }
+
+    public function testExistingAccountIsLinkedOnlyByVerifiedEmail(): void
+    {
+        $this->assertFalse($this->bxEmailVerified('bx_drupal', ['user' => ['mail' => 'a@example.com']]), 'Sites that report nothing about the email: not linked.');
+        $this->assertTrue($this->bxEmailVerified('bx_facebook', ['email' => 'a@example.com']), 'Facebook gives only confirmed emails.');
+        $this->assertFalse($this->bxEmailVerified('bx_facebook', ['email' => '']));
+        $this->assertTrue($this->bxEmailVerified('bx_twitter', ['email' => 'a@example.com']), 'X gives only verified emails.');
+        $this->assertTrue($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com', 'email_verified' => true]));
+        $this->assertFalse($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com', 'email_verified' => false]));
+        $this->assertFalse($this->bxEmailVerified('bx_linkedin', ['email' => 'a@example.com']));
+    }
+
+    public function testDrupalSignsInTheAccountDrupalChecked(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-1');
+
+        // the admin's email is typed, Drupal accepts the password of its user that is linked to the user test account
+        $oForm = $this->bxDrupalForm(['user' => ['uid' => 'phpunit-drupal-1', 'mail' => 'someone@example.com']]);
+        $this->assertSame('', $oForm->checkPassword($this->bxTestEmail('admin'), 'any'));
+
+        $this->assertSame($iProfileId, (int)$oForm->getProfileId(), 'The Drupal user\'s account, not the typed one.');
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Checking the password signs nobody in.');
+    }
+
+    public function testDrupalSignInOfLockedAccountIsRefused(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
+        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-2');
+
+        $oForm = $this->bxDrupalForm(['user' => ['uid' => 'phpunit-drupal-2']]);
+        $this->assertNotSame('', $oForm->checkPassword('anyone', 'any'));
+        $this->assertSame(0, (int)$oForm->getProfileId());
+    }
+
+    public function testDrupalUserServiceSignsNobodyIn(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxLink('bx_drupal', $iProfileId, 'phpunit-drupal-3');
+
+        $this->assertSame($iProfileId, (int)$this->bxModule('bx_drupal')->serviceHandleUser(['user' => ['uid' => 'phpunit-drupal-3']]));
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+        $this->assertIsString($this->bxModule('bx_drupal')->serviceHandleUser(['user' => []]), 'No uid: an error.');
+    }
 
     public function testOktaFindsMembersBySub(): void
     {
