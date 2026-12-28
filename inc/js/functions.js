@@ -2035,7 +2035,13 @@ function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect)
 	if (!$('#' + iId).hasClass('bx-form-input-autotoken'))
 			$('#' + iId).addClass('bx-form-input-autotoken');
 	
-	$('#' + iId + ' input[type=text]').autocomplete({
+	var oInput = $('#' + iId + ' input[type=text]');
+	function portrait(sUrl) {
+		return $('<img>', { 'class': 'bx-def-thumb bx-def-icon-size shrink-0', alt: '', src: sUrl })
+			.one('error', function () { $(this).remove(); });
+	}
+
+	oInput.autocomplete({
 		source: sUrl,
         focus: function(e, ui ) {
             $(this).val(ui.item.label); 
@@ -2051,18 +2057,37 @@ function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect)
 			e.preventDefault();			
 		}
 	});
+	if (bShowImg) {
+		oInput.each(function () {
+			var oAutocomplete = $(this).autocomplete('instance');
+			var fRenderItem = oAutocomplete._renderItem;
+			oAutocomplete._renderItem = function (oList, oItem) {
+				if (!oItem.thumb)
+					return fRenderItem.call(this, oList, oItem);
+
+				// The profile unit has its own link. The suggestion must stay one selectable option.
+				var oRow = $('<div>', { 'class': 'flex items-center gap-2' })
+					.append(portrait(oItem.thumb), $('<span>').text(oItem.label));
+				return $('<li>').append($('<div>').append(oRow)).appendTo(oList);
+			};
+		});
+	}
+
 	if ($('#' + iId + ' .val').length > 0 && bOnlyOnce)
 		$('#' + iId + ' input[type=text]').hide();
 	$('#' + iId + ' input[type=text]').on('superselect', function(e, item) {
 		$(this).hide();
 		if ('undefined' != typeof(item)) {
-			var sImage = '';
-			if(bShowImg && item.unit != undefined)
-				sImage = item.unit;
-			else if(bShowImg && item.thumb != undefined)
-				sImage = '<img class="bx-def-thumb bx-def-icon-size bx-def-margin-sec-right" src="' + item.thumb + '">';
+			var oToken = $('<b>', { 'class': 'val bx-def-color-bg-hl bx-def-round-corners' });
+			if (bShowImg && item.unit)
+				oToken.append(item.unit);
+			else if (bShowImg && item.thumb)
+				oToken.append(portrait(item.thumb));
 
-			$(this).before('<b class="val bx-def-color-bg-hl bx-def-round-corners">' + sImage + item.label + '<i class="sys-icon x ltr:ml-1 rtl:mr-1"></i><input type="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="' + sName + (bOnlyOnce ? '' : '[]') + '" value="' + item.value + '" /></b>');
+			oToken.append(document.createTextNode(item.label),
+				$('<i>', { 'class': 'sys-icon x ltr:ml-1 rtl:mr-1' }),
+				$('<input>', { type: 'hidden', name: sName + (bOnlyOnce ? '' : '[]'), value: item.value }));
+			$(this).before(oToken);
 		}
 
 		if (!bOnlyOnce)
