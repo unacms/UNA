@@ -1092,15 +1092,18 @@ class BxAnalyticsModule extends BxDolModule
         $this->_checkAdminRequest();
 
         $iNow = time();
-        if(bx_get('before', 'post') !== gmdate('Y-m-d', $iNow))
+        if (bx_get('before', 'post') !== gmdate('Y-m-d', $iNow)) {
             $this->_outputJson(['error' => _t('_bx_analytics_txt_setup_bot_retry'), 'code' => 400]);
+        }
 
         $aBatch = $this->_oDb->purgeBotBatch($iNow);
-        if($aBatch === false || $aBatch['deleted'])
+        if ($aBatch === false || $aBatch['deleted']) {
             $this->cleanReportCache();
+        }
 
-        if($aBatch === false)
+        if ($aBatch === false) {
             $this->_outputJson(['error' => _t('_bx_analytics_txt_setup_bot_retry'), 'code' => 500]);
+        }
 
         $this->_outputJson(['ok' => true] + $aBatch);
     }

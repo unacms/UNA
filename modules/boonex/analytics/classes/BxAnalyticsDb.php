@@ -548,11 +548,11 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
     /** Read table estimates on the admin Setup screen only, without scanning history. */
     public function getBotStorage()
     {
-        $CNF = &$this->_oConfig->CNF;
+        $aConfig = &$this->_oConfig->CNF;
         return $this->getRow("SELECT SUM(TABLE_ROWS) AS `records`, SUM(DATA_LENGTH + INDEX_LENGTH) AS `bytes`
             FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (:bots, :pages)", [
-            'bots' => $CNF['TABLE_BOTS'],
-            'pages' => $CNF['TABLE_BOT_PAGES'],
+            'bots' => $aConfig['TABLE_BOTS'],
+            'pages' => $aConfig['TABLE_BOT_PAGES'],
         ]);
     }
 
@@ -562,8 +562,9 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
         $iLimit = $this->_oConfig->CNF['PRUNING_BATCH'];
         $iPages = $this->deleteBotPagesBefore($iTime, $iLimit);
         $iDays = $this->deleteBotDaysBefore($iTime, $iLimit);
-        if($iPages === false || $iDays === false)
+        if ($iPages === false || $iDays === false) {
             return false;
+        }
 
         return ['deleted' => $iPages + $iDays, 'more' => $iPages >= $iLimit || $iDays >= $iLimit];
     }

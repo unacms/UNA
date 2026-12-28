@@ -30,7 +30,7 @@ function BxAnalyticsStudioTools(oOptions) {
 BxAnalyticsStudioTools.prototype.init = function () {
     var $this = this;
 
-    document.addEventListener('click', function (oEvent) {
+    document.addEventListener('click', async function (oEvent) {
         var oTarget;
 
         if ((oTarget = oEvent.target.closest('[data-bx-analytics-copy]'))) {
@@ -38,8 +38,9 @@ BxAnalyticsStudioTools.prototype.init = function () {
             return;
         }
 
-        if ((oTarget = oEvent.target.closest('[data-bx-analytics-purge]'))) {
-            $this.purgeBots(oTarget);
+        oTarget = oEvent.target.closest('[data-bx-analytics-purge]');
+        if (oTarget) {
+            await $this.purgeBots(oTarget);
             return;
         }
 
