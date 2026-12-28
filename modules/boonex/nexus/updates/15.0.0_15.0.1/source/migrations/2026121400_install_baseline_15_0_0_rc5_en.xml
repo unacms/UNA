@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026112077_naming_defects_en 2026112170_vocabulary_en 2026120210_install_option_captions_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_nexus_option_guest_pages"><![CDATA[Comma-separated list of page URIs available to guests]]></string_upd>
+    <string_upd name="_bx_nexus_option_custom_homepage"><![CDATA[Display custom homepage with the sign-in form only]]></string_upd>
+    <string_upd name="_bx_nexus_option_push_notifications_count"><![CDATA[Send the unread count with each push notification]]></string_upd>
+</resources>

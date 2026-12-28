@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_txt_accessibility_motion" old_md5="2e630100e311075da1e72167e8929b26"><![CDATA[Снижение анимации]]></string_upd>
+</resources>

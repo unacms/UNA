@@ -30,6 +30,7 @@ function ElementImageInner(props: ImageInnerProps) {
         className,
         priority,
         contentFit,
+        contentPosition,
         onError,
         onLoad,
         normalizedSrc,
@@ -81,6 +82,7 @@ function ElementImageInner(props: ImageInnerProps) {
                 source={{ uri: imageUri }}
                 style={fillStyle}
                 contentFit={contentFit ?? 'cover'}
+                contentPosition={typeof contentPosition === 'object' ? contentPosition : undefined}
                 cachePolicy="memory-disk"
                 recyclingKey={normalizedSrc}
                 priority={priority === true ? 'high' : (priority || undefined)}
