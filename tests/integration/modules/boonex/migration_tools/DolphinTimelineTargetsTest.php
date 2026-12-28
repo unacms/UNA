@@ -46,6 +46,7 @@ class DolphinTimelineTargetsTest extends BxDolIntegrationTestCase
     private function format(BxDolMTimeline $oImport, array $aInfo): array
     {
         $aInfo += ['owner_id' => $this->iProfile, 'object_id' => 1, 'action' => 'add', 'date' => time(), 'active' => 1, 'hidden' => 0];
+        $this->bxCallProtected($oImport, 'loadTargets', [$aInfo]);
         return $this->bxCallProtectedArgs($oImport, 'getFormatedData', [&$aInfo]);
     }
 
@@ -56,6 +57,10 @@ class DolphinTimelineTargetsTest extends BxDolIntegrationTestCase
         $this->assertSame([], $this->format($oImport, ['type' => 'wall_common_repost', 'content' => serialize(['type' => 'unknown'])]));
         $this->assertSame([], $this->format($oImport, ['type' => 'bx_blogs', 'action' => 'delete']));
         $this->assertSame([], $this->format($oImport, ['type' => 'bx_blogs', 'object_id' => 0]));
+
+        foreach (['broken', serialize(new stdClass()), serialize(1)] as $sInvalid) {
+            $this->assertSame([], $this->format($oImport, ['type' => 'wall_common_repost', 'content' => $sInvalid]));
+        }
 
         $oModules = BxDolModuleQuery::getInstance();
         $sKey = 'sys_module_enabled_bx_posts';

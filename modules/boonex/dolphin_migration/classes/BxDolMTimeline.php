@@ -18,7 +18,9 @@ class BxDolMTimeline extends BxDolMData
 	 *  @var path in Dolphin to the video modules files
 	 */
 	private $_sImageVideoFiles = null;
+    private const TARGET_BATCH_SIZE = 500;
     private array $_aTargets = [];
+    private array $_aItems = [];
 
 	public function __construct(&$oMigrationModule, &$oDb)
 	{
@@ -69,21 +71,56 @@ class BxDolMTimeline extends BxDolMData
         return array_diff($aFields, $aColumns) ? [] : $aFields + ['table' => $sTable, 'module' => $sModule];
     }
 
-    private function getModuleItemInfo(array $aSource): array
+    private function readItem(array $aRow): array
     {
-        $sType = $aSource['type'] ?? '';
-        $iId = (int)($aSource['object_id'] ?? 0);
-        if (!is_string($sType) || $iId <= 0 || !in_array($aSource['action'] ?? '', ['add', 'create'], true)) {
+        $aItem = @unserialize((string)($aRow['content'] ?? ''), ['allowed_classes' => false]);
+        return is_array($aItem) ? $aItem : [];
+    }
+
+    private function reference(array $aRow): array
+    {
+        if ($aRow['type'] === 'wall_common_repost') {
+            $aRow = $this->readItem($aRow);
+        }
+        $sType = $aRow['type'] ?? '';
+        $iId = filter_var($aRow['object_id'] ?? 0, FILTER_VALIDATE_INT);
+        if (!is_string($sType) || !isset($this->_oConfig->_aModulesAliases[$sType]) || $iId <= 0
+            || !in_array($aRow['action'] ?? '', ['add', 'create'], true)) {
             return [];
         }
+        return [$sType, $iId];
+    }
 
-        $aTarget = $this->_aTargets[$sType] ??= $this->resolveTarget($sType);
-        if (!$aTarget) {
-            return [];
+    /** Transfer keys on older sites may not be indexed. Group lookups by module. */
+    private function loadTargets(array $aRows): void
+    {
+        $this->_aItems = [];
+        $aIds = [];
+        foreach ($aRows as $aRow) {
+            $aRef = $this->reference($aRow);
+            if ($aRef) {
+                [$sType, $iId] = $aRef;
+                $aIds[$sType][$iId] = $iId;
+            }
         }
 
-        $aItem = $this->_oDb->getTimelineTarget($aTarget, $iId);
-        return !empty($aItem['author']) && !empty($aItem['privacy']) ? $aItem + ['module' => $aTarget['module']] : [];
+        foreach ($aIds as $sType => $aKeys) {
+            $aTarget = $this->_aTargets[$sType] ??= $this->resolveTarget($sType);
+            if ($aTarget) {
+                $this->_aItems[$sType] = $this->_oDb->getTimelineTargets($aTarget, $aKeys);
+            }
+        }
+    }
+
+    private function getModuleItemInfo(array $aRow): array
+    {
+        $aRef = $this->reference($aRow);
+        if (!$aRef) {
+            return [];
+        }
+        [$sType, $iId] = $aRef;
+        $aItem = $this->_aItems[$sType][$iId] ?? [];
+        return !empty($aItem['author']) && !empty($aItem['privacy']) ? $aItem + ['module' => $this->_aTargets[$sType]['module']] : [];
     }
 
 	/**
@@ -125,8 +162,8 @@ class BxDolMTimeline extends BxDolMData
 			case 'wall_common_videos':
 				$sType = 'timeline_common_post';
 				$sTitle = $aInfo['type'] == 'wall_common_photos' ? '<i class="sys-icon far image"></i>' : '<i class="sys-icon film"></i>';
-				$aItemInfo = @unserialize($aInfo['content']);
-				if (!empty($aItemInfo))
+				$aItemInfo = $this->readItem($aInfo);
+				if (isset($aItemInfo['id'], $aItemInfo['type']))
 				{
 					$aData = array(
 									'media_id' => $aItemInfo['id'],
@@ -141,8 +178,7 @@ class BxDolMTimeline extends BxDolMData
 				$sContent =  serialize(array());
 				break;
             case 'wall_common_repost':
-                $aSource = @unserialize($aInfo['content'] ?? '', ['allowed_classes' => false]);
-                $aItem = is_array($aSource) ? $this->getModuleItemInfo($aSource) : [];
+                $aItem = $this->getModuleItemInfo($aInfo);
                 if (!$aItem || !$iAuthor) {
                     return [];
                 }
@@ -317,7 +353,10 @@ class BxDolMTimeline extends BxDolMData
 
 		foreach($aResult as $iKey => $aValue)
 		{
-			$aInfo = $this -> getFormatedData($aValue);
+			if ($iKey % self::TARGET_BATCH_SIZE === 0) {
+                $this->loadTargets(array_slice($aResult, $iKey, self::TARGET_BATCH_SIZE));
+            }
+            $aInfo = $this -> getFormatedData($aValue);
 			if (empty($aInfo) || !$aInfo['type'])
 				continue;
 			

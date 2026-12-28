@@ -111,14 +111,15 @@ class BxDolMDb extends BxBaseModGeneralDb
     }
 
     /** Read a reference only from a destination validated against the installed module schema. */
-    public function getTimelineTarget(array $aTarget, int $iSourceId): array
+    public function getTimelineTargets(array $aTarget, array $aSourceIds): array
     {
-        $sQuery = "SELECT `{$aTarget['id']}` AS `id`, `{$aTarget['title']}` AS `title`,
+        $sIds = $this->implode_escape(array_map('intval', $aSourceIds));
+        $sQuery = "SELECT `{$aTarget['source']}` AS `source_id`, `{$aTarget['id']}` AS `id`, `{$aTarget['title']}` AS `title`,
                 `{$aTarget['author']}` AS `author`, `{$aTarget['privacy']}` AS `privacy`
-            FROM `{$aTarget['table']}` WHERE `{$aTarget['source']}` = :source
-                AND `{$aTarget['status']}` = 'active' AND `{$aTarget['admin']}` = 'active' LIMIT 1";
+            FROM `{$aTarget['table']}` WHERE `{$aTarget['source']}` IN ($sIds)
+                AND `{$aTarget['status']}` = 'active' AND `{$aTarget['admin']}` = 'active'";
 
-        return $this->getRow($sQuery, ['source' => $iSourceId]) ?: [];
+        return $this->getAllWithKey($sQuery, 'source_id');
     }
 
 	/** 
