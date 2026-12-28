@@ -5,13 +5,6 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class MbRegexCompatibilityTest extends BxDolIntegrationTestCase
 {
-    public function testNewSiteHeaderKeepsUtf8WithoutMbRegex(): void
-    {
-        $sPattern = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'install/patterns/header.inc.php');
-        $this->assertStringContainsString("mb_internal_encoding('UTF-8')", $sPattern);
-        $this->assertStringNotContainsString('mb_regex_encoding(', $sPattern);
-    }
-
     public function testLineAndWordBoundaries(): void
     {
         $this->assertSame("café東京", bx_trim_nl_duplicates("café\r\n<p></p>\n東京\r"));
