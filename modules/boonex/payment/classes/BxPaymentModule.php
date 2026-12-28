@@ -872,7 +872,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
             return echoJson(['object' => $mixedGridObject, 'grid' => $oGrid->getCode(false), 'blink' => array($iId)]);
         }
         else
-            return echoJson(['code' => 0, 'message' => _t('_bx_payment_msg_successfully_performed')]);
+            return echoJson(['code' => 0, 'message' => $oSubscriptions->getCancelMessage($iId)]);
     }
 
     /**
@@ -1464,7 +1464,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $aSubscriptions = $this->_oDb->getSubscription(['type' => 'mixed_ext', 'conditions' => ['client_id' => $iProfileId]]);
         if(!empty($aSubscriptions) && is_array($aSubscriptions)) 
             foreach($aSubscriptions as $aSubscription)
-                $this->getObjectSubscriptions()->cancel($aSubscription['pending_id']);
+                $this->getObjectSubscriptions()->cancel($aSubscription['pending_id'], '', false);
 
         //--- Clean DB
         $this->_oDb->onProfileDelete($iProfileId);
@@ -2265,6 +2265,21 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $oProvider = $this->getObjectProvider($sProvider, $iSellerId);
         if($oProvider === false || !$oProvider->isActive())
             return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_incorrect_provider'))];
+
+        /*
+         * A member who has a subscription for a module which allows one subscription only changes
+         * the subscription instead of starting a second one.
+         */
+        if($sType == BX_PAYMENT_TYPE_RECURRING) {
+            $aItems = $this->_oConfig->descriptorsM2A($sItems);
+            if(!empty($aItems) && is_array($aItems)) {
+                $aItem = reset($aItems);
+
+                $aChange = $this->getObjectSubscriptions()->subscribeOrChange($iSellerId, (int)$aItem['module_id'], (int)$aItem['item_id'], (int)$aItem['item_count'], isset($aItem['item_addons']) ? $aItem['item_addons'] : '');
+                if($aChange !== null)
+                    return [bx_api_get_msg($aChange['message'])];
+            }
+        }
 
         $aSessionParams = [];
         if(!empty($aParams['return_url'])) {

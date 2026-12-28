@@ -371,6 +371,15 @@
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Customer: {subscription_customer}<br />Payment provider: {subscription_provider}<br />Date: {subscription_date}</p>
 {email_footer}]]></string>
 
+    <string name="_bx_payment_et_txt_name_subscription_attention"><![CDATA[Subscription needs attention.]]></string>
+    <string name="_bx_payment_et_txt_subject_subscription_attention"><![CDATA[Subscription needs attention.]]></string>
+    <string name="_bx_payment_et_txt_body_subscription_attention"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">A subscription needs your attention.</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{reason}</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Order: {order}<br />Client: {client}<br />Seller: {seller}<br />Items: {items}<br />Amount: {amount} {currency}</p>
+{email_footer}]]></string>
+
     <!-- MESSAGES, WARNINGS and ERRORS -->
     <string name="_bx_payment_msg_no_results"><![CDATA[Empty]]></string>
     <string name="_bx_payment_msg_redirecting"><![CDATA[Redirecting... Please wait.]]></string>
@@ -402,6 +411,20 @@
     <string name="_bx_payment_err_already_processed"><![CDATA[This payment has already processed.]]></string>
     <string name="_bx_payment_err_already_registered"><![CDATA[Subscription with the same data was already registered.]]></string>
     <string name="_bx_payment_err_not_supported"><![CDATA[Operation isn't supported.]]></string>
+    <string name="_bx_payment_msg_subscription_changed"><![CDATA[Done. The subscription was changed.]]></string>
+    <string name="_bx_payment_msg_subscription_changed_later"><![CDATA[Done. The change takes effect when the current period ends.]]></string>
+    <string name="_bx_payment_msg_subscription_changed_resumed"><![CDATA[Done. The subscription was changed, and it will be renewed again.]]></string>
+    <string name="_bx_payment_msg_subscription_changed_later_resumed"><![CDATA[Done. The subscription will be renewed again, and the change takes effect when the current period ends.]]></string>
+    <string name="_bx_payment_msg_subscription_canceled"><![CDATA[Done. The subscription will not be renewed and stays active until the end of the paid period.]]></string>
+    <string name="_bx_payment_err_cannot_change_subscription"><![CDATA[The subscription cannot be changed.]]></string>
+    <string name="_bx_payment_err_change_payment_failed"><![CDATA[The subscription was not changed because the payment failed.]]></string>
+    <string name="_bx_payment_err_change_trial_period"><![CDATA[The period of the subscription cannot be changed during the trial period.]]></string>
+    <string name="_bx_payment_err_change_period"><![CDATA[The subscription cannot be changed because the new level has a different billing period.]]></string>
+    <string name="_bx_payment_txt_subscription_attention_reregister"><![CDATA[The subscription was changed in the payment provider, but the change was not registered on the site.]]></string>
+    <string name="_bx_payment_txt_subscription_attention_duplicate"><![CDATA[A second subscription was started for a member who already had one, and the earlier subscription was not stopped.]]></string>
+    <string name="_bx_payment_txt_subscription_attention_cancel"><![CDATA[The subscription was not stopped.]]></string>
+    <string name="_bx_payment_txt_subscription_attention_gone"><![CDATA[The payment provider has no such subscription anymore.]]></string>
+
 
     <!-- Other -->
     <string name="_bx_payment_txt_add_to_cart"><![CDATA[Add to cart]]></string>

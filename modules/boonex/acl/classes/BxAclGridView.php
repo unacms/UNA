@@ -55,6 +55,24 @@ class BxAclGridView extends BxAclGridLevels
         $iUserId = bx_get_logged_profile_id();
         $aMembershipInfo = $oAcl->getMemberMembershipInfo($iUserId);
 
+        /*
+         * A member who has a subscription for this module changes it: the subscription is stopped
+         * at the end of the period it was paid for, and the member gets the level then.
+         */
+        $aSubscription = $this->_oPayment->getClientSubscription($iUserId, $this->_iOwner, $this->_oModule->_oConfig->getId());
+        if(!empty($aSubscription) && is_array($aSubscription)) {
+            $aChange = $this->_oPayment->changeSubscription((int)$aSubscription['pending_id'], (int)$aItem['id'], 1);
+            if(isset($aChange['code']) && empty($aChange['gone'])) {
+                if($this->_bIsApi)
+                    return [bx_api_get_msg($aChange['message'])];
+
+                if((int)$aChange['code'] != 0)
+                    return echoJson(['msg' => $aChange['message']]);
+
+                return echoJson(['grid' => $this->getCode(false), 'blink' => $aItem['id'], 'msg' => $aChange['message']]);
+            }
+        }
+
         $aResult = [];
         if($oAcl->setMembership($iUserId, $aItem['level_id'], ['period' => $aItem['period'], 'period_unit' => $aItem['period_unit']], true)) {
             $this->_oModule->cancelSubscription($iUserId, $aMembershipInfo);
@@ -104,7 +122,7 @@ class BxAclGridView extends BxAclGridLevels
             return [];
 
         //TODO: Payment Provider selector should be realized.
-        $aResult = $this->_oPayment->subscribeWithAddons($this->_iOwner, 'stripe_v3', $this->MODULE, array_shift($aIds), 1, true);
+        $aResult = $this->_oPayment->subscribeWithAddons($this->_iOwner, 'stripe_v3', $this->MODULE, array_shift($aIds), 1);
         if(isset($aResult['code']) && (int)$aResult['code'] != 0)
             return [bx_api_get_msg($aResult['message'])];
 

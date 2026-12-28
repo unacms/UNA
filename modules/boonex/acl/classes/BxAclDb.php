@@ -251,6 +251,61 @@ class BxAclDb extends BxDolModuleDb
         ];
     }
 
+    /**
+     * Whether a profile has the license a level was set with, which was bought with the order.
+     *
+     * @param int    $iProfileId profile the license belongs to.
+     * @param string $sOrder     order the license was bought with.
+     * @param string $sLicense   the license a level was set with.
+     * @param int    $iPriceId   when greater than zero, the price the license is for.
+     * @param string $sType      when not empty, the type of the license.
+     * @return boolean
+     */
+    public function isLicenseByOrder($iProfileId, $sOrder, $sLicense, $iPriceId = 0, $sType = '')
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = [
+            'profile_id' => (int)$iProfileId,
+            'order' => $sOrder,
+            'license' => $sLicense
+        ];
+
+        $sSql = "SELECT COUNT(*) FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` WHERE `tl`.`profile_id`=:profile_id AND `tl`.`order`=:order AND `tl`.`license`=:license";
+        if((int)$iPriceId > 0) {
+            $aBindings['price_id'] = (int)$iPriceId;
+
+            $sSql .= " AND `tl`.`price_id`=:price_id";
+        }
+
+        if(!empty($sType)) {
+            $aBindings['type'] = $sType;
+
+            $sSql .= " AND `tl`.`type`=:type";
+        }
+
+        return (int)$this->getOne($sSql, $aBindings) > 0;
+    }
+
+    /**
+     * Get the licenses a profile bought with the order.
+     *
+     * @param int    $iProfileId profile the licenses belong to.
+     * @param string $sOrder     order the licenses were bought with.
+     * @return array the licenses, an empty array when there are none.
+     */
+    public function getLicensesByOrder($iProfileId, $sOrder)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aLicenses = $this->getColumn("SELECT `tl`.`license` FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` WHERE `tl`.`profile_id`=:profile_id AND `tl`.`order`=:order", [
+            'profile_id' => (int)$iProfileId,
+            'order' => $sOrder
+        ]);
+
+        return is_array($aLicenses) ? $aLicenses : [];
+    }
+
     public function insertLicense($aSet)
     {
         $sSetClause = $this->arrayToSQL($aSet);
