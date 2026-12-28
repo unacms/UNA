@@ -89,6 +89,38 @@ class BxDolMDb extends BxBaseModGeneralDb
         }
 	}
 	
+    public function insertTimelineEvent(array $aEvent): int
+    {
+        $aFields = [
+            'owner_id' => $aEvent['owner_id'],
+            'type' => $aEvent['type'],
+            'action' => $aEvent['action'],
+            'object_id' => $aEvent['object_id'],
+            'object_owner_id' => $aEvent['object_owner_id'],
+            'object_privacy_view' => $aEvent['privacy'],
+            'content' => $aEvent['content'],
+            'title' => $aEvent['title'],
+            'description' => $aEvent['description'],
+            'date' => $aEvent['date'],
+            'active' => $aEvent['active'],
+            'status' => $aEvent['hidden'] ? 'hidden' : 'active',
+            'labels' => '',
+            'location' => '',
+        ];
+        return $this->query("INSERT INTO `bx_timeline_events` SET " . $this->arrayToSQL($aFields)) ? (int)$this->lastId() : 0;
+    }
+
+    /** Read a reference only from a destination validated against the installed module schema. */
+    public function getTimelineTarget(array $aTarget, int $iSourceId): array
+    {
+        $sQuery = "SELECT `{$aTarget['id']}` AS `id`, `{$aTarget['title']}` AS `title`,
+                `{$aTarget['author']}` AS `author`, `{$aTarget['privacy']}` AS `privacy`
+            FROM `{$aTarget['table']}` WHERE `{$aTarget['source']}` = :source
+                AND `{$aTarget['status']}` = 'active' AND `{$aTarget['admin']}` = 'active' LIMIT 1";
+
+        return $this->getRow($sQuery, ['source' => $iSourceId]) ?: [];
+    }
+
 	/** 
 	* Returns Migration Result information
 	* @param string $sModule name

@@ -18,6 +18,7 @@ class BxDolMConfig extends BxBaseModGeneralConfig
 		'bx_store' => 'store',
 		'bx_files' => 'files',		
 		'bx_poll' => 'polls',
+        'bx_polls' => 'polls',
 		'bx_events' => 'events',
 		'bx_groups' => 'groups',		
 		'bx_blogs' => 'blogs',
