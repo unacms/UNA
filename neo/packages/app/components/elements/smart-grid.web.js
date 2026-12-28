@@ -123,7 +123,11 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
     }
 
     const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))])
-        .catch((error) => console.warn('[bento] the grid was not saved', error));
+        .then(() => true)
+        .catch((error) => {
+            console.warn('[bento] the grid was not saved', error);
+            return false;
+        });
 
     const updateData = (data) => {
         setData(data);
@@ -248,10 +252,10 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             })
         }
         setAddType(false);
-        await updateData(updatedData);
+        const saved = await updateData(updatedData);
 
         // UNA gives a picture's address only once the saved grid holds it.
-        if (addType.type === 'image') {
+        if (saved && addType.type === 'image') {
             const a = await fetcher('/api.php?r=' + appSetting('urls', 'page_block_image_data') + content);
             if (a?.data?.src) {
                 const withImage = (item) => item.type === 'image' && item.content === content ? { ...item, content_data: { ...a.data, id: content } } : item;
