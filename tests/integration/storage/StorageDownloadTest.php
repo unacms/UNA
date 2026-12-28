@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Records file_downloaded alerts of the tested storage.
@@ -65,6 +67,20 @@ class StorageDownloadTest extends BxDolIntegrationTestCase
             self::$_oServer->stop();
             self::$_oServer = null;
         }
+    }
+
+    // A shared host may allow only the document root and the upload temp directory.
+    // PHP cannot loosen this setting again in the same process.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testStorageWithRestrictedParentDirectories(): void
+    {
+        $sAllowed = BX_DIRECTORY_PATH_ROOT . PATH_SEPARATOR . sys_get_temp_dir();
+        $this->assertNotFalse(ini_set('open_basedir', $sAllowed));
+        $aFile = $this->storeFile(false);
+        $aResponse = $this->request($aFile);
+        $this->assertSame(200, $aResponse['status']);
+        $this->assertSame($this->fileContents($aFile), $aResponse['body']);
     }
 
     public function testPublicFileIsImmutable(): void
