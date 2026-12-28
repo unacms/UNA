@@ -7,6 +7,9 @@
  * @{
  */
 
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
+
 /**
  * WIKI object.
  *
@@ -165,9 +168,7 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
         $aWikiLatest = $this->_oQuery->getBlockContent ($iBlockId, $sLang);
         if ($aWikiVer) {
             if ($this->_bProcessMarkdown && !$this->_bIsApi) {
-                $oParsedown = new BxDolParsedown();
-                $oParsedown->setSafeMode($aWikiVer['unsafe'] ? false : true);
-                $sContent = $oParsedown->text($aWikiVer['content']);
+                $sContent = $this->renderMarkdown($aWikiVer['content'], $aWikiVer['unsafe']);
             }
             else
                 $sContent = $aWikiVer['content'];
@@ -190,6 +191,81 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
             'content' => $sContent,
             'menu' => ''
         ], $mixedControls) : $sContent . $mixedControls;
+    }
+
+    protected function renderMarkdown($sMarkdown, $bUnsafe)
+    {
+        $oParsedown = new BxDolParsedown();
+        $oParsedown->setSafeMode(!$bUnsafe);
+        $sHeader = $this->getDocumentHeader($sMarkdown);
+        return $sHeader . $oParsedown->text($sMarkdown);
+    }
+
+    // A horizontal rule can also start a document. Consume only a titled Wiki header.
+    protected function getDocumentHeader(&$sMarkdown)
+    {
+        if (!preg_match('/\A(?:\xEF\xBB\xBF)?---[ \t]*\r?\n(.{0,16384}?)^---[ \t]*(?:\r?\n|\z)(.*)\z/ms', $sMarkdown, $aParts))
+            return '';
+
+        try {
+            $aMeta = Yaml::parse($aParts[1], Yaml::PARSE_EXCEPTION_ON_ALIAS | Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE, 8);
+        } catch (ParseException $oException) {
+            return '';
+        }
+
+        if (!is_array($aMeta) || !is_string($aMeta['title'] ?? null) || trim($aMeta['title']) === '')
+            return '';
+
+        $sMarkdown = $aParts[2];
+        $sIcon = $this->getHeaderUrl($aMeta['iconUrl'] ?? null, true);
+        $sSource = $this->getHeaderUrl($aMeta['sourceCodeUrl'] ?? null);
+        $aVars = [
+            'title' => $this->escapeHeaderText(trim($aMeta['title'])),
+            'bx_if:icon' => ['condition' => $sIcon !== '', 'content' => ['url' => $sIcon]],
+            'bx_if:source' => ['condition' => $sSource !== '', 'content' => ['url' => $sSource]],
+            'bx_repeat:badges' => $this->getHeaderBadges($aMeta),
+        ];
+        foreach (['description', 'packageName'] as $sKey) {
+            $sValue = is_string($aMeta[$sKey] ?? null) ? trim($aMeta[$sKey]) : '';
+            $aVars['bx_if:' . $sKey] = ['condition' => $sValue !== '', 'content' => ['text' => $this->escapeHeaderText($sValue)]];
+        }
+
+        return BxDolTemplate::getInstance()->parseHtmlByName('wiki_document_header.html', $aVars);
+    }
+
+    protected function getHeaderBadges($aMeta)
+    {
+        $aBadges = [];
+        foreach (['platforms', 'tags'] as $sKey) {
+            if (!is_array($aMeta[$sKey] ?? null) || !array_is_list($aMeta[$sKey]))
+                continue;
+
+            foreach ($aMeta[$sKey] as $sValue)
+                if (is_string($sValue) && trim($sValue) !== '')
+                    $aBadges[trim($sValue)] = ['text' => $this->escapeHeaderText(trim($sValue))];
+        }
+
+        return array_values($aBadges);
+    }
+
+    protected function getHeaderUrl($sUrl, $bIcon = false)
+    {
+        if (!is_string($sUrl))
+            return '';
+
+        $sUrl = trim($sUrl);
+        if ($bIcon && preg_match('~^/?([a-z0-9_]+)/([a-z0-9]{32}(?:\.[a-z0-9]+)?)$~i', $sUrl, $aFile))
+            $sUrl = BX_DOL_URL_ROOT . 'storage.php?o=' . $aFile[1] . '&f=' . $aFile[2];
+        elseif (!preg_match('~^https?://~i', $sUrl) || !filter_var($sUrl, FILTER_VALIDATE_URL) || parse_url($sUrl, PHP_URL_USER) !== null)
+            return '';
+
+        return $this->escapeHeaderText($sUrl);
+    }
+
+    protected function escapeHeaderText($sValue)
+    {
+        // Page markers and service macros run after the Wiki has rendered.
+        return strtr(htmlspecialchars($sValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ['{' => '&#123;', '_' => '&#95;']);
     }
 
     /**
