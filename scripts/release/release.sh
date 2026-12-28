@@ -2,7 +2,7 @@
 # Prepares a UNA release on a release branch. Nothing is pushed, tagged or published here.
 #
 #   scripts/release/release.sh prepare 15.0.0-RC5 --from 15.0.0-RC4 [--first-packs] [--no-pack-for <module>]...
-#       0. refuses to run while migrations older than the fold's cutoff are not folded into baselines
+#       0. checks migration scopes and rejects leftovers from the fold
 #       1. sets BX_DOL_VERSION (inc/version.inc.php, install/index.php)
 #       2. writes module update packs (files, languages, migrations) and the version migrations
 #       3. sets module versions (no .DEV) and compatible_with for the release

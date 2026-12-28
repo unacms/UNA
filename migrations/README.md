@@ -95,9 +95,12 @@ index, `RENAME TABLE`,
 or `BxDolMigrationsHelper::addColumn` and the like); `--check` refuses one that does. Language
 strings (`.xml`) are always `install`: a module's strings are there while it is installed.
 
-Files up to `2026120199` (`BxDolMigrations::SCOPE_REQUIRED_AFTER`) have no scope. They run
-while their module is enabled; a disabled module's files wait from the first of them on, until
-it is enabled. The first fold into baselines removes them, and this rule with them.
+The RC5 fold replaced the old unscoped files with scoped baselines. Source validation
+(`php periodic/migration.php --check`) now requires a scope on every migration regardless
+of date. When running migrations on an installed site, files through `2026120199`
+without a scope still wait if their module is disabled. This lets an older extension
+keep its original ledger and ordering. Give every new file a scope and leave recorded
+files unchanged.
 
 ## Names and order
 

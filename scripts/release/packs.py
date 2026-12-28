@@ -20,8 +20,7 @@ modules: for every published module (published.txt) under modules/boonex that ch
 built:   adds a module's build outputs that are not in git to its pack of this release.
 system-finish: writes the migration that sets the system version on sites that follow the repository.
 versions: sets module versions and compatible_with for the release commit, or back after it (see versions()).
-folded:  fails while migrations older than BxDolMigrations::SCOPE_REQUIRED_AFTER are still in the tree, that is,
-         while the fold into baselines was not made. Goes away with that constant.
+folded:  rejects legacy files, missing scope labels and files left beside the baseline covering them.
 verify:  compares generated packs with the ones committed at a git ref and prints every difference.
 
 Only the standard library is used. Run it from the repository root.
@@ -851,24 +850,14 @@ def verify(args):
 # --------------------------------------------------------------------------------------------------
 # folded
 
-# Where the migration classes keep the last id that may have no scope, and what a baseline is called.
-MIGRATIONS_CLASS = 'inc/classes/BxDolMigrations.php'
+# The RC5 fold retired the old files through this serial. Release preparation must
+# still catch an incomplete fold if the runtime drops extension compatibility.
+RC5_LEGACY_LAST = '2026120199'
 BASELINE_ID = re.compile(r'\d{10}_[a-z]+_baseline_\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?(?:_[a-z0-9_]+)?')
 
 
 def unfolded(root='.'):
-    """
-    Migration files that the fold into baselines was to remove: those whose YYYYMMDDNN is up to
-    BxDolMigrations::SCOPE_REQUIRED_AFTER and that are not baselines, as {folder: [file, ...]}.
-    Empty once the constant is gone: the fold removes it, and `migration.php --check` then requires a
-    scope on every file. Remove this check with it.
-    """
-    with open(os.path.join(root, MIGRATIONS_CLASS), encoding='utf-8') as f:
-        match = re.search(r"const SCOPE_REQUIRED_AFTER = '(\d{10})'", f.read())
-    if not match:
-        return {}
-    last = match.group(1)
-
+    """Return migration files a source release must not ship, grouped by folder."""
     # As BxDolMigrations::validateTree(): migrations/ and modules/<vendor>/<module>/migrations/.
     folders = ['migrations']
     for vendor in sorted(os.listdir(os.path.join(root, 'modules'))):
@@ -882,13 +871,25 @@ def unfolded(root='.'):
         path = os.path.join(root, folder)
         if not os.path.isdir(path):
             continue
+        covered = set()
+        files = []
         for name in sorted(os.listdir(path)):
-            migration = re.match(r'(\d{10})_', name)
-            if not migration or name.endswith('.md') or migration.group(1) > last:
+            if not re.match(r'\d{10}_', name) or name.lower().endswith('.md'):
                 continue
-            if BASELINE_ID.fullmatch(os.path.splitext(name)[0]):
-                continue
-            found.setdefault(folder, []).append(name)
+            with open(os.path.join(path, name), encoding='utf-8') as migration:
+                content = migration.read()
+            stem = os.path.splitext(name)[0]
+            baseline = BASELINE_ID.fullmatch(stem)
+            if baseline:
+                match = re.search(r'UNA-Migration-Baseline-Covers:[ \t]*([^\r\n]+)', content)
+                if match:
+                    covered.update(match.group(1).split())
+            scoped = re.search(r'UNA-Migration-Scope:[ \t]*(install|enable|app)\b', content)
+            files.append((name, stem, bool(baseline), bool(scoped)))
+
+        for name, stem, baseline, scoped in files:
+            if not scoped or (not baseline and (name[:10] <= RC5_LEGACY_LAST or stem in covered)):
+                found.setdefault(folder, []).append(name)
     return found
 
 
@@ -898,12 +899,12 @@ def folded(args):
     if not found:
         return 0
     total = sum(len(names) for names in found.values())
-    print('packs.py: %d migrations in %d folders are not folded into baselines yet:' % (total, len(found)), file=sys.stderr)
+    print('packs.py: %d migrations in %d folders have no valid scope or remain after the fold:' % (total, len(found)), file=sys.stderr)
     for folder, names in sorted(found.items(), key=lambda item: -len(item[1]))[:10]:
         print('  %-48s %d, from %s' % (folder, len(names), names[0]), file=sys.stderr)
     if len(found) > 10:
         print('  ... %d more folders' % (len(found) - 10), file=sys.stderr)
-    print('Fold them on master, in a pull request of their own (scripts/release/fold.sh <version> --from <previous> --write),\n'
+    print('Check migration scopes and the fold on master (scripts/release/fold.sh <version> --from <previous>),\n'
           'then cut the release branch again from master.', file=sys.stderr)
     return 1
 
