@@ -29,8 +29,16 @@ class BxBaseStudioPolyglotLanguages extends BxDolStudioPolyglotLanguages // NOSO
     protected function _getCellTitle($mixedValue, $sKey, $aField, $aRow)
     {
         // Not for the API. The rows of a grid drawn by AG Grid are built with _bIsApi on, and keep the link.
-        if(!bx_is_api() && ($sUrl = $this->getLanguageUrl($aRow)) !== '') {
-            $mixedValue = '<a href="' . bx_html_attribute($sUrl) . '">' . $mixedValue . '</a>';
+        if (!bx_is_api()) {
+            $sUrl = $this->getLanguageUrl($aRow);
+            $mixedValue = BxDolStudioTemplate::getInstance()->parseHtmlByName('pgt_language_title.html', [
+                'bx_if:app' => ['condition' => $sUrl !== '', 'content' => ['url' => bx_html_attribute($sUrl), 'title' => $mixedValue]],
+                'bx_if:no_app' => ['condition' => $sUrl === '', 'content' => ['title' => $mixedValue]],
+                'bx_if:download' => ['condition' => extension_loaded('xmlwriter'), 'content' => [
+                    'url' => BX_DOL_URL_STUDIO . 'polyglot.php?pgt_action=download-language&amp;pgt_value=' . (int)$aRow['id'],
+                    'label' => htmlspecialchars(_t('_adm_btn_download_submit') . ' ' . $aRow['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                ]],
+            ]);
         }
 
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
