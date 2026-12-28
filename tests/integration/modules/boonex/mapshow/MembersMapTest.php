@@ -88,6 +88,11 @@ class MembersMapTest extends BxDolIntegrationTestCase
         $this->assertFalse($oDb->isSharing($iSecond, $iNow));
     }
 
+    public function testTitleMigrationUpdatesOnlyTheOriginalName(): void
+    {
+        $this->assertSame(['Members Map', 'Local map', 'map', 'Map'], MembersMapTestDb::migratedTitles());
+    }
+
     public function testTheInstalledHandlerIgnoresAccountCreation(): void
     {
         $this->assertSame(['profile.delete', 'profile.edit'], MembersMapTestDb::subscriptions());
@@ -96,6 +101,22 @@ class MembersMapTest extends BxDolIntegrationTestCase
 
 class MembersMapTestDb
 {
+    public static function migratedTitles(): array
+    {
+        $oDb = BxDolDb::getInstance();
+        $sMigration = file_get_contents(BX_DIRECTORY_PATH_MODULES . 'boonex/mapshow/migrations/2026122905_install_members_map_title.sql');
+        $oDb->query("CREATE TEMPORARY TABLE `test_members_map_titles` (`id` INT, `name` VARCHAR(64), `title` VARCHAR(64))");
+        try {
+            $oDb->query("INSERT INTO `test_members_map_titles` VALUES (1,'bx_mapshow','Map'), (2,'bx_mapshow','Local map'), (3,'bx_mapshow','map'), (4,'other','Map')");
+            $sSql = str_replace('`sys_modules`', '`test_members_map_titles`', $sMigration);
+            $oDb->query($sSql);
+            $oDb->query($sSql);
+            return $oDb->getColumn("SELECT `title` FROM `test_members_map_titles` ORDER BY `id`");
+        } finally {
+            $oDb->query("DROP TEMPORARY TABLE `test_members_map_titles`");
+        }
+    }
+
     public static function subscriptions(): array
     {
         return BxDolDb::getInstance()->getColumn("SELECT CONCAT(`a`.`unit`, '.', `a`.`action`) FROM `sys_alerts` AS `a`
