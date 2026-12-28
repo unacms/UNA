@@ -53,8 +53,12 @@ class BxRemindersCron extends BxDolCron
          */
         if($bTypesSystem) {
             foreach($aTypesSystem as $iKey => $aType) {
-                list($iMonth, $iDay) = explode('-', $aType['when']);
-                $aTypesSystem[$iKey]['expired'] = mktime(0, 0, 0, $iMonth, $iDay, $iNowYear);
+                $iExpired = $this->nextOccurrence($aType['when'], $iNowYear, $iNowMonth, $iNowDay);
+                if (!$iExpired) {
+                    unset($aTypesSystem[$iKey]);
+                    continue;
+                }
+                $aTypesSystem[$iKey]['expired'] = $iExpired;
 
                 /**
                  * Check whether system reminder should be shown or not.
@@ -62,7 +66,7 @@ class BxRemindersCron extends BxDolCron
                 $iDays = (int)$aType['show'];
                 $aTypesSystem[$iKey]['show'] = false;
 
-                if($iDays != 0 && $this->_checkDateBegin($iNowYear . '-' . $aType['when'], $iDays, $iNowMonth, $iNowDay))
+                if($iDays != 0 && $this->_checkDateBegin($iExpired, $iDays, $iNowMonth, $iNowDay))
                     $aTypesSystem[$iKey]['show'] = $iDays;
 
                  /**
@@ -76,7 +80,7 @@ class BxRemindersCron extends BxDolCron
                     foreach($aDays as $iDays) {
                         $iDays = (int)$iDays;
 
-                        if($iDays != 0 && $this->_checkDateBegin($iNowYear . '-' . $aType['when'], $iDays, $iNowMonth, $iNowDay)) {
+                        if($iDays != 0 && $this->_checkDateBegin($iExpired, $iDays, $iNowMonth, $iNowDay)) {
                             $aTypesSystem[$iKey]['notify'] = $iDays;
                             break;
                         }
@@ -93,6 +97,9 @@ class BxRemindersCron extends BxDolCron
          * Get all profiles from profile based modules
          * and start to show reminders and/or notify about them.
          */
+        if (!$bTypesSystem && !$bTypesPersonal)
+            return;
+
         $aProfileModules = array();
         $aModules = BxDolModuleQuery::getInstance()->getModulesBy(array('type' => 'modules', 'active' => 1));
         foreach($aModules as $aModule)
@@ -215,70 +222,57 @@ class BxRemindersCron extends BxDolCron
             //--- Process system (related to holidays) reminders.
             if($bTypesSystem) {
                 foreach($aTypesSystem as $aType) {
-                    $iTypeId = (int)$aType['id'];
-
-                    $aEntryNew = array(
-                        'type_id' => $iTypeId,
-                        'rmd_pid' => $iProfileId,
-                        'cnt_pid' => 0,
-                        'params' => '',
-                        'active' => 1,
-                        'visible' => 1,
-                        'added' => $iNow,
-                        'expired' => 0
-                    );
-
-                    //--- Perform Show.
-                    if($aType['show'] !== false)
-                        if($this->_oModule->_oDb->isEntrySystem($iTypeId, $iProfileId) === false)
-                            $this->_oModule->_oDb->insertEntry(array_merge($aEntryNew, array(
-                                'visible' => 1,
-                                'expired' => $aType['expired']
-                            )));
-
-                    //--- Perform Notify.
-                    if($aType['notify'] !== false) {
-                        $iDays = (int)$aType['notify'];
-                        $iExpired = (int)$aType['expired'];
-
-                        $iEntry = 0;
-                        $aEntry = $mResultExists = $this->_oModule->_oDb->isEntrySystem($iTypeId, $iProfileId);
-                        if($aEntry === false)
-                            $iEntry = $this->_oModule->_oDb->insertEntry(array_merge($aEntryNew, array(
-                                'visible' => 0,
-                                'expired' => $iExpired
-                            )));
-                        else
-                            $iEntry = (int)$aEntry['id'];
-
-                        /**
-                         * Stop the process if there is no an entry to notify about.
-                         */
-                        if(empty($iEntry)) 
-                           continue;
-
-                        /*
-                         * Stop the process if the action was already porformed. 
-                         */
-                        $bNotified = !empty($aEntry['notified']) && is_array($aEntry['notified']);
-                        if($bNotified && array_key_exists($iExpired, $aEntry['notified']) && in_array($iDays, $aEntry['notified'][$iExpired]))
-                            continue;
-
-                        bx_alert($this->_oModule->getName(), 'added', $iEntry, $iSystemProfileId, array(
-                            'object_author_id' => $iProfileId,
-                            'privacy_view' => BX_DOL_PG_ALL
-                        ));
-
-                        $aNotified = $bNotified ? $aEntry['notified'] : array();
-                        if(!isset($aNotified[$iExpired]))
-                            $aNotified[$iExpired] = array();
-                        $aNotified[$iExpired][] = $iDays;
-
-                        $this->_oModule->_oDb->updateEntry(array('notified' => serialize($aNotified)), array('id' => $iEntry));
-                    }
+                    $this->processSystemReminder($aType, $iProfileId, $iSystemProfileId, $iNow);
                 }
             }
         }
+    }
+
+    protected function processSystemReminder($aType, $iProfileId, $iSystemProfileId, $iNow)
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iExpired = (int)$aType['expired'];
+        $iTypeId = (int)$aType['id'];
+        $bShow = $aType['show'] !== false;
+        // System entries have no contact. Include the date so retained rows from prior years stay separate.
+        $aEntry = $oDb->getScheduledEntry($iTypeId, $iProfileId, 0, $iExpired);
+        if ($aEntry === false) {
+            $iEntry = $oDb->insertEntry([
+                'type_id' => $iTypeId, 'rmd_pid' => $iProfileId, 'cnt_pid' => 0,
+                'params' => '', 'active' => 1, 'visible' => (int)$bShow, 'added' => $iNow, 'expired' => $iExpired
+            ]);
+        } else {
+            $iEntry = (int)$aEntry['id'];
+            if ($bShow && !$aEntry['visible'])
+                $oDb->updateEntry(['visible' => 1], ['id' => $iEntry]);
+        }
+
+        if (!$iEntry || $aType['notify'] === false)
+            return;
+
+        $iDays = (int)$aType['notify'];
+        $aNotified = $aEntry['notified'] ?? [];
+        if (in_array($iDays, $aNotified[$iExpired] ?? []))
+            return;
+
+        bx_alert($this->_oModule->getName(), 'added', $iEntry, $iSystemProfileId, [
+            'object_author_id' => $iProfileId,
+            'privacy_view' => BX_DOL_PG_ALL
+        ]);
+        $aNotified[$iExpired][] = $iDays;
+        $oDb->updateEntry(['notified' => serialize($aNotified)], ['id' => $iEntry]);
+    }
+
+    protected function nextOccurrence($sMonthDay, $iYear, $iMonth, $iDay)
+    {
+        if (!preg_match('/^([0-9]{1,2})-([0-9]{1,2})$/D', $sMonthDay, $aParts))
+            return false;
+
+        $iTargetMonth = (int)$aParts[1];
+        $iTargetDay = (int)$aParts[2];
+        if ($iTargetMonth < $iMonth || ($iTargetMonth == $iMonth && $iTargetDay < $iDay))
+            $iYear++;
+        return checkdate($iTargetMonth, $iTargetDay, $iYear) ? mktime(0, 0, 0, $iTargetMonth, $iTargetDay, $iYear) : false;
     }
 
     protected function _checkDateBeginBirthday(&$oProfile, &$aProfile, $iDays, $iNowYear, $iNowMonth, $iNowDay)
@@ -323,12 +317,9 @@ class BxRemindersCron extends BxDolCron
 
     protected function _checkDate(&$oProfile, $sDate, $iDays, $iNowYear, $iNowMonth, $iNowDay)
     {
-        $bResult = $this->_checkDateBegin($sDate, $iDays, $iNowMonth, $iNowDay);
-        if(!$bResult)
-            return $bResult;
-
-        list($iYear, $iMonth, $iDay) = explode('-', $sDate);
-        $iDate = mktime(0, 0, 0, $iMonth, $iDay, $iNowYear);
+        $iDate = $this->nextOccurrence(get_mb_substr($sDate, 5, 5), $iNowYear, $iNowMonth, $iNowDay);
+        if (!$iDate || !$this->_checkDateBegin($iDate, $iDays, $iNowMonth, $iNowDay))
+            return false;
 
         return array(
             'params' => array(
@@ -341,9 +332,9 @@ class BxRemindersCron extends BxDolCron
         );
     }
 
-    protected function _checkDateBegin($sDate, $iDays, $iNowMonth, $iNowDay) 
+    protected function _checkDateBegin($iDate, $iDays, $iNowMonth, $iNowDay)
     {
-        list($iMonth, $iDay) = explode('-', date('m-d', strtotime("-" . $iDays . " days", strtotime($sDate))));
+        list($iMonth, $iDay) = explode('-', date('m-d', strtotime("-" . $iDays . " days", $iDate)));
 
         return (int)$iMonth == (int)$iNowMonth && (int)$iDay == (int)$iNowDay;
     }

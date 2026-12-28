@@ -24,6 +24,9 @@ class BxRemindersDb extends BxBaseModGeneralDb
         if(!is_array($mixedProfileType))
             $mixedProfileType = array($mixedProfileType);
 
+        if (!$mixedProfileType)
+            return [];
+
         return $this->getAll("SELECT `id`, `content_id` FROM `sys_profiles` WHERE `type` IN (" . $this->implode_escape($mixedProfileType) . ")");
     }
 
@@ -142,26 +145,22 @@ class BxRemindersDb extends BxBaseModGeneralDb
 
     public function isEntrySystem($iTypeId, $iRmdPid)
     {
-        $CNF = &$this->_oConfig->CNF;
-
-        $aEntry = $this->getEntry(array('type' => 'reminder', 'type_id' => $iTypeId, 'rmd_pid' => $iRmdPid));
-        if(empty($aEntry) || !is_array($aEntry))
-            return false;
-
-        $aEntry['notified'] = !empty($aEntry['notified']) ? unserialize($aEntry['notified']) : array();
-
-        return (int)$aEntry['id'];
+        $aEntry = $this->getEntry(['type' => 'reminder', 'type_id' => $iTypeId, 'rmd_pid' => $iRmdPid]);
+        return $aEntry ? (int)$aEntry['id'] : false;
     }
 
     public function isEntryPersonal($iTypeId, $iRmdPid, $iCntPid, $iExpired)
     {
-        $CNF = &$this->_oConfig->CNF;
+        return $this->getScheduledEntry($iTypeId, $iRmdPid, $iCntPid, $iExpired);
+    }
 
+    public function getScheduledEntry($iTypeId, $iRmdPid, $iCntPid, $iExpired)
+    {
         $aEntry = $this->getEntry(array('type' => 'reminder', 'type_id' => $iTypeId, 'rmd_pid' => $iRmdPid, 'cnt_pid' => $iCntPid, 'expired' => $iExpired));
         if(empty($aEntry) || !is_array($aEntry))
             return false;
 
-        $aEntry['notified'] = !empty($aEntry['notified']) ? unserialize($aEntry['notified']) : array();
+        $aEntry['notified'] = !empty($aEntry['notified']) ? unserialize($aEntry['notified'], ['allowed_classes' => false]) : [];
 
         return $aEntry;
     }

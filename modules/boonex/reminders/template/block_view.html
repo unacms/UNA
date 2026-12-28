@@ -1,9 +1,10 @@
 <div class="bx-rmr-items">
     <bx_repeat:items>
         <div class="bx-rmr-item bx-def-box bx-def-round-corners bx-def-color-bg-box bx-def-color-bg-box-hover bx-def-margin-sec-top-auto" id="bx-rmr-item-__id__">
-            <a href="__link__">
-                <div class="bx-rmr-item-cnt bx-def-padding-sec">__content__</div>
-            </a>
+            <div class="bx-rmr-item-cnt bx-def-padding-sec">
+                <bx_if:link><a href="__link__">__content__</a></bx_if:link>
+                <bx_if:plain>__content__</bx_if:plain>
+            </div>
         </div>
     </bx_repeat:items>
 </div>
