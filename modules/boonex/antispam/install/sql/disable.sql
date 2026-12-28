@@ -8,6 +8,10 @@ DELETE FROM `top`, `toc`, `to` USING `sys_options_types` AS `top` LEFT JOIN `sys
 DELETE FROM `sys_objects_page` WHERE `module` = 'bx_antispam';
 DELETE FROM `sys_pages_blocks` WHERE `module` = 'bx_antispam';
 
+-- dashboard links
+
+DELETE FROM `sys_menu_items` WHERE `module`='bx_antispam' AND `set_name`='sys_account_dashboard_manage_tools';
+
 -- grids
 
 DELETE FROM `sys_objects_grid` WHERE `object` LIKE 'bx_antispam%';
