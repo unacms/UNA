@@ -75,6 +75,16 @@ class BxEventsDb extends BxBaseModGroupsDb
         $this->_setScopedRows($sTable . '#info', 'id', $aPrimed);
     }
 
+    // Any open-ended rule keeps the series open, regardless of form order.
+    public function refreshRepeatEnd(int $iId): void
+    {
+        $this->query("UPDATE `bx_events_data` SET `date_max` = (
+            SELECT CASE WHEN MIN(`repeat_stop`) = 0 THEN 0
+                ELSE GREATEST(`bx_events_data`.`date_end`, COALESCE(MAX(`repeat_stop`), 0)) END
+            FROM `bx_events_intervals` WHERE `event_id` = `bx_events_data`.`id`
+        ) WHERE `id` = :id", ['id' => $iId]);
+    }
+
     public function deleteIntervalById ($iIntervalId)
     {
         return $this->query("DELETE FROM `bx_events_intervals` WHERE `interval_id` = :interval", array(
@@ -142,11 +152,33 @@ class BxEventsDb extends BxBaseModGroupsDb
             WHERE `bx_events_data`.`status`='active' AND `bx_events_data`.`status_admin`='active' AND $sStart AND `bx_events_data`.`date_start` <= :timestamp_max $sWhere
         ", 'id', $aBindings);
 
-        // Only starts on this day replace a generated occurrence of the same series.
-        $aStarting = $bIncludeOngoing && $a
-            ? array_filter($a, static fn($aRow) => $aRow['date_start'] >= $aBindings['timestamp_min'])
-            : $a;
-        return [$a, array_keys($aStarting ?: [])];
+        return $a ?: [];
+    }
+
+    // Rules describe local calendar days. Anchor every N years to the first event,
+    // and let the time zone resolve the offset on the actual occurrence date.
+    private function getRepeatStarts(array $aRows, DateTime $oDay): array
+    {
+        $aStarts = [];
+        $sDay = $oDay->format('Y-m-d');
+        foreach ($aRows as $aRow) {
+            $iId = $aRow['id'];
+            if (isset($aStarts[$iId]))
+                continue;
+
+            $oZone = new DateTimeZone($aRow['timezone'] ?: 'UTC');
+            $oFirst = (new DateTimeImmutable('@' . $aRow['date_start']))->setTimezone($oZone);
+            $iYears = (int)$oDay->format('Y') - (int)$oFirst->format('Y');
+            if ($sDay <= $oFirst->format('Y-m-d') || $iYears % max(1, (int)$aRow['repeat_year']) !== 0)
+                continue;
+
+            $oStart = new DateTimeImmutable($sDay . ' ' . $oFirst->format('H:i:s'), $oZone);
+            $aRow['start_utc'] = $oStart->getTimestamp();
+            $aRow['end_utc'] = $aRow['start_utc'] + max(0, $aRow['date_end'] - $aRow['date_start']);
+            unset($aRow['repeat_year']);
+            $aStarts[$iId] = $aRow;
+        }
+        return $aStarts;
     }
 
     public function getEntriesByDate($sDateFrom, $sDateTo, $iEventId = 0, $aSQLPart = array())
@@ -182,7 +214,8 @@ class BxEventsDb extends BxBaseModGroupsDb
                 
             // get all events for the specific day            
             $oDateMonthBegin = date_create($oDateIter->format('Y-m-01'), new DateTimeZone('UTC'));
-            $iWeekOfMonth = $oDateIter->format('W') - $oDateMonthBegin->format('W') + 1;
+            // ISO week numbers wrap at the year boundary. Count Mondays from the first day.
+            $iWeekOfMonth = 1 + intdiv((int)$oDateMonthBegin->format('N') + (int)$oDateIter->format('j') - 2, 7);
             $aBindings = array(
                 'timestamp_min' => $oDateMin->getTimestamp(),
                 'timestamp_max' => $oDateMax->getTimestamp(),
@@ -190,10 +223,8 @@ class BxEventsDb extends BxBaseModGroupsDb
             $aBindingsRepeating = array(
                 'timestamp_min' => $oDateMin->getTimestamp(),
                 'timestamp_max' => $oDateMax->getTimestamp(),
-                'year_start' => $oDateFrom->format('Y'),
-                'year' => $oDateIter->format('Y'),
                 'month' => $oDateIter->format('n'),
-                'week_of_month' => $iWeekOfMonth > 0 ? $iWeekOfMonth : $oDateIter->format('W') + 1,
+                'week_of_month' => $iWeekOfMonth,
                 'day_of_month' => $oDateIter->format('j'),
                 'day_of_week' => $oDateIter->format('N'),
             );
@@ -206,12 +237,9 @@ class BxEventsDb extends BxBaseModGroupsDb
             }
 
             $bIncludeOngoing = $oDateIter == $oDateFrom && !empty($aSQLPart['include_ongoing']);
-            [$a, $aStartingIds] = $this->getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing);
-            if ($aStartingIds) {
-                $sWhere .= " AND `bx_events_data`.`id` NOT IN(" . $this->implode_escape($aStartingIds) . ") ";
-            }
+            $a = $this->getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing);
 
-            $aRepeating = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 1 AS `repeating`
+            $aRepeating = $this->getAll("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 1 AS `repeating`, `i`.`repeat_year`
                 FROM `bx_events_data`
                 LEFT JOIN `bx_events_intervals` AS `i` ON (
                     `bx_events_data`.`id` = `i`.`event_id`
@@ -220,8 +248,6 @@ class BxEventsDb extends BxBaseModGroupsDb
                     AND
                     (0 = `i`.`repeat_stop` OR `i`.`repeat_stop` >= :timestamp_min)
                     AND (
-                        (0 = `i`.`repeat_year` OR 0 = (:year - :year_start) % `i`.`repeat_year`)
-                        AND 
                         (0 = `i`.`repeat_month` OR :month = `i`.`repeat_month`)
                         AND 
                         (0 = `i`.`repeat_week_of_month` OR :week_of_month = `i`.`repeat_week_of_month`)
@@ -232,42 +258,14 @@ class BxEventsDb extends BxBaseModGroupsDb
                     )
                 ) $sJoin 
                 WHERE `bx_events_data`.`status`='active' AND `bx_events_data`.`status_admin`='active' AND `i`.`interval_id` IS NOT NULL $sWhere
-            ", 'id', $aBindingsRepeating);
+            ", $aBindingsRepeating);
 
-            $a = array_merge($aRepeating ? $aRepeating : array(), $a ? $a : array());
-
-            // prepare variables for each event            
+            $a = array_merge($this->getRepeatStarts($aRepeating ?: [], $oDateIter), $a);
             foreach ($a as $k => $r) {
-                $oDateStart = new DateTime('@' . $r['date_start']);
-                $oDateEnd = new DateTime('@' . $r['date_end']);
-                $oDuration = $oDateStart->diff($oDateEnd);
-
-                if ($r['repeating']) {
-                    // since repeating interval values are stored in specific timezones then we need to convert it
-                    $oTz = new DateTimeZone($r['timezone'] ? $r['timezone'] : 'UTC');
-                    $sHoursStart = $oDateStart->format('H:i:s');
-                    $iSecondsStart = (clone($oDateStart))->setTimezone($oTz)->format('H') * 3600 + $oDateStart->format('i') * 60 +  $oDateStart->format('s');
-                    $iSecondsOffset = $oTz->getOffset($oDateIter);
-
-                    $sCurrentDay = $oDateIter->format('Y-m-d');
-                    if ($iSecondsOffset > 0 && $iSecondsOffset > $iSecondsStart)
-                        $sCurrentDay = (clone($oDateIter))->sub(new DateInterval("P1D"))->format('Y-m-d');
-                    if ($iSecondsOffset < 0 && -$iSecondsOffset > (86400 - $iSecondsStart))
-                        $sCurrentDay = (clone($oDateIter))->add(new DateInterval("P1D"))->format('Y-m-d');
-
-                    $oStart = date_create($sCurrentDay . ' ' . $sHoursStart);
-                    $oEnd = $oStart ? clone($oStart) : null;
-                    $oEnd = $oEnd ? $oEnd->add($oDuration) : null;
-                } 
-                else {
-                    $oStart = $oDateStart;
-                    $oEnd = $oDateEnd;
-                }
-
-                $a[$k]['start'] = $oStart ? $oStart->format('c') : 0;
-                $a[$k]['end'] = $oEnd ? $oEnd->format('c') : 0;
-                $a[$k]['start_utc'] = $oDateStart ? $oDateStart->getTimestamp() : 0;
-                $a[$k]['end_utc'] = $oDateEnd ? $oDateEnd->getTimestamp() : 0;
+                $a[$k]['start_utc'] = $r['start_utc'] ?? (int)$r['date_start'];
+                $a[$k]['end_utc'] = $r['end_utc'] ?? (int)$r['date_end'];
+                $a[$k]['start'] = gmdate('c', $a[$k]['start_utc']);
+                $a[$k]['end'] = gmdate('c', $a[$k]['end_utc']);
                 $a[$k]['url'] = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $this->_oConfig->CNF['URI_VIEW_ENTRY'] . '&id=' . $r['id']));
                 if(bx_is_api()) {
                     $a[$k]['url'] = bx_api_get_relative_url($a[$k]['url']);

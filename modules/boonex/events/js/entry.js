@@ -23,8 +23,14 @@ BxEventsEntry.prototype = Object.create(BxBaseModGroupsEntry.prototype);
 BxEventsEntry.prototype.constructor = BxEventsEntry;
 
 BxEventsEntry.prototype.init = function() {
-    if ('UTC' == $("[name = 'timezone']").val())
-        $("[name = 'timezone']").val(moment.tz.guess());
+    $('select[data-event-default-zone]').each(function () {
+        $(this).removeAttr('data-event-default-zone');
+        if (this.value === 'UTC') {
+            var zone = moment.tz.guess();
+            if (Array.from(this.options).some(function (option) { return option.value === zone; }))
+                this.value = zone;
+        }
+    });
 };
 
 BxEventsEntry.prototype.checkIn = function(oElement, iId) {

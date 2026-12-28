@@ -919,6 +919,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             echo _t('_sys_txt_error_occured');
         } 
         else {
+            $this->_oDb->refreshRepeatEnd((int)$aContentInfo['id']);
             echo 'ok';
         }
     }

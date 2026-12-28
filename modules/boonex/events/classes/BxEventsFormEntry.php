@@ -17,6 +17,7 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     protected static $_isCssJsEventsAdded = false;
 
     protected $_iContentId = 0;
+    private array $_aIntervalTemplate = [];
 
     public function __construct($aInfo, $oTemplate = false)
     {
@@ -26,7 +27,7 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         if (isset($this->aInputs['reoccurring'])) {
-            $this->aInputs['reoccurring']['ghost_template'] = array (
+            $this->_aIntervalTemplate = $this->aInputs['reoccurring']['ghost_template'] = array (
                 
                 'params' => array(
                     'nested_form_template' => 'form_ghost_template_wrapper.html',
@@ -46,6 +47,19 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
                             'pass' => 'Int',
                         ),
                     ),                
+                    'repeat_preset' => [
+                        'type' => 'select',
+                        'name' => 'repeat_preset[]',
+                        'value' => 'custom',
+                        'caption' => _t('_bx_events_repeat_frequency'),
+                        'values' => [
+                            'custom' => _t('_bx_events_repeat_custom'),
+                            'daily' => _t('_bx_events_repeat_daily'),
+                            'weekly' => _t('_bx_events_repeat_weekly'),
+                            'monthly' => _t('_bx_events_repeat_monthly'),
+                            'yearly' => _t('_bx_events_repeat_yearly'),
+                        ],
+                    ],
                     'repeat_year' => array (
                         'type' => 'select',                    
                         'name' => 'repeat_year[]',
@@ -119,6 +133,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
     function getCode($bDynamicMode = false)
     {
+        if (!$this->_iContentId && !$this->isSubmitted() && isset($this->aInputs['timezone']))
+            $this->aInputs['timezone']['attrs']['data-event-default-zone'] = '1';
+
         $sJsCode = '';
         if(empty($this->aParams['view_mode']))
             $sJsCode = $this->_oModule->_oTemplate->getJsCode('entry');
@@ -191,8 +208,65 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
                     $this->setSubmittedValue('date_end', $this->aInputs['date_start']['value'], BX_DOL_FORM_METHOD_POST);
                 }
             }
+
+            $this->prepareIntervals();
         }
-        
+    }
+
+    private function submittedIntervals(): array
+    {
+        $aForms = $this->aInputs['reoccurring']['ghost_template'] ?? null;
+        return is_array($aForms) && !isset($aForms['inputs']) ? $aForms : [];
+    }
+
+    private function prepareIntervals(): void
+    {
+        $aIntervals = $this->submittedIntervals();
+        if (!$aIntervals)
+            return;
+
+        // DateTimeUtc still holds the event's wall time here, before fixTimezone converts it.
+        $iStart = isset($this->aInputs['date_start']) ? (int)$this->getCleanValue('date_start') : 0;
+        $aExisting = $this->_iContentId ? $this->_oModule->_oDb->getIntervals($this->_iContentId) : [];
+        foreach ($aIntervals as $oInterval) {
+            $aValues = $oInterval->getSpecificValues();
+            $iId = (int)($aValues['interval_id'] ?? 0);
+            if ($iId && !isset($aExisting[$iId])) {
+                $this->aInputs['reoccurring']['error'] = _t('_sys_txt_form_submission_error');
+                $this->_isValid = false;
+                return;
+            }
+
+            $sStop = $aValues['repeat_stop'] ?? '';
+            if (!$this->validRepeatStop($sStop, $iStart)) {
+                $this->aInputs['reoccurring']['error'] = _t('_bx_events_repeat_invalid_stop');
+                $this->_isValid = false;
+                return;
+            }
+
+            $this->applyRepeatPreset($oInterval, $aValues['repeat_preset'] ?? 'custom', $iStart);
+        }
+    }
+
+    private function validRepeatStop($sStop, int $iStart): bool
+    {
+        if ($sStop === '')
+            return true;
+
+        $iStop = is_string($sStop) ? bx_process_input($sStop, BX_DATA_DATE_TS) : false;
+        return $iStop && gmdate('Y-m-d', $iStop) === $sStop && $sStop >= gmdate('Y-m-d', $iStart);
+    }
+
+    private function applyRepeatPreset($oInterval, $sPreset, int $iStart): void
+    {
+        if (!$iStart || !in_array($sPreset, ['daily', 'weekly', 'monthly', 'yearly'], true))
+            return;
+
+        $oInterval->setSpecificValue('repeat_year', 1);
+        $oInterval->setSpecificValue('repeat_month', $sPreset === 'yearly' ? gmdate('n', $iStart) : 0);
+        $oInterval->setSpecificValue('repeat_week_of_month', 0);
+        $oInterval->setSpecificValue('repeat_day_of_month', in_array($sPreset, ['monthly', 'yearly'], true) ? gmdate('j', $iStart) : 0);
+        $oInterval->setSpecificValue('repeat_day_of_week', $sPreset === 'weekly' ? gmdate('N', $iStart) : 0);
     }
 
     protected function genCustomRowDateEnd (&$aInput)
@@ -288,6 +362,11 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     {
         $sUniqId = genRndPwd (8, false);
 
+        $aTemplate = ['name' => $aInput['name'], 'ghost_template' => $this->_aIntervalTemplate];
+        $aSubmitted = [];
+        foreach ($this->submittedIntervals() as $oInterval)
+            $aSubmitted[] = array_intersect_key($oInterval->getSpecificValues(), $this->_aIntervalTemplate['inputs']);
+
         return $this->oTemplate->parseHtmlByName('form_field_reoccurring.html', array(
             'info' => $sInfo,
             'error' => $sError,
@@ -296,9 +375,10 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
             'options' => json_encode(array(
                 'uniq_id' => $sUniqId,
                 'js_instance_name' => 'oBxEventsIntervals_' . $sUniqId,
-                'template_ghost' => $this->genGhostTemplate($aInput),
-                'content_id' => $this->_iContentId, 
-            )),
+                'template_ghost' => $this->genGhostTemplate($aTemplate),
+                'submitted' => $aSubmitted,
+                'content_id' => $this->_iContentId,
+            ), JSON_HEX_TAG | JSON_HEX_AMP),
         ));
     }
 
@@ -313,20 +393,8 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
         $iContentId = parent::insert ($aValsToAdd, $isIgnore);
 
-        $iDateMax = $aValsToAdd['date_end'];
-
-        if (isset($this->aInputs['reoccurring']) && is_array($this->aInputs['reoccurring']['ghost_template']) && !isset($this->aInputs['reoccurring']['ghost_template']['inputs'])) {
-            foreach ($this->aInputs['reoccurring']['ghost_template'] as $oFormNested) {
-
-                $iStopRepeating = bx_process_input($oFormNested->getSubmittedValue('repeat_stop', BX_DOL_FORM_METHOD_SPECIFIC, $aSpecificValues), BX_DATA_DATE_TS);
-                if ($iStopRepeating > $iDateMax || 0 == (int)$iStopRepeating)
-                    $iDateMax = (int)$iStopRepeating;
-
-                $oFormNested->insert(array('event_id' => $iContentId));
-            }
-        }
-        
-        $this->_oModule->_oDb->updateEntriesBy(['date_max' => $iDateMax], ['id' => $iContentId]);
+        if ($iContentId)
+            $this->saveIntervals($iContentId);
 
         return $iContentId;
     }
@@ -337,30 +405,24 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
         $iAffectedRows = parent::update($val, $aValsToAdd, $aTrackTextFieldsChanges);
 
-        $iDateMax = $aValsToAdd['date_end'];
-
-        if (isset($this->aInputs['reoccurring']) && is_array($this->aInputs['reoccurring']['ghost_template']) && !isset($this->aInputs['reoccurring']['ghost_template']['inputs'])) {
-            foreach ($this->aInputs['reoccurring']['ghost_template'] as $oFormNested) {
-                $aSpecificValues = $oFormNested->getSpecificValues();
-                $iIntervalId = $oFormNested->getSubmittedValue('interval_id', BX_DOL_FORM_METHOD_SPECIFIC, $aSpecificValues);
-
-                $iStopRepeating = bx_process_input($oFormNested->getSubmittedValue('repeat_stop', BX_DOL_FORM_METHOD_SPECIFIC, $aSpecificValues), BX_DATA_DATE_TS);
-                if ($iStopRepeating > $iDateMax || 0 == (int)$iStopRepeating)
-                    $iDateMax = (int)$iStopRepeating;
-
-                if ($iIntervalId) {
-                    $oFormNested->update($iIntervalId);
-                } else {
-                    $oFormNested->insert(array('event_id' => $this->_iContentId));
-                }
-            }
-        }
-
-        $this->_oModule->_oDb->updateEntriesBy(['date_max' => $iDateMax], ['id' => $this->_iContentId]);
+        if ($iAffectedRows !== false && $this->_iContentId)
+            $this->saveIntervals($this->_iContentId);
 
         return $iAffectedRows;
     }
-    
+
+    private function saveIntervals(int $iEventId): void
+    {
+        foreach ($this->submittedIntervals() as $oInterval) {
+            $iId = (int)($oInterval->getSpecificValues()['interval_id'] ?? 0);
+            if ($iId)
+                $oInterval->update($iId);
+            else
+                $oInterval->insert(['event_id' => $iEventId]);
+        }
+        $this->_oModule->_oDb->refreshRepeatEnd($iEventId);
+    }
+
     function addCssJs ()
     {
         if ((!isset($this->aParams['view_mode']) || !$this->aParams['view_mode']) && !self::$_isCssJsEventsAdded) {

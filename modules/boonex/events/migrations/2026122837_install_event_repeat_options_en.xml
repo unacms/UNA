@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_events_repeat_frequency"><![CDATA[Frequency]]></string_add>
+    <string_add name="_bx_events_repeat_custom"><![CDATA[Custom]]></string_add>
+    <string_add name="_bx_events_repeat_daily"><![CDATA[Daily]]></string_add>
+    <string_add name="_bx_events_repeat_weekly"><![CDATA[Weekly on the start weekday]]></string_add>
+    <string_add name="_bx_events_repeat_monthly"><![CDATA[Monthly on the start day]]></string_add>
+    <string_add name="_bx_events_repeat_yearly"><![CDATA[Yearly on the start date]]></string_add>
+    <string_add name="_bx_events_repeat_invalid_stop"><![CDATA[Choose a stop date on or after the event start date.]]></string_add>
+</resources>
