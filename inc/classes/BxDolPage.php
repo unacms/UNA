@@ -357,22 +357,43 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      */
     public static function getOwnerCoverModeOf($aPage)
     {
+        $sClass = self::getStudioPageClass($aPage);
+        return $sClass ? (int)$sClass::getOwnerCoverMode() : 0;
+    }
+
+    /** Check a configured preview without constructing the page or running its redirects. */
+    public static function canPreviewInStudio($aPage)
+    {
+        if (empty($aPage['url']))
+            return false;
+
+        $sClass = self::getStudioPageClass($aPage);
+        return $sClass ? $sClass::hasStudioPreviewTarget($aPage) : empty($aPage['override_class_name']);
+    }
+
+    protected static function hasStudioPreviewTarget($aPage)
+    {
+        return true;
+    }
+
+    private static function getStudioPageClass($aPage)
+    {
         $sClass = !empty($aPage['override_class_name']) ? $aPage['override_class_name'] : '';
         if($sClass === '')
-            return 0;
+            return '';
 
         // A module's class from its file, as getObjectInstance makes the page; a system one (BxTempl*) is autoloaded.
         if(!empty($aPage['override_class_file'])) {
             if(!file_exists(BX_DIRECTORY_PATH_ROOT . $aPage['override_class_file']))
-                return 0;
+                return '';
 
             require_once(BX_DIRECTORY_PATH_ROOT . $aPage['override_class_file']);
         }
 
         if(!is_subclass_of($sClass, 'BxDolPage'))
-            return 0;
+            return '';
 
-        return (int)$sClass::getOwnerCoverMode();
+        return $sClass;
     }
 
     /**

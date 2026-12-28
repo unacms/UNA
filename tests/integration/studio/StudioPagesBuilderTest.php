@@ -20,6 +20,40 @@ class StudioPagesBuilderTest extends BxDolIntegrationTestCase
         return (new ReflectionMethod($oObject, $sMethod))->invoke($oObject, ...$aArgs);
     }
 
+    public function testPreviewRequiresAnAddressablePage(): void
+    {
+        $this->assertFalse(BxDolPage::canPreviewInStudio(['url' => '']));
+        $this->assertTrue(BxDolPage::canPreviewInStudio(['url' => 'page.php?i=about']));
+        $this->assertFalse(BxDolPage::canPreviewInStudio([
+            'url' => 'page.php?i=unknown', 'override_class_name' => 'UnknownPage', 'override_class_file' => 'missing.php',
+        ]));
+
+        $aPage = ['module' => 'example', 'uri' => 'view-example', 'override_class_name' => 'BxBaseModProfilePageEntry'];
+        $this->assertFalse(BxDolPage::canPreviewInStudio($aPage + ['url' => 'page.php?i=view-example']));
+        $this->assertTrue(BxDolPage::canPreviewInStudio($aPage + ['url' => 'page.php?i=view-example&id=17']));
+        $this->assertTrue(BxDolPage::canPreviewInStudio($aPage + ['url' => 'page.php?i=view-example&profile_id=23']));
+        $this->assertTrue(BxDolPage::canPreviewInStudio($aPage + ['url' => 'custom-preview']));
+    }
+
+    public function testProfilePreviewDoesNotBorrowAnotherModulesContentId(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups') || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('Requires Groups and Persons.');
+
+        $this->bxLoginAsAdmin();
+        $sModule = BxDolProfile::getInstance()->getModule();
+        $aExpected = [
+            'bx_groups_home' => true,
+            'bx_groups_view_profile' => $sModule === 'bx_groups',
+            'bx_persons_view_profile' => $sModule === 'bx_persons',
+            'bx_persons_edit_profile' => false,
+        ];
+        foreach ($aExpected as $sPage => $bExpected) {
+            $aActions = $this->invoke($this->builder($sPage), '_getTmplVarsBlockPanelTopActions');
+            $this->assertSame($bExpected, $aActions['bx_if:can_view']['condition'], $sPage);
+        }
+    }
+
     public function testOpensOnTheHomepage(): void
     {
         $this->assertSame('sys_home', BxTemplStudioBuilderPage::getDefaultPage(''));

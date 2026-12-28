@@ -2936,7 +2936,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         return [
             'js_object' => $sJsObject,
             'bx_if:can_view' => [
-                'condition' => !empty($this->aPageRebuild['url']),
+                'condition' => BxDolPage::canPreviewInStudio($this->aPageRebuild),
                 'content' => [
                     'url_view' => bx_absolute_url($oPermalinks->permalink($this->aPageRebuild['url'])),
                 ]
