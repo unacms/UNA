@@ -163,14 +163,16 @@ class BxEventsDb extends BxBaseModGroupsDb
         $sDay = $oDay->format('Y-m-d');
         foreach ($aRows as $aRow) {
             $iId = $aRow['id'];
-            if (isset($aStarts[$iId]))
+            if (isset($aStarts[$iId])) {
                 continue;
+            }
 
             $oZone = new DateTimeZone($aRow['timezone'] ?: 'UTC');
             $oFirst = (new DateTimeImmutable('@' . $aRow['date_start']))->setTimezone($oZone);
             $iYears = (int)$oDay->format('Y') - (int)$oFirst->format('Y');
-            if ($sDay <= $oFirst->format('Y-m-d') || $iYears % max(1, (int)$aRow['repeat_year']) !== 0)
+            if ($sDay <= $oFirst->format('Y-m-d') || $iYears % max(1, (int)$aRow['repeat_year']) !== 0) {
                 continue;
+            }
 
             $oStart = new DateTimeImmutable($sDay . ' ' . $oFirst->format('H:i:s'), $oZone);
             $aRow['start_utc'] = $oStart->getTimestamp();

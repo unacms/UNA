@@ -17,7 +17,7 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     protected static $_isCssJsEventsAdded = false;
 
     protected $_iContentId = 0;
-    private array $_aIntervalTemplate = [];
+    private array $aIntervalTemplate = [];
 
     public function __construct($aInfo, $oTemplate = false)
     {
@@ -27,7 +27,7 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         if (isset($this->aInputs['reoccurring'])) {
-            $this->_aIntervalTemplate = $this->aInputs['reoccurring']['ghost_template'] = array (
+            $this->aIntervalTemplate = $this->aInputs['reoccurring']['ghost_template'] = array (
                 
                 'params' => array(
                     'nested_form_template' => 'form_ghost_template_wrapper.html',
@@ -133,8 +133,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
     function getCode($bDynamicMode = false)
     {
-        if (!$this->_iContentId && !$this->isSubmitted() && isset($this->aInputs['timezone']))
+        if (!$this->_iContentId && !$this->isSubmitted() && isset($this->aInputs['timezone'])) {
             $this->aInputs['timezone']['attrs']['data-event-default-zone'] = '1';
+        }
 
         $sJsCode = '';
         if(empty($this->aParams['view_mode']))
@@ -222,8 +223,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     private function prepareIntervals(): void
     {
         $aIntervals = $this->submittedIntervals();
-        if (!$aIntervals)
+        if (!$aIntervals) {
             return;
+        }
 
         // DateTimeUtc still holds the event's wall time here, before fixTimezone converts it.
         $iStart = isset($this->aInputs['date_start']) ? (int)$this->getCleanValue('date_start') : 0;
@@ -250,8 +252,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
     private function validRepeatStop($sStop, int $iStart): bool
     {
-        if ($sStop === '')
+        if ($sStop === '') {
             return true;
+        }
 
         $iStop = is_string($sStop) ? bx_process_input($sStop, BX_DATA_DATE_TS) : false;
         return $iStop && gmdate('Y-m-d', $iStop) === $sStop && $sStop >= gmdate('Y-m-d', $iStart);
@@ -259,8 +262,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
     private function applyRepeatPreset($oInterval, $sPreset, int $iStart): void
     {
-        if (!$iStart || !in_array($sPreset, ['daily', 'weekly', 'monthly', 'yearly'], true))
+        if (!$iStart || !in_array($sPreset, ['daily', 'weekly', 'monthly', 'yearly'], true)) {
             return;
+        }
 
         $oInterval->setSpecificValue('repeat_year', 1);
         $oInterval->setSpecificValue('repeat_month', $sPreset === 'yearly' ? gmdate('n', $iStart) : 0);
@@ -362,10 +366,11 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     {
         $sUniqId = genRndPwd (8, false);
 
-        $aTemplate = ['name' => $aInput['name'], 'ghost_template' => $this->_aIntervalTemplate];
+        $aTemplate = ['name' => $aInput['name'], 'ghost_template' => $this->aIntervalTemplate];
         $aSubmitted = [];
-        foreach ($this->submittedIntervals() as $oInterval)
-            $aSubmitted[] = array_intersect_key($oInterval->getSpecificValues(), $this->_aIntervalTemplate['inputs']);
+        foreach ($this->submittedIntervals() as $oInterval) {
+            $aSubmitted[] = array_intersect_key($oInterval->getSpecificValues(), $this->aIntervalTemplate['inputs']);
+        }
 
         return $this->oTemplate->parseHtmlByName('form_field_reoccurring.html', array(
             'info' => $sInfo,
@@ -393,8 +398,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
         $iContentId = parent::insert ($aValsToAdd, $isIgnore);
 
-        if ($iContentId)
+        if ($iContentId) {
             $this->saveIntervals($iContentId);
+        }
 
         return $iContentId;
     }
@@ -405,8 +411,9 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
         $iAffectedRows = parent::update($val, $aValsToAdd, $aTrackTextFieldsChanges);
 
-        if ($iAffectedRows !== false && $this->_iContentId)
+        if ($iAffectedRows !== false && $this->_iContentId) {
             $this->saveIntervals($this->_iContentId);
+        }
 
         return $iAffectedRows;
     }
@@ -415,10 +422,12 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
     {
         foreach ($this->submittedIntervals() as $oInterval) {
             $iId = (int)($oInterval->getSpecificValues()['interval_id'] ?? 0);
-            if ($iId)
+            if ($iId) {
                 $oInterval->update($iId);
-            else
+            }
+            else {
                 $oInterval->insert(['event_id' => $iEventId]);
+            }
         }
         $this->_oModule->_oDb->refreshRepeatEnd($iEventId);
     }

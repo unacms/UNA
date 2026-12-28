@@ -23,14 +23,15 @@ BxEventsEntry.prototype = Object.create(BxBaseModGroupsEntry.prototype);
 BxEventsEntry.prototype.constructor = BxEventsEntry;
 
 BxEventsEntry.prototype.init = function() {
-    $('select[data-event-default-zone]').each(function () {
-        $(this).removeAttr('data-event-default-zone');
-        if (this.value === 'UTC') {
-            var zone = moment.tz.guess();
-            if (Array.from(this.options).some(function (option) { return option.value === zone; }))
-                this.value = zone;
-        }
-    });
+    for (const field of document.querySelectorAll('select[data-event-default-zone]')) {
+        field.removeAttribute('data-event-default-zone');
+        if (field.value !== 'UTC')
+            continue;
+
+        const zone = moment.tz.guess();
+        if (Array.from(field.options).some(option => option.value === zone))
+            field.value = zone;
+    }
 };
 
 BxEventsEntry.prototype.checkIn = function(oElement, iId) {

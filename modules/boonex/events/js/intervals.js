@@ -45,11 +45,11 @@ BxDolEventsIntervals.prototype.addEmptyGhost = function () {
 };
 
 BxDolEventsIntervals.prototype._addInterval = function (values) {
-    var id = parseInt(values.interval_id, 10) || 0;
+    var id = Number.parseInt(values.interval_id, 10) || 0;
     // Unsaved rules need distinct keys when mixed with existing rows on a failed submit.
     var key = id || --this._iNext;
-    var html = this._sTemplateGhost.replace(/{js_instance_name}/g, this._sJsInstanceName)
-        .replace(/{interval_id}/g, id).replace(/{file_id}/g, key).replace(/{repeat_\w+}/g, '');
+    var html = this._sTemplateGhost.replaceAll('{js_instance_name}', this._sJsInstanceName)
+        .replaceAll('{interval_id}', id).replaceAll('{file_id}', key).replace(/{repeat_\w+}/g, '');
     var row = $(html).attr('id', this._sResultContainerId + '-' + key);
     row.find('select, input[name="repeat_stop[]"]').each(function () {
         var name = this.name.replace(/\[\]$/, '');
@@ -73,9 +73,8 @@ BxDolEventsIntervals.prototype._addInterval = function (values) {
 };
 
 BxDolEventsIntervals.prototype.restoreGhosts = function () {
-    var self = this;
     if (this._aSubmitted.length) {
-        this._aSubmitted.forEach(function (row) { self._addInterval(row); });
+        this._aSubmitted.forEach(row => this._addInterval(row));
         return;
     }
     if (!this._iContentId)
@@ -83,9 +82,9 @@ BxDolEventsIntervals.prototype.restoreGhosts = function () {
 
     var url = this._getUrlWithStandardParams() + '&f=json&a=restore&c=' + this._iContentId;
     bx_loading(this._sResultContainerId, true);
-    $.getJSON(url, function (rows) {
-        $.each(rows, function (_, row) { self._addInterval(row); });
-    }).always(function () { bx_loading(self._sResultContainerId, false); });
+    $.getJSON(url, rows => {
+        $.each(rows, (_, row) => this._addInterval(row));
+    }).always(() => bx_loading(this._sResultContainerId, false));
 };
 
 BxDolEventsIntervals.prototype.deleteGhost = function (e, iIntervalId) {
