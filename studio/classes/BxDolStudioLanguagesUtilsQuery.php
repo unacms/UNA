@@ -171,8 +171,9 @@ class BxDolStudioLanguagesUtilsQuery extends BxDolLanguagesQuery
             ), 'Key');
             $aValues = [];
             foreach ($aChunk as $sKey => $sText) {
-                if (!isset($aIds[$sKey]))
-                    throw new RuntimeException('Could not resolve a translation key.');
+                if (!isset($aIds[$sKey])) {
+                    throw new BxDolStudioLanguageRepairException('Could not resolve a translation key.');
+                }
                 $aValues[] = (int)$aIds[$sKey]['ID'];
                 $aValues[] = $sText;
             }

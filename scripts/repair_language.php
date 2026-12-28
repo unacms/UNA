@@ -30,7 +30,7 @@ try {
     printf("%d missing translations. %s\n", count($aKeys), $bApply
         ? 'Repair complete and language cache rebuilt.'
         : 'Dry run. Use --apply to repair and recompile.');
-} catch (InvalidArgumentException | RuntimeException $oError) {
+} catch (InvalidArgumentException | BxDolStudioLanguageRepairException $oError) {
     fwrite(STDERR, $oError->getMessage() . PHP_EOL);
     exit(1);
 }
