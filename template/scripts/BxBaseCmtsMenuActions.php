@@ -286,7 +286,7 @@ class BxBaseCmtsMenuActions extends BxTemplMenuCustom
                 break;
 
             case 'item-delete':
-                $sCheckFuncName = 'isRemoveAllowed';
+                $sCheckFuncName = 'canRemoveComment';
                 if(!empty($this->_aCmt))
                     $aCheckFuncParams = array($this->_aCmt);
                 break;

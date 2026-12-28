@@ -584,8 +584,11 @@ class BxBaseCmtsServices extends BxDol
         if (isset($aParams['action']) && isset($aParams['id']) && $aParams['action'] == 'remove'){
             $iCmtId = $aParams['id'];
             $oCmts = BxDolCmts::getObjectInstance($aParams['module'], $aParams['object_id']);
-            $oCmts->remove($iCmtId);
-            return 'Ok';
+            if (!$oCmts || !$oCmts->isEnabled())
+                return false;
+
+            $aResult = $oCmts->remove((int)$iCmtId);
+            return !empty($aResult['id']) ? 'Ok' : false;
         }
         
         // the card of a comment's link off, the link kept: answers with the comment as it is now

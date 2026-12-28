@@ -130,7 +130,7 @@ class BxBaseApiV2Comments
         if (!$oCmts->isRemoveAllowed($aCmt))
             throw BxDolApiV2Problem::forbidden('The viewer may not delete this comment');
 
-        if ((int)$aCmt['cmt_replies'] > 0 && !$oCmts->isModerator())
+        if ((int)$aCmt['cmt_replies'] > 0 && !$oCmts->isThreadRemovalAllowed())
             throw new BxDolApiV2Problem(409, 'has_replies', BxDolApiV2Map::text(_t('_Can not delete comments with replies')));
 
         $aResult = $oCmts->remove((int)$aCmt['cmt_id']);
@@ -330,7 +330,7 @@ class BxBaseApiV2Comments
             // PATCH with body_html: any comment the viewer may edit
             'can_edit' => $oCmts->isEditAllowed($aCmt),
             // the same conditions as deleteComment: one with replies goes only by a moderator
-            'can_delete' => $oCmts->isRemoveAllowed($aCmt) && ((int)$aCmt['cmt_replies'] === 0 || $oCmts->isModerator()),
+            'can_delete' => $oCmts->canRemoveComment($aCmt),
         ];
     }
 

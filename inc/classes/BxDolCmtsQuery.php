@@ -748,7 +748,10 @@ class BxDolCmtsQuery extends BxDolDb
 
     function removeComment ($iId, $iCmtId, $iCmtParentId)
     {
-        $sQuery = $this->prepare("DELETE FROM {$this->_sTable} WHERE `cmt_object_id` = ? AND `cmt_id` = ? LIMIT 1", $iId, $iCmtId);
+        // A stale counter must not turn a parent into a leaf. Match by object and direct parent.
+        $sQuery = $this->prepare("DELETE c FROM `{$this->_sTable}` AS c
+            LEFT JOIN `{$this->_sTable}` AS r ON r.`cmt_object_id` = c.`cmt_object_id` AND r.`cmt_parent_id` = c.`cmt_id`
+            WHERE c.`cmt_object_id` = ? AND c.`cmt_id` = ? AND r.`cmt_id` IS NULL", $iId, $iCmtId);
         if (!$this->query($sQuery))
             return false;
 

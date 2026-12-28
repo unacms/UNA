@@ -721,6 +721,47 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertSame($iEvents, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_timeline_events`"), 'reading writes no events');
     }
 
+    public function testModeratorCanRemoveAThreadWithoutRemovingItsSibling(): void
+    {
+        $this->requireModule('bx_timeline');
+        [$iProfile, $sToken] = $this->userToken();
+        $aUser = ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'];
+        $iAdmin = $this->adminProfileIdOtherThan([$iProfile]);
+        $aAdmin = ['Authorization' => 'Bearer ' . $this->profileToken($iAdmin), 'Content-Type' => 'application/json'];
+
+        $aPost = $this->http('POST', 'feed-posts', $aUser, json_encode(['body_html' => 'Thread removal', 'audience' => 'public']));
+        $this->assertSame(201, $aPost['status'], $aPost['body']);
+        $this->_aEvents[] = (int)$aPost['json']['id'];
+        $sPath = 'content/' . $aPost['json']['object']['id'] . '/comments';
+        $fnAdd = function (array $aAuth, string $sBody, ?string $sParent = null) use ($sPath): string {
+            $aData = ['body' => $sBody];
+            if ($sParent !== null)
+                $aData['parent_id'] = $sParent;
+            $a = $this->http('POST', $sPath, $aAuth, json_encode($aData));
+            $this->assertSame(201, $a['status'], $a['body']);
+            return $a['json']['id'];
+        };
+        $sRoot = $fnAdd($aUser, 'Root');
+        $sChild = $fnAdd($aAdmin, 'Child', $sRoot);
+        $sReply = $fnAdd($aUser, 'Grandchild', $sChild);
+        $sOther = $fnAdd($aUser, 'Sibling');
+
+        $this->assertSame(409, $this->http('DELETE', 'comments/' . $sRoot, $aUser)['status']);
+        $aInfo = BxDolCmtsQuery::getInfoByUniqId((int)$sRoot);
+        $oDb = BxDolDb::getInstance();
+        $aId = ['id' => (int)$aInfo['cmt_id']];
+        // Simulate a stale count. The row with a child must survive even if the count says zero.
+        $oDb->query("UPDATE `bx_timeline_comments` SET `cmt_replies` = 0 WHERE `cmt_id` = :id", $aId);
+        $this->assertSame(409, $this->http('DELETE', 'comments/' . $sRoot, $aUser)['status']);
+        $oDb->query("UPDATE `bx_timeline_comments` SET `cmt_replies` = 1 WHERE `cmt_id` = :id", $aId);
+        $this->assertSame(204, $this->http('DELETE', 'comments/' . $sRoot, $aAdmin)['status']);
+        foreach ([$sRoot, $sChild, $sReply] as $sId)
+            $this->assertSame(404, $this->http('DELETE', 'comments/' . $sId, $aAdmin)['status']);
+
+        $aComments = $this->http('GET', $sPath, $aUser);
+        $this->assertSame([$sOther], array_column($aComments['json']['items'], 'id'));
+    }
+
     public function testCommentThreadRepliesEditAndDelete(): void
     {
         $this->requireModule('bx_timeline');

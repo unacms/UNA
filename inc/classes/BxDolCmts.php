@@ -219,6 +219,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     protected $_bLiveUpdates = true;
 
+    private array $aRemovingThreads = [];
+
     /**
      * Constructor
      * $sSystem - comments system name
@@ -1424,6 +1426,16 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         return $this->checkAction ('comments remove all', $isPerformAction);
     }
 
+    public function isThreadRemovalAllowed()
+    {
+        return isAdmin() || $this->isRemoveAllowedAll();
+    }
+
+    public function canRemoveComment($aCmt)
+    {
+        return $this->isRemoveAllowed($aCmt) && (empty($aCmt['cmt_replies']) || $this->isThreadRemovalAllowed());
+    }
+
     public function msgErrRemoveAllowed ()
     {
         return $this->checkActionErrorMsg('comments remove own');
@@ -1615,32 +1627,60 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         return (bool)$this->_oQuery->updateComments(['cmt_text' => $sTextNew], ['cmt_id' => (int)$iCmtId]);
     }
 
+    private function removeReplies($iObjId, $iCmtId)
+    {
+        // Removed rows leave the result set. Always start at the first remaining reply.
+        $aParams = ['type' => 'parent_id', 'object_id' => $iObjId, 'parent_id' => $iCmtId, 'start' => 0, 'per_page' => 50];
+        do {
+            $aReplies = $this->_oQuery->getCommentsBy($aParams);
+            if (!is_array($aReplies))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            foreach ($aReplies as $aReply) {
+                $aResult = $this->remove($aReply['cmt_id']);
+                if (empty($aResult['id']))
+                    return $aResult ?: ['msg' => _t('_cmt_err_cannot_perform_action')];
+            }
+        } while (count($aReplies) === $aParams['per_page']);
+
+        return [];
+    }
+
     public function remove($iCmtId)
     {
         $aCmt = $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iCmtId));
-        if(!$aCmt)
+        $iObjId = (int)$this->getId();
+        if (!$aCmt || ($iObjId && $iObjId !== (int)$aCmt['cmt_object_id']))
             return array('msg' => _t('_No such comment'));
-        
-        $iObjId = $this->getId();
-        if(!$iObjId){
-            $this->setId($aCmt['cmt_object_id']);
-            $iObjId = $aCmt['cmt_object_id'];
-        }
-        $iObjAthrId = $this->getObjectAuthorId($iObjId);
-        $iObjAthrPrivacyView = $this->getObjectPrivacyView($iObjId);
 
-        if($aCmt['cmt_replies'] > 0) {
-            if(!$this->isModerator())
-                return array('msg' => _t('_Can not delete comments with replies'));
-
-            $aReplies = $this->_oQuery->getCommentsBy(array('type' => 'parent_id', 'parent_id' => $iCmtId));
-            foreach($aReplies as $aReply)
-                $this->remove($aReply['cmt_id']);
+        if (!$iObjId) {
+            $iObjId = (int)$aCmt['cmt_object_id'];
+            $this->setId($iObjId);
         }
 
         $iPerformerId = $this->_getAuthorId();
-        if(!$this->isRemoveAllowed($aCmt))
+        if (!$this->isRemoveAllowed($aCmt))
             return array('msg' => $aCmt['cmt_author_id'] == $iPerformerId ? strip_tags($this->msgErrRemoveAllowed()) : _t('_Access denied'));
+
+        if ($aCmt['cmt_replies'] > 0) {
+            if (!$this->isThreadRemovalAllowed())
+                return array('msg' => _t('_Can not delete comments with replies'));
+
+            if (isset($this->aRemovingThreads[$iCmtId]))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            $this->aRemovingThreads[$iCmtId] = true;
+            try {
+                $aError = $this->removeReplies($iObjId, $iCmtId);
+                if ($aError)
+                    return $aError;
+            } finally {
+                unset($this->aRemovingThreads[$iCmtId]);
+            }
+        }
+
+        $iObjAthrId = $this->getObjectAuthorId($iObjId);
+        $iObjAthrPrivacyView = $this->getObjectPrivacyView($iObjId);
 
         $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
         if(!$this->_oQuery->removeComment($iObjId, $iCmtId, $iCmtPrntId)) 
