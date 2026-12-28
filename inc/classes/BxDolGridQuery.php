@@ -21,6 +21,32 @@ class BxDolGridQuery extends BxDolDb
         $this->_aObject = $aObject;
     }
 
+    /**
+     * Leave the outer GROUP BY and HAVING until after search and row ID restrictions.
+     * Skip quoted text, comments and parenthesized expressions (including subqueries).
+     */
+    public static function splitGridSource($sSource)
+    {
+        $sSkip = <<<'REGEX'
+(
+    `[^`]*` | '(?:[^'\\]|\\.)*' | "(?:[^"\\]|\\.)*"
+    | /\*.*?\*/ | (?:--[ \t]|\#)[^\n]*
+    | \((?:[^`'"()/\#-]++|(?1)|[/-])*\)
+)(*SKIP)(*F)|
+REGEX;
+        $aParts = preg_split('~' . $sSkip . '\b(?=GROUP\s+BY\b)~isx', $sSource, 2);
+        $sQuery = $aParts[0] ?? $sSource;
+        if (!preg_match('~' . $sSkip . '\bWHERE\b~isx', $sQuery))
+            $sQuery .= ' WHERE 1 ';
+
+        return [$sQuery, isset($aParts[1]) ? ' ' . $aParts[1] : ''];
+    }
+
+    public static function countGroupedRows($sQuery)
+    {
+        return BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM ($sQuery) AS grid_groups");
+    }
+
     public static function isGridObject ($sObject)
     {
         $oDb = BxDolDb::getInstance();

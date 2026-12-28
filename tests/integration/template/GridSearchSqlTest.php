@@ -79,6 +79,59 @@ class GridSearchSqlTest extends BxDolIntegrationTestCase
             $this->assertGreaterThanOrEqual(count($aRows), (int)$mixedTotal, $sMessage);
     }
 
+    private function groupedGrid(string $sSuffix)
+    {
+        $oGrid = new BxTemplGrid(BxDolGridQuery::getGridObject('sys_studio_forms_pre_lists'));
+        $aOptions = $this->bxGetProtected($oGrid, '_aOptions', BxDolGrid::class);
+        $aOptions['source'] = "SELECT team, COUNT(*) AS matches FROM (
+            SELECT 1 AS team, 'apple' AS fruit UNION ALL SELECT 1, 'apricot'
+            UNION ALL SELECT 2, 'apple' UNION ALL SELECT 3, 'GROUP BY'
+        ) AS fruit_rows " . $sSuffix;
+        $aOptions['show_total_count'] = 1;
+        $aOptions['field_id'] = $aOptions['field_order'] = 'team';
+        $aOptions['filter_fields'] = ['fruit'];
+        $aOptions['filter_fields_translatable'] = [];
+        $aOptions['filter_mode'] = 'like';
+        $this->bxSetProtected($oGrid, '_aOptions', $aOptions, BxDolGrid::class);
+        return $oGrid;
+    }
+
+    public function testOnlyOuterClausesAffectFilters(): void
+    {
+        $sSource = "SELECT `group by`, (SELECT MAX(id) FROM t WHERE id IN (1, 2) GROUP BY id) FROM t /* GROUP BY id */";
+        $this->assertSame([$sSource . ' WHERE 1 ', ''], BxDolGridQuery::splitGridSource($sSource));
+        $this->assertSame([$sSource . "\nWHERE\tid > 0 ", ' GROUP BY id'],
+            BxDolGridQuery::splitGridSource($sSource . "\nWHERE\tid > 0 GROUP BY id"));
+    }
+
+    public function testGroupingCountsFilteredGroupsBeforePagination(): void
+    {
+        $oGrid = $this->groupedGrid("WHERE team < 3 GROUP BY team");
+        $oMethod = new ReflectionMethod(BxDolGrid::class, '_getData');
+        $aRows = $oMethod->invoke($oGrid, '', '', 'ASC', 0, 1);
+        $this->assertCount(1, $aRows);
+        $this->assertSame(2, (int)$this->bxGetProtected($oGrid, '_iTotalCount', BxDolGrid::class));
+
+        $oGrid = $this->groupedGrid("group\nby team HAVING matches > 1");
+        $aRows = $this->data($oGrid, 'ap');
+        $this->assertSame([1], array_map('intval', array_column($aRows, 'team')));
+        $this->assertTotal($oGrid, $aRows, 'after HAVING');
+        $this->assertSame([], $this->data($oGrid, 'apple'));
+        $this->assertTotal($oGrid, [], 'no groups');
+    }
+
+    public function testGroupByInLiteralsAndUpdatedGroup(): void
+    {
+        $oGrid = $this->groupedGrid("WHERE fruit <> ' WHERE ' GROUP BY team");
+        $aRows = $this->data($oGrid, 'GROUP BY');
+        $this->assertSame(3, (int)$aRows[0]['team']);
+        $this->assertTotal($oGrid, $aRows, 'literal');
+        $oMethod = new ReflectionMethod(BxDolGrid::class, '_getDataSqlUpdated');
+        $aUpdated = $oMethod->invoke($oGrid, [1]);
+        $this->assertCount(1, $aUpdated);
+        $this->assertSame(2, (int)$aUpdated[0]['matches']);
+    }
+
     public function testSearchAndEverySortMakeValidSql(): void
     {
         $iChecked = 0;
