@@ -85,6 +85,17 @@ class UploaderCropPreviewTest extends BxDolIntegrationTestCase
         $this->assertSame(2, substr_count($sHtml, 'disabled="disabled"'), 'the picture area and the edit button');
     }
 
+    public function testPasteIsBoundToThePictureControlsOfThisField(): void
+    {
+        foreach ([false, true] as $bMultiple) {
+            $oUploader = $this->uploader('sys_crop', $bMultiple);
+            $sHtml = $this->button($oUploader);
+            $sHandler = 'onpaste="' . $oUploader->getNameJsInstanceUploader() . '.onPicturePasted(event);"';
+            $this->assertSame($bMultiple ? 1 : 2, substr_count($sHtml, $sHandler));
+            $this->assertSame($bMultiple ? 1 : 2, substr_count($sHtml, 'aria-keyshortcuts="Control+V Meta+V"'));
+        }
+    }
+
     public function testMultipleFieldKeepsTheButton(): void
     {
         $oUploader = $this->uploader('sys_crop', true);

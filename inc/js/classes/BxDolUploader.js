@@ -995,22 +995,37 @@ BxDolUploaderCrop.prototype.choosePicture = function () {
  * A file was chosen in the preview: the cropper opens with it.
  */
 BxDolUploaderCrop.prototype.onPictureChosen = function (eInput) {
-    var $this = this;
-
     if (!eInput.files || !eInput.files[0])
         return;
 
     var oFile = eInput.files[0];
+    eInput.value = '';
+    this._openPicture(oFile);
+};
+
+// Only the focused picture control handles a paste. Text and other fields keep their normal behavior.
+BxDolUploaderCrop.prototype.onPicturePasted = function (oEvent) {
+    if (oEvent.defaultPrevented || oEvent.currentTarget.matches(':disabled, .bx-btn-disabled, [aria-disabled="true"]'))
+        return;
+
+    var oFile = Array.from(oEvent.clipboardData?.files || []).find(oItem =>
+        oItem.type.startsWith('image/') && BxDolUploaderCrop._aExtensions.includes(oItem.type.split('/')[1]) && this._isFileAllowed(oItem));
+    if (!oFile)
+        return;
+
+    oEvent.preventDefault();
+    this._openPicture(oFile);
+};
+
+BxDolUploaderCrop.prototype._openPicture = function (oFile) {
     if (!this._isFileAllowed(oFile)) {
-        $(eInput).val('');
         bx_alert(_t('_sys_uploader_crop_wrong_ext'));
         return;
     }
 
-    this._readFile(oFile, function (sUrl) {
-        $this._oPendingFile = {url: sUrl, name: oFile.name};
-        $(eInput).val('');
-        $this.showUploaderForm();
+    this._readFile(oFile, (sUrl) => {
+        this._oPendingFile = {url: sUrl, name: oFile.name};
+        this.showUploaderForm();
     });
 };
 
