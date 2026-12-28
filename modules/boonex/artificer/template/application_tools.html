@@ -1,0 +1,20 @@
+<!-- The Application layout's sidebar foot, over the account: the member toolbar's Notifications and Messenger, as rows like the
+     menus' above. Wide screens only: below them the header has the toolbar. The menu's and the items' classes are the
+     toolbar's, so a new notification or message updates the count here too (bx_menu_show_live_update). -->
+<ul class="bx-app-sidebar-notices bx-menu-vertical-more-less bx-menu-ver bx-menu-object-__object__ flex-col gap-0.5 w-full">
+    <bx_repeat:items>
+        <li class="bx-app-sidebar-notice bx-menu-item-__name__ __class_add__ rounded-xl">
+            <div class="bx-menu-item-cnt bx-stl-mil-wo-gaps">
+                <a class="bx-stl-mil-gaps group flex flex-auto items-center gap-2 min-w-0" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
+                    <span class="bx-menu-item-icon bx-stl-mii flex-none">
+                        <bx_if:icon><i class="sys-icon __icon__"></i></bx_if:icon>
+                        <bx_if:image><img class="sys-icon-image" src="__icon_url__" alt="" /></bx_if:image>
+                        <bx_if:icon-html>__icon__</bx_if:icon-html>
+                    </span>
+                    <span class="bx-menu-item-title bx-stl-mit flex-1 min-w-0 truncate" sidebar-toggle-item>__title__</span>
+                    <bx_if:addon>__addonf__</bx_if:addon>
+                </a>
+            </div>
+        </li>
+    </bx_repeat:items>
+</ul>

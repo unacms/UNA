@@ -72,6 +72,8 @@ export default function ({ buttonProps, children, tooltip, fullWidth, uri }) {
             onOpenChange={handleNotificationsToggle}
             buttonProps={children ? undefined : renderButtonProps}
             trigger={children ? children : undefined}
+            triggerAccessibilityLabel={renderButtonProps.accessibilityLabel}
+            triggerClassName={fullWidth ? 'w-full' : undefined}
         >
             {ntfsOpen && (
                 <View key="ddp-content" className="gap-1 pt-1.5">
