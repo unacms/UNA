@@ -135,7 +135,8 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `params`, `or
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `confirm`, `order`) VALUES
 ('bx_convos', 'bulk', 'delete', '_bx_cnv_grid_action_delete', '', 1, 1),
-('bx_convos', 'independent', 'add', '_bx_cnv_grid_action_compose', '', 0, 1);
+('bx_convos', 'independent', 'add', '_bx_cnv_grid_action_compose', '', 0, 1),
+('bx_convos', 'independent', 'empty_trash', '_bx_cnv_grid_action_empty_trash', '', 1, 2);
 
 
 -- ACL

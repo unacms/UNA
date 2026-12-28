@@ -1,4 +1,37 @@
 
+function bx_cnv_empty_trash(button) {
+    function fail(message) {
+        bx_loading_btn(button, 0);
+        bx_alert(message);
+    }
+
+    function removeBatch(before) {
+        const data = {
+            o: 'bx_convos', a: 'empty_trash', folder_id: button.dataset.folder,
+            csrf_token: button.dataset.csrf, confirmed: 1, viewer: button.dataset.viewer
+        };
+        if (before)
+            data.before = before;
+
+        $.post(sUrlRoot + 'grid.php', data, function(result) {
+            if (result.msg)
+                fail(result.msg);
+            else if (result.before)
+                removeBatch(result.before);
+            else if (result.before === 0)
+                location.reload();
+            else
+                fail(_t('_sys_txt_error_occured'));
+        }, 'json').fail(() => fail(_t('_sys_txt_error_occured')));
+    }
+
+    bx_confirm(_t('_bx_cnv_grid_confirm_empty_trash'), function() {
+        bx_loading_btn(button, 1);
+        removeBatch();
+    });
+    return false;
+}
+
 function bx_cnv_delete(e, iConvoId) {
     return bx_cnv_action('delete', e, iConvoId, true);
 }
