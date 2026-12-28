@@ -22,6 +22,13 @@
                 <bx_repeat:rows>
                     <div class="bx-dbd-htools-item bx-dbd-htools-item-__status__"><span class="bx-dbd-htools-name">__title__<bx_if:show_desc><span class="bx-dbd-htools-desc">__desc__</span></bx_if:show_desc></span><b class="bx-dbd-htools-value">__value__</b><span class="bx-dbd-htools-dot" aria-hidden="true"></span></div>
                 </bx_repeat:rows>
+                <bx_if:cron_managed><p class="bx-def-margin-sec"><bx_text:_sys_inst_msg_finish_cron_docker /></p></bx_if:cron_managed>
+                <bx_if:cron_setup>
+                    <div class="bx-def-padding-sec">
+                        <label for="bx-dbd-crontab"><bx_text:_sys_inst_msg_finish_cron_jobs /></label>
+                        <textarea id="bx-dbd-crontab" readonly spellcheck="false" class="bx-form-input-textarea bx-def-font-inputs bx-def-margin-sec-top">__crontab__</textarea>
+                    </div>
+                </bx_if:cron_setup>
             </div>
         </div>
     </bx_repeat:sections>

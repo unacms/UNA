@@ -666,6 +666,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         $aTotals = ['ok' => 0, 'warn' => 0, 'fail' => 0, 'undef' => 0];
         $aTmplVarsSections = [];
         foreach($aReport['sections'] as $aSection) {
+            $sCrontab = $aSection['name'] === 'cron' ? BxDolCron::getCrontab() : null;
             $aSummary = $this->getAuditSectionSummary($aSection);
             foreach($aSummary['counts'] as $sType => $iCount)
                 $aTotals[$sType] += $iCount;
@@ -682,7 +683,13 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
                 'icon_chevron' => $sChevron,
                 'title' => $aSection['title'],
                 'value' => $aSummary['value'],
-                'bx_repeat:rows' => $aTmplVarsRows
+                'bx_repeat:rows' => $aTmplVarsRows,
+                // Local setup details belong only to this view, never the saved audit report.
+                'bx_if:cron_managed' => ['condition' => $aSection['name'] === 'cron' && $sCrontab === null, 'content' => []],
+                'bx_if:cron_setup' => [
+                    'condition' => $aSection['name'] === 'cron' && $sCrontab !== null,
+                    'content' => ['crontab' => htmlspecialchars((string)$sCrontab, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')]
+                ]
             ];
         }
 

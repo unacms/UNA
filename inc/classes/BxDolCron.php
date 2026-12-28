@@ -86,6 +86,43 @@ abstract class BxDolCron extends BxDol
         parent::__construct();
     }
 
+    /**
+     * The installer and the Studio server audit show the same per-user
+     * crontab. A managed Docker runner needs no second schedule.
+     */
+    public static function getCrontab(): ?string
+    {
+        if (getenv('UNA_CRON_RUNNER') === 'docker')
+            return null;
+
+        // With open_basedir we cannot safely probe arbitrary system paths.
+        $sPhp = '/replace/it/with/path/to/php/binary';
+        if (!ini_get('open_basedir')) {
+            foreach ([PHP_BINDIR . '/php', '/usr/local/bin/php', '/usr/bin/php', '/opt/local/bin/php'] as $sCandidate) {
+                if (is_file($sCandidate) && is_executable($sCandidate)) {
+                    $sPhp = $sCandidate;
+                    break;
+                }
+            }
+        }
+
+        return self::formatCrontab($sPhp, BX_DIRECTORY_PATH_ROOT . 'periodic/cron.php', getParam('site_email'));
+    }
+
+    protected static function formatCrontab(string $sPhp, string $sScript, string $sEmail): string
+    {
+        // Cron consumes unescaped percent signs before passing the line to sh.
+        $quote = static function (string $sPath): string {
+            if (preg_match('/[\r\n\x00]/', $sPath))
+                return '/replace/it/with/path';
+            return "'" . str_replace(["'", '%'], ["'\\''", '\\%'], $sPath) . "'";
+        };
+
+        $sMail = filter_var($sEmail, FILTER_VALIDATE_EMAIL) && !preg_match('/[\s"$%`\\\\]/', $sEmail)
+            ? 'MAILTO=' . $sEmail . "\n" : '';
+        return $sMail . '* * * * * ' . $quote($sPhp) . ' -q ' . $quote($sScript);
+    }
+
     abstract public function processing();
 }
 
