@@ -932,15 +932,15 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     public function serviceGetBlockContextAuthorize($iContextPid = 0)
     {
         $sModule = 'bx_github';
-        $sMethod = 'get_block_authorize';
-        if(!bx_is_srv($sModule, $sMethod))
-            return '';
+        if(!$this->_iProfileId || !$iContextPid || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule)
+            || !$this->isAllowView($iContextPid))
+            return $this->_bIsApi ? [] : '';
 
-        $aContext = $this->_oDb->getContexts(['sample' => 'id', 'id' => $iContextPid]);
-        if(empty($aContext) || !is_array($aContext) || empty($aContext['gh_app_id']) || empty($aContext['gh_username']) || empty($aContext['gh_repository']))
-            return '';
+        $aContext = $this->_oDb->getContextRepository($iContextPid);
+        if(empty($aContext['gh_app_id']))
+            return $this->_bIsApi ? [] : '';
 
-        return bx_srv($sModule, $sMethod, [$aContext['gh_app_id']]);
+        return bx_srv($sModule, 'get_block_authorize', [(int)$aContext['gh_app_id']]);
     }
 
     public function serviceGetBlockContextSettings($iContextPid = 0)

@@ -48,8 +48,8 @@ class BxDolInstallSiteConfig
         'communication' => array('notifications', 'messenger', 'convos', 'reminders', 'contact', 'feedback', 'invites', 'help_tours', 'attendant', 'massmailer', 'mailchimp', 'smtpmailer'),
         'money' => array('payment', 'acl', 'market', 'ads', 'credits', 'donations', 'stripe_connect', 'shopify', 'snipcart', 'xero'),
         'admin' => array('antispam', 'editor', 'analytics', 'accounts', 'reputation', 'charts', 'mapshow', 'plyr', 'anon_follow', 'nexus', 'api', 'oauth2', 'ai_proxy'),
-        'signin' => array('facebook_connect', 'googlecon', 'twitter', 'linkedin', 'github', 'azrcon', 'azrb2c', 'oktacon', 'cidaascon', 'cas', 'drupal', 'dolcon'),
-        'services' => array('fontawesome', 'intercom', 'markerio', 'google_tagmanager', 'opencv', 'elasticsearch'),
+        'signin' => array('facebook_connect', 'googlecon', 'twitter', 'linkedin', 'azrcon', 'azrb2c', 'oktacon', 'cidaascon', 'cas', 'drupal', 'dolcon'),
+        'services' => array('fontawesome', 'github', 'intercom', 'markerio', 'google_tagmanager', 'opencv', 'elasticsearch'),
         'developer' => array('developer', 'profiler', 'dolphin_migration', 'se_migration'),
         'other' => array(),
     );

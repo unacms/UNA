@@ -63,6 +63,34 @@ class BxGitHubDb extends BxDolModuleDb
         return call_user_func_array([$this, $aMethod['name']], $aMethod['params']);
     }
 
+    public function getAppChoices($iProfileId)
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_APPS'];
+        return $this->getAll("SELECT `id`, `title` FROM `" . $sTable . "` WHERE `profile_id` = :profile ORDER BY `title`, `id`", [
+            'profile' => (int)$iProfileId
+        ]);
+    }
+
+    // Only a local status check. Never refresh a token while rendering a settings page.
+    public function hasConnection($iProfileId, $iAppId = 0)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $aParams = ['profile' => (int)$iProfileId];
+        if(!$iAppId && $this->_oConfig->isAuthorizeByPat())
+            return (bool)$this->getOne("SELECT 1 FROM `" . $CNF['TABLE_SETTINGS'] . "` WHERE `profile_id` = :profile AND `pat` <> '' LIMIT 1", $aParams);
+
+        $sApp = '';
+        if($iAppId) {
+            $sApp = ' AND `a`.`app_id` = :app';
+            $aParams['app'] = (int)$iAppId;
+        }
+        $aParams['now'] = time();
+        return (bool)$this->getOne("SELECT 1 FROM `" . $CNF['TABLE_AUTHORIZATIONS'] . "` AS `a`
+            INNER JOIN `" . $CNF['TABLE_APPS'] . "` AS `app` ON `app`.`id` = `a`.`app_id`
+            WHERE `a`.`profile_id` = :profile AND `a`.`access_token` <> ''" . $sApp . "
+            AND (`a`.`at_expires_in` = 0 OR `a`.`changed` + `a`.`at_expires_in` > :now) LIMIT 1", $aParams);
+    }
+
     public function getAuthorizations($aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
@@ -127,7 +155,7 @@ class BxGitHubDb extends BxDolModuleDb
 
     public function isAuthorization($iProfileId, $iAppId)
     {
-        return $this->getAuthorization($iProfileId, $iAppId) !== false;
+        return $iAppId && $this->hasConnection($iProfileId, $iAppId);
     }
 
     public function insertAuthorization($iProfileId, $iAppId, $aAccessToken)

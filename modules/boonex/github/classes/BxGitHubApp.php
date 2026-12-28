@@ -52,7 +52,7 @@ class BxGitHubApp extends BxDol
 
         $this->_bInit = $this->_sClientId && $this->_sClientSecret;
 
-        return true;
+        return $this->_bInit;
     }
 
     public function getUrlAuthorize()

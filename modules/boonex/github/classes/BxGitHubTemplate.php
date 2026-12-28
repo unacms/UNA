@@ -42,6 +42,15 @@ class BxGitHubTemplate extends BxDolModuleTemplate
         ]);
     }
 
+    public function getConnectionStatus($iProfileId)
+    {
+        return $this->parseHtmlByName('connection_status.html', [
+            'label' => _t($this->_oConfig->isAuthorizeByPat() ? '_bx_github_option_authorize_pat' : '_bx_github_txt_authorized'),
+            'status' => _t($this->_oDb->hasConnection($iProfileId) ? '_Yes' : '_No'),
+            'settings_url' => BX_DOL_URL_ROOT . $this->_oConfig->CNF['URL_SETTINGS']
+        ]);
+    }
+
     public function getBlockSettingsClient($iProfileId)
     {
         $CNF = &$this->_oConfig->CNF;
