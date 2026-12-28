@@ -184,6 +184,7 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
             try {
                 $_POST = [
                     'do_submit' => 'Submit',
+                    'csrf_token' => BxDolForm::getCsrfToken(),
                     'allow_view_to' => BX_DOL_PG_ALL,
                     'allow_post_to' => 'p',
                     'date_start' => '2030-04-17 10:00:00',
@@ -201,12 +202,15 @@ class EventsCalendarDataTest extends BxDolIntegrationTestCase
                     'repeat_day_of_week' => [1, 1, 1, 1, 1],
                     'repeat_stop' => ['', '2030-06-18', '2030-06-19', '2030-06-20', '2030-06-21'],
                 ];
+                // API edits can leave the cached form in specific-values mode. Model a new browser request.
+                BxDolForm::unSetObjectInstance('bx_event', 'bx_event_edit');
                 $oForm = BxDolForm::getObjectInstance('bx_event', 'bx_event_edit');
-                $oForm->aParams['csrf']['disable'] = true;
+                $this->assertSame(BX_DOL_FORM_METHOD_POST, $oForm->aFormAttrs['method']);
                 $oForm->initChecker($aAdded['content']);
-                $this->assertTrue($oForm->isSubmittedAndValid());
+                $this->assertTrue($oForm->isSubmittedAndValid(), $oForm->getFormErrors());
                 $this->assertNotFalse($oForm->update($iId));
             } finally {
+                BxDolForm::unSetObjectInstance('bx_event', 'bx_event_edit');
                 $_POST = $aPost;
             }
             $aRows = $oModule->_oDb->getIntervals($iId);
