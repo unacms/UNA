@@ -133,6 +133,17 @@ const legacySources: Record<string, string> = {
     'bx_timeline:get_block_view_channels': 'channels',
 };
 
+// Sidebars are not Home content. On a phone neither one is visible.
+export function emptyHomeState({ ready, hasCover, hasBlocks, operator }: {
+    ready: boolean;
+    hasCover: boolean;
+    hasBlocks: boolean;
+    operator: boolean;
+}): 'operator' | 'empty' | null {
+    if (!ready || hasCover || hasBlocks) return null;
+    return operator ? 'operator' : 'empty';
+}
+
 type HomeBlock = {
     source: string;
     designbox_id?: number;

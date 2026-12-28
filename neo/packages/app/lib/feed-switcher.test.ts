@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { settingsFeed } from '../settings/feed.js';
 import assert from 'node:assert/strict';
-import { blockFeeds, homeFeedBlocks, switchedParams, hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
+import { blockFeeds, emptyHomeState, homeFeedBlocks, switchedParams, hasHomeFeed, pickFeedType, resolveFeedList, unaDefaultFeed, unaFeedsFromPage } from './feed-switcher.ts';
 
 const ownList = [{ name: 'foryou', icon: 'Sparkle', title: 'For you', showTitle: true }];
 
@@ -116,4 +116,13 @@ test('only legacy Home sources group together and hidden sources never host the 
         content: [{ type: 'browse', data: { unit: 'feed', params: { feed_switcher: true } } }] };
     const custom = [combined, ...rows, combined];
     assert.deepEqual(homeFeedBlocks(custom, () => true), custom.map(block => ({ block })));
+});
+
+test('an empty Home offers setup help only to operators', () => {
+    const blank = { ready: true, hasCover: false, hasBlocks: false, operator: false };
+    assert.equal(emptyHomeState(blank), 'empty');
+    assert.equal(emptyHomeState({ ...blank, operator: true }), 'operator');
+    assert.equal(emptyHomeState({ ...blank, ready: false }), null);
+    assert.equal(emptyHomeState({ ...blank, hasCover: true }), null);
+    assert.equal(emptyHomeState({ ...blank, hasBlocks: true }), null);
 });
