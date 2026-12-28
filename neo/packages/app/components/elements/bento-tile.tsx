@@ -9,7 +9,7 @@ import { EmbedImage } from 'app/ui/molecules/content/embed';
 import Youtube from 'app/ui/molecules/content/youtube';
 import { YOUTUBE_THUMB_FILL } from 'app/ui/molecules/content/youtube.types';
 import VideoThumb from 'app/ui/atoms/video-thumb';
-import { getYouTubeThumbUrl, getYouTubeVideoId, isWeb } from 'app/lib/util';
+import { cn, getYouTubeThumbUrl, getYouTubeVideoId, isWeb } from 'app/lib/util';
 import { bentoImageSrc, bentoImageView, type BentoImageView, type BentoTile } from 'app/lib/bento-image';
 import { linkedInPerson, type BentoLinkData } from 'app/lib/bento-link';
 import { bentoTextClasses, bentoTextLook } from 'app/lib/bento-text';
@@ -41,13 +41,13 @@ function TileCaption({ text }: Readonly<{ text: string }>) {
     );
 }
 
-/** A visitor's press on the tile opens its address. */
-function TileLink({ tile, pressable, children }: TileProps & Readonly<{ children: ReactNode }>) {
+/** A visitor's press on the tile opens its address. In the apps a tile is as tall as its content, or `fill`s its frame. */
+function TileLink({ tile, pressable, fill = false, children }: TileProps & Readonly<{ fill?: boolean; children: ReactNode }>) {
     const url = bentoTileUrl(tile);
     if (!pressable || !url) return children;
 
     return (
-        <Link href={url} asExternal target="_blank" className="block h-full w-full" alt={bentoCaption(tile) || undefined}>
+        <Link href={url} asExternal target="_blank" className={cn('w-full web:block web:h-full', fill && 'native:h-full')} alt={bentoCaption(tile) || undefined}>
             {children}
         </Link>
     );
@@ -71,7 +71,7 @@ export function BentoImageTile({ tile, pressable = true }: TileProps) {
     const caption = bentoCaption(tile);
 
     return (
-        <TileLink tile={tile} pressable={pressable}>
+        <TileLink tile={tile} pressable={pressable} fill>
             <View className="h-full w-full">
                 <BentoPicture src={bentoImageSrc(tile)} view={bentoImageView(tile)} />
                 {!!topic && <TopicBadge topic={topic} />}
@@ -89,7 +89,7 @@ function VideoTile({ tile, videoId, pressable }: TileProps & Readonly<{ videoId:
         <View className="w-full overflow-hidden web:h-full native:aspect-video">
             {pressable
                 ? <Youtube videoId={videoId} fill={isWeb} />
-                : <VideoThumb poster={getYouTubeThumbUrl(videoId)} hoverPreview={false} className={YOUTUBE_THUMB_FILL} />}
+                : <VideoThumb poster={getYouTubeThumbUrl(videoId)} hoverPreview={false} posterClassName={YOUTUBE_THUMB_FILL} />}
             {!!topic && <TopicBadge topic={topic} />}
         </View>
     );

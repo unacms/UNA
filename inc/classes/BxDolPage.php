@@ -119,6 +119,9 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 {
     protected static $_aBlockProcessing = [];
 
+    /** The most tiles a bento grid is saved with, in each of its sizes: every link among them is looked up on a view. */
+    const BENTO_GRID_TILES_MAX = 50;
+
     /**
      * Block types an operator can edit in place, on the page itself (sys_page_inplace_edit): text (a language
      * string), HTML and raw HTML.
@@ -1120,19 +1123,31 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
         $sData = $oDb->getPageBlockData($iBlockId, $iContentId, $sContentModule);
         $aData = !empty($sData) ? json_decode($sData, true) : [];
+        if(!is_array($aData))
+            return [];
 
         foreach($aData as &$j) {
+            if(!is_array($j))
+                continue;
+
             foreach($j as &$k) {
-                switch($k['type']) {
+                if(!is_array($k))
+                    continue;
+
+                $mixedContent = $k['content'] ?? null;
+                switch($k['type'] ?? '') {
                     case 'image':
-                        $aImage = bx_api_get_image(['sys_images_editor', 'sys_images_editor'], (int)$k['content']);
+                        if(!is_numeric($mixedContent) || (int)$mixedContent <= 0)
+                            break;
+
+                        $aImage = bx_api_get_image(['sys_images_editor', 'sys_images_editor'], (int)$mixedContent);
                         if($aImage && is_array($aImage))
                             $k['content'] = $aImage;
                         break;
 
                     case 'link':
-                        if(($oEmbed = BxDolEmbed::getObjectInstance('sys_system')) !== false)
-                            $k['content_data'] = $oEmbed->getDataApi($k['content']);
+                        if(is_string($mixedContent) && $mixedContent !== '' && ($oEmbed = BxDolEmbed::getObjectInstance('sys_system')) !== false)
+                            $k['content_data'] = $oEmbed->getDataApi($mixedContent);
                         break;
                 }
             }
@@ -1142,11 +1157,11 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     }
 
     /**
-     * The viewer may change the data of a block: who may edit the entry on a module's page, an administrator elsewhere.
+     * The viewer may change the data of a block: who may edit the entry on an entry's page, an administrator elsewhere.
      */
     static public function isEditAllowedBlockData($iContentId = 0, $sContentModule = '')
     {
-        if (!empty($sContentModule) && bx_is_srv($sContentModule, 'check_allowed_with_content'))
+        if ((int)$iContentId > 0 && !empty($sContentModule) && bx_is_srv($sContentModule, 'check_allowed_with_content'))
             return bx_srv($sContentModule, 'check_allowed_with_content', ['edit', (int)$iContentId]) === CHECK_ACTION_RESULT_ALLOWED;
 
         return isAdmin();
@@ -1157,6 +1172,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      * A picture new to the grid is taken only from the one who has uploaded it: the grid gives its viewers the
      * address of every picture it holds. The pictures are then marked as used, or the storage deletes them as
      * abandoned uploads.
+     * A tile without proper content is left out, and a grid with more than BENTO_GRID_TILES_MAX tiles in a size is refused.
      * @param $aData {lg: [tiles], sm: [tiles]}
      * @return true when the grid is saved
      */
@@ -1178,13 +1194,20 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if ($sPageModule !== $sContentModule || !self::isEditAllowedBlockData($iContentId, $sContentModule))
             return false;
 
+        $aTiles = [];
+        foreach (['lg', 'sm'] as $sSize) {
+            $aTiles[$sSize] = self::_getBentoGridTiles($aData[$sSize] ?? []);
+            if (count($aTiles[$sSize]) > self::BENTO_GRID_TILES_MAX)
+                return false;
+        }
+
         $iProfileId = (int)bx_get_logged_profile_id();
         $oStorage = BxDolStorage::getObjectInstance('sys_images_editor');
 
         $aSaved = json_decode((string)$oDb->getPageBlockData($iBlockId, $iContentId, $sContentModule), true);
         $aSavedImages = self::_getBentoGridImages($aSaved);
 
-        $aImages = self::_getBentoGridImages($aData);
+        $aImages = self::_getBentoGridImages($aTiles);
         foreach ($aImages as $iImageId) {
             if (isset($aSavedImages[$iImageId]) || isAdmin())
                 continue;
@@ -1193,12 +1216,6 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             if (!$iProfileId || !$aFile || (int)$aFile['profile_id'] != $iProfileId)
                 return false;
         }
-
-        $aTiles = [];
-        foreach (['lg', 'sm'] as $sSize)
-            $aTiles[$sSize] = array_values(array_filter((array)($aData[$sSize] ?? []), function ($aTile) {
-                return is_array($aTile) && !empty($aTile['type']);
-            }));
 
         if ($oDb->setPageBlockData($iBlockId, $iContentId, $sContentModule, $aTiles) === false)
             return false;
@@ -1210,6 +1227,43 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     }
 
     /**
+     * The tiles of one size of a bento grid whose content is what their type needs: a picture's file id, an address
+     * or a text. Other types (a map) are kept as they are, nothing is read by their content.
+     */
+    static protected function _getBentoGridTiles($mixedTiles)
+    {
+        $aTiles = [];
+        foreach (is_array($mixedTiles) ? $mixedTiles : [] as $aTile) {
+            if (!is_array($aTile) || empty($aTile['type']) || !is_string($aTile['type']))
+                continue;
+
+            $mixedContent = $aTile['content'] ?? null;
+            switch ($aTile['type']) {
+                case 'image':
+                    // 0: a picture saved before its id was kept, known by its address only.
+                    if (!is_numeric($mixedContent))
+                        continue 2;
+                    $aTile['content'] = max(0, (int)$mixedContent);
+                    break;
+
+                case 'link':
+                    if (!is_string($mixedContent) || trim($mixedContent) === '')
+                        continue 2;
+                    break;
+
+                case 'text':
+                    if (!is_string($mixedContent))
+                        continue 2;
+                    break;
+            }
+
+            $aTiles[] = $aTile;
+        }
+
+        return $aTiles;
+    }
+
+    /**
      * Ids of the pictures of a bento grid, by id.
      */
     static protected function _getBentoGridImages($aData)
@@ -1217,7 +1271,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         $aImages = [];
         foreach (is_array($aData) ? $aData : [] as $aTiles)
             foreach (is_array($aTiles) ? $aTiles : [] as $aTile)
-                if (is_array($aTile) && ($aTile['type'] ?? '') == 'image' && is_scalar($aTile['content'] ?? null) && ($iImageId = (int)$aTile['content']) > 0)
+                if (is_array($aTile) && ($aTile['type'] ?? '') == 'image' && is_numeric($aTile['content'] ?? null) && ($iImageId = (int)$aTile['content']) > 0)
                     $aImages[$iImageId] = $iImageId;
 
         return $aImages;

@@ -340,7 +340,8 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 caption: (d.caption ?? '').trim(),
                 url,
                 pictureId,
-                linkData: url && !pictureId ? await getLinkData(url) : null,
+                // A tile with a picture shows no link card.
+                linkData: url && !pictureId && !bentoImageSrc(addType) ? await getLinkData(url) : null,
                 previous: addType,
             });
             if (!tile) {

@@ -22,7 +22,7 @@ function canHoverPreview() {
  * Playback belongs to the lightbox the parent opens on press. With a mouse, a long hover
  * mounts a muted looping preview; leaving unmounts it, which also stops the download.
  */
-export default function VideoThumb({ src, poster, sizes, hoverPreview = true, className }: VideoThumbProps) {
+export default function VideoThumb({ src, poster, sizes, hoverPreview = true, className, posterClassName }: VideoThumbProps) {
     const [previewing, setPreviewing] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,7 +47,7 @@ export default function VideoThumb({ src, poster, sizes, hoverPreview = true, cl
             onPointerLeave={cancel}
         >
             {/* No poster: the muted background and the play badge are the placeholder. */}
-            {!!poster && <Image src={poster} alt="" view="cover" sizes={sizes} />}
+            {!!poster && <div className={cn('h-full w-full', posterClassName)}><Image src={poster} alt="" view="cover" sizes={sizes} /></div>}
 
             {previewing && src && (
                 <video

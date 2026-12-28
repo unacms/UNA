@@ -10,4 +10,6 @@ export type VideoThumbProps = {
     /** Web: play a muted preview after a long hover with a mouse. Default true. */
     hoverPreview?: boolean;
     className?: string;
+    /** Classes of the poster alone, not of the play badge over it. */
+    posterClassName?: string;
 };

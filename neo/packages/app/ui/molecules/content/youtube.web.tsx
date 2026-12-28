@@ -17,7 +17,7 @@ export default function Youtube({ videoId, size, fill }: YoutubeProps) {
                 <iframe className="absolute inset-0 w-full h-full border-0" src={'https://www.youtube.com/embed/' + videoId + '?autoplay=1'} title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen></iframe>
             ) : (
                 <Pressable style={{ flex: 1 }} onPress={() => setActiveId(videoId)} accessibilityLabel={t('Play video')}>
-                    <VideoThumb poster={getYouTubeThumbUrl(videoId)} hoverPreview={false} className={fill ? YOUTUBE_THUMB_FILL : undefined} />
+                    <VideoThumb poster={getYouTubeThumbUrl(videoId)} hoverPreview={false} posterClassName={fill ? YOUTUBE_THUMB_FILL : undefined} />
                 </Pressable>
             )}
         </View>
