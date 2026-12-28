@@ -1,17 +1,20 @@
-<div class="sys-block-redirect">
+<div class="sys-block-redirect" data-url="__url__" data-profile="__profile__">
     <div class="bx-def-margin-bottom">
-    __text__
+        __text__
     </div>
-    <button class="bx-btn"><bx_text:_No /></button>
-    <button class="bx-btn bx-btn-primary bx-def-margin-left"><bx_text:_Yes /></button>
+    <bx_if:remember>
+        <div class="bx-def-margin-bottom">
+            <label hidden>
+                <input type="checkbox" />
+                <span><bx_text:_sys_redirect_remember_origin /></span>
+            </label>
+        </div>
+    </bx_if:remember>
+    <button type="button" class="bx-btn"><bx_text:_No /></button>
+    <button type="button" class="bx-btn bx-btn-primary bx-def-margin-left"><bx_text:_Yes /></button>
 </div>
 <script>
-    $('.sys-block-redirect button.bx-btn-primary').click(function() {
-        document.location = '__url__';
-        return false;
-    });
-    $('.sys-block-redirect button:not(.bx-btn-primary)').click(function() {
-        window.close();
-        return false;
+    $('.sys-block-redirect').each(function () {
+        bx_external_link_confirmation(this);
     });
 </script>

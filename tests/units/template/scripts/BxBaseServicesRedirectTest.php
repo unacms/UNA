@@ -62,6 +62,7 @@ class BxBaseServicesRedirectTest extends \PHPUnit\Framework\TestCase
 
     public function testAValidUrlStillShowsTheConfirmation(): void
     {
-        $this->assertStringContainsString("parseHtmlByName('redirect.html'", self::method('serviceRedirect'));
+        $this->assertStringContainsString('return $this->_getRedirectConfirmation($sUrl, $bSpam);', self::method('serviceRedirect'));
+        $this->assertStringContainsString("parseHtmlByName('redirect.html'", self::method('_getRedirectConfirmation'));
     }
 }
