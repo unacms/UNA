@@ -210,6 +210,12 @@ class ApplicationSidebarTest extends BxDolTestCase
 
         $sCss = self::read('modules/boonex/artificer/data/template/system/css/common.css');
         $this->assertStringContainsString(".bx-app-sidebar-notices {\n    display: none;", $sCss, 'The drawer has none: the header above it has the toolbar.');
+        preg_match_all('/\.bx-app-sidebar-notice \.bx-menu-item-addon \{([^}]*)\}/', $sCss, $aCount);
+        $this->assertCount(2, $aCount[1], 'The count, in the wide and in the narrow sidebar.');
+        foreach ($aCount[1] as $sRule) {
+            $this->assertStringContainsString('inset-inline-end:', $sRule, 'At the row\'s end, off the icon, in right-to-left languages too.');
+            $this->assertDoesNotMatchRegularExpression('/^\s*(left|right):/m', $sRule);
+        }
         $this->assertStringContainsString(".bx-app-sidebar-notices {\n        display: flex;", substr($sCss, strpos($sCss, '@media (min-width: 1280px) {')));
     }
 

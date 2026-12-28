@@ -266,21 +266,23 @@ function SidebarNotices({ uri }: Readonly<{ uri?: string }>) {
 
     const toolbar = currentUser.toolbar;
     const inToolbar = (name: string) => !Array.isArray(toolbar) || toolbar.includes(name);
-    const notificationsUrl: string = appSetting('notifications', 'url') || '';
-    const messengerUrl: string = appSetting('messenger', 'url') || '';
+    const notificationsUrl: string = (inToolbar('notifications-preview') && appSetting('notifications', 'url')) || '';
+    const messengerUrl: string = (inToolbar('notifications-messenger') && appSetting('messenger', 'url')) || '';
+    if (!notificationsUrl && !messengerUrl) return null;
+
     const notifications = { title: t('Notifications'), icon: 'Bell', count: Number(currentUser.notifications) || 0 };
     const link = (href: string, row: Omit<NoticeRowProps, 'isActive'>) => (
-        <Link href={href} alt={row.title} className="w-full rounded-xl">
+        <Link href={href} alt={row.title} aria-current={href === `/${uri}` ? 'page' : undefined} className="w-full rounded-xl">
             <NoticeRow {...row} isActive={href === `/${uri}`} />
         </Link>
     );
 
     return (
         <View className="neo-app-sidebar-notices w-full gap-0.5 pb-0.5">
-            {!!notificationsUrl && inToolbar('notifications-preview') && (notificationsUrl === `/${uri}`
+            {!!notificationsUrl && (notificationsUrl === `/${uri}`
                 ? link(notificationsUrl, notifications)
                 : <NotificationButton uri={uri} buttonProps={undefined} tooltip={notifications.title} fullWidth><NotificationsTrigger {...notifications} /></NotificationButton>)}
-            {!!messengerUrl && inToolbar('notifications-messenger')
+            {!!messengerUrl
                 && link(messengerUrl, { title: t('Messages'), icon: 'MessageSquare', count: getMessengerUnread(currentUser) })}
         </View>
     );

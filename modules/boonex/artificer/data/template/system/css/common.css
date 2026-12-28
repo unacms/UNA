@@ -247,8 +247,8 @@ html {
 .bx-main.bx-pt-application .bx-app-sidebar-notice .bx-menu-item-addon {
     position: absolute;
     top: 50%;
-    right: 0.5rem;
-    left: auto;
+    inset-inline-end: 0.5rem;
+    inset-inline-start: auto;
     margin: 0;
     transform: translateY(-50%);
     pointer-events: none;
@@ -436,7 +436,7 @@ html {
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-notice .bx-menu-item-addon {
         top: 0.125rem;
-        right: 0.125rem;
+        inset-inline-end: 0.125rem;
         transform: none;
     }
 }

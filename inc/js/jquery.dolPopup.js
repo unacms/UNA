@@ -523,12 +523,19 @@
             var li = $(e).parents('li:first');   
             if (!li.length)
                 return;
+            var ul = $(e).parents('ul:first');
             if (b) {
-                var ul = $(e).parents('ul:first');   
+                // the current page's item gives its look to the open popup's item, and gets it back below
+                ul.find('li.bx-menu-tab-active:not(.bx-menu-tab-popup)').addClass('bx-menu-tab-current');
                 ul.find('li').removeClass('bx-menu-tab-active');
-                li.addClass('bx-menu-tab-active');
+                li.addClass('bx-menu-tab-active bx-menu-tab-popup');
             } else {
-                li.removeClass('bx-menu-tab-active');
+                li.removeClass('bx-menu-tab-active bx-menu-tab-popup');
+                // another popup of the menu may have opened meanwhile: the item waits until that one closes
+                if (!ul.find('li.bx-menu-tab-popup').length) {
+                    var bActive = ul.find('li.bx-menu-tab-active').length > 0;
+                    ul.find('li.bx-menu-tab-current').removeClass('bx-menu-tab-current').toggleClass('bx-menu-tab-active', !bActive);
+                }
             }
         }
 
