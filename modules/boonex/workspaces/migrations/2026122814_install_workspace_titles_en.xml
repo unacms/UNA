@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_workspaces_page_title_browse" old="People"><![CDATA[Workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_featured" old="Featured people"><![CDATA[Featured workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_active" old="Active people"><![CDATA[Active workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_online" old="Online people"><![CDATA[Online workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_recent" old="New people"><![CDATA[New workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_familiar" old="People you may know"><![CDATA[Suggested workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_by_acl" old="{0} people"><![CDATA[{0} workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_browse_by_cmts" old="People's Comments"><![CDATA[Workspace comments]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_sys_recent" old="New People"><![CDATA[New workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_recent" old="New people"><![CDATA[New workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_sys_manage" old="Manage Own People"><![CDATA[Manage my workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_sys_manage_administration" old="Manage All People"><![CDATA[Manage all workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_manage" old="Manage people"><![CDATA[Manage workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_sys_active" old="Active People"><![CDATA[Active workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_active" old="Active people"><![CDATA[Active workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_sys_online" old="Online People"><![CDATA[Online workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_title_online" old="Online people"><![CDATA[Online workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_featured_profiles" old="Featured people"><![CDATA[Featured workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_latest_profiles" old="New people"><![CDATA[New workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_system_manage" old="Manage Own People"><![CDATA[Manage my workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_system_manage_administration" old="Manage All People"><![CDATA[Manage all workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_manage" old="Manage people"><![CDATA[Manage workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_active_profiles" old="Active People"><![CDATA[Active workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_active_profiles" old="Active people"><![CDATA[Active workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_online_profiles" old="Online people"><![CDATA[Online workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_familiar_profiles" old="People you may know"><![CDATA[Suggested workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_familiar_profiles" old="People you may know"><![CDATA[Suggested workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_featured_entries_view_showcase" old="Featured People (Showcase View)"><![CDATA[Featured workspaces (showcase view)]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_featured_entries_view_showcase" old="Featured people"><![CDATA[Featured workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_recommended_entries_view_showcase" old="Recommended People (Showcase View)"><![CDATA[Recommended workspaces (showcase view)]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_recommended_entries_view_showcase" old="Recommended people"><![CDATA[Recommended workspaces]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_sys_active_entries_view_showcase" old="Active People (Showcase View)"><![CDATA[Active workspaces (showcase view)]]></string_upd>
+    <string_upd name="_bx_workspaces_page_block_title_active_entries_view_showcase" old="Active people"><![CDATA[Active workspaces]]></string_upd>
+</resources>

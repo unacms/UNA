@@ -4635,7 +4635,7 @@ class BxBaseModGeneralModule extends BxDolModule
             'data' => ($bIsSaveData ? $aContentInfo : array())
         );
         if ($iContextId > 0)
-            $AuditParams['context_profile_title'] = BxDolProfile::getInstance($iContextId)->getDisplayName();
+            $AuditParams['context_profile_title'] = BxDolProfile::getInstanceMagic($iContextId)->getDisplayName();
         
         $AuditParams = array_merge($AuditParams, $aOverrideAuditParams);
         

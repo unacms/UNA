@@ -33,6 +33,7 @@ DELETE FROM `sys_objects_feature` WHERE `name` = 'bx_workspaces';
 DELETE FROM `sys_objects_report` WHERE `name` = 'bx_workspaces';
 
 -- CONTENT INFO
+DELETE FROM `sys_objects_search_extended` WHERE `module` = 'bx_workspaces';
 DELETE FROM `sys_objects_content_info` WHERE `name` IN ('bx_workspaces', 'bx_workspaces_cmts');
 
 DELETE FROM `sys_content_info_grids` WHERE `object` IN ('bx_workspaces');

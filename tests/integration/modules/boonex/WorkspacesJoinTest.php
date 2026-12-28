@@ -30,6 +30,7 @@ class WorkspacesJoinTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         $GLOBALS['glForceCurrentProfileId'] = 0;
+        unset($GLOBALS['bxWorkspaceContext']);
         foreach ($this->_aGroups as $iContentId)
             bx_srv('bx_groups', 'delete_entity', [$iContentId]);
         foreach ($this->_aAccounts as $iAccountId)
@@ -96,7 +97,7 @@ class WorkspacesJoinTest extends BxDolIntegrationTestCase
     private function actAs(int $iAccountId, int $iProfileId): void
     {
         bx_login($iAccountId, false);
-        $GLOBALS['logged']['member'] = true;
+        $this->bxSetLoggedFlags(BX_DOL_ROLE_MEMBER);
         $GLOBALS['glForceCurrentProfileId'] = $iProfileId;
     }
 
@@ -138,6 +139,88 @@ class WorkspacesJoinTest extends BxDolIntegrationTestCase
         $this->assertFalse((bool)$oFans->isConnected($iPerson, $iGroup), 'The person is not.');
         $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_groups_fans` WHERE (`initiator` = 0 AND `content` = :g) OR (`initiator` = :g AND `content` = 0)", ['g' => $iGroup]), 'Nobody joins as profile 0.');
         $this->assertSame($aWs[0], $this->activeProfile($iAccount), 'Whoever joined acts as their workspace.');
+    }
+
+    public function testWorkspaceCardsUseTheBaseNameWithoutEmptyFieldKeys(): void
+    {
+        $iGroup = $this->group();
+        [$iAccount, $iPerson] = $this->member('Jules Workspace');
+        $this->actAs($iAccount, $iPerson);
+        $this->join($iPerson, $iGroup);
+
+        $iWorkspace = $this->activeProfile($iAccount);
+        $this->actAs($iAccount, $iWorkspace);
+        $this->assertSame($iGroup, (int)bx_get_context_workspace(false));
+        $oModule = BxDolModule::getInstance('bx_workspaces');
+        $oWorkspace = BxDolProfile::getInstance($iWorkspace);
+        $aData = $oModule->_oDb->getContentInfoById($oWorkspace->getContentId());
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedChangeCover($aData));
+        foreach ([['template' => 'unit_wo_info'], ['extended' => true]] as $aParams) {
+            $aCard = $oModule->decodeDataAPI($aData, $aParams);
+            $this->assertSame('bx_workspaces', $aCard['module']);
+            $this->assertSame('Jules Workspace', $aCard['title']);
+            $this->assertArrayNotHasKey('', $aCard);
+            $this->assertArrayNotHasKey('text', $aCard);
+        }
+    }
+
+    public function testWorkspaceCanBeAuditedAfterItsContextIsGone(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_workspaces');
+        $aAudit = $oModule->_prepareAuditParams(['allow_view_to' => -PHP_INT_MAX]);
+        $this->assertSame(PHP_INT_MAX, $aAudit['context_profile_id']);
+        $this->assertSame(BxDolProfileUndefined::getInstance()->getDisplayName(), $aAudit['context_profile_title']);
+    }
+
+    public function testWorkspaceSearchObjectsCanBeLoadedByTheInstaller(): void
+    {
+        foreach (['bx_workspaces', 'bx_workspaces_cmts'] as $sObject)
+            $this->assertInstanceOf(BxDolSearchExtended::class, BxDolSearchExtended::getObjectInstance($sObject));
+    }
+
+    public function testFriendRequestsAreAppDataOnlyForTheViewer(): void
+    {
+        [, $iSender] = $this->member('Workspace request sender');
+        [$iAccount, $iViewer] = $this->member('Workspace request recipient');
+        BxDolConnection::getObjectInstance('sys_profiles_friends')->addConnection($iSender, $iViewer);
+        $GLOBALS['glForceCurrentProfileId'] = 0;
+        $aGet = $_GET;
+        $oPrevious = $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] ?? null;
+        try {
+            $_GET['api'] = 1;
+            unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+            $this->bxBecomeGuest();
+            $this->assertSame('', bx_srv('system', 'connections_request_table', [], 'TemplServiceConnections', true));
+
+            $this->actAs($iAccount, $iViewer);
+            $this->assertSame($iViewer, (int)bx_get_logged_profile_id());
+            $_GET['profile_id'] = $iViewer + 1;
+            $this->assertSame('', bx_srv('system', 'connections_request_table', [], 'TemplServiceConnections', true));
+
+            $_GET['profile_id'] = $iViewer;
+            $aResult = bx_srv('system', 'connections_request_table', [], 'TemplServiceConnections', true);
+            $this->assertIsArray($aResult);
+            $this->assertSame('browse', $aResult[0]['type']);
+        } finally {
+            $_GET = $aGet;
+            unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+            if ($oPrevious)
+                $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] = $oPrevious;
+        }
+    }
+
+    public function testDynamicManagementMenuDoesNotRequireStudioMetadata(): void
+    {
+        $oMenu = new BxTemplMenu([
+            'template' => 'menu_block_submenu_ver.html',
+            'menu_items' => [
+                ['id' => 'manage-common', 'name' => 'manage-common', 'link' => '/workspaces-manage', 'title' => 'Manage', 'active' => 1],
+            ],
+        ], BxDolTemplate::getInstance());
+        $aMenu = $oMenu->getCodeAPI();
+        $this->assertSame('', $aMenu['config']);
+        $this->assertSame(0, $aMenu['persistent']);
+        $this->assertEmpty($aMenu['title']);
     }
 
     public function testLeavingActsAsThePersonAndRejoiningKeepsTheWorkspace(): void

@@ -272,6 +272,14 @@ class BxBaseServiceConnections extends BxDol
      */
     public function serviceConnectionsRequestTable ()
     {
+        if (bx_is_api()) {
+            $iViewer = bx_get_logged_profile_id();
+            if (!$iViewer || (bx_get('profile_id') !== false && (int)bx_get('profile_id') !== (int)$iViewer))
+                return '';
+
+            return bx_srv('system', 'browse_friend_requests', [$iViewer], 'TemplServiceProfiles');
+        }
+
         $oGrid = BxDolGrid::getObjectInstance('sys_grid_connections_requests');
         if (!$oGrid)
             return false;

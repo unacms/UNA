@@ -348,7 +348,7 @@ class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
             'data' => $aContentInfo
         ];
         if ($iContextId > 0)
-            $AuditParams['context_profile_title'] = BxDolProfile::getInstance($iContextId)->getDisplayName();
+            $AuditParams['context_profile_title'] = BxDolProfile::getInstanceMagic($iContextId)->getDisplayName();
 
         bx_audit(
             $mixedId, 
