@@ -28,7 +28,7 @@ BxStripeConnectEmbeds.prototype.init = function() {
                     dataType: 'json'
                 }).catch(() => null);
 
-                if (!oData || parseInt(oData.code, 10) !== 0 || !oData.secret)
+                if (!oData || Number.parseInt(oData.code, 10) !== 0 || !oData.secret)
                     throw new Error('Connect session unavailable');
 
                 return oData.secret;

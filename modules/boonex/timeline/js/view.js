@@ -133,10 +133,10 @@ BxTimelineView.prototype.init = function(bForceInit)
 
             document.addEventListener('visibilitychange', function() {
                 if (document.visibilityState === 'hidden')
-                    $this.sendMarkPostAsViewed();
+                    void $this.sendMarkPostAsViewed();
             });
             window.addEventListener('pagehide', function() {
-                $this.sendMarkPostAsViewed();
+                void $this.sendMarkPostAsViewed();
             });
         }
     }
@@ -775,10 +775,10 @@ BxTimelineView.prototype.sendMarkPostAsViewed = async function()
             return;
 
         const oResult = await oResponse.json();
-        if (!oResult || !oResult.id)
+        if (!oResult?.id)
             return;
 
-        const aDone = new Set([].concat(oResult.id).map(Number));
+        const aDone = new Set([oResult.id].flat().map(Number));
         this._aMarkedAsViewed.push(...oData.id.filter(iId => aDone.has(iId)));
         this._aMarkAsViewed = this._aMarkAsViewed.filter(iId => !aDone.has(iId));
     } catch (oError) {
