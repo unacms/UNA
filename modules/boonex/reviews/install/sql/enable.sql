@@ -175,7 +175,7 @@ INSERT INTO `sys_objects_page`(`object`, `title_system`, `title`, `module`, `lay
 ('bx_reviews_manage', '_bx_reviews_page_title_sys_manage', '_bx_reviews_page_title_manage', 'bx_reviews', 5, 2147483647, 1, 'reviews-manage', 'page.php?i=reviews-manage', '', '', '', 0, 1, 0, 'BxReviewsPageBrowse', 'modules/boonex/reviews/classes/BxReviewsPageBrowse.php');
 
 INSERT INTO `sys_pages_blocks`(`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `order`) VALUES 
-('bx_reviews_manage', 1, 'bx_reviews', '_bx_reviews_page_block_title_system_manage', '_bx_reviews_page_block_title_manage', 11, 2147483647, 'service', 'a:2:{s:6:\"module\";s:10:"bx_reviews";s:6:\"method\";s:12:\"manage_tools\";}}', 0, 1, 0);
+('bx_reviews_manage', 1, 'bx_reviews', '_bx_reviews_page_block_title_system_manage', '_bx_reviews_page_block_title_manage', 11, 2147483647, 'service', 'a:2:{s:6:\"module\";s:10:"bx_reviews";s:6:\"method\";s:12:\"manage_tools\";}', 0, 1, 0);
 
 -- PAGE: module manage all
 INSERT INTO `sys_objects_page`(`object`, `title_system`, `title`, `module`, `layout_id`, `visible_for_levels`, `visible_for_levels_editable`, `uri`, `url`, `meta_description`, `meta_keywords`, `meta_robots`, `cache_lifetime`, `cache_editable`, `deletable`, `override_class_name`, `override_class_file`) VALUES 

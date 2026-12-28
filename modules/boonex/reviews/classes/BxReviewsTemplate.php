@@ -39,6 +39,18 @@ class BxReviewsTemplate extends BxBaseModTextTemplate
 
     public function getMultiVoting($aValue, $isAllowedVote) {
         $aOptions = $this->_oModule->_oDb->getVotingOptions();
+        if ($this->_bIsApi) {
+            $aRatings = [];
+            $iMax = (int)$this->_oDb->getParam($this->_oConfig->CNF['PARAM_MAX_STARS']);
+            foreach ($aOptions as $aOption) {
+                $iRate = (int)($aValue[$aOption['id']] ?? 0);
+                if ($iRate > 0)
+                    $aRatings[] = ['name' => htmlspecialchars_adv(_t($aOption['lkey'])), 'rate' => $iRate, 'max' => $iMax];
+            }
+            return $aRatings ? [bx_api_get_block('html', ['content' => $this->parseHtmlByName('ratings_api.html', [
+                'bx_repeat:ratings' => $aRatings,
+            ])])] : [];
+        }
         if (empty($aOptions)) return '';
 
         $CNF = &$this->_oConfig->CNF;
@@ -196,16 +208,17 @@ class BxReviewsTemplate extends BxBaseModTextTemplate
         $sOrderBy = bx_get('order_by');
         if ($sOrderBy != 'avg_rating' && $sOrderBy != 'reviews_num') $sOrderBy = 'avg_rating';
 
-        bx_import('BxTemplPaginate');
+        if ($this->_bIsApi)
+            $sPageUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_HOME']));
         $oPaginate = new BxTemplPaginate(array(
-            'page_url' => $sPageUrl,
+            'page_url' => bx_append_url_params($sPageUrl, ['order_by' => $sOrderBy]) . '&start={start}',
         	'on_change_page' => "return !loadDynamicBlockAutoPaginate(this, {start}, {per_page}, 'order_by={$sOrderBy}');",
             'start' => (int)bx_get('start'),
             'per_page' => getParam($CNF['PARAM_PER_PAGE_BROWSE']),
         ));
 
         $aProfiles = $this->_oDb->getReviewedContent($oPaginate->getStart(), $oPaginate->getPerPage() + 1, $sOrderBy);
-        if (empty($aProfiles)) return;
+        if (empty($aProfiles)) return $this->_bIsApi ? [] : null;
 
         $oPaginate->setNumFromDataArray($aProfiles);
 
@@ -214,7 +227,8 @@ class BxReviewsTemplate extends BxBaseModTextTemplate
         $aDataTmpl = [];
         foreach ($aProfiles as $aDataRow) {
             $oProfile = BxDolProfile::getInstance($aDataRow[$CNF['FIELD_REVIEWED_PROFILE']]);
-            if (!$oProfile) continue;
+            if (!$oProfile || $oProfile->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
+                continue;
 
             $aDataTmpl[] = [
                 'profile_id' => $aDataRow[$CNF['FIELD_REVIEWED_PROFILE']],
@@ -225,11 +239,25 @@ class BxReviewsTemplate extends BxBaseModTextTemplate
                 'bx_if:rating' => [
                     'condition' => $aDataRow['avg_rating'] > 0,
                     'content' => [
-                        'stars' => $this->getOverallRating(0, $aDataRow['avg_rating'], false),
+                        'stars' => $this->_bIsApi ? round((float)$aDataRow['avg_rating'], 1) . ' / 5' : $this->getOverallRating(0, $aDataRow['avg_rating'], false),
                     ],
                 ],
-                'reviews_link' => bx_append_url_params($sReviewsLinkTmpl, ['profile_id' => $aDataRow[$CNF['FIELD_REVIEWED_PROFILE']]]),
+                'reviews_link' => bx_append_url_params(bx_absolute_url($sReviewsLinkTmpl), ['profile_id' => $aDataRow[$CNF['FIELD_REVIEWED_PROFILE']]]),
             ];
+        }
+
+        if ($this->_bIsApi) {
+            $aLinks = [];
+            foreach ($oPaginate->getPageLinks() as $aLink)
+                $aLinks[] = ['url' => htmlspecialchars_adv($aLink['url']), 'label' => htmlspecialchars_adv($aLink['label'])];
+
+            if (!$aLinks && !$aDataTmpl)
+                return [];
+
+            return [bx_api_get_block('html', ['content' => $this->parseHtmlByName('reviewed_profiles_api.html', [
+                'bx_repeat:profiles' => $aDataTmpl,
+                'bx_repeat:pages' => $aLinks,
+            ])])];
         }
 
         $sContent = $this->parseHtmlByName('reviewed_profiles.html',[
