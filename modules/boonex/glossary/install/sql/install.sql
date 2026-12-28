@@ -255,7 +255,7 @@ INSERT INTO `sys_objects_transcoder` (`object`, `storage_object`, `source_type`,
 
 INSERT INTO `sys_transcoder_filters` (`transcoder_object`, `filter`, `filter_params`, `order`) VALUES 
 ('bx_glossary_preview', 'Resize', 'a:3:{s:1:"w";s:3:"300";s:1:"h";s:3:"200";s:11:"crop_resize";s:1:"1";}', '0'),
-('bx_glossary_gallery', 'Resize', 'a:1:{s:1:"w";s:3:"500";}', '0'),
+('bx_glossary_gallery', 'Resize', 'a:2:{s:1:"w";s:3:"500";s:11:"card_widths";a:3:{i:0;i:360;i:1;i:640;i:2;i:960;}}', '0'),
 ('bx_glossary_cover', 'Resize', 'a:1:{s:1:"w";s:4:"1200";}', '0');
 
 -- FORMS

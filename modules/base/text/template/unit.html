@@ -3,7 +3,12 @@
     <bx_if:thumb>
         <a href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> title="__summary_attr__">
             <div class="bx-base-text-unit-cover flex-shrink-0 rounded-xl overflow-hidden">
-                <img class="bx-base-text-unit-cover bg-cover aspect-video w-full object-cover rounded-xl" alt="__title__" style="background-image:url(__gallery_url__); __image_settings__" src="<bx_icon_url:spacer.gif />" />
+                <bx_if:card_sources>
+                    <img class="bx-base-text-unit-cover bg-cover aspect-video w-full object-cover rounded-xl" alt="__title__" style="__object_settings__" src="__gallery_url__" srcset="__gallery_srcset__" sizes="auto, 100vw" loading="lazy" fetchpriority="__priority__" />
+                </bx_if:card_sources>
+                <bx_if:card_background>
+                    <img class="bx-base-text-unit-cover bg-cover aspect-video w-full object-cover rounded-xl" alt="__title__" style="background-image:url(__gallery_url__); __image_settings__" src="<bx_icon_url:spacer.gif />" />
+                </bx_if:card_background>
             </div>
         </a>
     </bx_if:thumb>
