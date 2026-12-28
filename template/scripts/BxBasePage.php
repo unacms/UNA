@@ -3598,6 +3598,13 @@ class BxBasePage extends BxDolPage
 
         self::unsetBlockProcessing();
 
+        // A count supplements the translated Studio title on both web and API pages.
+        if(is_array($aResult) && !isset($aResult['title']) && isset($aResult['title_count']) && $aResult['title_count'] > 0) {
+            $sTitle = $this->getBlockTitle($aBlock);
+            if($sTitle !== '')
+                $aResult['title'] = _t('_sys_template_mixed_mask', $sTitle, (int)$aResult['title_count']);
+        }
+
         return $aResult;
     }
 
