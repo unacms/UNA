@@ -39,7 +39,8 @@ class BxJobsSearchResult extends BxBaseModGroupsSearchResult
                     'table' => 'bx_jobs_data',
                     'mainField' => 'content_id',
                     'onField' => 'id',
-                    'joinFields' => array('id', 'name', 'desc', 'picture', 'cover', 'cover_data', 'added', 'author', 'allow_view_to'),
+                    'joinFields' => array('id', 'name', 'desc', 'picture', 'cover', 'cover_data', 'added', 'author', 'allow_view_to',
+                        'date_start', 'date_end', 'pay_hourly', 'pay_total', 'votes', 'rate'),
                 ),
                 'account' => array(
                     'type' => 'INNER',
