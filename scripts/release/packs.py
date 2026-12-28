@@ -482,43 +482,21 @@ def check_coverage(args, built, modules, unpublished=()):
         fail('changed modules without update packs: ' + ', '.join(missing))
 
 
-def installed_pack_version(since, to_ref, module, proposed):
-    """An installed copy starts at the release tag, even if master restored an unpublished version."""
-    home = MODULES_DIR + '/' + module
-    path = home + '/install/config.php'
-    if not git_has(since, path):
-        fail(module + ': absent from the previous release')
-    source = config_value(git('show', since + ':' + path), 'version')
-    for version in (source, proposed):
-        if not re.fullmatch(r'\d+\.\d+\.\d+', version or ''):
-            fail('%s: expected a released numeric version, got %r' % (module, version))
-
-    # Never overwrite, skip past or silently rebuild another release's pack.
-    def latest(ref):
-        folders = git('ls-tree', '-d', '--name-only', ref, home + '/updates/').split()
-        versions = [name.rsplit('_', 1)[-1] for name in folders]
-        return max(versions, key=version_key, default=None)
-
-    if latest(since) != source or latest(to_ref) != source:
-        fail('%s: expected the last pack at both refs to end at %s' % (module, source))
-    if version_key(proposed) > version_key(source):
-        return proposed
-    prefix, patch = source.rsplit('.', 1)
-    return prefix + '.' + str(int(patch) + 1)
+def deprecated(config):
+    """Read the documented literal forms without executing module PHP."""
+    return bool(re.search(r"^\s*'deprecated'\s*=>\s*(?:true\b|1\b|array\s*\(|\[)", config, re.M | re.I))
 
 
-def installed_modules(args, available, published):
-    """Build only an explicit list outside the checkout. Leave Market and release versions alone."""
-    if not args.module or args.first_packs or args.from_ref or args.rebuild or args.exclude:
-        fail('--installed-only needs --module and cannot override the previous pack or exclude modules')
-    invalid = set(args.module).difference(set(available) - published)
-    if invalid:
-        fail('unknown or already published modules: ' + ', '.join(sorted(invalid)))
-    out = os.path.realpath(args.out)
-    root = os.path.realpath('.')
-    if os.path.commonpath([root, out]) == root or os.path.exists(out):
-        fail('--installed-only needs a new --out directory outside the checkout')
-    return sorted(set(args.module))
+def final_updates(since, target, candidates):
+    """A previously shipped module leaving service gets one update without a new Market listing."""
+    result = set()
+    for module in candidates:
+        path = '%s/%s/install/config.php' % (MODULES_DIR, module)
+        if not git_has(target, path) or not deprecated(git('show', target + ':' + path)):
+            continue
+        if git_has(since, path) and not deprecated(git('show', since + ':' + path)):
+            result.add(module)
+    return result
 
 
 def module_packs(args):
@@ -528,29 +506,24 @@ def module_packs(args):
     if args.module:
         modules = [m for m in modules if m in args.module]
     published = published_modules(args.published)
-    installed = getattr(args, 'installed_only', False)
-    if installed:
-        modules = installed_modules(args, modules, published)
-        unpublished = []
-    else:
-        unpublished = [m for m in modules if m not in published]
-        modules = [m for m in modules if m in published]
+    retiring = final_updates(args.since, to_ref, sorted(set(modules) - published))
+    eligible = published | retiring
+    unpublished = [m for m in modules if m not in eligible]
+    modules = [m for m in modules if m in eligible]
 
     built, skipped = [], []
     for module in modules:
         home = '%s/%s' % (MODULES_DIR, module)
         config = git('show', '%s:%s/install/config.php' % (to_ref, home))
         v_to = re.sub(r'\.DEV$', '', config_value(config, 'version') or '', flags=re.I)
-        if installed:
-            v_to = installed_pack_version(args.since, to_ref, module, v_to)
         last = previous_pack(to_ref, module, v_to)
+        if module in retiring:
+            source = config_value(git('show', args.since + ':' + home + '/install/config.php'), 'version')
+            if not last or last[1] != source:
+                fail('%s: final update must start at the shipped version %s and advance it' % (module, source))
+            print('%-22s final update for existing installations' % module)
         # What sites have is the module as it was when its last pack was made, which can be before the release tag.
-        if installed:
-            if not last:
-                fail(module + ': no update pack to start from')
-            from_ref = args.since
-        else:
-            from_ref = (args.from_ref or pack_commit(to_ref, module, last)) if last else None
+        from_ref = (args.from_ref or pack_commit(to_ref, module, last)) if last else None
         released = [n for n in git('ls-tree', '-d', '--name-only', to_ref, home + '/updates/').split() if n.endswith('_' + v_to)]
         if released and not args.rebuild:
             if module_changes(pack_commit(to_ref, module, os.path.basename(released[0]).split('_')), to_ref, home):
@@ -679,8 +652,7 @@ def module_packs(args):
         version_file = 'migrations/%s90_install_%s_%s_version.php' % (args.date, release_slug(args.system_version), re.sub(r'[^a-z0-9]+', '_', module.lower()))
         version_migration = VERSION_MIGRATION % (args.min_system_version, v_from, v_to, uri, v_from, v_to)
         write(os.path.join(pack, 'source', version_file), version_migration)
-        if not installed:
-            write(os.path.join(args.out, home, version_file), version_migration)
+        write(os.path.join(args.out, home, version_file), version_migration)
 
         if not os.path.isfile(os.path.join(pack, 'source/install/config.php')):
             write(os.path.join(pack, 'source/install/config.php'), release_config(config, v_to, args.system_version))
@@ -706,7 +678,10 @@ def module_packs(args):
         if module_changes(args.since, to_ref, '%s/%s' % (MODULES_DIR, module)):
             print('%-22s changed, but not in %s: no pack' % (module, args.published))
     print('%d packs, %d modules skipped' % (len(built), len(skipped)))
-    if installed or args.require_coverage:
+    missing = retiring.difference(row[0] for row in built)
+    if missing:
+        fail('missing final updates: ' + ', '.join(sorted(missing)))
+    if args.require_coverage:
         check_coverage(args, built, modules, unpublished)
 
 
@@ -714,11 +689,11 @@ def module_packs(args):
 # packs of this release: build outputs and flags
 
 
-def release_packs(system_version):
+def release_packs(system_version, root=MODULES_DIR):
     """Update packs on disk that were made for this system version: (module, pack folder)."""
     found = []
-    for module in sorted(os.listdir(MODULES_DIR)):
-        folder = '%s/%s/updates' % (MODULES_DIR, module)
+    for module in sorted(os.listdir(root)):
+        folder = '%s/%s/updates' % (root, module)
         for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
             config = os.path.join(folder, name, 'install/config.php')
             if os.path.isfile(config):
@@ -841,11 +816,20 @@ def versions(args):
         fail('versions needs --published')
     released = {module for module, _ in release_packs(args.system_version)}
     published = published_modules(args.published)
+    # A final pack sets the same version for fresh files and upgraded sites. It never
+    # enrolls the retired module in the next development cycle.
+    final = set()
+    for module in released - published:
+        path = os.path.join(MODULES_DIR, module, 'install/config.php')
+        if os.path.isfile(path):
+            with open(path, encoding='utf-8', errors='replace') as f:
+                if deprecated(f.read()):
+                    final.add(module)
     release = release_commit(args.orig_ref, args.system_version) if args.mode == 'dev' else None
     changed = 0
     for module in sorted(os.listdir(MODULES_DIR)):
         path = '%s/%s/install/config.php' % (MODULES_DIR, module)
-        if not os.path.isfile(path) or (args.mode == 'release' and module not in published):
+        if not os.path.isfile(path) or (args.mode == 'release' and module not in published and module not in final):
             continue
         with open(path, 'rb') as f:
             raw = f.read()
@@ -859,7 +843,7 @@ def versions(args):
         if args.mode == 'release':
             base = re.sub(r'\.DEV$', '', current, flags=re.I)
             new = base if not last or last == base else last
-        elif current.upper().endswith('.DEV'):
+        elif module in final or current.upper().endswith('.DEV'):
             new = current
         elif module in released and module in published and current == last:
             parts = last.split('.')
@@ -1006,13 +990,12 @@ def main():
     p.add_argument('--from-ref', help='compare every module with this ref instead of the commit that added its last pack')
     p.add_argument('--to-ref', required=True, help='git ref of the new release')
     p.add_argument('--system-version', required=True, help='new system version, for compatible_with')
-    p.add_argument('--published', required=True, help='file with the published modules (published.txt); others get no packs')
+    p.add_argument('--published', required=True, help='Market modules (published.txt). Newly deprecated modules also get a final update')
     p.add_argument('--module', action='append', help='only this module folder (repeatable)')
     p.add_argument('--date', required=True, help='YYYYMMDD, the day of the release, for migration file names')
     p.add_argument('--min-system-version', required=True, help='previous system version, for the version migrations')
     p.add_argument('--rebuild', action='store_true', help="make a pack again when the module's version already has one")
     p.add_argument('--require-coverage', action='store_true', help='fail on undelivered changes to existing modules')
-    p.add_argument('--installed-only', action='store_true', help='separate update packs for named non-Market modules from the previous release')
     p.add_argument('--first-packs', action='store_true', help='make a first update pack for a changed module that never had one')
     p.add_argument('--exclude', action='append', help='with --first-packs: no first pack for this module folder (repeatable)')
     p.add_argument('--out', default='.', help='where the repository tree is written (default: here)')
