@@ -1132,13 +1132,95 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
                     case 'link':
                         if(($oEmbed = BxDolEmbed::getObjectInstance('sys_system')) !== false)
-                            $k['content_data'] = $oEmbed->getData($k['content'], '');
+                            $k['content_data'] = $oEmbed->getDataApi($k['content']);
                         break;
                 }
             }
         }
 
         return $aData;
+    }
+
+    /**
+     * The viewer may change the data of a block: who may edit the entry on a module's page, an administrator elsewhere.
+     */
+    static public function isEditAllowedBlockData($iContentId = 0, $sContentModule = '')
+    {
+        if (!empty($sContentModule) && bx_is_srv($sContentModule, 'check_allowed_with_content'))
+            return bx_srv($sContentModule, 'check_allowed_with_content', ['edit', (int)$iContentId]) === CHECK_ACTION_RESULT_ALLOWED;
+
+        return isAdmin();
+    }
+
+    /**
+     * Save a bento grid as its editor sends it.
+     * A picture new to the grid is taken only from the one who has uploaded it: the grid gives its viewers the
+     * address of every picture it holds. The pictures are then marked as used, or the storage deletes them as
+     * abandoned uploads.
+     * @param $aData {lg: [tiles], sm: [tiles]}
+     * @return true when the grid is saved
+     */
+    static public function saveBentoGrid($iBlockId, $iContentId, $sContentModule, $aData)
+    {
+        $oDb = new BxDolPageQuery([]);
+        $iBlockId = (int)$iBlockId;
+        $iContentId = (int)$iContentId;
+
+        $aBlock = $oDb->getBlockById($iBlockId);
+        if (empty($aBlock) || $aBlock['type'] != 'bento_grid')
+            return false;
+
+        $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
+        if (empty($aPage))
+            return false;
+
+        $sPageModule = in_array($aPage['module'], ['system', 'custom']) ? '' : $aPage['module'];
+        if ($sPageModule !== $sContentModule || !self::isEditAllowedBlockData($iContentId, $sContentModule))
+            return false;
+
+        $iProfileId = (int)bx_get_logged_profile_id();
+        $oStorage = BxDolStorage::getObjectInstance('sys_images_editor');
+
+        $aSaved = json_decode((string)$oDb->getPageBlockData($iBlockId, $iContentId, $sContentModule), true);
+        $aSavedImages = self::_getBentoGridImages($aSaved);
+
+        $aImages = self::_getBentoGridImages($aData);
+        foreach ($aImages as $iImageId) {
+            if (isset($aSavedImages[$iImageId]) || isAdmin())
+                continue;
+
+            $aFile = $oStorage ? $oStorage->getFile($iImageId) : false;
+            if (!$iProfileId || !$aFile || (int)$aFile['profile_id'] != $iProfileId)
+                return false;
+        }
+
+        $aTiles = [];
+        foreach (['lg', 'sm'] as $sSize)
+            $aTiles[$sSize] = array_values(array_filter((array)($aData[$sSize] ?? []), function ($aTile) {
+                return is_array($aTile) && !empty($aTile['type']);
+            }));
+
+        if ($oDb->setPageBlockData($iBlockId, $iContentId, $sContentModule, $aTiles) === false)
+            return false;
+
+        if ($aImages && $oStorage)
+            $oStorage->afterUploadCleanup(array_values($aImages), $iProfileId);
+
+        return true;
+    }
+
+    /**
+     * Ids of the pictures of a bento grid, by id.
+     */
+    static protected function _getBentoGridImages($aData)
+    {
+        $aImages = [];
+        foreach (is_array($aData) ? $aData : [] as $aTiles)
+            foreach (is_array($aTiles) ? $aTiles : [] as $aTile)
+                if (is_array($aTile) && ($aTile['type'] ?? '') == 'image' && is_scalar($aTile['content'] ?? null) && ($iImageId = (int)$aTile['content']) > 0)
+                    $aImages[$iImageId] = $iImageId;
+
+        return $aImages;
     }
 
     static public function setPageBlockData($iBlockId, $iContentId = 0, $sContentModule = '', $mixedData = '')

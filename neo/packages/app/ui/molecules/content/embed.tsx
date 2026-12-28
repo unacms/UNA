@@ -27,7 +27,7 @@ type EmbedProps = {
 }
 
 /** A picture of the card, or nothing while it has none or fails to load: no empty box in its place. */
-function EmbedImage({ src, className = '', imageClassName = '' }: { src?: string; className?: string; imageClassName?: string }) {
+export function EmbedImage({ src, className = '', imageClassName = '' }: { src?: string; className?: string; imageClassName?: string }) {
     // The address that failed: another one is tried again.
     const [failedSrc, setFailedSrc] = useState<string | undefined>(undefined)
 

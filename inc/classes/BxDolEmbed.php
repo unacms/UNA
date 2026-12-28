@@ -158,6 +158,14 @@ class BxDolEmbed extends BxDolFactoryObject
         return json_decode($sData, true);
     }
 
+    /**
+     * Data of a link for the apps. A provider which keeps its pictures on the site gives their addresses here.
+     */
+    public function getDataApi ($sUrl, $sTheme = '')
+    {
+        return $this->getData($sUrl, $sTheme);
+    }
+
     public function getDataFromApi ($sUrl, $sTheme)
     {
         // override this function in particular embed provider class

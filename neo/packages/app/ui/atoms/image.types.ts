@@ -2,6 +2,9 @@
 import type { CSSProperties } from 'react';
 import type { ViewStyle } from 'react-native';
 
+/** Native: the place of the image in its cover, in percent as CSS `object-position` counts it. */
+export type ImageOffset = { left: `${number}%`; top: `${number}%` };
+
 export type ImageProps = {
     /** URL; UNA display fields and `source` are also accepted (see getImageSrc). */
     src?: string | null;
@@ -15,8 +18,8 @@ export type ImageProps = {
     /** CSS on web, a View style on native. */
     style?: CSSProperties | ViewStyle;
     className?: string;
-    /** Web: position the image inside its cover, independently of the wrapper. */
-    contentPosition?: CSSProperties['objectPosition'];
+    /** Position the image inside its cover, independently of the wrapper. Web takes the CSS value, native the object. */
+    contentPosition?: CSSProperties['objectPosition'] | ImageOffset;
     contentFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down';
     priority?: boolean | 'low' | 'normal' | 'high';
     onError?: (...args: any[]) => void;

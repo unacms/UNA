@@ -3427,12 +3427,6 @@ class BxBasePage extends BxDolPage
             if(!empty($this->_aObject['module']) && !in_array($this->_aObject['module'], ['system', 'custom']))
                 $sContentModule = $this->_aObject['module'];
 
-            $bIsAllowedEdit = false;
-            if(!empty($sContentModule) && bx_is_srv($sContentModule, 'check_allowed_with_content'))
-                $bIsAllowedEdit = bx_srv($sContentModule, 'check_allowed_with_content', ['edit', $iContentId]) === CHECK_ACTION_RESULT_ALLOWED;
-            else
-                $bIsAllowedEdit = isAdmin();
-
             return [bx_api_get_block('bento_grid', [
                 'title' => _t($aBlock['title']), 
                 'content' => self::getPageBlockData($iBlockId, $iContentId, $sContentModule)
@@ -3440,7 +3434,7 @@ class BxBasePage extends BxDolPage
                 'block_id' => $iBlockId,
                 'content_id' => $iContentId,
                 'content_module' => $sContentModule,
-                'is_allowed_edit' => $bIsAllowedEdit
+                'is_allowed_edit' => self::isEditAllowedBlockData($iContentId, $sContentModule)
             ]])];
         }
 

@@ -1,9 +1,19 @@
 /**
  * Image tiles of a bento grid. A tile keeps its file's id in `content`, as a number: UNA looks for that when it
  * tells who may see the picture. With the page UNA puts the picture (`{src, width, height}`) in place of the id,
- * so the id is kept in `content_data` too, which UNA gives back as it was saved.
+ * so the id is kept in `content_data` too, which UNA gives back as it was saved. How the picture lies in its tile
+ * (`BentoImageView`) is kept there as well.
  */
-export type BentoImage = { id?: number | string; src?: string; width?: number; height?: number };
+export type BentoImage = { id?: number | string; src?: string; width?: number; height?: number; zoom?: unknown; x?: unknown; y?: unknown };
+
+/**
+ * The part of a picture its tile shows. `zoom` 1 fills the tile; `x` and `y` are percent of what stays outside it,
+ * as in CSS `object-position`, so a picture covers its tile in every size of the tile.
+ */
+export type BentoImageView = { zoom: number; x: number; y: number };
+
+export const BENTO_MAX_ZOOM = 4;
+export const BENTO_DEFAULT_VIEW: BentoImageView = { zoom: 1, x: 50, y: 50 };
 
 export type BentoTile = {
     i: string;
@@ -34,6 +44,45 @@ export function bentoImageSrc(tile: BentoTile): string {
     return asImage(tile.content)?.src || asImage(tile.content_data)?.src || '';
 }
 
+function inRange(value: unknown, min: number, max: number, fallback: number): number {
+    const number = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''));
+    return Number.isFinite(number) ? Math.min(max, Math.max(min, Math.round(number * 100) / 100)) : fallback;
+}
+
+export function toBentoImageView(value: unknown): BentoImageView {
+    const view = asImage(value);
+    return {
+        zoom: inRange(view?.zoom, 1, BENTO_MAX_ZOOM, BENTO_DEFAULT_VIEW.zoom),
+        x: inRange(view?.x, 0, 100, BENTO_DEFAULT_VIEW.x),
+        y: inRange(view?.y, 0, 100, BENTO_DEFAULT_VIEW.y),
+    };
+}
+
+export function bentoImageView(tile: BentoTile): BentoImageView {
+    return toBentoImageView(tile.content_data);
+}
+
+/**
+ * The view after the picture is dragged by `dx`, `dy` pixels in a frame. A side with nothing outside the frame
+ * doesn't move.
+ */
+export function moveBentoImage(
+    view: BentoImageView,
+    dx: number,
+    dy: number,
+    frame: { width: number; height: number },
+    picture: { width: number; height: number },
+): BentoImageView {
+    if (!frame.width || !frame.height || !picture.width || !picture.height) return view;
+    const scale = Math.max(frame.width / picture.width, frame.height / picture.height) * view.zoom;
+    const move = (percent: number, delta: number, outside: number) => (outside > 0.5 ? percent - (delta / outside) * 100 : percent);
+    return toBentoImageView({
+        zoom: view.zoom,
+        x: move(view.x, dx, picture.width * scale - frame.width),
+        y: move(view.y, dy, picture.height * scale - frame.height),
+    });
+}
+
 /** The grid as UNA stores it: image tiles with their file's id, without the picture's address. */
 export function toSavedBento(data: BentoData): BentoData {
     const saved: BentoData = {};
@@ -42,7 +91,7 @@ export function toSavedBento(data: BentoData): BentoData {
             if (tile.type !== 'image') return tile;
             const id = bentoImageId(tile);
             // A tile saved before its id was kept: its address is all there is.
-            return { ...tile, content: id, content_data: id ? { id } : { src: bentoImageSrc(tile) } };
+            return { ...tile, content: id, content_data: { ...bentoImageView(tile), ...(id ? { id } : { src: bentoImageSrc(tile) }) } };
         });
     }
     return saved;

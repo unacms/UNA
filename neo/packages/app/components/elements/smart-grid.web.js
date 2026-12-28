@@ -1,6 +1,5 @@
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import Image from 'app/ui/atoms/image';
 import { View, Pressable, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { useState, useMemo, memo } from 'react';
@@ -12,7 +11,11 @@ import { WidthProvider, Responsive } from "react-grid-layout";
 import { components } from 'app/components/registry';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { useTranslation } from 'react-i18next'
-import { bentoImageSrc, lastFileId, toSavedBento } from 'app/lib/bento-image'
+import { bentoImageSrc, bentoImageView, lastFileId, toSavedBento } from 'app/lib/bento-image'
+import { normalizeLink } from 'app/lib/bento-link'
+import { BENTO_TEXT_COLORS, BENTO_TEXT_SIZES, bentoTextLook } from 'app/lib/bento-text'
+import { BentoImageTile, BentoLinkTile, BentoTextTile } from './bento-tile'
+import BentoImageAdjust from './bento-image-adjust'
 
 const ResponsiveReactGridLayout = WidthProvider(Responsive);
 
@@ -73,6 +76,9 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         setAddType(tile);
     }
     const [breakpoint, setBreakpoint] = useState('lg')
+    // The picture being moved in its tile: {tile, aspect}.
+    const [adjusting, setAdjusting] = useState(null);
+    const [saveFailed, setSaveFailed] = useState(false);
 
 
     const onDrag = (layout) => {
@@ -123,15 +129,33 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
     }
 
     const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))])
-        .then(() => true)
+        // UNA answers `false` when the viewer may not change the grid.
+        .then((answer) => answer?.data !== false)
         .catch((error) => {
             console.warn('[bento] the grid was not saved', error);
             return false;
         });
 
-    const updateData = (data) => {
+    const updateData = async (data) => {
         setData(data);
-        return saveData(data);
+        const saved = await saveData(data);
+        setSaveFailed(!saved);
+        return saved;
+    }
+
+    const onAdjust = (e, key) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const tile = data[breakpoint].find(item => item.i.toString() === key.toString());
+        const box = e.currentTarget.closest('.react-grid-item')?.getBoundingClientRect();
+        setAdjusting({ tile, aspect: box?.height ? box.width / box.height : 1 });
+    }
+
+    const onAdjusted = (view) => {
+        const { i } = adjusting.tile;
+        const withView = (item) => item.i === i ? { ...item, content_data: { ...item.content_data, ...view } } : item;
+        setAdjusting(null);
+        void updateData({ lg: data.lg.map(withView), sm: data.sm.map(withView) });
     }
 
 
@@ -180,6 +204,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 placeholder: 'Content',
             };
             break;
+        // No button adds a map any more; a map saved before can still be edited.
         case 'map':
             control = {
                 name: 'content',
@@ -191,11 +216,29 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             };
             break;
     }
+
+    const textLabels = {
+        regular: t('Regular'),
+        large: t('Large'),
+        xlarge: t('Extra large'),
+        plain: t('Plain'),
+        accent: t('Accent'),
+        bright: t('Bright'),
+        contrast: t('Contrast'),
+    };
+    const textLook = bentoTextLook(addType?.content_data);
+    const toOptions = (values) => values.map((value) => ({ key: value, value: textLabels[value] }));
+    const lookControls = addType?.type === 'text' ? [
+        { name: 'size', type: 'select', mode: 'buttons', caption: t('Text size'), value: textLook.size, values: toOptions(BENTO_TEXT_SIZES) },
+        { name: 'color', type: 'select', mode: 'buttons', caption: t('Tile color'), value: textLook.color, values: toOptions(BENTO_TEXT_COLORS) },
+    ] : [];
+
     let form = {
         data:
         {
             inputs: [
                 control,
+                ...lookControls,
                 {
                     name: 'submit',
                     type: 'submit',
@@ -227,8 +270,12 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             }
             content_data = { id: content };
         }
+        if (addType.type === 'text') {
+            content_data = bentoTextLook(d);
+        }
         if (addType.type === 'link') {
-            const a = await fetcher('/api.php?r=' + appSetting("urls", "embeds_new") + d.content);
+            content = normalizeLink(d.content);
+            const a = await fetcher('/api.php?r=' + appSetting("urls", "embeds_new") + encodeURIComponent(content));
             content_data = a.data;
         }
         if (addType.i > 0) {
@@ -275,33 +322,13 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         let blockContent;
         switch (block.type) {
             case "image":
-                blockContent = <Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} />
+                blockContent = <BentoImageTile tile={block} />;
                 break;
             case "text":
-                blockContent = <View className="py-2 px-4 items-start justify-start h-full"><Text className='text-lg'>{block.content}</Text></View>;
+                blockContent = <BentoTextTile tile={block} />;
                 break;
             case "link":
-                const ImageComponent = ({ className, src }) => (
-                    <Image view='cover' className={className} alt='' src={src} />
-                );
-
-                blockContent = block.content_data && (
-                    <View className={`items-left justify-between h-full p-4 ${block.h == 1 && block.w == 2 ? 'flex-row' : ''}`}>
-                        <View className={block.h == 1 && block.w == 2 ? 'w-1/2' : ''}>
-                            <View className="h-8 w-8 rounded-full">
-                                <ImageComponent className="u-cover rounded-full" src={block.content_data.logo} />
-                            </View>
-                            <Text className=' text-base mt-2 font-semibold tracking-tight' numberOfLines={1}>{block.content_data.title}</Text>
-                            {(block.h > 1 || block.w > 1) && <Text className=' text-base my-2' numberOfLines={block.h == 1 && block.w == 2 ? 3 : 4}>{block.content_data.description}</Text>}
-                            <Text className='text-sm'>{block.content_data.domain}</Text>
-                        </View>
-                        <View className={`${block.h == 1 && block.w == 2 ? 'w-1/2 items-center justify-center pl-4' : 'w-full aspect-video rounded-2xl'}`}>
-                            <View className="aspect-video rounded-2xl w-full">
-                                <ImageComponent className="u-cover rounded-lg" src={block.content_data.image} />
-                            </View>
-                        </View>
-                    </View>
-                );
+                blockContent = <BentoLinkTile tile={block} pressable={!bAllowEdit} />;
                 break;
             case "map":
                 blockContent = <Map height={rowHeight * block.h} data={{ caption: block.content.content_state + ', ' + block.content.content_city + ', ' + block.content.content_street, location: { lat: block.content.content_lat, lng: block.content.content_lng } }} />
@@ -336,6 +363,17 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                     >
                         <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Pencil" interactive />
                     </Pressable>
+                    {block.type === 'image' && !!bentoImageSrc(block) && <Pressable
+                        className="u-neo-btn-link hit-area-8"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('Adjust photo')}
+                        onMouseDown={(event) => onAdjust(event, block.i)}
+                        onTouchStart={(event) => onAdjust(event, block.i)}
+                        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onAdjust(event, block.i) }}
+                    >
+                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Move" interactive />
+                    </Pressable>}
                 </View>}
 
             </View>
@@ -373,8 +411,15 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                     <NeoButton style="borderless" borderShape="circle" image="NotepadText" accessibilityLabel={t('Add text')} onPress={() => { onAdd('text') }} />
                     <NeoButton style="borderless" borderShape="circle" image="Link" accessibilityLabel={t('Add link')} onPress={() => { onAdd('link') }} />
                     <NeoButton style="borderless" borderShape="circle" image="Image" accessibilityLabel={t('Add image')} onPress={() => { onAdd('image') }} />
-                    <NeoButton style="borderless" borderShape="circle" image="MapPin" accessibilityLabel={t('Add map')} onPress={() => { onAdd('map') }} />
                 </Row>}
+                {adjusting && <BentoImageAdjust
+                    src={bentoImageSrc(adjusting.tile)}
+                    view={bentoImageView(adjusting.tile)}
+                    aspect={adjusting.aspect}
+                    onClose={() => setAdjusting(null)}
+                    onSave={onAdjusted}
+                />}
+                {saveFailed && <Text role="alert" className="py-2 text-center text-sm text-destructive">{t('Could not save the changes. Try again.')}</Text>}
                 <View className="-ml-2 -mr-2">
                     <ResponsiveReactGridLayoutM
                         rowHeight={rowHeight}

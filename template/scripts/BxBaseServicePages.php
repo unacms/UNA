@@ -12,6 +12,9 @@
  */
 class BxBaseServicePages extends BxDol
 {
+    /** The longest JSON a bento grid is saved from, in characters. */
+    const BLOCK_DATA_MAX_LENGTH = 262144;
+
     public function __construct()
     {
         parent::__construct();
@@ -147,17 +150,32 @@ class BxBaseServicePages extends BxDol
         return BxDolPage::getPageBlockData($iBlockId, $iContentId, $sContentModule);
     }
 
+    /**
+     * @page service Service Calls
+     * @section bx_system_pages System Services
+     * @subsection bx_system_pages-pages Pages
+     * @subsubsection bx_system_pages-set_page_block_data set_page_block_data
+     *
+     * @code bx_srv('system', 'set_page_block_data', [12, 34, 'bx_persons'], 'TemplServicePages'); @endcode
+     *
+     * Save the tiles of a bento grid block, sent as JSON in the request's body. Who may edit the entry the page shows
+     * may do it, or an administrator when the page shows none.
+     * @param $iBlockId block id
+     * @param $iContentId id of the entry the page shows
+     * @param $sContentModule module of the entry
+     * @return true when it is saved, false when it is refused
+     */
     public function serviceSetPageBlockData($iBlockId, $iContentId = 0, $sContentModule = '')
     {
-        if (!isAdmin())
+        $sData = (string)@file_get_contents("php://input");
+        if(get_mb_len($sData) > self::BLOCK_DATA_MAX_LENGTH)
             return false;
 
-        $sData = @file_get_contents("php://input");
         $aData = json_decode($sData, true);
-        if($aData === null)
+        if(!is_array($aData))
             return false;
 
-        return BxDolPage::setPageBlockData($iBlockId, $iContentId, $sContentModule, $sData);
+        return BxDolPage::saveBentoGrid($iBlockId, $iContentId, (string)$sContentModule, $aData);
     }
 
     /**
@@ -440,7 +458,7 @@ class BxBaseServicePages extends BxDol
     public function serviceGetUrlInfo($sUrl)
     {
         $oEmbed = BxDolEmbed::getObjectInstance('sys_system');
-        return $oEmbed->getData($sUrl, '');
+        return $oEmbed->getDataApi($sUrl);
     }
 
     protected function _getByRequest($sType, $sRequest, $sBlocks = '', $sParams = '')
