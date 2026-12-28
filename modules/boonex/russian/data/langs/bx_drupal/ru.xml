@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_drupal_body"><![CDATA[Ваш код подтверждения — {0}. Введите его в браузере, где вы вошли через Drupal. Если вы не запрашивали код, проигнорируйте это письмо.]]></string>
+    <string name="_bx_drupal_enter_code"><![CDATA[Чтобы продолжить, введите код из письма.]]></string>
+    <string name="_bx_drupal_expired"><![CDATA[Код неверен или истёк. Повторите попытку или войдите через Drupal ещё раз.]]></string>
+    <string name="_bx_drupal_register"><![CDATA[Создать аккаунт через Drupal]]></string>
+    <string name="_bx_drupal_send_code"><![CDATA[Отправить код подтверждения]]></string>
+    <string name="_bx_drupal_subject"><![CDATA[Подтвердите адрес эл. почты для регистрации через Drupal]]></string>
     <string name="_bx_drupal_username"><![CDATA[Имя пользователя Drupal]]></string>
+    <string name="_bx_drupal_verify"><![CDATA[Подтвердить адрес эл. почты]]></string>
 </resources>
