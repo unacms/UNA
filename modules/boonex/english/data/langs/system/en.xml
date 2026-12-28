@@ -5245,6 +5245,11 @@
         <string name="_sys_profile_storage_quota_number"><![CDATA[Number of files]]></string>
 	<string name="_sys_private"><![CDATA[Private]]></string>
         <string name="_sys_private_content"><![CDATA[Private content]]></string>
+        <string name="_sys_private_follows_add"><![CDATA[Follow privately]]></string>
+        <string name="_sys_private_follows_help"><![CDATA[Members can follow a profile privately in their feed. Private follows do not send notifications, appear in public lists or counts, or grant access to restricted posts. Turning this off stops new private follows.]]></string>
+        <string name="_sys_private_follows_remove"><![CDATA[Stop following privately]]></string>
+        <string name="_sys_private_follows_setting"><![CDATA[Allow private follows]]></string>
+        <string name="_sys_private_follows_state"><![CDATA[Following privately]]></string>
         <string name="_sys_privacy_forms_input_allow_view_to"><![CDATA[Visibility]]></string>
         <string name="_sys_privacy_groups_acl"><![CDATA[Membership Levels]]></string>
         <string name="_sys_pruning_db"><![CDATA[<h3>Database pruning:</h3>

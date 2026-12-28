@@ -391,6 +391,12 @@ class BxBaseConnection extends BxDolConnection
             'aHtmlIds' => $this->_aHtmlIds,
             'aRequestParams' => $this->_prepareRequestParamsData($aParams)
         ];
+        if ($this instanceof BxDolConnectionSubscription && isLogged()
+            && (getParam('sys_private_follows') === 'on' || $this->hasOwnPrivateFollows((int)bx_get_logged_profile_id()))) {
+            static $sToken;
+            $aParamsJs['privateToken'] = $sToken ??= (string)BxDolForm::getCsrfToken();
+        }
+
         // The button may initialize the shared instance before its first counter exists.
         // Use the same direction as _getCounterCount, preserving explicit content and common lists.
         $aParamsJs['sContentType'] = $aParams['content_type'] ?? BX_CONNECTIONS_CONTENT_TYPE_INITIATORS;

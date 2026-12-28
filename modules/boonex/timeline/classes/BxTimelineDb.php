@@ -1130,6 +1130,23 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         return array($sMethod, $sSelectClause, $sJoinClause, $sWhereClause, $sOrderClause, $sLimitClause);
     }
 
+    // Add only public items to the viewer's own feed. Do not extend the
+    // subscription joins that decide access, counts or notification delivery.
+    protected function addPrivateFollows($aParams, $oConnection, $aOwner, $aAuthor, &$aJoins, &$aWhere): void
+    {
+        if (!($oConnection instanceof BxDolConnectionSubscription) || !$oConnection->hasOwnPrivateFollows($aParams['owner_id'])
+            || (isset($aParams['viewer_id']) && (int)$aParams['viewer_id'] !== (int)$aParams['owner_id'])) {
+            return;
+        }
+
+        $sTable = $this->getTableAlias();
+        $aJoins['private_owner'] = "INNER JOIN `sys_profiles_conn_private_subscriptions` AS `c` ON " . $aOwner['condition'];
+        $aJoins['private_author'] = "INNER JOIN `sys_profiles_conn_private_subscriptions` AS `cc` ON `{$sTable}`.`system`='0' AND " . $aAuthor['condition'];
+        $sPublic = $this->prepareAsString("`{$sTable}`.`object_privacy_view` = ?", BX_DOL_PG_ALL);
+        $aWhere['private_owner'] = $sPublic;
+        $aWhere['private_author'] = $sPublic;
+    }
+
     protected function _getSqlPartsEventsListStatusAdmin($aParams)
     {
         if(isset($aParams['moderator']) && $aParams['moderator'] === true)
@@ -1331,6 +1348,8 @@ class BxTimelineDb extends BxBaseModNotificationsDb
                 $mixedJoinSubclause['p2'] = "INNER JOIN `" . $aJoin2['table'] . "` AS `" . $aJoin2['table_alias'] . "` ON `" . $sTableAlias . "`.`system`='0' AND " . $aJoin2['condition'];
                 $mixedWhereSubclause['p2'] = "1";
 
+                $this->addPrivateFollows($aParams, $oConnection, $aJoin1, $aJoin2, $mixedJoinSubclause, $mixedWhereSubclause);
+
                 //--- Select Promoted posts.
                 $mixedJoinSubclause['p3'] = "";
                 $mixedWhereSubclause['p3'] = "`{$sTableAlias}`.`promoted` <> '0'";
@@ -1435,6 +1454,8 @@ class BxTimelineDb extends BxBaseModNotificationsDb
                     $mixedJoinSubclause['p3'] = "INNER JOIN `" . $aJoin2['table'] . "` AS `" . $aJoin2['table_alias'] . "` ON `" . $sTableAlias . "`.`system` = 0 AND `" . $sTableAlias . "`.`object_privacy_view` > 0 AND " . $aJoin2['condition'];
                     $mixedWhereSubclause['p3'] = "1";
 
+                    $this->addPrivateFollows($aParams, $oConnection, $aJoin1, $aJoin2, $mixedJoinSubclause, $mixedWhereSubclause);
+
                     //--- Select Promoted posts.
                     $mixedJoinSubclause['p4'] = "";
                     $mixedWhereSubclause['p4'] = "`{$sTableAlias}`.`promoted` <> '0'";
@@ -1535,6 +1556,8 @@ class BxTimelineDb extends BxBaseModNotificationsDb
 
                 $mixedJoinSubclause['p3'] = "INNER JOIN `" . $aJoin2['table'] . "` AS `" . $aJoin2['table_alias'] . "` ON `" . $sTableAlias . "`.`system`='0' AND " . $aJoin2['condition'];
                 $mixedWhereSubclause['p3'] = "1";
+
+                $this->addPrivateFollows($aParams, $oConnection, $aJoin1, $aJoin2, $mixedJoinSubclause, $mixedWhereSubclause);
 
                 //--- Select Promoted posts.
                 $mixedJoinSubclause['p4'] = "";

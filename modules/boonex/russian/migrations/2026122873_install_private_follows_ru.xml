@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_private_follows_setting"><![CDATA[Разрешить приватные подписки]]></string_add>
+    <string_add name="_sys_private_follows_help"><![CDATA[Участники могут подписываться приватно. Такие подписки не вызывают уведомлений, не отражаются в общедоступных списках и счётчиках и не дают доступа к закрытым записям. Отключение запрещает новые приватные подписки.]]></string_add>
+    <string_add name="_sys_private_follows_add"><![CDATA[Подписаться приватно]]></string_add>
+    <string_add name="_sys_private_follows_state"><![CDATA[Приватная подписка]]></string_add>
+    <string_add name="_sys_private_follows_remove"><![CDATA[Отменить приватную подписку]]></string_add>
+</resources>

@@ -3043,7 +3043,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             $sToUrl = $oOwner->getUrl();
 
             $aTmplVarsActions = array();
-            if(!empty($iUser) && $iUser != $iOwnerId && $oConnection->checkAllowedConnect($iUser, $iOwnerId) === CHECK_ACTION_RESULT_ALLOWED) {
+            if(!empty($iUser) && $iUser != $iOwnerId && !$this->isPrivateFollow($iOwnerId) && $oConnection->checkAllowedConnect($iUser, $iOwnerId) === CHECK_ACTION_RESULT_ALLOWED) {
                 $aTmplVarsActions[] = array(
                     'href' => "javascript:void(0)",
                     'onclick' => "bx_conn_action(this, '" . $sConnection . "', 'add', '" . $iOwnerId . "')",
@@ -3383,7 +3383,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if(!empty($iOwner) && !is_array($iOwner) && !empty($aEvent['promoted'])) {
             $sConnection = $this->_oConfig->getObject('conn_subscriptions');
             $oConnection = BxDolConnection::getObjectInstance($sConnection);
-            if(!$oConnection->isConnected($iUser, $iOwner))
+            if(!$oConnection->isConnected($iUser, $iOwner) && !$this->isPrivateFollow($iOwner))
                 $aTmplVars[] = [
                     'style_prefix' => $sStylePrefix,
                     'class' => '',
@@ -3447,6 +3447,12 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ];
     }
 
+    protected function isPrivateFollow($iOwner): bool
+    {
+        $oConnection = BxDolConnection::getObjectInstance($this->_oConfig->getObject('conn_subscriptions'));
+        return $oConnection instanceof BxDolConnectionSubscription && $oConnection->isFollowingPrivately($iOwner);
+    }
+
     protected function _getTmplVarsOwnerActions(&$aEvent, $aBrowseParams = array())
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
@@ -3455,7 +3461,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $iOwner = $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']) ? $aEvent['object_owner_id'] : $aEvent['object_id'];
 
         $aTmplVarsActions = array();
-        if(!empty($iUser) && !empty($iOwner) && $iUser != $iOwner) {
+        if(!empty($iUser) && !empty($iOwner) && $iUser != $iOwner && !$this->isPrivateFollow($iOwner)) {
             $oOwner = BxDolProfile::getInstance($iOwner);
             if($oOwner !== false && bx_srv($oOwner->getModule(), 'check_allowed_with_content', array('subscribe_add', $oOwner->getContentId())) === CHECK_ACTION_RESULT_ALLOWED) {
                 $sJsObject = $this->_oConfig->getJsObjectView($aBrowseParams);

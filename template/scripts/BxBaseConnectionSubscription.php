@@ -27,6 +27,15 @@ class BxBaseConnectionSubscription extends BxDolConnectionSubscription
         $sName = $sTitle = '';
         $aActions = [];
 
+        $bOwn = $iInitiator && (int)$iInitiator === (int)bx_get_logged_profile_id();
+        if ($bOwn && $this->isFollowingPrivately($iContent)) {
+            return [
+                'name' => 'default',
+                'title' => '_sys_private_follows_state',
+                'items' => bx_is_api() ? [] : [['name' => 'removePrivate', 'title' => '_sys_private_follows_remove'], []]
+            ];
+        }
+
         if($this->isConnected($iInitiator, $iContent)) {
             // the state, as a friend request's: the button says "Following", its menu holds the action (remove)
             $sName = 'default';
@@ -45,6 +54,12 @@ class BxBaseConnectionSubscription extends BxDolConnectionSubscription
                 'name' => 'add',
                 'title' => ($sKey = 'txt_subscribe') && !empty($aParams[$sKey]) ? $aParams[$sKey] : '_sys_menu_item_title_sm_subscribe'
             ]];
+
+        if (!$sName && $bOwn && !bx_is_api() && getParam('sys_private_follows') === 'on') {
+            $sName = 'add';
+            $sTitle = $aActions[0]['title'];
+            $aActions[] = ['name' => 'addPrivate', 'title' => '_sys_private_follows_add'];
+        }
 
         return [
             'name' => $sName,
@@ -65,7 +80,9 @@ class BxBaseConnectionSubscription extends BxDolConnectionSubscription
 
         $aA2I = [
             'add' => 'plus-circle',
-            'remove' => 'minus-circle'
+            'remove' => 'minus-circle',
+            'addPrivate' => 'lock',
+            'removePrivate' => 'minus-circle'
         ];
 
         return isset($aA2I[$sAction]) ? $aA2I[$sAction] : $sDefault;
