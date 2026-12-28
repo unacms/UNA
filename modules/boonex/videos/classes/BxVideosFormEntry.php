@@ -91,20 +91,34 @@ class BxVideosFormEntry extends BxBaseModTextFormEntry
         return $iContentId;
     }
 
+    private function prepareVideoUpdate($iContentId, $bEmbed, &$aValsToAdd)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sVideo = $CNF['FIELD_VIDEO'];
+        if ($bEmbed) {
+            $aValsToAdd[$sVideo] = 0;
+            $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
+            return;
+        }
+
+        if (!isset($_POST[$sVideo])) {
+            return;
+        }
+
+        $aEntry = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        $aValsToAdd[$sVideo] = (int)bx_process_input($_POST[$sVideo], BX_DATA_INT);
+        // Invalidate only the replaced file. The next ready transcode supplies its duration.
+        if ($aValsToAdd[$sVideo] !== (int)($aEntry[$sVideo] ?? 0)) {
+            $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
+        }
+    }
+
     public function update ($iContentId, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $bEmbed = bx_get('video_source') == 'embed';
-        if ($bEmbed || isset($_POST[$CNF['FIELD_VIDEO']])) {
-            $iVideo = $bEmbed ? 0 : (int)bx_process_input($_POST[$CNF['FIELD_VIDEO']], BX_DATA_INT);
-            $aValsToAdd[$CNF['FIELD_VIDEO']] = $iVideo;
-            // Invalidate only the replaced file. The next ready transcode supplies its duration.
-            $aEntry = $bEmbed ? [] : $this->_oModule->_oDb->getContentInfoById($iContentId);
-            if ($bEmbed || $iVideo !== (int)($aEntry[$CNF['FIELD_VIDEO']] ?? 0)) {
-                $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
-            }
-        }
+        $this->prepareVideoUpdate($iContentId, $bEmbed, $aValsToAdd);
 
         if(!empty($CNF['FIELD_POSTER']) && $this->_oModule->checkAllowedSetThumb($iContentId) === CHECK_ACTION_RESULT_ALLOWED && isset($CNF['FIELD_PHOTO']) && isset($this->aInputs[$CNF['FIELD_PHOTO']])) {
             $aPoster = bx_process_input (bx_get($CNF['FIELD_POSTER']), BX_DATA_INT);
