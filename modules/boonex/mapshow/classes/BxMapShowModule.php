@@ -3,67 +3,122 @@
  * Copyright (c) UNA, Inc - https://una.io
  * MIT License - https://opensource.org/licenses/MIT
  *
- * @defgroup    MapShow Display last sign up users on map
+ * @defgroup    MapShow Members Map
  * @ingroup     UnaModules
  *
  * @{
  */
-define('BX_MAP_SHOW_IP_2_LOCATION_URL', 'https://freegeoip.app/json/');
 
 class BxMapShowModule extends BxDolModule
 {
-    function __construct(&$aModule)
+    private function getDuration()
     {
-        parent::__construct($aModule);
+        // The expiry column is an unsigned 32-bit Unix timestamp.
+        $iHours = (int)getParam('bx_mapshow_initial_timeframe_users_shown_in_hours');
+        return $iHours > 0 && $iHours <= intdiv(4294967295 - time(), 3600) ? $iHours : 0;
     }
-    
-    public function addIpInfoToDb($iAccountId, $sIp)
-    {
-        $sLngLatInfo = $this->callApi($sIp);
-        if ($sLngLatInfo != ''){
-            $oLngLatInfo = json_decode($sLngLatInfo);
-            if (isset($oLngLatInfo->longitude) && isset($oLngLatInfo->latitude)){
-                $sLng = $oLngLatInfo->longitude;
-                $sLat = $oLngLatInfo->latitude;
-                if ($sLng != "0" && $sLat != "0")
-                    $this->_oDb->addIpInfo($iAccountId, $sIp, $sLng, $sLat);
-            }
-        }
-    }
-    
-    /**
-     * @page service Service Calls
-     * @section bx_mapshow MapShow 
-     * @subsection bx_mapshow-other Other
-     * @subsubsection bx_mapshow-get_map
-     * 
-     * @code bx_srv('bx_mapshow', 'get_map', [...]); @endcode
-     * 
-     * Get html for map
-     * 
-     * @return string - html for map .
-     * 
-     * @see BxMapShowModule::serviceGetMap
-     */
-    /** 
-     * @ref bx_mapshow-get_map "get_map"
-     */
+
     public function serviceGetMap()
     {
-        return $this->_oTemplate->getMap();
+        if (bx_is_api())
+            return [];
+
+        $sControl = $this->getSharingControl();
+        return $this->_oTemplate->getMap($this->_oDb->getAreas(time()), $sControl);
     }
-    
-    public function actionGetMapPoints($Id = 0)
+
+    public function actionGetMapPoints()
     {
-        $aData = $this->_oDb->getLngLatData($Id);
-        header('Content-Type: application/json');
-        echo json_encode($aData);
+        header('Cache-Control: no-store');
+        echoJson($this->_oDb->getAreas(time()));
     }
-    
-    private function callApi($sIp)
+
+    private function getSharingControl()
     {
-        $sApiUrl = BX_MAP_SHOW_IP_2_LOCATION_URL . $sIp;
-        return bx_file_get_contents($sApiUrl);
+        $iProfile = bx_get_logged_profile_id();
+        if (!$iProfile)
+            return '';
+
+        $bSharing = $this->_oDb->isSharing($iProfile, time());
+        $aArea = $this->getProfileArea($iProfile);
+        $iHours = $this->getDuration();
+        if (!$bSharing && (!$aArea || !$iHours))
+            return $iHours ? MsgBox(_t('_bx_mapshow_add_city')) : '';
+
+        $oForm = $this->getForm($bSharing, $iHours, $iProfile, $aArea);
+        $oForm->initChecker();
+        if (!$oForm->isSubmittedAndValid())
+            return $oForm->getCode();
+
+        $sAction = $oForm->getCleanValue('map_action');
+        if (!is_string($sAction) || !hash_equals($this->getAction($bSharing, $iProfile, $iHours, $aArea), $sAction))
+            return MsgBox(_t('_bx_mapshow_changed'));
+
+        $bSaved = $bSharing
+            ? $this->_oDb->withdraw($iProfile)
+            : $this->_oDb->share($iProfile, $aArea, time() + $iHours * 3600);
+        if (!$bSaved)
+            return MsgBox(_t('_bx_mapshow_changed'));
+
+        if ($bSharing && (!$iHours || !$aArea))
+            return MsgBox(_t('_bx_mapshow_removed'));
+
+        return $this->getForm(!$bSharing, $iHours, $iProfile, $aArea)->getCode();
+    }
+
+    private function getAction($bSharing, $iProfile, $iHours, $aArea)
+    {
+        // A stale form must never opt in a different profile or share a changed area for longer.
+        return $bSharing ? 'withdraw-' . $iProfile : hash_hmac('sha256',
+            'bx_mapshow|' . serialize([$iProfile, $aArea, $iHours]), BX_DOL_SECRET);
+    }
+
+    private function getForm($bSharing, $iHours, $iProfile, $aArea)
+    {
+        return new BxTemplFormView([
+            'form_attrs' => ['id' => 'bx_mapshow_share', 'name' => 'bx_mapshow_share', 'method' => 'post', 'action' => ''],
+            'params' => ['db' => ['submit_name' => 'map_submit']],
+            'inputs' => [
+                'map_action' => ['name' => 'map_action', 'type' => 'hidden', 'value' => $this->getAction($bSharing, $iProfile, $iHours, $aArea)],
+                'map_info' => ['name' => 'map_info', 'type' => 'value', 'value' => $bSharing
+                    ? _t('_bx_mapshow_sharing') : _t('_bx_mapshow_notice', $iHours)],
+                'map_submit' => ['name' => 'map_submit', 'type' => 'submit',
+                    'value' => _t($bSharing ? '_bx_mapshow_stop' : '_bx_mapshow_share')],
+            ],
+        ], $this->_oTemplate);
+    }
+
+    private function getProfileArea($iProfile)
+    {
+        $oProfile = BxDolProfile::getInstance($iProfile);
+        if (!$oProfile || !$oProfile->isActive())
+            return [];
+
+        $sModule = $oProfile->getModule();
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+            return [];
+
+        $oModule = BxDolModule::getInstance($sModule);
+        $sObject = $oModule->_oConfig->CNF['OBJECT_METATAGS'] ?? '';
+        $oMeta = $sObject ? BxDolMetatags::getObjectInstance($sObject) : false;
+        if (!$oMeta || $oMeta->getModule() !== $sModule)
+            return [];
+
+        return self::approximateArea($oMeta->locationGet($oProfile->getContentId()) ?: []);
+    }
+
+    // Quantize before persistence. A quarter-degree cell spans roughly 28 km north to south.
+    public static function approximateArea(array $aLocation)
+    {
+        if (!trim($aLocation['city'] ?? '') || !is_numeric($aLocation['lat'] ?? null) || !is_numeric($aLocation['lng'] ?? null))
+            return [];
+
+        $fLat = (float)$aLocation['lat'];
+        $fLng = (float)$aLocation['lng'];
+        if (!is_finite($fLat) || !is_finite($fLng) || abs($fLat) > 90 || abs($fLng) > 180 || (!$fLat && !$fLng))
+            return [];
+
+        return ['lat' => round($fLat * 4) / 4, 'lng' => round($fLng * 4) / 4];
     }
 }
 

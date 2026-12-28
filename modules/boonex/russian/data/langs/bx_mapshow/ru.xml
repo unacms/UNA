@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_mapshow"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow_add_city"><![CDATA[Чтобы поделиться примерным местоположением, укажите город в профиле.]]></string>
+    <string name="_bx_mapshow_adm_stg_cpt_category_general"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow_adm_stg_cpt_type"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow_changed"><![CDATA[Обновите страницу и проверьте настройки показа.]]></string>
+    <string name="_bx_mapshow_count"><![CDATA[Участников на карте]]></string>
+    <string name="_bx_mapshow_initial_timeframe_users_shown_in_hours"><![CDATA[Срок показа в часах (0 запрещает новые публикации)]]></string>
+    <string name="_bx_mapshow_interval_refresh_new_users_in_seconds"><![CDATA[Интервал обновления в секундах (0 отключает автообновление)]]></string>
+    <string name="_bx_mapshow_notice"><![CDATA[Число участников в вашем районе будет видно всем в течение {0} ч. Имя и адрес не показываются. При изменении профиля показ прекратится.]]></string>
+    <string name="_bx_mapshow_page_block_title_map_with_joined_users"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow_page_block_title_sys_map_with_joined_users"><![CDATA[Карта участников]]></string>
+    <string name="_bx_mapshow_removed"><![CDATA[Ваше местоположение удалено с карты.]]></string>
+    <string name="_bx_mapshow_share"><![CDATA[Поделиться местоположением]]></string>
+    <string name="_bx_mapshow_sharing"><![CDATA[Ваше примерное местоположение учтено в общедоступной статистике.]]></string>
+    <string name="_bx_mapshow_stop"><![CDATA[Прекратить показ]]></string>
+</resources>

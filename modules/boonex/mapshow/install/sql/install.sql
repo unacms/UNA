@@ -1,14 +1,12 @@
 SET @sName = 'bx_mapshow';
 
--- TABLE: data
-CREATE TABLE `bx_mapshow_accounts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `account_id` int(11) NOT NULL,
-  `lng` float DEFAULT NULL,
-  `lat` float DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  INDEX `account_id` (`account_id`)
-
+CREATE TABLE IF NOT EXISTS `bx_mapshow_shares` (
+  `profile_id` int(10) unsigned NOT NULL,
+  `lat` decimal(5,2) NOT NULL,
+  `lng` decimal(5,2) NOT NULL,
+  `expires` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`profile_id`),
+  KEY `expires` (`expires`)
 );
 
 -- STUDIO: page & widget
@@ -17,7 +15,7 @@ INSERT INTO `sys_std_pages`(`index`, `name`, `header`, `caption`, `icon`) VALUES
 
 SET @iPageId = LAST_INSERT_ID();
 
-INSERT INTO `sys_std_widgets` (`page_id`, `module`, `type`, `url`, `click`, `icon`, `caption`, `cnt_notices`, `cnt_actions`, `featured`) 
+INSERT INTO `sys_std_widgets` (`page_id`, `module`, `type`, `url`, `click`, `icon`, `caption`, `cnt_notices`, `cnt_actions`, `featured`)
 VALUES(@iPageId, @sName, 'extensions', '{url_studio}module.php?name=bx_mapshow', '', 'bx_mapshow@modules/boonex/mapshow/|std-icon.svg', '_bx_mapshow', '', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:11:"get_actions";s:6:"params";a:0:{}s:5:"class";s:18:"TemplStudioModules";}', 0);
 
 SET @iParentPageId = (SELECT `id` FROM `sys_std_pages` WHERE `name` = 'home');

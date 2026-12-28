@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_module_mapshow"><![CDATA[Members Map]]></string_upd>
+    <string_upd name="_bx_mapshow"><![CDATA[Members Map]]></string_upd>
+    <string_upd name="_bx_mapshow_adm_stg_cpt_type"><![CDATA[Members Map]]></string_upd>
+    <string_upd name="_bx_mapshow_adm_stg_cpt_category_general"><![CDATA[Members Map]]></string_upd>
+    <string_upd name="_bx_mapshow_initial_timeframe_users_shown_in_hours"><![CDATA[Sharing duration in hours (0 disables new shares)]]></string_upd>
+    <string_upd name="_bx_mapshow_interval_refresh_new_users_in_seconds"><![CDATA[Refresh interval in seconds (0 turns off automatic refresh)]]></string_upd>
+    <string_upd name="_bx_mapshow_page_block_title_sys_map_with_joined_users"><![CDATA[Members Map]]></string_upd>
+    <string_upd name="_bx_mapshow_page_block_title_map_with_joined_users"><![CDATA[Members Map]]></string_upd>
+    <string_add name="_bx_mapshow_add_city"><![CDATA[Add a city to your profile to share your area.]]></string_add>
+    <string_add name="_bx_mapshow_notice"><![CDATA[Anyone can see the count for your approximate area for {0} hours. The map hides your name and address. Editing your profile stops sharing.]]></string_add>
+    <string_add name="_bx_mapshow_sharing"><![CDATA[Your approximate area is included in the public count.]]></string_add>
+    <string_add name="_bx_mapshow_stop"><![CDATA[Stop sharing]]></string_add>
+    <string_add name="_bx_mapshow_share"><![CDATA[Share my area]]></string_add>
+    <string_add name="_bx_mapshow_removed"><![CDATA[Your area has been removed from the map.]]></string_add>
+    <string_add name="_bx_mapshow_changed"><![CDATA[Reload the page and check your sharing settings.]]></string_add>
+    <string_add name="_bx_mapshow_count"><![CDATA[Members on the map]]></string_add>
+</resources>

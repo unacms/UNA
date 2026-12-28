@@ -3,7 +3,7 @@
  * Copyright (c) UNA, Inc - https://una.io
  * MIT License - https://opensource.org/licenses/MIT
  *
- * @defgroup    MapShow Display last sign up users on map
+ * @defgroup    MapShow Members Map
  * @ingroup     UnaModules
  *
  * @{
@@ -11,29 +11,31 @@
 
 class BxMapShowTemplate extends BxBaseModGeneralTemplate
 {
-    function __construct(&$oConfig, &$oDb)
+    public function getMap($aAreas, $sControl)
     {
-        parent::__construct($oConfig, $oDb);
-    }
-    
-    function getMap()
-    {
-        $this->addJs(array('https://openlayers.org/en/v4.6.4/build/ol.js', 'map.js'));
-        $this->addCss('https://openlayers.org/en/v4.6.4/css/ol.css');
-        return $this->getJsCode('map') . $this->parseHtmlByName('map.html', array());
-    }
-    
-    public function getJsCode($sType, $aParams = array(), $bWrap = true)
-    {
-        $aParams = array_merge(array(
-            'sPathToJsonData' => $this->_oConfig->getHomeUrl() . 'js/continents.geojson',
-            'iIntervalCheckNewInSeconds' => getParam('bx_mapshow_interval_refresh_new_users_in_seconds'),
-            'fCenterMapLonCoordinate' => getParam('bx_mapshow_default_center_lat_coordinate'),
-            'fCenterMapLatCoordinate' => getParam('bx_mapshow_default_center_lon_coordinate'),
-            'fMapZoom' => getParam('bx_mapshow_default_zoom')
-        ), $aParams);
-        
-        return parent::getJsCode($sType, $aParams, $bWrap);
+        $oMap = BxDolLocationMap::getObjectInstance('sys_leaflet', $this);
+        $sProvider = getParam('sys_location_leaflet_provider');
+        if (!$oMap || !isset(BxDolLocationMapLeaflet::getProviders()[$sProvider]))
+            return $sControl;
+
+        $oMap->addCssJs();
+        $this->addJs(['map.js']);
+        $aConfig = [
+            'provider' => $sProvider,
+            'lat' => (float)getParam('bx_mapshow_default_center_lat_coordinate'),
+            'lng' => (float)getParam('bx_mapshow_default_center_lon_coordinate'),
+            'zoom' => (float)getParam('bx_mapshow_default_zoom'),
+            'interval' => (int)getParam('bx_mapshow_interval_refresh_new_users_in_seconds'),
+            'url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'GetMapPoints/',
+            'areas' => $aAreas,
+        ];
+
+        return $this->parseHtmlByName('map.html', [
+            'config' => htmlspecialchars(json_encode($aConfig), ENT_QUOTES, 'UTF-8'),
+            'control' => $sControl,
+            'id' => 'bx-mapshow-' . bin2hex(random_bytes(8)),
+            'total' => array_sum(array_column($aAreas, 'members')),
+        ]);
     }
 }
 

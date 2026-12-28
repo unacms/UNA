@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources name="en" flag="gb" title="English">
-	<string name="_sys_module_mapshow"><![CDATA[Map]]></string>
-	<string name="_bx_mapshow"><![CDATA[Map]]></string>
-  <string name="_bx_mapshow_adm_stg_cpt_type"><![CDATA[Map]]></string>
-  <string name="_bx_mapshow_adm_stg_cpt_category_general"><![CDATA[Map]]></string>
-  <string name="_bx_mapshow_initial_timeframe_users_shown_in_hours"><![CDATA[Initial time frame users are shown in hours]]></string>
-  <string name="_bx_mapshow_interval_refresh_new_users_in_seconds"><![CDATA[Interval for updating data for new users in seconds]]></string>
+	<string name="_sys_module_mapshow"><![CDATA[Members Map]]></string>
+	<string name="_bx_mapshow"><![CDATA[Members Map]]></string>
+  <string name="_bx_mapshow_add_city"><![CDATA[Add a city to your profile to share your area.]]></string>
+  <string name="_bx_mapshow_adm_stg_cpt_type"><![CDATA[Members Map]]></string>
+  <string name="_bx_mapshow_adm_stg_cpt_category_general"><![CDATA[Members Map]]></string>
+  <string name="_bx_mapshow_changed"><![CDATA[Reload the page and check your sharing settings.]]></string>
+  <string name="_bx_mapshow_count"><![CDATA[Members on the map]]></string>
+  <string name="_bx_mapshow_initial_timeframe_users_shown_in_hours"><![CDATA[Sharing duration in hours (0 disables new shares)]]></string>
+  <string name="_bx_mapshow_interval_refresh_new_users_in_seconds"><![CDATA[Refresh interval in seconds (0 turns off automatic refresh)]]></string>
+  <string name="_bx_mapshow_notice"><![CDATA[Anyone can see the count for your approximate area for {0} hours. The map hides your name and address. Editing your profile stops sharing.]]></string>
   <string name="_bx_mapshow_default_center_lat_coordinate"><![CDATA[Default map center latitude]]></string>
   <string name="_bx_mapshow_default_center_lon_coordinate"><![CDATA[Default map's center longitude coordinate]]></string>
   <string name="_bx_mapshow_default_zoom"><![CDATA[Default map zoom]]></string>
-  <string name="_bx_mapshow_page_block_title_sys_map_with_joined_users"><![CDATA[Map with last joined users]]></string>
-  <string name="_bx_mapshow_page_block_title_map_with_joined_users"><![CDATA[Map with last joined users]]></string>
+  <string name="_bx_mapshow_page_block_title_sys_map_with_joined_users"><![CDATA[Members Map]]></string>
+  <string name="_bx_mapshow_page_block_title_map_with_joined_users"><![CDATA[Members Map]]></string>
+  <string name="_bx_mapshow_removed"><![CDATA[Your area has been removed from the map.]]></string>
+  <string name="_bx_mapshow_share"><![CDATA[Share my area]]></string>
+  <string name="_bx_mapshow_sharing"><![CDATA[Your approximate area is included in the public count.]]></string>
+  <string name="_bx_mapshow_stop"><![CDATA[Stop sharing]]></string>
 </resources>
