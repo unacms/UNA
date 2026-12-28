@@ -39,6 +39,7 @@ class BxInvConfig extends BxBaseModGeneralConfig
             'URL_INVITES' => 'page.php?i=invites-invites',
             
             'TABLE_REQUESTS' => $aModule['db_prefix'] . 'requests',
+            'TABLE_JOINS' => $aModule['db_prefix'] . 'joins',
             'TABLE_INVITES' => $aModule['db_prefix'] . 'invites',
             'TABLE_ENTRIES' => $aModule['db_prefix'] . 'invites',
             

@@ -18,7 +18,18 @@ CREATE TABLE IF NOT EXISTS `bx_inv_invites` (
   `joined_account_id` int(11) DEFAULT NULL,
   `request_id` int(11) DEFAULT NULL,
   PRIMARY KEY  (`id`),
+  INDEX `sender` (`account_id`, `profile_id`),
+  INDEX `invite_key` (`key`),
   INDEX `bx_inv_invites_request_id` (`request_id`)
+);
+
+CREATE TABLE IF NOT EXISTS `bx_inv_joins` (
+  `invite_id` int(11) NOT NULL,
+  `account_id` int(11) NOT NULL,
+  `date_joined` int(11) NOT NULL,
+  PRIMARY KEY (`invite_id`, `account_id`),
+  KEY `account_id` (`account_id`),
+  KEY `date_joined` (`date_joined`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_inv_requests` (

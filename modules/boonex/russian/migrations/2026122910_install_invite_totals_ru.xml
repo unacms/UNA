@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Invitations">
+    <string_add name="_bx_invites_txt_invite_totals"><![CDATA[Создано приглашений ({0}) · Зарегистрировано аккаунтов ({1})]]></string_add>
+</resources>

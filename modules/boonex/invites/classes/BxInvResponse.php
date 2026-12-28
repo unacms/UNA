@@ -218,8 +218,15 @@ class BxInvResponse extends BxDolAlertsResponse
     protected function _processAccountDelete($oAlert)
     {
         $aInvites = $this->_oModule->_oDb->getInvites(['type' => 'all_by_joined_account_id', 'account_id' => $oAlert->iObject]);
+        if(!$aInvites)
+            return;
+
+        $this->_oModule->_oDb->detachAccount($oAlert->iObject);
         foreach($aInvites as $aInvite)
-            $this->_oModule->deleteInvite($aInvite['id']);
+            if($aInvite['multi'])
+                $this->_oModule->_oDb->refreshLastJoin($aInvite['id'], $oAlert->iObject);
+            else
+                $this->_oModule->deleteInvite($aInvite['id']);
     }
 
     protected function _processBxAnalyticsGetModules($oAlert)
