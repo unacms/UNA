@@ -1296,56 +1296,58 @@ function bx_menu_slide_close_all_opened () {
 function bx_menu_show_live_update(oData) {
     var sSelectorAddon = '.bx-menu-item-addon';
 
-    // Something arrived (a notification, a message, a request): one ready, however many counters went up.
+    // A custom menu can share the source set. Older templates only have object and item classes.
+    function items(oTarget) {
+        var sItem = CSS.escape(oTarget.menu_item);
+        var sSet = CSS.escape(oTarget.menu_set || oTarget.menu_object);
+        return $('.bx-menu-live-set-' + sSet + '.bx-menu-live-item-' + sItem +
+            ', .bx-menu-object-' + CSS.escape(oTarget.menu_object) + ' .bx-menu-item-' + sItem);
+    }
+
+    function update(oItems, iCount) {
+        // A second copy may still be missing its badge even if the first has one.
+        oItems.each(function() {
+            var oItem = $(this);
+            var oAddon = oItem.find(sSelectorAddon);
+            if(!oAddon.length) {
+                oItem.append(oData.code.replace('{count}', iCount));
+                oAddon = oItem.find(sSelectorAddon);
+            }
+            oAddon.text(iCount).toggle(iCount > 0);
+        });
+    }
+
     if(parseInt(oData.count_new) > parseInt(oData.count_old))
         bx_sound('ready');
 
-    //--- Update Child Menu Item
-    if(oData.mi_child) {
-        var oMenuItem = $('.bx-menu-object-' + oData.mi_child.menu_object + ' .bx-menu-item-' + oData.mi_child.menu_item);
-        var oMenuItemAddon = oMenuItem.find(sSelectorAddon);
+    if(!oData.mi_child)
+        return;
 
-        if(oMenuItemAddon.length > 0)
-            oMenuItemAddon.html(oData.count_new);
-        else
-            oMenuItem.append(oData.code.replace('{count}', oData.count_new));
+    var oChildren = items(oData.mi_child);
+    update(oChildren, oData.count_new);
+    if(!oData.mi_parent)
+        return;
 
-        //+++ Check for 0 value
-        oMenuItemAddon = oMenuItem.find(sSelectorAddon);
-        if(parseInt(oData.count_new) > 0)
-            oMenuItemAddon.show();
-        else
-            oMenuItemAddon.hide();
-    }
+    var sMediaType = bx_check_mq();
+    if(sMediaType == 'mobile')
+        sMediaType = 'phone';
 
-    //--- Update Parent Menu Item
-    if(oData.mi_parent) {
-        var oMenuItem = $('.bx-menu-object-' + oData.mi_parent.menu_object + ' .bx-menu-item-' + oData.mi_parent.menu_item);
-        var oMenuItemAddon = oMenuItem.find(sSelectorAddon);
+    // Sum a single rendering of the set, even if the changed item is absent.
+    // Prefer the current breakpoint, then a standalone menu without media wrappers.
+    var sSet = CSS.escape(oData.mi_child.menu_set || oData.mi_child.menu_object);
+    var sObject = CSS.escape(oData.mi_child.menu_object);
+    var oItems = $('.bx-menu-live-set-' + sSet + ', .bx-menu-object-' + sObject + ' .bx-menu-item');
+    var oGroup = oItems.filter('.bx-media-' + sMediaType + ' *').first();
+    if(!oGroup.length)
+        oGroup = oItems.not('.bx-media-phone *, .bx-media-tablet *, .bx-media-desktop *').first();
 
-        var sMediaType = bx_check_mq();
-        if(sMediaType == 'mobile')
-            sMediaType = 'phone';
-
-        var iSum = 0;
-        $('.bx-media-' + sMediaType + ' .bx-menu-object-' + oData.mi_child.menu_object + ' .bx-menu-item:not(.bx-def-media-' + sMediaType + '-hide) .bx-menu-item-addon').each(function() {
-            iValue = parseInt($(this).html());
-            if(iValue && iValue > 0)
-                iSum += iValue;
-        });
-
-        if(oMenuItemAddon.length > 0)
-            oMenuItemAddon.html(iSum);
-        else
-            oMenuItem.append(oData.code.replace('{count}', iSum));
-
-        //+++ Check for 0 value
-        oMenuItemAddon = oMenuItem.find(sSelectorAddon);
-        if(iSum > 0)
-            oMenuItemAddon.show();
-        else
-            oMenuItemAddon.hide();
-    }
+    var iSum = 0;
+    oGroup.parent().children().not('.bx-def-media-' + sMediaType + '-hide').find(sSelectorAddon).each(function() {
+        var iValue = parseInt($(this).text(), 10);
+        if(iValue > 0)
+            iSum += iValue;
+    });
+    update(items(oData.mi_parent), iSum);
 }
 
 function bx_menu_show_more_less(oLink, sMenu, sSelectorParent) {

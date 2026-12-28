@@ -134,6 +134,9 @@ class BxDolLiveUpdates extends BxDolFactory implements iBxDolSingleton
                 if(isset($aData['data']))
                     $aResultData = array_merge($aResultData, $aData['data']);
 
+                if ($aData['method'] === 'bx_menu_show_live_update(oData)')
+                    $aResultData = $this->withMenuSets($aResultData);
+
                 $aResult[] = array(
                     'system' => $sName, 
                     'data' => $aResultData,
@@ -149,6 +152,21 @@ class BxDolLiveUpdates extends BxDolFactory implements iBxDolSingleton
             $this->_updateCached('data', $aCurrent);
 
     	return $aResult;
+    }
+
+    // Resolve Studio's source sets from the menu cache only for changed web
+    // counters. An extension may already have supplied a target set.
+    protected function withMenuSets(array $aData): array
+    {
+        foreach (['mi_child', 'mi_parent'] as $sTarget) {
+            if (empty($aData[$sTarget]['menu_object']) || !empty($aData[$sTarget]['menu_set']))
+                continue;
+
+            $aMenu = BxDolMenuQuery::getMenuObject($aData[$sTarget]['menu_object']);
+            if (!empty($aMenu['set_name']))
+                $aData[$sTarget]['menu_set'] = $aMenu['set_name'];
+        }
+        return $aData;
     }
 
     public function performApi($bInit = false)
