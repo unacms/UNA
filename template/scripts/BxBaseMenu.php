@@ -240,6 +240,13 @@ class BxBaseMenu extends BxDolMenu
                 ]);
         }
 
+        // Hide the complete bar, including More and separators. Keep the default DOM unchanged.
+        if($sRet && !empty($this->_aObject['hidden_on']))
+            $sRet = $this->_oTemplate->parseHtmlByName('menu_visibility.html', [
+                'class' => trim($this->_getVisibilityClass([])),
+                'menu' => $sRet
+            ]);
+
         if (isset($GLOBALS['bx_profiler'])) $GLOBALS['bx_profiler']->endMenu($sMenuTitle, $this->_aObject['cache'] ?? 'undefined', $bCacheUsed);
         
         return $sRet;

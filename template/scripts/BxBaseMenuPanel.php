@@ -26,13 +26,6 @@ class BxBaseMenuPanel extends BxTemplMenu
             return parent::_getMenuItem($aItem);
         }
 
-        $aHiddenOn = array(
-            pow(2, BX_DB_HIDDEN_PHONE - 1) => 'bx-def-media-phone-hide',
-            pow(2, BX_DB_HIDDEN_TABLET - 1) => 'bx-def-media-tablet-hide',
-            pow(2, BX_DB_HIDDEN_DESKTOP - 1) => 'bx-def-media-desktop-hide',
-            pow(2, BX_DB_HIDDEN_MOBILE - 1) => 'bx-def-mobile-app-hide'
-        );
-
         if(isset($aItem['active']) && !$aItem['active'])
             return false;
 
@@ -48,14 +41,8 @@ class BxBaseMenuPanel extends BxTemplMenu
         if(!$sTmplItem)
             return false;
 
-        $sTmplClass = '';
-        if(!empty($aItem['hidden_on']))
-            foreach($aHiddenOn as $iHiddenOn => $sClass)
-                if((int)$aItem['hidden_on'] & $iHiddenOn)
-                    $sTmplClass .= ' ' . $sClass;
-
         return [
-            'class' => trim($sTmplClass),
+            'class' => trim($this->_getVisibilityClass(['hidden_on' => $aItem['hidden_on'] ?? 0])),
             'item' => $sTmplItem
         ];
     }

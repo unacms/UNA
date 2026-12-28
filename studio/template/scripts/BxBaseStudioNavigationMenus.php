@@ -544,6 +544,7 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
                         'pass' => 'Xss',
                     ),
                 ),
+                'hidden_on' => BxTemplStudioNavigation::getHiddenOnInput($aMenu),
                 'persistent' => array(
                     'type' => 'text',
                     'name' => 'persistent',

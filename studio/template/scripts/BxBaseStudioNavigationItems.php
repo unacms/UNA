@@ -796,22 +796,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
                         'pass' => 'Xss',
                     ),
                 ),
-                'hidden_on' => array(
-                    'type' => 'select_multiple',
-                    'name' => 'hidden_on',
-                    'caption' => _t('_adm_nav_txt_block_hidden_on'),
-                    'info' => '',
-                    'value' => isset($aItem['hidden_on']) ? (int)$aItem['hidden_on'] : '',
-                    'values' => array(
-                        BX_DB_HIDDEN_PHONE => _t('_adm_nav_txt_block_hidden_on_phone'),
-                        BX_DB_HIDDEN_TABLET => _t('_adm_nav_txt_block_hidden_on_tablet'),
-                        BX_DB_HIDDEN_DESKTOP => _t('_adm_nav_txt_block_hidden_on_desktop'),
-                        BX_DB_HIDDEN_MOBILE => _t('_adm_nav_txt_block_hidden_on_mobile')
-                    ),
-                    'db' => array (
-                        'pass' => 'Set',
-                    )
-                ),
+                'hidden_on' => BxTemplStudioNavigation::getHiddenOnInput($aItem),
                 'hidden_on_pt' => array(
                     'type' => 'select_multiple',
                     'name' => 'hidden_on_pt',
