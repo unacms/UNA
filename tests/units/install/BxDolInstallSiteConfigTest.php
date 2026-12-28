@@ -160,6 +160,12 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue(self::call($o, 'check', 'db_port', '', array()));
     }
 
+    public function testCommandLineInstallerDefaultsToInnoDb(): void
+    {
+        $sInstaller = dirname(__DIR__, 3) . '/install/cmd.php';
+        $this->assertStringContainsString("'db_engine' => 'INNODB'", file_get_contents($sInstaller));
+    }
+
     public function testDbEngineComesFromTheFormUnlessTheEnvironmentSetsIt(): void
     {
         $o = self::config();
