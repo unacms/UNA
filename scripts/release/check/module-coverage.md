@@ -13,4 +13,4 @@ scripts/release/check/site.sh verify standard
 
 Run `verify` again after the upgrade. On a site created with older scripts, pass a comma-separated list as the second argument after the site name. Without a saved or explicit list the command uses `modules.txt`.
 
-Record narrow archive trials separately. The full rehearsal needs a previous release installation with the modules in `modules.txt`, including any that were distributed separately. Test the same selection on the new release. Resolve missing distributions before signing off on the full set.
+Record narrow archive trials separately. The full rehearsal needs a previous release installation with the modules in `modules.txt`, including any that were distributed separately. List only modules from `published.txt` there: the others get no update packs, so an upgraded site keeps their old versions and `compare.py` reports differences. Test the same selection on the new release. Resolve missing distributions before signing off on the full set.

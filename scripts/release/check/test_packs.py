@@ -28,6 +28,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual([], differences(repo, '5', rows + ['bx_private\t1\tboonex/private/']))
             self.assertEqual(1, len(differences(repo, '5', rows + ['bx_gone\t1\tboonex/gone/'])))
 
+    def test_rehearsal_installs_only_published_modules(self):
+        check = Path(__file__).resolve().parent
+        modules = (check / 'modules.txt').read_text().strip().split(',')
+        published = packs.published_names(check.parents[2] / 'published.txt')
+        self.assertEqual([], [name for name in modules if name not in published])
+
     def test_migration_only_change_needs_a_pack(self):
         args = SimpleNamespace(since='old', to_ref='new', exclude=[])
         with patch.object(packs, 'git', return_value='modules/boonex/chat/migrations/test.php'), \
