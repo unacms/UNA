@@ -141,12 +141,13 @@
 
         var sBody = JSON.stringify(oPayload);
 
-        // text/plain keeps the beacon a simple request
-        if (oNavigator.sendBeacon && oNavigator.sendBeacon(sEndpoint, new Blob([sBody], {type: 'text/plain'})))
+        // The classic collector is same-origin and receives JSON on both transports.
+        var sContentType = 'application/json';
+        if (oNavigator.sendBeacon && oNavigator.sendBeacon(sEndpoint, new Blob([sBody], {type: sContentType})))
             return;
 
         if (window.fetch)
-            window.fetch(sEndpoint, {method: 'POST', body: sBody, keepalive: true, credentials: 'same-origin', headers: {'Content-Type': 'text/plain'}}).catch(function () {});
+            window.fetch(sEndpoint, {method: 'POST', body: sBody, keepalive: true, credentials: 'same-origin', headers: {'Content-Type': sContentType}}).catch(function () {});
     }
 
     function engagedNow() {
