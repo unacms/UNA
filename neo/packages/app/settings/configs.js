@@ -59,6 +59,9 @@ export const settingsConfigs = {
     urls: {
         embeds: '/oembed.php?html=1&a=get_link&l=',
         embeds_new: 'system/get_url_info/TemplServicePages&params[]=',
+        // Bento grid: saves the tiles (block id, content id, content module follow) and gives a picture's address (file id).
+        page_block_data_save: 'system/set_page_block_data/TemplServicePages&params[]=',
+        page_block_image_data: 'system/get_page_block_image_data/TemplServicePages&params[]=',
         cmts: 'system/get_data_api/TemplCmtsServices',
         feed_item: 'bx_timeline/get/&params[]=',
     },
