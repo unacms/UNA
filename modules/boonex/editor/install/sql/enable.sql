@@ -21,7 +21,7 @@ INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `e
 INSERT INTO `sys_objects_editor` (`object`, `title`, `skin`, `override_class_name`, `override_class_file`) VALUES
 ('bx_editor', 'editor', '', 'BxEditorEditor', 'modules/boonex/editor/classes/BxEditorEditor.php');
 
-UPDATE `sys_options` SET `value` = 'bx_editor' WHERE `name` = 'sys_editor_default';
+-- Register the editor without changing the selected default.
 
 -- Injections
 

@@ -17,18 +17,15 @@ $aConfig = array(
     'name' => 'bx_editor',
     'title' => 'Editor',
     'note' => 'Editor, rich text editor',
-    'version' => '14.0.0.DEV',
+    'version' => '14.0.2.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '13.0.x'
+        '15.0.x'
     ),
 
-    /**
-     * Unfinished: installed and updated like any module, labelled as a preview in Studio and the installer.
-     */
-    'preview' => true,
+    'deprecated' => array('replaced_by' => 'system'),
 
     /**
      * 'home_dir' and 'home_uri' - should be unique. Don't use spaces in 'home_uri' and the other special chars.

@@ -22,6 +22,7 @@ bx_developer
 bx_dolcon
 bx_dolphin_migration
 bx_donations
+bx_editor
 bx_elasticsearch
 bx_en
 bx_events
