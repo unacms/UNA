@@ -67,6 +67,16 @@ class BxBaseModGroupsConfig extends BxBaseModProfileConfig
         return !empty($aCurrency) && is_array($aCurrency) ? $aCurrency : $this->_aCurrency;
     }
 
+    public function getMembersUrl($iProfileId, $bManage = false)
+    {
+        $sUrl = $bManage && !empty($this->CNF['URL_ENTRY_MANAGE'])
+            ? $this->CNF['URL_ENTRY_MANAGE'] : ($this->CNF['URL_ENTRY_FANS'] ?? '');
+
+        return $sUrl && $iProfileId > 0 ? BxDolPermalinks::getInstance()->permalink($sUrl, [
+            'profile_id' => (int)$iProfileId
+        ]) : '';
+    }
+
     public function isFans()
     {
         return true;

@@ -1833,14 +1833,9 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
          * should be linked to Group Profile (Group Profile -> Members tab or Manage page) 
          * instead of Personal Profile of a member, who performed an action.
          */
-        if($sType == 'join_request' && !empty($CNF['URL_ENTRY_MANAGE']))
-            $sEntryUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_ENTRY_MANAGE'], [
-                'profile_id' => $iGroupProfileId
-            ]), '{bx_url_root}');
-        else if(!empty($CNF['URL_ENTRY_FANS']))
-            $sEntryUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_ENTRY_FANS'], [
-                'profile_id' => $iGroupProfileId
-            ]), '{bx_url_root}');
+        $sMembersUrl = $this->_oConfig->getMembersUrl($iGroupProfileId, $sType == 'join_request');
+        if($sMembersUrl)
+            $sEntryUrl = bx_absolute_url($sMembersUrl, '{bx_url_root}');
         else
             $sEntryUrl = bx_absolute_url(str_replace(BX_DOL_URL_ROOT, '', $oGroupProfile->getUrl()), '{bx_url_root}');
 
