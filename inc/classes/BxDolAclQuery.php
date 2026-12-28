@@ -469,53 +469,34 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
             'date_starts' => $iDateStarts
         );
 
-    	$sSetClause = '';
-    	if((int)$aPeriod['period'] != 0) {
-            $aBindings['period'] = (int)$aPeriod['period'];
-
-            switch($aPeriod['period_unit']) {
-                case MEMBERSHIP_PERIOD_UNIT_DAY:
-                case MEMBERSHIP_PERIOD_UNIT_WEEK:
-                    if($aPeriod['period_unit'] == MEMBERSHIP_PERIOD_UNIT_WEEK)
-                        $aBindings['period'] *= 7;
-
-                    $sSetClause = "DATE_ADD(FROM_UNIXTIME(:date_starts), INTERVAL :period DAY)";
-                    break;
-
-                case MEMBERSHIP_PERIOD_UNIT_MONTH:
-                    $sSetClause = "DATE_ADD(FROM_UNIXTIME(:date_starts), INTERVAL :period MONTH)";
-                    break;
-
-                case MEMBERSHIP_PERIOD_UNIT_YEAR:
-                    $sSetClause = "DATE_ADD(FROM_UNIXTIME(:date_starts), INTERVAL :period YEAR)";
-                    break;
-            }
-
-            if(!empty($sSetClause) && !empty($aPeriod['period_reserve'])) {
-                $aBindings['reserve'] = (int)$aPeriod['period_reserve'];
-
-                $sSetClause = "DATE_ADD(" . $sSetClause . ", INTERVAL :reserve DAY)";
-            }
-
-            if(!empty($sSetClause))
-                $sSetClause = ", `DateExpires`=" . $sSetClause;
-
-            if(isset($aPeriod['period_trial']) && $aPeriod['period_trial'] === true) {
-                $aBindings['state'] = 'trial';
-
-                $sSetClause .= ", `State`=:state";
-            }
-    	}
-
-        if((int)$iDateExpires > 0) {
+        $sSetClause = '';
+        if ((int)$iDateExpires > 0) {
+            // An explicit provider expiry supersedes the local period and reserve.
             $aBindings['date_expires'] = (int)$iDateExpires;
-
             $sSetClause = ", `DateExpires`=FROM_UNIXTIME(:date_expires)";
-            if(isset($aPeriod['period_trial']) && $aPeriod['period_trial'] === true) {
-                $aBindings['state'] = 'trial';
+        } elseif ((int)$aPeriod['period'] !== 0) {
+            $aUnits = [
+                MEMBERSHIP_PERIOD_UNIT_DAY => 'DAY',
+                MEMBERSHIP_PERIOD_UNIT_WEEK => 'DAY',
+                MEMBERSHIP_PERIOD_UNIT_MONTH => 'MONTH',
+                MEMBERSHIP_PERIOD_UNIT_YEAR => 'YEAR',
+            ];
+            $sUnit = $aUnits[$aPeriod['period_unit']] ?? null;
+            if (!$sUnit)
+                return false;
 
-                $sSetClause .= ", `State`=:state";
+            $aBindings['period'] = (int)$aPeriod['period'] * ($aPeriod['period_unit'] == MEMBERSHIP_PERIOD_UNIT_WEEK ? 7 : 1);
+            $sExpiry = "DATE_ADD(FROM_UNIXTIME(:date_starts), INTERVAL :period " . $sUnit . ")";
+            if (!empty($aPeriod['period_reserve'])) {
+                $aBindings['reserve'] = (int)$aPeriod['period_reserve'];
+                $sExpiry = "DATE_ADD(" . $sExpiry . ", INTERVAL :reserve DAY)";
             }
+            $sSetClause = ", `DateExpires`=" . $sExpiry;
+        }
+
+        if ($sSetClause !== '' && ($aPeriod['period_trial'] ?? false) === true) {
+            $aBindings['state'] = 'trial';
+            $sSetClause .= ", `State`=:state";
         }
 
         $sQuery = $this->prepare("INSERT `sys_acl_levels_members` SET `IDMember`=:member_id, `IDLevel`=:level_id, `DateStarts`=FROM_UNIXTIME(:date_starts), `TransactionID`=:transaction_id" . $sSetClause);
