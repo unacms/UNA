@@ -124,13 +124,13 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(['2026121400_install_baseline_1_0_0.sql', '2026122590_install_v2_chat_version.php'],
                              sorted(os.listdir(new_pack / 'source/migrations')))
 
-    def test_installed_only_builds_from_the_shipped_version_outside_the_release(self):
+    def test_final_update_without_market_listing(self):
         config = ("'name' => 'bx_chat',\n'title' => 'Chat',\n'version' => '%s',\n'vendor' => 'UNA',\n'home_dir' => 'boonex/chat/',\n"
                   "'home_uri' => 'chat',\n'db_prefix' => 'bx_chat_',\n'class_prefix' => 'BxChat',\n'language_category' => 'Chat',\n"
                   "'compatible_with' => array('15.0.x'),\n")
         previous = ("'version_from' => '15.0.0', 'version_to' => '15.0.1', 'home_dir' => 'x', 'home_uri' => 'x', "
                     "'compatible_with' => array('15.0.0-RC5'), 'install' => array(), 'delete_files' => array(),")
-        with TemporaryDirectory() as root, TemporaryDirectory() as outside:
+        with TemporaryDirectory() as root:
             home = Path(root) / 'modules/boonex/chat'
             pack = home / 'updates/15.0.0_15.0.1/install'
             pack.mkdir(parents=True)
@@ -148,40 +148,46 @@ class ReleaseTests(unittest.TestCase):
                 subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c'], cwd=root, check=True)
 
             commit()
-            (home / 'install/config.php').write_text(config % '15.0.0.DEV')
+            retired = config + "'deprecated' => ['replaced_by' => 'system'],\n"
+            (home / 'install/config.php').write_text(retired % '15.0.2.DEV')
             (home / 'new.php').write_text('new')
             commit()
-            out = Path(outside) / 'packs'
             args = SimpleNamespace(published='published.txt', to_ref='HEAD', from_ref=None, since='HEAD~1',
-                                   module=['chat'], rebuild=False, first_packs=False, exclude=[], installed_only=True,
-                                   out=str(out), date='20261229', system_version='15.0.0-RC6', min_system_version='15.0.0-RC5')
+                                   module=None, rebuild=False, first_packs=False, exclude=[], require_coverage=True,
+                                   out=root, date='20261229', system_version='15.0.0-RC6', min_system_version='15.0.0-RC5')
             cwd = os.getcwd()
             try:
                 os.chdir(root)
+                self.assertEqual({'chat'}, packs.final_updates(args.since, 'HEAD', ['chat', 'market']))
+                self.assertFalse(packs.final_updates('HEAD', 'HEAD', ['chat']))
+                with patch.object(packs, 'previous_pack', return_value=None):
+                    with self.assertRaisesRegex(SystemExit, 'final update must start'):
+                        packs.module_packs(args)
                 packs.module_packs(args)
-                self.assertEqual('16.0.0', packs.installed_pack_version('HEAD~1', 'HEAD', 'chat', '16.0.0'))
-                with self.assertRaisesRegex(SystemExit, 'new --out'):
-                    packs.module_packs(args)
-                with self.assertRaisesRegex(SystemExit, 'new --out'):
-                    packs.installed_modules(SimpleNamespace(**{**vars(args), 'out': 'local'}), ['chat'], set())
-                with self.assertRaisesRegex(SystemExit, 'already published'):
-                    packs.installed_modules(args, ['chat'], {'chat'})
-                (home / 'updates/15.0.1_15.0.2').mkdir()
-                (home / 'updates/15.0.1_15.0.2/new.php').write_text('newer')
+                delivered = home / 'updates/15.0.1_15.0.2/source'
+                self.assertEqual('new', (delivered / 'new.php').read_text())
+                migration, = (delivered / 'migrations').glob('*_version.php')
+                self.assertEqual(migration.read_bytes(), (home / 'migrations' / migration.name).read_bytes())
+                packs.versions(SimpleNamespace(mode='release', system_version=args.system_version,
+                                               published=args.published, write=True))
+                self.assertEqual((delivered / 'install/config.php').read_bytes(), (home / 'install/config.php').read_bytes())
+                rows = ['system\t15.0.0-RC6\t', 'bx_chat\t15.0.1\tboonex/chat/']
+                self.assertEqual(['bx_chat: expected 15.0.2, got 15.0.1'], differences(Path(root), args.system_version, rows))
+                self.assertEqual('bx_market\n', Path(args.published).read_text())
                 commit()
-                with self.assertRaisesRegex(SystemExit, 'last pack'):
-                    packs.installed_pack_version('HEAD~2', 'HEAD', 'chat', '15.0.2')
+                (home / 'new.php').write_text('later')
+                commit()
+                args.system_version = '15.0.0'
+                packs.module_packs(args)
+                self.assertEqual([], packs.release_packs(args.system_version))
             finally:
                 os.chdir(cwd)
-            delivered = out / 'modules/boonex/chat'
-            source = delivered / 'updates/15.0.1_15.0.2/source'
-            self.assertEqual('new', (source / 'new.php').read_text())
-            self.assertEqual('15.0.2', packs.config_value((source / 'install/config.php').read_text(), 'version'))
-            self.assertEqual(1, len(list((source / 'migrations').glob('*_version.php'))))
-            self.assertFalse((delivered / 'migrations').exists())
-            self.assertEqual(config % '15.0.0.DEV', (home / 'install/config.php').read_text())
-            self.assertEqual('bx_market\n', (Path(root) / 'published.txt').read_text())
 
+    def test_recognize_deprecation_markers(self):
+        for value in ('true', '1', "array('replaced_by' => 'system')", "['replaced_by' => 'bx_app']"):
+            self.assertTrue(packs.deprecated("  'deprecated' => " + value + ','))
+        for line in ("// 'deprecated' => true", "'deprecated' => false", "'preview' => true"):
+            self.assertFalse(packs.deprecated(line))
 
     def test_release_sets_compatible_with_and_back_to_dev_restores_it(self):
         config = "<?php // \u00e9\r\n'name' => 'bx_%s',\r\n'version' => '%s',\r\n'compatible_with' => array(\r\n    '%s'\r\n),\r\n"

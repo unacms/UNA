@@ -1,4 +1,4 @@
-"""Compare every installed published module with the prepared release checkout."""
+"""Compare every installed Market module and final update with the prepared release checkout."""
 from pathlib import Path
 import sys
 
