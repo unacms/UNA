@@ -20,6 +20,33 @@ export function splitMoreRow(items: unknown): { rows: LoadMoreItem[]; more: Load
     };
 }
 
+/** The rows "Show more" added, by menu object, then by viewer and group (`moreRowsKey`). */
+export type MoreRows = Record<string, Record<string, LoadMoreItem[]>>;
+
+/** Whose group it is: another member's added rows are never shown. */
+export const moreRowsKey = (viewer: string | null, group: string) => `${viewer ?? ''}|${group}`;
+
+/** A group as it shows: the menu's own rows, then the added ones, and the "Show more" of the last answer. */
+export function groupWithMoreRows(items: unknown, added: LoadMoreItem[] | undefined): { rows: LoadMoreItem[]; more: LoadMoreItem | null } {
+    const own = splitMoreRow(items);
+    if (!added) return own;
+    const { rows, more } = splitMoreRow(added);
+    return { rows: appendMoreRows(own.rows, rows), more };
+}
+
+/** The added rows with an answer's rows after them; the answer's "Show more", or none, takes the place of the previous one. */
+export function withMoreRows(all: MoreRows, object: string, key: string, next: LoadMoreItem[]): MoreRows {
+    const added = splitMoreRow(all[object]?.[key]).rows;
+    return { ...all, [object]: { ...all[object], [key]: appendMoreRows(added, next) } };
+}
+
+/** Without the rows added to a menu: it was asked for again, so it starts from its first rows. */
+export function withoutMoreRows(all: MoreRows, object: string): MoreRows {
+    if (!all[object]) return all;
+    const { [object]: _dropped, ...rest } = all;
+    return rest;
+}
+
 /** The rows with the next ones after them. One that is there already (the list moved meanwhile) isn't repeated. */
 export function appendMoreRows(rows: LoadMoreItem[], next: LoadMoreItem[]): LoadMoreItem[] {
     const names = new Set(rows.map((row) => row.name));

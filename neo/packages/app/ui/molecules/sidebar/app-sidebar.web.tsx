@@ -13,9 +13,9 @@ import { UNA_URL } from 'app/config';
 import { appSetting, getDataForMenu, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util';
 import { appStatic } from 'app/lib/app-static';
 import { components } from 'app/components/registry';
-import { useMenuData } from 'app/context/menu-data';
+import { useMenuData, useMenuDataStore } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { appendMoreRows, splitMoreRow } from 'app/lib/menu-load-more';
+import { groupWithMoreRows, moreRowsKey } from 'app/lib/menu-load-more';
 import { useCurrentUser, getMessengerUnread } from 'app/context/user';
 import { usePref, setPref } from 'app/context/prefs';
 import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
@@ -103,24 +103,24 @@ function SidebarRow({ item, url, icon, onPress, disabled }: Readonly<{ item: Men
 /**
  * A group of a menu (a followings module's: Persons, Groups...): its title, which opens and closes it as on UNA's site
  * (kept per device, `sidebarCollapsed`), over its rows. The narrow sidebar shows the rows alone. A long group ends with
- * UNA's "Show more", which adds the next rows in its place.
+ * UNA's "Show more", which adds the next rows in its place; they stay on the next pages (`moreRows`, context/menu-data).
  */
-function SidebarGroup({ object, groupKey, item, url }: Readonly<{ object: string; groupKey: string; item: MenuItem; url: string }>) {
+function SidebarGroup({ object, groupKey, item, url, viewer }: Readonly<{ object: string; groupKey: string; item: MenuItem; url: string; viewer: string | null }>) {
     const collapsed = usePref('sidebarCollapsed') || [];
     const isCollapsed = collapsed.includes(groupKey);
     const title = item?.title || item?.name;
-    const subitems = item?.subitems;
-    // The rows "Show more" added, for the menu they were added to: a menu loaded again starts from its first rows.
-    const [added, setAdded] = useState<{ to: unknown; items: MenuItem[] } | null>(null);
+    const moreKey = moreRowsKey(viewer, groupKey);
+    const added = useMenuDataStore((state) => state.moreRows[object]?.[moreKey]);
+    const addMoreRows = useMenuDataStore((state) => state.addMoreRows);
     const [isLoading, setIsLoading] = useState(false);
-    const { rows, more } = splitMoreRow(added && added.to === subitems ? added.items : subitems);
+    const { rows, more } = groupWithMoreRows(item?.subitems, added);
     const loadMore = async () => {
         if (!more || isLoading) return;
         setIsLoading(true);
         try {
             const data = await getDataForMenu({ object, params: more.load_more });
             // No answer (a network error): the button stays, to try again.
-            if (Array.isArray(data?.items)) setAdded({ to: subitems, items: appendMoreRows(rows, data.items) });
+            if (Array.isArray(data?.items)) addMoreRows(object, moreKey, data.items);
         } catch {
             // The same.
         } finally {
@@ -159,7 +159,7 @@ function SidebarMenu({ object, url, viewer }: Readonly<{ object: string; url: st
                 const key = `${object}-${item?.name ?? index}`;
                 const subitems: MenuItem[] = Array.isArray(item?.subitems) ? item.subitems : [];
                 if (subitems.length && !appHref(item))
-                    return <SidebarGroup key={key} object={object} groupKey={key} item={item} url={url} />;
+                    return <SidebarGroup key={key} object={object} groupKey={key} item={item} url={url} viewer={viewer} />;
 
                 return (
                     <View key={key} className="w-full gap-0.5">
