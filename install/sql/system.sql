@@ -6204,11 +6204,12 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `translatable
 
 -- Storages: Images
 ('sys_studio_strg_images', 'checkbox', '', '1%', 0, '', '', 1),
-('sys_studio_strg_images', 'file_name', '_adm_strg_txt_file_name', '24%', 0, '25', '', 2),
-('sys_studio_strg_images', 'path', '_adm_strg_txt_path', '25%', 0, '', '', 3),
-('sys_studio_strg_images', 'mime_type', '_adm_strg_txt_mime_type', '15%', 0, '15', '', 4),
-('sys_studio_strg_images', 'added', '_adm_strg_txt_added', '10%', 0, '10', '', 5),
-('sys_studio_strg_images', 'actions', '', '25%', 0, '', '', 6);
+('sys_studio_strg_images', 'preview', '_Preview', '6%', 0, '0', '', 2),
+('sys_studio_strg_images', 'file_name', '_adm_strg_txt_file_name', '18%', 0, '25', '', 3),
+('sys_studio_strg_images', 'path', '_adm_strg_txt_path', '25%', 0, '', '', 4),
+('sys_studio_strg_images', 'mime_type', '_adm_strg_txt_mime_type', '15%', 0, '15', '', 5),
+('sys_studio_strg_images', 'added', '_adm_strg_txt_added', '10%', 0, '10', '', 6),
+('sys_studio_strg_images', 'actions', '', '25%', 0, '', '', 7);
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon_only`, `confirm`, `order`) VALUES
 -- Storages: Files
