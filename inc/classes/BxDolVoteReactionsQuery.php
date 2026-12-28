@@ -186,11 +186,14 @@ class BxDolVoteReactionsQuery extends BxDolVoteQuery
 
     	$sSelectClause = '`tt`.*';
     	$sJoinClause = $sWhereClause = '';
-    	$sLimitClause = isset($aParams['start']) && !empty($aParams['per_page']) ? "LIMIT " . $aParams['start'] . ", " . $aParams['per_page'] : "";
+        $sOrderClause = '';
+        $sLimitClause = isset($aParams['start']) && !empty($aParams['per_page'])
+            ? $this->prepareAsString(" LIMIT ?, ?", max(0, (int)$aParams['start']), max(0, (int)$aParams['per_page'])) : '';
 
     	if(!empty($aParams['type']))
             switch($aParams['type']) {
                 case 'by':
+                    $sOrderClause = static::PERFORMED_BY_ORDER;
                     $aBindings['object_id'] = $aParams['object_id'];
 
                     $sJoinClause = "INNER JOIN `sys_profiles` AS `tp` ON `tt`.`author_id`=`tp`.`id` AND `tp`.`status`='active'";
@@ -211,7 +214,7 @@ class BxDolVoteReactionsQuery extends BxDolVoteQuery
                     break;
             }
 
-        $aMethod['params'][0] = "SELECT " . $sSelectClause . " FROM `" . $this->_sTableTrack . "` AS `tt` " . $sJoinClause . " WHERE 1 " . $sWhereClause . $sLimitClause;
+        $aMethod['params'][0] = "SELECT " . $sSelectClause . " FROM `" . $this->_sTableTrack . "` AS `tt` " . $sJoinClause . " WHERE 1 " . $sWhereClause . $sOrderClause . $sLimitClause;
         $aMethod['params'][] = $aBindings;
 
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);

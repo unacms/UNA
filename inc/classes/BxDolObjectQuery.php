@@ -12,6 +12,8 @@
  */
 class BxDolObjectQuery extends BxDolDb
 {
+    protected const PERFORMED_BY_ORDER = '';
+
     protected $_oModule;
 
     protected $_sTable;
@@ -116,7 +118,7 @@ class BxDolObjectQuery extends BxDolDb
         if(!empty($iPerPage))
             $sLimitClause = $this->prepareAsString(" LIMIT ?, ?", $iStart, $iPerPage);
 
-        $sQuery = $this->prepare("SELECT `tt`.`author_id` FROM `{$this->_sTableTrack}` AS `tt` INNER JOIN `sys_profiles` AS `tp` ON `tt`.`author_id`=`tp`.`id` AND `tp`.`status`='active' WHERE `tt`.`object_id` = ?" . $sLimitClause, $iObjectId);
+        $sQuery = $this->prepare("SELECT `tt`.`author_id` FROM `{$this->_sTableTrack}` AS `tt` INNER JOIN `sys_profiles` AS `tp` ON `tt`.`author_id`=`tp`.`id` AND `tp`.`status`='active' WHERE `tt`.`object_id` = ?" . static::PERFORMED_BY_ORDER . $sLimitClause, $iObjectId);
         return $this->getColumn($sQuery);
     }
     
