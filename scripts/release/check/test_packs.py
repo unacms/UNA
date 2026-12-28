@@ -28,6 +28,32 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual([], differences(repo, '5', rows + ['bx_private\t1\tboonex/private/']))
             self.assertEqual(1, len(differences(repo, '5', rows + ['bx_gone\t1\tboonex/gone/'])))
 
+    def test_published_names(self):
+        with TemporaryDirectory() as root:
+            published = Path(root) / 'published.txt'
+
+            def names(text):
+                published.write_text(text)
+                return packs.published_names(published)
+
+            self.assertEqual({'bx_chat', 'bx_posts'}, names('# Published modules\n\nbx_chat\n  # bx_old 1.0.2 package added\n bx_posts \n'))
+            for line in ('bx_posts # note', 'bx-posts', 'boonex/posts', 'bx_posts # package added in RC5'):
+                with self.subTest(line), self.assertRaises(SystemExit) as error:
+                    names('# Published modules\nbx_chat\n%s\n' % line)
+                self.assertEqual('packs.py: %s line 3 is not a module name: %s' % (published, line), str(error.exception))
+            with self.assertRaisesRegex(SystemExit, 'no published'):
+                names('# Published modules\n\n')
+
+            self.assertEqual({'bx_chat', 'bx_posts'},
+                             names('[06:06:05] bx_chat: sending 61 KB to the Market...\n'
+                                   '[06:06:05] bx_chat              1.0.2     package added, update added from 1.0.1\n'
+                                   'bx_posts 2.0.0 package added\n'
+                                   '[06:06:06] bx_nothing: building nothing-v.1.zip\n'
+                                   '[06:06:06] published: 2, skipped: 0\n'))
+
+        names = packs.published_names(Path(__file__).resolve().parents[3] / 'published.txt')
+        self.assertIn('bx_accounts', names)
+
     def test_migration_only_change_needs_a_pack(self):
         args = SimpleNamespace(since='old', to_ref='new', exclude=[])
         with patch.object(packs, 'git', return_value='modules/boonex/chat/migrations/test.php'), \
@@ -145,7 +171,7 @@ class ReleaseTests(unittest.TestCase):
                 log = Path(root) / 'published.txt'
                 log.write_text('[06:06:05] bx_nothing: building nothing-v.1.zip\n[06:06:05] published: 1, skipped: 0\n')
                 dev = dict(mode='dev', system_version='15.0.0-RC5', orig_ref=before, write=True)
-                with self.assertRaisesRegex(SystemExit, 'no published'):
+                with self.assertRaisesRegex(SystemExit, 'line 1 is not a module name'):
                     packs.versions(SimpleNamespace(published=str(log), **dev))
                 log.write_text('bx_unknown\n')
                 with self.assertRaisesRegex(SystemExit, 'bx_unknown'):
