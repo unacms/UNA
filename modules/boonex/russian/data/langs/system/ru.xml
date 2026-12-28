@@ -5028,6 +5028,7 @@
 	<string name="_sys_page_title_login_step3"><![CDATA[Вход - шаг 3]]></string>
 	<string name="_sys_page_title_privacy"><![CDATA[Политика конфиденциальности]]></string>
         <string name="_sys_page_title_explore"><![CDATA[Открытия]]></string>
+        <string name="_sys_page_title_favorites"><![CDATA[Избранное]]></string>
         <string name="_sys_page_title_updates"><![CDATA[Обновления]]></string>
         <string name="_sys_page_title_trends"><![CDATA[Тренды]]></string>
 	<string name="_sys_page_title_terms"><![CDATA[Правила пользования]]></string>
