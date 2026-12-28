@@ -83,10 +83,17 @@ BxDolCmts.prototype.cmtInitFormPost = function(oCmtForm)
     oCmtForm.ajaxForm({
         dataType: "json",
         beforeSubmit: function (formData, jqForm, options) {
+            if (oCmtForm.data('bx-cmt-posting'))
+                return false;
+
+            oCmtForm.data('bx-cmt-posting', true).attr('aria-busy', 'true');
             window[$this._sObjName].cmtBeforePostSubmit(oCmtForm);
         },
         success: function (oData) {
             window[$this._sObjName].cmtAfterPostSubmit(oCmtForm, oData);
+        },
+        error: function () {
+            $this._finishPost(oCmtForm);
         }
     });
 };
@@ -130,6 +137,14 @@ BxDolCmts.prototype.cmtBeforePostSubmit = function(oCmtForm)
     this._loadingInButton($(oCmtForm).children().find(':submit'), true);
 };
 
+BxDolCmts.prototype._finishPost = function(oCmtForm, bAccepted)
+{
+    this._loadingInButton(oCmtForm.children().find(':submit'), false);
+    // An accepted form stays locked until it is removed or replaced by GetFormPost.
+    if (!bAccepted)
+        oCmtForm.removeData('bx-cmt-posting').removeAttr('aria-busy');
+};
+
 BxDolCmts.prototype.cmtAfterPostSubmit = function (oCmtForm, oData)
 {
     var $this = this;
@@ -149,6 +164,8 @@ BxDolCmts.prototype.cmtAfterPostSubmit = function (oCmtForm, oData)
                     oParent.hide().html(sFormWrp).bxProcessHtml().show();
 
                     $this.cmtInitFormPost(oParent.find('form'));
+                }, function() {
+                    $this._finishPost(oCmtForm);
                 });
             else
                 oParent.remove();
@@ -168,7 +185,7 @@ BxDolCmts.prototype.cmtAfterPostSubmit = function (oCmtForm, oData)
         }
     };
 
-    this._loadingInButton($(oCmtForm).children().find(':submit'), false);
+    this._finishPost(oCmtForm, oData && oData.id != undefined);
 
     // Posted: a subtle success; turned down (the form comes back, or a message instead of the comment): error.
     if(oData && typeof(bx_sound) == 'function')
@@ -903,7 +920,7 @@ BxDolCmts.prototype._getCmts = function (oElement, oRequestParams, onLoad)
     );
 };
 
-BxDolCmts.prototype._getForm = function (e, oParams, onLoad)
+BxDolCmts.prototype._getForm = function (e, oParams, onLoad, onError)
 {
     var $this = this;
     var oData = $.extend({}, this._getDefaultActions(), {
@@ -927,7 +944,12 @@ BxDolCmts.prototype._getForm = function (e, oParams, onLoad)
             if(typeof onLoad == 'function')
                 onLoad(s);
         }
-    );
+    ).fail(function() {
+        if (e)
+            $this._loadingInContent(e, false);
+        if (typeof onError == 'function')
+            onError();
+    });
 };
 
 BxDolCmts.prototype._cmtsAppend = function(sIdTo, sContent)
