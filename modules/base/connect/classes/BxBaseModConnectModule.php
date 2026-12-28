@@ -518,7 +518,11 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             if (is_string($mixedLogged)) {
                 return $mixedLogged;
             }
-            $sRedirectUrl = is_array($mixedLogged) ? $mixedLogged['redirect'] : ($this->_getHandoffFinishUrl() ?: $sTarget);
+            if (is_array($mixedLogged)) {
+                $sRedirectUrl = $mixedLogged['redirect'];
+            } else {
+                $sRedirectUrl = $this->_getHandoffFinishUrl() ?: $sTarget;
+            }
         }
 
         // auto-friend members if they are already friends on remote site

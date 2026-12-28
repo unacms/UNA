@@ -76,7 +76,7 @@ class BxDolConnectRedirect
 
         $sPath = bx_ltrim_str($sUrl, BX_DOL_URL_ROOT);
         $sDecoded = rawurldecode($sPath);
-        if (preg_match('~^(?:[a-z][a-z0-9+.-]*:|//)|[\x00-\x1f\x7f\\\\]|(?:^|/)\.{1,2}(?:/|$)~i', $sDecoded)) {
+        if (preg_match('~(?:^(?:[a-z][a-z0-9+.-]*:|//))|[\x00-\x1f\x7f\\\\]|(?:^|/)\.{1,2}(?:/|$)~i', $sDecoded)) {
             return '';
         }
 
