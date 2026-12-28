@@ -7,14 +7,12 @@
 * @{
 */
 
-define('BX_DOL_MANAGE_TOOLS_ADMINISTRATION', 'administration');
-
 class BxDolCmtsGridAdministration extends BxTemplGrid
 {
     protected $_aCmts;
     protected $_bShowModule;
 
-    protected $_sManageType;
+    protected $_sManageType = 'administration';
     protected $_sParamsDivider;
 
     protected $_sFilter1Name;
@@ -49,10 +47,33 @@ class BxDolCmtsGridAdministration extends BxTemplGrid
 
         parent::__construct ($aOptions, $oTemplate);
 
-        $this->_sManageType = BX_DOL_MANAGE_TOOLS_ADMINISTRATION;
         $this->_sParamsDivider = '#-#';
 
         $this->_sDefaultSortingOrder = 'DESC';
+    }
+
+    protected function _enable($mixedId, $isChecked)
+    {
+        // The same local comment id can occur in several modules.
+        if ($this->_aOptions['field_id'] !== 'id' || !ctype_digit((string)$mixedId))
+            return false;
+
+        $aRow = BxDolCmts::getGlobalInfo((int)$mixedId);
+        if (empty($aRow['system_name']))
+            return false;
+
+        $sState = $this->_switcherChecked2State($isChecked);
+        if ($aRow['status_admin'] === $sState || !BxDolCmtsQuery::changeAdminStatus($aRow['id'], $aRow['status_admin'], $sState))
+            return false;
+
+        if ($sState === BX_CMT_STATUS_ACTIVE && $aRow['status_admin'] === BX_CMT_STATUS_PENDING) {
+            $aComment = BxDolCmtsQuery::getCommentSimpleByUniqId($aRow['id']);
+            $iAuthor = (int)($aComment['cmt_author_id'] ?? 0);
+            if ($iAuthor && $iAuthor != bx_get_logged_profile_id())
+                bx_alert('sys_cmts', 'approved', (int)$aRow['id'], false, ['object_author_id' => $iAuthor]);
+        }
+
+        return true;
     }
 
     protected function _switcherChecked2State($isChecked)

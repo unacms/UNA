@@ -53,7 +53,15 @@ class BxBaseCmtsGridAdministration extends BxDolCmtsGridAdministration
             if ($oCmts){
                 $aIdsAffected = array ();
                 foreach($aIds as $iId) {
-                    $aTmp = $oCmts->remove($iId);
+                    $iLocalId = (int)$iId;
+                    if ($this->_aOptions['field_id'] === 'id') {
+                        $aRow = BxDolCmts::getGlobalInfo($iLocalId);
+                        if (!$aRow || $aRow['system_id'] != $oCmts->getSystemId())
+                            continue;
+                        $iLocalId = (int)$aRow['cmt_id'];
+                    }
+                    $oCmts->setId(0);
+                    $aTmp = $oCmts->remove($iLocalId);
                     if (isset($aTmp['id'])){
                         $aIdsAffected[] = $iId;
                         $iAffected++;
