@@ -84,7 +84,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             return item;
         });
         const updatedData = { ...data, [breakpoint]: updatedData1 };
-        updateData(updatedData);
+        void updateData(updatedData);
 
     }
 
@@ -97,7 +97,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             return item;
         });
         const updatedData = { ...data, [breakpoint]: updatedData1 };
-        updateData(updatedData);
+        void updateData(updatedData);
     }
 
 
@@ -108,7 +108,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         Object.keys(data).forEach(iter => {
             updatedData[iter] = data[iter].filter(item => item.i.toString() !== key.toString());
         });
-        updateData(updatedData);
+        void updateData(updatedData);
 
     }
     const onChange = (e, key) => {
@@ -122,7 +122,8 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         openForm({ i: 0, x: 0, y: 0, w: 2, h: 1, type: type })
     }
 
-    const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))]);
+    const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))])
+        .catch((error) => console.warn('[bento] the grid was not saved', error));
 
     const updateData = (data) => {
         setData(data);
@@ -262,7 +263,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         let blockContent;
         switch (block.type) {
             case "image":
-                blockContent = <><Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} /></>
+                blockContent = <Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} />
                 break;
             case "text":
                 blockContent = <View className="py-2 px-4 items-start justify-start h-full"><Text className='text-lg'>{block.content}</Text></View>;

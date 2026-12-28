@@ -22,7 +22,7 @@ function asImage(value: unknown): BentoImage | null {
 /** The id in a files field's value; the last one when it holds several ("3,4"). 0 when there is none. */
 export function lastFileId(value: unknown): number {
     if (typeof value !== 'string' && typeof value !== 'number') return 0;
-    return parseInt(String(value).split(',').pop() ?? '', 10) || 0;
+    return Number.parseInt(String(value).split(',').pop() ?? '', 10) || 0;
 }
 
 export function bentoImageId(tile: BentoTile): number {
