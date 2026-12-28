@@ -19,21 +19,35 @@ class BxHelpToursModule extends BxDolModule
     public function serviceGetHelpTour($iTourId) {
         static $_bAlreadyPlacedATour;
 
-        // avoid running multiple tours at once on a single page
-        if ($_bAlreadyPlacedATour) return;
+        if ($_bAlreadyPlacedATour || !$iTourId) {
+            return;
+        }
 
-        if (!$iTourId) return;
+        // Studio links identify one tour, even when several blocks share a page.
+        $iPreview = isAdmin() ? filter_var(bx_get('help_tour_preview', 'get'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($iPreview && $iPreview !== (int)$iTourId) {
+            return;
+        }
 
         $aTour = $this->_oDb->getTourDetails($iTourId);
-        if (!$aTour) return;
+        if (!$aTour || (!$iPreview && $this->_oDb->isHelpTourSeen(getLoggedId(), $iTourId))) {
+            return;
+        }
 
+        $aTour['preview'] = (bool)$iPreview;
         $aHelpTourItems = $this->_oDb->getHelpTourItems($iTourId);
-        if (!$aHelpTourItems) return;
+        $mixedItem = $iPreview ? bx_get('help_tour_item', 'get') : false;
+        if ($mixedItem !== false) {
+            $iItem = filter_var($mixedItem, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $aHelpTourItems = array_filter($aHelpTourItems, static fn($aItem) => (int)$aItem['id'] === $iItem);
+        }
+        if (!$aHelpTourItems) {
+            return;
+        }
 
-        if ((!isAdmin() || !bx_get('help_tour_preview')) && $this->_oDb->isHelpTourSeen(getLoggedId(), $iTourId)) return;
-
-        $_bAlreadyPlacedATour = true;
-        return $this->_oTemplate->getHelpTourCode($aTour, $aHelpTourItems);
+        $sCode = $this->_oTemplate->getHelpTourCode($aTour, $aHelpTourItems);
+        $_bAlreadyPlacedATour = !empty($sCode);
+        return $sCode;
     }
 
     public function serviceResponseAccountDelete($oAlert) {

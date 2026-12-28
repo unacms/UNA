@@ -20,12 +20,8 @@ class BxHelpToursTemplate extends BxBaseModGeneralTemplate
         $this->addJs(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'shepherd/js/|shepherd.min.js');
         $this->addCss(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'shepherd/css/|shepherd.css');
 
-        $iShowOnlyItem = isAdmin() && bx_get('help_tour_item') ? intval(bx_get('help_tour_item')) : 0;
-
         $aHelpTourItemsTmpl = [];
-        foreach ($aHelpTourItems as $iCounter => $aItem) {
-            if ($iShowOnlyItem && $iShowOnlyItem != $aItem['id']) continue;
-
+        foreach ($aHelpTourItems as $aItem) {
             $aStep = [
                 'id' => 'bx-help-tour-step-'.$aItem['id'],
                 'text' => _t($aItem['text']),
@@ -44,8 +40,9 @@ class BxHelpToursTemplate extends BxBaseModGeneralTemplate
             'steps' => json_encode($aHelpTourItemsTmpl),
             'js_obj' => $this->getTourJsObject(),
             'bx_if:not_preview' => [
-                'condition' => !(isAdmin() && (bx_get('help_tour_preview') || bx_get('help_tour_item'))),
+                'condition' => empty($aTour['preview']),
                 'content' => [
+                    'js_obj' => $this->getTourJsObject(),
                     'finish_callback_url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'tour_seen/',
                     'tour_id' => $aTour['id'],
                 ],

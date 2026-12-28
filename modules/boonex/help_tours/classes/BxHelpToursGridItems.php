@@ -299,9 +299,8 @@ class BxHelpToursGridItems extends BxTemplGrid
         $a['attr']['href'] = bx_absolute_url(bx_append_url_params(BxDolPermalinks::getInstance()->permalink($sUrl), ['help_tour_preview' => $this->_iTourId, 'help_tour_item' => $aRow['id']]));
         $a['attr']['target'] = '_blank';
 
-        $sButton = $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
-        $sA = str_replace('button', 'a', $sButton);
-        return $sA;
+        $mixedButton = $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+        return is_array($mixedButton) ? $mixedButton : preg_replace('~<(/?)button(?=[ >])~', '<$1a', $mixedButton);
     }
 
     protected function canAdd()

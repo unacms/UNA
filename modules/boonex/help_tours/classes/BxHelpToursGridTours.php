@@ -52,7 +52,7 @@ class BxHelpToursGridTours extends BxTemplGrid
         // A link: the classic grid's button tag becomes an <a>. The grid's data (the API, AG Grid) keeps the action as it
         // is, with its href.
         $mixedButton = $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
-        return is_array($mixedButton) ? $mixedButton : str_replace('button', 'a', $mixedButton);
+        return is_array($mixedButton) ? $mixedButton : preg_replace('~<(/?)button(?=[ >])~', '<$1a', $mixedButton);
     }
 
     private function getAddEditForm($iEntry) {

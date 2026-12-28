@@ -9,7 +9,7 @@
     })
 
     <bx_if:not_preview>
-    Shepherd.on('cancel', function () {
+    __js_obj__.on('cancel', function () {
         $.cookie('bx-help-tours-seen-__tour_id__', 1, {expires: 9999});
         $.post('__finish_callback_url__', {tour: __tour_id__});
     })
