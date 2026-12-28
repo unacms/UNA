@@ -720,12 +720,23 @@ def disk_packs(module):
 def published_names(path):
     """
     Names of the modules listed in a file: module names, one per line (published.txt), or the log of
-    publishing to the Market (its "<name> <version> package added" lines).
+    publishing to the Market (its "<name> <version> package added" lines). A file without such a line is
+    a list, where every line that is not empty and not a # comment must be a module name.
     """
     with open(path, encoding='utf-8') as f:
-        lines = f.read().splitlines()
-    matches = (re.fullmatch(r'(?:\[[\d:]+\]\s*)?(\w+)(?:\s+\S+\s+package added\b.*)?', line.strip()) for line in lines)
-    names = {match.group(1) for match in matches if match}
+        lines = [line.strip() for line in f.read().splitlines()]
+    added = r'(?:\[[\d:]+\]\s*)?(\w+)\s+\d\S*\s+package added\b.*'
+    if any(re.fullmatch(added, line) for line in lines):
+        matches = (re.fullmatch(added + r'|(?:\[[\d:]+\]\s*)?(\w+)', line) for line in lines)
+        names = {match.group(1) or match.group(2) for match in matches if match}
+    else:
+        names = set()
+        for number, line in enumerate(lines, 1):
+            if not line or line.startswith('#'):
+                continue
+            if not re.fullmatch(r'\w+', line):
+                fail('%s line %d is not a module name: %s' % (path, number, line))
+            names.add(line)
     if not names:
         fail('%s lists no published modules' % path)
     return names
