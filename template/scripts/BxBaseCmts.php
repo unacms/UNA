@@ -1426,12 +1426,16 @@ class BxBaseCmts extends BxDolCmts
         $oForm = $this->_getForm(BX_CMT_ACTION_POST, $iCmtParentId, $aDp);
         $oForm->aInputs['cmt_parent_id']['value'] = $iCmtParentId;
 
-        if($bQuote) {
+        if($bQuote && isset($oForm->aInputs['cmt_text'])) {
             $aCmtParent = $this->getCommentRow((int)$iCmtParentId);
-            if(!empty($aCmtParent['cmt_text']))
-                $oForm->aInputs['cmt_text']['value'] = $this->_oTemplate->parseHtmlByName('comment_quote.html', [
-                    'content' => $aCmtParent['cmt_text']
-                ]);
+            if(!empty($aCmtParent['cmt_text'])) {
+                // Keep this quote out of the cached form used by other replies.
+                $this->_unsetFormObject(BX_CMT_ACTION_POST);
+                $sParent = $aCmtParent['cmt_text'];
+                $oForm->aInputs['cmt_text']['value'] = !empty($oForm->aInputs['cmt_text']['html'])
+                    ? $this->_oTemplate->parseHtmlByName('comment_quote.html', ['content' => $sParent])
+                    : '> ' . str_replace("\n", "\n> ", $this->_getPlainCommentText($sParent)) . "\n\n";
+            }
         }
 
         $oForm->initChecker();
@@ -1527,6 +1531,9 @@ class BxBaseCmts extends BxDolCmts
 
         $oForm = $this->_getForm(BX_CMT_ACTION_EDIT, $aCmt['cmt_id'], $aDp);
 
+        if(empty($oForm->aInputs['cmt_text']['html']) && isset($aCmt['cmt_text']))
+            $aCmt['cmt_text'] = $this->_getPlainCommentText($aCmt['cmt_text']);
+
         $oForm->initChecker($aCmt);
         if($oForm->isSubmittedAndValid()) {
             $sCmtText = $oForm->getCleanValue('cmt_text');
@@ -1567,6 +1574,16 @@ class BxBaseCmts extends BxDolCmts
         return bx_is_api() ? ['form' => $oForm, 'res' => 0] :  array('form' => $oForm->getCode($bDynamic), 'form_id' => $oForm->id);
     }
 
+    protected function _getPlainCommentText($sText)
+    {
+        // XssMultiline stores a break before each newline. Keep the original whitespace.
+        $sText = str_replace(["\r\n", "\r"], "\n", $sText);
+        $sText = str_replace("<br />\n", "\n", $sText);
+
+        // Older comments can contain rich text. Preserve paragraph breaks and literal tags.
+        return strip_tags($sText) === $sText ? $sText : htmlspecialchars_adv(bx_html_to_plain_text($sText));
+    }
+
     protected function _getForm($sAction, $iId, $aDp = [])
     {
         $oForm = $this->_getFormObject($sAction);
@@ -1588,8 +1605,10 @@ class BxBaseCmts extends BxDolCmts
             unset($oForm->aInputs['cmt_image']);
 
         if(isset($oForm->aInputs['cmt_text'])) {
-            $oForm->aInputs['cmt_text']['html'] = $this->_aSystem['html'];
-            $oForm->aInputs['cmt_text']['db']['pass'] = $this->isHtml() ? 'XssHtml' : 'XssMultiline';
+            // Studio can disable the editor. Otherwise keep the comment system's toolbar or plain-only mode.
+            $iEditor = !empty($oForm->aInputs['cmt_text']['html']) ? (int)$this->_aSystem['html'] : 0;
+            $oForm->aInputs['cmt_text']['html'] = $iEditor;
+            $oForm->aInputs['cmt_text']['db']['pass'] = $iEditor ? 'XssHtml' : 'XssMultiline';
 
             if(isset($oForm->aInputs['cmt_text']['checker']['func']) && strtolower($oForm->aInputs['cmt_text']['checker']['func']) == 'length') {
                 $iCmtTextMin = (int)$this->_aSystem['chars_post_min'];
