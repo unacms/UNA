@@ -29,6 +29,7 @@ class BxDolStudioToolsAudit extends BxDol
     protected $aOptimizationSettings;
 
     protected $aRequiredApacheModules;
+    protected $aApacheListings = [];
 
     function __construct()
     {
@@ -920,25 +921,19 @@ class BxDolStudioToolsAudit extends BxDol
             $sNameCompiledName = $a[$sModule];
 
         if (function_exists('apache_get_modules')) {
-
-            $aModules = apache_get_modules();
-            $ret = in_array($sNameCompiledName, $aModules);
-
+            $ret = in_array($sNameCompiledName, apache_get_modules(), true);
         } else {
+            $sLoaded = $this->apacheModuleListing(false);
+            preg_match_all('/^\h*([a-z0-9_]+_module)\h+\((?:shared|static)\)\h*\r?$/mi', $sLoaded, $aLoaded);
+            $ret = in_array($sModule, $aLoaded[1], true);
+            if (!$ret) {
+                $sCompiled = $this->apacheModuleListing(true);
+                preg_match_all('/^\h*(mod_[a-z0-9_]+)\.c\h*\r?$/mi', $sCompiled, $aCompiled);
+                if (!$aLoaded[1] && !$aCompiled[1])
+                    return ['type' => BX_DOL_AUDIT_UNDEF];
 
-            $sApachectlPath = trim(shell_exec("which apachectl"));
-            if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which apache2ctl"));
-            if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which /usr/local/apache/bin/apachectl"));
-            if (!$sApachectlPath)
-                $sApachectlPath = trim(shell_exec("which /usr/local/apache/bin/apache2ctl"));
-            if (!$sApachectlPath) {
-                return array('type' => BX_DOL_AUDIT_UNDEF);
+                $ret = $sNameCompiledName !== '' && in_array($sNameCompiledName, $aCompiled[1], true);
             }
-            $ret = (bool)shell_exec("$sApachectlPath -M 2>&1 | grep $sModule");
-            if (!$ret)
-                $ret = (bool)shell_exec("$sApachectlPath -l 2>&1 | grep $sNameCompiledName");
         }
 
         $aMessage = array('type' => BX_DOL_AUDIT_OK);
@@ -946,6 +941,26 @@ class BxDolStudioToolsAudit extends BxDol
             $aMessage = array('type' => BX_DOL_AUDIT_FAIL, 'msg' => _t('_sys_audit_msg_apache_module_fail', $sModule));
         
         return $aMessage;
+    }
+
+    // The audit checks several modules. Run each probe at most once per report.
+    protected function apacheModuleListing(bool $bCompiled): string
+    {
+        if (!function_exists('shell_exec'))
+            return '';
+
+        $sFlag = $bCompiled ? '-l' : '-M';
+        if (!isset($this->aApacheListings[$sFlag])) {
+            $sPath = trim((string)shell_exec('command -v apachectl || command -v apache2ctl || command -v /usr/local/apache/bin/apachectl || command -v /usr/local/apache/bin/apache2ctl'));
+            if ($sPath === '')
+                return '';
+
+            // Some wrappers print partial lists before exiting with an error.
+            $sCommand = escapeshellarg($sPath) . ' ' . $sFlag;
+            $this->aApacheListings[$sFlag] = (string)shell_exec('listing=$(' . $sCommand . ' 2>/dev/null) && printf "%s" "$listing"');
+        }
+
+        return $this->aApacheListings[$sFlag];
     }
 
     protected function getPhpAccelerator ()
