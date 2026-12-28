@@ -137,6 +137,54 @@ class BxDolStudioLanguagesUtilsQuery extends BxDolLanguagesQuery
         return $this->query($sSql);
     }
 
+    /**
+     * Look for absent rows, not blank translations. Never recategorize an existing key.
+     */
+    public function missingTranslations(int $iLanguage, array $aStrings): array
+    {
+        $aMissing = [];
+        foreach (array_chunk($aStrings, 200, true) as $aChunk) {
+            $sIn = implode(',', array_fill(0, count($aChunk), '?'));
+            $aPresent = $this->getColumn($this->prepare(
+                "SELECT k.`Key` FROM `sys_localization_keys` k JOIN `sys_localization_strings` s
+                 ON s.`IDKey` = k.`ID` AND s.`IDLanguage` = ? WHERE k.`Key` IN ($sIn)",
+                $iLanguage, ...array_keys($aChunk)
+            ));
+            $aMissing += array_diff_key($aChunk, array_flip($aPresent));
+        }
+        return $aMissing;
+    }
+
+    public function insertMissingTranslations(int $iLanguage, int $iCategory, array $aMissing): void
+    {
+        foreach (array_chunk($aMissing, 100, true) as $aChunk) {
+            $aKeys = array_keys($aChunk);
+            $sRows = implode(',', array_fill(0, count($aKeys), "(?, $iCategory)"));
+            $this->query($this->prepare(
+                "INSERT IGNORE INTO `sys_localization_keys` (`Key`, `IDCategory`) VALUES $sRows", ...$aKeys
+            ));
+
+            // Match the complete key even on sites with a prefix-only unique index.
+            $sIn = implode(',', array_fill(0, count($aKeys), '?'));
+            $aIds = $this->getAllWithKey($this->prepare(
+                "SELECT `ID`, `Key` FROM `sys_localization_keys` WHERE `Key` IN ($sIn)", ...$aKeys
+            ), 'Key');
+            $aValues = [];
+            foreach ($aChunk as $sKey => $sText) {
+                if (!isset($aIds[$sKey]))
+                    throw new RuntimeException('Could not resolve a translation key.');
+                $aValues[] = (int)$aIds[$sKey]['ID'];
+                $aValues[] = $sText;
+            }
+
+            // A concurrent edit between the audit and this insert must win.
+            $sRows = implode(',', array_fill(0, count($aKeys), "(?, $iLanguage, ?)"));
+            $this->query($this->prepare(
+                "INSERT IGNORE INTO `sys_localization_strings` (`IDKey`, `IDLanguage`, `String`) VALUES $sRows", ...$aValues
+            ));
+        }
+    }
+
     function addString($iKeyId, $iLanguageId, $sString)
     {
         $sSql = $this->prepare("INSERT IGNORE INTO `sys_localization_strings` SET `IDKey`=?, `IDLanguage`=?, `String`=?", $iKeyId, $iLanguageId, $sString);

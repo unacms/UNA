@@ -224,6 +224,40 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         return $bResult && ($bRecompile ? $this->compileLanguage($aLanguage['id']) : true);
     }
 
+    /** Audit one installed language pack. Applying repairs is opt-in. */
+    public function repairMissingTranslations(string $sLanguage, string $sModuleUri, bool $bApply = false): array
+    {
+        $aInstalled = $this->getLanguagesExt();
+        $oModules = BxDolModuleQuery::getInstance();
+        $aPack = $oModules->getModuleByUri($sLanguage);
+        $aModule = $oModules->getModuleByUri($sModuleUri);
+        if (!isset($aInstalled[$sLanguage]) || empty($aPack['path']) || empty($aModule['lang_category']))
+            throw new InvalidArgumentException('Select an installed language and module.');
+
+        $iLanguage = (int)$aInstalled[$sLanguage]['id'];
+        $iCategory = $this->getLanguageCategory($aModule['lang_category']);
+        $sFile = BX_DIRECTORY_PATH_MODULES . $aPack['path'] . 'data/langs/' . $aModule['name'] . '/' . $sLanguage . '.xml';
+        if (!is_file($sFile))
+            $sFile = BX_DIRECTORY_PATH_MODULES . $aModule['path'] . 'install/langs/' . $sLanguage . '.xml';
+
+        $aSource = $this->readLanguage($sFile);
+        if (!$iCategory || empty($aSource['strings']) || $aSource['name'] !== $sLanguage)
+            throw new RuntimeException('No matching source translations or language category.');
+
+        $aMissing = $this->oDb->missingTranslations($iLanguage, $aSource['strings']);
+        if ($bApply) {
+            $this->oDb->insertMissingTranslations($iLanguage, $iCategory, $aMissing);
+            if ($this->oDb->missingTranslations($iLanguage, $aMissing))
+                throw new RuntimeException('Some translations are still missing.');
+
+            // Also rebuild a stale cache when all rows were already present.
+            if (!$this->compileLanguage($iLanguage, true))
+                throw new RuntimeException('Could not compile the language cache.');
+        }
+
+        return array_keys($aMissing);
+    }
+
     function restoreLanguage($mixedLang = 0, $mixedModule = 0, $bRecompile = true)
     {
         $aLanguages = array();
