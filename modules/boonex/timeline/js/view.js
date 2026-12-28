@@ -131,7 +131,11 @@ BxTimelineView.prototype.init = function(bForceInit)
                     });
             });
 
-            window.addEventListener('beforeunload', (event) => {
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'hidden')
+                    $this.sendMarkPostAsViewed();
+            });
+            window.addEventListener('pagehide', function() {
                 $this.sendMarkPostAsViewed();
             });
         }
@@ -727,7 +731,7 @@ BxTimelineView.prototype.markPostAsViewedSingle = function(oView)
 };
 
 /**
- * Collects all viewed items in an array and sends only one request to a server on 'beforeunload'.
+ * Collect viewed items for a single request when the document is hidden.
  */
 BxTimelineView.prototype.markPostAsViewed = function(oView)
 {
@@ -751,27 +755,37 @@ BxTimelineView.prototype.markPostAsViewed = function(oView)
     });
 };
 
-BxTimelineView.prototype.sendMarkPostAsViewed = function()
+BxTimelineView.prototype.sendMarkPostAsViewed = async function()
 {
-    var $this = this;
-    var oData = $this._getDefaultData();
-    oData['id'] = this._aMarkAsViewed;
+    if (this._bSendingViewed || !this._aMarkAsViewed.length)
+        return;
 
-    $.post({
-        url: this._sActionsUrl + 'mark_as_read/',
-        data: oData,
-        dataType: 'json',
-        success: function(oData) {
-            if(!oData || !oData.id) 
-                return;
+    this._bSendingViewed = true;
+    try {
+        const oData = this._getDefaultData();
+        oData.id = this._aMarkAsViewed.slice();
+        const oResponse = await window.fetch(this._sActionsUrl + 'mark_as_read/', {
+            method: 'POST',
+            keepalive: true,
+            credentials: 'same-origin',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest'},
+            body: $.param(oData)
+        });
+        if (!oResponse.ok)
+            return;
 
-            if(Array.isArray(oData.id)) 
-                $this._aMarkedAsViewed = [...$this._aMarkedAsViewed, ...oData.id];
-            else
-                $this._aMarkedAsViewed.push(oData.id);
-        },
-        async: false
-    });
+        const oResult = await oResponse.json();
+        if (!oResult || !oResult.id)
+            return;
+
+        const aDone = new Set([].concat(oResult.id).map(Number));
+        this._aMarkedAsViewed.push(...oData.id.filter(iId => aDone.has(iId)));
+        this._aMarkAsViewed = this._aMarkAsViewed.filter(iId => !aDone.has(iId));
+    } catch (oError) {
+        // Leave the batch queued if the connection closes or the response is incomplete.
+    } finally {
+        this._bSendingViewed = false;
+    }
 };
 
 BxTimelineView.prototype.muteAuthor = function(oLink, iId)

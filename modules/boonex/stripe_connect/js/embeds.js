@@ -22,22 +22,16 @@ BxStripeConnectEmbeds.prototype.init = function() {
     StripeConnect.onLoad = () => {
         $this._oStripeConnect = StripeConnect.init({
             publishableKey: $this._sPublicKey,
-            fetchClientSecret: function() {
-                var sSecret = '';
-
-                $.ajax({
+            fetchClientSecret: async function() {
+                const oData = await $.ajax({
                     url: $this._sActionsUrl + 'account_session_create/' + $this._iProfileId,
-                    async: false, 
-                    dataType: 'json',
-                    success: function (oData) {
-                        if(parseInt(oData.code) != 0)
-                            return;
+                    dataType: 'json'
+                }).catch(() => null);
 
-                        sSecret = oData.secret
-                    }
-                });
+                if (!oData || parseInt(oData.code, 10) !== 0 || !oData.secret)
+                    throw new Error('Connect session unavailable');
 
-                return sSecret;
+                return oData.secret;
             }
         });
       };
