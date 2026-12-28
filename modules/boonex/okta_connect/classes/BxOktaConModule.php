@@ -26,7 +26,7 @@ class BxOktaConModule extends BxBaseModConnectModule
      */
     public function isConfigured()
     {
-        return (bool)($this->_oConfig->sClientID && $this->_oConfig->sSecret && $this->_oConfig->sDomain);
+        return (bool)($this->_oConfig->sClientID && $this->_oConfig->sSecret && $this->_oConfig->getOAuthBaseUrl());
     }
 
     /**
@@ -62,7 +62,7 @@ class BxOktaConModule extends BxBaseModConnectModule
         else {
 
             // First stage of the authentication process; This is just a simple redirect (first load of this page)
-            $sUrl = bx_append_url_params("https://{$this->_oConfig->sDomain}/oauth2/default/v1/authorize", [
+            $sUrl = bx_append_url_params($this->_oConfig->getOAuthBaseUrl() . '/authorize', [
                 'state' => $this->_genToken(), // BxDolSession::getInstance()->getId(), // This at least semi-random string is likely good enough as state identifier
                 'scope' => $this->_oConfig->sScope,
                 'response_type' => 'code',
@@ -74,9 +74,19 @@ class BxOktaConModule extends BxBaseModConnectModule
         }
     }
 
+    protected function requestOkta($sUrl, $aParams, $sMethod, $aHeaders)
+    {
+        return bx_file_get_contents($sUrl, $aParams, $sMethod, $aHeaders);
+    }
+
     function actionHandle()
     {
         require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
+
+        if (!$this->isConfigured()) {
+            $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t('_bx_oktacon_profile_error_api_keys')));
+            return;
+        }
 
         // check CSRF token
         if ($this->_getToken() != bx_get('state')) {
@@ -92,7 +102,7 @@ class BxOktaConModule extends BxBaseModConnectModule
             return;
         }
 
-        $s = bx_file_get_contents("https://{$this->_oConfig->sDomain}/oauth2/default/v1/token", [
+        $s = $this->requestOkta($this->_oConfig->getOAuthBaseUrl() . '/token', [
             'grant_type'    => 'authorization_code',
             'client_id'     => $this->_oConfig->sClientID,
             'redirect_uri'  => $this->_oConfig->sPageHandle,
@@ -113,7 +123,7 @@ class BxOktaConModule extends BxBaseModConnectModule
             $sExpiresAt = new \DateTime('+' . $sExpiresIn . ' seconds');
 
             // request info about profile
-            $s = bx_file_get_contents("https://{$this->_oConfig->sDomain}/oauth2/default/v1/userinfo", array(), 'get', array(
+            $s = $this->requestOkta($this->_oConfig->getOAuthBaseUrl() . '/userinfo', array(), 'get', array(
                 'Accept: application/json',
                 'Authorization: Bearer ' . $sAccessToken,
             ));

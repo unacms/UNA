@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_oktacon_option_server"><![CDATA[Идентификатор сервера авторизации (для сервера организации укажите org)]]></string>
+</resources>
