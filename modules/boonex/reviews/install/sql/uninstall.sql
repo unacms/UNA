@@ -29,7 +29,7 @@ DELETE FROM `sys_categories2objects` WHERE `module` = 'bx_reviews';
 DELETE FROM `sys_objects_cmts` WHERE `Name` LIKE 'bx_reviews%';
 
 -- VOTES
-DELETE FROM `sys_objects_vote` WHERE `Name` IN ('bx_reviews', 'bx_reviews_reactions', 'bx_reviews_poll_answers');
+DELETE FROM `sys_objects_vote` WHERE `Name` IN ('bx_reviews', 'bx_reviews_stars', 'bx_reviews_reactions', 'bx_reviews_poll_answers');
 
 -- SCORES
 DELETE FROM `sys_objects_score` WHERE `name` = 'bx_reviews';
