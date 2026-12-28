@@ -337,6 +337,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_reviews_snippet_meta', 'bx_reviews', 'author', '_sys_menu_item_title_system_sm_author', '_sys_menu_item_title_sm_author', '', '', '', '', '', 2147483647, 0, 0, 1, 2),
 ('bx_reviews_snippet_meta', 'bx_reviews', 'category', '_sys_menu_item_title_system_sm_category', '_sys_menu_item_title_sm_category', '', '', '', '', '', 2147483647, 0, 0, 1, 3),
 ('bx_reviews_snippet_meta', 'bx_reviews', 'tags', '_sys_menu_item_title_system_sm_tags', '_sys_menu_item_title_sm_tags', '', '', '', '', '', 2147483647, 0, 0, 1, 4),
+('bx_reviews_snippet_meta', 'bx_reviews', 'labels', '_sys_form_labels', '_sys_form_labels', '', '', '', '', '', 2147483647, 0, 0, 1, 7),
 ('bx_reviews_snippet_meta', 'bx_reviews', 'views', '_sys_menu_item_title_system_sm_views', '_sys_menu_item_title_sm_views', '', '', '', '', '', 2147483647, 0, 0, 1, 5),
 ('bx_reviews_snippet_meta', 'bx_reviews', 'comments', '_sys_menu_item_title_system_sm_comments', '_sys_menu_item_title_sm_comments', '', '', '', '', '', 2147483647, 0, 0, 1, 6);
 

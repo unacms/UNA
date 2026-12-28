@@ -137,19 +137,29 @@ class BxBaseModGeneralMenuSnippetMeta extends BxTemplMenuUnitMeta
 
     protected function _getMenuItemTags($aItem)
     {
-        if($this->_bIsApi) //--- API: Isn't supported
-            return false;
+        return $this->_getSnippetKeywords(false);
+    }
 
+    protected function _getMenuItemLabels($aItem)
+    {
+        return $this->_getSnippetKeywords(true);
+    }
+
+    protected function _getSnippetKeywords($bLabels)
+    {
         $CNF = &$this->_oModule->_oConfig->CNF;
-
-        if(empty($CNF['OBJECT_METATAGS']))
+        if($this->_bIsApi || empty($CNF['OBJECT_METATAGS']))
             return false;
 
         $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);
         if(!$oMetatags || !$oMetatags->keywordsIsEnabled())
             return false;
 
-        return $this->getUnitMetaItemCustom($oMetatags->getKeywordsList($this->_aContentInfo[$CNF['FIELD_ID']], 3));
+        $iId = $this->_aContentInfo[$CNF['FIELD_ID']];
+        // Preserve the combined Tags item unless the viewer can also see Labels.
+        $bSplit = $bLabels || in_array('labels', $this->getMenuItemsNames(), true);
+        $sList = $bSplit ? $oMetatags->getSnippetKeywords($iId, $bLabels, 3) : $oMetatags->getKeywordsList($iId, 3);
+        return $sList !== '' ? $this->getUnitMetaItemCustom($sList) : false;
     }
 
     protected function _getMenuItemViews($aItem, $aParams = [])
