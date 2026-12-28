@@ -2520,7 +2520,7 @@ function bx_rtrim_str ($sString, $sPrefix, $sReplace = '')
 function bx_trim_nl_duplicates($s)
 {
     $sStrip = implode('', array_keys(get_html_translation_table(HTML_ENTITIES)));
-    return implode('', array_filter(mb_split("[\n\r]", $s), function($s) use ($sStrip) {
+    return implode('', array_filter(preg_split('/[\n\r]/', $s), function($s) use ($sStrip) {
         return trim(strip_tags($s, '<button><canvas><embed><hr><iframe><img><input><object><select><svg><video>'), $sStrip) !== '';
     }));
 }

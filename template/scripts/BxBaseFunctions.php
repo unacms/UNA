@@ -622,7 +622,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
             return $bReturnString ? $sStrPlane : [$sStrPlane];
 
         $sResult = '';
-        $aWords = mb_split("[\s\r\n]", $sStrPlane);
+        $aWords = preg_split('/\s/u', $sStrPlane) ?: [$sStrPlane];
         $iPosition = 0;
         $iWidthReal = $iWidth - 3;
         $iWidthMin = $iWidth - 15;

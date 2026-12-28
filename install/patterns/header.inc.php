@@ -53,7 +53,6 @@ if (isset($_ENV['UNA_STUDIO_FOLDER'])) {
 }
 
 mb_internal_encoding('UTF-8');
-mb_regex_encoding('UTF-8');
 date_default_timezone_set('UTC');
 
 require_once('params.inc.php');
