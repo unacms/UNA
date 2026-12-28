@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_account_sessions_title"><![CDATA[Устройства с активным сеансом]]></string_add>
+    <string_add name="_sys_account_sessions_submit"><![CDATA[Выйти на всех устройствах]]></string_add>
+    <string_add name="_sys_account_sessions_notice"><![CDATA[Все ваши сеансы на этом сайте, включая текущий, завершатся. Вам потребуется войти снова.]]></string_add>
+    <string_add name="_sys_account_sessions_legacy"><![CDATA[Чтобы выйти на других устройствах, измените пароль.]]></string_add>
+</resources>

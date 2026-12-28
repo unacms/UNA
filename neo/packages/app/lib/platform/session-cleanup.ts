@@ -40,6 +40,13 @@ export function clearClientSessionState() {
     void logoutPush()
 }
 
+// Explicit sign-out already replaces the document. A competing reload would
+// cancel that navigation and load the previous, now restricted, page again.
+let replacingAfterSignOut = false
+export function isReplacingAfterSignOut() {
+    return replacingAfterSignOut
+}
+
 /**
  * Land on guest tab0 after sign-out. Also rewrite every tab's Expo params so a
  * leftover `/logout` cannot load later and kill the next session.
@@ -57,6 +64,8 @@ export function resetNavigationAfterSignOut(router: any, { url, navigation }: { 
     resetAllTabHistory()
 
     if (Platform.OS === 'web') {
+        replacingAfterSignOut = true
+        window.addEventListener('pageshow', () => { replacingAfterSignOut = false }, { once: true })
         window.location.replace(targetUrl)
         return
     }

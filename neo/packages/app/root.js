@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useCurrentUser, seedCurrentUserFromPageData, isWebAuthReady } from 'app/context/user';
 import { isObjectsEqual, storageClear } from 'app/lib/util';
-import { clearClientSessionState } from 'app/lib/platform/session-cleanup';
+import { clearClientSessionState, isReplacingAfterSignOut } from 'app/lib/platform/session-cleanup';
 import { useRouter, redirectTo } from 'app/lib/hooks/router'
 import Layouts from 'app/components/layouts';
 import { useSetScrollDirection, useSetScrollValue } from 'app/context/jotai/layout';
@@ -46,6 +46,7 @@ export function Root(props) {
 
         // Reload only on user change, not on initial load
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
+            if (!currentUser?.id && isReplacingAfterSignOut()) return;
             window.location.reload();
         } else {
             emitter.emit(EVENTS.page, { action: 'reload' });

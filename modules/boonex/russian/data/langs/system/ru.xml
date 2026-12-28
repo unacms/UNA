@@ -2892,6 +2892,10 @@
 	<string name="_sys_access_denied_to_private_content"><![CDATA[Доступ запрещён. Это приватное содержимое.]]></string>
 	<string name="_sys_actions"><![CDATA[Действия]]></string>
 	<string name="_sys_active"><![CDATA[Активный]]></string>
+  <string name="_sys_account_sessions_legacy"><![CDATA[Чтобы выйти на других устройствах, измените пароль.]]></string>
+  <string name="_sys_account_sessions_notice"><![CDATA[Все ваши сеансы на этом сайте, включая текущий, завершатся. Вам потребуется войти снова.]]></string>
+  <string name="_sys_account_sessions_submit"><![CDATA[Выйти на всех устройствах]]></string>
+  <string name="_sys_account_sessions_title"><![CDATA[Устройства с активным сеансом]]></string>
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Настройки email сохранены.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Пароль изменён.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Настройки аккаунта успешно сохранены]]></string>
