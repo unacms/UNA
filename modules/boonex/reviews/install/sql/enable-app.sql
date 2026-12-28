@@ -68,4 +68,5 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_view_sub
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_courses_view_submenu' AND `module`='bx_reviews' AND `name`='reviews-context';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_events_view_submenu' AND `module`='bx_reviews' AND `name`='reviews-context';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_groups_view_submenu' AND `module`='bx_reviews' AND `name`='reviews-context';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_jobs_view_submenu' AND `module`='bx_reviews' AND `name`='reviews-context';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_spaces_view_submenu' AND `module`='bx_reviews' AND `name`='reviews-context';

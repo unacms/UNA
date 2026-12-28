@@ -89,6 +89,11 @@ class ReviewsAppTest extends BxDolIntegrationTestCase
         return (int)(array_column($aRows, 'reviews_num', 'reviewed_profile')[$iProfile] ?? 0);
     }
 
+    public function testJobsMenuEnablesOnlyTheStockReviewsTabOnUpgrade(): void
+    {
+        $this->assertSame([1, 0, 0, 0, 0], ReviewsAppTestDb::jobsMenuVisibility());
+    }
+
     public function testMissingReviewHasNoDetailsOrComments(): void
     {
         $this->assertEmpty($this->module->serviceEntityVotingOptions(-1));
@@ -99,6 +104,28 @@ class ReviewsAppTest extends BxDolIntegrationTestCase
 
 final class ReviewsAppTestDb
 {
+    public static function jobsMenuVisibility(): array
+    {
+        $oDb = BxDolDb::getInstance();
+        $sFile = BX_DIRECTORY_PATH_MODULES . 'boonex/reviews/migrations/2026122906_app_jobs_reviews.sql';
+        $sSql = str_replace('`sys_menu_items`', '`test_reviews_jobs`', file_get_contents($sFile));
+        $oDb->query("CREATE TEMPORARY TABLE `test_reviews_jobs` (
+            `id` INT, `set_name` VARCHAR(64), `module` VARCHAR(64), `name` VARCHAR(64), `title` VARCHAR(128),
+            `link` VARCHAR(128), `visible_for_levels` INT, `active` INT, `active_api` INT, `hidden_on` VARCHAR(64), `config_api` TEXT)");
+        try {
+            $oDb->query("INSERT INTO `test_reviews_jobs`
+                SELECT n.id, 'bx_jobs_view_submenu', 'bx_reviews', 'reviews-context', '_bx_reviews_menu_item_title_view_entries_in_context',
+                    'page.php?i=reviews-context&profile_id={profile_id}', IF(n.id=5, 2, 2147483647), n.id<>2, 0,
+                    IF(n.id=3, 'mobile', ''), IF(n.id=4, '{}', '')
+                FROM (SELECT 1 AS id UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5) n");
+            $oDb->query($sSql);
+            $oDb->query($sSql);
+            return array_map('intval', $oDb->getColumn("SELECT `active_api` FROM `test_reviews_jobs` ORDER BY `id`"));
+        } finally {
+            $oDb->query("DROP TEMPORARY TABLE `test_reviews_jobs`");
+        }
+    }
+
     public static function addOption(string $sKey): int
     {
         $oDb = BxDolDb::getInstance();
