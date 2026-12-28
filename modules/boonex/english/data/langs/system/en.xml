@@ -4321,6 +4321,7 @@
     <string name="_sys_menu_item_title_public_menu"><![CDATA[Browse]]></string>
     <string name="_sys_menu_item_title_add_content"><![CDATA[Add...]]></string>
     <string name="_sys_menu_item_title_cart"><![CDATA[Shopping cart]]></string>
+    <string name="_sys_menu_item_title_cmt_author_comments"><![CDATA[Comments by this author in this thread]]></string>
     <string name="_sys_menu_item_title_cmts_administration"><![CDATA[Comments]]></string>
     <string name="_sys_menu_item_title_audit_administration"><![CDATA[Audit]]></string>
     <string name="_sys_menu_item_title_cmts_item_delete"><![CDATA[Delete]]></string>
@@ -5844,4 +5845,5 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_cmt_author_thread_count"><![CDATA[Comments here ({0})]]></string>
 </resources>

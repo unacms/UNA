@@ -111,6 +111,17 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
             ));
     }
 
+    protected function _getMenuItemAuthorComments($aItem)
+    {
+        $iCount = $this->_oCmts->getThreadAuthorCount($this->_aCmt);
+        if(!$iCount)
+            return '';
+
+        return $this->getUnitMetaItemText(_t('_cmt_author_thread_count', $iCount), [
+            'class' => $this->_sStylePrefix . '-author-comments'
+        ]);
+    }
+
     protected function _getMenuItemMembership($aItem)
     {
         $iUserId = bx_get_logged_profile_id();

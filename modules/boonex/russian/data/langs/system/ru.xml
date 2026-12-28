@@ -4291,6 +4291,7 @@
     <string name="_sys_menu_item_title_public_menu"><![CDATA[Обзор]]></string>
     <string name="_sys_menu_item_title_add_content"><![CDATA[Добавить...]]></string>
     <string name="_sys_menu_item_title_cart"><![CDATA[Корзина]]></string>
+    <string name="_sys_menu_item_title_cmt_author_comments"><![CDATA[Комментарии автора в этой ветке]]></string>
     <string name="_sys_menu_item_title_cmts_administration"><![CDATA[Комментарии]]></string>
     <string name="_sys_menu_item_title_audit_administration"><![CDATA[Аудит]]></string>
     <string name="_sys_menu_item_title_cmts_item_delete"><![CDATA[Удалить]]></string>
@@ -5755,4 +5756,5 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_cmt_author_thread_count"><![CDATA[Комментарии здесь ({0})]]></string>
 </resources>

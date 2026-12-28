@@ -25,6 +25,8 @@ class BxBaseCmts extends BxDolCmts
     protected $_sStylePrefix;
 
     protected $_aHtmlIds;
+    private $_aThreadAuthorCounts = [];
+    private $_sThreadAuthorScope;
     
     protected $_aAclId2Name;
     /**
@@ -332,6 +334,24 @@ class BxBaseCmts extends BxDolCmts
             'content' => $sContent,
             'menu' => $sBlockMenu,
         ];
+    }
+
+    /** Lazy so a disabled menu item costs no query. Keep only the current viewer and thread. */
+    public function getThreadAuthorCount($aCmt)
+    {
+        $iAuthor = (int)($aCmt['cmt_author_id'] ?? 0);
+        $iObject = (int)$this->getId();
+        if($iAuthor <= 0 || !$iObject || (int)($aCmt['cmt_object_id'] ?? 0) !== $iObject)
+            return 0;
+
+        $iViewer = $this->_getAuthorId();
+        $sScope = $iObject . ':' . $iViewer . ':' . (int)$this->isModerator();
+        if($sScope !== $this->_sThreadAuthorScope) {
+            $this->_aThreadAuthorCounts = $this->_oQuery->getThreadAuthorCounts($iObject, $iViewer);
+            $this->_sThreadAuthorScope = $sScope;
+        }
+
+        return (int)($this->_aThreadAuthorCounts[$iAuthor] ?? 0);
     }
 
     /**

@@ -424,6 +424,20 @@ class BxDolCmtsQuery extends BxDolDb
      */
     public function getComments ($iId, $iCmtVParentId = 0, $iAuthorId = 0, $sFilter = '', $aOrder = array(), $iStart = 0, $iCount = -1, $bIdsOnly = false)
     {
+        [$sQuery, $aBindings] = $this->getCommentsQuery($iId, $iCmtVParentId, $iAuthorId, $sFilter, $aOrder, $iStart, $iCount, $bIdsOnly);
+        return $bIdsOnly ? $this->getColumn($sQuery, $aBindings) : $this->getAll($sQuery, $aBindings);
+    }
+
+    /** Count visible comments across all reply levels of one object, using the list's visibility hooks. */
+    public function getThreadAuthorCounts($iId, $iViewerId)
+    {
+        [$sQuery, $aBindings] = $this->getCommentsQuery($iId, -1, $iViewerId, '', [], 0, -1, true, true);
+        return $this->getPairs("SELECT `cmt_author_id`, COUNT(DISTINCT `cmt_id`) AS `total`
+            FROM ($sQuery) AS `visible` GROUP BY `cmt_author_id`", 'cmt_author_id', 'total', $aBindings);
+    }
+
+    protected function getCommentsQuery($iId, $iCmtVParentId, $iAuthorId, $sFilter, $aOrder, $iStart, $iCount, $bIdsOnly, $bIncludeAuthor = false)
+    {
     	$aBindings = array(
             'cmt_object_id' => $iId,
             'system_id' => $this->_oMain->getSystemId()
@@ -500,6 +514,12 @@ class BxDolCmtsQuery extends BxDolDb
                 `{$this->_sTableIds}`.`id` AS `cmt_unique_id`,
                 `{$this->_sTableIds}`.`status_admin` AS `cmt_status_admin`";
 
+        if($bIncludeAuthor) {
+            $sSelect .= ", `{$this->_sTable}`.`cmt_author_id`";
+            $sWhereClause .= " AND `{$this->_sTable}`.`cmt_author_id` > 0 AND `p`.`status`='active'";
+            $sOrder = '';
+        }
+
         $sQuery = "SELECT
                 $sSelect
                 $sFields
@@ -542,7 +562,7 @@ class BxDolCmtsQuery extends BxDolDb
 
         $sQuery = $sQuery . $sJoin . " WHERE `{$this->_sTable}`.`cmt_object_id`=:cmt_object_id AND (ISNULL(`p`.`status`) OR `p`.`status`='active' OR `{$this->_sTable}`.`cmt_replies`!=0)" . $sWhereClause . $sOrder . $sLimit;
 
-        return $bIdsOnly ? $this->getColumn($sQuery, $aBindings) : $this->getAll($sQuery, $aBindings);
+        return [$sQuery, $aBindings];
     }
 
     protected function getCommentsCheckStatus($iAuthorId, $sStatus = BX_CMT_STATUS_ACTIVE)
