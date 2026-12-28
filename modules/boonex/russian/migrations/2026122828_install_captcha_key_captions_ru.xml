@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_adm_stg_cpt_option_sys_recaptcha_key_private" old="reCAPTCHA/hCaptcha - приватный ключ"><![CDATA[reCAPTCHA/hCaptcha - секретный ключ]]></string_upd>
+    <string_upd name="_adm_stg_cpt_option_sys_recaptcha_key_public" old="reCAPTCHA/hCaptcha - публичный ключ"><![CDATA[reCAPTCHA/hCaptcha - ключ сайта]]></string_upd>
+</resources>
