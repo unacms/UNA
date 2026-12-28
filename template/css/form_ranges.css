@@ -1,0 +1,23 @@
+.bx-form-input-wrapper-slider,
+.bx-form-input-wrapper-doublerange {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: var(--bx-form-row-gap, 1em);
+}
+
+.bx-form-input-wrapper-slider > input.bx-form-range-processed,
+.bx-form-input-wrapper-doublerange > input.bx-form-doublerange-processed {
+    width: auto;
+    max-width: 100%;
+}
+
+.bx-form-input-wrapper-slider .ui-slider,
+.bx-form-input-wrapper-doublerange .ui-slider {
+    flex: 1 0 calc(2 * var(--bx-control-mini, 2em));
+}
+
+.bx-form-input-wrapper-slider .ui-slider .ui-slider-handle,
+.bx-form-input-wrapper-doublerange .ui-slider .ui-slider-handle {
+    z-index: 1;
+}

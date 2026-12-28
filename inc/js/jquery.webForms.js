@@ -279,11 +279,14 @@ function bx_form_textarea_init(e) {
         $("input", this).each(function() {
             var oInput = $(this);
 
-            var onCreateRange = function (event, ui) {
-                var eInput = $(this).parent().find('input');
-                var iSliderWidth = eInput.innerWidth() - 160;
-                $(this).css('width',  iSliderWidth + 'px').css('top', (eInput.innerHeight() - $(this).outerHeight())/2 + 1 + 'px');
-                eInput.css('padding-right', (iSliderWidth + parseFloat($(this).css('margin-right')) + 10) + 'px');                        
+            // Let the layout follow the container. Reserve enough characters for either endpoint.
+            var onCreateRange = function () {
+                if (oInput.attr('size'))
+                    return;
+
+                var iDigits = Math.max(String(iMin).length, String(iMax).length);
+                var iSize = sRangeDv ? iDigits * 2 + sRangeDv.length : iDigits;
+                oInput.attr('size', Math.max(iSize, oInput.val().length));
             };
 
             // DoubleRange
@@ -295,7 +298,7 @@ function bx_form_textarea_init(e) {
 
                 cur.addClass('bx-form-doublerange-processed');
 
-                var $slider = $('<div class="bx-def-margin-right"></div>').insertAfter(cur);
+                var $slider = $('<div class="bx-def-margin-leftright"></div>').insertAfter(cur);
 
                 var iMin = cur.attr("min") ? parseFloat(cur.attr("min"), 10) : 0;
                 var iMax = cur.attr("max") ? parseFloat(cur.attr("max"), 10) : 100;
@@ -350,9 +353,7 @@ function bx_form_textarea_init(e) {
 
                 cur.addClass('bx-form-range-processed');
 
-                var $slider = $('<div class="bx-def-margin-right"></div>').insertAfter(cur)
-
-                $slider.css('width', ($slider.parent().innerWidth() - cur.outerWidth() - 50) + 'px');
+                var $slider = $('<div class="bx-def-margin-leftright"></div>').insertAfter(cur);
 
                 var iMin = cur.attr("min") ? parseFloat(cur.attr("min"), 10) : 0;
                 var iMax = cur.attr("max") ? parseFloat(cur.attr("max"), 10) : 100;
