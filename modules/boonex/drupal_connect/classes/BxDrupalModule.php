@@ -32,6 +32,40 @@ class BxDrupalModule extends BxBaseModConnectModule
         return false;
     }
 
+    public function actionRegister()
+    {
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
+        bx_import('Registration', $this->_aModule);
+        $oRegistration = new BxDrupalRegistration($this);
+        $sUrl = BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'register';
+        $this->_oTemplate->getPage(_t('_bx_drupal_register'), $oRegistration->getRegistrationForm($sUrl));
+    }
+
+    private function startRegistration(string $sUid): void
+    {
+        $bAjax = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
+        if (BxDolAccount::getJoinMode() === BxDolAccount::JOIN_CLOSED) {
+            if ($bAjax) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['res' => _t('_sys_txt_join_closed'), 'form' => MsgBox(_t('_sys_txt_join_closed'))]);
+            } else {
+                $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t('_sys_txt_join_closed')));
+            }
+            return;
+        }
+
+        bx_import('Registration', $this->_aModule);
+        $oRegistration = new BxDrupalRegistration($this);
+        $oRegistration->begin($sUid);
+        $sRegister = BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'register';
+        if ($bAjax) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['redirect' => $sRegister]);
+        } else {
+            header('Location: ' . $sRegister, true, 303);
+        }
+    }
+
     function actionLoginSubmit()
     {
         require_once(BX_DIRECTORY_PATH_INC . "design.inc.php");
@@ -41,6 +75,12 @@ class BxDrupalModule extends BxBaseModConnectModule
         $oForm->initChecker();
         $oForm->setRole(bx_get('role'));
         $bLoginSuccess = $oForm->isSubmittedAndValid();
+
+        // Only an authenticated Drupal core response on this form can start the handoff.
+        if (!$bLoginSuccess && !isLogged() && $oForm->getRegistrationUid() !== '') {
+            $this->startRegistration($oForm->getRegistrationUid());
+            return;
+        }
 
         // sign in the local account of the Drupal user that the password was checked for, not an account found by the typed login;
         // the account may still be refused (locked) or continue with two-factor sign-in
@@ -136,9 +176,10 @@ class BxDrupalModule extends BxBaseModConnectModule
             return $oProfile->id();
         }
 
-        // Drupal core returns no email. It can authenticate a linked profile only.
-        if (!empty($aRemoteProfileInfo['linked_only']))
-            return _t('_sys_connect_profile_error_info');
+        // A new core ID can start registration, but is never a local sign-in.
+        if (!empty($aRemoteProfileInfo['linked_only'])) {
+            return $iLocalProfileId ? _t('_sys_connect_profile_error_info') : null;
+        }
 
         // register new user, or link an existing account with the same verified email
         $aRemoteProfileInfo['id'] = $mixedRemoteId;

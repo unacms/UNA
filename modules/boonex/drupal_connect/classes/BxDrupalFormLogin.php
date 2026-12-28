@@ -10,6 +10,12 @@
 class BxDrupalFormLogin extends BxTemplFormLogin
 {
     protected $iProfileId = 0;
+    private $sRegistrationUid = '';
+
+    public function getRegistrationUid(): string
+    {
+        return $this->sRegistrationUid;
+    }
 
     public function __construct($aInfo, $oTemplate)
     {
@@ -51,6 +57,7 @@ class BxDrupalFormLogin extends BxTemplFormLogin
     function checkPassword ($sEmail, $sPassword, $iRole = 1)
     {
         $this->iProfileId = 0;
+        $this->sRegistrationUid = '';
         $bCore = $this->isCoreLogin();
         $mixedData = $this->call($bCore
             ? ['name' => $sEmail, 'pass' => $sPassword]
@@ -72,6 +79,10 @@ class BxDrupalFormLogin extends BxTemplFormLogin
 
         // find or create the local profile of this Drupal user
         $mixedProfileId = bx_srv('bx_drupal', 'handle_user', array($mixedData));
+        if ($bCore && $mixedProfileId === null) {
+            $this->sRegistrationUid = (string)$mixedId;
+            return _t('_bx_drupal_register');
+        }
         $oProfile = is_numeric($mixedProfileId) ? BxDolProfile::getInstance((int)$mixedProfileId) : null;
 
         // a locked account can't sign in through Drupal either
