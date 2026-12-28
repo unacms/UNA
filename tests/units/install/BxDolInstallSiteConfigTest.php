@@ -130,6 +130,7 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
     public function testAiProxyIsMaintainedInSourceButNotOfferedOrPackaged(): void
     {
         $this->assertContains('ai_proxy', self::moduleUris());
+        $this->assertSame(['profiles' => ['persons']], self::config()->getModuleGroups(['ai_proxy', 'persons']));
         $this->assertArrayNotHasKey('ai_proxy', self::call(self::config(), 'getSelectValues', 'module'));
 
         $oBuild = simplexml_load_file(dirname(__DIR__, 3) . '/build.xml');
