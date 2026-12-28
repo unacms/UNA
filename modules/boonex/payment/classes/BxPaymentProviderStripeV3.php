@@ -66,6 +66,18 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         if(empty($aCartInfo) || !is_array($aCartInfo))
             return echoJson(array('msg' => _t('_bx_payment_err_nothing_selected')));
 
+        /*
+         * A member who has a subscription for a module which allows one subscription only changes
+         * the subscription instead of starting a second one.
+         */
+        $aChange = $this->_oModule->getObjectSubscriptions()->subscribeOrChange($aParams['seller_id'], $aParams['module_id'], $aParams['item_id'], $aParams['item_count'], $aParams['item_addons'], $aParams['redirect']);
+        if($aChange !== null) {
+            if((int)$aChange['code'] == 0)
+                return echoJson(array('msg' => $aChange['message'], 'reload' => 1));
+
+            return echoJson(array('msg' => $aChange['message']));
+        }
+
         $aItem = reset($aCartInfo['items']);
 
         $aSessionParams = array(
@@ -331,6 +343,167 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             'error_code' => $aResult['code'],
             'error_msg' => _t($aResult['message'])
         ));
+
+        return $aResult;
+    }
+
+    public function isCancelAtPeriodEndSupported()
+    {
+        return true;
+    }
+
+    public function isChangeRecurringSupported()
+    {
+        return true;
+    }
+
+    public function getMenuItemsActionsRecurring($iClientId, $iVendorId, $aParams = array())
+    {
+        $aItems = parent::getMenuItemsActionsRecurring($iClientId, $iVendorId, $aParams);
+        if(empty($aItems) || !is_array($aItems))
+            return $aItems;
+
+        /*
+         * What a subscription is for is changed by choosing another item in the module it belongs to.
+         * The price of a Stripe v3 subscription isn't a plan that could be switched here.
+         */
+        $sId = 'bx-payment-strp-details_change';
+        foreach($aItems as $iKey => $aItem)
+            if(isset($aItem['id']) && $aItem['id'] == $sId)
+                unset($aItems[$iKey]);
+
+        return array_values($aItems);
+    }
+
+    public function changeDetailsRecurring($iPendingId, $sCustomerId, $sSubscriptionId)
+    {
+        return array('code' => 1, 'message' => _t($this->_sLangsPrefix . 'err_not_supported'));
+    }
+
+    public function cancelRecurring($iPendingId, $sCustomerId, $sSubscriptionId, $bAtPeriodEnd = false)
+    {
+        $aSubscription = $this->_getSubscriptionForChange($sCustomerId, $sSubscriptionId);
+        if($aSubscription === 'gone')
+            return true;
+
+        if($aSubscription === false)
+            return false;
+
+        /*
+         * A schedule renews the subscription on its own when its phases end.
+         */
+        if($this->_releaseSchedule($aSubscription) === false)
+            return false;
+
+        if(!$bAtPeriodEnd)
+            return $this->_cancelSubscription($sCustomerId, $sSubscriptionId) !== false;
+
+        try {
+            $oSubscription = $this->_getStripe()->subscriptions->update($sSubscriptionId, array(
+                'cancel_at_period_end' => true
+            ));
+        }
+        catch (Exception $oException) {
+            return $this->_processException('Cancel Subscription At Period End Error: ', $oException);
+        }
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_payment-stripe_v3_cancel_subscription 'bx_payment', 'stripe_v3_cancel_subscription' - hook after a subscription was canceled or was set to be canceled at the end of the period
+         * - $unit_name - equals `bx_payment`
+         * - $action - equals `stripe_v3_cancel_subscription`
+         * - $object_id - not used
+         * - $sender_id - not used
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `subscription_id` - [string] unique subscription id
+         *      - `subscription_object` - [object] an instance of subscription, redurned by payment provider
+         *      - `at_period_end` - [boolean] whether the subscription was set to be canceled at the end of the period instead of being canceled at once
+         * @hook @ref hook-bx_payment-stripe_v3_cancel_subscription
+         */
+        bx_alert($this->_oModule->_oConfig->getName(), $this->_sName . '_cancel_subscription', 0, false, [
+            'subscription_id' => $sSubscriptionId,
+            'subscription_object' => &$oSubscription,
+            'at_period_end' => true
+        ]);
+
+        return true;
+    }
+
+    public function changeRecurring($iPendingId, $sCustomerId, $sSubscriptionId, $aCartInfo, $sDirection)
+    {
+        if(empty($aCartInfo['items']) || !is_array($aCartInfo['items']))
+            return false;
+
+        $aSubscription = $this->_getSubscriptionForChange($sCustomerId, $sSubscriptionId);
+        if($aSubscription === 'gone')
+            return array('error' => 'gone');
+
+        if($aSubscription === false)
+            return false;
+
+        $aItemsOld = $this->_getItems($aSubscription);
+        if(empty($aItemsOld))
+            return false;
+
+        $sCurrency = strtoupper((string)($aItemsOld[0]['price']['currency'] ?? ''));
+        if(empty($sCurrency))
+            return false;
+
+        $aSpecs = [];
+        foreach($aCartInfo['items'] as $aItem)
+            $aSpecs = array_merge($aSpecs, $this->_getPriceSpecs(BX_PAYMENT_TYPE_RECURRING, $aItem, array(
+                'vendor_currency_code' => $aCartInfo['vendor_currency_code'] ?? ''
+            )));
+
+        if(empty($aSpecs))
+            return false;
+
+        $bIntervalChanged = $this->_isIntervalChanged($aItemsOld, $aSpecs);
+        $bTrial = $aSubscription['status'] == 'trialing';
+
+        /*
+         * Nothing is charged during a trial, and a trial cannot be moved to another period.
+         */
+        if($bTrial && $bIntervalChanged)
+            return array('error' => 'trial');
+
+        /*
+         * Stripe resets the date a subscription is renewed at and charges a whole period at once
+         * when the price of the subscription is replaced with the price of another period, so an
+         * upgrade to another period isn't performed: the member would be charged for a period they
+         * didn't ask for instead of the difference, and the date they have paid until would be lost.
+         */
+        if($bIntervalChanged && $sDirection == 'upgrade')
+            return array('error' => 'period');
+
+        $aPrices = $this->_createPrices($aSpecs, $sCurrency);
+        if($aPrices === false)
+            return false;
+
+        $aItems = $this->_getItemsForUpdate($aItemsOld, $aPrices);
+        if($aItems === false)
+            return false;
+
+        /*
+         * A schedule renews the subscription on its own when its phases end, and the change
+         * would be lost.
+         */
+        if($this->_releaseSchedule($aSubscription) === false)
+            return false;
+
+        if($sDirection == 'upgrade' && !$bTrial)
+            $aResult = $this->_changeWithInvoice($sSubscriptionId, $aSubscription, $aItems);
+        else if($bIntervalChanged)
+            $aResult = $this->_changeWithSchedule($sSubscriptionId, $aSubscription, $aPrices);
+        else
+            $aResult = $this->_changeWithoutProration($sSubscriptionId, $aItems);
+
+        if($aResult === false || isset($aResult['error']))
+            return $aResult;
+
+        $aResult['amount'] = $this->_getAmount($aPrices);
+        $aResult['currency'] = $sCurrency;
+        $aResult['interval_changed'] = $bIntervalChanged;
 
         return $aResult;
     }
@@ -1108,65 +1281,663 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
     {
         $aLineItems = $aMetaItems = [];
 
+        foreach($this->_getPriceSpecs($sType, $aItem, $aParams) as $aSpec) {
+            $aPriceData = [
+                'currency' => $aSpec['currency'],
+                'product_data' => $aSpec['product_data'],
+                'unit_amount' => 100 * $aSpec['price'],
+            ];
+
+            if(!empty($aSpec['recurring']))
+                $aPriceData['recurring'] = $aSpec['recurring'];
+
+            $aLineItems[] = [
+                'price_data' => $aPriceData,
+                'quantity' => $aSpec['quantity'],
+            ];
+
+            $aMetaItems[] = $aSpec['descriptor'];
+        }
+
+        return [$aLineItems, $aMetaItems];
+    }
+
+    /**
+     * What an item and its addons are sold for: the product, the price, the quantity and the period
+     * of each of them.
+     */
+    protected function _getPriceSpecs($sType, $aItem, $aParams = [])
+    {
+        $aSpecs = [];
+
         $bRecurring = $sType == BX_PAYMENT_TYPE_RECURRING;
         $sCurrency = ($sKey = 'vendor_currency_code') && !empty($aParams[$sKey]) ? $aParams[$sKey] : $this->_oModule->_oConfig->getDefaultCurrencyCode();
 
-        $aProductData = [
-            'name' => $aItem['title']
-        ];
-        if(!empty($aItem['description']))
-            $aProductData['description'] = strmaxtextlen(strip_tags($aItem['description']), 60, '...');
+        $aItems = [$aItem];
+        if(!empty($aItem['addons']) && is_array($aItem['addons']))
+            $aItems = array_merge($aItems, array_values($aItem['addons']));
 
-        $aLineItem = [
-            'price_data' => [
+        foreach($aItems as $aItemInfo) {
+            $aProductData = [
+                'name' => $aItemInfo['title']
+            ];
+            if(!empty($aItemInfo['description']))
+                $aProductData['description'] = strmaxtextlen(strip_tags($aItemInfo['description']), 60, '...');
+
+            $aSpec = [
                 'currency' => $sCurrency,
                 'product_data' => $aProductData,
-                'unit_amount' => 100 * $this->_oModule->_oConfig->getPrice($sType, $aItem, $this->_iAmountPrecision),
-            ],
-            'quantity' => $aItem['quantity'],
-        ];
-        
-        if($bRecurring && ($mixedPeriod = $this->_oModule->_oConfig->getPeriod($sType, $aItem)) !== false) {
-            list($iPeriod, $sPeriodUnit) = $mixedPeriod;
-            $aLineItem['price_data']['recurring'] = [
-                'interval' => $sPeriodUnit,
-                'interval_count' => $iPeriod
+                'price' => $this->_oModule->_oConfig->getPrice($sType, $aItemInfo, $this->_iAmountPrecision),
+                'quantity' => $aItemInfo['quantity'],
+                'descriptor' => $this->_oModule->_oConfig->descriptorA2S([$aItemInfo['module_id'], $aItemInfo['id']]),
+            ];
+
+            if($bRecurring && ($mixedPeriod = $this->_oModule->_oConfig->getPeriod($sType, $aItemInfo)) !== false) {
+                list($iPeriod, $sPeriodUnit) = $mixedPeriod;
+                $aSpec['recurring'] = [
+                    'interval' => $sPeriodUnit,
+                    'interval_count' => $iPeriod
+                ];
+            }
+
+            $aSpecs[] = $aSpec;
+        }
+
+        return $aSpecs;
+    }
+
+    /**
+     * The subscription as an array, 'gone' when the payment provider has no such subscription any
+     * more, or false on error.
+     */
+    protected function _getSubscriptionForChange($sCustomerId, $sSubscriptionId)
+    {
+        $oSubscription = null;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_payment-stripe_v3_retrieve_subscription 'bx_payment', 'stripe_v3_retrieve_subscription' - hook to override subscription data retrieved from payment provider
+         * It's equivalent to @ref hook-bx_payment-stripe_retrieve_subscription
+         * @hook @ref hook-bx_payment-stripe_v3_retrieve_subscription
+         */
+        bx_alert($this->_oModule->_oConfig->getName(), $this->_sName . '_retrieve_subscription', 0, false, [
+            'subscription_id' => &$sSubscriptionId,
+            'subscription_object' => &$oSubscription
+        ]);
+
+        try {
+            if(empty($oSubscription))
+                $oSubscription = $this->_getStripe()->subscriptions->retrieve($sSubscriptionId);
+        }
+        catch (Exception $oException) {
+            if($this->_isResourceMissing($oException))
+                return 'gone';
+
+            return $this->_processException('Retrieve Subscription Error: ', $oException);
+        }
+
+        $aSubscription = $oSubscription->jsonSerialize();
+        if(empty($aSubscription) || !is_array($aSubscription))
+            return false;
+
+        if(in_array($aSubscription['status'] ?? '', ['canceled', 'incomplete_expired']))
+            return 'gone';
+
+        return $aSubscription;
+    }
+
+    protected function _isResourceMissing($oException)
+    {
+        if(!method_exists($oException, 'getHttpStatus') || (int)$oException->getHttpStatus() != 404)
+            return false;
+
+        $aError = $oException->getJsonBody();
+
+        return isset($aError['error']['code']) && $aError['error']['code'] == 'resource_missing';
+    }
+
+    protected function _getItems($aSubscription)
+    {
+        if(empty($aSubscription['items']['data']) || !is_array($aSubscription['items']['data']))
+            return [];
+
+        return array_values($aSubscription['items']['data']);
+    }
+
+    protected function _isIntervalChanged($aItemsOld, $aSpecs)
+    {
+        foreach($aSpecs as $iIndex => $aSpec) {
+            if(empty($aSpec['recurring']))
+                return true;
+
+            $aRecurringOld = $aItemsOld[$iIndex]['price']['recurring'] ?? ($aItemsOld[0]['price']['recurring'] ?? null);
+            if(empty($aRecurringOld))
+                return true;
+
+            if($aRecurringOld['interval'] != $aSpec['recurring']['interval'] || (int)$aRecurringOld['interval_count'] != (int)$aSpec['recurring']['interval_count'])
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * A price for each of the specs, in the currency of the subscription.
+     */
+    protected function _createPrices($aSpecs, $sCurrency)
+    {
+        $aPrices = [];
+
+        foreach($aSpecs as $aSpec) {
+            if(empty($aSpec['recurring']) || (int)$aSpec['recurring']['interval_count'] < 1)
+                return false;
+
+            $fPrice = (float)$aSpec['price'];
+            if(strcasecmp($aSpec['currency'], $sCurrency) !== 0) {
+                $fPrice = $this->_oModule->serviceConvert($fPrice, $aSpec['currency'], $sCurrency);
+                if($fPrice === false)
+                    return false;
+            }
+
+            try {
+                $oPrice = $this->_getStripe()->prices->create([
+                    'currency' => strtolower($sCurrency),
+                    'product_data' => $aSpec['product_data'],
+                    'unit_amount' => (int)round(100 * $fPrice),
+                    'recurring' => $aSpec['recurring'],
+                ]);
+            }
+            catch (Exception $oException) {
+                return $this->_processException('Create Price Error: ', $oException);
+            }
+
+            $aPrices[] = [
+                'id' => $oPrice->id,
+                'price' => $fPrice,
+                'quantity' => (int)$aSpec['quantity'],
+                'recurring' => $aSpec['recurring'],
             ];
         }
 
-        $aLineItems[] = $aLineItem;
-        $aMetaItems[] = $this->_oModule->_oConfig->descriptorA2S([$aItem['module_id'], $aItem['id']]);
+        return $aPrices;
+    }
 
-        if(!empty($aItem['addons']) && is_array($aItem['addons']))
-            foreach($aItem['addons'] as $aAddon) {
-                $aAddonData = [
-                    'name' => $aAddon['title']
-                ];
-                if(!empty($aAddon['description']))
-                    $aAddonData['description'] = strmaxtextlen(strip_tags($aAddon['description']), 60, '...');
+    /**
+     * The items of a subscription update: the existing items get the new prices, the ones which
+     * aren't sold any more are deleted.
+     */
+    protected function _getItemsForUpdate($aItemsOld, $aPrices)
+    {
+        $aItems = [];
 
-                $aLineItem = [
-                    'price_data' => [
-                        'currency' => $sCurrency,
-                        'product_data' => $aAddonData,
-                        'unit_amount' => 100 * $this->_oModule->_oConfig->getPrice($sType, $aAddon, $this->_iAmountPrecision),
-                    ],
-                    'quantity' => $aAddon['quantity'],
-                ];
-                
-                if($bRecurring && ($mixedPeriod = $this->_oModule->_oConfig->getPeriod($sType, $aAddon)) !== false) {
-                    list($iPeriod, $sPeriodUnit) = $mixedPeriod;
-                    $aLineItem['price_data']['recurring'] = [
-                        'interval' => $sPeriodUnit,
-                        'interval_count' => $iPeriod
-                    ];
-                }
+        foreach($aPrices as $iIndex => $aPrice) {
+            $aItem = [
+                'price' => $aPrice['id'],
+                'quantity' => $aPrice['quantity'],
+            ];
 
-                $aLineItems[] = $aLineItem;
-                $aMetaItems[] = $this->_oModule->_oConfig->descriptorA2S([$aAddon['module_id'], $aAddon['id']]);
+            if(isset($aItemsOld[$iIndex]))
+                $aItem = array_merge(['id' => $aItemsOld[$iIndex]['id']], $this->_getItemSettings($aItemsOld[$iIndex]), $aItem);
+
+            $aItems[] = $aItem;
+        }
+
+        foreach(array_slice($aItemsOld, count($aPrices)) as $aItemOld)
+            $aItems[] = ['id' => $aItemOld['id'], 'deleted' => true];
+
+        return $aItems;
+    }
+
+    /**
+     * The settings of an item which are kept when its price is changed: what an update doesn't
+     * receive is unset.
+     */
+    protected function _getItemSettings($aItemOld)
+    {
+        $aSettings = [];
+
+        if(empty($aItemOld) || !is_array($aItemOld))
+            return $aSettings;
+
+        if(!empty($aItemOld['tax_rates']))
+            $aSettings['tax_rates'] = $this->_getIds($aItemOld['tax_rates']);
+
+        if(!empty($aItemOld['metadata']) && is_array($aItemOld['metadata']))
+            $aSettings['metadata'] = $aItemOld['metadata'];
+
+        if(($aDiscounts = $this->_getDiscounts($aItemOld)))
+            $aSettings['discounts'] = $aDiscounts;
+
+        if(!empty($aItemOld['billing_thresholds']) && is_array($aItemOld['billing_thresholds']))
+            $aSettings['billing_thresholds'] = $aItemOld['billing_thresholds'];
+
+        return $aSettings;
+    }
+
+    /**
+     * The change applies at once and the member is charged now for the difference over the rest
+     * of the period. Stripe doesn't update the subscription when the payment fails.
+     */
+    protected function _changeWithInvoice($sSubscriptionId, $aSubscription, $aItems)
+    {
+        try {
+            $oSubscription = $this->_getStripe()->subscriptions->update($sSubscriptionId, [
+                'items' => $aItems,
+                'proration_behavior' => 'always_invoice',
+                'payment_behavior' => 'error_if_incomplete',
+                'cancel_at_period_end' => false,
+            ]);
+        }
+        catch (Exception $oException) {
+            if(method_exists($oException, 'getHttpStatus') && (int)$oException->getHttpStatus() == 402)
+                return ['error' => 'payment'];
+
+            return $this->_processException('Change Subscription Error: ', $oException);
+        }
+
+        $aSubscriptionNew = $oSubscription->jsonSerialize();
+        if(empty($aSubscriptionNew) || !is_array($aSubscriptionNew))
+            return false;
+
+        /*
+         * The change counts when the invoice for the difference is paid, so it's checked in case
+         * Stripe left it unpaid. An invoice which cannot be read doesn't undo the change: the
+         * payment provider has made the change, and the invoice may have been paid for.
+         */
+        $mixedInvoice = $aSubscriptionNew['latest_invoice'] ?? '';
+        $sInvoiceId = is_array($mixedInvoice) ? (string)($mixedInvoice['id'] ?? '') : (string)$mixedInvoice;
+        if(!empty($sInvoiceId) && $this->_isInvoicePaid($sInvoiceId) === false) {
+            $this->_revertChange($sSubscriptionId, $aSubscription, $sInvoiceId);
+            return ['error' => 'payment'];
+        }
+
+        return $this->_getResult($aSubscriptionNew);
+    }
+
+    /**
+     * Whether the invoice is paid: true or false, null when it cannot be told.
+     */
+    protected function _isInvoicePaid($sInvoiceId)
+    {
+        try {
+            $oInvoice = $this->_getStripe()->invoices->retrieve($sInvoiceId);
+        }
+        catch (Exception $oException) {
+            $this->_processException('Retrieve Invoice Error: ', $oException);
+            return null;
+        }
+
+        return $oInvoice->status == 'paid';
+    }
+
+    protected function _revertChange($sSubscriptionId, $aSubscription, $sInvoiceId = '')
+    {
+        $aItems = [];
+        foreach($this->_getItems($aSubscription) as $aItemOld) {
+            if(empty($aItemOld['price']['id']))
+                continue;
+
+            $aItems[] = array_merge(['id' => $aItemOld['id']], $this->_getItemSettings($aItemOld), [
+                'price' => $aItemOld['price']['id'],
+                'quantity' => $aItemOld['quantity'],
+            ]);
+        }
+
+        try {
+            $this->_getStripe()->subscriptions->update($sSubscriptionId, [
+                'items' => $aItems,
+                'proration_behavior' => 'none',
+                'cancel_at_period_end' => !empty($aSubscription['cancel_at_period_end']),
+            ]);
+        }
+        catch (Exception $oException) {
+            $this->_processException('Revert Subscription Change Error: ', $oException);
+        }
+
+        $this->_voidInvoice($sInvoiceId);
+    }
+
+    /**
+     * Void an invoice which isn't paid yet. An invoice which was paid for cannot be voided, and
+     * an invoice which cannot be read isn't known to be open.
+     */
+    protected function _voidInvoice($sInvoiceId)
+    {
+        if(empty($sInvoiceId))
+            return false;
+
+        try {
+            $oInvoice = $this->_getStripe()->invoices->retrieve($sInvoiceId);
+            if($oInvoice->status != 'open')
+                return false;
+
+            $this->_getStripe()->invoices->voidInvoice($sInvoiceId);
+        }
+        catch (Exception $oException) {
+            $this->_processException('Void Invoice Error: ', $oException);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * The member keeps what was paid for: the new price is charged at the next renewal, nothing
+     * is charged or credited now.
+     */
+    protected function _changeWithoutProration($sSubscriptionId, $aItems)
+    {
+        try {
+            $oSubscription = $this->_getStripe()->subscriptions->update($sSubscriptionId, [
+                'items' => $aItems,
+                'proration_behavior' => 'none',
+                'cancel_at_period_end' => false,
+            ]);
+        }
+        catch (Exception $oException) {
+            return $this->_processException('Change Subscription Error: ', $oException);
+        }
+
+        $aSubscriptionNew = $oSubscription->jsonSerialize();
+        if(empty($aSubscriptionNew) || !is_array($aSubscriptionNew))
+            return false;
+
+        return $this->_getResult($aSubscriptionNew);
+    }
+
+    /**
+     * The member keeps what was paid for, and the new price is charged at the next renewal even
+     * when its period is another one: Stripe would reset the billing date and charge at once if
+     * the price of the subscription was replaced, so the change is scheduled instead.
+     */
+    protected function _changeWithSchedule($sSubscriptionId, $aSubscription, $aPrices)
+    {
+        if(!empty($aSubscription['cancel_at_period_end'])) {
+            try {
+                $this->_getStripe()->subscriptions->update($sSubscriptionId, ['cancel_at_period_end' => false]);
             }
+            catch (Exception $oException) {
+                return $this->_processException('Resume Subscription Error: ', $oException);
+            }
+        }
 
-        return [$aLineItems, $aMetaItems];
+        try {
+            $oSchedule = $this->_getStripe()->subscriptionSchedules->create(['from_subscription' => $sSubscriptionId]);
+        }
+        catch (Exception $oException) {
+            return $this->_processException('Create Subscription Schedule Error: ', $oException);
+        }
+
+        $aSchedule = $oSchedule->jsonSerialize();
+        if(empty($aSchedule['id']) || empty($aSchedule['phases'][0]) || !is_array($aSchedule['phases'][0]))
+            return false;
+
+        $sScheduleId = $aSchedule['id'];
+        $aPhaseOld = $aSchedule['phases'][0];
+
+        $aPhaseCurrent = $this->_getSchedulePhase($aPhaseOld);
+        $aPhaseNext = $this->_getSchedulePhaseNext($aPhaseOld, $aPrices);
+        if($aPhaseCurrent === false || $aPhaseNext === false) {
+            $this->_releaseScheduleById($sScheduleId);
+            return false;
+        }
+
+        $aParams = [
+            'end_behavior' => 'release',
+            'proration_behavior' => 'none',
+            'phases' => [$aPhaseCurrent, $aPhaseNext],
+        ];
+
+        if(($aDefaultSettings = $this->_getScheduleDefaultSettings($aSchedule['default_settings'] ?? [])))
+            $aParams['default_settings'] = $aDefaultSettings;
+
+        try {
+            $oSchedule = $this->_getStripe()->subscriptionSchedules->update($sScheduleId, $aParams);
+        }
+        catch (Exception $oException) {
+            $this->_releaseScheduleById($sScheduleId);
+            return $this->_processException('Update Subscription Schedule Error: ', $oException);
+        }
+
+        $aSchedule = $oSchedule->jsonSerialize();
+        if(empty($aSchedule['phases']) || !is_array($aSchedule['phases']) || count($aSchedule['phases']) != 2 || empty($aSchedule['phases'][1]['start_date'])) {
+            $this->_releaseScheduleById($sScheduleId);
+            return false;
+        }
+
+        return [
+            'date_next' => (int)$aSchedule['phases'][1]['start_date'],
+            'status' => $this->getSubscriptionStatus($aSubscription['status'] ?? ''),
+        ];
+    }
+
+    /**
+     * The phase a subscription is in now, as the schedule takes it: everything it has is passed
+     * back, because what an update doesn't receive is unset.
+     */
+    protected function _getSchedulePhase($aPhase)
+    {
+        if(empty($aPhase['items']) || !is_array($aPhase['items']) || empty($aPhase['start_date']) || empty($aPhase['end_date']))
+            return false;
+
+        $aItems = [];
+        foreach($aPhase['items'] as $aItem) {
+            if(empty($aItem['price']))
+                return false;
+
+            $aItems[] = array_merge($this->_getItemSettings($aItem), [
+                'price' => is_array($aItem['price']) ? $aItem['price']['id'] : $aItem['price'],
+                'quantity' => (int)($aItem['quantity'] ?? 1),
+            ]);
+        }
+
+        return array_merge($this->_getSchedulePhaseSettings($aPhase), [
+            'items' => $aItems,
+            'start_date' => (int)$aPhase['start_date'],
+            'end_date' => (int)$aPhase['end_date'],
+            'proration_behavior' => 'none',
+        ]);
+    }
+
+    /**
+     * The phase the subscription enters at the next renewal: what it is for from then on, for
+     * one period of the new price.
+     */
+    protected function _getSchedulePhaseNext($aPhase, $aPrices)
+    {
+        $aItemsOld = !empty($aPhase['items']) && is_array($aPhase['items']) ? array_values($aPhase['items']) : [];
+
+        $aItems = [];
+        foreach($aPrices as $iIndex => $aPrice)
+            $aItems[] = array_merge($this->_getItemSettings($aItemsOld[$iIndex] ?? []), [
+                'price' => $aPrice['id'],
+                'quantity' => $aPrice['quantity'],
+            ]);
+
+        $aResult = array_merge($this->_getSchedulePhaseSettings($aPhase), [
+            'items' => $aItems,
+            'proration_behavior' => 'none',
+        ]);
+
+        $aRecurring = $aPrices[0]['recurring'];
+        if(in_array($aRecurring['interval'], ['week', 'month', 'year']))
+            $aResult['duration'] = [
+                'interval' => $aRecurring['interval'],
+                'interval_count' => (int)$aRecurring['interval_count'],
+            ];
+        else if(!($iEndDate = $this->_getPhaseEndDate((int)$aPhase['end_date'], $aRecurring)))
+            return false;
+        else
+            $aResult['end_date'] = $iEndDate;
+
+        return $aResult;
+    }
+
+    protected function _getPhaseEndDate($iStart, $aRecurring)
+    {
+        $iCount = max(1, (int)$aRecurring['interval_count']);
+
+        $sInterval = '';
+        switch($aRecurring['interval']) {
+            case 'day':
+                $sInterval = 'P' . $iCount . 'D';
+                break;
+
+            case 'week':
+                $sInterval = 'P' . (7 * $iCount) . 'D';
+                break;
+
+            case 'month':
+                $sInterval = 'P' . $iCount . 'M';
+                break;
+
+            case 'year':
+                $sInterval = 'P' . $iCount . 'Y';
+                break;
+
+            default:
+                return 0;
+        }
+
+        $oDate = date_create('@' . $iStart);
+        if($oDate === false)
+            return 0;
+
+        date_add($oDate, new DateInterval($sInterval));
+
+        return (int)date_format($oDate, 'U');
+    }
+
+    protected function _getSchedulePhaseSettings($aPhase)
+    {
+        $aSettings = [];
+
+        foreach(['application_fee_percent', 'automatic_tax', 'billing_thresholds', 'collection_method', 'default_payment_method', 'description', 'metadata', 'on_behalf_of', 'transfer_data'] as $sKey)
+            if(isset($aPhase[$sKey]) && $aPhase[$sKey] !== null && $aPhase[$sKey] !== [])
+                $aSettings[$sKey] = $aPhase[$sKey];
+
+        if(!empty($aPhase['default_tax_rates']))
+            $aSettings['default_tax_rates'] = $this->_getIds($aPhase['default_tax_rates']);
+
+        if(($aDiscounts = $this->_getDiscounts($aPhase)))
+            $aSettings['discounts'] = $aDiscounts;
+
+        if(($aInvoiceSettings = $this->_getInvoiceSettings($aPhase['invoice_settings'] ?? [])))
+            $aSettings['invoice_settings'] = $aInvoiceSettings;
+
+        return $aSettings;
+    }
+
+    protected function _getScheduleDefaultSettings($aSettings)
+    {
+        $aResult = [];
+
+        if(empty($aSettings) || !is_array($aSettings))
+            return $aResult;
+
+        foreach(['application_fee_percent', 'automatic_tax', 'billing_cycle_anchor', 'billing_thresholds', 'collection_method', 'default_payment_method', 'description', 'on_behalf_of', 'transfer_data'] as $sKey)
+            if(isset($aSettings[$sKey]) && $aSettings[$sKey] !== null && $aSettings[$sKey] !== [])
+                $aResult[$sKey] = $aSettings[$sKey];
+
+        if(($aInvoiceSettings = $this->_getInvoiceSettings($aSettings['invoice_settings'] ?? [])))
+            $aResult['invoice_settings'] = $aInvoiceSettings;
+
+        return $aResult;
+    }
+
+    protected function _getInvoiceSettings($aSettings)
+    {
+        $aResult = [];
+
+        if(empty($aSettings) || !is_array($aSettings))
+            return $aResult;
+
+        foreach(['account_tax_ids', 'days_until_due', 'issuer'] as $sKey)
+            if(isset($aSettings[$sKey]) && $aSettings[$sKey] !== null)
+                $aResult[$sKey] = $aSettings[$sKey];
+
+        return $aResult;
+    }
+
+    protected function _releaseSchedule($aSubscription)
+    {
+        $mixedSchedule = $aSubscription['schedule'] ?? null;
+        if(empty($mixedSchedule))
+            return true;
+
+        $sScheduleId = is_array($mixedSchedule) ? (string)($mixedSchedule['id'] ?? '') : (string)$mixedSchedule;
+        if(empty($sScheduleId))
+            return true;
+
+        return $this->_releaseScheduleById($sScheduleId);
+    }
+
+    protected function _releaseScheduleById($sScheduleId)
+    {
+        try {
+            $oSchedule = $this->_getStripe()->subscriptionSchedules->retrieve($sScheduleId);
+            if(in_array($oSchedule->status, ['not_started', 'active']))
+                $this->_getStripe()->subscriptionSchedules->release($sScheduleId);
+        }
+        catch (Exception $oException) {
+            return $this->_processException('Release Subscription Schedule Error: ', $oException);
+        }
+
+        return true;
+    }
+
+    protected function _getIds($mixed)
+    {
+        $aIds = [];
+
+        if(empty($mixed))
+            return $aIds;
+
+        if(!is_array($mixed))
+            $mixed = [$mixed];
+
+        foreach($mixed as $mixedItem) {
+            $sId = is_array($mixedItem) ? (string)($mixedItem['id'] ?? '') : (string)$mixedItem;
+            if($sId !== '')
+                $aIds[] = $sId;
+        }
+
+        return $aIds;
+    }
+
+    /**
+     * The discounts of a subscription, an item or a phase, in the form the requests take them.
+     */
+    protected function _getDiscounts($aObject)
+    {
+        $aDiscounts = [];
+
+        $mixedDiscounts = $aObject['discounts'] ?? null;
+        if(empty($mixedDiscounts) && !empty($aObject['discount']) && is_array($aObject['discount']))
+            $mixedDiscounts = [$aObject['discount']];
+
+        foreach($this->_getIds($mixedDiscounts) as $sId)
+            $aDiscounts[] = ['discount' => $sId];
+
+        return $aDiscounts;
+    }
+
+    protected function _getResult($aSubscription)
+    {
+        return [
+            'date_next' => $this->_getPeriod($aSubscription, 'current_period_end'),
+            'status' => $this->getSubscriptionStatus($aSubscription['status'] ?? ''),
+        ];
+    }
+
+    protected function _getAmount($aPrices)
+    {
+        $fAmount = 0;
+        foreach($aPrices as $aPrice)
+            $fAmount += $aPrice['price'] * $aPrice['quantity'];
+
+        return round($fAmount, $this->_iAmountPrecision);
     }
 
     protected function _processException($sMessage, &$oException)

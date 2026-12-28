@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Payment">
+    <string_add name="_bx_payment_et_txt_name_subscription_attention"><![CDATA[Подписка требует внимания.]]></string_add>
+    <string_add name="_bx_payment_et_txt_subject_subscription_attention"><![CDATA[Подписка требует внимания.]]></string_add>
+    <string_add name="_bx_payment_et_txt_body_subscription_attention"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Привет,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Подписка требует вашего внимания.</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{reason}</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Информация о подписке:<br />ID: {subscription_id}<br />Заказ: {order}<br />Клиент: {client}<br />Продавец: {seller}<br />Позиции: {items}<br />Сумма: {amount} {currency}</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_payment_msg_subscription_changed"><![CDATA[Готово. Подписка изменена.]]></string_add>
+    <string_add name="_bx_payment_msg_subscription_changed_later"><![CDATA[Готово. Изменение вступит в силу по окончании текущего периода.]]></string_add>
+    <string_add name="_bx_payment_msg_subscription_changed_resumed"><![CDATA[Готово. Подписка изменена и будет продлеваться снова.]]></string_add>
+    <string_add name="_bx_payment_msg_subscription_changed_later_resumed"><![CDATA[Готово. Подписка будет продлеваться снова, а изменение вступит в силу по окончании текущего периода.]]></string_add>
+    <string_add name="_bx_payment_msg_subscription_canceled"><![CDATA[Готово. Подписка не будет продлеваться и останется активной до конца оплаченного периода.]]></string_add>
+    <string_add name="_bx_payment_err_cannot_change_subscription"><![CDATA[Не удалось изменить подписку.]]></string_add>
+    <string_add name="_bx_payment_err_change_payment_failed"><![CDATA[Подписка не изменена, так как оплата не прошла.]]></string_add>
+    <string_add name="_bx_payment_err_change_trial_period"><![CDATA[Во время пробного периода нельзя изменить период подписки.]]></string_add>
+    <string_add name="_bx_payment_err_change_period"><![CDATA[Подписку нельзя изменить, потому что у нового уровня другой расчётный период.]]></string_add>
+    <string_add name="_bx_payment_txt_subscription_attention_reregister"><![CDATA[Подписка была изменена в платёжном провайдере, но изменение не зарегистрировано на сайте.]]></string_add>
+    <string_add name="_bx_payment_txt_subscription_attention_duplicate"><![CDATA[Для участника, у которого уже была подписка, создана вторая, и более раннюю подписку не удалось остановить.]]></string_add>
+    <string_add name="_bx_payment_txt_subscription_attention_cancel"><![CDATA[Не удалось остановить подписку.]]></string_add>
+    <string_add name="_bx_payment_txt_subscription_attention_gone"><![CDATA[В платёжном провайдере такой подписки больше нет.]]></string_add>
+</resources>

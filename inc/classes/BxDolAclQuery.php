@@ -274,7 +274,29 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
             ORDER BY `sys_acl_levels_members`.DateStarts DESC
             LIMIT 1", $iTime, $iTime, $iProfileId);
 
-        return $this->fromMemory('BxDolAclQuery::getLevelCurrent' . $iProfileId . $iTime, 'getRow', $sSql);
+        return $this->fromMemory(self::getLevelCurrentKey($iProfileId, $iTime), 'getRow', $sSql);
+    }
+
+    /**
+     * The memory key getLevelCurrent keeps a profile's level for a moment of time under.
+     */
+    public static function getLevelCurrentKey($iProfileId, $iTime = 0)
+    {
+        return 'BxDolAclQuery::getLevelCurrent' . (int)$iProfileId . '_' . (int)$iTime;
+    }
+
+    /**
+     * Forget every level getLevelCurrent read for a profile, for any moment of time: the profile's
+     * memberships changed, and what was read for a moment in the future may no longer be there.
+     */
+    public function cleanLevelCurrentMemory($iProfileId)
+    {
+        $sPrefix = 'BxDolAclQuery::getLevelCurrent' . (int)$iProfileId . '_';
+        $iPrefixLen = strlen($sPrefix);
+
+        foreach(array_keys(self::$_aDbCacheData) as $sKey)
+            if(strncmp($sKey, $sPrefix, $iPrefixLen) === 0)
+                unset(self::$_aDbCacheData[$sKey]);
     }
 
     function getLevelByIdCached($iLevel)
@@ -434,7 +456,11 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
         return (int)$this->query($sQuery, $aBindings) > 0;
     }
 
-    function insertLevelByProfileId($iProfileId, $iMembershipId, $iDateStarts, $aPeriod, $sTransactionId)
+    /**
+     * @param int $iDateExpires when greater than zero, the membership ends at this UNIX timestamp
+     *                          instead of the end of the period counted from the start date.
+     */
+    function insertLevelByProfileId($iProfileId, $iMembershipId, $iDateStarts, $aPeriod, $sTransactionId, $iDateExpires = 0)
     {
     	$aBindings = array(
             'member_id' => $iProfileId,
@@ -481,7 +507,55 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
             }
     	}
 
+        if((int)$iDateExpires > 0) {
+            $aBindings['date_expires'] = (int)$iDateExpires;
+
+            $sSetClause = ", `DateExpires`=FROM_UNIXTIME(:date_expires)";
+            if(isset($aPeriod['period_trial']) && $aPeriod['period_trial'] === true) {
+                $aBindings['state'] = 'trial';
+
+                $sSetClause .= ", `State`=:state";
+            }
+        }
+
         $sQuery = $this->prepare("INSERT `sys_acl_levels_members` SET `IDMember`=:member_id, `IDLevel`=:level_id, `DateStarts`=FROM_UNIXTIME(:date_starts), `TransactionID`=:transaction_id" . $sSetClause);
+        return (int)$this->query($sQuery, $aBindings) > 0;
+    }
+
+    /**
+     * Delete the memberships of a profile that haven't started yet (queued after the current one).
+     *
+     * @param int          $iProfileId        profile to delete the queued memberships of.
+     * @param string|array $mixedTransactionId when not empty, only the queued memberships with this transaction,
+     *                                         or with one of these transactions, are deleted.
+     * @return boolean whether any membership was deleted.
+     */
+    function deleteQueuedLevelsByProfileId($iProfileId, $mixedTransactionId = '')
+    {
+        $aBindings = ['member_id' => (int)$iProfileId];
+
+        $sQuery = "DELETE FROM `sys_acl_levels_members` WHERE `IDMember`=:member_id AND `DateStarts`>NOW()";
+        if(is_array($mixedTransactionId)) {
+            $aTransactionIds = [];
+            foreach($mixedTransactionId as $sTransactionId) {
+                $sTransactionId = (string)$sTransactionId;
+                if($sTransactionId === '' || $sTransactionId === 'NULL' || in_array($sTransactionId, $aTransactionIds, true))
+                    continue;
+
+                $aTransactionIds[] = $sTransactionId;
+            }
+
+            if(empty($aTransactionIds))
+                return false;
+
+            $sQuery .= " AND `TransactionID` IN (" . $this->implode_escape($aTransactionIds) . ")";
+        }
+        else if($mixedTransactionId !== '') {
+            $aBindings['transaction_id'] = $mixedTransactionId;
+
+            $sQuery .= " AND `TransactionID`=:transaction_id";
+        }
+
         return (int)$this->query($sQuery, $aBindings) > 0;
     }
 

@@ -705,13 +705,19 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
      *                             so Standard membership is always set immediately and `forever`
      * @param  mixed   $mixedPeriod  number of Days to set membership for or an array with 'period'-'period unit' pair. If number or 'period' in pair equal 0, then the membership is set forever
      * @param  boolean $bStartsNow if true, the membership will start immediately if false, the membership will start after the current membership expires
+     * @param  int     $iDateExpires when greater than zero, the membership ends at this UNIX timestamp instead of
+     *                               the end of the period counted from the start date. It keeps the date the profile
+     *                               has already paid until when the level is changed for one that starts now.
+     * @param  int     $iDateStarts when greater than zero, the membership starts at this UNIX timestamp (not earlier
+     *                              than now) and the memberships the profile has now are kept. It queues a level
+     *                              after the current one without touching the current one.
      * @return boolean true in case of success, false in case of failure
      */
     /**
      * Set a profile's membership level.
      * @param $bNotify email the member about the change; false when the level is the one a new profile starts with
      */
-    public function setMembership($iProfileId, $iLevelId, $mixedPeriod = 0, $bStartsNow = false, $sTransactionId = '', $bNotify = true)
+    public function setMembership($iProfileId, $iLevelId, $mixedPeriod = 0, $bStartsNow = false, $sTransactionId = '', $bNotify = true, $iDateExpires = 0, $iDateStarts = 0)
     {
         $iProfileId = (int)$iProfileId;
         $iLevelId = (int)$iLevelId;
@@ -747,8 +753,7 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
             // delete present and future memberships
             $bResult = $this->oDb->deleteLevelByProfileId($iProfileId);
             if($bResult) {
-                $this->oDb->cleanMemory('BxDolAclQuery::getLevelCurrent' . $iProfileId . time());
-                unset(self::$_aCacheData[$iProfileId . '_0']);
+                $this->_cleanCache($iProfileId);
 
                 /**
                  * @hooks
@@ -776,22 +781,27 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
          * Make the membership starts after the latest membership expires or starts immediately 
          * if latest membership is lifetime membership or immediate start was requested.
          */
-        $iDateStarts = time();
-        if ($bStartsNow || empty($aMembershipLatest['date_expires'])) {
+        $iStarts = time();
+        if((int)$iDateStarts > 0) {
+            // The membership is queued to start at the given time, and what the profile has now is kept.
+            $iStarts = max(time(), (int)$iDateStarts);
+
+            $this->_cleanCache($iProfileId);
+        }
+        else if ($bStartsNow || empty($aMembershipLatest['date_expires'])) {
             // Delete any profile's membership level and actions traces
             $this->oDb->deleteLevelByProfileId($iProfileId, true); 
             $this->oDb->clearActionsTracksForMember($iProfileId);
-            $this->oDb->cleanMemory('BxDolAclQuery::getLevelCurrent' . $iProfileId . time());
-            unset(self::$_aCacheData[$iProfileId . '_0']);
+            $this->_cleanCache($iProfileId);
         }
         else
-            $iDateStarts = $aMembershipLatest['date_expires'];
+            $iStarts = $aMembershipLatest['date_expires'];
 
         // set lifetime membership if 0 days is used.
         if(is_numeric($mixedPeriod))
             $mixedPeriod = array('period' => (int)$mixedPeriod, 'period_unit' => MEMBERSHIP_PERIOD_UNIT_DAY);
 
-        if(!$this->oDb->insertLevelByProfileId($iProfileId, $iLevelId, $iDateStarts, $mixedPeriod, $sTransactionId))
+        if(!$this->oDb->insertLevelByProfileId($iProfileId, $iLevelId, $iStarts, $mixedPeriod, $sTransactionId, (int)$iDateExpires))
            return false;
 
         $bProlong = $iLevelId == $aMembershipCurrent['id'];
@@ -855,6 +865,42 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
     		'IDLevel' => $iLevelId,
     		'TransactionID' => $sTransactionId
     	));
+    }
+
+    /**
+     * Delete the memberships of a profile that haven't started yet (queued after the current one).
+     * The current membership isn't touched.
+     *
+     * @param  int          $iProfileId        profile to delete the queued memberships of.
+     * @param  string|array $mixedTransactionId when not empty, only the queued memberships with this transaction,
+     *                                          or with one of these transactions, are deleted.
+     * @return boolean whether any membership was deleted.
+     */
+    public function unsetQueuedMemberships($iProfileId, $mixedTransactionId = '')
+    {
+        $iProfileId = (int)$iProfileId;
+
+        $bResult = $this->oDb->deleteQueuedLevelsByProfileId($iProfileId, $mixedTransactionId);
+
+        $this->_cleanCache($iProfileId);
+
+        return $bResult;
+    }
+
+    /**
+     * Forget every level that was read for a profile, for any moment of time: its memberships
+     * changed, and what was read for a moment in the future may no longer be there.
+     */
+    protected function _cleanCache($iProfileId)
+    {
+        $this->oDb->cleanLevelCurrentMemory($iProfileId);
+
+        $sPrefix = (int)$iProfileId . '_';
+        $iPrefixLen = strlen($sPrefix);
+
+        foreach(array_keys(self::$_aCacheData) as $sKey)
+            if(strncmp($sKey, $sPrefix, $iPrefixLen) === 0)
+                unset(self::$_aCacheData[$sKey]);
     }
 
     /**

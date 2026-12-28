@@ -355,6 +355,28 @@ class BxAclModule extends BxBaseModGeneralModule
      * @page service Service Calls
      * @section bx_acl Paid Levels
      * @subsection bx_acl-payments Payments
+     * @subsubsection bx_acl-is_single_subscription is_single_subscription
+     * 
+     * @code bx_srv('bx_acl', 'is_single_subscription', [...]); @endcode
+     * 
+     * Check whether a member can have one subscription only, so that what the member subscribes to next is a change of the subscription the member has.
+     * 
+     * @return boolean value determining whether a member can have one subscription only.
+     * 
+     * @see BxAclModule::serviceIsSingleSubscription
+     */
+    /** 
+     * @ref bx_acl-is_single_subscription "is_single_subscription"
+     */
+    public function serviceIsSingleSubscription()
+    {
+        return true;
+    }
+
+    /**
+     * @page service Service Calls
+     * @section bx_acl Paid Levels
+     * @subsection bx_acl-payments Payments
      * @subsubsection bx_acl-register_cart_item register_cart_item
      * 
      * @code bx_srv('bx_acl', 'register_cart_item', [...]); @endcode
@@ -456,9 +478,9 @@ class BxAclModule extends BxBaseModGeneralModule
     /** 
      * @ref bx_acl-reregister_subscription_item "reregister_subscription_item"
      */
-    public function serviceReregisterSubscriptionItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder)
+    public function serviceReregisterSubscriptionItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder, $aParams = [])
     {
-		return $this->_serviceReregisterItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder, BX_ACL_LICENSE_TYPE_RECURRING);
+		return $this->_serviceReregisterItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder, BX_ACL_LICENSE_TYPE_RECURRING, $aParams);
     }
 
     /**
@@ -550,7 +572,15 @@ class BxAclModule extends BxBaseModGeneralModule
         $oAcl = BxDolAcl::getInstance();
 
         $aMembershipInfo = $oAcl->getMemberMembershipInfo($iClientId);
-        if(time() - $aMembershipInfo['date_starts'] > $iItemTrial * 86400)
+        if(($aMembershipInfo['state'] ?? '') != 'trial' || time() - (int)($aMembershipInfo['date_starts'] ?? 0) > $iItemTrial * 86400)
+            return true;
+
+        /*
+         * The level is reset only when it is the trial this very subscription started for this
+         * very item. The member keeps the level they have paid for, and the level of another
+         * subscription.
+         */
+        if(!$this->_oDb->isLicenseByOrder($iClientId, $sOrder, (string)($aMembershipInfo['transaction_id'] ?? ''), (int)$iItemId, BX_ACL_LICENSE_TYPE_RECURRING))
             return true;
 
         return $oAcl->setMembership($iClientId, MEMBERSHIP_ID_STANDARD);
@@ -625,15 +655,21 @@ class BxAclModule extends BxBaseModGeneralModule
         $aItemInfo = $this->_oDb->getPrices(['type' => 'by_id', 'value' => $iItemId]);
         $aMembershipInfo = $oAcl->getMemberMembershipInfo($iClientId);
 
+        /*
+         * A subscription which is renewed pays for the level the member has through it: the level
+         * starts at once, for the period which was paid for, and no trial starts again.
+         */
+        $bRenewal = $sType == BX_ACL_LICENSE_TYPE_RECURRING && $this->_isSubscriptionRenewal($iClientId, $aMembershipInfo, $sOrder);
+
         $aPeriod = ['period' => (int)$aItemInfo['period'], 'period_unit' => $aItemInfo['period_unit']];
-        if($sType == BX_ACL_LICENSE_TYPE_RECURRING && (int)$aItemInfo['trial'] > 0 && (int)$aItemInfo['level_id'] != (int)$aMembershipInfo['id'])
+        if($sType == BX_ACL_LICENSE_TYPE_RECURRING && !$bRenewal && (int)$aItemInfo['trial'] > 0 && (int)$aItemInfo['level_id'] != (int)$aMembershipInfo['id'])
             $aPeriod = ['period' => (int)$aItemInfo['trial'], 'period_unit' => 'day', 'period_trial' => true];
 
         $iReserve = (int)getParam($CNF['PARAM_RECURRING_RESERVE']);
         if(!empty($iReserve))
             $aPeriod['period_reserve'] = $iReserve;
 
-        $bImmediate = (int)$aItemInfo['immediate'] != 0;
+        $bImmediate = $bRenewal || (int)$aItemInfo['immediate'] != 0;
         if(!$oAcl->setMembership($iClientId, $aItemInfo['level_id'], $aPeriod, $bImmediate, $sLicense))
             return [];
 
@@ -646,14 +682,34 @@ class BxAclModule extends BxBaseModGeneralModule
             'added' => time()
         ]);
 
-        if($bImmediate)
+        /*
+         * A single payment which activates its level at once replaces the level the member has,
+         * so the subscription which was paying for it is stopped. A subscription isn't stopped
+         * here: what it pays for is changed in the payment provider.
+         */
+        if($sType == BX_ACL_LICENSE_TYPE_SINGLE && $bImmediate)
             $this->cancelSubscription($iClientId, $aMembershipInfo, $sOrder);
 
         return $aItem;
     }
 
-    protected function _serviceReregisterItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder, $sType)
+    /**
+     * Whether the level a member has now was set with a license which was bought with the order:
+     * the order is a subscription, and the payment continues what the member has through it.
+     */
+    protected function _isSubscriptionRenewal($iClientId, $aMembershipInfo, $sOrder)
     {
+        $sLicense = (string)($aMembershipInfo['transaction_id'] ?? '');
+        if(empty($sOrder) || empty($sLicense) || $sLicense == 'NULL')
+            return false;
+
+        return $this->_oDb->isLicenseByOrder($iClientId, $sOrder, $sLicense, 0, BX_ACL_LICENSE_TYPE_RECURRING);
+    }
+
+    protected function _serviceReregisterItem($iClientId, $iSellerId, $iItemIdOld, $iItemIdNew, $sOrder, $sType, $aParams = [])
+    {
+        $CNF = &$this->_oConfig->CNF;
+
         $aItemNew = $this->serviceGetCartItem($iItemIdNew);
         if(empty($aItemNew) || !is_array($aItemNew))
 			return array();
@@ -662,7 +718,82 @@ class BxAclModule extends BxBaseModGeneralModule
          * Note. Membership level cannot be reregistered immediately.
          * it will be automatically changed in the end of current period.
          */
-    	return $aItemNew;
+        if($sType != BX_ACL_LICENSE_TYPE_RECURRING || empty($aParams) || !is_array($aParams))
+    		return $aItemNew;
+
+        $aItemInfoNew = $this->_oDb->getPrices(['type' => 'by_id', 'value' => $iItemIdNew]);
+        if(empty($aItemInfoNew) || !is_array($aItemInfoNew))
+            return array();
+
+        $oAcl = BxDolAcl::getInstance();
+
+        //--- What the member was going to get after the level they have is not needed anymore:
+        //--- only what was queued by the order the subscription was made with.
+        $aMembershipInfo = $oAcl->getMemberMembershipInfo($iClientId);
+        $sTransactionId = (string)($aMembershipInfo['transaction_id'] ?? '');
+        if($sTransactionId == 'NULL')
+            $sTransactionId = '';
+
+        $aTransactions = $this->_oDb->getLicensesByOrder($iClientId, $sOrder);
+        if($sTransactionId != '')
+            $aTransactions[] = $sTransactionId;
+
+        $oAcl->unsetQueuedMemberships($iClientId, $aTransactions);
+
+        //--- The subscription is for the item it was for: the level doesn't change.
+        if((int)$iItemIdOld == (int)$iItemIdNew)
+            return $aItemNew;
+
+        $iDateNext = (int)($aParams['date_next'] ?? 0);
+        $aPeriod = ['period' => (int)$aItemInfoNew['period'], 'period_unit' => $aItemInfoNew['period_unit']];
+
+        /*
+         * A free level: the member gets it when the period they have paid for ends.
+         */
+        if((float)$aItemInfoNew['price'] == 0) {
+            if(!$oAcl->setMembership($iClientId, $aItemInfoNew['level_id'], $aPeriod, false, $sTransactionId, false, 0, $iDateNext))
+                return array();
+
+            return $aItemNew;
+        }
+
+        /*
+         * A cheaper level: the member keeps the level they have paid for, and gets the new one
+         * when the subscription is renewed and paid for.
+         */
+        if(($aParams['direction'] ?? '') != 'upgrade')
+            return $aItemNew;
+
+        /*
+         * A more expensive level: the member gets it at once and keeps the date they have paid
+         * until, which is when the subscription is renewed.
+         */
+        $iReserve = (int)getParam($CNF['PARAM_RECURRING_RESERVE']);
+        if(!empty($iReserve))
+            $aPeriod['period_reserve'] = $iReserve;
+
+        $iDateExpires = (int)($oAcl->getMemberMembershipInfo($iClientId)['date_expires'] ?? 0);
+        if($iDateNext > 0)
+            $iDateExpires = max($iDateExpires, strtotime('+' . $iReserve . ' days', $iDateNext));
+
+        if($iDateExpires <= time())
+            $iDateExpires = 0;
+
+        $sLicense = BxDolPayments::getInstance()->generateLicense();
+
+        if(!$oAcl->setMembership($iClientId, $aItemInfoNew['level_id'], $aPeriod, true, $sLicense, true, $iDateExpires))
+            return array();
+
+        $this->_oDb->insertLicense([
+            'profile_id' => $iClientId,
+            'price_id' => $iItemIdNew,
+            'type' => $sType,
+            'order' => $sOrder,
+            'license' => $sLicense,
+            'added' => time()
+        ]);
+
+        return $aItemNew;
     }
 
     protected function _serviceUnregisterItem($iClientId, $iSellerId, $iItemId, $iItemCount, $sOrder, $sLicense, $sType)
@@ -731,7 +862,7 @@ class BxAclModule extends BxBaseModGeneralModule
         else if($aLicense['type'] == BX_ACL_LICENSE_TYPE_RECURRING)
             $sOrderDb = $aLicense['order'];
 
-        if($sOrderDb && (!$sOrder || $sOrder != $sOrderDb) && (($aResult = $oPayments->cancelSubscription($sOrderDb)) === false || (int)$aResult['code'] != 0))
+        if($sOrderDb && (!$sOrder || $sOrder != $sOrderDb) && (($aResult = $oPayments->stopSubscription($sOrderDb)) === false || (int)$aResult['code'] != 0))
             sendMailTemplate($CNF['ETEMPLATE_SBS_CANCEL_REQUIRED'], 0, $iUserId, [
                 'level' => _t($aMembership['name']),
                 'order' => $sOrderDb,

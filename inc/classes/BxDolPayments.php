@@ -522,6 +522,43 @@ class BxDolPayments extends BxDolFactory implements iBxDolSingleton
         return bx_srv($this->_sActive, 'cancel', $aSrvParams, 'Subscriptions');
     }
 
+    /**
+     * The subscription a client has with a seller for a module, if there is one.
+     */
+    public function getClientSubscription($iClientId, $iSellerId, $iModuleId)
+    {
+        if(!BxDolRequest::serviceExists($this->_sActive, 'get_client_subscription', 'Subscriptions'))
+            return array();
+
+        $aSrvParams = [$iClientId, $iSellerId, $iModuleId];
+        return bx_srv($this->_sActive, 'get_client_subscription', $aSrvParams, 'Subscriptions', true);
+    }
+
+    /**
+     * Change what an existing subscription is for.
+     */
+    public function changeSubscription($iPendingId, $iItemId, $iItemCount = 1, $sItemAddons = '', $sRedirect = '')
+    {
+        if(!BxDolRequest::serviceExists($this->_sActive, 'change_subscription', 'Subscriptions'))
+            return array();
+
+        $aSrvParams = [$iPendingId, $iItemId, $iItemCount, $sItemAddons, $sRedirect];
+        return bx_srv($this->_sActive, 'change_subscription', $aSrvParams, 'Subscriptions', true);
+    }
+
+    /**
+     * Stop a subscription by the order it was registered with, at the end of the period it was
+     * paid for by default.
+     */
+    public function stopSubscription($sOrderId, $bAtPeriodEnd = true)
+    {
+        if(!BxDolRequest::serviceExists($this->_sActive, 'stop_subscription', 'Subscriptions'))
+            return false;
+
+        $aSrvParams = [$sOrderId, $bAtPeriodEnd];
+        return bx_srv($this->_sActive, 'stop_subscription', $aSrvParams, 'Subscriptions', true);
+    }
+
     public function processOrder($iSellerId, $iClientId, $iModuleId, $aItems, $sType, $sOrder)
     {
         if(!BxDolRequest::serviceExists($this->_sActive, 'process_order', 'Orders'))
