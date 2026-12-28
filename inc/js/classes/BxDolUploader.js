@@ -155,7 +155,7 @@ BxDolUploaderBase.prototype.cancelAll = function () {
  */
 BxDolUploaderBase._aGhostsQueue = [];
 
-BxDolUploaderBase.prototype.restoreGhosts = function (bInitReordering, onComplete) {
+BxDolUploaderBase.prototype.restoreGhosts = function (bInitReordering, onComplete, onFailure) {
     var $this = this;
 
     bInitReordering = bInitReordering !== undefined ? bInitReordering : this._isReordering;
@@ -163,6 +163,7 @@ BxDolUploaderBase.prototype.restoreGhosts = function (bInitReordering, onComplet
     var aQueue = BxDolUploaderBase._aGhostsQueue;
     aQueue.push({
         uploader: this,
+        onFailure,
         callback: function (aData) {
             $this._showRestoredGhosts(aData, bInitReordering, onComplete);
         }
@@ -180,7 +181,8 @@ BxDolUploaderBase._restoreGhostsQueued = function () {
 
     if (aQueue.length == 1) {
         var oUploader = aQueue[0].uploader;
-        $.getJSON(oUploader._getUrlWithStandardParams() + '&' + $.param(oUploader._getRestoreGhostsParams()) + '&a=restore_ghosts&f=json&_t=' + Date.now(), aQueue[0].callback);
+        $.getJSON(oUploader._getUrlWithStandardParams() + '&' + $.param(oUploader._getRestoreGhostsParams()) + '&a=restore_ghosts&f=json&_t=' + Date.now(), aQueue[0].callback)
+            .fail(() => aQueue[0].onFailure?.());
         return;
     }
 
@@ -201,7 +203,7 @@ BxDolUploaderBase._restoreGhostsBatch = function (aBatch) {
         $.each(aBatch, function (i, oItem) {
             oItem.callback(aData?.[i] ?? []);
         });
-    }, 'json');
+    }, 'json').fail(() => aBatch.forEach(item => item.onFailure?.()));
 };
 
 BxDolUploaderBase.prototype._getRestoreGhostsParams = function () {
@@ -539,6 +541,26 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
     this._sFocusDivId = 'bx-form-input-files-' + sUniqId + '-focus-' + this._sUploaderObject;
     this._uploader = null;
     this._aFiles = [];
+
+    // Uploading bytes and adding the resulting hidden inputs are separate requests.
+    // Guard only this uploader's form, including Enter and requestSubmit().
+    let pendingRestores = 0;
+    const guardSubmit = event => {
+        const result = document.getElementById(this._sResultContainerId);
+        if (!event.currentTarget.contains(result)) {
+            return;
+        }
+
+        const status = FilePond.FileStatus;
+        const pending = this._uploader.getFiles().some(file => [
+            status.INIT, status.LOADING, status.IDLE, status.PROCESSING_QUEUED, status.PROCESSING
+        ].includes(file.status));
+        if (pendingRestores || pending) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            bx_alert(_t('_sys_uploader_confirm_leaving_page'));
+        }
+    };
   
 
     this.initUploader = function (o) {
@@ -640,7 +662,14 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
 							error('error');
 						}
 					};
-					request.send(formData);
+					request.onerror = () => error(_t('_sys_uploader_upload_canceled'));
+                    request.send(formData);
+                    return {
+                        abort: () => {
+                            request.abort();
+                            abort();
+                        }
+                    };
 				}
 			},
         };
@@ -696,8 +725,14 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             $.extend({}, _options, o)
         );
 
-        if (typeof(glFilepondLocale) !== 'undefined');
+        const form = document.getElementById(this._sResultContainerId)?.closest('form');
+        if (form && this._uploader.instantUpload) {
+            form.addEventListener('submit', guardSubmit, true);
+        }
+
+        if (typeof glFilepondLocale !== 'undefined') {
             this._uploader.setOptions(glFilepondLocale);
+        }
 
         // need to be activated if catch paste needed
         //this.initPasteEditor();
@@ -710,7 +745,13 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         var $this = this;
         if($this._uploader.status != 3) {
             this._isUploadsInProgress = false;
-            this.restoreGhosts();
+            pendingRestores++;
+            this.restoreGhosts(undefined, () => {
+                pendingRestores--;
+            }, () => {
+                pendingRestores--;
+                bx_alert(_t('_sys_uploader_upload_canceled'));
+            });
             if(!this._isErrorShown) {
                 $('#' + this._sPopupContainerId).dolPopupHide({});
                 this.removeFiles();
