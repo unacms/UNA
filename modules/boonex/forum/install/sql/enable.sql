@@ -233,6 +233,10 @@ SET @iCreatePostOrder = (SELECT `order` FROM `sys_menu_items` WHERE `set_name` =
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES 
 ('sys_create_post', @sName, 'create-discussion', '_bx_forum_menu_item_title_system_create_entry', '_bx_forum_menu_item_title_create_entry', 'page.php?i=create-discussion', '', '', 'messages-square', '', 2147483647, 1, 0, IFNULL(@iCreatePostOrder, 0) + 1);
 
+-- MENU: Discussion comment actions
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `active`, `copyable`, `order`) VALUES
+('sys_cmts_item_manage', @sName, 'item-copy-link', '_bx_forum_txt_copy_link', '_bx_forum_txt_copy_link', '{comment_url}', 'bx_copy_to_clipboard(this.href, () => $(this).closest(''.bx-popup-applied'').dolPopupHide(), () => window.prompt(this.textContent.trim(), this.href)); return false;', '_self', 'link', '', 2147483647, 1, 0, 0);
+
 -- MENU: create post form attachments (link, photo, video, etc)
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES 
 ('bx_forum_entry_attachments', '_bx_forum_menu_title_entry_attachments', 'bx_forum_entry_attachments', @sName, 23, 0, 1, 'BxForumMenuAttachments', 'modules/boonex/forum/classes/BxForumMenuAttachments.php');

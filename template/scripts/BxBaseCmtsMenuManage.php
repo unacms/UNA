@@ -27,6 +27,31 @@ class BxBaseCmtsMenuManage extends BxTemplCmtsMenuActions
         $this->_bShowTitles = true;
     }
 
+    protected function _isVisible($a)
+    {
+        // The menu is shared with other modules, private notes and report threads.
+        if($a['name'] == 'item-copy-link' && ($this->_bIsApi || empty($this->_aCmt)
+            || $this->_oCmts->getSystemName() !== $a['module'] || $this->_oCmts->getId() <= 0
+            || ($this->_aCmt['cmt_status_admin'] ?? '') !== BX_CMT_STATUS_ACTIVE))
+            return false;
+
+        return parent::_isVisible($a);
+    }
+
+    protected function _getMenuItemItemCopyLink($aItem)
+    {
+        // Only resolve the permalink when the popup opens, not while checking each comment's actions.
+        if($this->_oCmts->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $sUrl = $this->_oCmts->getItemUrl((int)$this->_aCmt['cmt_id']);
+        if(!$sUrl)
+            return false;
+
+        $this->addMarkers(['comment_url' => bx_html_attribute($sUrl)]);
+        return true;
+    }
+
     public function initContentParams()
     {
         parent::initContentParams();
