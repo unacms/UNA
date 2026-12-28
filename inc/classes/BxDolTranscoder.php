@@ -639,7 +639,8 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         $bRet = true;
 
         $iPID = function_exists('posix_getpid') ? posix_getpid() : 0;
-        $this->_oDb->updateQueueStatus($mixedHandler, BX_DOL_QUEUE_PROCESSING, '', gethostname(), '', '', '', $iPID);
+        if ($this->_sQueueTable && !$this->_oDb->claimPendingFile($mixedHandler, gethostname(), $iPID))
+            return false;
 
         do {
 
