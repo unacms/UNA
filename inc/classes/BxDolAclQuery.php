@@ -482,8 +482,9 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
                 MEMBERSHIP_PERIOD_UNIT_YEAR => 'YEAR',
             ];
             $sUnit = $aUnits[$aPeriod['period_unit']] ?? null;
-            if (!$sUnit)
+            if (!$sUnit) {
                 return false;
+            }
 
             $aBindings['period'] = (int)$aPeriod['period'] * ($aPeriod['period_unit'] == MEMBERSHIP_PERIOD_UNIT_WEEK ? 7 : 1);
             $sExpiry = "DATE_ADD(FROM_UNIXTIME(:date_starts), INTERVAL :period " . $sUnit . ")";

@@ -41,8 +41,9 @@ class BxAclGridView extends BxAclGridLevels
     public function performActionChoose()
     {
         $aResult = $this->chooseFreeLevel();
-        if ($this->_bIsApi)
+        if ($this->_bIsApi) {
             return $aResult;
+        }
 
         echoJson($aResult);
         return null;
@@ -51,12 +52,10 @@ class BxAclGridView extends BxAclGridLevels
     private function chooseFreeLevel(): array
     {
         $aIds = $this->_iLogged ? $this->_getIds() : [];
-        if (empty($aIds[0]))
+        $aItem = !empty($aIds[0]) ? $this->_oModule->_oDb->getPrices(['type' => 'by_id', 'value' => $aIds[0]]) : [];
+        if (!is_array($aItem) || !isset($aItem['price']) || (float)$aItem['price'] != 0) {
             return [];
-
-        $aItem = $this->_oModule->_oDb->getPrices(['type' => 'by_id', 'value' => $aIds[0]]);
-        if (!is_array($aItem) || empty($aItem) || (float)$aItem['price'] != 0)
-            return [];
+        }
 
         $iUserId = bx_get_logged_profile_id();
         /*
@@ -86,8 +85,9 @@ class BxAclGridView extends BxAclGridLevels
 
     private function subscriptionChangeResult(array $aChange, array $aItem): array
     {
-        if ($this->_bIsApi)
+        if ($this->_bIsApi) {
             return [bx_api_get_msg($aChange['message'])];
+        }
 
         $aResult = ['msg' => $aChange['message']];
         if ((int)$aChange['code'] === 0) {
