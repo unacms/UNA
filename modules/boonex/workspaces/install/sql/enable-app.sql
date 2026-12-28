@@ -64,4 +64,4 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' 
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='bx_workspaces' AND `name`='profile-stats-favorite-workspaces';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='bx_workspaces' AND `name`='profile-stats-relations';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='bx_workspaces' AND `name`='profile-stats-related-me';
-UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='bx_workspaces' AND `name`='workspaces-home' AND `active`=1;
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_site' AND `module`='bx_workspaces' AND `name`='workspaces-home';
