@@ -1,14 +1,57 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text } from 'app/design/typography';
 import { Row, View } from 'app/design/view';
 import Image from 'app/ui/atoms/image';
+import { Icon } from 'app/ui/atoms/icon';
 import Link from 'app/ui/atoms/link';
 import { EmbedImage } from 'app/ui/molecules/content/embed';
+import Youtube from 'app/ui/molecules/content/youtube';
+import { YOUTUBE_THUMB_FILL } from 'app/ui/molecules/content/youtube.types';
+import VideoThumb from 'app/ui/atoms/video-thumb';
+import { getYouTubeThumbUrl, getYouTubeVideoId, isWeb } from 'app/lib/util';
 import { bentoImageSrc, bentoImageView, type BentoImageView, type BentoTile } from 'app/lib/bento-image';
 import { linkedInPerson, type BentoLinkData } from 'app/lib/bento-link';
 import { bentoTextClasses, bentoTextLook } from 'app/lib/bento-text';
+import { bentoCaption, bentoMood, bentoTileUrl, bentoTopic, type BentoTopic } from 'app/lib/bento-topics';
 
-type TileProps = Readonly<{ tile: BentoTile }>;
+type TileProps = Readonly<{
+    tile: BentoTile;
+    /** Off while the grid is edited: a press there drags the tile. */
+    pressable?: boolean;
+}>;
+
+/** The name of the tile's topic, over a picture or a video. */
+function TopicBadge({ topic }: Readonly<{ topic: BentoTopic }>) {
+    const { t } = useTranslation();
+
+    return (
+        <Row pointerEvents="none" className="absolute start-3 top-3 items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1">
+            <Icon icon={topic.icon} size={14} color="white" />
+            <Text className="text-xs font-medium text-white">{t(topic.title)}</Text>
+        </Row>
+    );
+}
+
+function TileCaption({ text }: Readonly<{ text: string }>) {
+    return (
+        <View pointerEvents="none" className="absolute inset-x-0 bottom-0 bg-black/60 px-4 py-3">
+            <Text className="text-base font-semibold text-white" numberOfLines={2}>{text}</Text>
+        </View>
+    );
+}
+
+/** A visitor's press on the tile opens its address. */
+function TileLink({ tile, pressable, children }: TileProps & Readonly<{ children: ReactNode }>) {
+    const url = bentoTileUrl(tile);
+    if (!pressable || !url) return children;
+
+    return (
+        <Link href={url} asExternal target="_blank" className="block h-full w-full" alt={bentoCaption(tile) || undefined}>
+            {children}
+        </Link>
+    );
+}
 
 /** A picture that covers its frame, moved and enlarged as its view says. */
 export function BentoPicture({ src, view }: Readonly<{ src: string; view: BentoImageView }>) {
@@ -23,11 +66,68 @@ export function BentoPicture({ src, view }: Readonly<{ src: string; view: BentoI
     );
 }
 
-export function BentoImageTile({ tile }: TileProps) {
-    return <BentoPicture src={bentoImageSrc(tile)} view={bentoImageView(tile)} />;
+export function BentoImageTile({ tile, pressable = true }: TileProps) {
+    const topic = bentoTopic(tile);
+    const caption = bentoCaption(tile);
+
+    return (
+        <TileLink tile={tile} pressable={pressable}>
+            <View className="h-full w-full">
+                <BentoPicture src={bentoImageSrc(tile)} view={bentoImageView(tile)} />
+                {!!topic && <TopicBadge topic={topic} />}
+                {!!caption && <TileCaption text={caption} />}
+            </View>
+        </TileLink>
+    );
+}
+
+/** A YouTube video fills its tile: the player on a press, only its picture while the grid is edited. */
+function VideoTile({ tile, videoId, pressable }: TileProps & Readonly<{ videoId: string }>) {
+    const topic = bentoTopic(tile);
+
+    return (
+        <View className="w-full overflow-hidden web:h-full native:aspect-video">
+            {pressable
+                ? <Youtube videoId={videoId} fill={isWeb} />
+                : <VideoThumb poster={getYouTubeThumbUrl(videoId)} hoverPreview={false} className={YOUTUBE_THUMB_FILL} />}
+            {!!topic && <TopicBadge topic={topic} />}
+        </View>
+    );
+}
+
+function MoodTile({ mood, text }: Readonly<{ mood: string; text: string }>) {
+    const { t } = useTranslation();
+
+    return (
+        <View className="w-full items-center justify-center gap-3 bg-accent p-4 web:h-full">
+            <Text className="text-sm font-medium text-accent-foreground">{t('My mood is')}</Text>
+            <Text className="text-6xl">{mood}</Text>
+            {!!text && <Text className="text-center text-lg font-semibold text-accent-foreground" numberOfLines={3}>{text}</Text>}
+        </View>
+    );
+}
+
+function TopicTextTile({ topic, text }: Readonly<{ topic: BentoTopic; text: string }>) {
+    const { t } = useTranslation();
+
+    return (
+        <View className="w-full justify-between gap-4 p-4 web:h-full">
+            <View className="gap-2">
+                <Icon icon={topic.icon} size={40} className={topic.color} />
+                <Text className="text-sm font-medium text-secondary-foreground">{t(topic.title)}</Text>
+            </View>
+            <Text className="text-xl font-semibold tracking-tight text-card-foreground" numberOfLines={5}>{text}</Text>
+        </View>
+    );
 }
 
 export function BentoTextTile({ tile }: TileProps) {
+    const mood = bentoMood(tile);
+    if (mood) return <MoodTile mood={mood} text={String(tile.content ?? '')} />;
+
+    const topic = bentoTopic(tile);
+    if (topic) return <TopicTextTile topic={topic} text={bentoCaption(tile) || String(tile.content ?? '')} />;
+
     const classes = bentoTextClasses(bentoTextLook(tile.content_data));
 
     return (
@@ -65,10 +165,17 @@ function PersonCard({ data, name, headline, roomy }: Readonly<{ data: BentoLinkD
     );
 }
 
-function PageCard({ data, title, wide, roomy }: Readonly<{ data: BentoLinkData; title: string; wide: boolean; roomy: boolean }>) {
+function PageCard({ data, title, topic, wide, roomy }: Readonly<{ data: BentoLinkData; title: string; topic: BentoTopic | null; wide: boolean; roomy: boolean }>) {
+    const { t } = useTranslation();
     const text = (
         <View className={wide ? 'flex-1 justify-between gap-2' : 'gap-2'}>
             <View className="gap-1">
+                {!!topic && (
+                    <Row className="items-center gap-1.5">
+                        <Icon icon={topic.icon} size={16} className={topic.color} />
+                        <Text className="text-xs font-medium text-secondary-foreground">{t(topic.title)}</Text>
+                    </Row>
+                )}
                 <Text className="text-base font-semibold tracking-tight text-card-foreground" numberOfLines={2}>{title}</Text>
                 {roomy && !!data.description && (
                     <Text className="text-sm text-secondary-foreground" numberOfLines={wide ? 4 : 3}>{data.description}</Text>
@@ -95,19 +202,21 @@ function PageCard({ data, title, wide, roomy }: Readonly<{ data: BentoLinkData; 
     );
 }
 
-/** `pressable` is off while the grid is edited: a press there drags the tile. */
-export function BentoLinkTile({ tile, pressable = true }: TileProps & Readonly<{ pressable?: boolean }>) {
+export function BentoLinkTile({ tile, pressable = true }: TileProps) {
     const url = String(tile.content ?? '');
+    const videoId = getYouTubeVideoId(url);
+    if (videoId) return <VideoTile tile={tile} videoId={videoId} pressable={pressable} />;
+
     const data = (tile.content_data && typeof tile.content_data === 'object' ? tile.content_data : {}) as BentoLinkData;
     const wide = tile.w === 2 && tile.h === 1;
     const roomy = Number(tile.h) > 1 || Number(tile.w) > 1;
     const person = linkedInPerson(url, data);
 
-    const card: ReactNode = person
-        ? <PersonCard data={data} name={person.name} headline={person.headline} roomy={Number(tile.h) > 1} />
-        : <PageCard data={data} title={data.title || url} wide={wide} roomy={roomy} />;
-
-    if (!pressable || !/^https?:\/\//i.test(url)) return card;
-
-    return <Link href={url} asExternal target="_blank" className="block h-full w-full">{card}</Link>;
+    return (
+        <TileLink tile={tile} pressable={pressable}>
+            {person
+                ? <PersonCard data={data} name={person.name} headline={person.headline} roomy={Number(tile.h) > 1} />
+                : <PageCard data={data} title={bentoCaption(tile) || data.title || url} topic={bentoTopic(tile)} wide={wide} roomy={roomy} />}
+        </TileLink>
+    );
 }

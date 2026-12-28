@@ -96,3 +96,16 @@ export function toSavedBento(data: BentoData): BentoData {
     }
     return saved;
 }
+
+/** Where a new tile, `width` columns wide and one row high, goes: the first free place, reading by rows. */
+export function nextPlace(tiles: BentoTile[], cols: number, width = 1): { x: number; y: number } {
+    const boxes = tiles.map((tile) => ({ x: Number(tile.x) || 0, y: Number(tile.y) || 0, w: Number(tile.w) || 1, h: Number(tile.h) || 1 }));
+    const isTaken = (x: number, y: number) => boxes.some((box) => x + width > box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h);
+    const rows = boxes.reduce((max, box) => Math.max(max, box.y + box.h), 0);
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x + width <= cols; x++) {
+            if (!isTaken(x, y)) return { x, y };
+        }
+    }
+    return { x: 0, y: rows };
+}
