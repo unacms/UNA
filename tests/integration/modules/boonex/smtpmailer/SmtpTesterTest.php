@@ -18,7 +18,7 @@ class SmtpTesterTest extends BxDolIntegrationTestCase
 
         $this->bxLoginAsAdmin();
         $this->oModule = $this->getMockBuilder(get_class(BxDolModule::getInstance('bx_smtp')))
-            ->disableOriginalConstructor()->onlyMethods(['_createMailer', 'log'])->getMock();
+            ->disableOriginalConstructor()->onlyMethods(['createMailer', 'log'])->getMock();
         foreach (['bx_smtp_on', 'bx_smtp_test_mode', 'bx_smtp_oauth_on', 'bx_smtp_test_email', 'sys_security_form_token_enable'] as $sName)
             $this->aOriginal[$sName] = getParam($sName);
         setParam('bx_smtp_on', '');
@@ -43,7 +43,7 @@ class SmtpTesterTest extends BxDolIntegrationTestCase
     private function mockDelivery(): PHPMailer
     {
         $oMailer = $this->getMockBuilder(PHPMailer::class)->setConstructorArgs([true])->onlyMethods(['send'])->getMock();
-        $this->oModule->expects($this->once())->method('_createMailer')->willReturn($oMailer);
+        $this->oModule->expects($this->once())->method('createMailer')->willReturn($oMailer);
         return $oMailer;
     }
 
@@ -74,7 +74,7 @@ class SmtpTesterTest extends BxDolIntegrationTestCase
     public function testInvalidTokenDoesNotSend(): void
     {
         $_POST['csrf_token'] = 'invalid';
-        $this->oModule->expects($this->never())->method('_createMailer');
+        $this->oModule->expects($this->never())->method('createMailer');
         $this->assertStringNotContainsString(_t('_bx_smtp_send_ok'), $this->oModule->formTester());
     }
 
@@ -86,16 +86,24 @@ class SmtpTesterTest extends BxDolIntegrationTestCase
         $this->assertSame('mail', $oMailer->Mailer);
     }
 
-    public function testExplicitTransportIsSynchronousOnly(): void
+    public function testEnabledServiceStillUsesSmtpAndCustomHeaders(): void
     {
-        $this->oModule->expects($this->never())->method('_createMailer');
-        $aSent = [];
-        $fnTransport = function ($aMessage) use (&$aSent) {
-            $aSent[] = $aMessage['email'];
-            return true;
-        };
-        $this->assertFalse(sendMail('queue@example.com', 'Test', 'Body', bAddToQueue: true, fnTransport: $fnTransport));
-        $this->assertTrue(sendMail('one@example.com, two@example.com', 'Test', 'Body', fnTransport: $fnTransport));
-        $this->assertSame(['one@example.com', 'two@example.com'], $aSent);
+        setParam('bx_smtp_on', 'on');
+        $oMailer = $this->mockDelivery();
+        $oMailer->expects($this->once())->method('send')->willReturn(true);
+        $this->assertTrue($this->oModule->serviceSend('normal@example.com', 'Subject', 'Body', '', '', false, [], [
+            'From' => 'Tester <sender@example.com>', 'X-Trace' => 'trace',
+        ]));
+        $this->assertSame('smtp', $oMailer->Mailer);
+        $this->assertSame('sender@example.com', $oMailer->From);
+        $this->assertSame('Tester', $oMailer->FromName);
+        $this->assertContains(['X-Trace', 'trace'], $oMailer->getCustomHeaders());
+    }
+
+    public function testNoValidRecipientDoesNotSend(): void
+    {
+        $_POST['recipient'] = 'invalid';
+        $this->oModule->expects($this->never())->method('createMailer');
+        $this->assertStringContainsString(_t('_bx_smtp_send_fail'), $this->oModule->formTester());
     }
 }
