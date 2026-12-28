@@ -145,6 +145,7 @@ class BxNtfsModule extends BxBaseModNotificationsModule
             'GetUnreadNotificationsNum' => '',
             'GetUnreadNotificationsNumEx' => '',
             'MarkAsRead' => '',
+            'ClearNotifications' => '',
             'EnableSetting' => '',
             'ChangeSetting' => '',
             'SetDigest' => '',
@@ -1041,6 +1042,68 @@ class BxNtfsModule extends BxBaseModNotificationsModule
         }
     }
     
+    public function serviceClearNotifications()
+    {
+        $iViewer = (int)$this->getUserId();
+        if (!$iViewer)
+            return $this->_bIsApi ? [] : '';
+
+        $oKeys = BxDolKey::getInstance();
+        $sSalt = 'bx_ntfs_clear:' . $iViewer . ':' . BxDolSession::getInstance()->getId();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['clear_notifications'])) {
+            $sKey = $_POST['clear_history_key'] ?? '';
+            $sCsrf = $_POST['csrf_token'] ?? '';
+            $aData = is_string($sKey) && $sKey !== '' ? $oKeys->getKeyData($sKey, $sSalt) : [];
+            if (empty($aData['through']) || (!$this->_bIsApi && (!is_string($sCsrf) || !BxDolForm::isCsrfTokenValid($sCsrf))))
+                return $this->_historyError('_sys_txt_form_submission_error_csrf_expired');
+
+            if (($_POST['confirm_clear'] ?? '') !== '1')
+                return $this->_historyError('_bx_ntfs_clear_confirm');
+
+            if (!$this->_oDb->clearHistoryThrough($iViewer, $aData['through']))
+                return $this->_historyError('_sys_txt_error_occured');
+
+            $oKeys->removeKey($sKey);
+            unset($this->_aLiveUpdatesUnreadNum[$iViewer]);
+            $sUrl = $this->_oConfig->getViewUrl();
+            if ($this->_bIsApi)
+                return [bx_api_get_block('redirect', ['uri' => bx_api_get_relative_url($sUrl)])];
+
+            header('Location: ' . $sUrl, true, 303);
+            exit;
+        }
+
+        // Capture the boundary before rendering. A later notification survives even a delayed submit.
+        $iThrough = $this->_oDb->getHistorySnapshot();
+        if (!$iThrough || !$this->serviceGetNotifications($iViewer, ['per_page' => 1]))
+            return $this->_bIsApi ? [] : '';
+
+        $sKey = $oKeys->getNewKey(['through' => $iThrough], (int)getParam('sys_security_form_token_lifetime'), $sSalt);
+        if (!$sKey)
+            return $this->_historyError('_sys_txt_error_occured');
+
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => 'bx_ntfs_clear', 'name' => 'bx_ntfs_clear', 'method' => 'post'],
+            'params' => ['db' => ['submit_name' => 'clear_notifications']],
+            'inputs' => [
+                'clear_history_key' => ['type' => 'hidden', 'name' => 'clear_history_key', 'value' => $sKey],
+                'confirm_clear' => ['type' => 'checkbox', 'name' => 'confirm_clear', 'value' => '1', 'caption' => _t('_bx_ntfs_clear_confirm'), 'required' => true],
+                'clear_notifications' => ['type' => 'submit', 'name' => 'clear_notifications', 'value' => _t('_bx_ntfs_clear_submit')],
+            ],
+        ]);
+        if ($this->_bIsApi)
+            return [bx_api_get_block('form', $oForm->getCodeAPI(), [
+                'ext' => ['request' => ['url' => '/api.php?r=bx_notifications/clear_notifications', 'immutable' => true]],
+            ])];
+
+        return $oForm->getCode();
+    }
+
+    protected function _historyError($sKey)
+    {
+        return $this->_bIsApi ? [bx_api_get_msg(_t($sKey))] : MsgBox(_t($sKey));
+    }
+
     public function serviceMarkAsRead()
     {
         $iOwnerId = bx_get_logged_profile_id();

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Notifications">
+    <string_add name="_bx_ntfs_clear_title"><![CDATA[История уведомлений]]></string_add>
+    <string_add name="_bx_ntfs_clear_submit"><![CDATA[Очистить все уведомления]]></string_add>
+    <string_add name="_bx_ntfs_clear_confirm"><![CDATA[Удалить все текущие уведомления этого профиля, включая скрытые фильтрами. Это действие нельзя отменить.]]></string_add>
+</resources>

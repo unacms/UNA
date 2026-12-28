@@ -195,6 +195,9 @@
     <string name="_bx_ntfs_alert_module_sys_profiles_subscriptions"><![CDATA[Profiles Subscriptions]]></string>
     <string name="_bx_ntfs_alert_module_sys_profiles_friends"><![CDATA[Profiles Friends]]></string>
     <string name="_bx_ntfs_alert_action_connection_added"><![CDATA[add connection]]></string>
+    <string name="_bx_ntfs_clear_confirm"><![CDATA[Remove all current notifications from this profile, including filtered ones. This can’t be undone.]]></string>
+    <string name="_bx_ntfs_clear_submit"><![CDATA[Clear all notifications]]></string>
+    <string name="_bx_ntfs_clear_title"><![CDATA[Notification history]]></string>
     <string name="_bx_ntfs_digest_btn_all"><![CDATA[View all notifications]]></string>
     <string name="_bx_ntfs_digest_cnt_comments"><![CDATA[Comments: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_followers"><![CDATA[New followers: {0}]]></string>

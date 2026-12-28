@@ -193,6 +193,9 @@
     <string name="_bx_ntfs_alert_module_sys_profiles_subscriptions"><![CDATA[Подписки профайлов]]></string>
     <string name="_bx_ntfs_alert_module_sys_profiles_friends"><![CDATA[Друзья профайлов]]></string>
     <string name="_bx_ntfs_alert_action_connection_added"><![CDATA[добавить связь]]></string>	
+    <string name="_bx_ntfs_clear_confirm"><![CDATA[Удалить все текущие уведомления этого профиля, включая скрытые фильтрами. Это действие нельзя отменить.]]></string>
+    <string name="_bx_ntfs_clear_submit"><![CDATA[Очистить все уведомления]]></string>
+    <string name="_bx_ntfs_clear_title"><![CDATA[История уведомлений]]></string>
     <string name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string>
     <string name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string>
     <string name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string>
