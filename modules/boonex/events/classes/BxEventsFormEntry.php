@@ -135,15 +135,19 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
             $sTimezone = $this->aInputs['timezone']['value'];
 
         $oTz = new DateTimeZone($sTimezone);
-        $oDateTz = new DateTime("now", $oTz);
-        $iTimeOffset = $oTz->getOffset($oDateTz);
         $a = array('date_start', 'date_end');
         foreach ($a as $sField) {
             if (!isset($aValues[$sField]) && isset($this->aInputs[$sField]['value']) && $this->aInputs[$sField]['value']) {
                 $aValues[$sField] = $this->getCleanValue($sField);
             }
             if (isset($aValues[$sField]) && $aValues[$sField] && isset($this->aInputs[$sField]) && isset($this->aInputs[$sField]['db']['pass']) && 'DateTimeUtc' == $this->aInputs[$sField]['db']['pass']) {
-                $aValues[$sField] += ($bAdd ? $iTimeOffset : -$iTimeOffset);
+                // DateTimeUtc represents the form's wall clock as UTC. Resolve each
+                // endpoint separately since the event can span an offset change.
+                $iTime = (int)$aValues[$sField];
+                if ($bAdd)
+                    $aValues[$sField] = $iTime + $oTz->getOffset(new DateTimeImmutable('@' . $iTime));
+                else
+                    $aValues[$sField] = (new DateTimeImmutable(gmdate('Y-m-d H:i:s', $iTime), $oTz))->getTimestamp();
             }
         }
     }
