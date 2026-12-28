@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110930_rc4_developer 2026110931_rc4_developer_en 2026110990_rc4_developer_version 2026120220_install_leftover_words_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_dev_hash_msg_reset_hash_system"><![CDATA[System hash reset.]]></string_upd>
+    <string_upd name="_bx_dev_hash_msg_reset_hash_modules"><![CDATA[Hash reset for these modules:]]></string_upd>
+</resources>

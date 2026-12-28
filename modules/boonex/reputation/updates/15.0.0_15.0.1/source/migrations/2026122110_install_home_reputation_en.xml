@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_reputation_home_empty"><![CDATA[No points yet]]></string_add>
+    <string_add name="_bx_reputation_home_highest"><![CDATA[Highest level]]></string_add>
+    <string_add name="_bx_reputation_home_levels"><![CDATA[All levels]]></string_add>
+    <string_add name="_bx_reputation_home_more"><![CDATA[View all]]></string_add>
+    <string_add name="_bx_reputation_home_next"><![CDATA[{0} points to {1}]]></string_add>
+    <string_add name="_bx_reputation_home_one"><![CDATA[1 point to {0}]]></string_add>
+    <string_add name="_bx_reputation_home_total"><![CDATA[Total points]]></string_add>
+    <string_add name="_bx_reputation_home_you"><![CDATA[You]]></string_add>
+</resources>

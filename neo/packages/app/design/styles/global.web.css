@@ -1588,6 +1588,12 @@ webview {
     html[data-neo-sidebar="narrow"] .neo-app-sidebar-logo-mark {
         display: flex;
     }
+    /* Notifications and Messages narrow: the count over the icon's corner. */
+    html[data-neo-sidebar="narrow"] .neo-app-sidebar-count {
+        position: absolute;
+        top: 0;
+        inset-inline-end: 0;
+    }
     html[data-neo-sidebar="narrow"] .neo-app-sidebar-body {
         scrollbar-width: none;
     }
@@ -1595,6 +1601,10 @@ webview {
 
 /* Below the breakpoint: the Standard layout's page, and the sidebar a drawer that slides in over it and its header. */
 @media (max-width: 79.98rem) {
+    /* The header has Notifications and Messages here. */
+    .neo-app-sidebar-notices {
+        display: none;
+    }
     .neo-app-sidebar {
         visibility: hidden;
         transform: translateX(-100%);

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_add name="_bx_ntfs_options_category_digest"><![CDATA[Дайджесты писем и пуш-уведомлений]]></string_add>
+	<string_add name="_bx_ntfs_options_category_events"><![CDATA[Правила и группировка]]></string_add>
+	<string_add name="_bx_ntfs_options_category_queue"><![CDATA[Очередь email и push]]></string_add>
+	<string_add name="_bx_ntfs_options_category_site"><![CDATA[Уведомления на сайте]]></string_add>
+	<string_add name="_bx_ntfs_options_category_text"><![CDATA[Длина текста в уведомлениях и письмах]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_frequency"><![CDATA[Частота писем по умолчанию]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_push_frequency"><![CDATA[Частота пуш-уведомлений по умолчанию]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_push_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_hour"><![CDATA[Час ежедневного дайджеста]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_hour_inf"><![CDATA[По часовому поясу сайта. Для участников, которые не выбрали свой.]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_max_objects"><![CDATA[Сколько объектов показывать в одном письме]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_max_objects_inf"><![CDATA[Записи, обсуждения, задачи и другой контент. Остальные считаются под ссылкой на все уведомления.]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_skip_seen"><![CDATA[Не отправлять уведомления, которые уже видели на сайте]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_skip_seen_inf"><![CDATA[Если ничего не осталось, ничего не отправляется.]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_window"><![CDATA[«Сразу»: сколько ждать следующие уведомления, в минутах]]></string_add>
+	<string_add name="_bx_ntfs_option_digest_window_inf"><![CDATA[Первое уведомление отправляется сразу. Следующие ждут это время и приходят одним письмом.]]></string_add>
+	<string_add name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_friends"><![CDATA[Новые друзья: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Приглашения: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_members"><![CDATA[Новые участники: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Упоминания: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_other"><![CDATA[Другое: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_posts"><![CDATA[Новые записи: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Реакции: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Напоминания: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_replies"><![CDATA[Ответы: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Заявки в друзья: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Заявки на вступление: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_footer"><![CDATA[Изменить, как часто приходят эти письма, можно в <a href="{0}">настройках уведомлений</a>.]]></string_add>
+	<string_add name="_bx_ntfs_page_block_title_digest"><![CDATA[Частота писем]]></string_add>
+	<string_add name="_bx_ntfs_page_block_title_digest_push"><![CDATA[Частота пуш-уведомлений]]></string_add>
+	<string_add name="_bx_ntfs_digest_form_frequency"><![CDATA[Присылать письма]]></string_add>
+	<string_add name="_bx_ntfs_digest_form_hour"><![CDATA[Время ежедневного письма]]></string_add>
+	<string_add name="_bx_ntfs_digest_form_saved"><![CDATA[Сохранено]]></string_add>
+	<string_add name="_bx_ntfs_digest_form_submit"><![CDATA[Сохранить]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_daily"><![CDATA[Раз в день]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_daily_inf"><![CDATA[Одно письмо в день в выбранный час]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_hourly"><![CDATA[Раз в час]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_hourly_inf"><![CDATA[Одно письмо в час со всем новым]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_instant"><![CDATA[Сразу]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним письмом]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_never"><![CDATA[Никогда]]></string_add>
+	<string_add name="_bx_ntfs_digest_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_form_frequency"><![CDATA[Присылать пуш-уведомления]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_form_hour"><![CDATA[Время ежедневного уведомления]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним уведомлением]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_frequency_hourly_inf"><![CDATA[Одно уведомление в час со всем новым]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_frequency_daily_inf"><![CDATA[Одно уведомление в день в выбранный час]]></string_add>
+	<string_add name="_bx_ntfs_digest_push_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string_add>
+	<string_add name="_bx_ntfs_push_digest_subject"><![CDATA[Новые уведомления: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_more"><![CDATA[И ещё {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_subject"><![CDATA[Новые уведомления на {1}: {0}]]></string_add>
+	<string_add name="_bx_ntfs_digest_text"><![CDATA[Вот что произошло с прошлого письма.]]></string_add>
+	<string_add name="_bx_ntfs_digest_title"><![CDATA[Новых уведомлений: {0}]]></string_add>
+	<string_add name="_bx_ntfs_txt_empty_text"><![CDATA[Здесь появятся реакции, комментарии, упоминания и новые подписчики.]]></string_add>
+	<string_add name="_bx_ntfs_txt_empty_title"><![CDATA[Уведомлений пока нет]]></string_add>
+	<string_upd name="_bx_ntfs_email_new_event_body"><![CDATA[{email_header}
+<div class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;">{content}</div>
+{email_footer}]]></string_upd>
+	<string_add name="_bx_ntfs_grid_column_title_important"><![CDATA[Важное]]></string_add>
+	<string_add name="_bx_ntfs_email_sample_profile"><![CDATA[профиль]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_reply"><![CDATA[Ответить]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_view_entry"><![CDATA[Открыть]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_view_post"><![CDATA[Открыть запись]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_see_request"><![CDATA[Посмотреть запрос]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_view_profile"><![CDATA[Открыть профиль]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_review_request"><![CDATA[Рассмотреть запрос]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_see_invitation"><![CDATA[Посмотреть приглашение]]></string_add>
+	<string_add name="_bx_ntfs_email_btn_view_members"><![CDATA[Посмотреть участников]]></string_add>
+	<string_add name="_bx_ntfs_email_comment_own"><![CDATA[{author_name_wrapped} прокомментировал(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_comment_own_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_comment"><![CDATA[{author_name_wrapped} прокомментировал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_comment_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_reply_own"><![CDATA[{author_name_wrapped} ответил(а) на ваш комментарий]]></string_add>
+	<string_add name="_bx_ntfs_email_reply_own_subject"><![CDATA[{author_name} ответил(а) на ваш комментарий]]></string_add>
+	<string_add name="_bx_ntfs_email_reply"><![CDATA[{author_name_wrapped} ответил(а) на комментарий]]></string_add>
+	<string_add name="_bx_ntfs_email_reply_subject"><![CDATA[{author_name} ответил(а) на комментарий]]></string_add>
+	<string_add name="_bx_ntfs_email_reaction_own"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_reaction_own_subject"><![CDATA[{author_name} отреагировал(а) на ваш материал]]></string_add>
+	<string_add name="_bx_ntfs_email_reaction"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_reaction_subject"><![CDATA[{author_name} отреагировал(а) на «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_like_own"><![CDATA[{author_name_wrapped} оценил(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_like_own_subject"><![CDATA[{author_name} оценил(а) ваш материал]]></string_add>
+	<string_add name="_bx_ntfs_email_like"><![CDATA[{author_name_wrapped} оценил(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_like_subject"><![CDATA[{author_name} оценил(а) «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_upvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) за ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_upvote_own_subject"><![CDATA[{author_name} проголосовал(а) за ваш материал]]></string_add>
+	<string_add name="_bx_ntfs_email_upvote"><![CDATA[{author_name_wrapped} проголосовал(а) за «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_upvote_subject"><![CDATA[{author_name} проголосовал(а) за «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_downvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) против вашего материала «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_downvote_own_subject"><![CDATA[{author_name} проголосовал(а) против вашего материала]]></string_add>
+	<string_add name="_bx_ntfs_email_downvote"><![CDATA[{author_name_wrapped} проголосовал(а) против «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_downvote_subject"><![CDATA[{author_name} проголосовал(а) против «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_post"><![CDATA[{author_name_wrapped} опубликовал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_post_subject"><![CDATA[Новая публикация от {author_name}: {entry_caption}]]></string_add>
+	<string_add name="_bx_ntfs_email_post_untitled"><![CDATA[{author_name_wrapped} опубликовал(а) запись]]></string_add>
+	<string_add name="_bx_ntfs_email_post_untitled_subject"><![CDATA[Новая запись от {author_name}]]></string_add>
+	<string_add name="_bx_ntfs_email_mention"><![CDATA[{author_name_wrapped} упомянул(а) вас: {subentry_sample}]]></string_add>
+	<string_add name="_bx_ntfs_email_mention_subject"><![CDATA[{author_name} упомянул(а) вас]]></string_add>
+	<string_add name="_bx_ntfs_email_mention_bare"><![CDATA[{author_name_wrapped} упомянул(а) вас]]></string_add>
+	<string_add name="_bx_ntfs_email_mention_bare_subject"><![CDATA[{author_name} упомянул(а) вас]]></string_add>
+	<string_add name="_bx_ntfs_email_join_request"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> хочет вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_join_request_subject"><![CDATA[{subentry_sample} хочет вступить в «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_join_invitation"><![CDATA[Вас приглашают вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_join_invitation_subject"><![CDATA[Вас приглашают вступить в «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_fan_added"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> вступил(а) в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string_add>
+	<string_add name="_bx_ntfs_email_fan_added_subject"><![CDATA[{subentry_sample} вступил(а) в «{entry_caption}»]]></string_add>
+	<string_add name="_bx_ntfs_email_reminder_1"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через час]]></string_add>
+	<string_add name="_bx_ntfs_email_reminder_1_subject"><![CDATA[Через час: {entry_caption}]]></string_add>
+	<string_add name="_bx_ntfs_email_reminder_24"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через 24 часа]]></string_add>
+	<string_add name="_bx_ntfs_email_reminder_24_subject"><![CDATA[Через 24 часа: {entry_caption}]]></string_add>
+</resources>

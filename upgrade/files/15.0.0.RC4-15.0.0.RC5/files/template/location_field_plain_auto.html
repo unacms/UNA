@@ -1,0 +1,111 @@
+
+<div class="bx-form-input-location-auto-cont bx-clearfix">
+    <div>__input__</div>
+    <div id="__id_status__" class="bx-def-padding-sec-left">
+        <span>__location_string__</span>
+        <div id="__id_status__copyright" class="bx-def-margin-thd-top bx-def-font-small bx-def-font-grayed"></div>
+    </div>    
+</div>
+
+<input type="hidden" name="__name___lat" value="__lat__" />
+<input type="hidden" name="__name___lng" value="__lng__" />
+<input type="hidden" name="__name___country" value="__country__" />
+<input type="hidden" name="__name___state" value="__state__" />
+<input type="hidden" name="__name___city" value="__city__" />
+<input type="hidden" name="__name___zip" value="__zip__" />
+<input type="hidden" name="__name___street" value="__street__" />
+<input type="hidden" name="__name___street_number" value="__street_number__" />
+
+<script>
+(function ($) {
+    var eForm = $('#__form_id__');
+    var eCheckbox = eForm.find('input[name=__name__][type=checkbox]');
+    var eStatus = eForm.find('#__id_status__');
+
+    eStatus.css('cursor', 'pointer').on('click', function (e) {
+        if ($(e.target).closest('a').length)
+            return;
+        eCheckbox.closest('.bx-switcher-cont').trigger('click');
+    });
+
+    var requestId = 0;
+    eCheckbox.on('change', function () {
+        var currentRequest = ++requestId;
+        eStatus.removeAttr('data-location-error');
+        var _self = this;
+        var aLocationFields = ['lat', 'lng', 'country', 'state', 'city', 'zip', 'street', 'street_number'];
+        var callbackOnLocationReset = function (error) {
+            if (currentRequest !== requestId) return;
+            eStatus.attr('data-location-error', error ? 'true' : 'false');
+            $.each(aLocationFields, function (_, sKey) {
+                eForm.find('[name="__name___' + sKey + '"]').val('');
+            });
+            eForm.find('#__id_status__ span').html("<bx_text_js:_sys_location_field_label />");
+            if (error && (error.message || error.code))
+                eForm.find('#__id_status__copyright').text(error.message || "<bx_text_js:_sys_location_undefined />");
+            else
+                eForm.find('#__id_status__copyright').text('');
+            $(_self).prop("checked", false);
+            var eSwitcher = $(_self).closest('.bx-switcher-cont');
+            eSwitcher.removeClass('on').addClass('off');
+            eSwitcher.find('[role="switch"]').attr('aria-checked', 'false');
+        };
+
+        var callbackOnLocationSucess = function (position) {
+            if (currentRequest !== requestId) return;
+            eForm.find('[name="__name___lat"]').val(position.coords.latitude);
+            eForm.find('[name="__name___lng"]').val(position.coords.longitude);
+
+            $.getJSON('__nominatim_server__/reverse?lat=' + encodeURIComponent(position.coords.latitude) + '&lon=' + encodeURIComponent(position.coords.longitude) + '&format=json&addressdetails=1&email=__nominatim_email__', function (oResult) {
+
+                if (currentRequest !== requestId) return;
+
+                if (('object' === typeof oResult) && ('undefined' !== typeof oResult.display_name) && ('undefined' !== typeof oResult.address) && ('undefined' !== typeof oResult.address.country_code)) {
+                    eForm.find('[name="__name___country"]').val(oResult.address.country_code.toUpperCase());
+
+                    if ('undefined' !== typeof oResult.address.suburb)
+                        eForm.find('[name="__name___city"]').val(oResult.address.suburb);
+                    else if ('undefined' !== typeof oResult.address.town)
+                        eForm.find('[name="__name___city"]').val(oResult.address.town);
+                    else if ('undefined' !== typeof oResult.address.city)
+                        eForm.find('[name="__name___city"]').val(oResult.address.city);
+
+                    var oMap = {
+                        'postcode': '__name___zip',
+                        'state': '__name___state',
+                        'road': '__name___street',
+                        'house_number': '__name___street_number',
+                    };
+                    $.each(oMap, function (i) {
+                        if ('undefined' !== typeof oResult.address[i])
+                            eForm.find('[name="' + this + '"]').val(oResult.address[i]);
+                    });
+
+                    eForm.find('#__id_status__ span').text(oResult.display_name);
+                    if ('undefined' !== typeof oResult.licence)
+                        eForm.find('#__id_status__copyright').text(oResult.licence);
+                }
+                else {
+                    eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
+                }
+            }).fail(function () {
+                if (currentRequest !== requestId) return;
+                eForm.find('#__id_status__ span').text(position.coords.latitude + ', ' + position.coords.longitude);
+            });
+
+        };
+
+        if ($(this).is(':checked')) {
+            eForm.find('#__id_status__copyright').text('');
+            eForm.find('#__id_status__ span').html('<bx_text_js:_sys_location_determining />');
+            if (navigator.geolocation)
+                navigator.geolocation.getCurrentPosition(callbackOnLocationSucess, callbackOnLocationReset);
+            else
+                callbackOnLocationReset({ message: '<bx_text_js:_sys_location_geolocation_not_supported_by_browser />' });
+        }
+        else {
+            callbackOnLocationReset();
+        }
+    });
+})(jQuery);
+</script>

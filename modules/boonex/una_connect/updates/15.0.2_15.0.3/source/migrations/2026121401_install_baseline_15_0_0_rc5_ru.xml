@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026111214_auth_title_en 2026111215_auth_title_ru 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_upd name="_bx_unacon_auth_title"><![CDATA[Продолжить с UNA]]></string_upd>
+</resources>

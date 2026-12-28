@@ -371,6 +371,28 @@ class BxPaymentDb extends BxBaseModPaymentDb
 
     public function insertOrderPending($iClientId, $sType, $sProvider, $aCartInfo, $aCustom = [])
     {
+        $sCurrency = $aCartInfo['vendor_currency_code'];
+
+        $aSet = [
+            'client_id' => $iClientId,
+            'seller_id' => $aCartInfo['vendor_id'],
+            'type' => $sType, 
+            'provider' => $sProvider,
+            'items' => $this->getOrderPendingItems($aCartInfo),
+            'customs' => !empty($aCustom) && is_array($aCustom) ? $this->_oConfig->a2s($aCustom, false) : '',
+            'amount' => $aCartInfo['items_price'],
+            'currency' => $sCurrency,
+            'data' => $this->getOrderPendingData($sCurrency)
+        ];
+
+        return (int)$this->query("INSERT INTO `" . $this->_sPrefix . "transactions_pending` SET " . $this->arrayToSQL($aSet) . ", `date`=UNIX_TIMESTAMP()") > 0 ? $this->lastId() : 0;
+    }
+
+    /**
+     * The items of a cart, with their addons, as a pending order keeps them.
+     */
+    public function getOrderPendingItems($aCartInfo)
+    {
         $sItems = "";
         foreach($aCartInfo['items'] as $aItem) {
             $sItems .= $this->_oConfig->descriptorA2S(array($aItem['author_id'], $aItem['module_id'], $aItem['id'], $aItem['quantity'])) . ':';
@@ -382,26 +404,40 @@ class BxPaymentDb extends BxBaseModPaymentDb
                 $sItems .= $this->_oConfig->descriptorA2S(array($aAddon['author_id'], $aAddon['module_id'], $aAddon['id'], $aAddon['quantity'])) . ':';
         }
 
-        $sCurrency = $aCartInfo['vendor_currency_code'];
+        return trim($sItems, ':');
+    }
+
+    /**
+     * The data of a pending order which is paid in the given currency.
+     */
+    public function getOrderPendingData($sCurrency)
+    {
         $sCurrencyDefault = $this->_oConfig->getDefaultCurrencyCode();
 
         $aData = ['cur_def' => $sCurrencyDefault];
         if(strcmp($sCurrency, $sCurrencyDefault) != 0)
             $aData['cur_rate'] = $this->getCurrencyExchangeRate($sCurrency);
 
-        $aSet = [
-            'client_id' => $iClientId,
-            'seller_id' => $aCartInfo['vendor_id'],
-            'type' => $sType, 
-            'provider' => $sProvider,
-            'items' => trim($sItems, ':'),
-            'customs' => !empty($aCustom) && is_array($aCustom) ? $this->_oConfig->a2s($aCustom, false) : '',
-            'amount' => $aCartInfo['items_price'],
-            'currency' => $sCurrency,
-            'data' => !empty($aData) ? serialize($aData) : ''
-        ];
+        return !empty($aData) ? serialize($aData) : '';
+    }
 
-        return (int)$this->query("INSERT INTO `" . $this->_sPrefix . "transactions_pending` SET " . $this->arrayToSQL($aSet) . ", `date`=UNIX_TIMESTAMP()") > 0 ? $this->lastId() : 0;
+    /**
+     * Merge values into the data of a pending order, the other values are kept.
+     */
+    public function updateOrderPendingData($iId, $aData)
+    {
+        if(empty($aData) || !is_array($aData))
+            return false;
+
+        $aPending = $this->getOrderPending(['type' => 'id', 'id' => (int)$iId]);
+        if(empty($aPending) || !is_array($aPending))
+            return false;
+
+        $aDataOld = !empty($aPending['data']) ? unserialize($aPending['data'], ['allowed_classes' => false]) : [];
+        if(!is_array($aDataOld))
+            $aDataOld = [];
+
+        return $this->updateOrderPending((int)$iId, ['data' => serialize(array_merge($aDataOld, $aData))]);
     }
 
     public function updateOrderPending($iId, $aValues)
@@ -588,6 +624,22 @@ class BxPaymentDb extends BxBaseModPaymentDb
             ORDER BY `ts`.`pending_id` ASC
             LIMIT " . max(1, min(5000, (int)$iLimit)), [
             'after' => (int)$iAfterPendingId
+        ]);
+    }
+
+    /**
+     * The subscriptions a client has with a seller, with their orders, the newest first.
+     */
+    public function getSubscriptionsByClient($iClientId, $iSellerId, $sType = BX_PAYMENT_TYPE_RECURRING)
+    {
+        return $this->getAll("SELECT `ts`.*, `ttp`.`client_id`, `ttp`.`seller_id`, `ttp`.`type`, `ttp`.`provider`, `ttp`.`items`, `ttp`.`amount`, `ttp`.`currency`, `ttp`.`order`, `ttp`.`data`
+            FROM `" . $this->_sPrefix . "subscriptions` AS `ts`
+            INNER JOIN `" . $this->_sPrefix . "transactions_pending` AS `ttp` ON `ts`.`pending_id`=`ttp`.`id`
+            WHERE `ttp`.`client_id`=:client_id AND `ttp`.`seller_id`=:seller_id AND `ttp`.`type`=:type
+            ORDER BY `ts`.`id` DESC", [
+            'client_id' => (int)$iClientId,
+            'seller_id' => (int)$iSellerId,
+            'type' => $sType
         ]);
     }
 
