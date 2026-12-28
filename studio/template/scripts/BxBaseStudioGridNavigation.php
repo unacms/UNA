@@ -11,14 +11,34 @@
 class BxBaseStudioGridNavigation extends BxTemplStudioGrid
 {
     protected $_sFilter;
+    protected $sUrlViewItems;
 
     function __construct($aOptions, $oTemplate = false)
     {
         parent::__construct($aOptions, $oTemplate);
 
+        $this->sUrlViewItems = BX_DOL_URL_STUDIO . 'builder_menu.php?page=items&module=%s&set=%s';
         $this->_sFilter = '';
         if(($sFilter = $this->_getFilterValue()))
             $this->_sFilter = $sFilter;
+    }
+
+    protected function _getCellItems($mixedValue, $sKey, $aField, $aRow)
+    {
+        if(!empty($aRow['set_name'])) {
+            $aSet = [];
+            $this->oDb->getSets(['type' => 'by_name', 'value' => $aRow['set_name']], $aSet, false);
+
+            // An empty set can be managed. A missing set has no items page to link to.
+            $mixedValue = '';
+            if(isset($aSet['items_count'])) {
+                $iCount = (int)$aSet['items_count'];
+                $sLink = sprintf($this->sUrlViewItems, $aRow['module'], $aRow['set_name']);
+                $mixedValue = $this->_getCellCount($iCount, $sLink, _t('_adm_nav_txt_n_items', $iCount), _t('_adm_nav_txt_manage_items'));
+            }
+        }
+
+        return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
     }
 
     public function getModulesSelectAll($sGetItemsMethod, $bShowCustom = true, $bShowSystem = true)
