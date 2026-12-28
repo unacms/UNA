@@ -69,26 +69,28 @@ BxForumMain.prototype.init = function() {
     oFunction();
 };
 
-BxForumMain.prototype.onChangeFilter = function (oFilter) {
+BxForumMain.prototype.onChangeFilter = function (oFilter, sGrid) {
     var $this = this;
+    sGrid = sGrid || this._sObjNameGrid;
+    var oGrid = glGrids[sGrid];
 	
-    var oFilter1 = $('#bx-grid-filter1-' + this._sObjNameGrid);
+    var oFilter1 = $('#bx-grid-filter1-' + sGrid);
     var sValueFilter1 = oFilter1.length > 0 ? oFilter1.val() : '';
     
-    var oFilter2 = $('#bx-grid-filter2-' + this._sObjNameGrid);
+    var oFilter2 = $('#bx-grid-filter2-' + sGrid);
     var sValueFilter2 = oFilter2.length > 0 ? oFilter2.val() : '';
     
-    var oFilter3 = $('#bx-grid-filter3-' + this._sObjNameGrid);
+    var oFilter3 = $('#bx-grid-filter3-' + sGrid);
     var sValueFilter3 = oFilter3.length > 0 ? oFilter3.val() : '';
 	
-    var oSearch = $('#bx-grid-search-' + this._sObjNameGrid);
+    var oSearch = $('#bx-grid-search-' + sGrid);
 	var sValueSearch = oSearch.length > 0 ? oSearch.val() : '';
 	
     if(sValueSearch == _t('_sys_grid_search'))
 		sValueSearch = '';
 
-	clearTimeout($this._iSearchTimeoutId);
-	$this._iSearchTimeoutId = setTimeout(function () {
-        glGrids[$this._sObjNameGrid].setFilter(sValueFilter1 + $this._sParamsDivider + sValueFilter2 + $this._sParamsDivider + sValueFilter3 + $this._sParamsDivider + sValueSearch, true);
+	clearTimeout(oGrid._iSearchTimeoutId);
+	oGrid._iSearchTimeoutId = setTimeout(function () {
+        oGrid.setFilter(sValueFilter1 + $this._sParamsDivider + sValueFilter2 + $this._sParamsDivider + sValueFilter3 + $this._sParamsDivider + sValueSearch, true);
     }, 500);
 };

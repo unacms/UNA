@@ -9,6 +9,7 @@
 function BxDolGrid (sObject, oOptions) {
     this._iSearchTimeoutId = false;
     this._sObject = sObject;
+    this._sServerObject = oOptions.server_object || sObject;
     this._sIdWrapper = 'bx-grid-wrap-' + sObject;
     this._sIdContainer = 'bx-grid-cont-' + sObject;
     this._sIdTable = 'bx-grid-table-' + sObject;
@@ -249,7 +250,7 @@ BxDolGrid.prototype.action = function (sAction, oData, sData, isDisableLoading, 
     var $this = this;
     var fPerform = function() {
     	var i;
-    	var sUrl = sUrlRoot + "grid.php?o=" + $this._sObject + "&a=" + sAction;
+        var sUrl = sUrlRoot + "grid.php?o=" + $this._sServerObject + "&a=" + sAction;
 
     	if (typeof($this._oQueryAppend) == 'object')
             oData = $.extend({}, $this._oQueryAppend, oData);
@@ -656,7 +657,7 @@ BxDolGrid.prototype.revealSecret = function (sId, sField) {
         value: '',
         onClickOk: function (oPopup) {
             var oData = {
-                o: $this._sObject,
+                o: $this._sServerObject,
                 a: 'reveal_secret',
                 'ids[]': sId,
                 field: sField,
