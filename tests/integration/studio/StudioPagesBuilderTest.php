@@ -55,6 +55,35 @@ class StudioPagesBuilderTest extends BxDolIntegrationTestCase
         $this->assertSame([2, 4], $aIds, 'The page-less copy stands for all its copies on pages.');
     }
 
+    public function testOnlyCustomBlocksAreSortedByTheirRenderedTitle(): void
+    {
+        $oBuilder = new class('system', 'sys_about') extends BxTemplStudioBuilderPage {
+            protected function getBlocks($sModule)
+            {
+                $aBlocks = [];
+                foreach ([91 => 'Zebra', 32 => 'block 10', 73 => 'Block 2', 45 => 'apple', 24 => 'APPLE'] as $iId => $sTitle)
+                    $aBlocks[] = [
+                        'id' => $iId, 'module' => $sModule, 'type' => BX_DOL_STUDIO_BP_BLOCK_RAW,
+                        'object' => '', 'content' => (string)$iId, 'visible_for_levels' => 1,
+                        'title_system' => $sTitle,
+                    ];
+
+                return $aBlocks;
+            }
+        };
+
+        foreach (['custom' => [45, 24, 73, 32, 91], 'system' => [91, 32, 73, 45, 24]] as $sModule => $aIds) {
+            $sHtml = $this->invoke($oBuilder, 'getBlockList', $sModule);
+            preg_match_all('/<input[^>]*type="checkbox"[^>]*>/', $sHtml, $aInputs);
+            $aActual = [];
+            foreach ($aInputs[0] as $sInput) {
+                preg_match('/value="(\d+)"/', $sInput, $aMatch);
+                $aActual[] = (int)$aMatch[1];
+            }
+            $this->assertSame($aIds, $aActual);
+        }
+    }
+
     public function testAddBlocksEntriesAreDistinctAndNamed(): void
     {
         $oBuilder = $this->builder();

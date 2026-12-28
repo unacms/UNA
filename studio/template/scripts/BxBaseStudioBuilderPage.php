@@ -2614,7 +2614,15 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             $aTitles[$iIndex] = $this->getBlockTitleForStudio($aBlock);
         $aTitlesCount = array_count_values($aTitles);
 
-        foreach($aBlocks as $iIndex => $aBlock) {
+        // Sort the picker by its translated labels. Keep block IDs and the configured order of other modules.
+        $aOrder = $aTitles;
+        if ($sModule === BX_DOL_STUDIO_MODULE_CUSTOM) {
+            $aOrder = array_map('mb_strtolower', $aTitles);
+            asort($aOrder, SORT_NATURAL);
+        }
+
+        foreach(array_keys($aOrder) as $iIndex) {
+            $aBlock = $aBlocks[$iIndex];
         	list($sIcon, $sIconUrl) = $this->getBlockIcon($aBlock);
 
             $sTitle = $aTitles[$iIndex];
