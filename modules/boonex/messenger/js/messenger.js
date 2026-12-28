@@ -11,7 +11,7 @@
  * Main messenger js file.
  */
 
-; window.oMessenger = (function ($) {
+; window.oMessenger ??= (function ($) {
     let _oMessenger = null;
 
     function oMessenger(oOptions) {
@@ -111,6 +111,30 @@
 
         $(this).on('message', () => this.beep());
 
+        this.setConversationOptions(oOptions);
+
+        // Real-time WebSockets framework class
+        this.oRTWSF = (oOptions && oOptions.oRTWSF) || window.oRTWSF || null;
+
+        // Main Messenger menu
+        this.oMenu = null;
+
+        // text editor
+        this.quill = null;
+
+        $(window).on('popstate', (e) => this.updateHistory(e));
+        this.initCallEvents();
+
+        this.oNotifications = Object.assign({
+            'inbox': 0,
+            'threads': Object.create({}),
+            'broadcast': Object.create({}),
+            'direct': Object.create({}),
+            'groups': Object.create({})
+        }, oOptions.messages || {});
+    }
+
+    oMessenger.prototype.setConversationOptions = function (oOptions) {
         this.oSettings = {
             url: oOptions.url || window.location.href,
             title: document.title || '',
@@ -138,27 +162,42 @@
 
         const { mainTalkBlock } = window.oMessengerSelectors.HISTORY;
         this.oFilesUploaderSettings = typeof oOptions['files_uploader'] !== 'undefined' ? $.extend(oOptions['files_uploader'], { main_object_name: mainTalkBlock }) : null;
+    };
 
-        // Real-time WebSockets framework class
-        this.oRTWSF = (oOptions && oOptions.oRTWSF) || window.oRTWSF || null;
+    // The document and its socket survive a partial navigation. The editor,
+    // uploader and scroll area belong to the newly rendered conversation.
+    oMessenger.prototype.mountConversation = function (oOptions) {
+        this.oConversation = document.querySelector(window.oMessengerSelectors.MAIN_PAGE.messengerColumns);
+        this.initTextArea();
+        this.updateLotSettings({
+            lot: oOptions.lot,
+            jot: oOptions.jot_id,
+            last_unread_jot: oOptions.last_unread_jot,
+            unread_jots: oOptions.unread_jots,
+            allow_attach: oOptions.allow_attach
+        });
+        this.initScrollArea();
+        if (this.isBlockVersion()) {
+            this.setPositionOnSelectedJot(() => this.setScrollBarWidth());
+        }
+    };
 
-        // Main Messenger menu
-        this.oMenu = null;
+    oMessenger.prototype.remountBlock = function (oOptions) {
+        const oBlock = document.querySelector(window.oMessengerSelectors.MAIN_PAGE.messengerColumns);
+        if (!oOptions.block_version || !oBlock || oBlock === this.oConversation) {
+            return;
+        }
 
-        // text editor
-        this.quill = null;
-
-        $(window).on('popstate', (e) => this.updateHistory(e));
-        this.initCallEvents();
-
-        this.oNotifications = Object.assign({
-            'inbox': 0,
-            'threads': Object.create({}),
-            'broadcast': Object.create({}),
-            'direct': Object.create({}),
-            'groups': Object.create({})
-        }, oOptions.messages || {});
-    }
+        this.setConversationOptions(oOptions);
+        this.iThreadId = 0;
+        this.iReplyThreadRoot = 0;
+        this.iReplyId = 0;
+        this.oActiveEditQuill = null;
+        this.oFilesUploader = null;
+        this.mountConversation(oOptions);
+        $(window.oMessengerSelectors.HISTORY.talkBlock).bxMsgTime();
+        this.editOnClick();
+    };
 
     oMessenger.prototype.updateHistory = function (e) {
         const _this = this,
@@ -247,7 +286,8 @@
         this.updateCounters(unread_jots, true);
 
         /* runs periodic to find not processed videos in chat history and replace them with processed videos */
-        setInterval(
+        clearInterval(this.iMediaTimer);
+        this.iMediaTimer = setInterval(
             function () {
                 _this.updateProcessedMedia();
             }, _this.iUpdateProcessedMedia
@@ -3831,8 +3871,10 @@
          */
         init: function (oOptions) {
             const _this = this;
-            if (_oMessenger != null)
+            if (_oMessenger != null) {
+                _oMessenger.remountBlock(oOptions);
                 return true;
+            }
 
             _oMessenger = new oMessenger(oOptions);
 
@@ -3932,26 +3974,11 @@
                 _oMessenger.oStorage = new oMessengerStorage();
             }
 
-            // init text area
-            _oMessenger.initTextArea();
-            // init default talks params
-            const oInitParams = {
-                lot: oOptions.lot,
-                jot: oOptions.jot_id,
-                last_unread_jot: oOptions.last_unread_jot,
-                unread_jots: oOptions.unread_jots,
-                allow_attach: oOptions.allow_attach
-            };
-
-            _oMessenger.updateLotSettings(oInitParams);
-            _oMessenger.initScrollArea();
-
+            _oMessenger.mountConversation(oOptions);
             if (!_oMessenger.isBlockVersion())
                 _oMessenger.initMessengerPage();
-            else {
-                $(document).ready(() => _oMessenger.setPositionOnSelectedJot(() => _oMessenger.setScrollBarWidth()));
-                $(window).on('resize', (e) => _oMessenger.setScrollBarWidth());
-            }
+            else
+                $(window).on('resize', () => _oMessenger.setScrollBarWidth());
 
             // find the all intervals in history
             $(talkBlock)

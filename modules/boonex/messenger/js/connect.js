@@ -10,7 +10,7 @@
 /**
  * Primus class to work with the server and main messenger class
  */ 
-;window.oRTWSF = (function(){
+;window.oRTWSF ??= (function(){
 	let _oPrimus = null, _oData = Object.create(null), _sIdent, sJWT, _sIP = '0.0.0.0';
 
 	return {
@@ -29,8 +29,11 @@
 					return;
 				}
 
-				if (_oPrimus === null)
-					_oPrimus = new Primus(server);
+				// The same document can load the block again after a tab change.
+				if (_oPrimus !== null) {
+					return;
+				}
+				_oPrimus = new Primus(server);
 
 				// on data received from the server
 				_oPrimus.on('data', function(oData) {
