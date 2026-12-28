@@ -41,6 +41,7 @@ class BxPhotosPageEntryBrief extends BxTemplPage
         if(!$this->_aContentInfo || !$this->_oModule->isEntryActive($this->_aContentInfo))
             return false;
 
+        $CNF = &$this->_oModule->_oConfig->CNF;
         if(!empty($CNF['FIELD_CF'])) {
             $oCf = BxDolContentFilter::getInstance();
             if($oCf->isEnabled() && !$oCf->isAllowed($this->_aContentInfo[$CNF['FIELD_CF']]))

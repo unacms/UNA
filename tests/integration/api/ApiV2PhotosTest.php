@@ -99,6 +99,37 @@ class ApiV2PhotosTest extends ApiV2TestCase
         $this->assertNull((new BxPhotosApiV2())->apiV2ItemKind('bx_videos'));
     }
 
+    public function testUploadedPhotoOpensFromBothSearchGalleryLinks(): void
+    {
+        [, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        [$aPhoto] = $this->makePhotos($aAuth, ['result.png'], ['title' => 'Gallery item']);
+        $iId = (int)$aPhoto['id'];
+        $oModule = BxDolModule::getInstance('bx_photos');
+        bx_import('SearchResult', $oModule->_aModule);
+        $oSearch = new BxPhotosSearchResult();
+        $oSearch->setUnitTemplate('unit_gallery.html');
+        $this->assertStringContainsString('BxPhotosMain', $oSearch->addCustomParts());
+
+        $aEntry = $oModule->_oDb->getContentInfoById($iId);
+        $sCard = $oSearch->displaySearchUnit($aEntry);
+        $this->assertStringContainsString('data-bx-photo-id="' . $iId . '"', $sCard);
+        $this->assertSame(2, mb_substr_count($sCard, 'viewSearchEntry(this, ' . $iId . ')'));
+        $this->assertStringNotContainsString('__content_onclick__', $sCard);
+
+        $aGet = $_GET;
+        try {
+            $_GET['previous'] = 0;
+            $_GET['next'] = 42;
+            $sPopup = $oModule->_oTemplate->entryPhotoSwitcher($aEntry, 'search');
+            $this->assertStringNotContainsString('bx-photos-eps-previous', $sPopup);
+            $this->assertStringContainsString("viewEntry(42, 'search', {})", $sPopup);
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
     public function testOnePhotoPerUploadAndTheOriginalForItsOwnerOnly(): void
     {
         list($iViewer, $sToken) = $this->userToken();
