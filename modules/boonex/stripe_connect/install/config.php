@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_stripe_connect',
     'title' => 'Stripe Connect',
     'note' => 'Stripe Connect, payments, eCommerce',
-    'version' => '15.0.4.DEV',
+    'version' => '15.0.4',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

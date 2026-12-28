@@ -1,0 +1,12 @@
+.bx-paginate {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    clear: both;
+}
+
+.bx-paginate-view-all {
+    margin-inline-start: auto;
+}
+
+

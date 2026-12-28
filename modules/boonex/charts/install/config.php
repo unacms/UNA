@@ -18,12 +18,12 @@ $aConfig = array(
     'name' => 'bx_charts',
     'title' => 'Charts',
     'note' => 'Charts, graphs, diagrams',
-    'version' => '15.0.2.DEV',
+    'version' => '15.0.2',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

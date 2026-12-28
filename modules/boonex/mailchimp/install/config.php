@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_mailchimp',
     'title' => 'Mailchimp',
     'note' => 'Mailchimp, email lists, newsletters',
-    'version' => '15.0.2.DEV',
+    'version' => '15.0.2',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

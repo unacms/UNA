@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_donations_page_block_title_make"><![CDATA[Make donation]]></string_upd>
+	<string_upd name="_bx_donations_page_block_title_list"><![CDATA[My donations]]></string_upd>
+	<string_upd name="_bx_donations_page_block_title_list_all"><![CDATA[All donations]]></string_upd>
+	<string_upd name="_bx_donations_menu_item_title_list_submenu_list_all"><![CDATA[All donations]]></string_upd>
+	<string_upd name="_bx_donations_menu_item_title_list_submenu_list"><![CDATA[My donations]]></string_upd>
+	<string_upd name="_bx_donations_popup_title_price_add"><![CDATA[Add donation plan]]></string_upd>
+	<string_upd name="_bx_donations_popup_title_price_edit"><![CDATA[Edit donation plan]]></string_upd>
+	<string_upd name="_bx_donations_et_txt_body_donated"><![CDATA[{email_header}
+<h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Hello, {client_name}</h1>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">You've made a donation.<br />Thank you!</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_donations_msg_performed"><![CDATA[Done.]]></string_upd>
+	<string_upd name="_bx_donations_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string_upd>
+	<string_upd name="_bx_donations_txt_do_title"><![CDATA[Select an option below to donate]]></string_upd>
+	<string_upd name="_bx_donations_txt_do_single"><![CDATA[One-time donations]]></string_upd>
+	<string_upd name="_bx_donations_txt_do_recurring"><![CDATA[Recurring donations]]></string_upd>
+</resources>

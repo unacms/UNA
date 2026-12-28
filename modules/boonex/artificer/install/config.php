@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_artificer',
     'title' => 'Artificer',
     'note' => 'Artificer, design template, site theme',
-    'version' => '15.0.9.DEV',
+    'version' => '15.0.9',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '15.0.x'
+        '15.0.0-RC5'
     ),
 
     /**

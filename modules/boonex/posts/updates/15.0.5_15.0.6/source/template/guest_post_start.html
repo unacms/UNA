@@ -1,0 +1,10 @@
+<script>
+(function () {
+    // Use the compact shell before the browser paints a partial response.
+    const main = document.currentScript?.parentElement;
+    if (!main?.matches('.bx-artificer.bx-user-unauthorized .bx-content-main')) return;
+    main.classList.add('bx-post-preparing');
+    // Restore the original slots even if the response ends before the layout script.
+    document.addEventListener('DOMContentLoaded', () => main.classList.remove('bx-post-preparing'), {once: true});
+})();
+</script>

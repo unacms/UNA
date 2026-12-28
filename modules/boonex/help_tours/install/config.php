@@ -17,12 +17,12 @@ $aConfig = array(
     'name' => 'bx_help_tours',
     'title' => 'Guided tours',
     'note' => 'Help tours, guided tours, onboarding',
-    'version' => '14.0.1.DEV',
+    'version' => '14.0.1',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '14.0.x'
+        '15.0.0-RC5'
     ),
 
     /**
