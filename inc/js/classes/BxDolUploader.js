@@ -233,6 +233,10 @@ BxDolUploaderBase.prototype._showRestoredGhosts = function (aData, bInitReorderi
         $('#' + $this._sResultContainerId).bx_show_more_check_overflow().bxProcessHtml();
 
         if(bInitReordering) {
+            if (this._selectedFileIds?.length) {
+                this.applySelectionOrder(aData.o);
+            }
+
             var sClassGhost = 'bx-uploader-ghost';
             $('#' + $this._sResultContainerId).find('.' + sClassGhost).each(function() {
                 if($(this).find('.bx-uploader-ghost-reorder').length == 0)
@@ -243,6 +247,11 @@ BxDolUploaderBase.prototype._showRestoredGhosts = function (aData, bInitReorderi
                 $('#' + $this._sResultContainerId).sortable({
                     items: '.' + sClassGhost, 
                     start: function(oEvent, oUi) {
+                        // jQuery UI detects floats and inline rows, but misses horizontal flex layouts.
+                        const layout = getComputedStyle(this);
+                        if (layout.display.includes('flex') && layout.flexDirection.startsWith('row')) {
+                            $(this).sortable('instance').floating = true;
+                        }
                         oUi.item.addClass('bx-uploader-ghost-dragging');
                     },
                     stop: function(oEvent, oUi) {
@@ -263,6 +272,38 @@ BxDolUploaderBase.prototype._showRestoredGhosts = function (aData, bInitReorderi
 
     if(typeof $this._onRestoreGhosts === 'function')
         $this._onRestoreGhosts($this, aData);
+};
+
+// FilePond keeps selection order even when the HTTP responses arrive out of order.
+BxDolUploaderBase.prototype.applySelectionOrder = function(serverOrder) {
+    const selected = this._selectedFileIds;
+    this._selectedFileIds = [];
+    if (!Array.isArray(serverOrder)) {
+        return;
+    }
+
+    const result = document.getElementById(this._sResultContainerId);
+    const ids = serverOrder.map(String);
+    const byNode = new Map(ids.map(id => [this._getFileContainerId(id), id]));
+    const nodes = Array.from(result.children).filter(node => byNode.has(node.id));
+    const added = new Set(selected);
+    if (nodes.length !== ids.length) {
+        return;
+    }
+
+    // Keep the existing manual order, then append successful files in selection order.
+    const current = nodes.map(node => byNode.get(node.id));
+    const available = new Set(current);
+    const ordered = current.filter(id => !added.has(id)).concat(selected.filter(id => available.has(id)));
+    if (ordered.some((id, index) => id !== current[index])) {
+        result.append(...ordered.filter(id => added.has(id)).map(id =>
+            document.getElementById(this._getFileContainerId(id))
+        ));
+    }
+    if (ordered.some((id, index) => id !== ids[index])) {
+        $.post(this._getUrlWithStandardParams() + '&a=reorder_ghosts&f=json',
+            { c: this._iContentId, ghosts: ordered }, processJsonData, 'json');
+    }
 };
 
 BxDolUploaderBase.prototype.reorderGhosts = function(oDraggable) {
@@ -549,6 +590,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             this._uploader = null;
 
         var $this = this;
+        const uploadedIds = new Map();
         var _options = {
             allowProcess: false,
             allowPaste: false,
@@ -574,7 +616,12 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
                 if (error.main)
                     $this._showError(error.main + '. ' + error.sub);
             },
-            onprocessfiles: (files) => { 
+            onprocessfiles: () => {
+                if ($this._isReordering) {
+                    $this._selectedFileIds = $this._uploader.getFiles()
+                        .map(file => uploadedIds.get(file.serverId)).filter(Boolean);
+                    uploadedIds.clear();
+                }
                 $this.onUploadCompleted(''); 
                 oProgress.hide();
                 $this._aFiles = [];
@@ -634,6 +681,9 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
                                 $this._showError(o.error, true);
                             }
                             
+                            if ($this._isReordering && o?.success && o.id) {
+                                uploadedIds.set(request.responseText, String(o.id));
+                            }
                             load(request.responseText);
 						}
 						else {

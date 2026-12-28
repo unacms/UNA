@@ -21,6 +21,11 @@ class BxPostsFormEntry extends BxBaseModTextFormEntry
         $this->MODULE = 'bx_posts';
 
         parent::__construct($aInfo, $oTemplate);
+
+        $sPhoto = $this->_oModule->_oConfig->CNF['FIELD_PHOTO'];
+        if (isset($this->aInputs[$sPhoto])) {
+            $this->aInputs[$sPhoto]['init_reordering'] = true;
+        }
     }
 }
 
