@@ -1493,15 +1493,18 @@ webview {
         padding-inline: var(--neo-sidebar-width) var(--neo-app-gap);
         padding-bottom: var(--neo-app-gap);
     }
-    /* The header: a strip in the page's colour; the sidebar has the logo and the tools. */
-    .neo-app-shell .header-fixed {
+    /* The header: a strip in the page's colour; the sidebar has the logo and the tools. Only the page header
+       (page-header.web.js): `.header-fixed` is also on the bars pinned under it, a section's tabs and a profile's cover. */
+    .neo-app-shell .neo-page-header {
         height: var(--neo-app-gap);
         overflow: hidden;
         background: rgb(var(--background));
         box-shadow: none;
     }
-    .neo-app-shell .header-fixed > * {
-        visibility: hidden;
+    /* Out of the layout, not just hidden: a hidden row would still report its height as the header's, and the page
+       and the pinned bars would start that far down. */
+    .neo-app-shell .neo-page-header > * {
+        display: none;
     }
     .neo-app-frame,
     .neo-app-frame-edge {
