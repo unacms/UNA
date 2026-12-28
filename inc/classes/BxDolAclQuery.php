@@ -271,6 +271,8 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
                 AND (`sys_acl_levels_members`.DateExpires IS NULL OR `sys_acl_levels_members`.DateExpires > FROM_UNIXTIME(?))
             LEFT JOIN `sys_acl_levels` ON `sys_acl_levels_members`.IDLevel = `sys_acl_levels`.ID
             WHERE `sys_profiles`.`id` = ?
+              AND (`sys_acl_levels_members`.`State` IS NULL OR `sys_acl_levels_members`.`State` NOT IN ('paid_return','free_return')
+                   OR `sys_acl_levels`.`Active`='yes')
             ORDER BY `sys_acl_levels_members`.DateStarts DESC
             LIMIT 1", $iTime, $iTime, $iProfileId);
 
@@ -570,6 +572,13 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
 	    return $this->query($sQuery);
     }
 
+    // A disabled or removed level must not grant access through a previously scheduled continuation.
+    public static function continuationCondition()
+    {
+        return " AND (`tlm`.`State` NOT IN ('paid_return','free_return') OR EXISTS (SELECT 1 FROM `sys_acl_levels`
+            WHERE `ID`=`tlm`.`IDLevel` AND `Active`='yes')) ";
+    }
+
     function getContentByLevelAsSQLPart($sContentTable, $sContentField, $mixedLevelId)
     {
     	$sJoin = $sWhere = ""; 
@@ -608,6 +617,7 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
 
             $sWhere .= " AND (`tlm`.`DateStarts` IS NULL OR `tlm`.`DateStarts` <= NOW()) AND (`tlm`.`DateExpires` IS NULL OR `tlm`.`DateExpires` > NOW()) AND `cblasp_a`.`email_confirmed` != 0 ";
 
+            $sWhere .= self::continuationCondition();
             $sJoin .= " INNER JOIN `sys_acl_levels_members` AS `tlm` ON `" . $sContentTable . "`.`" . $sContentField . "`=`tlm`.`IDMember` INNER JOIN `sys_profiles` AS `cblasp_p` ON (`" . $sContentTable . "`.`" . $sContentField . "`=`cblasp_p`.`id`) INNER JOIN `sys_accounts` AS `cblasp_a` ON (`cblasp_a`.`id`=`cblasp_p`.`account_id`) ";
 
             return array(
@@ -630,6 +640,7 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
         if(!empty($aParams['module']))
             $sJoinWhere .= $this->prepareAsString(" AND `ta`.`Module` = ?", $aParams['module']);
 
+        $sWhere .= self::continuationCondition();
         $sJoin = " INNER JOIN `sys_acl_levels_members` AS `tlm` ON `" . $sContentTable . "`.`" . $sContentField . "`=`tlm`.`IDMember` INNER JOIN `sys_acl_matrix` AS `tm` ON `tlm`.`IDLevel`=`tm`.`IDLevel` INNER JOIN `sys_acl_actions` AS `ta` ON (`tm`.`IDAction`=`ta`.`ID` " . $sJoinWhere . ") ";
 
         return array(

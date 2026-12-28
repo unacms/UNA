@@ -306,6 +306,81 @@ class BxAclDb extends BxDolModuleDb
         return is_array($aLicenses) ? $aLicenses : [];
     }
 
+    /**
+     * Before a subscription replaces a grant, remember only the time it still has left.
+     * Future grants must be our own continuations, never unrelated scheduled changes.
+     */
+    public function getRemainingGrants($iProfileId, $sOrder)
+    {
+        $aConfig = &$this->_oConfig->CNF;
+        $sSql = "SELECT `m`.`IDLevel` AS `level`, UNIX_TIMESTAMP(`m`.`DateExpires`) AS `expires`,
+                `m`.`TransactionID` AS `license`, (`p`.`price` > 0) AS `paid`
+            FROM `sys_acl_levels_members` AS `m`
+            INNER JOIN `sys_acl_levels` AS `l` ON `l`.`ID`=`m`.`IDLevel` AND `l`.`Active`='yes'
+            LEFT JOIN `" . $aConfig['TABLE_LICENSES'] . "` AS `r` ON `r`.`profile_id`=`m`.`IDMember` AND `r`.`license`=`m`.`TransactionID`
+            LEFT JOIN `" . $aConfig['TABLE_PRICES'] . "` AS `p` ON `p`.`id`=`r`.`price_id` AND `p`.`level_id`=`m`.`IDLevel`
+            WHERE `m`.`IDMember`=:profile AND (`m`.`DateExpires` IS NULL OR `m`.`DateExpires`>NOW())
+                AND (`m`.`State` IN ('paid_return','free_return') OR (`m`.`State`='' AND `m`.`DateStarts`<=NOW()))
+                AND ((`l`.`Removable`='yes' AND (`m`.`TransactionID` IN ('','NULL') OR `p`.`price`=0)
+                    AND NOT EXISTS (SELECT 1 FROM `" . $aConfig['TABLE_PRICES'] . "` WHERE `level_id`=`l`.`ID` AND `price`>0))
+                OR (`l`.`Purchasable`='yes' AND `p`.`price`>0 AND `m`.`DateExpires` IS NOT NULL
+                    AND `r`.`type`=:recurring AND `r`.`order`<>:current_order))
+            ORDER BY `paid` DESC, (`m`.`DateStarts`<=NOW()) DESC,
+                CASE WHEN `m`.`DateStarts`<=NOW() THEN `m`.`DateStarts` END DESC, `m`.`DateStarts` ASC, `m`.`IDLevel` ASC";
+        return $this->getAll($sSql, [
+            'profile' => (int)$iProfileId, 'recurring' => BX_ACL_LICENSE_TYPE_RECURRING, 'current_order' => $sOrder,
+        ]);
+    }
+
+    /**
+     * Keep grants disjoint so that membership filters, counts and access checks agree.
+     * Start at the actual stored expiry including any configured reserve.
+     */
+    public function queueRemainingGrants($iProfileId, $sLicense, array $aGrants)
+    {
+        if (!$aGrants) {
+            return;
+        }
+
+        $iStart = (int)$this->getOne("SELECT UNIX_TIMESTAMP(`DateExpires`) FROM `sys_acl_levels_members`
+            WHERE `IDMember`=:profile AND `TransactionID`=:license AND `DateStarts`<=NOW() AND `DateExpires`>NOW()
+            ORDER BY `DateStarts` DESC LIMIT 1", ['profile' => $iProfileId, 'license' => $sLicense]);
+        if (!$iStart) {
+            return;
+        }
+
+        $aRows = [];
+        foreach ($aGrants as $aGrant) {
+            $iEnd = (int)$aGrant['expires'];
+            if ($iEnd && $iEnd <= $iStart) {
+                continue;
+            }
+            $aRows[] = $this->prepareAsString("(?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(NULLIF(?, 0)), ?, ?)",
+                (int)$iProfileId, (int)$aGrant['level'], $iStart, $iEnd, $aGrant['paid'] ? 'paid_return' : 'free_return', $aGrant['license']);
+            if (!$aGrant['paid']) {
+                break;
+            }
+            $iStart = $iEnd;
+        }
+        if ($aRows) {
+            $this->query("INSERT INTO `sys_acl_levels_members` (`IDMember`, `IDLevel`, `DateStarts`, `DateExpires`, `State`, `TransactionID`)
+                VALUES " . implode(', ', $aRows));
+        }
+    }
+
+    // An explicit free plan chosen for the end of a subscription supersedes the automatic fallback.
+    public function clearPendingFreeReturn($iProfileId)
+    {
+        return $this->query("DELETE FROM `sys_acl_levels_members` WHERE `IDMember`=:profile
+            AND `State`='free_return' AND `DateStarts`>NOW()", ['profile' => (int)$iProfileId]);
+    }
+
+    public function getRemainingPaidEnd($iProfileId)
+    {
+        return (int)$this->getOne("SELECT UNIX_TIMESTAMP(MAX(`DateExpires`)) FROM `sys_acl_levels_members`
+            WHERE `IDMember`=:profile AND `State`='paid_return' AND `DateExpires`>NOW()", ['profile' => (int)$iProfileId]);
+    }
+
     public function insertLicense($aSet)
     {
         $sSetClause = $this->arrayToSQL($aSet);
