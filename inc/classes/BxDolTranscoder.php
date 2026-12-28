@@ -1011,8 +1011,9 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
     protected function resolveFilterOutput($sFilter, $aParams)
     {
         if (in_array($sFilter, ['Resize', 'ResizeVar'], true) && ($aParams['force_type'] ?? '') === 'webp'
-            && !BxDolImageResize::getInstance()->supportsWebp())
+            && !BxDolImageResize::getInstance()->supportsWebp()) {
             $aParams['force_type'] = 'jpg';
+        }
 
         return $aParams;
     }
@@ -1042,10 +1043,11 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         // The temporary file still has the input extension until the filter returns.
         $sFormat = !empty($aParams['force_type']) ? $aParams['force_type'] : null;
         try {
-            $iResult = $o->resize($sFile, '', $sFormat);
+            $iResult = $sFormat ? $o->resizeToFormat($sFile, '', $sFormat) : $o->resize($sFile);
         } finally {
-            if ($iQualityPrev !== null)
+            if ($iQualityPrev !== null) {
                 $o->setJpegQuality($iQualityPrev);
+            }
         }
 
         if (IMAGE_ERROR_SUCCESS == $iResult)
