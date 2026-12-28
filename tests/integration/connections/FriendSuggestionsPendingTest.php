@@ -577,6 +577,74 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         $this->assertSame(1, (int)$aAfterDecline[$iTarget]);
     }
 
+    public function testGroupRecommendationsUseExplicitInterestsAndOnlyPublicTopics(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups'))
+            $this->markTestSkipped('Groups is not enabled.');
+
+        $iViewer = $this->createMember('Interest Viewer');
+        $iOwner = $this->createMember('Topic Owner');
+        $oDb = BxDolDb::getInstance();
+        $sTopic = 'Music' . bin2hex(random_bytes(4));
+        $sOther = 'Café' . bin2hex(random_bytes(4));
+        $iContent = BxDolProfile::getInstance($iViewer)->getContentId();
+        $aProfiles = $aGroupIds = [];
+        foreach (['one', 'two', 'restricted', 'hidden', 'requested', 'invited', 'unrelated'] as $sKind) {
+            $aGroup = bx_srv('bx_groups', 'entity_add_forcedly', [$iOwner, [
+                'group_name' => $sKind . ' ' . bin2hex(random_bytes(4)),
+                'allow_view_to' => $sKind == 'restricted' ? BX_DOL_PG_MEMBERS : BX_DOL_PG_ALL,
+            ]]);
+            $iGroup = (int)($aGroup['content']['id'] ?? 0);
+            $this->assertGreaterThan(0, $iGroup);
+            $this->_aGroups[] = $iGroup;
+            $aProfiles[$sKind] = (int)$aGroup['content']['profile_id'];
+            $aGroupIds[$sKind] = $iGroup;
+            $aTopics = $sKind == 'two' ? [$sTopic, $sOther] : [$sTopic];
+            if ($sKind == 'unrelated')
+                $aTopics = [$sTopic . 'more'];
+            foreach ($aTopics as $sLabel)
+                $oDb->query("INSERT INTO `bx_groups_meta_keywords` SET `object_id`=:id, `keyword`=:topic", ['id' => $iGroup, 'topic' => $sLabel]);
+
+            if ($sKind == 'hidden')
+                $oDb->query("UPDATE `bx_groups_data` SET `status_admin`='hidden' WHERE `id`=:id", ['id' => $iGroup]);
+        }
+
+        $oFans = BxDolConnection::getObjectInstance('bx_groups_fans');
+        // Forced creation activates the group after the initial profile read.
+        $oDb->cleanMemoryAll();
+        $this->assertTrue($oFans->addConnection($iViewer, $aProfiles['requested']));
+        $this->assertTrue($oFans->addConnection($aProfiles['invited'], $iViewer));
+        // Isolate the new criterion. The existing social graph may independently suggest the same groups.
+        BxDolRecommendation::getObjectInstance('bx_groups_fans');
+        $aOptions = BxDolRecommendationQuery::getObject('bx_groups_fans');
+        $this->assertArrayHasKey('shared_topics', $aOptions['criteria']);
+        $aOptions['criteria'] = ['shared_topics' => $aOptions['criteria']['shared_topics']];
+        $oRec = new BxGroupsRecommendationFans($aOptions);
+        $oRec->processCriteria($iViewer);
+        $this->assertEmpty(array_intersect_key($oRec->getList($iViewer), array_flip($aProfiles)));
+
+        $oTags = BxDolMetatags::getObjectInstance('bx_persons');
+        $oTags->keywordsAdd($iContent, '#' . $sTopic . ' #' . $sOther . ' #' . $sTopic);
+        $oRec->processCriteria($iViewer);
+        $aMatches = array_intersect_key($oRec->getList($iViewer), array_flip($aProfiles));
+        $this->assertSame([$aProfiles['two'] => 2, $aProfiles['one'] => 1], array_map('intval', $aMatches));
+
+        // Previously cached candidates must not take up a slot once hidden or restricted.
+        $oDb->query("UPDATE `bx_groups_data` SET `allow_view_to`=:privacy WHERE `id`=:id", [
+            'privacy' => BX_DOL_PG_MEONLY, 'id' => $aGroupIds['two'],
+        ]);
+        $this->assertSame([$aProfiles['one']], array_keys($oRec->getList($iViewer, ['start' => 0, 'per_page' => 1])));
+        $this->assertSame(1, (int)$oRec->getCount($iViewer));
+        $oDb->query("UPDATE `bx_groups_data` SET `status_admin`='hidden' WHERE `id`=:id", ['id' => $aGroupIds['one']]);
+        $this->assertSame(0, (int)$oRec->getCount($iViewer));
+
+        $oDb->query("UPDATE `bx_groups_data` SET `status_admin`='active' WHERE `id`=:id", ['id' => $aGroupIds['one']]);
+        $this->assertSame(1, (int)$oRec->getCount($iViewer));
+        $oTags->keywordsAdd($iContent, 'No topic tags here');
+        $oRec->processCriteria($iViewer);
+        $this->assertEmpty(array_intersect_key($oRec->getList($iViewer), array_flip($aProfiles)));
+    }
+
     public function testGroupFansRecommendationsExcludePendingJoinAndIncomingInvite(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups'))
