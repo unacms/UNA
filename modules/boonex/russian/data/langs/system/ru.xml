@@ -2046,12 +2046,14 @@
     <string name="_adm_stg_cpt_option_expire_notify_once"><![CDATA[Оповещать об истечении срока членства только один раз (иначе, каждый день)]]></string>
     <string name="_adm_stg_cpt_option_lang_default"><![CDATA[Основной Язык]]></string>
     <string name="_adm_stg_cpt_option_lang_subst_from_en"><![CDATA[Заменить (на этапе компиляции) отсутствующий перевод английским эквивалентом]]></string>	
+    <string name="_adm_stg_cpt_option_lucide_icon_map"><![CDATA[Замена значков Lucide]]></string>
     <string name="_adm_stg_cpt_option_permalinks_modules"><![CDATA[Задействовать дружественные ссылки для модулей]]></string>
     <string name="_adm_stg_cpt_option_permalinks_pages"><![CDATA[Задействовать дружественные ссылки для страниц]]></string>
     <string name="_adm_stg_cpt_option_permalinks_storage"><![CDATA[Задействовать дружественные ссылки для локального хранилища]]></string>
     <string name="_adm_stg_cpt_option_permalinks_seo_links"><![CDATA[Включить ссылки оптимизированные для поисковых систем]]></string>
     <string name="_adm_stg_cpt_option_permalinks_seo_links_redirects"><![CDATA[Включить перенаправление с обычных ссылок на оптимизированные]]></string>
     <string name="_adm_stg_cpt_option_site_email"><![CDATA[Электронная почта оператора]]></string>
+    <string name="_adm_stg_inf_option_lucide_icon_map"><![CDATA[Укажите по одной паре в строке, например search=binoculars. Используйте названия значков в нижнем регистре. Замены в шаблоне имеют приоритет над настройками сайта. Оставьте поле пустым для наследования настроек.]]></string>
     <string name="_adm_stg_inf_option_site_email"><![CDATA[Адрес электронной почты для получения критических системных уведомлений.]]></string>
     <string name="_adm_stg_cpt_option_site_email_notify"><![CDATA["От" электронная почта]]></string>
     <string name="_adm_stg_inf_option_site_email_notify"><![CDATA[Адрес электронной почты, используемый в качестве «отправителя» в транзакционных электронных письмах.]]></string>

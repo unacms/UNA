@@ -2073,12 +2073,14 @@
     <string name="_adm_stg_cpt_option_expire_notify_once"><![CDATA[Notify members about membership expiration only once (every day otherwise)]]></string>
     <string name="_adm_stg_cpt_option_lang_default"><![CDATA[Default Language]]></string>
     <string name="_adm_stg_cpt_option_lang_subst_from_en"><![CDATA[Substitute (during compilation) missing translations with english ones]]></string>	
+    <string name="_adm_stg_cpt_option_lucide_icon_map"><![CDATA[Lucide icon replacements]]></string>
     <string name="_adm_stg_cpt_option_permalinks_modules"><![CDATA[Enable friendly permalinks for Modules]]></string>
     <string name="_adm_stg_cpt_option_permalinks_pages"><![CDATA[Enable friendly permalinks for Pages]]></string>
     <string name="_adm_stg_cpt_option_permalinks_storage"><![CDATA[Enable friendly permalinks for local Storage]]></string>
     <string name="_adm_stg_cpt_option_permalinks_seo_links"><![CDATA[Enable SEO links]]></string>
     <string name="_adm_stg_cpt_option_permalinks_seo_links_redirects"><![CDATA[Enable redirect from regular to SEO links]]></string>
     <string name="_adm_stg_cpt_option_site_email"><![CDATA[Operator email]]></string>
+    <string name="_adm_stg_inf_option_lucide_icon_map"><![CDATA[Enter one pair per line, for example search=binoculars. Use lowercase icon names. Template replacements take priority over site settings. Leave blank to inherit.]]></string>
     <string name="_adm_stg_inf_option_site_email"><![CDATA[Email address to receive critical system notifications.]]></string>
     <string name="_adm_stg_cpt_option_site_email_notify"><![CDATA["From" email]]></string>
     <string name="_adm_stg_inf_option_site_email_notify"><![CDATA[Email address used as "sender" in transactional emails.]]></string>

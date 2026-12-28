@@ -207,6 +207,34 @@ class BxBaseIconsetLucide extends BxBaseIconset
             'trash-alt' => 'trash',
             'magic' => 'wand-sparkles',
         ];
+
+        $this->_applyReplacements((string)getParam('sys_lucide_icon_map'));
+        $sOption = $this->_oTemplate->getName() . '_lucide_icon_map';
+        if (BxDolDb::getInstance()->isParamInCache($sOption)) {
+            $this->_applyReplacements((string)getParam($sOption));
+        }
+    }
+
+    /**
+     * PHP, the page's embedded drawings and icons added later all consume this same map.
+     * Targets must be actual drawings, never HTML, paths or chains of aliases.
+     */
+    protected function _applyReplacements(string $sRules): void
+    {
+        if ($sRules === '') {
+            return;
+        }
+
+        foreach (preg_split('/\R/', $sRules) as $sRule) {
+            if (!preg_match('/^\s*(?:fa-)?([a-z0-9-]+)\s*=\s*([a-z0-9-]+)\s*$/D', $sRule, $aPair)) {
+                continue;
+            }
+
+            $sPath = $this->_getSvgPath($aPair[2]);
+            if ($sPath && is_file($sPath)) {
+                $this->_aMap[$aPair[1]] = $aPair[2];
+            }
+        }
     }
 
     /**
