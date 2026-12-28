@@ -479,6 +479,9 @@ class BxBaseFormView extends BxDolForm
             if(!empty($aInput['error']))
                 $aInput['error'] = strip_tags($aInput['error']);
 
+            if($this->_isPhoneInput($aInput))
+                $aInput['type'] = 'phone';
+
             $bType = isset($aInput['type']);
 
             if ($bType && 'select' == $aInput['type']) {
@@ -1179,6 +1182,19 @@ BLAH;
         }
     }
 
+    // Keep Studio's field definition, visibility and checker. Login can still replace it with a masked value.
+    protected function _setPhoneInput()
+    {
+        if(($this->aInputs['phone']['type'] ?? '') === 'text')
+            $this->aInputs['phone']['input_type'] = 'tel';
+    }
+
+    protected function _isPhoneInput($aInput)
+    {
+        return ($aInput['type'] ?? '') === 'text' && ($aInput['input_type'] ?? '') === 'tel'
+            && empty($aInput['attrs']['readonly']) && empty($aInput['attrs']['disabled']) && !$this->isViewMode();
+    }
+
     /**
      * Text fields that hold an email address are `type="email"`, so phones show the email keyboard. The form gets
      * `novalidate`: its checkers say what is wrong, in its own words, not the browser.
@@ -1854,10 +1870,18 @@ BLAH;
             ]);
         }
 
-        return  $this->oTemplate->parseHtmlByName('form_field_standard.html', [
+        $bPicker = !$this->_bGenFormApi && $this->_isPhoneInput($aInput);
+        if($bPicker) {
+            $aAttrs['type'] = 'tel';
+            $aAttrs['autocomplete'] ??= 'tel';
+            $this->_addJs('libphonenumber-min.js', "'undefined' === typeof(libphonenumber)");
+        }
+
+        $sField = $this->oTemplate->parseHtmlByName('form_field_standard.html', [
             'attrs' => bx_convert_array2attrs($aAttrs, "bx-def-font-inputs bx-form-input-{$aInput['type']}"),
             'agent_button' => $sAgentButton,
         ]);
+        return $bPicker ? $this->oTemplate->parseHtmlByName('form_field_phone.html', ['input' => $sField]) : $sField;
     }
 
     protected function _genInputStandardAttrs(&$aInput)
