@@ -138,6 +138,136 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->assertIsString($this->bxModule('bx_drupal')->serviceHandleUser(['user' => []]), 'No uid: an error.');
     }
 
+    public function testEntraAuthoritiesAreLimitedToMicrosoftHosts(): void
+    {
+        $this->assertInstanceOf(BxAzrConConfig::class, $this->bxModule('bx_azrcon')->_oConfig);
+        $sId = '11111111-1111-1111-1111-111111111111';
+        foreach (['common', 'organizations', 'consumers', 'example.onmicrosoft.com', $sId] as $sTenant)
+            $this->assertSame("https://login.microsoftonline.com/$sTenant/oauth2/v2.0", BxAzrConConfig::authority($sTenant, ''));
+
+        $this->assertSame("https://example.ciamlogin.com/$sId/oauth2/v2.0", BxAzrConConfig::authority($sId, 'example'));
+        foreach (['', '.', 'a/b', 'a?b', 'https://example.org', 'one#two'] as $sBad)
+            $this->assertSame('', BxAzrConConfig::authority($sBad, ''));
+        foreach (['example.org', 'a/b', 'foo@bar', 'one:443', '-abc', 'a-'] as $sBad)
+            $this->assertSame('', BxAzrConConfig::authority($sId, $sBad));
+        $this->assertSame('', BxAzrConConfig::authority('common', 'example'));
+    }
+
+    public function testEntraWorkforceSignInAndLocalSignOut(): void
+    {
+        $this->checkEntraLogin('');
+    }
+
+    public function testEntraExternalSignInAndLocalSignOut(): void
+    {
+        $this->checkEntraLogin('example');
+    }
+
+    public function testEntraMigrationRequiresExplicitConsentAndKeepsBothLinks(): void
+    {
+        $this->checkEntraLogin('example', true);
+    }
+
+    private function checkEntraLogin(string $sExternal, bool $bMigrate = false): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $sTenant = '11111111-1111-1111-1111-111111111111';
+        $this->bxParam('sys_account_activation_2fa_enable', '');
+        $this->bxParam('bx_azrcon_tenant_id', $sTenant);
+        $this->bxParam('bx_azrcon_external_tenant', $sExternal);
+        $this->bxParam('bx_azrcon_client_id', 'fixture');
+        $this->bxParam('bx_azrcon_secret', 'fixture');
+        $sIdentity = $sExternal ? hash('sha256', "external:$sTenant:fixture-id") : 'fixture-id';
+        $oEntra = $this->bxModule('bx_azrcon');
+        if ($bMigrate) {
+            $this->bxLink('bx_azrb2c', $iProfileId, 'legacy-id');
+            $this->assertEmpty($oEntra->_oDb->getRemoteProfileId($iProfileId));
+            $this->_aRemoteLinks[] = [$oEntra->_oConfig->getDbPrefix(), $iProfileId, $sIdentity];
+        } else
+            $this->bxLink('bx_azrcon', $iProfileId, $sIdentity);
+
+        $aModule = BxDolModuleQuery::getInstance()->getModuleByName('bx_azrcon');
+        $o = new class($aModule) extends BxAzrConModule {
+            public $sStart;
+            public $sError;
+            public $aCalls = [];
+
+            protected function _redirect($sUrl, $iStatus = 302)
+            {
+                $this->sStart = $sUrl;
+            }
+
+            protected function _redirectAfterLogin($sUrl)
+            {
+                return true;
+            }
+
+            protected function showSignInError($sKey)
+            {
+                $this->sError = $sKey;
+            }
+
+            protected function requestMicrosoft($sUrl, $aParams, $sMethod, $aHeaders): array
+            {
+                $this->aCalls[] = [$sUrl, $sMethod];
+                return $sMethod === 'post' ? ['access_token' => 'fixture'] : ['id' => 'fixture-id'];
+            }
+        };
+
+        $sHost = $sExternal ? 'example.ciamlogin.com' : 'login.microsoftonline.com';
+        $sAuthority = "https://$sHost/$sTenant/oauth2/v2.0";
+        $this->assertSame($sAuthority . '/logout', $o->_oConfig->sLogoutUrl);
+        if ($sExternal)
+            $this->assertFalse($o->_oConfig->isAlwaysConfirmEmail);
+
+        $aGet = $_GET;
+        try {
+            $_GET = [];
+            if ($bMigrate) {
+                $this->assertFalse($this->bxCall($o, 'canLink', $iProfileId));
+                $this->assertTrue($this->bxModule('bx_azrb2c')->setLogged($iProfileId, '', false));
+                $this->bxSetLoggedFlags(BX_DOL_ROLE_MEMBER);
+                $this->assertTrue($this->bxCall($o, 'canLink', $iProfileId));
+                $this->bxCall($o, 'authorize', $iProfileId);
+            } else
+                $o->actionStart();
+            $this->assertStringStartsWith($sAuthority . '/authorize?', $o->sStart);
+            parse_str(parse_url($o->sStart, PHP_URL_QUERY), $aParams);
+            $this->assertNotEmpty($aParams['state']);
+            if ($bMigrate)
+                $this->assertSame('select_account', $aParams['prompt']);
+            $this->assertSame('User.Read', $aParams['scope']);
+            $this->assertSame($o->_oConfig->sPageHandle, $aParams['redirect_uri']);
+            $_GET = ['code' => 'fixture'];
+            $o->actionHandle();
+            $this->assertSame('_sys_connect_state_invalid', $o->sError);
+            $this->assertSame([], $o->aCalls);
+
+            $_GET['state'] = $aParams['state'];
+            $o->sError = null;
+            $o->actionHandle();
+            $this->assertNull($o->sError);
+            $this->assertSame([[$sAuthority . '/token', 'post'], ['https://graph.microsoft.com/v1.0/me', 'get']], $o->aCalls);
+            $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getUserId());
+            $o->actionHandle();
+            $this->assertSame('_sys_connect_state_invalid', $o->sError);
+            $this->assertCount(2, $o->aCalls);
+            if ($bMigrate) {
+                $this->assertSame('legacy-id', $this->bxModule('bx_azrb2c')->_oDb->getRemoteProfileId($iProfileId));
+                $this->assertSame($sIdentity, $o->_oDb->getRemoteProfileId($iProfileId));
+                $this->assertFalse($this->bxCall($o, 'canLink', $iProfileId));
+                $this->assertFalse($o->_oDb->linkOnce($iProfileId, 'other'));
+                $this->assertFalse($o->_oDb->linkOnce($iProfileId + 1, $sIdentity));
+            }
+            bx_logout();
+            $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
+
+
     public function testOktaFindsMembersBySub(): void
     {
         $o = $this->bxModule('bx_oktacon');

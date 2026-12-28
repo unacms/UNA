@@ -15,14 +15,14 @@ $aConfig = array(
      */
     'type' => BX_DOL_MODULE_TYPE_MODULE,
     'name' => 'bx_azrcon',
-    'title' => 'Microsoft Connect',
-    'note' => 'Azure AD login, join with an Azure AD account',
-    'version' => '13.0.0.DEV',
+    'title' => 'Microsoft Entra',
+    'note' => 'Sign in with Microsoft Entra ID or External ID',
+    'version' => '15.0.0',
     'vendor' => 'UNA INC',
-    'help_url' => '',
+    'help_url' => 'https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app',
 
     'compatible_with' => array(
-        '13.0.x'
+        '15.0.x'
     ),
 
     /**

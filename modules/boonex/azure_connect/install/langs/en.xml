@@ -1,28 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources name="en" flag="gb" title="English">
-	<string name="_sys_module_azrcon"><![CDATA[Microsoft Connect]]></string>
-	<string name="_bx_azrcon"><![CDATA[Microsoft Connect]]></string>
-	<string name="_bx_azrcon_settings"><![CDATA[Microsoft Connect]]></string>
-	<string name="_bx_azrcon_information_block"><![CDATA[
-        <p>This module can be used to sign in to this site using Microsoft work or school accounts (Microsoft Entra ID, formerly Azure AD).</p>
-        <p>To make it work make new registration in <a target="_blank" href="https://portal.azure.com/">Azure portal</a> then goto Azure AD B2C service. <br />
-        When asked specify the following Redirect URI:<br />
-            <ul>
-                <li>Redirect URL: <strong>{0}</strong></li>
-            </ul>
-            When registration is complete go to "Overview"  to copy Application (client) ID and Directory (tenant) ID. <br /> 
-            Client secret can be generated in "Certificates & secrets". <br />
-            For more info please refer to <a target="_blank" href="https://docs.microsoft.com/en-us/azure/active-directory/develop/quickstart-register-app">official documentation</a>.
-        </p>]]></string>
-	<string name="_bx_azrcon_profile_error_api_keys"><![CDATA[Please configure the module in admin panel (can't define Client ID & Secret)]]></string>
+	<string name="_sys_module_azrcon"><![CDATA[Microsoft Entra]]></string>
+	<string name="_bx_azrcon"><![CDATA[Microsoft Entra]]></string>
+	<string name="_bx_azrcon_settings"><![CDATA[Microsoft Entra]]></string>
+	<string name="_bx_azrcon_information_block"><![CDATA[<p>Register a web app in the <a href="https://entra.microsoft.com/" target="_blank" rel="noopener">Microsoft Entra admin center</a>. Use this redirect URI for the app.</p>
+<p><strong>{0}</strong></p>
+<p>Allow delegated Microsoft Graph User.Read access. Copy the tenant ID, client ID and client secret value to Settings.</p>
+<p>For External ID, use the directory ID and enter just the tenant subdomain from the sign-in address. For example, enter contoso for contoso.ciamlogin.com. Add the app to your sign-up and sign-in user flow.</p>
+<p>Existing Azure B2C links stay with Azure B2C. Signing out of this site leaves your Microsoft session open.</p>]]></string>
+	<string name="_bx_azrcon_link"><![CDATA[Link this account to Microsoft Entra]]></string>
+	<string name="_bx_azrcon_profile_error_api_keys"><![CDATA[Check the Microsoft Entra settings in Studio.]]></string>
 	<string name="_bx_azrcon_auth_title"><![CDATA[Continue with Microsoft]]></string>
 
-    <string name="_bx_azrcon_adm_stg_cpt_type"><![CDATA[Microsoft Connect]]></string>
+    <string name="_bx_azrcon_adm_stg_cpt_type"><![CDATA[Microsoft Entra]]></string>
     <string name="_bx_azrcon_option_tenant_id"><![CDATA[Directory (Tenant) ID]]></string>
     <string name="_bx_azrcon_option_client_id"><![CDATA[Application (Client) ID]]></string>
+    <string name="_bx_azrcon_option_external_tenant"><![CDATA[External ID tenant subdomain (leave blank for Microsoft Entra ID)]]></string>
     <string name="_bx_azrcon_option_secret"><![CDATA[Client Secret Value]]></string>
 
-	<string name="_bx_azrcon_et_password_generated"><![CDATA[Microsoft Connect temporary password]]></string>
+	<string name="_bx_azrcon_et_password_generated"><![CDATA[Microsoft Entra temporary password]]></string>
 	<string name="_bx_azrcon_et_password_generated_subject"><![CDATA[Temporary password]]></string>
 	<string name="_bx_azrcon_et_password_generated_body"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Temporary password - <b>{password}</b></p>

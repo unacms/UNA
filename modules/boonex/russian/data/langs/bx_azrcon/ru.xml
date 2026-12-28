@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_azrcon_link"><![CDATA[Связать аккаунт с Microsoft Entra]]></string>
+    <string name="_bx_azrcon_option_external_tenant"><![CDATA[Поддомен клиента External ID (оставьте пустым для Microsoft Entra ID)]]></string>
+</resources>
