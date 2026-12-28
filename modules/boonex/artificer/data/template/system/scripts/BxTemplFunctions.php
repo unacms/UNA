@@ -248,6 +248,10 @@ class BxTemplFunctions extends BxBaseFunctions
                 $mixedResult = $this->getApplicationAccount();
                 break;
 
+            case 'sys_app_tools':
+                $mixedResult = $this->getApplicationTools();
+                break;
+
             case 'sys_app_context_switcher':
                 $mixedResult = $this->getApplicationContextSwitcher();
                 break;
@@ -275,6 +279,47 @@ class BxTemplFunctions extends BxBaseFunctions
                 'condition' => !empty($sThumb),
                 'content' => ['thumb' => $sThumb],
             ],
+        ]);
+    }
+
+    /**
+     * The Application layout's sidebar foot, over the account: the member toolbar's Notifications and Messenger, which the
+     * header has no room for on wide screens. They are that menu's items (Studio > Navigation > Toolbar), in its order: one
+     * switched off there, or hidden from the member, is not here either.
+     */
+    public function getApplicationTools()
+    {
+        if(!isLogged() || !($oMenu = BxDolMenu::getObjectInstance('sys_toolbar_member')))
+            return '';
+
+        $bAddons = $oMenu->setDisplayAddons(true);
+        $aMenuItems = $oMenu->getMenuItems();
+        $oMenu->setDisplayAddons($bAddons);
+
+        $aItems = [];
+        foreach($aMenuItems as $aItem) {
+            if(!in_array($aItem['name'], ['notifications-preview', 'notifications-messenger']))
+                continue;
+
+            //--- The toolbar's labels are for screen readers only, and may be empty; the tooltip's text never is.
+            $aItem['title'] = $aItem['title_attr'];
+
+            //--- The popup opens above the foot, from its start, as the account menu's does; in the header it hangs from the toolbar's end.
+            if(!empty($aItem['bx_if:onclick']['condition']))
+                $aItem['bx_if:onclick']['content']['onclick'] = str_replace(
+                    ["el:$(this).parents('ul:first'), ", "align:'right'"],
+                    ["el:$(this).closest('.bx-app-sidebar-foot'), ", "align:'left', flip:true"],
+                    $aItem['bx_if:onclick']['content']['onclick']
+                );
+
+            $aItems[] = $aItem;
+        }
+        if(!$aItems)
+            return '';
+
+        return BxDolModule::getInstance($this->_sModule)->_oTemplate->parseHtmlByName('application_tools.html', [
+            'object' => 'sys_toolbar_member',
+            'bx_repeat:items' => $aItems,
         ]);
     }
 

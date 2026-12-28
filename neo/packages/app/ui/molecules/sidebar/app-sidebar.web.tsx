@@ -13,15 +13,16 @@ import { UNA_URL } from 'app/config';
 import { appSetting, getDataForMenu, getHeaderToolbarNeoButtonDefaults } from 'app/lib/util';
 import { appStatic } from 'app/lib/app-static';
 import { components } from 'app/components/registry';
-import { useMenuData } from 'app/context/menu-data';
+import { useMenuData, useMenuDataStore } from 'app/context/menu-data';
 import { menuViewerKey } from 'app/lib/menu-remember';
-import { appendMoreRows, splitMoreRow } from 'app/lib/menu-load-more';
-import { useCurrentUser } from 'app/context/user';
+import { groupWithMoreRows, moreRowsKey } from 'app/lib/menu-load-more';
+import { useCurrentUser, getMessengerUnread } from 'app/context/user';
 import { usePref, setPref } from 'app/context/prefs';
 import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
 import Search from 'app/ui/molecules/sections/search';
 import MenuAdd, { useMenuAddItems } from 'app/components/nav/menu-add';
 import MenuAccount from 'app/components/nav/menu-account';
+import NotificationButton from 'app/ui/molecules/misc/notif';
 import { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
 import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-sidebar-entries';
@@ -37,8 +38,8 @@ import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-
  *   - below that: the page as in the Standard layout, with the header's AppSidebarOpenButton opening the sidebar as a
  *     drawer over it. Escape, a press outside and its close button close it; the page behind is inert meanwhile.
  * The sidebar: the logo with Search and Add on its first row, the context selector where the page has one, UNA's
- * `sys_site_panel` menus (a followings group under a title that opens and closes it), and the member's account at the
- * foot. Its edge is a handle: dragged, it sizes the sidebar (snapping to the icons under 160px); pressed, it narrows or
+ * `sys_site_panel` menus (a followings group under a title that opens and closes it), and at the foot, always in view,
+ * Notifications and Messages (wide screens: the header has them below that) and the member's account. Its edge is a handle: dragged, it sizes the sidebar (snapping to the icons under 160px); pressed, it narrows or
  * widens it. design/styles/global.web.css, "Application sidebar".
  */
 
@@ -102,24 +103,24 @@ function SidebarRow({ item, url, icon, onPress, disabled }: Readonly<{ item: Men
 /**
  * A group of a menu (a followings module's: Persons, Groups...): its title, which opens and closes it as on UNA's site
  * (kept per device, `sidebarCollapsed`), over its rows. The narrow sidebar shows the rows alone. A long group ends with
- * UNA's "Show more", which adds the next rows in its place.
+ * UNA's "Show more", which adds the next rows in its place; they stay on the next pages (`moreRows`, context/menu-data).
  */
-function SidebarGroup({ object, groupKey, item, url }: Readonly<{ object: string; groupKey: string; item: MenuItem; url: string }>) {
+function SidebarGroup({ object, groupKey, item, url, viewer }: Readonly<{ object: string; groupKey: string; item: MenuItem; url: string; viewer: string | null }>) {
     const collapsed = usePref('sidebarCollapsed') || [];
     const isCollapsed = collapsed.includes(groupKey);
     const title = item?.title || item?.name;
-    const subitems = item?.subitems;
-    // The rows "Show more" added, for the menu they were added to: a menu loaded again starts from its first rows.
-    const [added, setAdded] = useState<{ to: unknown; items: MenuItem[] } | null>(null);
+    const moreKey = moreRowsKey(viewer, groupKey);
+    const added = useMenuDataStore((state) => state.moreRows[object]?.[moreKey]);
+    const addMoreRows = useMenuDataStore((state) => state.addMoreRows);
     const [isLoading, setIsLoading] = useState(false);
-    const { rows, more } = splitMoreRow(added && added.to === subitems ? added.items : subitems);
+    const { rows, more } = groupWithMoreRows(item?.subitems, added);
     const loadMore = async () => {
         if (!more || isLoading) return;
         setIsLoading(true);
         try {
             const data = await getDataForMenu({ object, params: more.load_more });
             // No answer (a network error): the button stays, to try again.
-            if (Array.isArray(data?.items)) setAdded({ to: subitems, items: appendMoreRows(rows, data.items) });
+            if (Array.isArray(data?.items)) addMoreRows(object, moreKey, data.items);
         } catch {
             // The same.
         } finally {
@@ -158,7 +159,7 @@ function SidebarMenu({ object, url, viewer }: Readonly<{ object: string; url: st
                 const key = `${object}-${item?.name ?? index}`;
                 const subitems: MenuItem[] = Array.isArray(item?.subitems) ? item.subitems : [];
                 if (subitems.length && !appHref(item))
-                    return <SidebarGroup key={key} object={object} groupKey={key} item={item} url={url} />;
+                    return <SidebarGroup key={key} object={object} groupKey={key} item={item} url={url} viewer={viewer} />;
 
                 return (
                     <View key={key} className="w-full gap-0.5">
@@ -230,14 +231,72 @@ function SidebarAccountTrigger({ name, avatar }: Readonly<{ name: string; avatar
     );
 }
 
-/** The foot: the member's picture and name, opening the account menu (with the profile switcher), upwards. */
-function SidebarAccount() {
+type NoticeRowProps = Readonly<{ title: string; icon: string; count: number; isActive: boolean }>;
+
+/** A row of the foot, as the menus' rows, with the count of what is new; in the narrow sidebar the count is on the icon. */
+function NoticeRow({ title, icon, count, isActive }: NoticeRowProps) {
+    return (
+        <Row className={`neo-app-sidebar-account group relative w-full items-center rounded-xl px-2 py-1.5 web:cursor-pointer ${isActive ? 'neo-app-sidebar-account-open bg-accent-200/60 dark:bg-accent-900/60' : ''}`}>
+            <View className={`h-8 w-8 flex-none items-center justify-center rounded-full ${isActive ? 'bg-accent' : 'bg-muted/50 group-hover:bg-muted'}`}>
+                <Icon icon={icon} size="20" className={isActive ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'} />
+            </View>
+            <MenuLabel className={`neo-app-sidebar-label min-w-0 flex-1 px-3 text-sm font-medium ${isActive ? 'text-accent-foreground' : 'text-secondary-foreground group-hover:text-foreground'}`}>{title}</MenuLabel>
+            {count > 0 && (
+                <View className="neo-app-sidebar-count min-h-5 min-w-5 flex-none items-center justify-center rounded-full bg-destructive px-1.5">
+                    <Text className="text-xs leading-4 font-semibold text-destructive-foreground">{count}</Text>
+                </View>
+            )}
+        </Row>
+    );
+}
+
+function NotificationsTrigger(props: Omit<NoticeRowProps, 'isActive'>) {
+    return <NoticeRow {...props} isActive={useContext(DropdownMenuOpenContext) ?? false} />;
+}
+
+/**
+ * Notifications (the header's popup, over the row) and Messages, which the header has no room for on wide screens. Each
+ * shows while UNA's member toolbar has it (Studio > Navigation > Toolbar), as in the header; on its own page it is the
+ * current row.
+ */
+function SidebarNotices({ uri }: Readonly<{ uri?: string }>) {
+    const { t } = useTranslation();
+    const { currentUser } = useCurrentUser();
+    if (!currentUser) return null;
+
+    const toolbar = currentUser.toolbar;
+    const inToolbar = (name: string) => !Array.isArray(toolbar) || toolbar.includes(name);
+    const notificationsUrl: string = (inToolbar('notifications-preview') && appSetting('notifications', 'url')) || '';
+    const messengerUrl: string = (inToolbar('notifications-messenger') && appSetting('messenger', 'url')) || '';
+    if (!notificationsUrl && !messengerUrl) return null;
+
+    const notifications = { title: t('Notifications'), icon: 'Bell', count: Number(currentUser.notifications) || 0 };
+    const link = (href: string, row: Omit<NoticeRowProps, 'isActive'>) => (
+        <Link href={href} alt={row.title} aria-current={href === `/${uri}` ? 'page' : undefined} className="w-full rounded-xl">
+            <NoticeRow {...row} isActive={href === `/${uri}`} />
+        </Link>
+    );
+
+    return (
+        <View className="neo-app-sidebar-notices w-full gap-0.5 pb-0.5">
+            {!!notificationsUrl && (notificationsUrl === `/${uri}`
+                ? link(notificationsUrl, notifications)
+                : <NotificationButton uri={uri} buttonProps={undefined} tooltip={notifications.title} fullWidth><NotificationsTrigger {...notifications} /></NotificationButton>)}
+            {!!messengerUrl
+                && link(messengerUrl, { title: t('Messages'), icon: 'MessageSquare', count: getMessengerUnread(currentUser) })}
+        </View>
+    );
+}
+
+/** The foot: Notifications and Messages, then the member's picture and name, opening the account menu (with the profile switcher), upwards. */
+function SidebarFoot({ uri }: Readonly<{ uri?: string }>) {
     const { currentUser } = useCurrentUser();
     if (!currentUser) return null;
     const name = currentUser.display_name || '';
 
     return (
         <View className="neo-app-sidebar-foot flex-none p-2">
+            <SidebarNotices uri={uri} />
             <MenuAccount buttonProps={undefined}>
                 <SidebarAccountTrigger name={name} avatar={currentUser.avatar} />
             </MenuAccount>
@@ -417,7 +476,7 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
                 <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
                     {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
                 </View>
-                <SidebarAccount />
+                <SidebarFoot uri={pageData?.uri} />
                 <SidebarResizer sidebarRef={sidebarRef} />
             </aside>
             <div ref={backdropRef} className="neo-app-sidebar-backdrop" aria-hidden="true" data-open={open ? 'true' : undefined} />

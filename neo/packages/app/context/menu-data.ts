@@ -4,6 +4,7 @@ import { filterHiddenOn, getDataForMenu, isWeb } from 'app/lib/util';
 import { useScreenTier } from 'app/context/measure';
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { isMenuOf, menuToRemember, rememberedMenuData, rememberedMenuKey, shouldForgetMenu } from 'app/lib/menu-remember';
+import { withMoreRows, withoutMoreRows, type LoadMoreItem, type MoreRows } from 'app/lib/menu-load-more';
 import { persistedGetSync, persistedRemove, persistedSet } from 'app/lib/util/storage';
 
 /** Menu object id (string) or a UNA menu request object. */
@@ -22,6 +23,12 @@ type MenuDataStore = {
     menus: Record<string, MenuEntry>;
     /** Counts the times the menus were dropped for another viewer (`setMenuViewer`): loaded menus then load again. */
     epoch: number;
+    /**
+     * The rows "Show more" added to the menus' groups (lib/menu-load-more.ts). Here, not in the component: the web's
+     * sidebar is mounted again on every page. Apart from `menus`, so the copy kept on the device stays short.
+     */
+    moreRows: MoreRows;
+    addMoreRows: (object: string, key: string, next: LoadMoreItem[]) => void;
     /** Load (or reuse) a menu; `force` refetches. Resolves to the data or `false`. */
     fetchMenu: (object: MenuObject, force?: boolean) => Promise<any>;
 };
@@ -36,6 +43,8 @@ export const InitialMenusContext = createContext<Record<string, any> | null>(nul
 export const useMenuDataStore = create<MenuDataStore>()((set, get) => ({
     menus: {},
     epoch: 0,
+    moreRows: {},
+    addMoreRows: (object, key, next) => set((state) => ({ moreRows: withMoreRows(state.moreRows, object, key, next) })),
 
     fetchMenu: async (object, force = false) => {
         const key = typeof object === 'string' ? object : JSON.stringify(object);
@@ -53,6 +62,7 @@ export const useMenuDataStore = create<MenuDataStore>()((set, get) => ({
                         ...state.menus,
                         [key]: { data, fetched: true, loading: false, promise: null },
                     },
+                    ...(force ? { moreRows: withoutMoreRows(state.moreRows, key) } : null),
                 }));
                 return data;
             })
@@ -116,7 +126,7 @@ export function setMenuViewer(viewer: string): void {
     const previous = menuViewer;
     menuViewer = viewer;
     if (previous === null || previous === viewer) return;
-    useMenuDataStore.setState((state) => ({ menus: {}, epoch: state.epoch + 1 }));
+    useMenuDataStore.setState((state) => ({ menus: {}, moreRows: {}, epoch: state.epoch + 1 }));
 }
 
 /** A loaded (or server-sent) menu's data, read outside React; null when there is none yet. */
