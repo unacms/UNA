@@ -160,12 +160,17 @@ BxDolUploaderBase.prototype.restoreGhosts = function (bInitReordering, onComplet
 
     bInitReordering = bInitReordering !== undefined ? bInitReordering : this._isReordering;
 
+    // In-place images have no visible list of temporary files. Keep their trigger
+    // busy between closing the uploader and receiving the new file id.
+    const oResult = $('#' + this._sResultContainerId);
+    oResult.triggerHandler('bx:restoring');
     var aQueue = BxDolUploaderBase._aGhostsQueue;
     aQueue.push({
         uploader: this,
         callback: function (aData) {
             $this._showRestoredGhosts(aData, bInitReordering, onComplete);
-        }
+        },
+        finish: () => oResult.triggerHandler('bx:restored')
     });
 
     if (aQueue.length == 1)
@@ -180,7 +185,7 @@ BxDolUploaderBase._restoreGhostsQueued = function () {
 
     if (aQueue.length == 1) {
         var oUploader = aQueue[0].uploader;
-        $.getJSON(oUploader._getUrlWithStandardParams() + '&' + $.param(oUploader._getRestoreGhostsParams()) + '&a=restore_ghosts&f=json&_t=' + Date.now(), aQueue[0].callback);
+        $.getJSON(oUploader._getUrlWithStandardParams() + '&' + $.param(oUploader._getRestoreGhostsParams()) + '&a=restore_ghosts&f=json&_t=' + Date.now(), aQueue[0].callback).always(aQueue[0].finish);
         return;
     }
 
@@ -201,7 +206,7 @@ BxDolUploaderBase._restoreGhostsBatch = function (aBatch) {
         $.each(aBatch, function (i, oItem) {
             oItem.callback(aData?.[i] ?? []);
         });
-    }, 'json');
+    }, 'json').always(() => aBatch.forEach((oItem) => oItem.finish()));
 };
 
 BxDolUploaderBase.prototype._getRestoreGhostsParams = function () {
@@ -1289,7 +1294,6 @@ BxDolUploaderRecordVideo.prototype = BxDolUploaderBase.prototype;
 
 
 function BxDolImageTweak (unique_id, action_url, content_id, field, js_object, allow_tweak) {
-    var $this = this;
     this._sUniqueId = unique_id;
     this._sActionUrl = action_url;
     this._sContentId = content_id;
@@ -1298,48 +1302,75 @@ function BxDolImageTweak (unique_id, action_url, content_id, field, js_object, a
     this._bAllowTweak = allow_tweak;
     this._oContainerButtons = $('.bx-image-edit-buttons-' + unique_id);
     this._oContainerButtons.removeClass('hidden');
-    $("#bx-form-input-files-" + this._sUniqueId + "-upload-result").bind( "contentchange", function(){ 
-        $this.uploadComplete($(this));
+    this._oUpload = this._oContainerButtons.find('.bx-image-edit-buttons-upload');
+    this._oResult = $('#bx-form-input-files-' + unique_id + '-upload-result');
+    this._oResult.on('bx:restoring', () => this._setBusy(true));
+    this._oResult.on('bx:restored', () => {
+        if (!this._bUpdating) {
+            this._setBusy(false);
+        }
     });
-    
+    this._oResult.on('contentchange', () => this.uploadComplete());
+
     if (this._bAllowTweak){
         this._oContainerButtons.find('.bx-image-edit-buttons-edit').removeClass('hidden');
     }
 }
 
-BxDolImageTweak.prototype.showUploaderForm = function(){
-    var $this = this;
-    $('#bx-form-input-files-' + $this._sUniqueId + '-upload-result').html('');
-    eval($this._sJsObject + '.showUploaderForm()');
-}
-    
-BxDolImageTweak.prototype.uploadComplete = function(obj){
-    var $this = this;
-    var sUrl = $this._sActionUrl + "updateImage/" + $this._sField + "/" + $this._sContentId + "/" + obj.html() + "/"; 
-    
-    $this._oContainerButtons.removeClass('bx-image-edit-buttons-no-image');
-    $.post(sUrl, function (aData) {
-        var sSelImage = ".bx-image-edit-source-" + $this._sUniqueId;
-        var sSelPlaceholder = ".bx-image-edit-placeholder-" + $this._sUniqueId;
+BxDolImageTweak.prototype._setBusy = function (bBusy) {
+    this._oUpload.attr('aria-busy', String(bBusy));
+    bx_loading_btn(this._oUpload, bBusy);
+};
 
-        if ($this._bAllowTweak){
-            $(sSelImage).css("background-image", "url(" + aData + ")").css('background-position', '').show();
+BxDolImageTweak.prototype.showUploaderForm = function () {
+    if (this._oUpload.attr('aria-busy') === 'true') {
+        return;
+    }
+    this._oResult.empty();
+    window[this._sJsObject].showUploaderForm();
+};
 
-            if($(sSelPlaceholder).length > 0)
-                $(sSelPlaceholder).hide();
-            else
-                $(sSelImage).parents('.bx-base-pofile-cover-image.bx-bpci-holder').removeClass('bx-bpci-holder h-32 lg:h-32').addClass('h-64 lg:h-80')
+BxDolImageTweak.prototype.uploadComplete = async function () {
+    const sId = this._oResult.text().trim();
+    if (this._bUpdating || !/^[1-9][0-9]*$/.test(sId)) {
+        return;
+    }
+
+    this._bUpdating = true;
+    this._setBusy(true);
+    try {
+        const sUrl = this._sActionUrl + 'updateImage/' + this._sField + '/' + this._sContentId + '/' + sId + '/';
+        const sImage = await $.post(sUrl, null, null, 'text');
+        // Keep the old picture until its replacement is ready, including CSS backgrounds.
+        const oImage = new Image();
+        oImage.src = sImage.trim();
+        await oImage.decode();
+        this._applyImage(oImage.src);
+    } catch {
+        bx_alert(_t('_sys_uploader_crop_err_upload'));
+    } finally {
+        this._bUpdating = false;
+        this._setBusy(false);
+    }
+};
+
+BxDolImageTweak.prototype._applyImage = function (sUrl) {
+    const oSource = $('.bx-image-edit-source-' + this._sUniqueId);
+    const oPlaceholder = $('.bx-image-edit-placeholder-' + this._sUniqueId);
+    this._oContainerButtons.removeClass('bx-image-edit-buttons-no-image');
+    if (this._bAllowTweak) {
+        oSource.css('background-image', 'url("' + sUrl + '")').css('background-position', '').show();
+        if (!oPlaceholder.length) {
+            oSource.parents('.bx-base-pofile-cover-image.bx-bpci-holder').removeClass('bx-bpci-holder h-32 lg:h-32').addClass('h-64 lg:h-80');
         }
-        else{
-            $(sSelImage).attr("src", aData).show();
-
-            if($(sSelPlaceholder).length > 0)
-                $(sSelPlaceholder).hide();
-            else
-                $(sSelImage).parents('.bx-base-pofile-cover-thumb').find('p.bx-base-pofile-unit-thumb').hide();
+    } else {
+        oSource.attr('src', sUrl).show();
+        if (!oPlaceholder.length) {
+            oSource.parents('.bx-base-pofile-cover-thumb').find('p.bx-base-pofile-unit-thumb').hide();
         }
-    });
-}
+    }
+    oPlaceholder.hide();
+};
 
 BxDolImageTweak.prototype.changePosition = function (){
     var $this = this;
