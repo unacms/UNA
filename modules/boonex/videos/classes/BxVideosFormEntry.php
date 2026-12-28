@@ -95,7 +95,16 @@ class BxVideosFormEntry extends BxBaseModTextFormEntry
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        $aValsToAdd[$CNF['FIELD_VIDEO']] = isset($_POST[$CNF['FIELD_VIDEO']]) ? bx_process_input($_POST[$CNF['FIELD_VIDEO']], BX_DATA_INT) : 0;
+        $bEmbed = bx_get('video_source') == 'embed';
+        if ($bEmbed || isset($_POST[$CNF['FIELD_VIDEO']])) {
+            $iVideo = $bEmbed ? 0 : (int)bx_process_input($_POST[$CNF['FIELD_VIDEO']], BX_DATA_INT);
+            $aValsToAdd[$CNF['FIELD_VIDEO']] = $iVideo;
+            // Invalidate only the replaced file. The next ready transcode supplies its duration.
+            $aEntry = $bEmbed ? [] : $this->_oModule->_oDb->getContentInfoById($iContentId);
+            if ($bEmbed || $iVideo !== (int)($aEntry[$CNF['FIELD_VIDEO']] ?? 0)) {
+                $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
+            }
+        }
 
         if(!empty($CNF['FIELD_POSTER']) && $this->_oModule->checkAllowedSetThumb($iContentId) === CHECK_ACTION_RESULT_ALLOWED && isset($CNF['FIELD_PHOTO']) && isset($this->aInputs[$CNF['FIELD_PHOTO']])) {
             $aPoster = bx_process_input (bx_get($CNF['FIELD_POSTER']), BX_DATA_INT);
@@ -105,7 +114,7 @@ class BxVideosFormEntry extends BxBaseModTextFormEntry
                 $aValsToAdd[$CNF['FIELD_POSTER']] = $iFilePoster;
         }
 
-        if (bx_get('video_source') == 'embed') {
+        if ($bEmbed) {
             $aValsToAdd[$CNF['FIELD_STATUS']] = 'active'; //no need to keep awaiting if we've switched to embed
             $aEmbedData = $this->_oModule->parseEmbedLink($this->getCleanValue('video_embed'));
             if ($aEmbedData)
