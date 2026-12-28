@@ -71,11 +71,13 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
          * the subscription instead of starting a second one.
          */
         $aChange = $this->_oModule->getObjectSubscriptions()->subscribeOrChange($aParams['seller_id'], $aParams['module_id'], $aParams['item_id'], $aParams['item_count'], $aParams['item_addons'], $aParams['redirect']);
-        if($aChange !== null) {
-            if((int)$aChange['code'] == 0)
-                return echoJson(array('msg' => $aChange['message'], 'reload' => 1));
+        if ($aChange !== null) {
+            $aResult = ['msg' => $aChange['message']];
+            if ((int)$aChange['code'] === 0)
+                $aResult['reload'] = 1;
 
-            return echoJson(array('msg' => $aChange['message']));
+            echoJson($aResult);
+            return;
         }
 
         $aItem = reset($aCartInfo['items']);

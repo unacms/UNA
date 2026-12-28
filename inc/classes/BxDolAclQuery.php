@@ -460,7 +460,7 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
      * @param int $iDateExpires when greater than zero, the membership ends at this UNIX timestamp
      *                          instead of the end of the period counted from the start date.
      */
-    function insertLevelByProfileId($iProfileId, $iMembershipId, $iDateStarts, $aPeriod, $sTransactionId, $iDateExpires = 0)
+    public function insertLevelByProfileId($iProfileId, $iMembershipId, $iDateStarts, $aPeriod, $sTransactionId, $iDateExpires = 0)
     {
     	$aBindings = array(
             'member_id' => $iProfileId,
@@ -530,7 +530,7 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
      *                                         or with one of these transactions, are deleted.
      * @return boolean whether any membership was deleted.
      */
-    function deleteQueuedLevelsByProfileId($iProfileId, $mixedTransactionId = '')
+    public function deleteQueuedLevelsByProfileId($iProfileId, $mixedTransactionId = '')
     {
         $aBindings = ['member_id' => (int)$iProfileId];
 

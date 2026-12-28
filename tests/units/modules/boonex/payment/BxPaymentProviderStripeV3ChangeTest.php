@@ -41,6 +41,63 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
         $this->bxSetProtected($this->_oProvider, '_oModule', $this->_oModule);
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function testChangeDoesNotStartASecondCheckout(): void
+    {
+        $oModule = new class {
+            public int $iCode = 1;
+            public $_oConfig;
+
+            public function __construct()
+            {
+                $this->_oConfig = $this;
+            }
+
+            public function getProfileInfo()
+            {
+                return ['id' => 1];
+            }
+
+            public function descriptorA2S($aItem)
+            {
+                return 'item';
+            }
+
+            public function getObjectCart()
+            {
+                return $this;
+            }
+
+            public function getInfo()
+            {
+                return ['items' => [['id' => 5]]];
+            }
+
+            public function getObjectSubscriptions()
+            {
+                return $this;
+            }
+
+            public function subscribeOrChange()
+            {
+                return ['code' => $this->iCode, 'message' => 'change'];
+            }
+        };
+        $this->bxSetProtected($this->_oProvider, '_oModule', $oModule);
+        foreach ([['msg' => 'change', 'reload' => 1], ['msg' => 'change']] as $iCode => $aExpected) {
+            $oModule->iCode = $iCode;
+            ob_start();
+            try {
+                $this->_oProvider->actionGetSessionRecurring();
+                $sResponse = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            $this->assertSame($aExpected, json_decode($sResponse, true, 512, JSON_THROW_ON_ERROR));
+        }
+    }
+
     public function testGetPeriod(): void
     {
         $this->assertSame(self::END, $this->bxCallProtected($this->_oProvider, '_getPeriod', ['current_period_end' => self::END], 'current_period_end'));

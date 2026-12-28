@@ -66,10 +66,14 @@ class BxAclGridView extends BxAclGridLevels
                 if($this->_bIsApi)
                     return [bx_api_get_msg($aChange['message'])];
 
-                if((int)$aChange['code'] != 0)
-                    return echoJson(['msg' => $aChange['message']]);
+                $aResult = ['msg' => $aChange['message']];
+                if ((int)$aChange['code'] === 0) {
+                    $aResult['grid'] = $this->getCode(false);
+                    $aResult['blink'] = $aItem['id'];
+                }
 
-                return echoJson(['grid' => $this->getCode(false), 'blink' => $aItem['id'], 'msg' => $aChange['message']]);
+                echoJson($aResult);
+                return;
             }
         }
 
