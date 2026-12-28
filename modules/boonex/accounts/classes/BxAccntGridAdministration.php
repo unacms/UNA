@@ -104,6 +104,15 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
         return parent::_getDataSqlInner($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
     }
     
+    protected function _getGridSearchCondition($sFilter, $sCondition)
+    {
+        // A plain number can also be part of a phone number. Use profile:123 for the owner alone.
+        if(!preg_match('/^(profile:\s*)?([1-9][0-9]{0,9})$/iD', trim($sFilter), $aMatch))
+            return $sCondition;
+
+        return $this->_oModule->_oDb->getProfileOwnerCondition((int)$aMatch[2], $aMatch[1] ? '' : $sCondition);
+    }
+
     protected function _getFilterControls()
     {
         parent::_getFilterControls();
