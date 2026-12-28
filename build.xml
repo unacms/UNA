@@ -97,6 +97,8 @@
         <exclude name="node_modules/**" />
         <exclude name="bower_components/**" />        
         <exclude name="modules/boonex/*/updates/**" />
+        <!-- Only the master site runs the proxy server. The core provider ships on every site. -->
+        <exclude name="modules/boonex/ai_proxy/**" />
         <!-- Messenger's CSS and emoji picker sources: `yarn` builds them into template/css/*.css and js/emoji/ -->
         <exclude name="modules/boonex/messenger/package.json" />
         <exclude name="modules/boonex/messenger/js/emoji-mart/**" />

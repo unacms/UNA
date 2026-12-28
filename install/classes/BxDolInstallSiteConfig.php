@@ -30,11 +30,12 @@ class BxDolInstallSiteConfig
     );
 
     /**
-     * Modules and templates that are discontinued: the installer doesn't offer them.
+     * The installer omits discontinued apps and the AI Proxy server maintained for the master site.
      */
     public static $aHiddenModules = array(
         'chat_plus', 'datafox', 'unacon', 'froala',
         'decorous', 'ocean',
+        'ai_proxy',
     );
 
     /**
@@ -47,7 +48,7 @@ class BxDolInstallSiteConfig
         'communities' => array('forum', 'groups', 'events', 'channels', 'spaces', 'classes', 'courses', 'jobs', 'workspaces', 'wiki', 'glossary', 'resources', 'tasks', 'quoteofday'),
         'communication' => array('notifications', 'messenger', 'convos', 'reminders', 'contact', 'feedback', 'invites', 'help_tours', 'attendant', 'massmailer', 'mailchimp', 'smtpmailer'),
         'money' => array('payment', 'acl', 'market', 'ads', 'credits', 'donations', 'stripe_connect', 'shopify', 'snipcart', 'xero'),
-        'admin' => array('antispam', 'editor', 'analytics', 'accounts', 'reputation', 'charts', 'mapshow', 'plyr', 'anon_follow', 'nexus', 'api', 'oauth2', 'ai_proxy'),
+        'admin' => array('antispam', 'editor', 'analytics', 'accounts', 'reputation', 'charts', 'mapshow', 'plyr', 'anon_follow', 'nexus', 'api', 'oauth2'),
         'signin' => array('facebook_connect', 'googlecon', 'twitter', 'linkedin', 'github', 'azrcon', 'azrb2c', 'oktacon', 'cidaascon', 'cas', 'drupal', 'dolcon'),
         'services' => array('fontawesome', 'intercom', 'markerio', 'google_tagmanager', 'opencv', 'elasticsearch'),
         'developer' => array('developer', 'profiler', 'dolphin_migration', 'se_migration'),
@@ -1306,7 +1307,7 @@ EOF;
     }
 
     /**
-     * Whether the installer leaves a module or template out: it is discontinued, or its config says it is deprecated.
+     * Whether the installer leaves a module or template out: hidden here or deprecated in its config.
      */
     public static function isHiddenModule ($aConfig)
     {
