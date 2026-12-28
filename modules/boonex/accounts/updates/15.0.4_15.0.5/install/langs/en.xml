@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_accnt_page_title_manage"><![CDATA[Manage accounts]]></string_upd>
+	<string_upd name="_bx_accnt_page_block_title_manage"><![CDATA[Manage accounts]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_resend_cemail"><![CDATA[Resend confirmation]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_edit_email"><![CDATA[Edit email]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_reset_password"><![CDATA[Reset password]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_resend_remail"><![CDATA[Resend reset password]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_system_unmake_operator"><![CDATA[Remove operator role]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_unmake_operator"><![CDATA[Remove operator role]]></string_upd>
+	<string_upd name="_bx_accnt_menu_item_title_set_operator_role"><![CDATA[Set Operator role]]></string_upd>
+	<string_upd name="_bx_accnt_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string_upd>
+	<string_upd name="_bx_accnt_grid_column_title_adm_logged"><![CDATA[Last sign-in]]></string_upd>
+	<string_upd name="_bx_accnt_grid_column_title_adm_last_active"><![CDATA[Last active]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_edit_email"><![CDATA[Edit email]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_export_all"><![CDATA[Export all]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_resend_cemail"><![CDATA[Resend confirmation]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_resend_remail"><![CDATA[Resend reset password]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_reset_password"><![CDATA[Reset password]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_delete_with_content"><![CDATA[Delete with content]]></string_upd>
+	<string_upd name="_bx_accnt_grid_action_title_adm_more_actions"><![CDATA[More actions]]></string_upd>
+	<string_upd name="_bx_accnt_txt_copy_to_clipboard"><![CDATA[Copy to clipboard]]></string_upd>
+	<string_upd name="_bx_accnt_txt_field_email_confirmed"><![CDATA[Email confirmed]]></string_upd>
+	<string_upd name="_bx_accnt_txt_field_receive_updates"><![CDATA[Receive updates]]></string_upd>
+	<string_upd name="_bx_accnt_txt_field_receive_news"><![CDATA[Receive news]]></string_upd>
+	<string_upd name="_bx_accnt_txt_field_logged"><![CDATA[Last sign-in]]></string_upd>
+</resources>

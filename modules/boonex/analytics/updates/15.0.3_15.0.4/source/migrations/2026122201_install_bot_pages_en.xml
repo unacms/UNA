@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_analytics_adm_stg_cpt_track_bot_pages"><![CDATA[Record pages bots request]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_track_bot_pages"><![CDATA[Which pages bots request, per day and bot category. Once a day is over, up to 100 pages are kept for each category, and the rest are counted together as other pages. On a site that crawlers visit a lot, this is the largest analytics table: turn it off or keep the pages for fewer days to make it smaller.]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Keep pages bots request, days (0 = as long as other data)]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Older pages are deleted every hour. Daily totals of bots are kept as long as other data. It can be shorter than the retention of other data, never longer.]]></string_add>
+    <string_add name="_bx_analytics_txt_bot_pages_other"><![CDATA[{0} more requests of other pages are counted together, without their addresses.]]></string_add>
+    <string_add name="_bx_analytics_txt_bot_pages_off"><![CDATA[Pages bots request are not recorded. Turn it on in the Analytics settings.]]></string_add>
+    <string_add name="_bx_analytics_txt_bot_pages_retention"><![CDATA[Pages bots request are kept for {0} days, so the earlier days of this period have none.]]></string_add>
+    <string_upd name="_bx_analytics_adm_stg_inf_track_bots" old="Search engines, AI crawlers, AI assistants fetching pages, link previews, monitors and scripts. They are counted per day and page, apart from visitors."><![CDATA[Search engines, AI crawlers, AI assistants fetching pages, link previews, monitors and scripts. They are counted per day, apart from visitors. The pages they request are recorded by a setting of their own.]]></string_upd>
+</resources>

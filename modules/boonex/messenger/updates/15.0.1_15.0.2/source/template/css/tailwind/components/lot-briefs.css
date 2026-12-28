@@ -1,0 +1,150 @@
+.bx-messenger-jots-snip-title .title {
+    @apply flex-1 min-w-0 leading-tight text-sm truncate font-medium text-gray-800 group-hover:text-gray-950 dark:text-gray-100 dark:group-hover:text-gray-50;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-preview-lot {
+    @apply w-full space-x-1 space-x-reverse text-gray-600 dark:text-gray-400 flex items-center text-xs;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-jots-snip {
+    @apply rounded-xl hover:bg-gray-950/[0.06] dark:hover:bg-gray-50/[0.08] active:bg-gray-950/[0.11] dark:active:bg-gray-50/[0.14];
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-items-list > ul.bx-menu-highlight-list > .bx-messenger-jots-snip:not(.active):not(.bx-menu-item-active):is(:hover, :active) {
+    background-color: transparent;
+}
+
+.bx-messenger-jots-snip-avatars-list {
+    @apply ring-2 ring-white dark:ring-gray-900 bg-gray-500/20 rounded-full overflow-hidden;
+}
+
+.bx-messenger-jots-snip-avatars-list p {
+    @apply rounded-full text-white flex items-center justify-center h-12 w-12;
+}
+
+.bx-messenger-jots-snip.active,
+.bx-messenger-jots-snip.bx-menu-item-active,
+.bx-messenger-jots-snip.active:hover,
+.bx-messenger-jots-snip.bx-menu-item-active:hover {
+    @apply bg-blue-200/60 dark:bg-blue-900/60;
+}
+
+.bx-messenger-jots-snip .bx-messenger-jots-snip-info {
+    @apply text-gray-600 dark:text-gray-400 w-full space-x-1 space-x-reverse flex items-center text-xs;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-jots-snip.active .bx-messenger-jots-snip-title .title,
+.bx-messenger-jots-snip.bx-menu-item-active .bx-messenger-jots-snip-title .title {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+
+.bx-messenger-jots-snip.active .bx-messenger-jots-snip-info,
+.bx-messenger-jots-snip.bx-menu-item-active .bx-messenger-jots-snip-info,
+.bx-messenger-jots-snip.active .bx-messenger-preview-lot,
+.bx-messenger-jots-snip.bx-menu-item-active .bx-messenger-preview-lot {
+    @apply text-blue-700/80 dark:text-blue-300/80;
+}
+
+.bx-messenger-jots-snip.unread-lot .bx-messenger-jots-snip-info {
+    @apply font-medium text-gray-900 dark:text-gray-100;
+}
+
+.bx-messenger-jots-snip .bx-messenger-jots-snip-info-bubble {
+    @apply inline-flex items-center justify-center shrink-0 ms-auto rounded-full min-w-[1.25rem] h-5 px-1.5 text-xs leading-4 font-semibold tabular-nums bg-red-600 text-white;
+    transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bx-messenger-jots-snip .bx-messenger-jots-snip-info-bubble.hidden {
+    display: none;
+}
+
+.bx-messenger-jots-snip.muted-lot .bx-messenger-jots-snip-info-bubble {
+    @apply bg-gray-200/70 dark:bg-gray-700/70 text-gray-700 dark:text-gray-200 font-medium;
+}
+
+.bx-messenger-jots-snip-avatars-list div:first-child:nth-last-child(2),
+.bx-messenger-jots-snip-avatars-list div:first-child:nth-last-child(2) ~ div
+{
+    @apply w-1/2;
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(1):nth-last-child(2) img,
+.bx-messenger-jots-snip-avatars-list div:nth-child(2):nth-last-child(1) img
+{
+    @apply rounded-none items-center; /*-ml-[12px]*/
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(1):nth-last-child(2) p,
+.bx-messenger-jots-snip-avatars-list div:nth-child(2):nth-last-child(1) p
+{
+    @apply -ml-[12px] rounded-none items-center text-3xl;
+}
+
+.bx-messenger-jots-snip-avatars-list div:first-child:nth-last-child(3) p
+{
+    @apply justify-start pl-[1px] text-3xl;
+}
+
+.bx-messenger-jots-snip-avatars-list div:first-child:nth-last-child(2) p
+{
+    @apply pl-[1px] text-3xl;
+}
+
+.bx-messenger-jots-snip-avatars-list div:first-child:nth-last-child(3)
+{
+    @apply w-1/2 pr-[1px];
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(1):nth-last-child(3) img
+{
+    @apply -ml-3;
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(2):nth-last-child(2),
+.bx-messenger-jots-snip-avatars-list div:nth-child(3):nth-last-child(1)
+{
+    @apply w-1/2 h-1/2;
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(2):nth-last-child(2) img,
+.bx-messenger-jots-snip-avatars-list div:nth-child(3):nth-last-child(1) img
+{
+    @apply h-full w-full mb-[10px];
+}
+
+.bx-messenger-jots-snip-avatars-list div:nth-child(2):nth-last-child(2) p,
+.bx-messenger-jots-snip-avatars-list div:nth-child(3):nth-last-child(1) p
+{
+    @apply h-full w-full mb-[10px];
+    font-size:initial;
+    border-radius: initial;
+}
+
+.bx-messenger-jots-snip-avatars {
+    @apply h-min text-center relative flex text-center;
+}
+
+.bx-messenger-jots-snip-avatars-list div
+{
+    @apply relative z-10 box-border float-left overflow-hidden p-0;
+}
+
+.bx-messenger-status.offline{
+   @apply hidden;
+}
+
+.bx-messenger-status.away{
+   @apply bg-bubble-away;
+}
+
+.bx-messenger-status.online{
+    @apply bg-green-500;
+}
+
+.bx-messenger-status {
+    @apply absolute bottom-0 right-0 block h-3.5 w-3.5 box-border rounded-full border-2 border-solid border-white dark:border-[#27272a] z-20;
+}

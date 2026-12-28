@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026110503_client_ids_option 2026110504_client_ids_option_en 2026110505_client_ids_option_ru 2026110990_rc4_google_connect_version 2026111214_auth_title_en 2026111215_auth_title_ru 2026111911_email_layout_en 2026112079_english_grammar_en 2026112170_vocabulary_en 2026120170_app_client_ids 2026120171_app_client_ids_en -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_upd name="_bx_googlecon_auth_title"><![CDATA[Продолжить с Google]]></string_upd>
+</resources>

@@ -1,19 +1,27 @@
-"""Compare every installed first-party module with the prepared release checkout."""
+"""Compare every installed published module with the prepared release checkout."""
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from packs import config_value
+from packs import config_value, published_names
 
 
 def differences(repo, system, rows):
-    expected = {'system': system}
+    # A module that is not published gets no update pack, so a site keeps the version it had.
+    published = published_names(repo / 'published.txt')
+    expected, unpublished = {'system': system}, set()
     for config in (repo / 'modules/boonex').glob('*/install/config.php'):
         text = config.read_text()
-        expected[config_value(text, 'name')] = config_value(text, 'version')
+        name = config_value(text, 'name')
+        if name in published:
+            expected[name] = config_value(text, 'version')
+        else:
+            unpublished.add(name)
     installed = {}
     for row in rows:
         name, version, path = row.rstrip('\n').split('\t')
+        if name in unpublished:
+            continue
         if name in expected or path.strip('/').startswith('boonex/'):
             installed[name] = version
     installed.setdefault('system', None)

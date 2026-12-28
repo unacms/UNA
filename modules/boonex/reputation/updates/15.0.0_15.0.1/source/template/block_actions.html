@@ -1,0 +1,22 @@
+<table class="bx-rep-home bx-rep-actions">
+    <thead>
+        <tr>
+            <th scope="col"><bx_text:_bx_reputation_txt_unit_action /></th>
+            <th scope="col"><bx_text:_bx_reputation_txt_points_active /></th>
+            <th scope="col"><bx_text:_bx_reputation_txt_points_passive /></th>
+        </tr>
+    </thead>
+    <tbody>
+        <bx_repeat:actions>
+            <tr>
+                <td>__action__</td>
+                <td><span data-score="__points_active__">__points_active__</span></td>
+                <td><span data-score="__points_passive__">__points_passive__</span></td>
+            </tr>
+        </bx_repeat:actions>
+    </tbody>
+</table>
+<div class="bx-reputation-a-footer mt-4 flex flex-wrap gap-2 justify-between items-center">
+    <div class="bx-reputation-af-legend bx-def-font-meta"><bx_text:_bx_reputation_txt_actions_legend /></div>
+    <bx_if:show_paginate>__paginate__</bx_if:show_paginate>
+</div>

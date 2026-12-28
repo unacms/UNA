@@ -17,10 +17,16 @@ class ReleaseTests(unittest.TestCase):
             config = repo / 'modules/boonex/chat/install/config.php'
             config.parent.mkdir(parents=True)
             config.write_text("'name' => 'bx_chat', 'version' => '2'")
+            (repo / 'published.txt').write_text('bx_chat\n')
             rows = ['system\t5\t', 'bx_chat\t2\tboonex/chat/']
             self.assertEqual([], differences(repo, '5', rows))
             self.assertEqual(1, len(differences(repo, '6', rows)))
             self.assertEqual(1, len(differences(repo, '5', [rows[0], 'bx_chat\t1\tboonex/chat/'])))
+            private = repo / 'modules/boonex/private/install/config.php'
+            private.parent.mkdir(parents=True)
+            private.write_text("'name' => 'bx_private', 'version' => '2'")
+            self.assertEqual([], differences(repo, '5', rows + ['bx_private\t1\tboonex/private/']))
+            self.assertEqual(1, len(differences(repo, '5', rows + ['bx_gone\t1\tboonex/gone/'])))
 
     def test_migration_only_change_needs_a_pack(self):
         args = SimpleNamespace(since='old', to_ref='new', exclude=[])
@@ -70,10 +76,11 @@ class ReleaseTests(unittest.TestCase):
             commit({home + 'install/config.php': config % '3.DEV', home + 'migrations/2026121400_install_baseline_1_0_0.sql': 'b'},
                    removed=[home + 'migrations/2026110100_install_old.sql'])
 
+            (Path(root) / 'published.txt').write_text('bx_chat\n')
             cwd = os.getcwd()
             os.chdir(root)
             try:
-                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since='HEAD~1', module=None, rebuild=False,
+                packs.module_packs(SimpleNamespace(published='published.txt', to_ref='HEAD', from_ref=None, since='HEAD~1', module=None, rebuild=False,
                                                    first_packs=False, exclude=[], out=root, date='20261225',
                                                    system_version='2', min_system_version='1', require_coverage=False))
             finally:
@@ -109,31 +116,75 @@ class ReleaseTests(unittest.TestCase):
             write('quiet', config % ('quiet', '1.0.2.DEV', '15.0.x'))
             write('quiet', pack_config % '15.0.0-RC4', 'updates/1.0.0_1.0.1/install/config.php')
             write('never', config % ('never', '1.0.0.DEV', '15.0.x'))
+            write('kept', config % ('kept', '1.0.0', '15.0.x'))
+            write('kept', pack_config % '15.0.0-RC4', 'updates/0.9.0_1.0.0/install/config.php')
+            write('private', config % ('private', '1.0.1.DEV', '15.0.x'))
             before = commit()
             write('chat', pack_config % '15.0.0-RC5', 'updates/1.0.1_1.0.2/install/config.php')
+            write('private', pack_config % '15.0.0-RC5', 'updates/1.0.0_1.0.1/install/config.php')
 
             cwd = os.getcwd()
             os.chdir(root)
             try:
+                everything = Path(root) / 'all.txt'
+                everything.write_text('bx_chat\nbx_quiet\nbx_never\nbx_kept\nbx_private\n')
+                chat = Path(root) / 'chat.txt'
+                chat.write_text('bx_chat\n')
                 with self.assertRaisesRegex(SystemExit, 'system-version'):
                     packs.versions(SimpleNamespace(mode='release', system_version=None, write=True))
-                packs.versions(SimpleNamespace(mode='release', system_version='15.0.0-RC5', write=True))
+                packs.versions(SimpleNamespace(mode='release', system_version='15.0.0-RC5', published=str(chat), write=True))
+                check('chat', '1.0.2', '15.0.0-RC5')
+                check('private', '1.0.1.DEV', '15.0.x')
+                check('never', '1.0.0.DEV', '15.0.x')
+                packs.versions(SimpleNamespace(mode='release', system_version='15.0.0-RC5', published=str(everything), write=True))
                 check('chat', '1.0.2', '15.0.0-RC5')
                 check('quiet', '1.0.1', '15.0.x')
                 check('never', '1.0.0', '15.0.x')
                 release = commit()
 
-                packs.versions(SimpleNamespace(mode='dev', system_version=None, orig_ref=before, write=True))
+                log = Path(root) / 'published.txt'
+                log.write_text('[06:06:05] bx_nothing: building nothing-v.1.zip\n[06:06:05] published: 1, skipped: 0\n')
+                dev = dict(mode='dev', system_version='15.0.0-RC5', orig_ref=before, write=True)
+                with self.assertRaisesRegex(SystemExit, 'no published'):
+                    packs.versions(SimpleNamespace(published=str(log), **dev))
+                log.write_text('bx_unknown\n')
+                with self.assertRaisesRegex(SystemExit, 'bx_unknown'):
+                    packs.versions(SimpleNamespace(published=str(log), **dev))
+                log.write_text('[06:06:05] bx_chat: sending 61 KB to the Market...\n'
+                               '[06:06:05] bx_chat              1.0.2     package added, update added from 1.0.1\n')
+                packs.versions(SimpleNamespace(published=str(log), **dev))
+                log.unlink()
                 check('chat', '1.0.3.DEV', '15.0.x')
                 check('quiet', '1.0.2.DEV', '15.0.x')
                 check('never', '1.0.0.DEV', '15.0.x')
+                check('kept', '1.0.0', '15.0.x')
+                check('private', '1.0.1.DEV', '15.0.x')
+                write('private', config % ('private', '1.0.1', '15.0.0-RC5'))
+
+                with self.assertRaisesRegex(SystemExit, 'published'):
+                    packs.versions(SimpleNamespace(published=None, **dev))
+                log.write_text('# Published modules\nbx_chat\nbx_private\n')
+                packs.versions(SimpleNamespace(published=str(log), **dev))
+                log.unlink()
+                check('chat', '1.0.3.DEV', '15.0.x')
+                check('private', '1.0.2.DEV', '15.0.x')
                 commit()
 
                 # Back to DEV alone makes no packs in the next release.
-                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since=release, module=['chat'], rebuild=False,
+                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since=release, module=['chat'], rebuild=False, published=str(chat),
                                                    first_packs=True, exclude=[], out=root, date='20261225',
                                                    system_version='15.0.0-RC6', min_system_version='15.0.0-RC5', require_coverage=True))
                 self.assertEqual(['1.0.1_1.0.2'], os.listdir(path('chat', 'updates')))
+
+                # A changed module that is not published gets no pack and does not stop the release.
+                write('private', 'changed', 'classes/BxTest.php')
+                write('chat', 'changed', 'classes/BxTest.php')
+                commit()
+                packs.module_packs(SimpleNamespace(to_ref='HEAD', from_ref=None, since=release, module=None, rebuild=False,
+                                                   first_packs=True, exclude=['private'], out=root, date='20261225', published=str(chat),
+                                                   system_version='15.0.0-RC6', min_system_version='15.0.0-RC5', require_coverage=True))
+                self.assertEqual(['1.0.1_1.0.2', '1.0.2_1.0.3'], sorted(os.listdir(path('chat', 'updates'))))
+                self.assertEqual(['1.0.0_1.0.1'], os.listdir(path('private', 'updates')))
             finally:
                 os.chdir(cwd)
 

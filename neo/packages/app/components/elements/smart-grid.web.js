@@ -3,7 +3,7 @@ import "react-resizable/css/styles.css";
 import Image from 'app/ui/atoms/image';
 import { View, Pressable, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { useState, useEffect, useMemo, memo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { NeoButton, Modal } from "app/design/controls";
 import { fetcher } from 'app/lib/fetcher';
 import Form from 'app/components/elements/form';
@@ -12,6 +12,7 @@ import { WidthProvider, Responsive } from "react-grid-layout";
 import { components } from 'app/components/registry';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { useTranslation } from 'react-i18next'
+import { bentoImageSrc, lastFileId, toSavedBento } from 'app/lib/bento-image'
 
 const ResponsiveReactGridLayout = WidthProvider(Responsive);
 
@@ -56,17 +57,21 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             resizeHandles: settings.resizeHandles,
         }
     }
-    let initedData = inited_data.content;
-    if (!initedData.lg)
-        initedData = { lg: [], sm: [] };
-
-    const [data, setData] = useState(initedData)
-
-    Object.keys(initedData).forEach(key => {
-        initedData[key] = initedData[key].map(addSettings);
-    });
+    const [data, setData] = useState(() => {
+        const content = inited_data.content;
+        return {
+            lg: (content?.lg ?? []).map(addSettings),
+            sm: (content?.sm ?? []).map(addSettings),
+        };
+    })
 
     const [addType, setAddType] = useState(false);
+    // A form of its own for every tile: the files field keeps its uploads by the form's name.
+    const [formKey, setFormKey] = useState(0);
+    const openForm = (tile) => {
+        setFormKey((key) => key + 1);
+        setAddType(tile);
+    }
     const [breakpoint, setBreakpoint] = useState('lg')
 
 
@@ -79,7 +84,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             return item;
         });
         const updatedData = { ...data, [breakpoint]: updatedData1 };
-        setData(updatedData);
+        void updateData(updatedData);
 
     }
 
@@ -92,7 +97,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             return item;
         });
         const updatedData = { ...data, [breakpoint]: updatedData1 };
-        setData(updatedData);
+        void updateData(updatedData);
     }
 
 
@@ -103,28 +108,30 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         Object.keys(data).forEach(iter => {
             updatedData[iter] = data[iter].filter(item => item.i.toString() !== key.toString());
         });
-        setData(updatedData);
+        void updateData(updatedData);
 
     }
     const onChange = (e, key) => {
         e.preventDefault();
         e.stopPropagation();
         let a = data[breakpoint].find(item => item.i.toString() === key.toString());
-        setAddType(a)
+        openForm(a)
     }
 
     const onAdd = (type) => {
-        setAddType({ i: 0, x: 0, y: 0, w: 2, h: 1, type: type })
+        openForm({ i: 0, x: 0, y: 0, w: 2, h: 1, type: type })
     }
 
-    useEffect(() => {
-        saveData(data)
-    }, [data]);
+    const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))])
+        .then(() => true)
+        .catch((error) => {
+            console.warn('[bento] the grid was not saved', error);
+            return false;
+        });
 
-    const saveData = async (data) => {
-        if (data) {
-            const sResponse = await fetcher(['/api.php?r=system/set_page_block_data/TemplServicePages&params[]=' + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(data)]);
-        }
+    const updateData = (data) => {
+        setData(data);
+        return saveData(data);
     }
 
 
@@ -155,10 +162,13 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 name: 'content',
                 type: 'files',
                 required: true,
-                value: addType.content,
+                value: bentoImageSrc(addType),
                 storage_object: 'sys_images_editor',
                 images_transcoder: 'sys_images_editor',
-                multiple: true,
+                multiple: false,
+                // One picture, uploaded beside the others: a plain single field makes UNA delete the pictures
+                // of the other tiles that it still counts as pending uploads.
+                image_type: 'image',
                 uploaders: [
                     "sys_html5"
                 ],
@@ -209,10 +219,13 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             content = d;
         }
         if (addType.type === 'image') {
-           
-            const a = await fetcher('/api.php?r=system/get_page_block_image_data/TemplServicePages&params[]=' + d.content);
-            content_data = a.data;
-
+            content = lastFileId(d.content);
+            // Saved without a new picture: the tile stays as it was.
+            if (!content) {
+                setAddType(false);
+                return;
+            }
+            content_data = { id: content };
         }
         if (addType.type === 'link') {
             const a = await fetcher('/api.php?r=' + appSetting("urls", "embeds_new") + d.content);
@@ -238,8 +251,17 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 updatedData[iter] = [...data[iter], addSettings({ i: (maxI + 1).toString(), x: Infinity, y: Infinity, w: 1, h: 1, type: addType.type, content: content, content_data: content_data })];
             })
         }
-        setData(updatedData);
         setAddType(false);
+        const saved = await updateData(updatedData);
+
+        // UNA gives a picture's address only once the saved grid holds it.
+        if (saved && addType.type === 'image') {
+            const a = await fetcher('/api.php?r=' + appSetting('urls', 'page_block_image_data') + content);
+            if (a?.data?.src) {
+                const withImage = (item) => item.type === 'image' && item.content === content ? { ...item, content_data: { ...a.data, id: content } } : item;
+                setData((prev) => ({ lg: prev.lg.map(withImage), sm: prev.sm.map(withImage) }));
+            }
+        }
     }
 
     const memoizedCells = useMemo(() => {
@@ -253,7 +275,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         let blockContent;
         switch (block.type) {
             case "image":
-                blockContent = <><Image view='cover' className=" u-cover " alt='' src={block?.content_data?.src} /></>
+                blockContent = <Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} />
                 break;
             case "text":
                 blockContent = <View className="py-2 px-4 items-start justify-start h-full"><Text className='text-lg'>{block.content}</Text></View>;
@@ -344,7 +366,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                     title={(addType.i > 0 ? "Edit " : "Add new ") + addType.type}
                 >
                     <View className="p-4 sm:p-0">
-                        <Form {...form} resetOnSubmit={true} onFormSubmit={onFormSubmit} />
+                        <Form {...form} key={formKey} name={'bento_tile_' + formKey} resetOnSubmit={true} onFormSubmit={onFormSubmit} />
                     </View>
                 </Modal>}
                 {bAllowEdit && <Row className="gap-x-4 items-center justify-center pt-1.5">

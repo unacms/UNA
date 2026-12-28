@@ -2,6 +2,7 @@ import { Text } from 'app/design/typography'
 import { View } from 'app/design/view'
 import Image from 'app/ui/atoms/image';
 import { BlockWrapper } from 'app/components/block-wrapper'
+import { bentoImageSrc } from 'app/lib/bento-image'
 
 export default function ({ blockWrapperProps, data }) {
     const initedData = data.content.sm;
@@ -18,7 +19,7 @@ function getCell(block, bAllowEdit) {
     let blockContent;
     switch (block.type) {
         case "image":
-            blockContent = <View className='w-full aspect-video'><Image view='cover' className=" u-cover " alt='' src={block.content} /></View>
+            blockContent = <View className='w-full aspect-video'><Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} /></View>
             break;
         case "text":
             blockContent = <View className="py-2 px-4 items-start justify-start"><Text className='text-lg text-popover-foreground '>{block.content}</Text></View>;

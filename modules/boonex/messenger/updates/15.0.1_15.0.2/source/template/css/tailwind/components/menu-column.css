@@ -1,0 +1,66 @@
+.bx-messenger-menu-block {
+    @apply overflow-y-auto snap-y;
+    scrollbar-width: none;
+}
+
+.bx-messenger-nav-menu-submenu {
+    @apply max-h-60 overflow-hidden overflow-y-auto;
+    scrollbar-width: none;
+}
+
+.bx-messenger-nav-menu-submenu .bx-menu-item-cnt .bx-messenger-nav-menu-icon {
+    @apply flex-stat;
+}
+
+.bx-messenger-nav-menu-submenu .bx-menu-item-cnt .bx-menu-item-title {
+    @apply flex-1 truncate inline-block;
+}
+
+.bx-messenger-nav-menu-addon {
+    @apply flex-none;
+}
+
+.bx-messenger-nav-menu-collapse {
+    @apply flex items-center gap-2;
+}
+
+.bx-messenger-menu-column-talks-list {
+    @apply h-full w-full relative;
+}
+
+.bx-messenger-mobile-menu-column {
+   @apply pt-4 h-7 flex items-center;
+}
+
+.bx-messenger-menu-block-main-menu {
+    @apply px-2 pt-3 pb-1 relative;
+}
+
+.bx-messenger-menu-block-groups-menu {
+    @apply px-2 pt-3 pb-2;
+}
+
+/* Soft-accent active state & 32x32 icon circle fallback (ensures dark mode active is never invisible on zinc-900). */
+.bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active) > div,
+.bx-messenger-menu-block ul.bx-menu-profile-followings > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-item-link {
+    @apply bg-blue-200/60 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-medium ring-0;
+}
+
+.bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mit {
+    @apply text-blue-700 dark:text-blue-300 font-medium;
+}
+
+.bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-stl-mii:has(> *) {
+    @apply bg-blue-600 dark:bg-blue-500 text-white;
+}
+
+/* Messenger unread attention badges stay crisp red across resting, hover, press, and active nav rows. */
+.bx-messenger-menu-block .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li > div:hover .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li > div:active .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active) .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active):hover .bx-menu-addon-cnt.bx-messenger-unread-badge,
+.bx-artificer .bx-messenger-menu-block ul.bx-menu-ver > li:is(.bx-menu-tab-active, .bx-menu-item-active):active .bx-menu-addon-cnt.bx-messenger-unread-badge {
+    @apply inline-flex items-center justify-center rounded-full min-w-[1.25rem] h-5 px-1.5 py-0 text-xs leading-4 font-semibold tabular-nums bg-red-600 text-white;
+}
