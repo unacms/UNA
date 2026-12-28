@@ -15,6 +15,20 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         return $sSql;
     }
 
+    public function testCoreFiltersHaveRegisteredTranscoders(): void
+    {
+        $sSql = self::systemSql();
+        $aNames = [];
+        foreach (['sys_objects_transcoder', 'sys_transcoder_filters'] as $sTable) {
+            self::assertSame(1, preg_match("/^INSERT INTO `{$sTable}` .*?;\\s*$/ms", $sSql, $aInsert));
+            preg_match_all("/^\\('([^']+)',/m", $aInsert[0], $aMatches);
+            self::assertNotEmpty($aMatches[1]);
+            $aNames[$sTable] = $aMatches[1];
+        }
+
+        self::assertSame([], array_diff($aNames['sys_transcoder_filters'], $aNames['sys_objects_transcoder']));
+    }
+
     public function testProfileIsAskedForAfterSignInByDefault(): void
     {
         // "Accounts without a profile": '' only the "create a profile" informer, 'prompt' also the "Create your profile"
