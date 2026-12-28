@@ -30,9 +30,10 @@
 #
 #   scripts/release/release.sh back-to-dev <commit before the release commit> [--published <file>]
 #       the next .DEV version for modules with an update pack of this release, the version as it was at that
-#       commit for the others, compatible_with as it was there for all, and the package's update channel back
-#       to dev, as one commit. A module that published.txt in the repository root does not list counts as the
-#       others; --published gives another list. Run it on a branch made after the release is tagged.
+#       commit for the others (one that was changed on master since then stays), compatible_with as it was
+#       there for all, and the package's update channel back to dev, as one commit. A module that published.txt
+#       in the repository root does not list counts as the others; --published gives another list. Run it on a
+#       branch from master with the release tag merged into it.
 #
 # The previous release's zip is taken from packages/release/UNA-v.<from>.zip, or downloaded from the
 # GitHub release <from> when it is not there.
@@ -235,7 +236,7 @@ back-to-dev)
     ;;
 
 *)
-    sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,39p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

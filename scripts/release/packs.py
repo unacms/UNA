@@ -8,7 +8,7 @@ runs them, so a database change is written once, as a migration, and reaches eve
   packs.py built   --new-tree DIR --system-version 15.0.0-RC5 [--stage]
   packs.py system-finish --from 15.0.0-RC4 --to 15.0.0-RC5 --date 20261126
   packs.py versions --mode release --system-version 15.0.0-RC5 --published published.txt [--write]
-  packs.py versions --mode dev --system-version 15.0.0-RC5 --published published.txt [--orig-ref REF] [--write]
+  packs.py versions --mode dev --system-version 15.0.0-RC5 --published published.txt --orig-ref REF [--write]
   packs.py folded
   packs.py verify  --generated DIR --ref 15.0.0-RC4
 
@@ -746,6 +746,20 @@ def published_modules(path):
     return {folders[name] for name in names}
 
 
+def release_commit(orig_ref, system_version):
+    """The commit right after orig_ref that set BX_DOL_VERSION to the release: the versions the release wrote are in it."""
+    def sets_version(commit):
+        return "'BX_DOL_VERSION', '%s'" % system_version in git('show', commit + ':inc/version.inc.php')
+
+    orig = git('rev-parse', '--verify', orig_ref + '^{commit}').strip()
+    if not sets_version(orig):
+        for line in git('rev-list', '--no-merges', '--parents', orig + '..HEAD').splitlines():
+            commit, *parents = line.split()
+            if parents[0] == orig and sets_version(commit):
+                return commit
+    fail('%s is not the commit before the release commit of %s, or that release is not merged into HEAD' % (orig_ref, system_version))
+
+
 def versions(args):
     """
     release: every published module gets the version sites will have after this release: its own version without
@@ -756,6 +770,7 @@ def versions(args):
     dev:     back to development: a module with a pack of this release gets the next version with .DEV, and
              compatible_with as it was at --orig-ref. A module without one, or not in the --published list,
              gets both as they were at --orig-ref, so the release changes nothing in its config on master.
+             A version that is not the one the release commit has was changed on master and stays.
     """
     if not args.system_version:
         fail('versions needs --system-version')
@@ -763,6 +778,7 @@ def versions(args):
         fail('versions needs --published')
     released = {module for module, _ in release_packs(args.system_version)}
     published = published_modules(args.published)
+    release = release_commit(args.orig_ref, args.system_version) if args.mode == 'dev' else None
     changed = 0
     for module in sorted(os.listdir(MODULES_DIR)):
         path = '%s/%s/install/config.php' % (MODULES_DIR, module)
@@ -786,6 +802,8 @@ def versions(args):
             parts = last.split('.')
             parts[-1] = str(int(parts[-1]) + 1)
             new = '.'.join(parts) + '.DEV'
+        elif not git_has(release, path) or config_value(git('show', '%s:%s' % (release, path)), 'version') != current:
+            new = current
         else:
             original = git('show', '%s:%s' % (args.orig_ref, path)) if git_has(args.orig_ref, path) else ''
             new = config_value(original, 'version') or current
@@ -953,7 +971,7 @@ def main():
     p.add_argument('--mode', required=True, choices=('release', 'dev'))
     p.add_argument('--orig-ref', default='HEAD', help='dev: the commit before the release commit, where the values that the release replaced come from')
     p.add_argument('--system-version', required=True, help='system version of the release')
-    p.add_argument('--published', required=True, help='file with the published modules (published.txt); release: others are not changed, dev: they get the version they had at --orig-ref')
+    p.add_argument('--published', required=True, help='file with the published modules (published.txt); release: others are not changed, dev: they get back the version that the release replaced')
     p.add_argument('--write', action='store_true', help='change the files; without it only the list is printed')
     p.set_defaults(run=versions)
 

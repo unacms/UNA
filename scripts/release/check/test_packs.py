@@ -119,7 +119,11 @@ class ReleaseTests(unittest.TestCase):
             write('kept', config % ('kept', '1.0.0', '15.0.x'))
             write('kept', pack_config % '15.0.0-RC4', 'updates/0.9.0_1.0.0/install/config.php')
             write('private', config % ('private', '1.0.1.DEV', '15.0.x'))
+            system = Path(root) / 'inc/version.inc.php'
+            system.parent.mkdir()
+            system.write_text("define('BX_DOL_VERSION', '15.0.0-RC4');")
             before = commit()
+            system.write_text("define('BX_DOL_VERSION', '15.0.0-RC5');")
             write('chat', pack_config % '15.0.0-RC5', 'updates/1.0.1_1.0.2/install/config.php')
             write('private', pack_config % '15.0.0-RC5', 'updates/1.0.0_1.0.1/install/config.php')
 
@@ -187,6 +191,53 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(['1.0.0_1.0.1'], os.listdir(path('private', 'updates')))
             finally:
                 os.chdir(cwd)
+
+    def test_back_to_dev_keeps_versions_raised_on_master(self):
+        config = "'name' => 'bx_%s',\n'version' => '%s',\n'compatible_with' => array(\n    '15.0.x'\n),\n"
+        with TemporaryDirectory() as root:
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=root, text=True).strip()
+
+            def write(path, text):
+                (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
+                (Path(root) / path).write_text(text)
+
+            def commit(system, versions):
+                write('inc/version.inc.php', "define('BX_DOL_VERSION', '%s');" % system)
+                for module, version in versions.items():
+                    write('modules/boonex/%s/install/config.php' % module, config % (module, version))
+                git('add', '-A')
+                git('commit', '-qm', 'c')
+                return git('rev-parse', 'HEAD')
+
+            git('init', '-q', '-b', 'master')
+            write('published.txt', 'bx_chat\nbx_quiet\nbx_never\n')
+            before = commit('4', {'chat': '1.0.2.DEV', 'quiet': '1.0.1', 'never': '1.0.0.DEV', 'private': '1.0.0', 'same': '1.0.0'})
+            git('switch', '-qc', 'release')
+            write('modules/boonex/chat/updates/1.0.1_1.0.2/install/config.php', "'compatible_with' => array(\n    '5'\n),")
+            release = commit('5', {'chat': '1.0.2', 'never': '1.0.0'})
+            git('switch', '-q', 'master')
+            master = commit('4', {'quiet': '1.0.3', 'private': '1.0.2', 'new': '1.0.0'})
+
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                dev = dict(mode='dev', system_version='5', published='published.txt', write=True)
+                with self.assertRaisesRegex(SystemExit, 'not merged'):
+                    packs.versions(SimpleNamespace(orig_ref=before, **dev))
+                git('merge', '-q', '--no-edit', 'release')
+                for wrong in (release, master):
+                    with self.assertRaisesRegex(SystemExit, 'not the commit before'):
+                        packs.versions(SimpleNamespace(orig_ref=wrong, **dev))
+                packs.versions(SimpleNamespace(orig_ref=before, **dev))
+            finally:
+                os.chdir(cwd)
+
+            for module, version in {'private': '1.0.2', 'quiet': '1.0.3', 'never': '1.0.0.DEV', 'chat': '1.0.3.DEV',
+                                    'same': '1.0.0', 'new': '1.0.0'}.items():
+                with self.subTest(module):
+                    self.assertEqual(config % (module, version),
+                                     (Path(root) / 'modules/boonex' / module / 'install/config.php').read_text())
 
 
 if __name__ == '__main__':
