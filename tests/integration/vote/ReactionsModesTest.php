@@ -199,6 +199,51 @@ class ReactionsModesTest extends BxDolIntegrationTestCase
         $this->assertSame('😀', $aReaction['emoji']);
     }
 
+    public function testOnlyManyModeOffersTheSearchableCatalog(): void
+    {
+        foreach(['few', 'solo', 'many'] as $sMode) {
+            $this->configure($sMode, 'like');
+            $sPopup = $this->reactionsOrSkip()->_getDoVotePopup();
+            $this->assertSame($sMode === 'many', str_contains($sPopup, 'bx-reaction-picker'));
+            $this->assertSame($sMode === 'many', str_contains($sPopup, 'reaction-emoji.json'));
+        }
+    }
+
+    public function testPickerCatalogUsesSupportedEmojiAndTranslatedGroups(): void
+    {
+        $this->configure('many');
+        $oVote = $this->reactionsOrSkip();
+        $sPopup = $oVote->_getDoVotePopup();
+        $aGroups = json_decode(file_get_contents(BX_DIRECTORY_PATH_ROOT . 'inc/js/reaction-emoji.json'), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertNotEmpty($aGroups);
+        foreach($aGroups as $aGroup) {
+            $this->assertStringContainsString('data-group="' . $aGroup['id'] . '"', $sPopup);
+            $this->assertNotEmpty($aGroup['emojis']);
+            foreach($aGroup['emojis'] as [$sEmoji, $sName]) {
+                $this->assertNotEmpty($sName);
+                $this->assertNotFalse($oVote->normalizeReaction($sEmoji), $sName);
+            }
+        }
+    }
+
+    public function testPickerIncludesPersonalSelectionAndLimit(): void
+    {
+        $oVote = $this->memberOnEventOrSkip('many', 2);
+        $this->assertSame(0, (int)$oVote->vote(['reaction' => 'love'])['code']);
+        $this->assertSame(0, (int)$oVote->vote(['reaction' => '🚀'])['code']);
+        $sPopup = $oVote->_getDoVotePopup();
+        $this->assertStringContainsString('data-full="1"', $sPopup);
+        $this->assertStringContainsString('bx-vr-do-chosen', $sPopup);
+        $this->assertStringContainsString(_t('_vote_err_reactions_limit', 2), $sPopup);
+        $this->assertSame(1, preg_match('/data-chosen="([^"]+)"/', $sPopup, $aMatches));
+        $this->assertContains('🚀', json_decode(html_entity_decode($aMatches[1]), true));
+        $this->assertSame(0, (int)$oVote->vote(['reaction' => 'love'])['code']);
+        $this->assertStringContainsString('data-full="0"', $oVote->_getDoVotePopup());
+
+        $this->configure('many', 'like', 1);
+        $this->assertStringContainsString('data-full="0"', $this->reactionsOrSkip($this->_iEventId)->_getDoVotePopup());
+    }
+
     public function testSoloModeKeepsOnlyTheDefault(): void
     {
         $this->configure('solo', 'love');

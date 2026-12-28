@@ -12,6 +12,7 @@ function BxDolVoteReactions(oOptions)
     this._bQuickMode = oOptions.bQuickMode === undefined ? 0 : oOptions.bQuickMode; // enable 'quick' mode - vote with default reaction when clicked.
     this._bSingleMode = oOptions.bSingleMode === undefined ? 0 : oOptions.bSingleMode; // enable 'single' mode - vote with the only one available reaction when clicked.
 
+    this._bEmojiPicker = !!oOptions.bEmojiPicker;
     this._iTimeoutShowId = 0;
     this._iTimeoutShowDelay = 800; // long enough that a click on the button, or a pointer passing over it, opens nothing
     this._iTimeoutHideId = 0;
@@ -42,6 +43,17 @@ BxDolVoteReactions.prototype.init = function()
 
     var $this = this;
 
+    if(this._bEmojiPicker) {
+        $('#' + this._aHtmlIds['main'] + ' .' + this._sClassDo).filter('[onclick]').not('[onclick=""]').attr({
+            'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'ArrowDown'
+        }).off('keydown.bxEmoji').on('keydown.bxEmoji', function(event) {
+            if(event.key !== 'ArrowDown' || $this.getDoPopup() || !this.getAttribute('onclick'))
+                return;
+            event.preventDefault();
+            $this.toggleDoPopup(this, $(this).attr('bx-vote-value'));
+        });
+    }
+
     if(this._bQuickMode && !this._bSingleMode) {
         if(bx_is_mouse())
             $('#' + this._aHtmlIds['main'] + ' .' + this._sClassDo).hover(function() {
@@ -52,6 +64,7 @@ BxDolVoteReactions.prototype.init = function()
         else
             $('#' + this._aHtmlIds['main'] + ' .' + this._sClassDo).onLongTouch(function(oElement) {
                 $this.onTouch(oElement);
+                return $this._bEmojiPicker;
             });
     }
 };
@@ -237,12 +250,20 @@ BxDolVoteReactions.prototype.toggleDoPopup = function(oLink, iValue, oOptions)
         onShow: function(oPopup) {
             $this.onDoPopupShow(oPopup);
         },
+        onLoad: function(oPopup) {
+            var picker = $(oPopup).find('.bx-reaction-picker')[0];
+            if(picker)
+                $this.initEmojiPicker(picker, oLink, oPopup);
+        },
         onHide: function(oPopup) {
             $this.onDoPopupHide(oPopup);
         },
         removeOnClose: true,
         cssClass: 'bx-popup-vote-reactions ' + $this._sSystem.replaceAll('_', '-')
     }, oOptions);
+
+    if(this._bEmojiPicker)
+        oOptions.pointer = $.extend({flip: true}, oOptions.pointer);
 
     $(oLink).dolPopupAjax(oOptions);
 };
@@ -254,6 +275,8 @@ BxDolVoteReactions.prototype.hideDoPopup = function()
         return;
 
     this._iTimeoutHideId = setTimeout(function() {
+        if(oPopup.find('.bx-reaction-picker :focus').length)
+            return;
         oPopup.dolPopupHide();
     }, this._iTimeoutHideDelay);
 };
@@ -275,6 +298,170 @@ BxDolVoteReactions.prototype.onDoPopupShow = function(oPopup)
     if(this._oDoHeld)
         this._oDoHeld.addClass('bx-hover-held');
 };
+
+// Keep the catalog shared, but never cache a person's selection or a popup.
+BxDolVoteReactions.prototype.initEmojiPicker = function(picker, trigger, popup)
+{
+    var vote = this;
+    $(popup).attr('aria-label', picker.getAttribute('aria-label'));
+    var search = picker.querySelector('input');
+    var tabs = picker.querySelector('.bx-reaction-groups');
+    var site = picker.querySelector('.bx-reaction-site');
+    var grid = picker.querySelector('.bx-reaction-grid');
+    var status = picker.querySelector('.bx-reaction-status');
+    var prototype = picker.querySelector('template').content.firstElementChild;
+    var full = picker.dataset.full === '1';
+    var undo = picker.dataset.undo === '1';
+    var key = function(emoji) { return emoji.replace(/[\uFE0E\uFE0F]/g, ''); };
+    var chosen = JSON.parse(picker.dataset.chosen).map(key);
+
+    function setChoice(button, selected) {
+        button.setAttribute('aria-pressed', String(selected));
+        button.setAttribute('aria-disabled', String(selected ? !undo : full));
+    }
+
+    function rove(buttons) {
+        var first = buttons.find(function(button) { return button.getAttribute('aria-disabled') !== 'true'; });
+        buttons.forEach(function(button) { button.tabIndex = button === (first || buttons[0]) ? 0 : -1; });
+    }
+
+    var fixed = Array.from(site.querySelectorAll('a[aria-pressed]'));
+    fixed.forEach(function(button) { setChoice(button, button.getAttribute('aria-pressed') === 'true'); });
+    rove(fixed);
+    picker.addEventListener('click', function(event) {
+        if(event.target.closest('[aria-disabled="true"]')) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
+
+    function show(group, entries) {
+        site.hidden = group !== 0;
+        grid.hidden = !site.hidden;
+        Array.from(tabs.children).forEach(function(button, index) {
+            button.setAttribute('aria-pressed', String(index === group));
+            button.tabIndex = index === Math.max(0, group) ? 0 : -1;
+        });
+
+        var buttons = entries.map(function(entry) {
+            var button = prototype.cloneNode();
+            button.textContent = entry[0];
+            button.setAttribute('aria-label', entry[1]);
+            button.title = entry[1];
+            setChoice(button, chosen.indexOf(key(entry[0])) !== -1);
+            return button;
+        });
+        rove(buttons);
+        grid.replaceChildren.apply(grid, buttons);
+        grid.parentNode.scrollTop = 0;
+        status.textContent = group === -1 && !entries.length ? status.dataset.empty : '';
+    }
+
+    grid.addEventListener('click', function(event) {
+        var button = event.target.closest('button');
+        if(button)
+            vote.vote(trigger, Number(picker.dataset.value), button.textContent);
+    });
+
+    picker.addEventListener('keydown', function(event) {
+        var current = event.target;
+        if(event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            $(popup).dolPopupHide();
+            trigger.focus({preventScroll: true});
+            return;
+        }
+        var inTabs = tabs.contains(current);
+        var panel = grid.hidden ? site : grid;
+        var buttons = Array.from((inTabs ? tabs : panel).querySelectorAll('button, a[aria-pressed]'));
+        var index = buttons.indexOf(current);
+        if(current === search && (event.key === 'ArrowDown' || event.key === 'Enter')) {
+            event.preventDefault();
+            var first = panel.querySelector('[tabindex="0"]');
+            if(first)
+                first.focus();
+            return;
+        }
+        if(index === -1)
+            return;
+        if(event.key === ' ' && current.tagName === 'A') {
+            event.preventDefault();
+            current.click();
+            return;
+        }
+        var direction = getComputedStyle(picker).direction === 'rtl' ? -1 : 1;
+        var columns = buttons.findIndex(function(button) { return button.offsetTop !== buttons[0].offsetTop; });
+        var step = columns > 0 ? columns : 1;
+        var offsets = {ArrowLeft: -direction, ArrowRight: direction, ArrowUp: -step, ArrowDown: step, Home: -index, End: buttons.length - 1 - index};
+        if(!Object.hasOwn(offsets, event.key))
+            return;
+        event.preventDefault();
+        var next = buttons[Math.max(0, Math.min(buttons.length - 1, index + offsets[event.key]))];
+        current.tabIndex = -1;
+        next.tabIndex = 0;
+        next.focus();
+        if(inTabs)
+            next.click();
+    });
+
+    // The tab strip grows when the catalog arrives. Measure it before positioning again.
+    function reposition() {
+        if(picker.isConnected)
+            $(popup)._dolPopupSetPosition({pointer: {el: $(trigger), align: 'center', flip: true}});
+    }
+
+    var url = picker.dataset.catalog;
+    if(BxDolVoteReactions.catalogUrl !== url) {
+        BxDolVoteReactions.catalogUrl = url;
+        BxDolVoteReactions.catalog = $.getJSON(url).fail(function() {
+            BxDolVoteReactions.catalogUrl = null;
+        });
+    }
+    BxDolVoteReactions.catalog.fail(function() {
+        status.textContent = status.dataset.error;
+        reposition();
+        if(trigger === document.activeElement)
+            tabs.firstElementChild.focus({preventScroll: true});
+    }).done(function(groups) {
+        if(!picker.isConnected)
+            return;
+        var entries = [];
+        var labels = {};
+        picker.querySelectorAll('[data-group]').forEach(function(label) {
+            labels[label.dataset.group] = label.textContent;
+        });
+        groups.forEach(function(group) {
+            var button = prototype.cloneNode();
+            button.setAttribute('aria-label', labels[group.id]);
+            button.title = labels[group.id];
+            button.textContent = group.emojis[0][0];
+            tabs.appendChild(button);
+            entries = entries.concat(group.emojis);
+        });
+        tabs.addEventListener('click', function(event) {
+            var index = Array.from(tabs.children).indexOf(event.target.closest('button'));
+            if(index >= 0) {
+                search.value = '';
+                show(index, index ? groups[index - 1].emojis : []);
+            }
+        });
+        search.disabled = false;
+        status.textContent = '';
+        reposition();
+        if(trigger === document.activeElement || tabs.contains(document.activeElement))
+            search.focus({preventScroll: true});
+        search.addEventListener('input', function() {
+            var query = key(search.value.trim().toLowerCase());
+            if(!query)
+                return show(0, []);
+            show(-1, entries.filter(function(entry) {
+                return key(entry[0]) === query || entry[1].toLowerCase().includes(query);
+            }));
+        });
+    });
+};
+
 
 BxDolVoteReactions.prototype.onDoPopupHide = function(oPopup)
 {
@@ -331,12 +518,17 @@ BxDolVoteReactions.prototype._getCounter = function(oElement)
         return this.each(function() {
             var oSource = this;
             var iTimeoutId = null;
+            var suppressTap = false;
 
             this.addEventListener('touchstart', function(e) {
+                suppressTap = false;
+                clearTimeout(iTimeoutId);
+                if(e.touches.length !== 1)
+                    return;
+
                 iTimeoutId = setTimeout(function() {
                     iTimeoutId = null;
-                    e.stopPropagation();
-                    fCallback(oSource);
+                    suppressTap = fCallback(oSource) === true;
                 }, 500);
             });
 
@@ -344,9 +536,16 @@ BxDolVoteReactions.prototype._getCounter = function(oElement)
                 e.preventDefault();
             });
 
-            this.addEventListener('touchend', function() {
-                if(iTimeoutId) 
-                    clearTimeout(iTimeoutId);
+            this.addEventListener('touchend', function(event) {
+                clearTimeout(iTimeoutId);
+                // Releasing a long press must not also submit the quick reaction.
+                if(suppressTap && event.cancelable)
+                    event.preventDefault();
+            }, {passive: false});
+
+            this.addEventListener('touchcancel', function() {
+                clearTimeout(iTimeoutId);
+                suppressTap = false;
             });
 
             this.addEventListener('touchmove', function() {

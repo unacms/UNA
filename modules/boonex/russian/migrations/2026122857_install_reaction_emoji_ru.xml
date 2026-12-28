@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_vote_emoji_search"><![CDATA[Поиск эмодзи]]></string_add>
+    <string_add name="_vote_emoji_unavailable"><![CDATA[Не удалось загрузить эмодзи. Повторите попытку позже.]]></string_add>
+    <string_add name="_vote_emoji_smileys_emotion"><![CDATA[Смайлики и эмоции]]></string_add>
+    <string_add name="_vote_emoji_people_body"><![CDATA[Люди и тело]]></string_add>
+    <string_add name="_vote_emoji_animals_nature"><![CDATA[Животные и природа]]></string_add>
+    <string_add name="_vote_emoji_food_drink"><![CDATA[Еда и напитки]]></string_add>
+    <string_add name="_vote_emoji_travel_places"><![CDATA[Путешествия и места]]></string_add>
+    <string_add name="_vote_emoji_activities"><![CDATA[Занятия]]></string_add>
+    <string_add name="_vote_emoji_objects"><![CDATA[Предметы]]></string_add>
+    <string_add name="_vote_emoji_symbols"><![CDATA[Символы]]></string_add>
+    <string_add name="_vote_emoji_flags"><![CDATA[Флаги]]></string_add>
+</resources>

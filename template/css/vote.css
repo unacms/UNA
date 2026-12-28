@@ -388,3 +388,67 @@ div.bx-vote-by-list div.bx-base-pofile-unit {
 .bx-vote-bls-content .bx-vote-by-item:after {
     display: none;
 }
+/* Many mode needs room for a searchable grid instead of a single row. */
+.bx-popup-vote-reactions .bx-popup:has(.bx-reaction-picker) {
+    border-radius: var(--bx-radius-xl) !important;
+}
+.bx-reaction-picker {
+    --bx-reaction-size: max(2.75rem, var(--bx-control-regular));
+    --bx-reaction-gap: calc(var(--bx-layout-gap, 1rem) / 2);
+    display: grid;
+    gap: var(--bx-reaction-gap);
+    width: min(calc(8 * var(--bx-reaction-size)), 100vw - 3.5rem);
+    max-height: calc(100dvh - 3rem);
+    overflow-y: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--bx-reaction-gap);
+    box-sizing: border-box;
+}
+.bx-reaction-picker input {
+    width: 100%;
+    min-height: var(--bx-control-regular);
+}
+.bx-reaction-groups {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-items: center;
+}
+.bx-reaction-options {
+    height: min(calc(4 * var(--bx-reaction-size)), 36dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.bx-reaction-grid:not([hidden]), .bx-reaction-site .bx-menu-object-sys_vote_reactions_do {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--bx-reaction-size), 1fr));
+    justify-items: center;
+    gap: 0;
+}
+.bx-reaction-picker button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--bx-reaction-size);
+    height: var(--bx-reaction-size);
+    border-radius: var(--bx-radius-lg);
+    font-size: calc(var(--bx-reaction-size) / 2);
+    cursor: pointer;
+}
+.bx-reaction-picker button[aria-pressed=true] {
+    background: rgb(var(--bx-accent-500) / .18);
+    box-shadow: inset 0 0 0 1px rgb(var(--bx-accent-500));
+}
+.bx-reaction-picker button:enabled:not([aria-disabled=true]):hover {
+    background-color: rgb(var(--bx-accent-500) / .12);
+}
+.bx-reaction-picker :is(a,button):focus-visible {
+    outline: 2px solid rgb(var(--bx-accent-500)) !important;
+    outline-offset: -2px !important;
+}
+.bx-reaction-picker [aria-disabled=true] {
+    cursor: not-allowed;
+    opacity: .5;
+}
+.bx-reaction-picker [role=status]:empty {
+    display: none;
+}
