@@ -545,6 +545,29 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
      * Maintenance
      */
 
+    /** Read table estimates on the admin Setup screen only, without scanning history. */
+    public function getBotStorage()
+    {
+        $CNF = &$this->_oConfig->CNF;
+        return $this->getRow("SELECT SUM(TABLE_ROWS) AS `records`, SUM(DATA_LENGTH + INDEX_LENGTH) AS `bytes`
+            FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (:bots, :pages)", [
+            'bots' => $CNF['TABLE_BOTS'],
+            'pages' => $CNF['TABLE_BOT_PAGES'],
+        ]);
+    }
+
+    /** Use the same indexed, bounded deletes as hourly pruning. */
+    public function purgeBotBatch($iTime)
+    {
+        $iLimit = $this->_oConfig->CNF['PRUNING_BATCH'];
+        $iPages = $this->deleteBotPagesBefore($iTime, $iLimit);
+        $iDays = $this->deleteBotDaysBefore($iTime, $iLimit);
+        if($iPages === false || $iDays === false)
+            return false;
+
+        return ['deleted' => $iPages + $iDays, 'more' => $iPages >= $iLimit || $iDays >= $iLimit];
+    }
+
     /**
      * Delete all bot totals and pages of the days before `$sDay` (Y-m-d), in batches.
      */
@@ -569,12 +592,12 @@ class BxAnalyticsDb extends BxBaseModGeneralDb
      */
     public function deleteBotDaysBefore($iTime, $iLimit)
     {
-        return (int)$this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOTS'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
+        return $this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOTS'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
     }
 
     public function deleteBotPagesBefore($iTime, $iLimit)
     {
-        return (int)$this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
+        return $this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_BOT_PAGES'] . "` WHERE `day` < :day ORDER BY `day` LIMIT " . (int)$iLimit, ['day' => gmdate('Y-m-d', (int)$iTime)]);
     }
 
     /**

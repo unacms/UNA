@@ -1086,6 +1086,25 @@ class BxAnalyticsModule extends BxDolModule
         $this->_outputJson(['ok' => true, 'html' => $this->_oTemplate->getSetupCheckHtml($this->checkRequest())]);
     }
 
+    /** Only delete completed days covered by the confirmation, even across UTC midnight. */
+    public function actionPurgeBots()
+    {
+        $this->_checkAdminRequest();
+
+        $iNow = time();
+        if(bx_get('before', 'post') !== gmdate('Y-m-d', $iNow))
+            $this->_outputJson(['error' => _t('_bx_analytics_txt_setup_bot_retry'), 'code' => 400]);
+
+        $aBatch = $this->_oDb->purgeBotBatch($iNow);
+        if($aBatch === false || $aBatch['deleted'])
+            $this->cleanReportCache();
+
+        if($aBatch === false)
+            $this->_outputJson(['error' => _t('_bx_analytics_txt_setup_bot_retry'), 'code' => 500]);
+
+        $this->_outputJson(['ok' => true] + $aBatch);
+    }
+
     /**
      * Send a test event from the admin's browser through the real collector: POST
      * csrf_token. It is stored like any hit, so it adds a visit. Answers with whether it
@@ -1165,6 +1184,7 @@ class BxAnalyticsModule extends BxDolModule
         }
 
         return $this->_oTemplate->getStudioSetup([
+            'bot_storage' => $this->_oDb->getBotStorage(),
             'status' => $this->getSetupStatus(time()),
             'tracking' => $this->_oConfig->isTrackingEnabled(),
             'injection' => $this->_oDb->isInjectionActive('bx_analytics_tracker'),
@@ -1306,7 +1326,7 @@ class BxAnalyticsModule extends BxDolModule
             'deleteErrorHitsBefore' => $iBefore,
             'deleteErrorGroupsBefore' => $iBefore,
             'clearErrorStacksBefore' => $iBefore,
-            'deleteBotDaysBefore' => $iBefore,
+            'deleteBotDaysBefore' => (int)$iNow - 86400 * $this->_oConfig->getBotRetentionDays(),
             'deleteEventsBefore' => $iBefore,
             'deleteSessionsBefore' => $iBefore,
         ];

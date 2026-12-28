@@ -1723,6 +1723,7 @@ class BxAnalyticsTemplate extends BxBaseModGeneralTemplate
 
         $this->_addToolsAssets();
 
+        $sToday = gmdate('Y-m-d');
         return $this->_getToolsJsInit() . $this->parseHtmlByName('studio_setup.html', [
             'bx_if:tracking_off' => [
                 'condition' => !$aData['tracking'],
@@ -1740,6 +1741,14 @@ class BxAnalyticsTemplate extends BxBaseModGeneralTemplate
             'check' => _t('_bx_analytics_txt_setup_check'),
             'test' => _t('_bx_analytics_txt_setup_test'),
             'test_warning' => _t('_bx_analytics_txt_setup_test_warning'),
+            'bot_title' => _t('_bx_analytics_txt_setup_bot_data'),
+            'bot_storage' => _t('_bx_analytics_txt_setup_bot_storage', (int)$aData['bot_storage']['records'], round($aData['bot_storage']['bytes'] / 1048576, 2)),
+            'bot_before' => $sToday,
+            'bot_confirm' => $this->_esc(_t('_bx_analytics_txt_setup_bot_confirm', $sToday)),
+            'bot_progress' => $this->_esc(_t('_bx_analytics_txt_setup_bot_progress')),
+            'bot_done' => $this->_esc(_t('_bx_analytics_txt_setup_bot_done', '%count%')),
+            'bot_retry' => $this->_esc(_t('_bx_analytics_txt_setup_bot_retry')),
+            'bot_purge' => _t('_bx_analytics_txt_setup_bot_purge'),
             'install_title' => _t('_bx_analytics_txt_setup_install'),
             'core_web_title' => _t('_bx_analytics_platform_core_web'),
             'core_web_text' => _t('_bx_analytics_txt_setup_core_web'),

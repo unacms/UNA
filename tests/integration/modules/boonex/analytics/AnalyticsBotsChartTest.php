@@ -91,6 +91,53 @@ class AnalyticsBotsChartTest extends BxDolIntegrationTestCase
         $this->assertSame($iDays - 1 + self::TODAY_HITS, $iTotal, 'a hit on every other day of the chart, none outside it');
     }
 
+    public function testSetupCleanupStopsAtTheUtcBoundaryAndCanResume()
+    {
+        $oDb = $this->_oModule->_oDb;
+        $this->_setCnf('PRUNING_BATCH', 2);
+        foreach (['2001-09-01', '2001-09-02', '2001-09-03'] as $sDay)
+            foreach (['/a', '/b', '/c'] as $sPath)
+                $oDb->addBotHit($sDay, 'Googlebot', 'search', 'core-web', $sPath, self::NOW_SEPTEMBER);
+
+        $iBefore = strtotime('2001-09-02 23:59:59 UTC');
+        $this->assertSame(['deleted' => 3, 'more' => true], $oDb->purgeBotBatch($iBefore));
+        $this->assertSame(['deleted' => 1, 'more' => false], $oDb->purgeBotBatch($iBefore));
+        $this->assertSame(['deleted' => 0, 'more' => false], $oDb->purgeBotBatch($iBefore));
+        $this->assertSame(6, $this->_pagesCount());
+        $this->assertSame(['2001-09-02', '2001-09-03'], $this->_column("SELECT DISTINCT `day` FROM `bx_analytics_bots` WHERE `day` < '2002-01-01' ORDER BY `day`"));
+        $this->assertSame(['records', 'bytes'], array_keys($oDb->getBotStorage()));
+    }
+
+    public function testCleanupDoesNotReportADeleteErrorAsAnEmptyTable()
+    {
+        $oDb = $this->getMockBuilder(get_class($this->_oModule->_oDb))
+            ->setConstructorArgs([&$this->_oModule->_oConfig])
+            ->onlyMethods(['deleteBotPagesBefore', 'deleteBotDaysBefore'])
+            ->getMock();
+        $oDb->expects($this->once())->method('deleteBotPagesBefore')->willReturn(false);
+        $oDb->expects($this->once())->method('deleteBotDaysBefore')->willReturn(0);
+        $this->assertFalse($oDb->purgeBotBatch(self::NOW_SEPTEMBER));
+    }
+
+    public function testBotRetentionDoesNotShortenVisitorHistory()
+    {
+        $this->_setOption('bx_analytics_retention_days', '90');
+        $this->_setOption('bx_analytics_bot_retention_days', '14');
+        $this->_setOption('bx_analytics_bot_pages_retention_days', '30');
+        $iNow = self::NOW_SEPTEMBER;
+        $aCutoffs = $this->_oModule->getPruningCutoffs($iNow);
+        $this->assertSame($iNow - 90 * 86400, $aCutoffs['deleteSessionsBefore']);
+        $this->assertSame($iNow - 14 * 86400, $aCutoffs['deleteBotDaysBefore']);
+        $this->assertSame($aCutoffs['deleteBotDaysBefore'], $aCutoffs['deleteBotPagesBefore']);
+
+        $this->_setOption('bx_analytics_bot_pages_retention_days', '7');
+        $this->assertSame($iNow - 7 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteBotPagesBefore']);
+        foreach (['0', '400'] as $sDays) {
+            $this->_setOption('bx_analytics_bot_retention_days', $sDays);
+            $this->assertSame($iNow - 90 * 86400, $this->_oModule->getPruningCutoffs($iNow)['deleteBotDaysBefore']);
+        }
+    }
+
     public function testOldBotDaysAreDeletedInBatches()
     {
         $oDb = $this->_oModule->_oDb;
