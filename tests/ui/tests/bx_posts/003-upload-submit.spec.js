@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { login, discardHelpTour } = require("../../lib/util.js");
-const { cover } = require("../../fixtures/bx_posts/post1.js");
+const { cover, email } = require("../../fixtures/bx_posts/post1.js");
 
 // Stop at the last capture listener so a probe never actually creates a post.
 async function canSubmit(page) {
@@ -20,7 +20,7 @@ async function canSubmit(page) {
 }
 
 test("Post submission waits for the photo upload and its form fields", async ({ page }) => {
-    await login(page, process.env.userRegularEmail);
+    await login(page, email);
     await discardHelpTour(page);
     await page.goto("create-post");
     await expect(page.locator("main a.photo_html5")).toBeVisible();
