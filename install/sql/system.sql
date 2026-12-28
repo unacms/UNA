@@ -262,6 +262,9 @@ CREATE TABLE `sys_queue_push` (
   `id` int(11) NOT NULL auto_increment,
   `profile_id` int(11) NOT NULL default '0',
   `message` text NOT NULL default '',
+  `failures` tinyint unsigned NOT NULL DEFAULT 0,
+  `ready_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY `delivery` (`ready_at`,`id`),
   PRIMARY KEY (`id`)
 );
 
@@ -273,6 +276,9 @@ CREATE TABLE `sys_queue_email` (
   `subject` varchar(255) NOT NULL default '',
   `body` text NOT NULL default '',
   `params` text NOT NULL default '',
+  `failures` tinyint unsigned NOT NULL DEFAULT 0,
+  `ready_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY `delivery` (`ready_at`,`id`),
   PRIMARY KEY (`id`)
 );
 

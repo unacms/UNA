@@ -9,6 +9,9 @@
 
 class BxDolQueue extends BxDolFactory
 {
+    // Delays after a failed attempt, in minutes. Recipient limits never use this budget.
+    private const RETRY_DELAYS = [1, 5, 15];
+
     protected $_oQuery;
 
     protected $_sParamTime;
@@ -72,22 +75,48 @@ class BxDolQueue extends BxDolFactory
         if($this->isBusy())
             return false;
 
-        $aSent = array();
+        $this->_aSentTo = [];
+        $iSent = 0;
+        $bException = false;
+        try {
+            $aItems = $this->_oQuery->getItems(['type' => 'to_send', 'start' => 0, 'per_page' => $iLimit ?: $this->_iLimitSend]);
+            foreach ($aItems as $iId => $aItem) {
+                $iFailures = (int)$aItem['failures'];
+                unset($aItem['id'], $aItem['failures'], $aItem['ready_at']);
+                try {
+                    $bSent = $this->_send(...array_values($aItem));
+                } catch (Exception) {
+                    // Provider messages can include recipient data. Report the failed run without it.
+                    $bException = true;
+                    $bSent = false;
+                }
+                if ($bSent === null) {
+                    continue;
+                }
+                if ($bSent) {
+                    $this->_oQuery->deleteItem($iId);
+                    ++$iSent;
+                } else {
+                    $this->deliveryFailed($iId, $iFailures);
+                }
+            }
+        } finally {
+            $this->setBusy();
+        }
 
-        if(empty($iLimit))
-            $iLimit = $this->_iLimitSend;
+        if ($bException) {
+            throw new RuntimeException(static::class . ' delivery raised an exception');
+        }
+        return $iSent;
+    }
 
-    	$aItems = $this->_oQuery->getItems(array('type' => 'to_send', 'start' => 0, 'per_page' => $iLimit));
-    	foreach($aItems as $iId => $aItem)
-    	    if(call_user_func_array(array($this, '_send'), array_slice($aItem, 1))) {
-                $this->_oQuery->deleteItem($iId);
-
-    	        $aSent[] = $iId;
-            }            
-
-        $this->setBusy();
-
-    	return count($aSent);
+    private function deliveryFailed($iId, $iFailures)
+    {
+        if (isset(self::RETRY_DELAYS[$iFailures])) {
+            $this->_oQuery->retryLater($iId, $iFailures + 1, self::RETRY_DELAYS[$iFailures]);
+        } elseif ($this->_oQuery->deleteItem($iId)) {
+            error_log(sprintf('%s removed item %d after %d failed attempts', static::class, $iId, $iFailures + 1));
+        }
     }
 }
 
