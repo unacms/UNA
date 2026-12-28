@@ -13,7 +13,8 @@
  * Toxicity detection based on the message content and logged in user info - http://www.perspectiveapi.com
  */
 
-define('BX_ANTISPAM_PERSPECTIVE_API_URL', 'https://commentanalyzer.googleapis.com/v1alpha1/comments:analyze');
+if (!defined('BX_ANTISPAM_PERSPECTIVE_API_URL'))
+    define('BX_ANTISPAM_PERSPECTIVE_API_URL', 'https://commentanalyzer.googleapis.com/v1alpha1/comments:analyze');
 
 class BxAntispamPerspectiveAPI extends BxDol
 {
