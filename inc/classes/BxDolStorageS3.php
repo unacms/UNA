@@ -65,16 +65,18 @@ class BxDolStorageS3 extends BxDolStorage
         if (!$aFile)
             return false;
 
-        if ($this->isAuthUrl($aFile)) {
-            $sFileLocation = $this->getObjectBaseDir($aFile['private']) . $aFile['path'];
-
-            if ($this->_sDomain)
-                return $this->_s3->getAuthenticatedURL($this->_sDomain, $sFileLocation, $this->_aObject['token_life'], true, $this->_bSSL);
-            else
-                return $this->_s3->getAuthenticatedURL($this->_sBucket, $sFileLocation, $this->_aObject['token_life'], false, $this->_bSSL);
-        }
+        if ($this->isAuthUrl($aFile))
+            return $this->getAuthenticatedFileUrl($this->getObjectBaseDir($aFile['private']) . $aFile['path']);
 
         return $this->getObjectBaseUrl($aFile['private']) . $aFile['path'];
+    }
+
+    protected function getAuthenticatedFileUrl($sFileLocation)
+    {
+        if ($this->_sDomain)
+            return $this->_s3->getAuthenticatedURL($this->_sDomain, $sFileLocation, $this->_aObject['token_life'], true, $this->_bSSL);
+
+        return $this->_s3->getAuthenticatedURL($this->_sBucket, $sFileLocation, $this->_aObject['token_life'], false, $this->_bSSL);
     }
 
     /**
