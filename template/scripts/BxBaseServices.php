@@ -2282,7 +2282,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             return ['error' => _t('_sys_agents_agent_not_found'), 'code' => 404];
 
         $oChat = BxDolAiChat::getInstance();
-        $sThreadId = trim((string)$sThreadId);
+        $sThreadId = $oChat->resolveThreadReference($aAgent, trim((string)$sThreadId));
         if ($sThreadId === '')
             return ['error' => _t('_sys_agents_agent_not_found'), 'code' => 404];
 

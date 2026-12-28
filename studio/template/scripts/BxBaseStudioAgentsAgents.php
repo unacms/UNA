@@ -360,8 +360,8 @@ class BxBaseStudioAgentsAgents extends BxDolStudioAgentsAgents
             return;
         }
 
-        $sThreadId = trim((string)bx_get('thread_id'));
         $oChat = BxDolAiChat::getInstance();
+        $sThreadId = $oChat->resolveThreadReference($aAgent, trim((string)bx_get('thread_id')));
 
         $aMessages = $oChat->getChatHistoryUiMessagesByThread($aAgent, $sThreadId);
         if ($aMessages === false) {

@@ -281,7 +281,7 @@ class BxDolAiActivity
             'object_id' => (int)($aRow['object_id'] ?? 0),
             'url' => (string)($aRow['object_url'] ?? ''),
             'title' => (string)($aRow['object_title'] ?? ''),
-            'thread_id' => (string)($aRow['thread_id'] ?? ''),
+            'thread_id' => BxDolAiChat::publicThreadId((string)($aRow['thread_id'] ?? '')),
             'added' => $iAdded,
             'added_formatted' => $iAdded ? date('d.m.Y H:i', $iAdded) : '',
         ];

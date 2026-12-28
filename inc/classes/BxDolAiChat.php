@@ -168,6 +168,38 @@ class BxDolAiChat
         ];
     }
 
+    /**
+     * History keys are private. Keep profile keys compatible, but never publish
+     * a guest owner (the session id). Bind the row to its current key so that
+     * a reference expires when the chat is adopted. Streams have no row yet.
+     */
+    public static function publicThreadId($sThreadId, $iHistoryId = 0)
+    {
+        if (!preg_match('/^[^:]+:[0-9]+:(?:[0-9]+:)?([^:#]+)/', $sThreadId, $aMatch))
+            return $sThreadId;
+
+        $sOwner = $aMatch[1];
+        if (ctype_digit($sOwner) && (string)(int)$sOwner === $sOwner)
+            return $sThreadId;
+
+        $sRef = 'chat-ref-' . (int)$iHistoryId . '-';
+        return $sRef . hash_hmac('sha256', $sRef . $sThreadId, BX_DOL_SECRET);
+    }
+
+    /** Resolve once at the request boundary. The caller must still check access. */
+    public function resolveThreadReference($aAgent, $sRef)
+    {
+        if (!preg_match('/^chat-ref-([1-9][0-9]*)-[0-9a-f]{64}$/D', $sRef, $aMatch))
+            return self::publicThreadId($sRef) === $sRef && self::parseThreadId($aAgent, $sRef) ? $sRef : '';
+
+        $iId = (int)$aMatch[1];
+        $sThread = $this->_oDb->getChatThreadIdByHistoryId($iId);
+        if (!self::parseThreadId($aAgent, $sThread))
+            return '';
+
+        return hash_equals(self::publicThreadId($sThread, $iId), $sRef) ? $sThread : '';
+    }
+
     public function getChatHistoryRowId($aAgent, $aParams = [])
     {
         return $this->_oDb->getChatHistoryIdByThreadId(self::threadId($aAgent, $aParams));
@@ -644,7 +676,7 @@ class BxDolAiChat
             $sMeta .= "\n" . $sDates;
 
         return [
-            'thread_id' => $aParsed['thread_id'],
+            'thread_id' => self::publicThreadId($aParsed['thread_id'], $aRow['id'] ?? 0),
             'writable' => $bMine ? 1 : 0,
             'context_pid' => $iContext,
             'title' => $sTitle,
@@ -694,7 +726,7 @@ class BxDolAiChat
 
         $sReason = trim((string)($aRow['closed_reason'] ?? ''));
         return [
-            'thread_id' => (string)$aParsed['thread_id'],
+            'thread_id' => self::publicThreadId($aParsed['thread_id'], $aRow['id'] ?? 0),
             'chat' => $sChat,
             'context_pid' => $iContext,
             'context_name' => $sContextName,

@@ -514,6 +514,13 @@ class BxDolAiQuery extends BxDolDb
         return $sFields;
     }
 
+    public function getChatThreadIdByHistoryId($iId)
+    {
+        return (string)$this->getOne("SELECT `thread_id` FROM `sys_agents_chat_history` WHERE `id` = :id", [
+            'id' => (int)$iId,
+        ]);
+    }
+
     public function getChatHistoryIdByThreadId($sThreadId)
     {
         $sThreadId = (string)$sThreadId;
