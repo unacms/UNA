@@ -86,11 +86,10 @@ class BxDolAuthHandoff
         }
 
         $oApiQuery = BxDolApiQuery::getInstance();
-        if (!$oApiQuery->getOrigin($sOrigin) && !$oApiQuery->getOrigin($sOrigin . '/')) {
-            return false;
-        }
+        $sAllowed = $oApiQuery->getOrigin($sOrigin) ?: $oApiQuery->getOrigin($sOrigin . '/');
 
-        return $sUrl;
+        // the address is made from the operator's list and the fixed path, nothing of the request is in it
+        return $sAllowed ? rtrim($sAllowed, '/') . $sPath : false;
     }
 
     /**

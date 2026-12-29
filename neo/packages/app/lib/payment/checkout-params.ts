@@ -26,9 +26,8 @@ export function isCheckoutReturn(url: string): boolean {
     return /^[a-z][a-z0-9+.-]*:\/\/[^/?#]+\/payment\/complete(?:[?#]|$)/i.test(url);
 }
 
-export function itemsToParam(items: unknown): string {
-    if (Array.isArray(items)) return items.join('&');
-    return items == null ? '' : String(items);
+export function itemsToParam(items?: string | string[] | null): string {
+    return Array.isArray(items) ? items.join('&') : items ?? '';
 }
 
 /** UNA's page the member sees after the payment, when UNA names none. */

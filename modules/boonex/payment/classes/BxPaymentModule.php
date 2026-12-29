@@ -944,8 +944,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
     public function actionAppReturn($sStatus = '')
     {
         $sUrl = BxDolAuthHandoff::getAppUrl(bx_get('return'), self::APP_RETURN_PATH);
-        if($sUrl === false)
+        if($sUrl === false) {
             return $this->_oTemplate->displayPageCodeError($this->_sLangsPrefix . 'err_wrong_data');
+        }
 
         header('Location: ' . $sUrl . '?status=' . ($sStatus == 'success' ? 'success' : 'cancel'));
         exit;
