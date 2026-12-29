@@ -5321,6 +5321,7 @@
     <string name="_sys_search_chip_any_time"><![CDATA[Any time]]></string>
     <string name="_sys_search_chip_anyone"><![CDATA[Anyone]]></string>
     <string name="_sys_search_chip_apply"><![CDATA[Apply]]></string>
+    <string name="_sys_search_chip_comments"><![CDATA[Also search comments]]></string>
     <string name="_sys_search_chip_created_by"><![CDATA[Created by]]></string>
     <string name="_sys_search_chip_created_by_me"><![CDATA[Me]]></string>
     <string name="_sys_search_chip_created_by_placeholder"><![CDATA[Type a name]]></string>

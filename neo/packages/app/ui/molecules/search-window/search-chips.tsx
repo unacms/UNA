@@ -99,7 +99,7 @@ export default function SearchChips({ query, scope, strings, onChange, trailing,
                 return <SetChip key={c.name + String(c.value)} caption={c.caption} icon={c.name === 'context' ? 'UsersRound' : (c.icon || 'Search')} removeLabel={fill(strings.remove, c.caption)} onRemove={remove(c)} />;
 
             case 'toggle':
-                return <SetChip key={c.name} caption={c.caption} icon="Type" removeLabel={fill(strings.remove, c.caption)} onRemove={remove(c)} />;
+                return <SetChip key={c.name} caption={c.caption} icon={c.icon || 'Type'} removeLabel={fill(strings.remove, c.caption)} onRemove={remove(c)} />;
 
             case 'profile':
                 return <SetChip key={c.name} caption={fill(strings.created_by_value, c.value_title ?? '')} icon="UserRound" removeLabel={fill(strings.remove, c.caption)} onRemove={remove(c)} />;

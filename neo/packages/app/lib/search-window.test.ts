@@ -50,6 +50,17 @@ test('the results page\'s link keeps every chip, never the cursor (the bugs of t
     assert.equal(searchResultsHref({}), '/search-keyword');
 });
 
+test('the server comment toggle survives a shared link and resets with its module', () => {
+    const chip: FilterChip = { name: 'comments', type: 'toggle', caption: 'Also search comments', value: 1 };
+    const initial = { keyword: 'garden', section: 'bx_posts' };
+    const selected = applyFilterChoice(initial, 't:comments', [chip], {}).query;
+    assert.deepEqual(selected, { ...initial, comments: '1' });
+    assert.deepEqual(guestSearchQuery(searchResultsHref(selected).split('?')[1]), selected);
+    assert.deepEqual(withoutChip(selected, chip), initial);
+    assert.deepEqual(withSearchValue(selected, 'section', null), { keyword: 'garden' });
+    assert.deepEqual(normalizeSearchQuery({ comments: 0 }), { comments: '0' });
+});
+
 test('changing the scope starts over: no page, tab or another module\'s fields', () => {
     const q = { keyword: 'x', section: 'bx_posts', tab: 'bx_posts', cursor: 'c', filters: '{"cat":["1"]}' };
     assert.deepEqual(withSearchValue(q, 'section', null), { keyword: 'x' });

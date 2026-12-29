@@ -114,8 +114,60 @@ class BxBaseSearch extends BxDolSearch
         ]);
     }
 
+    /** The page and its AJAX endpoint use the same search scope. Preserve custom search hooks. */
+    public static function fromKeywordRequest($sClass)
+    {
+        $mixedSections = bx_get('section');
+        $bClassic = in_array($sClass, ['BxTemplSearch', 'BxElsSearch'], true);
+        if($bClassic && is_string($mixedSections) && $mixedSections !== '')
+            $mixedSections = [$mixedSections];
+
+        $oSearch = new $sClass($mixedSections);
+        $oSearch->setLiveSearch(bx_get('live_search') ? 1 : 0);
+        $oSearch->setMetaType(bx_process_input(bx_get('type')));
+        $oSearch->setCategoryObject(bx_process_input(bx_get('cat')));
+
+        if($bClassic && !bx_get('type') && !bx_get('cat') && filter_var(bx_get('comments'), FILTER_VALIDATE_BOOLEAN))
+            $oSearch->includeComments();
+
+        return $oSearch;
+    }
+
+    /** Elasticsearch and standard search have different section catalogues. */
+    protected function commentParents()
+    {
+        $aParents = [];
+        foreach(BxDolContentInfo::getSystems() as $sName => $aInfo) {
+            $sParent = $aInfo['alert_unit'];
+            if($sParent === $sName || $aInfo['class_name'] !== 'BxDolContentInfoCmts')
+                continue;
+            if(!empty($this->aClasses[$sParent]['GlobalSearch']) && !empty($this->aClasses[$sName]['GlobalSearch']))
+                $aParents[$sName] = $sParent;
+        }
+        return $aParents;
+    }
+
+    public function includeComments()
+    {
+        if(count($this->aChoice) !== 1)
+            return;
+
+        $sSection = array_key_first($this->aChoice);
+        foreach($this->commentParents() as $sComment => $sParent)
+            if($sParent === $sSection)
+                $this->aChoice[$sComment] = $this->aClasses[$sComment];
+    }
+
     protected function _getForm($aValues = array())
     {
+        $aParents = !$this->_bLiveSearch && !$this->_sMetaType && !$this->_sCategoryObject ? $this->commentParents() : [];
+        $aTitles = $this->getKeyTitlesPairs();
+        $sSection = is_array($aValues['section']) ? reset($aValues['section']) : $aValues['section'];
+        // A bookmarked comments-only section must still be selected on the classic form.
+        foreach($aParents as $sComment => $sParent)
+            if($sComment !== $sSection && isset($aTitles[$sParent]))
+                unset($aTitles[$sComment]);
+
         $aForm = array(
             'form_attrs' => array(
                'id' => $this->_sIdForm,
@@ -137,8 +189,8 @@ class BxBaseSearch extends BxDolSearch
                     'type' => 'select',
                     'name' => 'section',
                     'caption' => _t('_Section'),
-                    'values' => array_merge(array('' => _t('_search_in_all_section')), $this->getKeyTitlesPairs()),
-                    'value' => $aValues['section'],
+                    'values' => array_merge(array('' => _t('_search_in_all_section')), $aTitles),
+                    'value' => $sSection,
                 ),
                 'keyword' => array(
                     'type' => 'text',
@@ -146,13 +198,23 @@ class BxBaseSearch extends BxDolSearch
                     'caption' => _t('_Keyword'),
                     'value' => $aValues['keyword'],
                 ),
-                'search' => array(
-                    'type' => 'submit',
-                    'name' => 'search',
-                    'value' => _t('_Search'),
-                )
             )
         );
+
+        if($aParents) {
+            $aForm['inputs']['section']['attrs'] = [
+                'data-comment-sections' => implode(' ', array_unique($aParents)),
+                'onchange' => 'bx_search_comments(this)',
+            ];
+            $aForm['inputs']['comments'] = [
+                'type' => 'checkbox', 'name' => 'comments', 'value' => 1,
+                'caption' => _t('_sys_search_chip_comments'),
+                'checked' => filter_var(bx_get('comments'), FILTER_VALIDATE_BOOLEAN),
+                'tr_attrs' => in_array($sSection, $aParents, true) ? [] : ['hidden' => 'hidden'],
+            ];
+        }
+
+        $aForm['inputs']['search'] = ['type' => 'submit', 'name' => 'search', 'value' => _t('_Search')];
 
         if ($this->_bLiveSearch) {
             $sJsParams = sprintf($this->_sSearchFunctionParams, $this->_iSearchLenth, '#' . $this->_sIdForm, '#' . $this->_sIdResults, '#' . $this->_sIdLoading, $this->_bLiveSearch, (int)getParam('sys_search_keyword_min_len'));

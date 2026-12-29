@@ -1918,6 +1918,17 @@ function bx_search_extnded_sort(obj, url){
     location.href = url + '&sort=' +$(obj).val();
 }
 
+function bx_search_comments(oSection) {
+    var oCheckbox = oSection.form.elements.namedItem('comments');
+    if (!oCheckbox)
+        return;
+
+    var bAvailable = oSection.dataset.commentSections.split(' ').includes(oSection.value);
+    $(oCheckbox).closest('.bx-form-element-wrapper').prop('hidden', !bAvailable);
+    if (!bAvailable)
+        oCheckbox.checked = false;
+}
+
 function bx_search_on_type (e, n, sFormSel, sResultsContSel, sLoadingContSel, bSortResults, iMinLen, onComplete, onCancel) {
     var oForm = $(e.target).parents(sFormSel + ':first');
 

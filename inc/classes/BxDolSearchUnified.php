@@ -16,6 +16,7 @@
  *  - section: module names (a csv string or an array); one module is the module scope;
  *  - context: a context profile id (a group, an event, a space...): content posted in it;
  *  - author: a profile id, "Created by";
+ *  - comments: include readable comments (off within one module, on across modules);
  *  - title_only: 1 to look in titles only;
  *  - date_from, date_to (Y-m-d), date_field (created, starts, ends), timezone;
  *  - filters: values of the module's extended search fields, {field: value} (the search form's and
@@ -110,6 +111,18 @@ class BxDolSearchUnified extends BxDol
             if(is_string($sSection) && ($sSection = trim($sSection)) !== '' && isset($aGroups[$sSection]) && !in_array($sSection, $aSections))
                 $aSections[] = $sSection;
 
+        // Old bookmarks name a comment search object. Keep that exact section within its module,
+        // using the same permission checks, counts and cursor as a new keyword search.
+        $sCommentSection = '';
+        if(!$this->_bTagSections && !$aSections && count($aSection) === 1 && is_string($sLegacy = reset($aSection)))
+            foreach($aGroups as $sModule => $aGroup)
+                if(($aGroup['sections'][$sLegacy] ?? '') === 'cmts') {
+                    $sCommentSection = $sLegacy;
+                    $aSections[] = $sModule;
+                    break;
+                }
+
+        $bComments = isset($aIn['comments']) ? filter_var($aIn['comments'], FILTER_VALIDATE_BOOLEAN) : count($aSections) !== 1;
         $aFilters = [];
         $mixedFilters = $aIn['filters'] ?? [];
         if(is_string($mixedFilters) && $mixedFilters !== '')
@@ -131,12 +144,12 @@ class BxDolSearchUnified extends BxDol
         return [
             'keyword' => $sKeyword,
             'section' => $aSections,
+            'comment_section' => $sCommentSection,
             'context' => max(0, (int)($aIn['context'] ?? 0)),
             // a profile the viewer may not see is no filter at all: its chip couldn't show it, nor take it away
             'author' => ($iAuthor = max(0, (int)($aIn['author'] ?? 0))) && $this->getProfileInfo($iAuthor) ? $iAuthor : 0,
             'title_only' => !empty($aIn['title_only']) ? 1 : 0,
-            // 0: the modules' entries only, without their comments (the apps' tab counts)
-            'comments' => !isset($aIn['comments']) || !empty($aIn['comments']) ? 1 : 0,
+            'comments' => (int)($sCommentSection !== '' || $bComments),
             'date_from' => $sDateFrom,
             'date_to' => $sDateTo,
             'date_field' => $sDateField,
@@ -160,15 +173,16 @@ class BxDolSearchUnified extends BxDol
                 $aResult[$sKey] = $aQuery[$sKey];
 
         if(!empty($aQuery['section']))
-            $aResult['section'] = implode(',', $aQuery['section']);
+            $aResult['section'] = !empty($aQuery['comment_section']) ? $aQuery['comment_section'] : implode(',', $aQuery['section']);
         if(!empty($aQuery['date_from']) && ($aQuery['date_field'] ?? 'created') != 'created')
             $aResult['date_field'] = $aQuery['date_field'];
         if(!empty($aQuery['filters']))
             $aResult['filters'] = json_encode($aQuery['filters']);
         if(($aQuery['sort'] ?? 'best') == 'new')
             $aResult['sort'] = 'new';
-        if(isset($aQuery['comments']) && !$aQuery['comments'])
-            $aResult['comments'] = 0;
+        $bIncludeByDefault = count($aQuery['section'] ?? []) !== 1;
+        if(empty($aQuery['comment_section']) && isset($aQuery['comments']) && (bool)$aQuery['comments'] !== $bIncludeByDefault)
+            $aResult['comments'] = (int)$aQuery['comments'];
 
         return $aResult;
     }
@@ -314,10 +328,18 @@ class BxDolSearchUnified extends BxDol
         if($aContext)
             $aChips[] = ['name' => 'context', 'type' => 'scope', 'caption' => _t('_sys_search_chip_in', $aContext['title']), 'value' => $aContext['id'], 'removable' => true];
 
-        foreach($aQuery['section'] as $sModule)
-            $aChips[] = ['name' => 'section', 'type' => 'scope', 'caption' => _t('_sys_search_chip_in', $aGroups[$sModule]['title']), 'value' => $sModule, 'removable' => true, 'icon' => $aGroups[$sModule]['icon']];
+        $sCommentSection = $aQuery['comment_section'] ?? '';
+        foreach($aQuery['section'] as $sModule) {
+            $sTitle = $sCommentSection ? _t(BxDolSearch::getSections(true)[$sCommentSection]['title']) : $aGroups[$sModule]['title'];
+            $aChips[] = ['name' => 'section', 'type' => 'scope', 'caption' => _t('_sys_search_chip_in', $sTitle), 'value' => $sCommentSection ?: $sModule, 'removable' => true, 'icon' => $aGroups[$sModule]['icon']];
+        }
 
-        $aChips[] = ['name' => 'title_only', 'type' => 'toggle', 'caption' => _t('_sys_search_chip_title_only'), 'value' => $aQuery['title_only']];
+        if(!$sCommentSection)
+            $aChips[] = ['name' => 'title_only', 'type' => 'toggle', 'caption' => _t('_sys_search_chip_title_only'), 'value' => $aQuery['title_only']];
+
+        if(!$sCommentSection && $sScope === self::SCOPE_MODULE && !$this->_bTagSections && !$aQuery['title_only'] && !$aQuery['filters']
+            && in_array('cmts', $aGroups[$aQuery['section'][0]]['sections'], true))
+            $aChips[] = ['name' => 'comments', 'type' => 'toggle', 'caption' => _t('_sys_search_chip_comments'), 'icon' => 'message-circle', 'value' => $aQuery['comments']];
 
         $aAuthor = $aQuery['author'] ? $this->getProfileInfo($aQuery['author']) : false;
         $aChips[] = ['name' => 'author', 'type' => 'profile', 'caption' => _t('_sys_search_chip_created_by'), 'value' => $aAuthor ? $aAuthor['id'] : 0, 'value_title' => $aAuthor ? $aAuthor['title'] : ''];
@@ -330,7 +352,7 @@ class BxDolSearchUnified extends BxDol
             ]);
         $aChips[] = ['name' => 'date', 'type' => 'date_range', 'caption' => _t('_sys_search_chip_date'), 'value' => $aQuery['date_from'] ? ['from' => $aQuery['date_from'], 'to' => $aQuery['date_to'], 'field' => $aQuery['date_field']] : null, 'fields' => $aDateFields];
 
-        if($sScope == self::SCOPE_MODULE)
+        if(!$sCommentSection && $sScope == self::SCOPE_MODULE)
             foreach($this->getFieldChips($aQuery['section'][0]) as $aField) {
                 $aField['value'] = $aQuery['filters'][$aField['name']] ?? null;
                 $aChips[] = $aField;
@@ -534,8 +556,11 @@ class BxDolSearchUnified extends BxDol
     {
         $aSections = [];
         foreach($aGroup['sections'] as $sSection => $sKind) {
-            // a module's comments are with it in the "All" view and its tab, not in the module scope (its entries only)
-            if($sKind == 'cmts' && ($aContext || $aQuery['title_only'] || count($aQuery['section']) == 1 || $aQuery['keyword'] === ''))
+            if(!empty($aQuery['comment_section']) && $aQuery['comment_section'] !== $sSection)
+                continue;
+
+            // A comment has no title or entry fields. Scoped tags keep their exact-match semantics.
+            if($sKind == 'cmts' && ($aContext || $aQuery['title_only'] || ($this->_bTagSections && count($aQuery['section']) == 1) || $aQuery['keyword'] === ''))
                 continue;
             if($sKind == 'cmts' && (!empty($aQuery['filters']) || (isset($aQuery['comments']) && !$aQuery['comments'])))
                 continue;
@@ -868,6 +893,16 @@ class BxDolSearchUnified extends BxDol
             return $oCi->getContentSearchResultUnit($aItem['id'], $aItem['kind'] == 'cmts' ? 'comment_live_search.html' : 'unit_live_search.html');
 
         $aData = $oCi->getContentInfoAPI($aItem['id'], getParam('sys_api_extended_units') == 'on');
+        // The apps open a search hit by its URL and display its title. Reuse the permitted comment unit.
+        if($aItem['kind'] === 'cmts') {
+            if(empty($aData['cmt_url']))
+                return false;
+
+            $aData['id'] = $aItem['id'];
+            $aData['url'] = $aData['cmt_url'];
+            $aData['title'] = $this->_excerpt((string)($aData['cmt_text'] ?? ''));
+        }
+
         // content without an API unit of its own (an album's pictures): its title, link and thumbnail
         if(!$aData || !is_array($aData)) {
             $sLink = (string)$oCi->getContentLink($aItem['id']);

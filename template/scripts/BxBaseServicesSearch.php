@@ -495,8 +495,10 @@ class BxBaseServicesSearch extends BxDol
         if(empty($aParsed['judge']))
             return $aQuery;
 
-        if(!empty($aParsed['section']) && !$aQuery['context'])
+        if(!empty($aParsed['section']) && !$aQuery['context']) {
             $aQuery['section'] = [$aParsed['section']];
+            $aQuery['comments'] = 0;
+        }
         if(!empty($aParsed['date']['from'])) {
             $aQuery['date_from'] = $aParsed['date']['from'];
             $aQuery['date_to'] = $aParsed['date']['to'] ?? '';
@@ -1157,12 +1159,7 @@ class BxBaseServicesSearch extends BxDol
          */
         bx_alert('system', 'search_keyword', 0, 0, array('class' => &$sClass, 'class_name_ref' => &$sClass));
 
-        $oSearch = new $sClass(bx_get('section'));
-        $oSearch->setLiveSearch(bx_get('live_search') ? 1 : 0);
-        $oSearch->setMetaType(bx_process_input(bx_get('type')));
-        $oSearch->setCategoryObject(bx_process_input(bx_get('cat')));
-
-        return $oSearch;
+        return BxTemplSearch::fromKeywordRequest($sClass);
     }
 }
 
