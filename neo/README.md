@@ -53,7 +53,8 @@ APP_ORIGIN=neo://app
 | `APP_ORIGIN` | The `Origin` header the native app sends to UNA; UNA must allow it. |
 | `UNA_PREVIEW_DOMAIN`, `NEXT_PUBLIC_UNA_PREVIEW_DOMAIN`, `UNA_PREVIEW_API_KEY` | Optional. Routes `pr-<n>.<domain>` to a preview UNA backend. |
 | `GOOGLE_WEB_CLIENT_ID` | Optional. Google sign-in. Google sign-in doesn't work on `.localhost` URLs. |
-| `GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Maps. |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Browser key for the Maps JavaScript API. Set it on the NEO web service before building on Railway or Vercel. Rebuild after changing it. |
+| `GOOGLE_MAPS_API_KEY` | Optional. Android build key for the Maps SDK for Android. Set it in the Expo build environment and rebuild the app. |
 | `ONE_SIGNAL_API_KEY` | Optional. Push notifications. |
 | `SOCKETS_HOST`, `SOCKETS_PORT`, `SOCKETS_KEY` | Optional. Real-time updates: the Soketi server and app key set in UNA Studio → Settings → Sockets (`SOCKETS_PORT` defaults to 443). Without a host and key, NEO doesn't connect. The key is public: the browser and the app send it. |
 | `RNMAPBOX_MAPS_DOWNLOAD_TOKEN` | Optional. Downloads the Mapbox native SDK at build time. |
@@ -72,6 +73,10 @@ Never set it on a deployed server. The check stops server-side request forgery (
 The native app resizes images through the optimizer at `config.native_app_images_url`, a deployed NEO site by default. That site can't reach your local UNA, so the request fails and the app loads UNA's image URL directly. If you point `native_app_images_url` at your local web dev server, the same flag applies there.
 
 The web build on Vercel goes through Turborepo, which hides variables that `turbo.json` `globalEnv` doesn't list. Add new variables there.
+
+Use a separate [restricted key](https://developers.google.com/maps/api-security-best-practices) for each Maps client. Allow only the site's referrers on the browser key and the Android package and signing certificate fingerprint on the Android key. Keep server credentials out of both builds. The default iOS map uses Apple Maps.
+
+To verify a rotation, open a page with a map and a saved location on each configured deployment and on a signed Android build. Check that tiles and the marker load. With the corresponding key unset, the web or Android client omits the block. Verify revocation separately with the provider. Keep key values out of reports.
 
 ## Commands
 
