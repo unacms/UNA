@@ -166,6 +166,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      */
     const SECTION_DEFAULTS = [
         'cover' => 1,
+        'cover_levels' => 0,
         'cover_image' => 0,
         'cover_hidden_on' => '',
         'title_show' => null,
@@ -176,6 +177,8 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      * The page's own values of SECTION_DEFAULTS' fields, as stored (NULL: as its section); `_aObject` has them resolved.
      */
     protected $_aObjectOwn = [];
+
+    const COVER_SELECTED_LEVELS = 4;
 
     /**
      * The page's section (its submenu object), '' for none.
@@ -203,6 +206,10 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             $aSection = BxDolPageQuery::getSection($this->_sSection);
 
         $this->_aObject = self::resolveSectionSettings($aObject, $aSection);
+        // Resolve only the request's copy. Cached rows and Studio keep the configured audience.
+        if((int)$this->_aObject['cover'] === self::COVER_SELECTED_LEVELS)
+            $this->_aObject['cover'] = BxDolAcl::getInstance()->isMemberLevelInSet($this->_aObject['cover_levels']) ? 1 : 0;
+
         $this->_oQuery = new BxDolPageQuery($this->_aObject);
     }
 
@@ -218,6 +225,12 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
      */
     public static function resolveSectionSettings($aPage, $aSection)
     {
+        // The selection belongs to the same scope as the cover mode.
+        if(!isset($aPage['cover']))
+            unset($aPage['cover_levels']);
+        else if(!isset($aPage['cover_levels']))
+            $aPage['cover_levels'] = 0;
+
         foreach(self::SECTION_DEFAULTS as $sField => $mixedDefault) {
             // Only NULL is "as the section": a page's '' hidden-on is "hidden nowhere".
             if(isset($aPage[$sField]))
@@ -252,6 +265,8 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             $aCounts = [];
             $bAnyNull = false;
             foreach($aPages as $aPage) {
+                if($sField === 'cover_levels' && (int)($aPage['cover'] ?? 0) !== self::COVER_SELECTED_LEVELS)
+                    continue;
                 $mixedValue = self::_normSectionValue(isset($aPage[$sField]) ? $aPage[$sField] : null);
                 if($mixedValue === null) {
                     $bAnyNull = true;
@@ -287,7 +302,12 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         $aResult = [];
         foreach($aPages as $sObject => $aPage) {
             $aFields = [];
+            $bSameAudience = (int)($aPage['cover'] ?? 0) === (int)($aSection['cover'] ?? 0)
+                && ((int)($aPage['cover'] ?? 0) !== self::COVER_SELECTED_LEVELS
+                    || (int)($aSection['cover_levels'] ?? 0) === (int)($aPage['cover_levels'] ?? 0));
             foreach(array_keys(self::SECTION_DEFAULTS) as $sField) {
+                if(!$bSameAudience && in_array($sField, ['cover', 'cover_levels'], true))
+                    continue;
                 $mixedSection = self::_normSectionValue(array_key_exists($sField, $aSection) ? $aSection[$sField] : null);
                 $mixedOwn = self::_normSectionValue(isset($aPage[$sField]) ? $aPage[$sField] : null);
                 if($mixedOwn !== null && $mixedSection !== null && $mixedOwn === $mixedSection)

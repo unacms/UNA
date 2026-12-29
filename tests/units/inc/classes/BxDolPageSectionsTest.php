@@ -107,6 +107,20 @@ class BxDolPageSectionsTest extends BxDolTestCase
         $this->assertSame($iBits, $oPage->getPageTitleHiddenOn(), 'The title as the cover.');
     }
 
+    public function testCoverModeAndSelectedLevelsShareOneAudience(): void
+    {
+        $aPages = [
+            'guest' => ['cover' => 4, 'cover_levels' => 1],
+            'member' => ['cover' => 4, 'cover_levels' => 128],
+            'everyone' => ['cover' => 1, 'cover_levels' => 0],
+        ];
+        $aSection = BxDolPage::getSectionSeed($aPages, 'member');
+        $this->assertSame(128, $aSection['cover_levels']);
+        $this->assertSame(['member' => ['cover', 'cover_levels']], BxDolPage::getSectionPagesMatching($aPages, $aSection));
+        $this->assertSame(128, BxDolPage::resolveSectionSettings(['cover' => null, 'cover_levels' => 1], $aSection)['cover_levels']);
+        $this->assertSame(0, BxDolPage::resolveSectionSettings(['cover' => 4], $aSection)['cover_levels']);
+    }
+
     public function testSeedTakesTheMostCommonValue(): void
     {
         $aPages = [
@@ -117,7 +131,7 @@ class BxDolPageSectionsTest extends BxDolTestCase
         ];
 
         $aSection = BxDolPage::getSectionSeed($aPages, 'home');
-        $this->assertSame(['cover' => 1, 'cover_image' => 0, 'cover_hidden_on' => 0, 'title_show' => null, 'title_hidden_on' => null], $aSection);
+        $this->assertSame(['cover' => 1, 'cover_levels' => 0, 'cover_image' => 0, 'cover_hidden_on' => 0, 'title_show' => null, 'title_hidden_on' => null], $aSection);
 
         // Home keeps its cover off and its title off as overrides; the others take the section's.
         $aMatching = BxDolPage::getSectionPagesMatching($aPages, $aSection);
