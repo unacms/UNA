@@ -14,6 +14,8 @@
  */
 class BxPhotosModule extends BxBaseModFilesModule
 {
+    protected const TIMELINE_GALLERY_PREVIEW = true;
+
     function __construct(&$aModule)
     {
         parent::__construct($aModule);
@@ -153,7 +155,10 @@ class BxPhotosModule extends BxBaseModFilesModule
     protected function _getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams = array())
     {
         $aResult = parent::_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
-        if(empty($aResult['title'])) 
+        // A restricted reader must not put a photo without its full-size link into the shared cache.
+        if(!$this->_bIsApi && !empty($aResult['images']) && empty($aResult['images'][0]['src_orig']))
+            $aResult['_cache'] = false;
+        if(empty($aResult['title']))
             $aResult['title'] = _t('_sys_txt_no_title');
 
         return $aResult;

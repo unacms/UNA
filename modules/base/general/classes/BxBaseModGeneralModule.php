@@ -3646,6 +3646,11 @@ class BxBaseModGeneralModule extends BxDolModule
     {
         $mixedResult = $this->_serviceCheckAllowedViewForProfile ($aDataEntry, $isPerformAction, $iProfileId);
 
+        return $this->_applyViewOverride($aDataEntry, $iProfileId, $mixedResult);
+    }
+
+    protected function _applyViewOverride($aDataEntry, $iProfileId, $mixedResult)
+    {
         /**
          * @hooks
          * @hookdef hook-system-check_allowed_view 'system', 'check_allowed_view' - hook to override the result of checking whether 'view' action is allowed or not to specified profile

@@ -14,6 +14,8 @@
  */
 class BxVideosModule extends BxBaseModFilesModule
 {
+    protected const TIMELINE_GALLERY_PREVIEW = true;
+
     function __construct(&$aModule)
     {
         parent::__construct($aModule);
@@ -251,6 +253,31 @@ class BxVideosModule extends BxBaseModFilesModule
         return array(
             array('id' => $iImageId, 'url' => $sUrl, 'src' => $sImageGallery, 'src_orig' => $sImageCover),
         );
+    }
+
+    protected function _getTimelineGalleryCopy($aEntry)
+    {
+        $aImage = parent::_getTimelineGalleryCopy($aEntry);
+        if($aImage)
+            return $aImage;
+
+        if($aEntry['video_source'] === 'embed') {
+            $aEmbed = $aEntry['video_embed_data'];
+            if(!is_array($aEmbed))
+                $aEmbed = $aEmbed ? unserialize($aEmbed, ['allowed_classes' => false]) : [];
+            $sThumb = $aEmbed['thumb'] ?? '';
+            if(is_string($sThumb) && filter_var($sThumb, FILTER_VALIDATE_URL) && in_array(parse_url($sThumb, PHP_URL_SCHEME), ['http', 'https'], true))
+                return ['id' => (int)$aEntry[$this->_oConfig->CNF['FIELD_ID']], 'url' => $sThumb, 'width' => 0, 'height' => 0];
+            return false;
+        }
+
+        $CNF = &$this->_oConfig->CNF;
+        $iVideo = (int)$aEntry[$CNF['FIELD_VIDEO']];
+        $oPoster = BxDolTranscoder::getObjectInstance($CNF['OBJECT_VIDEOS_TRANSCODERS']['poster_gallery']);
+        if(!$iVideo || !$oPoster || !($aCopy = $oPoster->getFileMetaImage($iVideo)))
+            return false;
+
+        return ['id' => $iVideo] + $aCopy;
     }
 
     protected function _getVideosForTimelinePost($aEvent, $aContentInfo, $sUrl, $aBrowseParams = [])

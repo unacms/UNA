@@ -854,10 +854,10 @@ class BxTimelineApiV2
             'live' => $this->_live($aEvent),
         ];
         // Item.poll, for an item that is a poll (only there: other items' versions stay)
-        if (($aPoll = $this->_poll($aEvent)))
+        if (empty($aEvent['browse_preview']) && ($aPoll = $this->_poll($aEvent)))
             $aItem['poll'] = $aPoll;
         // v2's Item.entry_id, for an entry of a module with paths of its own (/posts/{id} ...)
-        if (($iEntryId = $this->_entryId($aEvent)))
+        if (empty($aEvent['browse_preview']) && ($iEntryId = $this->_entryId($aEvent)))
             $aItem['entry_id'] = BxDolApiV2Map::id($iEntryId);
         $aItem['version'] = BxDolApiV2Map::version($aItem);
         return $aItem;
