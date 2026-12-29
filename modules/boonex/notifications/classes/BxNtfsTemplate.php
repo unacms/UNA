@@ -195,12 +195,20 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
         $aEvent['content']['owner_link'] = $oOwner->getUrl();
         $aEvent['content']['owner_icon'] = $oOwner->getThumb();
 
+        $sFullCaption = $sShortCaption = '';
         if(!empty($aEvent['content']['entry_caption'])) {
             $sEntryCaption = bx_process_output($aEvent['content']['entry_caption'], BX_DATA_TEXT);
             if(get_mb_substr($sEntryCaption, 0, 1) == '_')
                 $sEntryCaption = _t($sEntryCaption);
 
-            $aEvent['content']['entry_caption'] = strmaxtextlen($sEntryCaption, $this->_oConfig->getContentMaxLen());
+            // Count displayed characters before escaping so an ellipsis cannot split an entity.
+            $sPlainCaption = html_entity_decode(trim(strip_tags($sEntryCaption)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $iLimit = $this->_oConfig->getContentMaxLen();
+            $sFullCaption = htmlspecialchars($sPlainCaption, ENT_COMPAT, 'UTF-8');
+            $sShortCaption = get_mb_len($sPlainCaption) > $iLimit
+                ? htmlspecialchars(get_mb_substr($sPlainCaption, 0, $iLimit), ENT_COMPAT, 'UTF-8') . '&#8230;'
+                : $sFullCaption;
+            $aEvent['content']['entry_caption'] = $sShortCaption;
         }
 
         $iObjectOwner = (int)$aEvent['object_owner_id'];
@@ -375,6 +383,13 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             ]));
         }
 
+        $sContent = is_array($aEvent['content_parsed']) && isset($aEvent['content_parsed']['site']) ? $aEvent['content_parsed']['site'] : $aEvent['content_parsed'];
+        // A custom template, grouped event or hook can omit or replace the caption.
+        $bShowFullTitle = !$bEventParsed && $sShortCaption !== '' && $sShortCaption !== '&#8230;'
+            && $sShortCaption !== $sFullCaption
+            && ($aEvent['content']['entry_caption'] ?? '') === $sShortCaption
+            && is_string($sContent) && bx_mb_strpos(strip_tags($sContent), $sShortCaption) !== false;
+
         return $this->parseHtmlByName('event.html', [
             'html_id' => $this->_oConfig->getHtmlIds('view', 'event') . $aEvent['id'],
             'style_prefix' => $this->_oConfig->getPrefix('style'),
@@ -383,7 +398,11 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             'id' => $aEvent['id'],
             'author_unit' => $sAuthorUnit,
             'link' => $this->_getContentLink($aEvent),
-            'content' => is_array($aEvent['content_parsed']) && isset($aEvent['content_parsed']['site']) ? $aEvent['content_parsed']['site'] : $aEvent['content_parsed'],
+            'content' => $sContent,
+            'bx_if:show_full_title' => [
+                'condition' => $bShowFullTitle,
+                'content' => ['title' => $sFullCaption]
+            ],
             'date' => bx_time_js($aEvent['date']),
             'bx_if:show_onclick' => [
                 'condition' => $bClickedIndicator,

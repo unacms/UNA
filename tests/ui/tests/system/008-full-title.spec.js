@@ -1,0 +1,40 @@
+const {test, expect} = require('@playwright/test');
+
+test('Full titles appear only on clipped results and restore the fallback after dismissal', async ({page}) => {
+    await page.goto('login');
+    await page.evaluate(() => {
+        const list = document.createElement('div');
+        list.style.cssText = 'position:fixed;top:40%;left:20%;width:160px;z-index:999';
+        const result = document.createElement('a');
+        result.href = '#result';
+        result.setAttribute('data-bx-tooltip-title', '');
+        const label = document.createElement('div');
+        label.className = 'bx-def-ui-title truncate';
+        label.textContent = 'A longer result title that does not fit';
+        result.append(label);
+        const notification = document.createElement('a');
+        notification.href = '#notification';
+        notification.textContent = 'Shortened…';
+        notification.setAttribute('data-bx-tooltip-title', '');
+        notification.title = 'Shortened "caption" with a longer ending';
+        list.append(result, notification);
+        document.body.prepend(list);
+    });
+    const bubble = page.locator('.bx-tooltip');
+    const result = page.locator('[href="#result"]');
+    const notice = page.locator('[href="#notification"]');
+    await result.hover();
+    await expect(bubble).toHaveText('A longer result title that does not fit');
+    await page.keyboard.press('Escape');
+    await expect(bubble).toHaveCount(0);
+    await result.focus();
+    await page.keyboard.press('Tab');
+    await expect(notice).toBeFocused();
+    await expect(bubble).toHaveText('Shortened "caption" with a longer ending');
+    await expect(notice).not.toHaveAttribute('title');
+    await result.locator('div').evaluate(node => { node.textContent = 'Short'; });
+    await page.keyboard.press('Shift+Tab');
+    await expect(result).toBeFocused();
+    await expect(notice).toHaveAttribute('title', 'Shortened "caption" with a longer ending');
+    await expect(bubble).toHaveCount(0);
+});
