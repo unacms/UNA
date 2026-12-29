@@ -10,8 +10,8 @@
 define('BX_KEY_SCOPE_GENERAL', 0); ///< The key has general/broad access and is not tied to a specific area of ​​application.
 define('BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM', 1); 
 define('BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET', 2); 
-define('BX_KEY_SCOPE_MCP_UPLOAD', 3); ///< A one-time upload link of the MCP server (BxDolMcpServer).
 // 3: one-time codes an app exchanges for a session, BxDolAuthHandoff::KEY_SCOPE (written by that class only)
+define('BX_KEY_SCOPE_MCP_UPLOAD', 4); ///< A one-time upload link of the MCP server (BxDolMcpServer).
 
 /**
  * Key objects - automatically generate hashed keys.

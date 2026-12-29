@@ -208,4 +208,10 @@ class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse(BxDolApiTokens::isToken(null));
         $this->assertSame(64, strlen(BxDolApiTokens::hash('x')));
     }
+
+    public function testUploadLinksShareNoKeyScopeWithSignInCodes()
+    {
+        bx_import('BxDolKey');
+        $this->assertNotContains(BX_KEY_SCOPE_MCP_UPLOAD, [BX_KEY_SCOPE_GENERAL, BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM, BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET, BxDolAuthHandoff::KEY_SCOPE]);
+    }
 }
