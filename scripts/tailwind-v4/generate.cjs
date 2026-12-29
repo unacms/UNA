@@ -1,8 +1,11 @@
-// Opt-in Studio build. Keep the shared source and the stock compiler inputs intact.
+// Build the standard UNA stylesheet. The v3 maximum build reads the same source.
 const fs = require('node:fs');
 const path = require('node:path');
 const postcss = require('postcss');
 const { compile, optimize } = require('@tailwindcss/node');
+// Resolve v4's base stylesheet alongside its compiler. The v3 CLI and its plugins
+// stay pinned at the root to reproduce the maximum build for older templates.
+const compilerRequire = require('node:module').createRequire(require.resolve('@tailwindcss/node'));
 const { Scanner } = require('@tailwindcss/oxide');
 
 const root = path.resolve(__dirname, '../..');
@@ -60,14 +63,19 @@ function restoreCascade(css) {
 async function generate(base = root) {
     const config = require(path.join(base, 'tailwind.config.js'));
     const source = fs.readFileSync(path.join(base, 'template/css/tailwind.css'), 'utf8');
-    const css = '@import "' + require.resolve('tailwindcss/index.css') + '" source(none);\n' +
+    const css = '@import "' + compilerRequire.resolve('tailwindcss/index.css') + '" source(none);\n' +
         '@config "./tailwind.config.js";\n';
     // Retain the v3 defaults for controls without explicit color utilities.
     const defaults = `@layer base {
         *, ::before, ::after { border-color: theme('colors.gray.200'); }
         input::placeholder, textarea::placeholder { color: theme('colors.gray.400'); opacity: 1; }
     }`;
-    const compiler = await compile(css + defaults + prepare(source), { base, onDependency() {} });
+    // Bare numeric flex utilities in v4 ignore the legacy JS theme. Preserve the
+    // site's configured grow and shrink factors on layouts such as Lucid's toolbar.
+    const flex = Object.entries(config.theme.extend.flex).map(([name, value]) =>
+        `.flex-${name} { flex: ${value}; }`
+    ).join('');
+    const compiler = await compile(css + defaults + prepare(source) + '@layer utilities {' + flex + '}', { base, onDependency() {} });
     const scanner = new Scanner({ sources: compiler.sources });
     const compiled = compiler.build([...scanner.scan(), ...config.safelist]);
     const result = optimize(compiled, { minify: true });
@@ -79,6 +87,6 @@ if (require.main === module) {
     generate().then(css => {
         const dir = path.join(root, 'plugins_public/tailwind/css');
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, 'tailwind.v4.min.css'), css);
+        fs.writeFileSync(path.join(dir, 'tailwind.min.css'), css);
     });
 }

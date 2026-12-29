@@ -30,6 +30,8 @@ module.exports = {
     './src/**/*.{ts,tsx}'
   ],
   safelist: [
+    // The wildcard covers base utilities only. Keep the variants used in server-rendered markup too.
+    ...require('./tailwind.config.js').safelist,
     {
       pattern: /.*/
     }

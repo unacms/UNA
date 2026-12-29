@@ -16,13 +16,13 @@ root.walkRules(rule => {
     if (!studioOnly)
         return;
 
-    // Only prune media queries emptied by this removal. Even an empty layer can set cascade order.
+    // Prune conditions emptied by this removal. Even an empty layer can set cascade order.
     let parent = rule.parent;
     rule.remove();
-    while (parent.type === 'atrule' && parent.name === 'media' && parent.nodes.length === 0) {
-        const media = parent;
-        parent = media.parent;
-        media.remove();
+    while (parent.type === 'atrule' && ['media', 'supports', 'container'].includes(parent.name) && parent.nodes.length === 0) {
+        const condition = parent;
+        parent = condition.parent;
+        condition.remove();
     }
 });
 
