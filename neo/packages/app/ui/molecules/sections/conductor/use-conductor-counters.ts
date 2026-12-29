@@ -19,6 +19,7 @@ type CountersOptions<R extends CounterRoute> = {
  */
 export function useConductorCounters<R extends CounterRoute>({ menuObject, setRoutes }: CountersOptions<R>) {
     useEffect(() => {
+        if (!menuObject) return
         const subscription = emitter.addListener(EVENTS.page, (payload: { action?: string; data?: { menu?: { object?: string; items?: unknown } } }) => {
             const menu = payload?.action === 'updated' ? payload.data?.menu : null
             if (!menu || menu.object !== menuObject) return
