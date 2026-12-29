@@ -52,10 +52,11 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         // the transcoded copies too: the site images have no handlers which delete them with the original
         $aTranscoders = [BX_DOL_TRANSCODER_OBJ_COVER, BX_DOL_TRANSCODER_OBJ_ICON_ANDROID_SPLASH, 'bx_posts_cover'];
         foreach ($this->_aFiles as list($sStorage, $iId)) {
-            foreach ($aTranscoders as $sTranscoder)
+            $aCopies = $sStorage === 'bx_timeline_photos' ? ['bx_timeline_photos_big', 'bx_timeline_photos_preview', 'bx_timeline_photos_medium', 'bx_timeline_photos_view'] : $aTranscoders;
+            foreach ($aCopies as $sTranscoder)
                 if (($oTranscoder = BxDolTranscoder::getObjectInstance($sTranscoder)) !== false)
                     $oTranscoder->onDeleteFileOrig($iId);
-            $oDb->query("DELETE FROM `sys_transcoder_images_files` WHERE `transcoder_object` IN (" . $oDb->implode_escape($aTranscoders) . ") AND `handler` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `sys_transcoder_images_files` WHERE `transcoder_object` IN (" . $oDb->implode_escape($aCopies) . ") AND `handler` = :id", ['id' => $iId]);
             BxDolStorage::getObjectInstance($sStorage)->deleteFile($iId, 0);
         }
         $oDb->cleanMemoryAll();
@@ -411,5 +412,79 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $aData = $this->getPageApi('item', $aIds['hidden']);
         $this->assertSame(404, $aData['page_status'], 'A hidden post is for its author and moderators.');
         $this->assertStringNotContainsString('LinkPreviewImageTest', json_encode($aData));
+    }
+
+    public function testTimelineLinkFillsOnlyMissingPreviewFields(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Timeline is not installed.');
+
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $iAuthor = $this->getAuthor();
+        $oDb = BxDolDb::getInstance();
+        $aPost = [
+            'owner_id' => $iAuthor, 'system' => 0, 'type' => $oModule->_oConfig->getPrefix('common_post') . 'post',
+            'action' => '', 'object_id' => $iAuthor, 'object_owner_id' => $iAuthor, 'object_privacy_view' => BX_DOL_PG_ALL,
+            'title' => '', 'description' => '', 'labels' => '', 'location' => '', 'date' => time(), 'status_admin' => 'active',
+        ];
+        $iImage = $this->addImage('bx_timeline_photos', 1200, 700);
+        $aLinks = [];
+        $iPhotoEvent = 0;
+        $sLinkImage = '';
+        try {
+            foreach (['empty' => '<p><br></p>', 'own' => 'Member caption', 'photo' => '', 'hidden' => ''] as $sKey => $sText) {
+                $aPost['content'] = serialize(['text' => $sText]);
+                $aPost['status'] = $sKey === 'hidden' ? 'hidden' : 'active';
+                $oDb->query("INSERT INTO `bx_timeline_events` SET " . $oDb->arrayToSQL($aPost));
+                $this->_aEvents[] = $iEvent = (int)$oDb->lastId();
+                $oDb->query("INSERT INTO `bx_timeline_links` SET " . $oDb->arrayToSQL([
+                    'profile_id' => $iAuthor, 'media_id' => $iImage, 'url' => 'https://example.invalid/item',
+                    'title' => 'Article title', 'text' => $sKey === 'photo' ? '' : 'Article preview', 'added' => time(),
+                ]));
+                $aLinks[] = $iLink = (int)$oDb->lastId();
+                $this->assertTrue($oModule->_oDb->saveLink($iEvent, $iLink));
+                if ($sKey === 'photo') {
+                    $iPhotoEvent = $iEvent;
+                    $iPhoto = $this->addImage('bx_timeline_photos', 640, 400);
+                    $this->assertTrue($oModule->_oDb->saveMedia($oModule->_oConfig->CNF['FIELD_PHOTO'], $iEvent, $iPhoto));
+                }
+                $oDb->cleanMemoryAll();
+                $aData = $this->getPageApi('item', $iEvent);
+                $this->assertStringNotContainsString('link_preview_image', json_encode($aData));
+                if ($sKey === 'hidden') {
+                    $this->assertSame(404, $aData['page_status']);
+                    $this->assertStringNotContainsString('Article preview', json_encode($aData));
+                    $this->assertStringNotContainsString($sLinkImage, json_encode($aData, JSON_UNESCAPED_SLASHES));
+                    continue;
+                }
+
+                $sExpected = ['empty' => 'Article preview', 'own' => $sText, 'photo' => 'Article title'][$sKey];
+                $this->assertSame($sExpected, $aData['description']);
+                $sImage = $aData['image'];
+                $this->assertStringContainsString('/s/bx_timeline_photos_processed/', $sImage);
+                $this->assertStringNotContainsString('?t=', $sImage);
+                $this->assertStringNotContainsString('image_transcoder.php', $sImage);
+                if ($sKey === 'empty') {
+                    $sLinkImage = $sImage;
+                    unset($_GET['api'], $GLOBALS['bxDolClasses']['BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI('item')]);
+                    $oTemplate = BxDolTemplate::getInstance();
+                    $oTemplate->resetPageMeta();
+                    $oPage = BxDolPage::getObjectInstanceByURI('item');
+                    (new ReflectionMethod($oPage, '_addSysTemplateVars'))->invoke($oPage);
+                    $sHead = $oTemplate->getMetaInfo();
+                    $this->assertStringContainsString('<meta property="og:image" content="' . $sImage . '" />', $sHead);
+                    $this->assertStringContainsString('Article preview', $sHead);
+                } elseif ($sKey === 'photo') {
+                    $this->assertNotSame($sLinkImage, $sImage);
+                } else {
+                    $this->assertSame($sLinkImage, $sImage);
+                }
+            }
+        } finally {
+            if ($iPhotoEvent)
+                $oModule->_oDb->deleteMedia($oModule->_oConfig->CNF['FIELD_PHOTO'], $iPhotoEvent);
+            foreach ($aLinks as $iLink)
+                $oModule->_oDb->deleteLink($iLink);
+        }
     }
 }

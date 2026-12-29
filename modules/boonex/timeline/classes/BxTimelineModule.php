@@ -5949,9 +5949,15 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
     public function getEventLinks($iEventId)
     {
+        return $this->getEventLinksWithPreview($iEventId)['links'];
+    }
+
+    /** Keep the local image ID separate from the public link fields. */
+    public function getEventLinksWithPreview($iEventId)
+    {
         $aLinks = $this->_oDb->getLinks($iEventId);
         if(empty($aLinks) || !is_array($aLinks))
-            return array();
+            return ['links' => [], 'image' => 0];
 
         $oTranscoder = BxDolTranscoderImage::getObjectInstance($this->_oConfig->getObject('transcoder_photos_preview'));
 
@@ -5968,7 +5974,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 'thumbnail' => (int)$aLink['media_id'] != 0 ? $oTranscoder->getFileUrl($aLink['media_id']) : ''
             ) + ($bApiV2 ? array('id' => (int)$aLink['id']) : array());
 
-        return $aResult;
+        return ['links' => $aResult, 'image' => (int)reset($aLinks)['media_id']];
     }
 
     public function getEventImages($iEventId)

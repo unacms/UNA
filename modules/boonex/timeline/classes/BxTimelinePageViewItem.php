@@ -155,7 +155,22 @@ class BxTimelinePageViewItem extends BxTemplPage
                     return $sResult;
         }
 
-        return !empty($aEvent['content']['text']) ? $aEvent['content']['text'] : parent::_getPageMetaDesc();
+        $sText = $aEvent['content']['text'] ?? '';
+        if(($aLink = $this->_getPreviewLink($aEvent)) && BxTemplFunctions::getInstance()->getMetaText($sText) === '')
+            foreach(['text', 'title'] as $sField)
+                if(BxTemplFunctions::getInstance()->getMetaText($aLink[$sField] ?? '') !== '')
+                    return $aLink[$sField];
+
+        return !empty($sText) ? $sText : parent::_getPageMetaDesc();
+    }
+
+    /** Use the first attachment of the visible post. A source entry or repost has its own visibility rules. */
+    protected function _getPreviewLink($aEvent)
+    {
+        if($aEvent['type'] !== $this->_oModule->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_POST || empty($aEvent['content']['links']))
+            return false;
+
+        return reset($aEvent['content']['links']);
     }
 
     /** Only promote a public source entry. Never use a link supplied in the post body. */
@@ -240,6 +255,13 @@ class BxTimelinePageViewItem extends BxTemplPage
 
         if($aImage && ($sUrl = $this->_getMetaImage($aImage)))
             return $sUrl;
+
+        // The card's thumbnail URL may expire. Transcode its locally stored image instead.
+        if(!empty($aEvent['link_preview_image']) && $this->_getPreviewLink($aEvent)) {
+            $aPreview = ['id' => $aEvent['link_preview_image'], 'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')];
+            if($sUrl = $this->_getMetaImage($aPreview))
+                return $sUrl;
+        }
 
         return parent::_getPageMetaImage();
     }
