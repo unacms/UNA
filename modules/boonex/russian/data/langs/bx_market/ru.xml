@@ -147,6 +147,8 @@
     <string name="_bx_market_acl_action_set_thumb"><![CDATA[Установить значок продукта]]></string>
     <string name="_bx_market_acl_action_delete_any_entry"><![CDATA[Редактировать любой продукт]]></string>
     <string name="_bx_market_acl_action_edit_any_entry"><![CDATA[Удалять любой продукт]]></string>
+    <string name="_bx_market_alert_action_info_product_sold_personal"><![CDATA[Участник купил ваш товар.]]></string>
+    <string name="_bx_market_alert_action_product_sold_personal"><![CDATA[Продажи товаров]]></string>
 
     <string name="_bx_market_privacy_group_customers"><![CDATA[Клиенты]]></string>
 
@@ -458,6 +460,7 @@
 
     <string name="_bx_market_txt_msg_status_hidden"><![CDATA[Данный продукт был скрыт.]]></string>
     <string name="_bx_market_txt_msg_status_pending"><![CDATA[Данный продукт ожидает утверждения.]]></string>
+    <string name="_bx_market_txt_ntfs_object_product_sold"><![CDATA[Ваш товар «{entry_caption}» купили.]]></string>
     <string name="_bx_market_err_access_denied"><![CDATA[Доступ запрещен.]]></string>
     <string name="_bx_market_err_no_payments"><![CDATA[Нет ни одного установленного модуля обработки платежей.]]></string>
     <string name="_bx_market_err_not_accept_payments"><![CDATA[Чтобы продавать продукты, включите хотя бы одну платёжную систему в <a href="{0}">настройках платежей</a>.]]></string>

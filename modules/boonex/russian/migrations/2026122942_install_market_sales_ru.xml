@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Market">
+    <string_add name="_bx_market_alert_action_info_product_sold_personal"><![CDATA[Участник купил ваш товар.]]></string_add>
+    <string_add name="_bx_market_alert_action_product_sold_personal"><![CDATA[Продажи товаров]]></string_add>
+    <string_add name="_bx_market_txt_ntfs_object_product_sold"><![CDATA[Ваш товар «{entry_caption}» купили.]]></string_add>
+</resources>

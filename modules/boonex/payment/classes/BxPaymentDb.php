@@ -561,6 +561,13 @@ class BxPaymentDb extends BxBaseModPaymentDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    /** One entry per previously charged product, regardless of renewal count. */
+    public function getPaidOrderItems(int $iPendingId): array
+    {
+        return $this->getPairs("SELECT DISTINCT CONCAT(`module_id`, ':', `item_id`) AS line_key, 1 AS paid
+            FROM `" . $this->_sPrefix . "transactions` WHERE `pending_id` = :pending AND `amount` > 0", 'line_key', 'paid', ['pending' => $iPendingId]);
+    }
+
     public function insertOrderProcessed($aValues)
     {
         return $this->query("INSERT INTO `" . $this->_sPrefix . "transactions` SET " . $this->arrayToSQL($aValues) . ", `date`=UNIX_TIMESTAMP()");

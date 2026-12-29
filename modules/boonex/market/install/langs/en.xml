@@ -150,6 +150,8 @@
     <string name="_bx_market_acl_action_set_thumb"><![CDATA[Set Product Thumbnail]]></string>
     <string name="_bx_market_acl_action_edit_any_entry"><![CDATA[Edit Any Product]]></string>
     <string name="_bx_market_acl_action_delete_any_entry"><![CDATA[Delete Any Product]]></string>
+    <string name="_bx_market_alert_action_info_product_sold_personal"><![CDATA[A member bought your product.]]></string>
+    <string name="_bx_market_alert_action_product_sold_personal"><![CDATA[Product sales]]></string>
 
     <string name="_bx_market_privacy_group_customers"><![CDATA[Customers]]></string>
 
@@ -462,6 +464,7 @@
 
     <string name="_bx_market_txt_msg_status_hidden"><![CDATA[This product was hidden.]]></string>
     <string name="_bx_market_txt_msg_status_pending"><![CDATA[This product is pending approval.]]></string>
+    <string name="_bx_market_txt_ntfs_object_product_sold"><![CDATA[Your product “{entry_caption}” was purchased.]]></string>
     <string name="_bx_market_err_access_denied"><![CDATA[Access denied.]]></string>
     <string name="_bx_market_err_no_payments"><![CDATA[There is no installed payment processing module.]]></string>
     <string name="_bx_market_err_not_accept_payments"><![CDATA[To sell products, turn on at least one payment provider in your <a href="{0}">payment settings</a>.]]></string>

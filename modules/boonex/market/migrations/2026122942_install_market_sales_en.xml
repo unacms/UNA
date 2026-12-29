@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_market_alert_action_info_product_sold_personal"><![CDATA[A member bought your product.]]></string_add>
+    <string_add name="_bx_market_alert_action_product_sold_personal"><![CDATA[Product sales]]></string_add>
+    <string_add name="_bx_market_txt_ntfs_object_product_sold"><![CDATA[Your product “{entry_caption}” was purchased.]]></string_add>
+</resources>
