@@ -13,8 +13,9 @@ class BxCnlImportQuery extends BxDolMetatagsQuery
     {
         $oDb = BxDolDb::getInstance();
         $sLock = (string)$oDb->getOne("SELECT CONCAT('channels:', LEFT(DATABASE(), 54))");
-        if(!$oDb->getOne('SELECT GET_LOCK(:lock_name, 0)', ['lock_name' => $sLock]))
+        if(!$oDb->getOne('SELECT GET_LOCK(:lock_name, 0)', ['lock_name' => $sLock])) {
             return ['code' => 1, 'message' => _t('_bx_channels_import_busy')];
+        }
 
         try {
             return self::importNext($oChannels, $sSource, $iAfter);
@@ -33,8 +34,9 @@ class BxCnlImportQuery extends BxDolMetatagsQuery
             $sName = $aObject['module'];
             // Comments and media have a different object ID space.
             if($sName && $sName === $aObject['object'] && $sName !== $oChannels->getName()
-                && $oDb->isValidFieldName($aObject['table_keywords'], true) && $oModules->isEnabledByName($sName))
+                && $oDb->isValidFieldName($aObject['table_keywords'], true) && $oModules->isEnabledByName($sName)) {
                 $aSources[$sName] = $aObject;
+            }
         }
         ksort($aSources, SORT_STRING);
         return $aSources;
@@ -43,21 +45,24 @@ class BxCnlImportQuery extends BxDolMetatagsQuery
     private static function importNext($oChannels, string $sSource, int $iAfter): array
     {
         foreach(self::sources($oChannels) as $sName => $aObject) {
-            if(strcmp($sName, $sSource) < 0)
+            if(strcmp($sName, $sSource) < 0) {
                 continue;
+            }
 
             // Advance even over a full batch of unavailable posts.
             $oQuery = new self($aObject);
             $aIds = $oQuery->getColumn("SELECT `id` FROM `{$aObject['table_keywords']}` WHERE `id` > :after ORDER BY `id` LIMIT " . self::BATCH_SIZE,
                 ['after' => $sSource === $sName ? max(0, $iAfter) : 0]);
-            if(!$aIds)
+            if(!$aIds) {
                 continue;
+            }
 
             $iAdded = 0;
             foreach($oQuery->publicKeywords((int)reset($aIds), (int)end($aIds)) as $aRow) {
                 $sTag = trim($aRow['keyword']);
-                if($sTag !== '' && get_mb_len($sTag) <= 191 && $oChannels->processHashtag($sTag, $sName, (int)$aRow['object_id'], 0, (int)$aRow['date']))
+                if($sTag !== '' && get_mb_len($sTag) <= 191 && $oChannels->processHashtag($sTag, $sName, (int)$aRow['object_id'], 0, (int)$aRow['date'])) {
                     ++$iAdded;
+                }
             }
             return ['code' => 0, 'source' => $sName, 'after' => (int)end($aIds), 'added' => $iAdded];
         }
@@ -67,22 +72,25 @@ class BxCnlImportQuery extends BxDolMetatagsQuery
     private function publicKeywords(int $iFirst, int $iLast): array
     {
         $aParts = $this->getPublicContentSQLParts('kw', 'object_id');
-        if(!$aParts)
+        if(!$aParts) {
             return [];
+        }
 
-        $CNF = BxDolModule::getInstance($this->_aObject['module'])->_oConfig->CNF;
-        if(empty($CNF['FIELD_AUTHOR']) || empty($CNF['FIELD_ADDED']))
+        $aConfig = BxDolModule::getInstance($this->_aObject['module'])->_oConfig->CNF;
+        if(empty($aConfig['FIELD_AUTHOR']) || empty($aConfig['FIELD_ADDED'])) {
             return [];
+        }
 
-        $sDate = "`ce`.`{$CNF['FIELD_ADDED']}`";
-        if(!empty($CNF['FIELD_PUBLISHED']))
-            $sDate = "COALESCE(NULLIF(`ce`.`{$CNF['FIELD_PUBLISHED']}`, 0), $sDate)";
+        $sDate = "`ce`.`{$aConfig['FIELD_ADDED']}`";
+        if(!empty($aConfig['FIELD_PUBLISHED'])) {
+            $sDate = "COALESCE(NULLIF(`ce`.`{$aConfig['FIELD_PUBLISHED']}`, 0), $sDate)";
+        }
 
         // Negative owners are anonymous. Never turn a hidden author into a public attribution.
         return $this->getAll("SELECT `kw`.`keyword`, `kw`.`object_id`, $sDate AS `date`
             FROM `{$this->_aObject['table_keywords']}` AS `kw` " . $aParts['join'] . "
-            INNER JOIN `sys_profiles` AS `author` ON `author`.`id` = `ce`.`{$CNF['FIELD_AUTHOR']}` AND `author`.`status` = 'active'
-            WHERE `kw`.`id` BETWEEN :first AND :last AND `ce`.`{$CNF['FIELD_AUTHOR']}` > 0
+            INNER JOIN `sys_profiles` AS `author` ON `author`.`id` = `ce`.`{$aConfig['FIELD_AUTHOR']}` AND `author`.`status` = 'active'
+            WHERE `kw`.`id` BETWEEN :first AND :last AND `ce`.`{$aConfig['FIELD_AUTHOR']}` > 0
             AND $sDate BETWEEN 1 AND :now" . $aParts['where'] . " ORDER BY `kw`.`id`",
             ['first' => $iFirst, 'last' => $iLast, 'now' => time()]);
     }

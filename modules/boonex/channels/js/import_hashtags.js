@@ -1,5 +1,5 @@
-$(document).on('click', '#bx-cnl-import', function () {
-    const button = this;
+$(document).on('click', '#bx-cnl-import', function (event) {
+    const button = event.currentTarget;
     const status = document.getElementById('bx-cnl-import-status');
     let total = 0;
 
@@ -10,13 +10,14 @@ $(document).on('click', '#bx-cnl-import', function () {
 
     function next(source, after) {
         status.textContent = button.dataset.progress + ' ' + total;
-        $.post(window.location.href, {
+        $.post('module.php', {
+            name: button.dataset.module,
             [button.dataset.action]: 'import_hashtags',
             csrf_token: sStudioCsrfToken,
             source,
             after
         }, function (result) {
-            if (!result || result.code !== 0)
+            if (result?.code !== 0)
                 return finish(result?.message || button.dataset.error);
 
             total += result.added;

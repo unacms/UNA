@@ -22,8 +22,10 @@ class BxCnlModule extends BxBaseModGroupsModule
 
     public function serviceGetTimelineInsertData($oAlert, $aHandler, $aEvent)
     {
-        if($oAlert->sAction == 'hashtag_added' && !empty($oAlert->aExtras['original_date']))
-            $aEvent['date'] = $aEvent['reacted'] = (int)$oAlert->aExtras['original_date'];
+        if(($aHandler['alert_action'] ?? $oAlert->sAction) === 'hashtag_added' && !empty($oAlert->aExtras['original_date'])) {
+            $aEvent['date'] = (int)$oAlert->aExtras['original_date'];
+            $aEvent['reacted'] = $aEvent['date'];
+        }
 
         return $aEvent;
     }
@@ -33,69 +35,71 @@ class BxCnlModule extends BxBaseModGroupsModule
         return parent::_modProfileCheckAllowedSubscribeAdd($aDataEntry, $isPerformAction);
     }
 
-    /**
-     * Process Hash Tag
-     * 
-     * @param string $sHashtag - hashtag to be processed.
-     * @param string $sModuleName - module name.
-     * @param integer $iContentId - ID of the content which has the hashtag.
-     * @param integer $iSenderId - action's sender (author) id.
-     * @param int $iOriginalDate Original publication time for a Studio import, zero for live posts.
-     */
-    function processHashtag($sHashtag, $sModuleName, $iContentId, $iSenderId = 0, int $iOriginalDate = 0)
+    private function hashtagAuthor($sModuleName, $iContentId, $iSenderId, bool $bImport): ?int
     {
-        $CNF = &$this->_oConfig->CNF;
-
-        /*
-         * Note! For now metatag object name is used here as module name, because usually it's equal to module's name. This should be changed in Ticket #1596
-         * For now if module cannot be created then a channel for such tag shouldn't be created too.
-         */
-
-        $oModule = BxDolModule::getInstance($sModuleName);
-        if(empty($oModule) && $sModuleName != 'sys_cmts')
-            return;
-
-        $iAuthorId = 0;
-        if(($sModuleMethod = 'act_as_profile') && bx_is_srv($sModuleName, $sModuleMethod) && ($oAuthor = BxDolProfile::getInstanceByContentAndType($iContentId, $sModuleName)) !== false)
-            $iAuthorId = $iOriginalDate && !$oAuthor->isActive() ? 0 : $oAuthor->id();
-        else if(($sModuleMethod = 'get_author') && bx_is_srv($sModuleName, $sModuleMethod))
-            $iAuthorId = (int)bx_srv($sModuleName, $sModuleMethod, [$iContentId]);
-
-        if(!$iOriginalDate)
-            $iAuthorId = abs($iAuthorId);
-        else if($iAuthorId <= 0)
-            return false;
-        if(empty($iAuthorId) && !empty($iSenderId))
-            $iAuthorId = $iSenderId;
-
-        $aCheck = checkActionModule($iAuthorId, 'create channel auto', $this->getName(), false);
-        $mixedCnlId = $this->_oDb->getChannelIdByName($sHashtag);
-        if(empty($mixedCnlId) && ($aCheck[CHECK_ACTION_RESULT] == CHECK_ACTION_RESULT_ALLOWED)) {
-            $iProfileId = (int)$this->_oDb->getParam($CNF['PARAM_DEFAULT_AUTHOR']);
-            if(empty($iProfileId)) {
-                $aOperators = BxDolAccountQuery::getInstance()->getOperators();
-                if(!$aOperators || !($oOperator = BxDolProfile::getInstanceByAccount(array_shift($aOperators))))
-                    return false;
-
-                $iProfileId = $oOperator->id();
-            }
-
-            $aContent = $this->serviceEntityAdd($iProfileId, array($CNF['FIELD_NAME'] => $sHashtag, $CNF['FIELD_CF'] => 1));
-            checkActionModule($iAuthorId, 'create channel auto', $this->getName(), true);
-            if(isset($aContent['content']) && isset($aContent['content']['id']))
-                $mixedCnlId = $aContent['content']['id'];
+        if($sModuleName !== 'sys_cmts' && !BxDolModuleQuery::getInstance()->isEnabledByName($sModuleName)) {
+            return null;
         }
 
-        if(empty($mixedCnlId) || (int)$this->_oDb->checkContentInChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId) != 0)
-            return;
+        $iAuthorId = 0;
+        if(bx_is_srv($sModuleName, 'act_as_profile') && ($oAuthor = BxDolProfile::getInstanceByContentAndType($iContentId, $sModuleName))) {
+            $iAuthorId = $bImport && !$oAuthor->isActive() ? 0 : $oAuthor->id();
+        } elseif(bx_is_srv($sModuleName, 'get_author')) {
+            $iAuthorId = (int)bx_srv($sModuleName, 'get_author', [$iContentId]);
+        }
+
+        // An import has no posting member to fall back to. Negative owners are anonymous.
+        if($bImport) {
+            return $iAuthorId > 0 ? $iAuthorId : null;
+        }
+        return abs($iAuthorId) ?: (int)$iSenderId;
+    }
+
+    private function findOrCreateChannel($sHashtag, int $iAuthorId): int
+    {
+        $iId = (int)$this->_oDb->getChannelIdByName($sHashtag);
+        if($iId) {
+            return $iId;
+        }
+
+        $aCheck = checkActionModule($iAuthorId, 'create channel auto', $this->getName(), false);
+        if($aCheck[CHECK_ACTION_RESULT] != CHECK_ACTION_RESULT_ALLOWED) {
+            return 0;
+        }
+
+        $aConfig = $this->_oConfig->CNF;
+        $iProfileId = (int)$this->_oDb->getParam($aConfig['PARAM_DEFAULT_AUTHOR']);
+        if(!$iProfileId) {
+            $aOperators = BxDolAccountQuery::getInstance()->getOperators();
+            $oOperator = $aOperators ? BxDolProfile::getInstanceByAccount(array_shift($aOperators)) : false;
+            $iProfileId = $oOperator ? $oOperator->id() : 0;
+        }
+
+        if($iProfileId) {
+            $aContent = $this->serviceEntityAdd($iProfileId, [$aConfig['FIELD_NAME'] => $sHashtag, $aConfig['FIELD_CF'] => 1]);
+            $iId = (int)($aContent['content']['id'] ?? 0);
+            if($iId) {
+                checkActionModule($iAuthorId, 'create channel auto', $this->getName(), true);
+            }
+        }
+
+        return $iId;
+    }
+
+    /** A nonzero date marks a Studio import of an existing entry. */
+    public function processHashtag($sHashtag, $sModuleName, $iContentId, $iSenderId = 0, int $iOriginalDate = 0): bool
+    {
+        $iAuthorId = $this->hashtagAuthor($sModuleName, $iContentId, $iSenderId, $iOriginalDate > 0);
+        $mixedCnlId = $iAuthorId === null ? 0 : $this->findOrCreateChannel($sHashtag, $iAuthorId);
+        if(!$mixedCnlId || $this->_oDb->checkContentInChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId)) {
+            return false;
+        }
 
         $oCnlProfile = BxDolProfile::getInstanceByContentAndType($mixedCnlId, $this->_oConfig->getName());
-        if(!$oCnlProfile)
-            return;
-
-        $iId = (int)$this->_oDb->addContentToChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId, $iOriginalDate);
-        if($iId == 0)
-            return;
+        $iId = $oCnlProfile ? $this->_oDb->addContentToChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId, $iOriginalDate) : 0;
+        if(!$iId) {
+            return false;
+        }
 
         $iCnlProfileId = $oCnlProfile->id();
 
@@ -128,22 +132,21 @@ class BxCnlModule extends BxBaseModGroupsModule
                 'field' => 'owner_id'
             )
         );
-        if($iOriginalDate)
+        if($iOriginalDate) {
             $aExtras['original_date'] = $iOriginalDate;
+        }
         bx_alert($this->_aModule['name'], 'hashtag_added', $iId, $iCnlProfileId, $aExtras);
 
         // Populate the timeline without sending a new hashtag notification for an old post.
-        if($iOriginalDate)
-            return true;
+        if(!$iOriginalDate) {
+            unset($aExtras['timeline_group']);
+            $this->notifyHashtag($mixedCnlId, $iCnlProfileId, $aExtras);
+        }
+        return true;
+    }
 
-        $aParams = [
-            'object_author_id' => $iAuthorId, 
-            'privacy_view' => -$iCnlProfileId, 
-            'subobject_id' => $iId,
-            'content_module' => $sModuleName,
-            'content_id' => $iContentId,
-            'content_author_id' => $iAuthorId
-        ];
+    private function notifyHashtag($mixedCnlId, $iCnlProfileId, array $aParams): void
+    {
         /**
          * @hooks
          * @hookdef hook-system-prepare_alert_params 'system', 'prepare_alert_params' - hook to override alert (hook) params
@@ -185,7 +188,6 @@ class BxCnlModule extends BxBaseModGroupsModule
          * @hook @ref hook-bx_channels-hashtag_added_notif
          */
         bx_alert($this->_aModule['name'], 'hashtag_added_notif', $mixedCnlId, $iCnlProfileId, $aParams);
-        return true;
     }
     
     function removeContentFromChannel($iContentId, $sModuleName)
