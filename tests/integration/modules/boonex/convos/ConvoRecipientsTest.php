@@ -79,7 +79,12 @@ class ConvoRecipientsTest extends BxDolIntegrationTestCase
         $sOption = 'bx_convos_suggest_friends_only';
         $sOriginal = getParam($sOption);
 
+        // AJAX uses the web response. A previous API request may have created the cached People module.
+        $oPeople = BxDolModule::getInstance('bx_persons');
+        $bApi = $this->bxGetProtected($oPeople, '_bIsApi', BxBaseModGeneralModule::class);
+
         try {
+            $this->bxSetProtected($oPeople, '_bIsApi', false, BxBaseModGeneralModule::class);
             $oDb->query("INSERT INTO `sys_profiles_conn_friends` (`initiator`, `content`, `mutual`, `added`)
                 VALUES (:author, :friend, 1, :now), (:author, :pending, 0, :now)", [
                 'author' => $this->_iAuthor, 'friend' => $iFriend, 'pending' => $iPending, 'now' => time(),
@@ -98,6 +103,7 @@ class ConvoRecipientsTest extends BxDolIntegrationTestCase
             $aAll = bx_srv('system', 'profiles_search', [$sTerm], 'TemplServiceProfiles');
             $this->assertEqualsCanonicalizing([$iFriend, $iPending, $iOther], array_column($aAll, 'value'));
         } finally {
+            $this->bxSetProtected($oPeople, '_bIsApi', $bApi, BxBaseModGeneralModule::class);
             setParam($sOption, $sOriginal);
             $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `initiator` = :author", ['author' => $this->_iAuthor]);
         }
