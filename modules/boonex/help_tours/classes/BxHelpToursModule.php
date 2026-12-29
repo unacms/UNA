@@ -16,7 +16,8 @@ class BxHelpToursModule extends BxDolModule
         parent::__construct($aModule);
     }
 
-    public function serviceGetHelpTour($iTourId) {
+    public function serviceGetHelpTour($iTourId)
+    {
         static $_bAlreadyPlacedATour;
 
         if ($_bAlreadyPlacedATour || !$iTourId) {
@@ -50,16 +51,27 @@ class BxHelpToursModule extends BxDolModule
         return $sCode;
     }
 
-    public function serviceResponseAccountDelete($oAlert) {
+    public function serviceResponseAccountDelete($oAlert)
+    {
         if ('account' != $oAlert->sUnit || 'delete' != $oAlert->sAction) return;
 
         $this->_oDb->deleteAccountData($oAlert->iObject);
     }
 
-    public function actionTourSeen() {
-        if (!isLogged() || !$iTourId = bx_get('tour')) return;
-
-        $this->_oDb->trackTourSeen(getLoggedId(), $iTourId);
+    public function actionTourSeen()
+    {
+        $iLoggedId = getLoggedId();
+        $iTourId = (int)bx_get('tour');
+        if (!$iLoggedId) {
+            $iCode = 1;
+        } elseif (!BxDolForm::isCsrfTokenValid(bx_process_input(bx_get('csrf_token')), false)) {
+            $iCode = 2;
+        } elseif (!$iTourId || !$this->_oDb->isTour($iTourId)) {
+            $iCode = 3;
+        } else {
+            $iCode = $this->_oDb->trackTourSeen($iLoggedId, $iTourId) ? 0 : 4;
+        }
+        echoJson(['code' => $iCode]);
     }
 }
 

@@ -16,7 +16,8 @@ class BxHelpToursTemplate extends BxBaseModGeneralTemplate
         parent::__construct($oConfig, $oDb);
     }
 
-    public function getHelpTourCode($aTour, $aHelpTourItems) {
+    public function getHelpTourCode($aTour, $aHelpTourItems)
+    {
         $this->addJs(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'shepherd/js/|shepherd.min.js');
         $this->addCss(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'shepherd/css/|shepherd.css');
 
@@ -27,17 +28,24 @@ class BxHelpToursTemplate extends BxBaseModGeneralTemplate
                 'text' => _t($aItem['text']),
             ];
 
-            if ($aItem['title']) $aStep['title'] = _t($aItem['title']);
-            if ($aItem['element']) $aStep['attachTo'] = ['element' => $aItem['element'], 'on' => $aItem['arrow']];
+            if ($aItem['title']) {
+                $aStep['title'] = _t($aItem['title']);
+            }
+
+            if ($aItem['element']) {
+                $aStep['attachTo'] = ['element' => $aItem['element'], 'on' => $aItem['arrow']];
+            }
 
             $aHelpTourItemsTmpl[] = $aStep;
         }
 
-        if (!$aHelpTourItemsTmpl) return;
+        if (!$aHelpTourItemsTmpl) {
+            return;
+        }
 
         return $this->parseHtmlByName('tour.html', [
             'tour_overlay' => $aTour['overlay'] ? 'true' : 'false',
-            'steps' => json_encode($aHelpTourItemsTmpl),
+            'steps' => json_encode($aHelpTourItemsTmpl, JSON_HEX_TAG),
             'js_obj' => $this->getTourJsObject(),
             'bx_if:not_preview' => [
                 'condition' => empty($aTour['preview']),
@@ -45,12 +53,14 @@ class BxHelpToursTemplate extends BxBaseModGeneralTemplate
                     'js_obj' => $this->getTourJsObject(),
                     'finish_callback_url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'tour_seen/',
                     'tour_id' => $aTour['id'],
+                    'csrf_token' => (string)BxDolForm::getCsrfToken()
                 ],
             ],
         ]);
     }
 
-    public function getTourJsObject() {
+    public function getTourJsObject()
+    {
         return 'bx_help_tour_obj';
     }
 }

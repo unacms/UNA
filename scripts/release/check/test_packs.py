@@ -28,6 +28,38 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual([], differences(repo, '5', rows + ['bx_private\t1\tboonex/private/']))
             self.assertEqual(1, len(differences(repo, '5', rows + ['bx_gone\t1\tboonex/gone/'])))
 
+    def test_published_names(self):
+        with TemporaryDirectory() as root:
+            published = Path(root) / 'published.txt'
+
+            def names(text):
+                published.write_text(text)
+                return packs.published_names(published)
+
+            self.assertEqual({'bx_chat', 'bx_posts'}, names('# Published modules\n\nbx_chat\n  # bx_old 1.0.2 package added\n bx_posts \n'))
+            for line in ('bx_posts # note', 'bx-posts', 'boonex/posts', 'bx_posts # package added in RC5'):
+                with self.subTest(line), self.assertRaises(SystemExit) as error:
+                    names('# Published modules\nbx_chat\n%s\n' % line)
+                self.assertEqual('packs.py: %s line 3 is not a module name: %s' % (published, line), str(error.exception))
+            with self.assertRaisesRegex(SystemExit, 'no published'):
+                names('# Published modules\n\n')
+
+            self.assertEqual({'bx_chat', 'bx_posts'},
+                             names('[06:06:05] bx_chat: sending 61 KB to the Market...\n'
+                                   '[06:06:05] bx_chat              1.0.2     package added, update added from 1.0.1\n'
+                                   'bx_posts 2.0.0 package added\n'
+                                   '[06:06:06] bx_nothing: building nothing-v.1.zip\n'
+                                   '[06:06:06] published: 2, skipped: 0\n'))
+
+        names = packs.published_names(Path(__file__).resolve().parents[3] / 'published.txt')
+        self.assertIn('bx_accounts', names)
+
+    def test_rehearsal_installs_only_published_modules(self):
+        check = Path(__file__).resolve().parent
+        modules = (check / 'modules.txt').read_text().strip().split(',')
+        published = packs.published_names(check.parents[2] / 'published.txt')
+        self.assertEqual([], [name for name in modules if name not in published])
+
     def test_migration_only_change_needs_a_pack(self):
         args = SimpleNamespace(since='old', to_ref='new', exclude=[])
         with patch.object(packs, 'git', return_value='modules/boonex/chat/migrations/test.php'), \
@@ -119,7 +151,11 @@ class ReleaseTests(unittest.TestCase):
             write('kept', config % ('kept', '1.0.0', '15.0.x'))
             write('kept', pack_config % '15.0.0-RC4', 'updates/0.9.0_1.0.0/install/config.php')
             write('private', config % ('private', '1.0.1.DEV', '15.0.x'))
+            system = Path(root) / 'inc/version.inc.php'
+            system.parent.mkdir()
+            system.write_text("define('BX_DOL_VERSION', '15.0.0-RC4');")
             before = commit()
+            system.write_text("define('BX_DOL_VERSION', '15.0.0-RC5');")
             write('chat', pack_config % '15.0.0-RC5', 'updates/1.0.1_1.0.2/install/config.php')
             write('private', pack_config % '15.0.0-RC5', 'updates/1.0.0_1.0.1/install/config.php')
 
@@ -145,7 +181,7 @@ class ReleaseTests(unittest.TestCase):
                 log = Path(root) / 'published.txt'
                 log.write_text('[06:06:05] bx_nothing: building nothing-v.1.zip\n[06:06:05] published: 1, skipped: 0\n')
                 dev = dict(mode='dev', system_version='15.0.0-RC5', orig_ref=before, write=True)
-                with self.assertRaisesRegex(SystemExit, 'no published'):
+                with self.assertRaisesRegex(SystemExit, 'line 1 is not a module name'):
                     packs.versions(SimpleNamespace(published=str(log), **dev))
                 log.write_text('bx_unknown\n')
                 with self.assertRaisesRegex(SystemExit, 'bx_unknown'):
@@ -187,6 +223,53 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(['1.0.0_1.0.1'], os.listdir(path('private', 'updates')))
             finally:
                 os.chdir(cwd)
+
+    def test_back_to_dev_keeps_versions_raised_on_master(self):
+        config = "'name' => 'bx_%s',\n'version' => '%s',\n'compatible_with' => array(\n    '15.0.x'\n),\n"
+        with TemporaryDirectory() as root:
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=root, text=True).strip()
+
+            def write(path, text):
+                (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
+                (Path(root) / path).write_text(text)
+
+            def commit(system, versions):
+                write('inc/version.inc.php', "define('BX_DOL_VERSION', '%s');" % system)
+                for module, version in versions.items():
+                    write('modules/boonex/%s/install/config.php' % module, config % (module, version))
+                git('add', '-A')
+                git('commit', '-qm', 'c')
+                return git('rev-parse', 'HEAD')
+
+            git('init', '-q', '-b', 'master')
+            write('published.txt', 'bx_chat\nbx_quiet\nbx_never\n')
+            before = commit('4', {'chat': '1.0.2.DEV', 'quiet': '1.0.1', 'never': '1.0.0.DEV', 'private': '1.0.0', 'same': '1.0.0'})
+            git('switch', '-qc', 'release')
+            write('modules/boonex/chat/updates/1.0.1_1.0.2/install/config.php', "'compatible_with' => array(\n    '5'\n),")
+            release = commit('5', {'chat': '1.0.2', 'never': '1.0.0'})
+            git('switch', '-q', 'master')
+            master = commit('4', {'quiet': '1.0.3', 'private': '1.0.2', 'new': '1.0.0'})
+
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                dev = dict(mode='dev', system_version='5', published='published.txt', write=True)
+                with self.assertRaisesRegex(SystemExit, 'not merged'):
+                    packs.versions(SimpleNamespace(orig_ref=before, **dev))
+                git('merge', '-q', '--no-edit', 'release')
+                for wrong in (release, master):
+                    with self.assertRaisesRegex(SystemExit, 'not the commit before'):
+                        packs.versions(SimpleNamespace(orig_ref=wrong, **dev))
+                packs.versions(SimpleNamespace(orig_ref=before, **dev))
+            finally:
+                os.chdir(cwd)
+
+            for module, version in {'private': '1.0.2', 'quiet': '1.0.3', 'never': '1.0.0.DEV', 'chat': '1.0.3.DEV',
+                                    'same': '1.0.0', 'new': '1.0.0'}.items():
+                with self.subTest(module):
+                    self.assertEqual(config % (module, version),
+                                     (Path(root) / 'modules/boonex' / module / 'install/config.php').read_text())
 
 
 if __name__ == '__main__':
