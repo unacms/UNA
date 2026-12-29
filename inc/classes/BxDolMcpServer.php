@@ -33,7 +33,7 @@ class BxDolMcpServer
     const PROTOCOL_VERSION = '2026-07-28';
 
     /**
-     * The versions before it, which open with `initialize` and carry no `_meta` in a request (the version is the
+     * The versions before it, which open with `initialize` and carry no version in a request's `_meta` (it is the
      * MCP-Protocol-Version header after it): what Claude, ChatGPT and other MCP clients speak today. The server
      * keeps no session, so every request is answered as it comes.
      */
@@ -386,8 +386,8 @@ class BxDolMcpServer
         if ($sMethod === 'ping')
             return self::_result($mId, new stdClass());
 
-        // a client of an earlier version: `initialize`, then requests without `_meta`
-        $bInitialize = !isset($oParams->_meta);
+        // a client of an earlier version: `initialize`, then requests that name no version in `_meta`
+        $bInitialize = !self::_isCurrentVersion($oParams, $sHeaderVersion);
         if ($sMethod === 'initialize')
             return self::_result($mId, $this->_initializeResult($oParams));
 
@@ -462,6 +462,19 @@ class BxDolMcpServer
             'serverInfo' => self::getServerInfo(),
             'instructions' => $this->_instructions(),
         ];
+    }
+
+    /**
+     * Whether a request is one of the current version, which says so in its `_meta` or the header. `_meta` alone does
+     * not: earlier versions have it too, for a progress token (Cursor sends one with each call) and the like.
+     */
+    protected static function _isCurrentVersion($oParams, $sHeaderVersion)
+    {
+        if ($sHeaderVersion === self::PROTOCOL_VERSION)
+            return true;
+
+        $oMeta = isset($oParams->_meta) && is_object($oParams->_meta) ? $oParams->_meta : new stdClass();
+        return property_exists($oMeta, 'io.modelcontextprotocol/protocolVersion') || property_exists($oMeta, 'io.modelcontextprotocol/clientCapabilities');
     }
 
     /**

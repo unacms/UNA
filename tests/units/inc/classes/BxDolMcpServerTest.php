@@ -81,6 +81,21 @@ class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(BxDolMcpServer::JSONRPC_INVALID_PARAMS, $a['error']['code']);
     }
 
+    public function testMetaOfAnEarlierVersionNamesNoVersion()
+    {
+        // the progress token of a client that opened with initialize (Cursor sends one with each call)
+        foreach (['2025-11-25', null] as $sHeader) {
+            $a = $this->server()->handle(self::message('tools/call', ['_meta' => ['progressToken' => 1]], 7, false), $sHeader);
+            $this->assertSame('Invalid params: tool name is required', $a['error']['message']);
+        }
+
+        // the current version, by its header or by what only it has in `_meta`, must name itself there
+        $a = $this->server()->handle(self::message('tools/list', ['_meta' => ['progressToken' => 1]], 8, false), BxDolMcpServer::PROTOCOL_VERSION);
+        $this->assertSame('Invalid params: protocol version is required', $a['error']['message']);
+        $a = $this->server()->handle(self::message('tools/list', ['_meta' => ['io.modelcontextprotocol/clientCapabilities' => new stdClass()]], 9, false));
+        $this->assertSame('Invalid params: protocol version is required', $a['error']['message']);
+    }
+
     public function testDiscoveryDocuments()
     {
         $this->assertSame(BX_DOL_URL_ROOT . 'api/mcp', BxDolMcpServer::getResourceUrl());

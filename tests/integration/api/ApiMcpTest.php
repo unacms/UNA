@@ -173,6 +173,12 @@ class ApiMcpTest extends ApiV2TestCase
         $this->assertSame(200, $a['status'], $a['body']);
         $this->assertContains('getMe', array_column($a['json']['result']['tools'], 'name'));
         $this->assertArrayNotHasKey('ttlMs', $a['json']['result']);
+
+        // a call with a progress token in `_meta`, as Cursor makes it
+        $a = $this->mcpRequest('POST', ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json', 'MCP-Protocol-Version' => '2025-06-18'], '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"getMe","arguments":{},"_meta":{"progressToken":3}}}');
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertArrayHasKey('result', $a['json'], $a['body']);
+        $this->assertEmpty($a['json']['result']['isError'] ?? false, $a['body']);
     }
 
     public function testGetIs405()
