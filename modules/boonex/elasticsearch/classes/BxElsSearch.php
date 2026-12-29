@@ -43,7 +43,7 @@ class BxElsSearch extends BxTemplSearch
 
     public function response ()
     {
-        $sKeyword = bx_process_input(bx_get('keyword'));
+        $sKeyword = bx_process_input($this->_aCustomSearchCondition['keyword'] ?? bx_get('keyword'));
 
         $sUnitTemplate = '';
         if($this->_bLiveSearch)
@@ -55,20 +55,27 @@ class BxElsSearch extends BxTemplSearch
                 continue;
 
             $aResults = $this->_oModule->serviceSearchSimple($sKeyword, $sKey);
-            if((int)$aResults['total'] == 0 || empty($aResults['hits']))
+            if(empty($aResults['hits']) || !is_array($aResults['hits']))
                 continue;
 
+            $oContentInfo = BxDolContentInfo::getObjectInstance($sKey);
+            if(!$oContentInfo)
+                continue;
+
+            $sSuffix = '@' . $sKey;
             $sContent = '';
             foreach ($aResults['hits'] as $aResult) {
-                if (!isset($aResult['_index']))
+                if(!isset($aResult['_index'], $aResult['_id']) || !is_scalar($aResult['_id']))
                     continue;
-                list ($sHost, $sObject) = explode('@', $aResult['_index']);
-                if (empty($sObject))
+                if(!is_string($aResult['_index']) || !str_ends_with($aResult['_index'], $sSuffix))
                     continue;
-                if (!($oContentInfo = BxDolContentInfo::getObjectInstance($sObject)))
-                    continue;
+
                 $sContent .= $oContentInfo->getContentSearchResultUnit($aResult['_id'], $sUnitTemplate);
             }
+
+            // A comment can be indexed while its parent is hidden from this reader.
+            if($sContent === '')
+                continue;
 
             $sResult .= $this->_oModule->_oTemplate->parseHtmlByName('search_results_block.html', array(
                 'id' => $aValue['id'],
