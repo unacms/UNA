@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder"><![CDATA[Email staff about accounts awaiting approval]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_off"><![CDATA[Off]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_daily"><![CDATA[Daily]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_weekly"><![CDATA[Every Monday]]></string_add>
+    <string_add name="_sys_et_txt_name_system_account_pending"><![CDATA[Accounts awaiting approval]]></string_add>
+    <string_add name="_sys_et_txt_subject_account_pending"><![CDATA[{site_name} accounts awaiting approval]]></string_add>
+    <string_add name="_sys_et_txt_body_account_pending"><![CDATA[{email_header}
+<h1>Accounts awaiting approval</h1>
+<p>Up to 25 accounts are shown below.</p>
+{pending_accounts}
+<p><a href="{pending_url}">Review accounts</a></p>
+{email_footer}]]></string_add>
+</resources>

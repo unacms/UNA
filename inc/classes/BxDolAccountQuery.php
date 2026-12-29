@@ -501,6 +501,24 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
         return $this->getAll($sQuery, $aBindings);
     }
     
+    // Use the account's system profile, independent of the profile the member last used.
+    public function getPendingAccountIds()
+    {
+        $sConfirmed = match (getParam('sys_account_confirmation_type')) {
+            BX_ACCOUNT_CONFIRMATION_NONE => '1',
+            BX_ACCOUNT_CONFIRMATION_EMAIL => 'a.email_confirmed = 1',
+            BX_ACCOUNT_CONFIRMATION_PHONE => 'a.phone_confirmed = 1',
+            BX_ACCOUNT_CONFIRMATION_EMAIL_PHONE => 'a.email_confirmed = 1 AND a.phone_confirmed = 1',
+            BX_ACCOUNT_CONFIRMATION_EMAIL_OR_PHONE => 'a.email_confirmed = 1 OR a.phone_confirmed = 1',
+            default => '0',
+        };
+
+        return $this->getColumn("SELECT p.account_id FROM sys_profiles p
+            INNER JOIN sys_accounts a ON a.id = p.account_id AND a.id = p.content_id
+            WHERE p.type = 'system' AND p.status = :pending AND ($sConfirmed)
+            ORDER BY p.account_id LIMIT 25", ['pending' => BX_PROFILE_STATUS_PENDING]);
+    }
+
     public function getAccountsForPruning($sMode, $iAdded)
     {
         $aBindings = array(
