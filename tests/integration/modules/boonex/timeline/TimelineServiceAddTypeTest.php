@@ -73,4 +73,29 @@ class TimelineServiceAddTypeTest extends BxDolIntegrationTestCase
         $this->assertNotEmpty($aEvent);
         $this->assertTrue($oModule->_oConfig->isCommon($aEvent['type'], $aEvent['action']));
     }
+
+    public function testDismissedPreviewKeepsItsLinkWhenReadThroughTheFeedApi(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $sUrl = 'https://example.org/review';
+        $aResult = $oModule->serviceAdd([
+            'type' => 'post', 'text' => 'Before ' . $sUrl . ' after',
+            'owner_id' => 0, 'object_privacy_view' => BX_DOL_PG_ALL,
+        ]);
+        $this->assertNotEmpty($aResult['id']);
+        $this->_aEventIds[] = (int)$aResult['id'];
+        $aEvent = $oModule->_oDb->getEvents(['browse' => 'id', 'value' => $aResult['id']]);
+        $aData = $oModule->_oTemplate->getData($aEvent);
+        $aEvent = array_merge($aEvent, $aData);
+
+        $aEvent['content']['preview_removed'] = true;
+        $aContent = $oModule->_oTemplate->getPostApi($aEvent)['content'];
+        $this->assertStringContainsString('href="' . $sUrl . '"', $aContent['text']);
+        $this->assertArrayNotHasKey('embed', $aContent);
+        $this->assertArrayNotHasKey('preview_removed', $aContent);
+
+        // An explicit preview still wins over the automatic preview from the text.
+        $aEvent['content']['embed'] = ['url' => 'https://example.org/second'];
+        $this->assertSame($aEvent['content']['embed'], $oModule->_oTemplate->getPostApi($aEvent)['content']['embed']);
+    }
 }

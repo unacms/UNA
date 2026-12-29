@@ -308,8 +308,16 @@ BxTimelineMain.prototype.initTrackerInsertSpace = function(sFormId, iEventId)
     var oForm = $('#' + sFormId);
     var oTextarea = oForm.find('textarea');
 
-    this._oAttachedLinks = [];
+    // An edit form tracks links on the view, but the Delete button belongs to the post controller.
+    oForm.data('bx_link_tracker', this);
+    this._oAttachedLinks = {};
     this._oAttachLinksFailed = {};
+    // Only actual cards occupy slots when reopening an edit or a validation error.
+    oForm.find('input[name="link[]"]').each(function() {
+        $this._oAttachedLinks['id:' + this.value] = this.value;
+    });
+    if(!iEventId && oForm.find('input[name="preview_removed"]').val() === '1')
+        this.parseContent(oForm, iEventId, oTextarea.val() || '', false);
 
     if (typeof window.glOnSpaceEnterInEditor === 'undefined')
         window.glOnSpaceEnterInEditor = [];    
@@ -350,9 +358,29 @@ BxTimelineMain.prototype.initTrackerInsertImage = function(sFormId)
     });
 };
 
+BxTimelineMain.prototype.dismissLinkPreview = function(oForm, oItem, sUrl)
+{
+    // Keep the URL in the editor, without submitting the old ID during the hide animation.
+    const input = oItem.find('input[name="link[]"]');
+    delete this._oAttachedLinks['id:' + input.val()];
+    input.remove();
+    const dismissed = oForm.data('bx_ignored_preview_urls') || new Set();
+    for (const url of [sUrl, oItem.data('bx_preview_source')]) {
+        if (!url)
+            continue;
+        dismissed.add(url);
+        delete this._oAttachedLinks[url];
+    }
+    oForm.data('bx_ignored_preview_urls', dismissed);
+    oForm.find('input[name="preview_removed"]').val('1');
+};
+
 BxTimelineMain.prototype.parseContent = function(oForm, iId, sData, bPerformAttach)
 {
     var oExp, aMatch = null;
+    const ignored = oForm.data('bx_ignored_preview_urls') || new Set();
+    if(!bPerformAttach)
+        oForm.data('bx_ignored_preview_urls', ignored);
 
     oExp = new RegExp(bx_get_regexp('tag'), "ig");
     sData = sData.replace(oExp, '');
@@ -363,17 +391,20 @@ BxTimelineMain.prototype.parseContent = function(oForm, iId, sData, bPerformAtta
     oExp = new RegExp(bx_get_regexp('url'), "ig");
     while(aMatch = oExp.exec(sData)) {
         var sUrl = aMatch[0].replace(/^(\s|(&nbsp;))+|(\s|(&nbsp;))+$/gm,'');        
+        // Existing text may include plain links with no corresponding card.
+        if(!bPerformAttach)
+            ignored.add(sUrl);
+        if(ignored.has(sUrl))
+            continue;
+
         if(!sUrl.length || this._oAttachedLinks[sUrl] != undefined || this._oAttachLinksFailed[sUrl] != undefined || (this._iLimitAttachLinks != 0 && Object.keys(this._oAttachedLinks).length >= this._iLimitAttachLinks))
             continue;
 
         //--- Mark that 'attach link' process was started.
         this._oAttachedLinks[sUrl] = 0;
 
-        if(bPerformAttach) {
-            this.lockForm(oForm);
-
-            this.addAttachLink(oForm, iId, sUrl);
-        }
+        this.lockForm(oForm);
+        this.addAttachLink(oForm, iId, sUrl);
     }
 };
 
@@ -462,7 +493,8 @@ BxTimelineMain.prototype.addAttachLink = function(oElement, iId, sUrl)
             return;
         }
 
-        var oItem = $(oData.item).hide();
+        // The provider can return a different URL from the one in the editor.
+        var oItem = $(oData.item).data('bx_preview_source', sUrl).hide();
         $('#' + $this._aHtmlIds['attach_link_form_field'] + iEventId).prepend(oItem).find('#' + oItem.attr('id')).bx_anim('show', $this._sAnimationEffect, $this._sAnimationSpeed, function() {
             $(this).bxProcessHtml();
         });

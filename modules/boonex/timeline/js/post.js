@@ -202,6 +202,8 @@ BxTimelinePost.prototype.deleteAttachLink = function(oLink, iId)
     oData['id'] = iId;
 
     var oAttachLink = $('#' + this._aHtmlIds['attach_link_item'] + iId);
+    var oForm = oAttachLink.closest('form');
+    var tracker = oForm.data('bx_link_tracker') || this;
     bx_loading(oAttachLink, true);
     
     jQuery.post (
@@ -210,11 +212,9 @@ BxTimelinePost.prototype.deleteAttachLink = function(oLink, iId)
         function(oData) {
             var fContinue = function() {
                 if(oData && oData.code != undefined && oData.code == 0) {
-                    oAttachLink.bx_anim('hide', $this._sAnimationEffect, $this._sAnimationSpeed, function() {
-                        $(this).remove;
-
-                        if(oData.url != undefined && oData.url.length != 0)
-                            delete $this._oAttachedLinks[oData.url];
+                    tracker.dismissLinkPreview(oForm, oAttachLink, oData.url);
+                    oAttachLink.bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
+                        $(this).remove();
                     });
                 }
             };
