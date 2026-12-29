@@ -23,7 +23,7 @@ if (preg_match('#^/?(?:api/mcp/?|\.well-known/oauth-(protected-resource|authoriz
     unset($_GET['_q']);
     if (isset($aMatches[1]))
         $_GET['_wk'] = $aMatches[1];
-    require('./api_mcp.php');
+    require_once('./api_mcp.php');
     exit;
 }
 
