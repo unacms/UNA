@@ -222,6 +222,8 @@
     <string name="_bx_timeline_page_title_manage"><![CDATA[Управление]]></string>
     <string name="_bx_timeline_page_title_account"><![CDATA[Хроника новостей]]></string>
     <string name="_bx_timeline_page_block_title_system_post_profile"><![CDATA[Создать публикацию (в контекст)]]></string>
+    <string name="_bx_timeline_page_block_title_system_profile_photos"><![CDATA[Фотографии из хроники профиля]]></string>
+    <string name="_bx_timeline_page_block_title_system_profile_videos"><![CDATA[Видео из хроники профиля]]></string>
     <string name="_bx_timeline_page_block_title_post_profile"><![CDATA[Создать публикацию]]></string>
     <string name="_bx_timeline_page_block_title_system_view_profile"><![CDATA[Хроника новостей профайла (лента)]]></string>
     <string name="_bx_timeline_page_block_title_view_profile"><![CDATA[Хроника новостей профайла]]></string>
@@ -389,6 +391,8 @@
     <string name="_bx_timeline_menu_item_title_system_onboarding_post"><![CDATA[Напишите первую запись]]></string>
     <string name="_bx_timeline_menu_item_title_manage_my_timeline"><![CDATA[Лента]]></string>
     <string name="_bx_timeline_menu_item_title_onboarding_post"><![CDATA[Напишите первую запись]]></string>
+    <string name="_bx_timeline_open_profile_photos"><![CDATA[Открыть фото {0} в записи хроники]]></string>
+    <string name="_bx_timeline_open_profile_videos"><![CDATA[Открыть видео {0} в записи хроники]]></string>
 
     <string name="_bx_timeline_grid_filter_item_title_adm_select_one_filter1"><![CDATA[Все статусы]]></string>
     <string name="_bx_timeline_grid_filter_item_title_adm_active"><![CDATA[Активные]]></string>

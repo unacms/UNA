@@ -1203,6 +1203,45 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ]);
     }
 
+    public function getProfileUploads($aRows, $bPhotos, $iStart, $sPager)
+    {
+        $sObject = $this->_oConfig->getObject($bPhotos ? 'transcoder_photos_medium' : 'transcoder_videos_poster');
+        $sLabel = $bPhotos ? '_bx_timeline_open_profile_photos' : '_bx_timeline_open_profile_videos';
+        $oTranscoder = BxDolTranscoder::getObjectInstance($sObject);
+        if(!$oTranscoder)
+            return '';
+
+        $iFiles = BxDolStorageQuery::openFileRowsScope();
+        $iHandlers = BxDolTranscoderQuery::openHandlersScope();
+        $iLinks = BxDolPageQuery::openSeoLinksScope();
+        try {
+            BxDolPageQuery::primeSeoLinks($this->_oConfig->getName(), $this->_oConfig->CNF['URI_VIEW_ENTRY'], array_column($aRows, 'id'));
+            BxDolTranscoder::primeFiles([$sObject], array_column($aRows, 'media_id'));
+            $aItems = [];
+            foreach($aRows as $aRow) {
+                $sUrl = $oTranscoder->getFileUrl($aRow['media_id']);
+                if(!$sUrl)
+                    continue;
+
+                $aItems[] = [
+                    'url' => bx_html_attribute($this->_oConfig->getItemViewUrl($aRow)),
+                    'src' => bx_html_attribute($sUrl),
+                    'label' => bx_html_attribute(_t($sLabel, ++$iStart))
+                ];
+            }
+        }
+        finally {
+            BxDolPageQuery::closeSeoLinksScope($iLinks);
+            BxDolTranscoderQuery::closeHandlersScope($iHandlers);
+            BxDolStorageQuery::closeFileRowsScope($iFiles);
+        }
+
+        return $aItems ? $this->parseHtmlByName('profile_uploads.html', [
+            'bx_repeat:items' => $aItems,
+            'pager' => $sPager
+        ]) : '';
+    }
+
     public function getUnit(&$aEvent, $aBrowseParams = array())
     {
         $oModule = $this->getModule();

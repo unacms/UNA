@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_timeline_page_block_title_system_profile_photos"><![CDATA[Photos from the profile’s Timeline]]></string_add>
+    <string_add name="_bx_timeline_open_profile_photos"><![CDATA[Open photo {0} in its Timeline post]]></string_add>
+    <string_add name="_bx_timeline_page_block_title_system_profile_videos"><![CDATA[Videos from the profile’s Timeline]]></string_add>
+    <string_add name="_bx_timeline_open_profile_videos"><![CDATA[Open video {0} in its Timeline post]]></string_add>
+</resources>

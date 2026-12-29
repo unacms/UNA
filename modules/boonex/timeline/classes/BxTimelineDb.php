@@ -329,6 +329,46 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         $this->primePollsByContents($aIds);
     }
 
+    /**
+     * One row per attachment. Restrict the profile feed to the author's own
+     * direct posts before applying the limit, including posts from Home.
+     */
+    public function getProfileUploads($iProfileId, $sField, $iStart, $iLimit)
+    {
+        $CNF = $this->_oConfig->CNF;
+        if($iProfileId <= 0 || !in_array($sField, [$CNF['FIELD_PHOTO'], $CNF['FIELD_VIDEO']], true))
+            return [];
+
+        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']);
+        if(!$oPrivacy)
+            return [];
+
+        $aPrivacy = $oPrivacy->getContentPublicAsSQLPart($iProfileId);
+        [$sJoin, $sWhere] = $this->_getSqlPartsEventsList([
+            'type' => BX_BASE_MOD_NTFS_TYPE_OWNER,
+            'owner_id' => $iProfileId,
+            'viewer_id' => bx_get_logged_profile_id()
+        ]);
+        $sAlias = $this->getTableAlias();
+        $sMime = $sField == $CNF['FIELD_PHOTO'] ? 'image/%' : 'video/%';
+        return $this->getAll("SELECT `{$sAlias}`.`id`, `{$sAlias}`.`object_id`, `{$sAlias}`.`object_privacy_view`, `up`.`media_id`
+            FROM `{$this->_sTable}` AS `{$sAlias}`
+            INNER JOIN `{$this->_sTableHandlers}` ON `{$sAlias}`.`type`=`{$this->_sTableHandlers}`.`alert_unit` AND `{$sAlias}`.`action`=`{$this->_sTableHandlers}`.`alert_action`
+            INNER JOIN `{$this->_aTablesMedia2Events[$sField]}` AS `up` ON `up`.`event_id`=`{$sAlias}`.`id`
+            INNER JOIN `{$this->_aTablesMedia[$sField]}` AS `file` ON `file`.`id`=`up`.`media_id` AND `file`.`profile_id`=`{$sAlias}`.`object_id`
+            {$sJoin}
+            WHERE `{$sAlias}`.`system`=0 AND `{$sAlias}`.`type`=:type AND `{$sAlias}`.`action`=''
+                AND `{$sAlias}`.`object_id`=:author AND `{$sAlias}`.`object_owner_id`=`{$sAlias}`.`object_id`
+                AND `{$sAlias}`.`status_admin`='active' AND `{$sAlias}`.`date` <= UNIX_TIMESTAMP()
+                AND `file`.`mime_type` LIKE :mime {$sWhere} " . ($aPrivacy['where'] ?? '') . "
+            ORDER BY `{$sAlias}`.`date` DESC, `{$sAlias}`.`id` DESC, `up`.`media_id`
+            LIMIT " . (int)$iStart . ", " . (int)$iLimit, [
+                'type' => $this->_oConfig->getPrefix('common_post') . 'post',
+                'author' => $iProfileId,
+                'mime' => $sMime
+            ]);
+    }
+
     public function getMedia($sType, $iEventId, $iOffset = 0, $bFullInfo = false)
     {
         // primed in the open scope (@see primeEventAttachments)

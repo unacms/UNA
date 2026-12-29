@@ -224,6 +224,8 @@
     <string name="_bx_timeline_page_title_sys_manage_administration"><![CDATA[Manage all]]></string>
     <string name="_bx_timeline_page_title_manage"><![CDATA[Manage]]></string>
     <string name="_bx_timeline_page_block_title_system_post_profile"><![CDATA[Post to Context Feed]]></string>
+    <string name="_bx_timeline_page_block_title_system_profile_photos"><![CDATA[Photos from the profile’s Timeline]]></string>
+    <string name="_bx_timeline_page_block_title_system_profile_videos"><![CDATA[Videos from the profile’s Timeline]]></string>
     <string name="_bx_timeline_page_block_title_post_profile"><![CDATA[Post to feed]]></string>
     <string name="_bx_timeline_page_block_title_system_view_profile"><![CDATA[Profile Feed (Timeline)]]></string>
     <string name="_bx_timeline_page_block_title_view_profile"><![CDATA[Profile feed]]></string>
@@ -395,6 +397,8 @@
     <string name="_bx_timeline_menu_item_title_system_onboarding_post"><![CDATA[Write the first post]]></string>
     <string name="_bx_timeline_menu_item_title_manage_my_timeline"><![CDATA[Timeline]]></string>
     <string name="_bx_timeline_menu_item_title_onboarding_post"><![CDATA[Write the first post]]></string>
+    <string name="_bx_timeline_open_profile_photos"><![CDATA[Open photo {0} in its Timeline post]]></string>
+    <string name="_bx_timeline_open_profile_videos"><![CDATA[Open video {0} in its Timeline post]]></string>
 
     <!-- Grids -->
     <string name="_bx_timeline_grid_filter_item_title_adm_select_one_filter1"><![CDATA[All statuses]]></string>
