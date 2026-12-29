@@ -26,6 +26,11 @@ class BxAlbumsMenuViewActions extends BxBaseModTextMenuViewActions
         return $this->_getMenuItemByNameActions($aItem);
     }
 
+    protected function _getMenuItemDownloadPhotos($aItem)
+    {
+        return $this->_getMenuItemByNameActions($aItem);
+    }
+
     protected function _getMenuItemEditAlbum($aItem)
     {
         return $this->_getMenuItemByNameActions($aItem);

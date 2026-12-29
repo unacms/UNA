@@ -77,6 +77,17 @@ class BxAlbumsDb extends BxBaseModTextDb
         return $this->getRow($sQuery);
     }
 
+    // A moved or contributed photo can have a different owner from the album.
+    public function getOwnedAlbumPhotos($iAlbum, $iOwner, $iLimit)
+    {
+        $CNF = $this->_oConfig->CNF;
+        return $this->getAll("SELECT `m`.`file_id`, `f`.`mime_type` FROM `" . $CNF['TABLE_FILES2ENTRIES'] . "` `m`
+            INNER JOIN `" . $CNF['TABLE_FILES'] . "` `f` ON `f`.`id` = `m`.`file_id`
+            WHERE `m`.`content_id` = :album AND `m`.`author` = :author AND `f`.`profile_id` = :owner
+            AND `f`.`mime_type` LIKE 'image/%' ORDER BY `m`.`order`, `m`.`id` LIMIT :limit",
+            ['album' => (int)$iAlbum, 'author' => (int)$iOwner, 'owner' => (int)$iOwner, 'limit' => (int)$iLimit]);
+    }
+
     public function getMediaCountByContentId($iContentId)
     {
         $sQuery = $this->prepare ("SELECT COUNT(*) FROM `" . $this->_oConfig->CNF['TABLE_FILES2ENTRIES'] . "` WHERE `content_id` = ? LIMIT 1", $iContentId);

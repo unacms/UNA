@@ -13,6 +13,7 @@
     <string name="_bx_albums_option_per_page_browse"><![CDATA[Number of items per page]]></string>
     <string name="_bx_albums_option_per_page_profile"><![CDATA[Number of items on profile page]]></string>
     <string name="_bx_albums_option_album_browsing_unit"><![CDATA[Number of items in album card]]></string>
+    <string name="_bx_albums_option_archive_mb"><![CDATA[Maximum total photo size per download in MB (0 = disabled)]]></string>
     <string name="_bx_albums_option_rss_num"><![CDATA[Number of items in RSS feed]]></string>
     <string name="_bx_albums_option_searchable_fields"><![CDATA[Searchable fields for keyword search]]></string>
     <string name="_bx_albums_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
@@ -204,6 +205,7 @@
     <string name="_bx_albums_menu_title_view_actions_media_unit"><![CDATA[Media Card Actions]]></string>
     <string name="_bx_albums_menu_title_submenu"><![CDATA[Albums Submenu]]></string>
     <string name="_bx_albums_menu_set_title_submenu"><![CDATA[Albums Submenu]]></string>
+    <string name="_bx_albums_menu_item_download_photos"><![CDATA[Download my photos]]></string>
     <string name="_bx_albums_menu_item_title_system_create_entry"><![CDATA[Album]]></string>
     <string name="_bx_albums_menu_item_title_create_entry"><![CDATA[Album]]></string>
     <string name="_bx_albums_menu_item_title_system_edit_entry"><![CDATA[Edit]]></string>
@@ -323,4 +325,6 @@
     <string name="_bx_albums_alert_action_medias_added"><![CDATA[add images]]></string>
     <string name="_bx_albums_alert_action_medias_added_follow_member"><![CDATA[New media]]></string>
     <string name="_bx_albums_alert_action_medias_added_follow_context"><![CDATA[New media]]></string>
+    <string name="_bx_albums_archive_failed"><![CDATA[Could not prepare the photos for download.]]></string>
+    <string name="_bx_albums_archive_limit"><![CDATA[The photos exceed the download limit.]]></string>
 </resources>

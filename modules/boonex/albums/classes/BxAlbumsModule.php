@@ -39,6 +39,60 @@ class BxAlbumsModule extends BxBaseModTextModule
         ]);
     }
 
+    public function checkAllowedDownloadPhotos($aAlbum)
+    {
+        $iOwner = (int)bx_get_logged_profile_id();
+        if (!$iOwner || empty($aAlbum['id']) || $iOwner !== (int)$aAlbum['author']
+            || (int)getParam('bx_albums_archive_mb') <= 0 || !extension_loaded('zip')
+            || !(BxDolStorage::getObjectInstance($this->_oConfig->CNF['OBJECT_STORAGE']) instanceof BxDolStorageLocal)
+            || $this->checkAllowedView($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED
+            || !$this->_oDb->getOwnedAlbumPhotos($aAlbum['id'], $iOwner, 1))
+            return _t('_Access denied');
+
+        return CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    public function actionDownloadPhotos($iAlbum = 0)
+    {
+        header('Cache-Control: private, no-store');
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            header('Allow: GET');
+            http_response_code(405);
+            return;
+        }
+
+        $aAlbum = $this->_oDb->getContentInfoById((int)$iAlbum);
+        if ($this->checkAllowedDownloadPhotos($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED) {
+            http_response_code(403);
+            return;
+        }
+
+        bx_import('PhotoArchive', $this->_aModule);
+        $oArchive = new BxAlbumsPhotoArchive(BxDolStorage::getObjectInstance($this->_oConfig->CNF['OBJECT_STORAGE']));
+        $aPhotos = $this->_oDb->getOwnedAlbumPhotos($aAlbum['id'], $aAlbum['author'], BxAlbumsPhotoArchive::MAX_FILES + 1);
+        $rFile = tmpfile();
+        try {
+            $sPath = $rFile ? stream_get_meta_data($rFile)['uri'] : '';
+            $oArchive->write($sPath, $aPhotos, $aAlbum['author'], (int)getParam('bx_albums_archive_mb') * 1048576);
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="album-' . (int)$aAlbum['id'] . '.zip"');
+            header('Content-Length: ' . filesize($sPath));
+            readfile($sPath);
+            return;
+        } catch (LengthException) {
+            http_response_code(413);
+            $sError = '_bx_albums_archive_limit';
+        } catch (RuntimeException) {
+            http_response_code(500);
+            $sError = '_bx_albums_archive_failed';
+        } finally {
+            if ($rFile)
+                fclose($rFile);
+        }
+
+        $this->_oTemplate->displayMsg(_t($sError));
+    }
+
     public function actionEmbed($iContentId, $sUnitTemplate = '', $sAddCode = '')
     {
         return $this->_oTemplate->getJsCode('main') . parent::actionEmbed($iContentId);
