@@ -694,6 +694,11 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 }
             }
 
+            // Optimize the finished image once, before storage, never the source upload.
+            if (defined('BX_SYSTEM_MOZJPEG') && $this instanceof BxDolTranscoderImage && !empty($this->_aObject['filters'])) {
+                BxDolMozJpeg::optimize($sTmpFile, BX_SYSTEM_MOZJPEG);
+            }
+
             /**
              * @hooks
              * @hookdef hook-system-transcode 'system', 'transcode' - hook before file is transcoded
