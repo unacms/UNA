@@ -3787,6 +3787,7 @@
         <string name="_sys_form_input_labels"><![CDATA[Метки]]></string>
 	<string name="_sys_form_input_labels_placeholder"><![CDATA[Добавить метку]]></string>
         <string name="_sys_form_input_password_show"><![CDATA[Показать пароль]]></string>
+        <string name="_sys_form_input_date_invalid"><![CDATA[Введите дату в формате {0}.]]></string>
         <string name="_sys_form_input_password_hide"><![CDATA[Скрыть пароль]]></string>
         <string name="_sys_form_input_privacy_label"><![CDATA[Кто это видит: {0}]]></string>
         <string name="_sys_form_input_textarea_editor"><![CDATA[Редактор:]]></string>
