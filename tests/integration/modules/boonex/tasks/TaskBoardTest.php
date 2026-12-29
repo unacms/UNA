@@ -145,6 +145,33 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('_bx_tasks_txt_msg_lease_ended', $aText[0]);
     }
 
+    public function testTheModulesOwnMessageMayLinkWithNobodySignedIn()
+    {
+        $iTask = $this->bxTask();
+        $oCmts = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], $iTask);
+        $sTable = $oCmts->getSystemInfo()['table'];
+        $fCount = fn() => (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]);
+        $sLink = 'https://example.com/view-persons-profile/someone';
+
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = 0;
+        try {
+            if (checkActionModule(0, 'post links', 'system')[CHECK_ACTION_RESULT] === CHECK_ACTION_RESULT_ALLOWED)
+                $this->markTestSkipped('Guests may post links on this site.');
+
+            $this->_oModule->logActivity($iTask, ['key' => '_bx_tasks_txt_msg_lease_ended', 'markers' => ['holder_link' => $sLink]]);
+            $this->assertSame(1, $fCount());
+
+            // a guest's own comment is still refused
+            $oCmts->add(['cmt_text' => $sLink, 'cmt_parent_id' => 0]);
+            $this->assertSame(1, $fCount());
+        }
+        finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+            BxDolDb::getInstance()->query("DELETE FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]);
+        }
+    }
+
     public function testReadyTasksWaitForWhatTheyDependOn()
     {
         $oDb = $this->_oModule->_oDb;

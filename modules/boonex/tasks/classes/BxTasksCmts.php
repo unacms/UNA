@@ -15,6 +15,7 @@ class BxTasksCmts extends BxTemplCmts
 
     protected $_iAuthorAuto;
     protected $_bQuestion = false;
+    protected $_bAuto = false;
 
     public function __construct($sSystem, $iId, $iInit = 1)
     {
@@ -40,9 +41,29 @@ class BxTasksCmts extends BxTemplCmts
             'cmt_text' => json_encode($aText)
         ];
 
-        return $this->add($aValues);
+        $this->_bAuto = true;
+        try {
+            return $this->add($aValues);
+        }
+        finally {
+            $this->_bAuto = false;
+        }
     }
-    
+
+    /**
+     * The module's own message links profiles, whoever is signed in: nobody is when the cron writes
+     * one, and a guest may not post links on most sites, which refused the message.
+     */
+    protected function _getForm($sAction, $iId, $aDp = [])
+    {
+        $oForm = parent::_getForm($sAction, $iId, $aDp);
+        // the form is shared by the request's comments: set each time
+        if(isset($oForm->aInputs['cmt_text']))
+            $oForm->aInputs['cmt_text']['skip_domain_check'] = $this->_bAuto;
+
+        return $oForm;
+    }
+
     /**
      * Posts the viewer's question about the task (BxTasksModule::askQuestion): it answers none itself.
      */
