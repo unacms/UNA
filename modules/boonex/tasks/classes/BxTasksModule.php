@@ -868,6 +868,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
     public function serviceGetBlockMenuBrowse()
     {
+        if(!$this->_iProfileId)
+            return $this->_bIsApi ? [] : '';
+
         $mixedResult = $this->_oTemplate->getBlockMenuBrowse();
 
         return $this->_bIsApi ? [
@@ -985,6 +988,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     public function serviceGetBlockManageTime($sType = 'common', $iContextPid = 0)
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if(!$this->_iProfileId)
+            return $this->_bIsApi ? [] : '';
 
         $bContextPid = !empty($iContextPid);
 
