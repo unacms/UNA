@@ -136,9 +136,33 @@ class ApiV2PersonsTest extends ApiV2TestCase
         $this->assertSame($aOnline, array_values(array_unique($aOnline)));
         foreach ($aOnline as $iId)
             $this->assertGreaterThan($iSince, (int)$oDb->getOne("SELECT MAX(`s`.`date`) FROM `sys_profiles` AS `p` INNER JOIN `sys_sessions` AS `s` ON `s`.`user_id` = `p`.`account_id` WHERE `p`.`id` = :id", ['id' => $iId]), 'person ' . $iId . ' is online');
-        $iOnlineNow = (int)$oDb->getOne("SELECT COUNT(DISTINCT `p`.`id`) FROM `sys_profiles` AS `p` INNER JOIN `sys_accounts` AS `a` ON `a`.`id` = `p`.`account_id` AND `a`.`profile_id` = `p`.`id` INNER JOIN `sys_sessions` AS `s` ON `s`.`user_id` = `p`.`account_id` WHERE `p`.`type` = 'bx_persons' AND `p`.`status` = 'active' AND `s`.`date` > :since", ['since' => $iSince]);
+        $iOnlineNow = (int)$oDb->getOne("SELECT COUNT(DISTINCT `p`.`id`) FROM `sys_profiles` AS `p` INNER JOIN `sys_accounts` AS `a` ON `a`.`id` = `p`.`account_id` AND `a`.`profile_id` = `p`.`id` INNER JOIN `sys_sessions` AS `s` ON `s`.`user_id` = `p`.`account_id` WHERE `p`.`type` = 'bx_persons' AND `p`.`status` = 'active' AND `a`.`appear_offline` = 0 AND `s`.`date` > :since", ['since' => $iSince]);
         if (getParam('sys_account_hide_unconfirmed_accounts') !== 'on')
             $this->assertCount($iOnlineNow, $aOnline);
+    }
+
+    public function testAppearOfflineOnlyHidesPeopleFromOnlineView(): void
+    {
+        [, $sToken] = $this->userToken();
+        $iProfile = (string)$this->seedPooledPerson();
+        $aMember = ['Authorization' => 'Bearer ' . $sToken];
+        $oDb = BxDolDb::getInstance();
+        $iAccount = (int)BxDolProfile::getInstance($iProfile)->getAccountId();
+        $iWasHidden = (int)$oDb->getOne("SELECT `appear_offline` FROM `sys_accounts` WHERE `id` = :id", ['id' => $iAccount]);
+        $sSession = bin2hex(random_bytes(16));
+        $sSet = "UPDATE `sys_accounts` SET `appear_offline` = :hidden WHERE `id` = :id";
+        try {
+            $oDb->query("INSERT INTO `sys_sessions` (`id`, `user_id`, `date`, `ttl`) VALUES (:sid, :id, UNIX_TIMESTAMP(), 300)",
+                ['sid' => $sSession, 'id' => $iAccount]);
+            $oDb->query($sSet, ['hidden' => 0, 'id' => $iAccount]);
+            $this->assertContains($iProfile, array_column($this->persons($aMember, 'view=online&limit=200')['items'], 'id'));
+            $oDb->query($sSet, ['hidden' => 1, 'id' => $iAccount]);
+            $this->assertNotContains($iProfile, array_column($this->persons($aMember, 'view=online&limit=200')['items'], 'id'));
+            $this->assertContains($iProfile, array_column($this->persons($aMember, 'view=recent&limit=200')['items'], 'id'));
+        } finally {
+            $oDb->query($sSet, ['hidden' => $iWasHidden, 'id' => $iAccount]);
+            $oDb->query("DELETE FROM `sys_sessions` WHERE `id` = :sid", ['sid' => $sSession]);
+        }
     }
 
     public function testAGuestSeesWhatTheSiteShowsGuests(): void

@@ -147,7 +147,7 @@ class BxWorkspacesSearchResult extends BxBaseModProfileSearchResult
                 $this->aCurrent['rss']['link'] = 'modules/?r=workspaces/rss/' . $sMode;
                 $this->aCurrent['title'] = _t('_bx_workspaces_page_title_browse_online');
                 $this->aCurrent['restriction']['online']['value'] = time() - 60 * (int)getParam('sys_account_online_time');
-                $this->aCurrent['restriction_sql'] = ' AND `sys_accounts`.`profile_id`=`sys_profiles`.`id`';
+                $this->aCurrent['restriction_sql'] = BxDolProfileQuery::getInstance()->getOnlineRestriction();
                 $this->aCurrent['join']['session'] = array(
                     'type' => 'INNER',
                     'table' => 'sys_sessions',

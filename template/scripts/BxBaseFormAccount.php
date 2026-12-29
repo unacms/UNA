@@ -292,6 +292,8 @@ class BxBaseFormAccount extends BxTemplFormView
         $bResult = parent::update($val, array_merge($aValsToAdd, $_aValsToAdd), $aTrackTextFieldsChanges);
         if($bResult) {
             $aInfoNew = $oDb->getInfoById($val);
+            if ($aInfoOld['appear_offline'] != $aInfoNew['appear_offline'])
+                BxDolProfileQuery::getInstance()->clearOnlineStatus($aInfoNew['profile_id']);
 
             /**
              * @hooks

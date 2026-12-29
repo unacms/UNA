@@ -401,7 +401,18 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         return $this->_getDataByField('id', (int)$iID);
     }
 
-	/**
+	/** Restrict online browse results before pagination. */
+    public function getOnlineRestriction()
+    {
+        return ' AND `sys_accounts`.`profile_id`=`sys_profiles`.`id` AND `sys_accounts`.`appear_offline` = 0';
+    }
+
+    public function clearOnlineStatus($iProfileId)
+    {
+        $this->cleanMemory('BxDolProfileQuery::isOnline' . (int)$iProfileId);
+    }
+
+    /**
      * Online status for a set of profile ids read in one query and cached in memory
      * so subsequent isOnline() calls in the same request cost zero extra queries.
      * @param  array $aIds profile ids
@@ -432,7 +443,7 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
                 WHERE
                     `tp`.`id` IN (" . $this->implode_escape($aMissing) . ") AND
                     `ta`.`profile_id` = `tp`.`id` AND
-                    `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)",
+                    `ta`.`appear_offline` = 0 AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)",
                 (int)getParam('sys_account_online_time')
             ));
 
@@ -475,7 +486,7 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         	WHERE 
         		`tp`.`id` = ? AND 
         		`ta`.`profile_id`=`tp`.`id` AND 
-        		`ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?) 
+                `ta`.`appear_offline` = 0 AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)
         	LIMIT 1", $iId, (int)getParam('sys_account_online_time'));
         $bOnline = (int)$this->getOne($sSql) > 0;
         self::$_aDbCacheData[$sKey] = $bOnline;
@@ -495,7 +506,7 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         	INNER JOIN `sys_sessions` AS `ts` ON `tp`.`account_id`=`ts`.`user_id` 
         	WHERE 
         		`ta`.`profile_id`=`tp`.`id` AND 
-        		`ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)", (int)getParam('sys_account_online_time'));
+                `ta`.`appear_offline` = 0 AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)", (int)getParam('sys_account_online_time'));
         return (int)$this->getOne($sSql);
     }
 
