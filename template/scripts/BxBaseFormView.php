@@ -466,7 +466,7 @@ class BxBaseFormView extends BxDolForm
                 continue;
 
 
-            if(isset($aInput['type']) && in_array($aInput['name'] ?? '', ['captcha']))
+            if (($aInput['name'] ?? '') === 'captcha' && !isset($aInput['captcha']))
                 continue;
 
             list($sIcon, $sIconUrl, $sIconA, $sIconHtml) = $oFunctions->getIcon($aInput['icon'] ?? '');

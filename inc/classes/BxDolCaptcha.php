@@ -50,6 +50,7 @@ class BxDolCaptcha extends BxDolFactory implements iBxDolFactoryObject
 
     protected $_sKeyPublic;
     protected $_sKeyPrivate;
+    protected $_sApiProvider = '';
 
     protected $_oTemplate;
 
@@ -122,6 +123,30 @@ class BxDolCaptcha extends BxDolFactory implements iBxDolFactoryObject
     public function check ()
     {
         // override this function in particular class
+    }
+
+    // Providers opt in explicitly. A web-only provider must never authorize an API sign-up.
+    public function getApiConfig(): array
+    {
+        return $this->_sApiProvider === '' ? [] : [
+            'provider' => $this->_sApiProvider,
+            'sitekey' => $this->_sKeyPublic,
+        ];
+    }
+
+    public function checkApiResponse(string $sToken): bool
+    {
+        if ($this->_sApiProvider === '' || empty($this->sVerifyUrl) || trim($sToken) === '')
+            return false;
+
+        $aParams = ['secret' => $this->_sKeyPrivate, 'response' => $sToken];
+        if ($this->_sApiProvider !== 'hcaptcha')
+            $aParams['remoteip'] = getVisitorIP();
+
+        $sResponse = bx_file_get_contents($this->sVerifyUrl, $aParams, 'post');
+        $aResponse = $sResponse === false ? [] : json_decode($sResponse, true);
+        $this->_error = $aResponse['error-codes'] ?? [];
+        return ($aResponse['success'] ?? false) === true;
     }
 
     /**

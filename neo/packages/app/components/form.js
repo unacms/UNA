@@ -755,7 +755,12 @@ function FormContent({
         return result;
     }, [processedInputs, isAutoChange]);
 
-    let inputs = getFormFieldList(name, filteredInputs, _handleSubmit, true, null, saveOnChanges, formProps, formType);
+    // Reset a single-use challenge once per request outcome. RHF's submit count also
+    // changes when the form is reset with server errors and would render it twice.
+    const renderInputs = filteredInputs?.captcha?.type === 'captcha'
+        ? { ...filteredInputs, captcha: { ...filteredInputs.captcha, attempt: submitOutcome?.id } }
+        : filteredInputs;
+    let inputs = getFormFieldList(name, renderInputs, _handleSubmit, true, null, saveOnChanges, formProps, formType);
 
     if (inputs?.length) {
         inputs = drawnFields(inputs);

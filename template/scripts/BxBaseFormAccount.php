@@ -9,6 +9,12 @@
 
 class BxFormAccountCheckerHelper extends BxDolFormCheckerHelper
 {
+    public function checkSignupCaptcha($mixedToken): bool
+    {
+        return is_string($mixedToken) && trim($mixedToken) !== ''
+            && ($oCaptcha = BxDolCaptcha::getObjectInstance()) && $oCaptcha->checkApiResponse($mixedToken);
+    }
+
     /**
      * Password confirmation check.
      */
@@ -215,6 +221,19 @@ class BxBaseFormAccount extends BxTemplFormView
 
     public function initChecker ($aValues = [], $aSpecificValues = [])
     {
+        // Only the Studio sign-up display uses the app challenge. Internal account creation
+        // supplies specific values instead of submitting the guest form.
+        if ($this->_bIsApi && ($this->aParams['display'] ?? '') === 'sys_account_create'
+            && $this->aFormAttrs['method'] !== BX_DOL_FORM_METHOD_SPECIFIC
+            && ($this->aInputs['captcha']['type'] ?? '') === 'captcha'
+            && ($oCaptcha = BxDolCaptcha::getObjectInstance())) {
+            $this->aInputs['captcha']['checker']['func'] = 'SignupCaptcha';
+            $this->aInputs['captcha']['captcha'] = $oCaptcha->getApiConfig() + [
+                'retry' => _t('_sys_form_account_input_captcha_action_title_refresh'),
+                'unavailable' => _t('_sys_txt_captcha_not_available'),
+            ];
+        }
+
         $bValues = $aValues && !empty($aValues['id']);
 
         if(($sField = 'picture') && isset($this->aInputs[$sField])) {
@@ -230,6 +249,9 @@ class BxBaseFormAccount extends BxTemplFormView
         }
 
         parent::initChecker($aValues, $aSpecificValues);
+
+        if (isset($this->aInputs['captcha']['captcha']))
+            unset($this->aInputs['captcha']['value']);
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
