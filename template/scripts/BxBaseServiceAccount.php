@@ -755,103 +755,161 @@ class BxBaseServiceAccount extends BxDol
      */
     public function servicePhoneConfirmation($sMsg = false)
     {
-        // if user is logged in and phone is confirmed then just display a message
-        if (isLogged()) {
-            $oAccount = BxDolAccount::getInstance();
-            if ($oAccount->isConfirmedPhone())
-                return MsgBox(_t("_sys_txt_confirm_phone_already_confirmed"));
-            
-            $iStep = 1;
-            $a = $oAccount->getInfo();
-            $sPhoneNumber = $a['phone'];
+        return $this->_confirmPhone(false);
+    }
 
-            // a code was sent: the phone it went to waits in the session, the account's phone changes once the code is entered
-            $oSession = BxDolSession::getInstance();
-            $aCode = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
-            if (is_array($aCode) && !empty($aCode['phone'])) {
-                $iStep = 2;
-                $sPhoneNumber = $aCode['phone'];
-            }
-        
-            if (bx_get('step'))
-                $iStep = (int)bx_get('step');
-        
-            // show and process phone set form
-            if ($iStep == 1){
-                $oForm = BxDolForm::getObjectInstance('sys_confirm_phone', 'sys_confirm_phone_set_phone');
-                if (!$oForm)
-                    return MsgBox(_t("_sys_txt_confirm_phone_set_phone_error_occured"));
-            
-                $oForm->initChecker(['phone' => $sPhoneNumber]);
-                if ($oForm->isSubmittedAndValid()) {
-                    $sPhoneNumber = trim($oForm->getCleanValue('phone'));
-                    if (!bx_sms_code_send_allowed($oAccount->id(), $sPhoneNumber)) {
-                        return MsgBox(_t('_sys_txt_sms_send_limit'));
-                    }
+    public function serviceIsPhoneSettingsAvailable()
+    {
+        if (!isLogged() || !getParam('sys_sms_default'))
+            return false;
 
-                    $sActivationCode = (string)random_int(100000, 999999);
-                    $sActivationText =_t('_sys_txt_confirm_phone_sms_text', $sActivationCode);
-                    $mixedResult = null;
-                    /**
-                     * @hooks
-                     * @hookdef hook-account-before_confirm_phone_send_sms 'account', 'before_confirm_phone_send_sms' - hook in confirm phone 
-                     * - $unit_name - equals `account`
-                     * - $action - equals `before_confirm_phone_send_sms` 
-                     * - $object_id - account id 
-                     * - $sender_id - logged profile_id
-                     * - $extra_params - array of additional params with the following array keys:
-                     *      - `phone_number` - [string]  by ref, phone number to send sms, can be overridden in hook processing
-                     *      - `sms_text` - [string] by ref, text for sms, can be overridden in hook processing
-                     *      - `override_result` - [mixed] by ref, can be object, can be overridden in hook processing
-                     * @hook @ref hook-account-before_confirm_phone_send_sms
-                     */
-                    bx_alert('account', 'before_confirm_phone_send_sms', $oAccount->id(), bx_get_logged_profile_id(), [
-                        'phone_number' => &$sPhoneNumber, 
-                        'sms_text' => &$sActivationText, 
+        return BxDolAccount::isNeedConfirmPhone() || isset(BxDolForm::getObjectInstance('sys_account', 'sys_account_create')->aInputs['phone']);
+    }
 
-                        'phone_number_ref' => &$sPhoneNumber, 
-                        'sms_text_ref' => &$sActivationText, 
+    public function serviceAccountSettingsPhone()
+    {
+        if (!$this->serviceIsPhoneSettingsAvailable())
+            return MsgBox(_t('_sys_txt_access_denied'));
 
-                        'override_result' => &$mixedResult
-                    ]);
+        return $this->_confirmPhone(true);
+    }
 
-                    if ($mixedResult === null && ($oSms = BxDolSms::getObjectInstance()) !== false && !$oSms->send($sPhoneNumber,  $sActivationText))
-                        return MsgBox(_t("_sys_txt_confirm_phone_send_sms_error_occured"));
+    protected function _confirmPhone($bChange)
+    {
+        if (!isLogged())
+            return null;
 
-                    $oSession->setValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE, [
-                        'code' => $sActivationCode,
-                        'phone' => $sPhoneNumber,
-                        'expires' => time() + BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME,
-                        'attempts_key' => (string)BxDolKey::getInstance()->getNewCounterKey(BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME),
-                    ]);
-                    header('Location: ' . bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=confirm-phone')));
-                } 
-                return '<div class="bx-def-padding-sec-bottom">' . _t("_sys_txt_confirm_phone_set_phone_desc_set_phone") . '</div>' .$oForm->getCode();
-            }
-        
-            if ($iStep == 2){
-                $oForm = BxDolForm::getObjectInstance('sys_confirm_phone', 'sys_confirm_phone_confirmation');
-                if (!$oForm)
-                    return MsgBox(_t("_sys_txt_confirm_phone_set_phone_confirmation_occured"));
-            
-                $oForm->initChecker();
-            
-                if ($oForm->isSubmittedAndValid()) {
-                    // the code checker (BxFormConfirmPhoneCheckerHelper::checkCodeExist) has checked the code and the phone it went to
-                    $oSession->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
-                    if ($aCode['phone'] !== $a['phone']) {
-                        $iOwnerId = (int)BxDolAccountQuery::getInstance()->getIdByPhone($aCode['phone']);
-                        if (($iOwnerId && $iOwnerId != $oAccount->id()) || !$oAccount->updatePhone($aCode['phone'], false, $a['phone'] === '')) {
-                            return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_not_unique'));
-                        }
-                    }
+        $oAccount = BxDolAccount::getInstance();
+        if (!$bChange && $oAccount->isConfirmedPhone())
+            return MsgBox(_t('_sys_txt_confirm_phone_already_confirmed'));
 
-                    $oAccount->updatePhoneConfirmed(true);
-                    return MsgBox(_t("_sys_txt_confirm_phone_confirm_success"));
-                } 
-                return '<div class="bx-def-padding-sec-bottom">' . _t("_sys_txt_confirm_phone_set_phone_desc_phone_confirmation") . '</div>' .$oForm->getCode();
-            }
+        $aCode = BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
+        // A confirmation from another flow or account cannot authorize a replacement.
+        $bBound = !empty($aCode['phone']) && (int)($aCode['account_id'] ?? 0) === (int)$oAccount->id()
+            && $bChange === isset($aCode['old_phone']);
+        if ($bBound && (int)bx_get('step') !== 1)
+            return $this->_verifyPhoneCode($oAccount, $aCode);
+
+        $oForm = $bChange ? BxDolForm::getObjectInstance('sys_account', 'sys_account_settings_phone')
+            : BxDolForm::getObjectInstance('sys_confirm_phone', 'sys_confirm_phone_set_phone');
+        if (!$oForm || !isset($oForm->aInputs['phone']))
+            return MsgBox(_t('_sys_txt_confirm_phone_set_phone_error_occured'));
+
+        if ($bChange) {
+            if (!isset($oForm->aInputs['password_current'], $oForm->aInputs['do_submit']))
+                return MsgBox(_t('_sys_txt_access_denied'));
+
+            $oForm->aInputs['password_current']['required'] = true;
+            $oForm->aInputs['password_current']['checker']['func'] = 'PasswordCurrent';
+            $oForm->aInputs['do_submit']['value'] = _t('_sys_form_confirm_phone_input_sendsms');
+            $oForm->aInputs['phone']['info'] = _t('_sys_account_settings_phone_help');
         }
+
+        $sCurrent = $oAccount->getInfo()['phone'];
+        $oForm->initChecker(['phone' => $bBound ? $aCode['phone'] : $sCurrent]);
+        if ($oForm->isSubmittedAndValid()) {
+            $sError = $this->_sendPhoneCode($oAccount, trim($oForm->getCleanValue('phone')), $bChange ? $sCurrent : null);
+            if ($sError)
+                return $sError;
+
+            $sPage = $bChange ? 'account-settings-phone' : 'confirm-phone';
+            header('Location: ' . bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sPage)));
+            return '';
+        }
+
+        return $bChange ? $oForm->getCode() : $this->_phoneConfirmationForm($oForm, '_sys_txt_confirm_phone_set_phone_desc_set_phone');
+    }
+
+    protected function _sendPhoneCode($oAccount, $sPhoneNumber, $sOldPhone)
+    {
+        $bChange = $sOldPhone !== null;
+        if ($bChange) {
+            $sPhoneNumber = str_replace(' ', '', $sPhoneNumber);
+            if (!preg_match('/^\+[1-9][0-9]{6,14}$/D', $sPhoneNumber))
+                return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_format'));
+        }
+
+        if (!bx_sms_code_send_allowed($oAccount->id(), $sPhoneNumber))
+            return MsgBox(_t('_sys_txt_sms_send_limit'));
+
+        $sRequestedPhone = $sPhoneNumber;
+        $sActivationCode = (string)random_int(100000, 999999);
+        $sActivationText =_t('_sys_txt_confirm_phone_sms_text', $sActivationCode);
+        $mixedResult = null;
+        /**
+         * @hooks
+         * @hookdef hook-account-before_confirm_phone_send_sms 'account', 'before_confirm_phone_send_sms' - hook in confirm phone
+         * - $unit_name - equals `account`
+         * - $action - equals `before_confirm_phone_send_sms`
+         * - $object_id - account id
+         * - $sender_id - logged profile_id
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `phone_number` - [string]  by ref, phone number to send sms, can be overridden in hook processing
+         *      - `sms_text` - [string] by ref, text for sms, can be overridden in hook processing
+         *      - `override_result` - [mixed] by ref, can be object, can be overridden in hook processing
+         * @hook @ref hook-account-before_confirm_phone_send_sms
+         */
+        bx_alert('account', 'before_confirm_phone_send_sms', $oAccount->id(), bx_get_logged_profile_id(), [
+            'phone_number' => &$sPhoneNumber,
+            'sms_text' => &$sActivationText,
+
+            'phone_number_ref' => &$sPhoneNumber,
+            'sms_text_ref' => &$sActivationText,
+
+            'override_result' => &$mixedResult
+        ]);
+
+        if ($bChange && ($sRequestedPhone !== $sPhoneNumber || $mixedResult === false))
+            return MsgBox(_t('_sys_txt_confirm_phone_send_sms_error_occured'));
+
+        if ($mixedResult === null && (!($oSms = BxDolSms::getObjectInstance()) || !$oSms->send($sPhoneNumber, $sActivationText)))
+            return MsgBox(_t("_sys_txt_confirm_phone_send_sms_error_occured"));
+
+        BxDolSession::getInstance()->setValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE, [
+            'account_id' => (int)$oAccount->id(),
+            'old_phone' => $sOldPhone,
+            'code' => $sActivationCode,
+            'phone' => $sPhoneNumber,
+            'expires' => time() + BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME,
+            'attempts_key' => (string)BxDolKey::getInstance()->getNewCounterKey(BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME),
+        ]);
+        return '';
+    }
+
+    protected function _verifyPhoneCode($oAccount, $aCode)
+    {
+        $oForm = BxDolForm::getObjectInstance('sys_confirm_phone', 'sys_confirm_phone_confirmation');
+        if (!$oForm || ($oForm->aInputs['code']['checker']['func'] ?? '') !== 'CodeExist')
+            return MsgBox(_t('_sys_txt_confirm_phone_set_phone_confirmation_occured'));
+
+        $oForm->aInputs['code']['required'] = true;
+        $oForm->initChecker();
+        if (!$oForm->isSubmittedAndValid())
+            return $this->_phoneConfirmationForm($oForm, '_sys_txt_confirm_phone_set_phone_desc_phone_confirmation');
+
+        BxDolSession::getInstance()->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
+        if (isset($aCode['old_phone'])) {
+            if (!$oAccount->replaceVerifiedPhone($aCode['old_phone'], $aCode['phone']))
+                return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_not_unique'));
+        } else {
+            $sPhone = $oAccount->getInfo()['phone'];
+            if ($aCode['phone'] !== $sPhone) {
+                $iOwnerId = (int)BxDolAccountQuery::getInstance()->getIdByPhone($aCode['phone']);
+                if (($iOwnerId && $iOwnerId != $oAccount->id()) || !$oAccount->updatePhone($aCode['phone'], false, $sPhone === ''))
+                    return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_not_unique'));
+            }
+            $oAccount->updatePhoneConfirmed(true);
+        }
+
+        return MsgBox(_t('_sys_txt_confirm_phone_confirm_success'));
+    }
+
+    protected function _phoneConfirmationForm($oForm, $sKey)
+    {
+        return BxDolTemplate::getInstance()->parseHtmlByName('phone_confirmation.html', [
+            'description' => _t($sKey),
+            'form' => $oForm->getCode()
+        ]);
     }
 
     /**

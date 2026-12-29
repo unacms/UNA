@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_form_display_account_settings_phone"><![CDATA[Настройки телефона]]></string_add>
+    <string_add name="_sys_menu_item_title_account_settings_phone"><![CDATA[Телефон]]></string_add>
+    <string_add name="_sys_menu_item_title_system_account_settings_phone"><![CDATA[Телефон]]></string_add>
+    <string_add name="_sys_page_title_system_account_settings_phone"><![CDATA[Аккаунт - настройки телефона]]></string_add>
+    <string_add name="_sys_page_title_account_settings_phone"><![CDATA[Настройки телефона]]></string_add>
+    <string_add name="_sys_page_block_title_account_settings_phone"><![CDATA[Настройки телефона]]></string_add>
+    <string_add name="_sys_account_settings_phone_help"><![CDATA[Введите новый номер с кодом страны. Старый номер будет действовать, пока вы не подтвердите новый.]]></string_add>
+</resources>

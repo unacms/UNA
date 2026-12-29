@@ -38,10 +38,10 @@ class BxFormConfirmPhoneCheckerHelper extends BxDolFormCheckerHelper
             return _t('_sys_form_confirm_phone_input_code_error_empty');
         }
         
-        $sUrlStep1 = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=confirm-phone')) . '?step=1';
-
         $oSession = BxDolSession::getInstance();
         $aCode = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
+        $sPage = isset($aCode['old_phone']) ? 'account-settings-phone' : 'confirm-phone';
+        $sUrlStep1 = bx_append_url_params(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sPage)), ['step' => 1]);
         if (!is_array($aCode) || empty($aCode['code']) || (int)$aCode['expires'] < time()) {
             return _t('_sys_form_login_input_code_error_expired', $sUrlStep1);
         }

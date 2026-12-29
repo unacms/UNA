@@ -431,6 +431,18 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
         }
         return false;
     }
+
+    public function replaceVerifiedPhone($sOldPhone, $sPhone)
+    {
+        if (!$this->_oQuery->replaceVerifiedPhone($this->_iAccountID, $sOldPhone, $sPhone))
+            return false;
+
+        $this->_aInfo = false;
+        bx_alert('account', 'set_phone', $this->_iAccountID);
+        bx_alert('account', $this->isConfirmed() ? 'confirm' : 'unconfirm', $this->_iAccountID);
+        return true;
+    }
+
     /**
      * Switch context automatically to the first available profile
      * @param $iProfileIdFilterOut profile ID to exclude from the list of possible profiles

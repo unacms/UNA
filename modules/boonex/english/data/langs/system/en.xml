@@ -2922,6 +2922,7 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>
+	<string name="_sys_account_settings_phone_help"><![CDATA[Enter the new number with its country code. Your current number stays in use until you verify the new one.]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[No confirmation]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email is confirmed]]></string>
 	<string name="_sys_acc_confirmation_type_phone"><![CDATA[phone is confirmed]]></string>
@@ -3771,6 +3772,7 @@
 	<string name="_sys_form_display_account_settings_email"><![CDATA[Email Settings]]></string>
 	<string name="_sys_form_display_account_settings_info"><![CDATA[Edit Account]]></string>
 	<string name="_sys_form_display_account_settings_password"><![CDATA[Change Password]]></string>
+	<string name="_sys_form_display_account_settings_phone"><![CDATA[Phone settings]]></string>
 	<string name="_sys_form_display_comment_edit"><![CDATA[Comment Edit Form]]></string>
 	<string name="_sys_form_display_comment_post"><![CDATA[Comment Post Form]]></string>
 	<string name="_sys_form_display_confirm_email"><![CDATA[Email Confirmation]]></string>
@@ -4314,6 +4316,7 @@
     <string name="_sys_menu_item_title_account_settings_delete"><![CDATA[Delete]]></string>
     <string name="_sys_menu_item_title_account_settings_email"><![CDATA[Email]]></string>
     <string name="_sys_menu_item_title_account_settings_info"><![CDATA[Account]]></string>
+    <string name="_sys_menu_item_title_account_settings_phone"><![CDATA[Phone]]></string>
     <string name="_sys_menu_item_title_account_settings_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_menu_item_title_account_settings_pwd"><![CDATA[Password]]></string>
     <string name="_sys_menu_item_title_account_settings_connectors"><![CDATA[Connectors]]></string>
@@ -4443,6 +4446,7 @@
     <string name="_sys_menu_item_title_system_account_settings_delete"><![CDATA[Delete]]></string>
     <string name="_sys_menu_item_title_system_account_settings_email"><![CDATA[Email]]></string>
     <string name="_sys_menu_item_title_system_account_settings_info"><![CDATA[Account]]></string>
+    <string name="_sys_menu_item_title_system_account_settings_phone"><![CDATA[Phone]]></string>
     <string name="_sys_menu_item_title_system_account_settings_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_menu_item_title_system_account_settings_pwd"><![CDATA[Password]]></string>
     <string name="_sys_menu_item_title_system_account_settings_connectors"><![CDATA[Connectors]]></string>
@@ -4818,6 +4822,7 @@
     <string name="_sys_page_block_title_account_settings_email"><![CDATA[Email settings]]></string>
     <string name="_sys_page_block_title_account_settings_info"><![CDATA[Edit account]]></string>
     <string name="_sys_page_block_title_account_settings_menu"><![CDATA[Account settings]]></string>
+    <string name="_sys_page_block_title_account_settings_phone"><![CDATA[Phone settings]]></string>
     <string name="_sys_page_block_title_account_settings_privacy"><![CDATA[Who can see and contact you]]></string>
     <string name="_sys_page_block_title_account_settings_pwd"><![CDATA[Change password]]></string>
     <string name="_sys_page_block_title_profile_settings_cfilter"><![CDATA[Content filter]]></string>
@@ -5061,6 +5066,7 @@
     <string name="_sys_page_title_account_settings_connectors"><![CDATA[Connectors]]></string>
     <string name="_sys_page_title_account_settings_email"><![CDATA[Email settings]]></string>
     <string name="_sys_page_title_account_settings_info"><![CDATA[Edit account]]></string>
+    <string name="_sys_page_title_account_settings_phone"><![CDATA[Phone settings]]></string>
     <string name="_sys_page_title_account_settings_privacy"><![CDATA[Privacy]]></string>
     <string name="_sys_page_title_account_settings_pwd"><![CDATA[Change password]]></string>
     <string name="_sys_page_title_profile_settings_cfilter"><![CDATA[Content filter]]></string>
@@ -5089,6 +5095,7 @@
     <string name="_sys_page_title_system_account_settings_connectors"><![CDATA[Account - connectors]]></string>
     <string name="_sys_page_title_system_account_settings_email"><![CDATA[Account - email settings]]></string>
     <string name="_sys_page_title_system_account_settings_info"><![CDATA[Account - edit]]></string>
+    <string name="_sys_page_title_system_account_settings_phone"><![CDATA[Account - phone settings]]></string>
     <string name="_sys_page_title_system_account_settings_privacy"><![CDATA[Account - Privacy]]></string>
     <string name="_sys_page_title_system_account_settings_pwd"><![CDATA[Account - change password]]></string>
     <string name="_sys_page_title_system_profile_settings_cfilter"><![CDATA[Content filter]]></string>

@@ -346,6 +346,22 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
     }
 
     /**
+     * Change and confirm together, only if the account still has the old number.
+     * Existing phone fields accept spaces. Compare the digits on this rare write,
+     * not on every login, so formatted versions cannot claim the same number.
+     */
+    public function replaceVerifiedPhone($iId, $sOldPhone, $sPhone)
+    {
+        return (int)$this->query("UPDATE `sys_accounts` AS `a`
+            LEFT JOIN `sys_accounts` AS `other` ON `other`.`id` <> `a`.`id`
+                AND REPLACE(REPLACE(REPLACE(REPLACE(`other`.`phone`, ' ', ''), CHAR(9), ''), CHAR(10), ''), CHAR(13), '') = :number
+            SET `a`.`phone` = :phone, `a`.`phone_confirmed` = 1
+            WHERE `a`.`id` = :id AND `a`.`phone` = :old AND `other`.`id` IS NULL", [
+                'number' => $sPhone, 'phone' => $sPhone, 'id' => $iId, 'old' => $sOldPhone
+            ]) === 1;
+    }
+
+    /**
      * Keep a new email address waiting for its confirmation; '' cancels it.
      * The account keeps signing in and recovering the password with `email` meanwhile.
      * @param  string $sEmail - new email address or ''
