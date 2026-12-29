@@ -1,5 +1,7 @@
 SET @sName = 'bx_timeline';
 
+DROP TABLE IF EXISTS `bx_timeline_playback`;
+
 DROP TABLE IF EXISTS `bx_timeline_events`, `bx_timeline_events_slice`, `bx_timeline_events2users`, `bx_timeline_handlers`;
 
 DROP TABLE IF EXISTS `bx_timeline_ef_links`, `bx_timeline_ef_photos`, `bx_timeline_ef_videos`, `bx_timeline_ef_files`, `bx_timeline_ef_polls`;

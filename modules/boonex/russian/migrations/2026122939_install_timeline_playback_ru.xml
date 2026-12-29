@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Timeline">
+    <string_add name="_bx_timeline_playback_title"><![CDATA[Видео в ленте]]></string_add>
+    <string_add name="_bx_timeline_playback_autoplay"><![CDATA[Автоматически воспроизводить видео]]></string_add>
+    <string_add name="_bx_timeline_playback_default"><![CDATA[Как на сайте ({0})]]></string_add>
+    <string_add name="_bx_timeline_playback_save"><![CDATA[Сохранить]]></string_add>
+</resources>

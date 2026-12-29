@@ -11,6 +11,8 @@
 
 class BxTimelineDb extends BxBaseModNotificationsDb
 {
+    private array $_aPlayback = [];
+
     protected $_sTableSlice;
     protected $_sTableEvent2User;
 
@@ -19,6 +21,34 @@ class BxTimelineDb extends BxBaseModNotificationsDb
 
     protected $_aTablesMedia;
     protected $_aTablesMedia2Events;
+
+    public function getAutoplayChoice(int $iAccountId): string
+    {
+        if(!$iAccountId)
+            return '';
+
+        // One lookup per account per request, including when there is no override.
+        return $this->_aPlayback[$iAccountId] ??= (string)$this->getOne(
+            "SELECT `autoplay` FROM `{$this->_sPrefix}playback` WHERE `account_id` = :id", ['id' => $iAccountId]);
+    }
+
+    public function setAutoplayChoice(int $iAccountId, string $sMode): bool
+    {
+        if($iAccountId <= 0 || !in_array($sMode, ['', BX_TIMELINE_VAP_OFF, BX_TIMELINE_VAP_ON_MUTE, BX_TIMELINE_VAP_ON], true))
+            return false;
+
+        if($sMode === '')
+            $mixedResult = $this->query("DELETE FROM `{$this->_sPrefix}playback` WHERE `account_id` = :id", ['id' => $iAccountId]);
+        else
+            $mixedResult = $this->query("INSERT INTO `{$this->_sPrefix}playback` (`account_id`, `autoplay`) VALUES (:id, :mode)
+                ON DUPLICATE KEY UPDATE `autoplay` = VALUES(`autoplay`)", ['id' => $iAccountId, 'mode' => $sMode]);
+
+        if($mixedResult === false)
+            return false;
+
+        $this->_aPlayback[$iAccountId] = $sMode;
+        return true;
+    }
 
     /*
      * Constructor.

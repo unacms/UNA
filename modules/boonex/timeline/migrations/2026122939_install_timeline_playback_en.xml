@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_timeline_playback_title"><![CDATA[Timeline videos]]></string_add>
+    <string_add name="_bx_timeline_playback_autoplay"><![CDATA[Play videos automatically]]></string_add>
+    <string_add name="_bx_timeline_playback_default"><![CDATA[Use site setting ({0})]]></string_add>
+    <string_add name="_bx_timeline_playback_save"><![CDATA[Save]]></string_add>
+</resources>

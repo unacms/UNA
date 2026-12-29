@@ -37,6 +37,10 @@
     <string name="_bx_timeline_option_videos_preload_auto"><![CDATA[Auto]]></string>
     <string name="_bx_timeline_option_videos_preload_metadata"><![CDATA[Metadata]]></string>
     <string name="_bx_timeline_option_videos_preload_none"><![CDATA[Disabled]]></string>
+    <string name="_bx_timeline_playback_title"><![CDATA[Timeline videos]]></string>
+    <string name="_bx_timeline_playback_autoplay"><![CDATA[Play videos automatically]]></string>
+    <string name="_bx_timeline_playback_default"><![CDATA[Use site setting ({0})]]></string>
+    <string name="_bx_timeline_playback_save"><![CDATA[Save]]></string>
     <string name="_bx_timeline_option_videos_autoplay"><![CDATA[Videos autoplay (for Timeline view only)]]></string>
     <string name="_bx_timeline_option_videos_autoplay_off"><![CDATA[Disabled]]></string>
     <string name="_bx_timeline_option_videos_autoplay_on_mute"><![CDATA[Enabled without sound]]></string>
