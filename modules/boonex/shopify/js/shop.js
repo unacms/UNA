@@ -370,11 +370,14 @@ BxShopifyShop.prototype.fetchProductByCode = function(sProduct, onComplete, onEr
     if(!/^\d+$/.test(sCode))
         return this.fetchProductByHandle(sCode, onComplete, onError);
 
-    //--- The ID is looked up first. A product whose handle is only digits is still found by its handle.
+    // Existing entries can use a numeric handle. Never guess which product to sell.
     this.request('query getProduct($id: ID!, $handle: String!) { byId: product(id: $id) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } byHandle: product(handle: $handle) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } }', {
         id: 'gid://shopify/Product/' + sCode,
         handle: sCode
     }).then(function(oData) {
+        if(oData && oData.byId && oData.byHandle && oData.byId.id !== oData.byHandle.id)
+            throw new Error('The product ID and handle match different products.');
+
         var oProduct = $this.normalizeProduct(oData && (oData.byId || oData.byHandle));
         if(!oProduct)
             throw new Error('Product not found: ' + sCode);
