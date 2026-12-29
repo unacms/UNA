@@ -37,6 +37,8 @@ class BxAccntMenuManageTools extends BxBaseModGeneralMenuManageTools
 
         $sCheckFuncName = '';
         switch ($a['name']) {
+            case 'two-factor':
+                return BxBaseAccountTwoFactor::canManage($aDataEntry);
             case 'edit-email':
                 $sCheckFuncName = 'checkAllowedEditEmail';
                 break;

@@ -2922,6 +2922,17 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>
+	<string name="_sys_account_two_factor_all"><![CDATA[Enabled for everyone]]></string>
+	<string name="_sys_account_two_factor_confirm"><![CDATA[Enter the code we sent to your phone to save this change.]]></string>
+	<string name="_sys_account_two_factor_individual"><![CDATA[Per account]]></string>
+	<string name="_sys_account_two_factor_invalid"><![CDATA[The code is incorrect or has expired.]]></string>
+	<string name="_sys_account_two_factor_phone"><![CDATA[This account needs a verified phone number before you can enable two-factor authentication.]]></string>
+	<string name="_sys_account_two_factor_required"><![CDATA[An administrator requires two-factor authentication for your account.]]></string>
+	<string name="_sys_account_two_factor_saved"><![CDATA[Two-factor authentication settings saved.]]></string>
+	<string name="_sys_account_two_factor_sms"><![CDATA[Your code to change two-factor authentication is {0}.]]></string>
+	<string name="_sys_account_two_factor_target"><![CDATA[You are changing two-factor authentication for account #{0}. Enter your own password to continue.]]></string>
+	<string name="_sys_account_two_factor_title"><![CDATA[Two-factor authentication]]></string>
+	<string name="_sys_account_two_factor_use"><![CDATA[Require a code by SMS at sign-in]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[No confirmation]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email is confirmed]]></string>
 	<string name="_sys_acc_confirmation_type_phone"><![CDATA[phone is confirmed]]></string>

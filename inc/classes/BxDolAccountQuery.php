@@ -345,6 +345,17 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
         return $this->query($sSql);
     }
 
+    // A concurrent phone change or administrator decision invalidates an outstanding challenge.
+    public function setTwoFactor(array $aAccount, int $iNext)
+    {
+        return $this->query("UPDATE `sys_accounts` SET `two_factor` = :next
+            WHERE `id` = :id AND `two_factor` = :previous AND `phone` = :phone
+            AND (:disable = 1 OR (`phone` <> '' AND `phone_confirmed` = 1))", [
+            'next' => $iNext, 'previous' => (int)$aAccount['two_factor'], 'id' => (int)$aAccount['id'],
+            'phone' => $aAccount['phone'], 'disable' => (int)($iNext === 0),
+        ]);
+    }
+
     /**
      * Keep a new email address waiting for its confirmation; '' cancels it.
      * The account keeps signing in and recovering the password with `email` meanwhile.

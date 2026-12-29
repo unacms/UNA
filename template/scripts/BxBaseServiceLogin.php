@@ -558,9 +558,14 @@ class BxBaseServiceLogin extends BxDol
      */
     public static function start2faLogin($iAccountId, $bRememberMe = false, $sRelocate = '')
     {
-        $bOn = getParam('sys_account_activation_2fa_enable') == 'on' && getParam('sys_sms_default') != '';
-        $oAccount = $bOn ? BxDolAccount::getInstance((int)$iAccountId) : null;
+        $sMode = getParam('sys_account_activation_2fa_enable');
+        if ($sMode !== 'account' && ($sMode !== 'on' || getParam('sys_sms_default') == ''))
+            return '';
+
+        $oAccount = BxDolAccount::getInstance((int)$iAccountId);
         $aAccountInfo = $oAccount ? $oAccount->getInfo() : false;
+        if ($sMode === 'account' && empty($aAccountInfo['two_factor']))
+            return '';
 
         // the code isn't asked again within the lifetime of the last sign-in
         $iLifetime = (int)getParam('sys_account_activation_2fa_lifetime');
