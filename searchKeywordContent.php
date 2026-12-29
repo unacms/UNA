@@ -24,7 +24,7 @@ if (bx_get('keyword')){
 
     $sClass = bx_get_search_class_name();
 
-    $o = new $sClass(bx_get('section'));
+    $o = $sClass::getObjectInstance(bx_get('section'));
     $o->setLiveSearch(bx_get('live_search') ? 1 : 0);
     $o->setMetaType(bx_process_input(bx_get('type')));
     $o->setCategoryObject(bx_process_input(bx_get('cat')));

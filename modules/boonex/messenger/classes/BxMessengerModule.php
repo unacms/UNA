@@ -1429,7 +1429,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
                 return $aModule['name'];
             }, $aModules);
 
-            $o = new BxDolSearch($aModules);
+            $o = BxDolSearch::getObjectInstance($aModules);
             $o->setDataProcessing(true);
             $o->setCustomSearchCondition(array('keyword' => $sTerm));
             $o->setCustomCurrentCondition(array(

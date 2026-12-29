@@ -53,6 +53,29 @@ class BxDolSearch extends BxDol
     protected $_aUnitsSlice = null; ///< API search in several sections: the rows to build units for, @see setUnitsSlice
 
     /**
+     * Each caller needs its own filters, pagination and output mode.
+     *
+     * @hooks
+     * @hookdef hook-simple_search-get_object_instance 'simple_search', 'get_object_instance' - supply a simple search instance
+     * - `class` - requested search class, including the selected template or provider
+     * - `choice` - section selection passed to the constructor
+     * - `instance` - by reference, supply a fresh instance of the requested class or a subclass
+     *   using its constructor. Calling the factory here would trigger this hook again.
+     * @hook @ref hook-simple_search-get_object_instance
+     */
+    public static function getObjectInstance($aChoice = ''): static
+    {
+        $oSearch = null;
+        bx_alert('simple_search', 'get_object_instance', 0, false, [
+            'class' => static::class,
+            'choice' => $aChoice,
+            'instance' => &$oSearch,
+        ]);
+
+        return $oSearch instanceof static ? $oSearch : new static($aChoice);
+    }
+
+    /**
      * Constructor
      * @param array $aChoice - array of choosen classes (will take a part only existing in `sys_objects_search` table)
      */

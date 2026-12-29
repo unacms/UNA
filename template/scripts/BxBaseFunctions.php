@@ -1670,7 +1670,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     {
         $sContent = '';
 
-        $oSearch = new BxTemplSearch();
+        $oSearch = BxTemplSearch::getObjectInstance();
         $oSearch->setLiveSearch(true);
         $sContent .= $this->_oTemplate->parsePageByName('search.html', array(
             'search_form' => $oSearch->getForm(BX_DB_CONTENT_ONLY),

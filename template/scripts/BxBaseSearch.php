@@ -22,7 +22,7 @@ class BxBaseSearch extends BxDolSearch
     protected $_iSearchLenth;
     protected $_sSearchFunctionParams;
 
-    public function __construct($aChoice, $oTemplate)
+    public function __construct($aChoice, $oTemplate = false)
     {
         if (!is_array($aChoice) && $aChoice != '')
             $aChoice = array($aChoice);

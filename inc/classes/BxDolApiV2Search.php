@@ -305,7 +305,7 @@ class BxDolApiV2Search
     {
         $oResult = null;
         $aData = self::isolated(function () use ($sSection, $sQuery, $iStart, $iPerPage, &$oResult) {
-            $oSearch = new BxDolSearch([$sSection]);
+            $oSearch = BxDolSearch::getObjectInstance([$sSection]);
             $oResult = $oSearch->getSearchResultObject($sSection);
             if (!$oResult || !empty($oResult->isError))
                 return null;

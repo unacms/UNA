@@ -29,6 +29,7 @@ class BxTestCoreExtensionHooksAlertsResponse extends BxDolAlertsResponse
 
 /**
  * The hooks that let a module change a core decision without a core patch:
+ * - `simple_search` / `get_object_instance` and the existing keyword class override;
  * - `system` / `ai_chat_context_check`: who may chat with an AI agent in a context;
  * - `bx_timeline` / `is_allowed_edit` and `is_allowed_delete`: a module may deny editing or deleting an event, its author
  *   included, admins are not asked;
@@ -116,6 +117,67 @@ class CoreExtensionHooksTest extends BxDolIntegrationTestCase
             return $a['action'] === $sAction;
         }));
     }
+
+    public function testSearchInstancesAreIndependentAndKeepTheRequestedClass(): void
+    {
+        $this->bxInstallHandler('simple_search', ['get_object_instance']);
+        $oFirst = BxDolSearch::getObjectInstance(['unused_section']);
+        $oFirst->setUnitsSlice(5, 10);
+        $oSecond = BxDolSearch::getObjectInstance(['unused_section']);
+        $this->assertNotSame($oFirst, $oSecond);
+        $this->assertNull((new ReflectionProperty(BxDolSearch::class, '_aUnitsSlice'))->getValue($oSecond));
+        $this->assertFalse($oSecond->getSearchResultObject('unused_section'));
+        $aAlerts = $this->bxAlerts('get_object_instance');
+        $this->assertCount(2, $aAlerts);
+        $this->assertSame(BxDolSearch::class, $aAlerts[0]['extras']['class']);
+        $this->assertSame(['unused_section'], $aAlerts[0]['extras']['choice']);
+
+        BxTestCoreExtensionHooksAlertsResponse::$fChange = static function ($oAlert) use ($oFirst) {
+            $oAlert->aExtras['instance'] = $oFirst;
+        };
+        $this->assertInstanceOf(BxTemplSearch::class, BxTemplSearch::getObjectInstance());
+    }
+
+    public function testKeywordServiceUsesTheSearchFactory(): void
+    {
+        $this->bxInstallHandler('simple_search', ['get_object_instance']);
+        BxTestCoreExtensionHooksAlertsResponse::$fChange = static function ($oAlert) {
+            $oAlert->aExtras['instance'] = new class($oAlert->aExtras['choice']) extends BxTemplSearch {
+                public function response()
+                {
+                    return $this->_aCustomSearchCondition['keyword'];
+                }
+            };
+        };
+        $oServices = new BxTemplServicesSearch();
+        $this->assertSame('fixture', $oServices->serviceKeywordSearch('unused_section', ['keyword' => 'fixture']));
+        $this->assertSame(['unused_section'], $this->bxAlerts('get_object_instance')[0]['extras']['choice']);
+    }
+
+
+    public function testStandaloneKeywordSearchHookStillControlsTheSearchPage(): void
+    {
+        $this->bxInstallHandler('system', ['search_keyword']);
+        $oCustom = new class {
+            public function __construct(public $mSection = null) {}
+            public array $aSettings = [];
+
+            public function __call($sName, $aArgs)
+            {
+                $this->aSettings[$sName] = $aArgs[0];
+            }
+        };
+        BxTestCoreExtensionHooksAlertsResponse::$fChange = static function ($oAlert) use ($oCustom) {
+            $oAlert->aExtras['class_name_ref'] = $oCustom::class;
+        };
+        $_GET['section'] = 'custom_section';
+        $oMethod = new ReflectionMethod(BxBaseServicesSearch::class, '_getSearchObject');
+        $oSearch = $oMethod->invoke(new BxTemplServicesSearch());
+        $this->assertInstanceOf($oCustom::class, $oSearch);
+        $this->assertSame('custom_section', $oSearch->mSection);
+        $this->assertSame(['setLiveSearch', 'setMetaType', 'setCategoryObject'], array_keys($oSearch->aSettings));
+    }
+
 
     public function testAiChatContextCheckCanDenyAndGetsANormalizedContext(): void
     {
