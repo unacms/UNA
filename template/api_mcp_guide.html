@@ -11,13 +11,13 @@ You are an AI assistant, and a person asked you to connect to this site. Its MCP
 Add it in your own client, for all projects unless the person wants it in one.
 <bx_if:sign_in>
 
-**Sign in (preferred).** If your client can sign in to an MCP server (OAuth), give it the address only. The person signs in and approves in the browser that opens.
+**Sign in (preferred).** If your client can sign in to an MCP server (OAuth), give it the address only. The person signs in and approves in the browser that opens. Tell them only the steps for this: a token is not needed then, so don't offer one.
 
 - Claude Code: `claude mcp add --transport http --scope user __name__ __url__`, then in a new session `/mcp`
 - Codex: `codex mcp add __name__ --url __url__`, then `codex mcp login __name__`
 - OpenCode: `opencode mcp add __name__ --url __url__`, then `opencode mcp auth __name__`
 - Cursor: add `"__name__": { "url": "__url__" }` to `mcpServers` in `~/.cursor/mcp.json`, then the person presses Connect at the server in Cursor's MCP settings
-- Antigravity: `agy mcp add __name__ __url__`, or in the app Plugins > Installed > MCP Servers > + > Custom with the address, then the person presses Authenticate at the server there (in the CLI: `/mcp`)
+- Antigravity: `agy mcp add __name__ __url__`, or in the app Plugins > Installed > MCP Servers > + > Custom with the address, then the person presses Authenticate at the server there (in the CLI: `/mcp`), approves in the browser, copies the code it shows, pastes it into Antigravity's "Enter authorization code" field and presses Submit
 - DeepSeek Harness: Plugins, switch on Connectors under Experimental plugins, then + > Add MCP server: URL with the address, authentication OAuth, and the person signs in from the server's page
 - Kimi Code: add `"__name__": { "url": "__url__" }` to `mcpServers` in `~/.kimi-code/mcp.json`, then `/mcp-config login __name__`
 - Qwen Code: `qwen mcp add --scope user --transport http __name__ __url__`, then the person signs in at the server in `/mcp`
