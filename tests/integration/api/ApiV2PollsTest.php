@@ -152,6 +152,67 @@ class ApiV2PollsTest extends ApiV2TestCase
         $this->assertSame(404, $this->vote($aOther, $aOtherPoll['id'], $aOtherPoll['options'][0]['id'])['status']);
     }
 
+    public function testWeightedAnswersKeepVoteCountsAndRespectHiddenResults(): void
+    {
+        [$iViewer, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aPoll = $this->makePoll($aAuth, 'ApiV2Test points', ['Against', 'Neutral', 'For']);
+        $iPoll = (int)$aPoll['id'];
+        $oModule = BxDolModule::getInstance('bx_polls');
+        $oDb = $oModule->_oDb;
+        $aEntry = $oDb->getContentInfoById($iPoll);
+        $aIds = array_column($aPoll['options'], 'id');
+        $aAnswers = array_column($aPoll['options'], 'title');
+        $fnWeights = static fn() => array_map('intval', array_column($oDb->getSubentries(['type' => 'entry_id', 'entry_id' => $iPoll]), 'weight'));
+        $this->assertSame([1, 1, 1], $fnWeights(), 'Older clients get one point per vote');
+        $oTemplate = clone (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oModule->_oTemplate);
+        $this->assertStringNotContainsString(_t('_bx_polls_txt_total_points', 0), $oTemplate->entryResults($aEntry)['content']);
+
+        $fnEdit = function ($aWeights, $aExtra = []) use ($oModule, $aEntry, $aAnswers, $aIds) {
+            $oForm = clone $oModule->getFormsHelper()->getObjectFormEdit();
+            $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
+            $oForm->aParams['csrf']['disable'] = true;
+            $aValues = $aExtra + ['do_submit' => 1, 'allow_view_to' => $aEntry['allow_view_to'], 'subentries' => $aAnswers, 'subentries_ids' => $aIds, 'text' => $aEntry['text'], 'cat' => $aEntry['cat']];
+            if($aWeights !== null)
+                $aValues['subentries_weights'] = $aWeights;
+            $oForm->initChecker($aEntry, $aValues);
+            $this->assertTrue($oForm->isSubmitted());
+            return $oForm;
+        };
+
+        foreach([['-6', 0, 1], [0, 1, 6], [0, '', 1], [0, 1], [1, 1, []], [0, '1.5', 1]] as $aInvalid)
+            $this->assertFalse($fnEdit($aInvalid)->isValid());
+        $this->assertFalse($fnEdit([1, 1, 1], ['subentries_ids' => [$aIds[0], $aIds[0], $aIds[2]]])->isValid());
+
+        $oForm = $fnEdit(['-5', '+0', '+5']);
+        $this->assertTrue($oForm->isValid(), $oForm->getFormErrors());
+        $oForm->processSubentriesUpdate('subentries', $iPoll);
+        $this->assertSame([-5, 0, 5], $fnWeights());
+
+        $oForm = $fnEdit(null);
+        $this->assertTrue($oForm->isValid(), $oForm->getFormErrors());
+        $oForm->processSubentriesUpdate('subentries', $iPoll);
+        $this->assertSame([-5, 0, 5], $fnWeights(), 'An older client editing the question preserves points');
+
+        $aVote = $this->vote($aAuth, $aPoll['id'], $aIds[0]);
+        $this->assertSame([1, 0, 0], array_column($aVote['json']['options'], 'votes'));
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $this->assertFalse($fnEdit([5, 0, 5])->isValid(), 'A vote locks the weight of that answer');
+        $sResult = $oTemplate->entryResults($aEntry)['content'];
+        $this->assertStringContainsString(_t('_bx_polls_txt_total_points', -5), $sResult);
+        $this->assertStringContainsString(_t('_bx_polls_txt_subentry_vote_percent', 100), $sResult);
+
+        $oApi = clone $oTemplate;
+        (new ReflectionProperty($oApi, '_bIsApi'))->setValue($oApi, true);
+        $this->assertSame([-5, 0, 0], array_column($oApi->entryResults($aEntry), 'points'));
+        $aEntry['hidden_results'] = 1;
+        $this->assertSame('', $oTemplate->entryResults($aEntry));
+        $this->assertSame([], $oApi->entryResults($aEntry));
+        foreach($oApi->entrySubentries($aEntry) as $aRow)
+            $this->assertSame([], array_intersect_key($aRow, array_flip(['votes', 'weight', 'rate', 'points'])));
+    }
+
     public function testResultsHiddenUntilOneVotes(): void
     {
         list($iViewer, $sToken) = $this->userToken();

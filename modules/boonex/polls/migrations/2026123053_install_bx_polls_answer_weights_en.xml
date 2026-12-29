@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_polls_form_entry_input_subentries_weight"><![CDATA[Points per vote]]></string_add>
+    <string_add name="_bx_polls_form_entry_input_subentries_weight_err"><![CDATA[Choose a value from -5 to +5 for each answer. You can’t change the points for an answer that already has votes.]]></string_add>
+    <string_add name="_bx_polls_txt_vote_points"><![CDATA[Points: {0}]]></string_add>
+    <string_add name="_bx_polls_txt_total_points"><![CDATA[Total points: {0}]]></string_add>
+</resources>

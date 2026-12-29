@@ -257,8 +257,16 @@ class BxPollsTemplate extends BxBaseModTextTemplate
         $CNF = &$this->getModule()->_oConfig->CNF;
 
         $aSubentries = $this->_oDb->getSubentries(array('type' => 'entry_id', 'entry_id' => $aData[$CNF['FIELD_ID']]));
-		if($this->_bIsApi)
+        if($this->_bIsApi) {
+            // The ballot never contains scoring information.
+            $bHidden = !empty($aData[$CNF['FIELD_HIDDEN_RESULTS']]) && !$this->getModule()->isPerformed($aData[$CNF['FIELD_ID']]);
+            foreach($aSubentries as $i => $aRow) {
+                unset($aSubentries[$i]['weight']);
+                if($bHidden)
+                    unset($aSubentries[$i]['votes'], $aSubentries[$i]['rate']);
+            }
             return $aSubentries;
+        }
 
         if(empty($aSubentries) || !is_array($aSubentries))
             return '';
@@ -302,8 +310,13 @@ class BxPollsTemplate extends BxBaseModTextTemplate
             return $this->_bIsApi ? [] : '';
         
         $iTotal = 0;
-        foreach($aSubentries as $aSubentry)
+        $iPoints = 0;
+        $bWeighted = false;
+        foreach($aSubentries as $aSubentry) {
             $iTotal += $aSubentry['votes'];
+            $iPoints += (int)$aSubentry['weight'] * (int)$aSubentry['votes'];
+            $bWeighted = $bWeighted || (int)$aSubentry['weight'] !== 1;
+        }
 
         $aTmplVarsSubentries = array();
         foreach($aSubentries as $aSubentry) {
@@ -311,13 +324,17 @@ class BxPollsTemplate extends BxBaseModTextTemplate
             $oVotes->setEntry($aData);
 
             $fPercent = $iTotal > 0 ? 100 * (float)$aSubentry['votes']/$iTotal : 0;
+            $iAnswerPoints = (int)$aSubentry['weight'] * (int)$aSubentry['votes'];
             $aTmplVarsSubentries[] = array_merge([
                 'title' => bx_process_output($aSubentry['title']),
                 'width' => (int)round($fPercent) . '%',
                 'percent' => _t('_bx_polls_txt_subentry_vote_percent', $iTotal > 0 ? round($fPercent, 2) : 0),
             ], ($this->_bIsApi ? [
+                'weight' => (int)$aSubentry['weight'],
+                'points' => $iAnswerPoints,
                 'votes' => $oVotes->getCounterAPI(['show_counter_empty' => true, 'show_counter_in_brackets' => false]),
             ] : [
+                'points' => $bWeighted ? _t('_bx_polls_txt_vote_points', $iAnswerPoints) : '',
                 'votes' => $oVotes->getCounter(['show_counter_empty' => true, 'show_counter_in_brackets' => false]),
                 'js_code' => $oVotes->getJsScript(['dynamic_mode' => $bDynamic])
             ]));
@@ -326,6 +343,10 @@ class BxPollsTemplate extends BxBaseModTextTemplate
         return $this->_bIsApi ? $aTmplVarsSubentries : $this->parseHtmlByName('subentries_results.html', array(
             'html_id' => $this->_oConfig->getHtmlIds('content') . $iContentId,
             'bx_repeat:subentries' => $aTmplVarsSubentries,
+            'bx_if:weighted' => [
+                'condition' => $bWeighted,
+                'content' => ['total_points' => _t('_bx_polls_txt_total_points', $iPoints)],
+            ],
         ));
     }
 }
