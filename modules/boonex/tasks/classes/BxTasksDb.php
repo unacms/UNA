@@ -1775,6 +1775,18 @@ class BxTasksDb extends BxBaseModTextDb
         return array_map('intval', $this->getPairs("SELECT `" . $CNF['FIELD_ID'] . "` AS `id`, `" . $CNF['FIELD_CLAIMED_BY'] . "` AS `holder` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_CLAIMED_BY'] . "` <> 0 AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . $sWhere . " ORDER BY `" . $CNF['FIELD_LEASE_UNTIL'] . "` ASC LIMIT " . (int)$iLimit, 'id', 'holder', $aBindings));
     }
 
+    /**
+     * Before a completed task is reopened: it goes to Todo, unless its state is one to be taken in
+     * already (Backlog, Todo). One left Done, or in progress with nobody on it, could not be claimed.
+     * @return bool whether the state changed
+     */
+    public function moveCompletedToTodo($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_TODO . " WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_COMPLETED'] . "` = 1 AND `" . $CNF['FIELD_STATE'] . "` NOT IN (" . $this->_sqlReadyStates() . ")", ['id' => (int)$iId]) === 1;
+    }
+
     /** Nobody holds the task any more; its state stays. */
     public function releaseClaim($iId)
     {

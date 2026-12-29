@@ -374,6 +374,37 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame((string)BX_TASKS_STATE_TODO, $this->http('GET', $sUrl, $aMember)['json']['state']['id']);
     }
 
+    public function testAReopenedTaskIsClaimedAgain(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest reopened', 'assignee_ids' => []]);
+        $sUrl = 'tasks/' . $aTask['id'];
+        $fState = function (array $aBody) use ($sUrl, $aOwner) {
+            $a = $this->http('PATCH', $sUrl, $aOwner, json_encode($aBody));
+            $this->assertSame(200, $a['status'], $a['body']);
+            return [$a['json']['completed'], (int)($a['json']['state']['id'] ?? 0)];
+        };
+
+        // finished with a done state
+        $this->assertSame([true, BX_TASKS_STATE_DONE], $fState(['state_id' => (string)BX_TASKS_STATE_DONE]));
+        $this->assertSame([false, BX_TASKS_STATE_TODO], $fState(['completed' => false]));
+        $a = $this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup]));
+        $this->assertSame([200, $aTask['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // completed while it was claimed: its state stayed In Progress
+        $this->assertSame([true, BX_TASKS_STATE_IN_PROGRESS], $fState(['completed' => true]));
+        $this->assertSame([false, BX_TASKS_STATE_TODO], $fState(['completed' => false]));
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+
+        // reopened with a state it has that one, and Backlog stays
+        $this->assertSame([true, BX_TASKS_STATE_DONE], $fState(['state_id' => (string)BX_TASKS_STATE_DONE]));
+        $this->assertSame([false, BX_TASKS_STATE_IN_REVIEW], $fState(['state_id' => (string)BX_TASKS_STATE_IN_REVIEW]));
+        $this->assertSame([true, BX_TASKS_STATE_BACBLOG], $fState(['state_id' => (string)BX_TASKS_STATE_BACBLOG, 'completed' => true]));
+        $this->assertSame([false, BX_TASKS_STATE_BACBLOG], $fState(['completed' => false]));
+    }
+
     public function testAQuestionKeepsATaskOutOfTheQueueUntilSomeoneAnswers(): void
     {
         list($iGroup, $iOwner, $iMember, $iOutsider) = $this->groupWithMember();

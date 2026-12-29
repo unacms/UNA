@@ -572,8 +572,15 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
     public function serviceSetCompleted($iContentId, $iCompleted)
     {
-        if(!$this->isAllowManage($iContentId) || !$this->complete($iContentId, $iCompleted))
+        if(!$this->isAllowManage($iContentId))
             return ['code' => 1];
+
+        // reopened without a new state, it is there to be taken again
+        $bToTodo = !$iCompleted && $this->_oDb->moveCompletedToTodo($iContentId);
+        if(!$this->complete($iContentId, $iCompleted))
+            return ['code' => 1];
+        if($bToTodo)
+            $this->_logState($iContentId, BX_TASKS_STATE_TODO);
 
         return $this->_bIsApi ? [
             'title' => _t('_bx_tasks_menu_item_title_system_set_' . ($iCompleted ? 'un' : '') . 'completed'),

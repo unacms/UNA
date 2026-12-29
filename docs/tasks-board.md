@@ -65,7 +65,8 @@ goes on without one.
 
 **Not finished.** A task that is given back goes to Todo. When an assistant hangs or is closed, the site
 puts its task back in Todo once the time is up (cron, every minute, or the next claim) and says so in the activity. A task
-that a person moved to In Progress has no time limit and stays.
+that a person moved to In Progress has no time limit and stays. A completed task that is reopened goes to
+Todo too, unless it is in Backlog.
 
 The task's Info block shows **Working on it** and **Until** while somebody holds the task, and
 **Waits for** with the open tasks it depends on. Named values (`meta`, such as `pr`) are only in the
