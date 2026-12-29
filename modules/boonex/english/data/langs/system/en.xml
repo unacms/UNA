@@ -1236,6 +1236,7 @@
     <string name="_adm_form_dsc_pre_values_icon"><![CDATA[Icon to show in a list (if supported)]]></string>
     <string name="_adm_form_dsc_pre_values_icon_color"><![CDATA[Color for the icon in light and dark mode. Leave empty to inherit the default text color.]]></string>
     <string name="_adm_form_dsc_search_forms_fields_search_type"><![CDATA[The type of control element in search form]]></string>
+    <string name="_adm_form_dsc_search_forms_remember"><![CDATA[Restore recent filters when members return to this search form during the same web session. This does not run a search automatically.]]></string>
     <string name="_adm_form_dsc_search_forms_title"><![CDATA[Name of the search form. Displayed in Studio only.]]></string>
     <string name="_adm_form_err_cannot_process_action"><![CDATA[Cannot process action. It does not have an associated handler.]]></string>
     <string name="_adm_form_err_displays_edit"><![CDATA[Cannot update display]]></string>
@@ -1532,6 +1533,7 @@
     <string name="_adm_form_txt_search_forms_manage_fields"><![CDATA[Manage fields]]></string>
     <string name="_adm_form_txt_search_forms_module"><![CDATA[Module]]></string>
     <string name="_adm_form_txt_search_forms_n_fields"><![CDATA[{0} fields]]></string>
+    <string name="_adm_form_txt_search_forms_remember"><![CDATA[Remember search filters]]></string>
     <string name="_adm_form_txt_search_forms_title"><![CDATA[System name]]></string>
     <string name="_adm_form_txt_select_display"><![CDATA[Select Display...]]></string>
     <string name="_adm_form_txt_select_form"><![CDATA[Select Form...]]></string>

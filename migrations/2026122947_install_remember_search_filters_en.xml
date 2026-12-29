@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_form_txt_search_forms_remember"><![CDATA[Remember search filters]]></string_add>
+    <string_add name="_adm_form_dsc_search_forms_remember"><![CDATA[Restore recent filters when members return to this search form during the same web session. This does not run a search automatically.]]></string_add>
+</resources>

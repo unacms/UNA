@@ -487,9 +487,76 @@ class BxBaseSearchExtended extends BxDolSearchExtended
         $aValues = !$bJsMode && $bCondition ? $aParams['cond'] : array();
 
         $this->_oForm = new $sClass($aForm, $this->_oTemplate);
+
+        // Only a member's interactive search can update this session. A link with
+        // filters, a preset, or a paging request must not replace their choices.
+        $bRemember = !empty($this->_aObject['remember_filters']) && !$this->_bIsApi
+            && !$bCondition && !$bJsMode && bx_get('filters') === false
+            && !BxBasePage::isRenderingForSharedCache() && getLoggedId() && bx_get_logged_profile_id();
+        if($bRemember && !$this->_oForm->isSubmitted())
+            $aValues = $this->getRememberedFilters($iContextId);
+
         $this->_oForm->initChecker($aValues, $aValues);
+        if($bRemember && $this->_oForm->isSubmittedAndValid())
+            $this->rememberFilters($iContextId);
 
         return $this->_oForm;
+    }
+
+    protected function filterKey($iContextId)
+    {
+        return getLoggedId() . ':' . bx_get_logged_profile_id() . ':' . $iContextId . ':' . $this->_sObject;
+    }
+
+    protected function canRememberFilter($aInput)
+    {
+        if(!empty($aInput['secret']) || !BxDolForm::isVisible($aInput))
+            return false;
+
+        if(preg_match('/password|passwd|token|secret|email|phone|address|location|captcha|allow_view_to/i', $aInput['name']))
+            return false;
+
+        return in_array($aInput['type'], ['text', 'select', 'checkbox', 'switcher', 'checkbox_set', 'select_multiple', 'text_range', 'datepicker_range', 'datetime_range'], true);
+    }
+
+    protected function getRememberedFilters($iContextId)
+    {
+        $aSearches = BxDolSession::getInstance()->getValue('sys_search_filters');
+        $aValues = [];
+        foreach($aSearches[$this->filterKey($iContextId)] ?? [] as $sName => $aSaved) {
+            $aInput = $this->_oForm->aInputs[$sName] ?? null;
+            if($aInput && $aInput['type'] === $aSaved['type'] && $this->canRememberFilter($aInput))
+                $aValues[$sName] = $aSaved['value'];
+        }
+        return $aValues;
+    }
+
+    protected function rememberFilters($iContextId)
+    {
+        $aValues = [];
+        foreach($this->_oForm->aInputs as $sName => $aInput) {
+            if(!$this->canRememberFilter($aInput))
+                continue;
+
+            $mixedPosted = BxDolForm::getSubmittedValue($sName, $this->_oForm->aFormAttrs['method']);
+            if($mixedPosted === false || $mixedPosted === '')
+                continue;
+
+            if(is_array($mixedPosted) && (count($mixedPosted) > 32 || array_filter($mixedPosted, 'is_array') || bx_is_empty_array($mixedPosted)))
+                continue;
+
+            $mixedValue = $this->_oForm->getCleanValue($sName);
+            $aValues[$sName] = ['type' => $aInput['type'], 'value' => $mixedValue];
+        }
+
+        // Bound both the size of a single search and total space in sys_sessions.
+        $oSession = BxDolSession::getInstance();
+        $aSearches = $oSession->getValue('sys_search_filters') ?: [];
+        $sKey = $this->filterKey($iContextId);
+        unset($aSearches[$sKey]);
+        if($aValues && get_mb_len(serialize($aValues)) <= 2048)
+            $aSearches[$sKey] = $aValues;
+        $oSession->setValue('sys_search_filters', array_slice($aSearches, -4, null, true));
     }
 }
 
