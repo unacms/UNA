@@ -1,77 +1,69 @@
 .unaca {
-  margin-left: auto;
-  margin-right: auto;
-  position: relative;
+    margin-inline: auto;
+    position: relative;
+    --bx-showcase-control: var(--bx-control-regular, 2.75rem);
 }
 
-.unaca-a {
-  display: none;
+.bx-media-desktop .unaca-ready:has(.unaca-c:enabled) {
+    padding-inline: var(--bx-showcase-control);
 }
 
 .unaca-cc {
-    /* The layer covers the cards. Only the arrows should receive clicks. */
     pointer-events: none;
     position: absolute;
-    width: 100%;
-    height: 100%;
-}
-.unaca-c-b{
-    position: absolute;
-    top: calc(50% - 30px);
-    left:-1rem;
-}
-.unaca-c-f{
-    position: absolute;
-    top: calc(50% - 30px);
-    right:-1rem;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .unaca-c {
-  pointer-events: auto;
-  justify-content: center;
-  transition: 0.3s all;
-    
-  z-index: 1;
+    pointer-events: auto;
+    width: var(--bx-showcase-control);
+    height: var(--bx-showcase-control);
+    cursor: pointer;
+    z-index: 1;
 }
-      
-.unaca-c label{
-    height: 48px;
-    width: 48px;
-    display: block;
-    z-index: 100;
-    position: absolute;
-    top:0px;
-    left:0px;
-     cursor: pointer;
+
+.unaca-c:disabled {
+    visibility: hidden;
 }
-.unaca-c svg{
-    position: absolute;
-    top:0px;
-    left:0px;
+
+.unaca-c:dir(rtl) svg {
+    transform: scaleX(-1);
 }
 
 .unaca-s {
     overflow: hidden;
-    width: calc(100% + 1rem);
-    margin-left: -0.5rem;
-    margin-right: -0.5rem;
 }
 
 .unaca-t {
+    display: flex;
     font-size: 0;
-     margin-bottom: 0px !important;
-    transition: all 0.3s ease 0s;
+    margin-bottom: 0 !important;
     white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    overflow: visible !important;
-    scroll-behavior: smooth;
+    overflow-x: auto !important;
     scroll-snap-type: x var(--tw-scroll-snap-strictness);
-    text-align: left !important;
+    text-align: start !important;
+}
+
+html[data-motion="full"] .unaca-t {
+    scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) .unaca-t {
+        scroll-behavior: smooth;
+    }
+}
+
+.bx-media-desktop .unaca-ready .unaca-t {
+    scrollbar-width: none;
 }
 
 .unaca-t > div {
     display: inline-flex !important;
-    vertical-align: top !important;
+    flex-shrink: 0;
     white-space: normal !important;
     width: 25% !important;
     scroll-snap-align: center;
@@ -79,7 +71,7 @@
     padding-bottom: 1px !important;
 }
 .bx-layout-column-wide .unaca-t > div {
-     width: 33.3% !important;
+     width: calc(100% / 3) !important;
 }
 
 .bx-layout-column-thin .unaca-t > div {
