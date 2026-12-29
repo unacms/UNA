@@ -88,7 +88,7 @@ class ImageMinimumsTest extends BxDolIntegrationTestCase
         $this->assertSame(BX_DOL_STORAGE_ERR_OK, $storage->getErrorCode());
     }
 
-    public function testIndependentModuleSettingsAndStorageCopy(): void
+    public function testIndependentModuleSettings(): void
     {
         $photos = $this->configure('bx_photos', 0, 0);
         $albums = $this->configure('bx_albums', 0, 50);
@@ -97,14 +97,50 @@ class ImageMinimumsTest extends BxDolIntegrationTestCase
         $this->assertGreaterThan(0, $id);
         $this->assertFalse($this->upload($albums, $small));
         $this->assertSame(BX_DOL_STORAGE_ERR_IMAGE_HEIGHT, $albums->getErrorCode());
-        $copy = $albums->storeFileFromStorage(['id' => $id, 'storage' => 'bx_photos_photos'], false, $this->profile);
-        if ($copy)
-            $this->files[] = [$albums, $copy];
-        $this->assertFalse($copy);
-        $this->assertSame(BX_DOL_STORAGE_ERR_IMAGE_HEIGHT, $albums->getErrorCode());
         $this->assertGreaterThan(0, $this->upload($albums, $this->picture(1, 50)));
         $this->configure('bx_photos', 3, 0);
         $this->assertGreaterThan(0, $this->upload($photos, $this->picture(3, 1)));
+    }
+
+    public function testStorageCopyUsesDestinationMinimum(): void
+    {
+        $photos = $this->configure('bx_photos', 0, 0);
+        $albums = $this->configure('bx_albums', 0, 50);
+        $id = $this->upload($photos, $this->picture(3, 4));
+        $this->assertGreaterThan(0, $id);
+
+        // CI installs a CLI site. Serve only the uploaded file on a temporary loopback port.
+        $dir = sys_get_temp_dir() . '/image-copy-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($dir, 0700));
+        $server = null;
+        $key = 'BxDolStorage!bx_photos_photos';
+        try {
+            $this->assertTrue(copy($photos->getFileLocalPath($id), $dir . '/photo.png'));
+            $server = new BxDolTestPhpServer($dir);
+            $source = $this->createStub(BxDolStorage::class);
+            $source->method('getFile')->willReturnCallback([$photos, 'getFile']);
+            $source->method('getFileUrlById')->willReturnMap([[$id, $server->url() . '/photo.png']]);
+            $GLOBALS['bxDolClasses'][$key] = $source;
+
+            $params = ['id' => $id, 'storage' => 'bx_photos_photos'];
+            $copy = $albums->storeFileFromStorage($params, false, $this->profile);
+            if ($copy)
+                $this->files[] = [$albums, $copy];
+            $this->assertFalse($copy);
+            $this->assertSame(BX_DOL_STORAGE_ERR_IMAGE_HEIGHT, $albums->getErrorCode());
+
+            $this->configure('bx_albums', 0, 4);
+            $copy = $albums->storeFileFromStorage($params, false, $this->profile);
+            if ($copy)
+                $this->files[] = [$albums, $copy];
+            $this->assertGreaterThan(0, $copy);
+        } finally {
+            $GLOBALS['bxDolClasses'][$key] = $photos;
+            $server?->stop();
+            if (is_file($dir . '/photo.png'))
+                unlink($dir . '/photo.png');
+            rmdir($dir);
+        }
     }
 
     public function testRotatedJpegUsesDisplayedDimensions(): void
