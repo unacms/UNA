@@ -1445,13 +1445,17 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         }
 
         $this->addJs(['BxDolUploader.js']);
-        $this->addJsTranslation(['_sys_uploader_image_reposition_info']);        
+        $this->addJsTranslation(['_sys_uploader_image_reposition_info', '_sys_txt_error_occured']);
         return $this->parseHtmlByName('image_tweak.html', [
             'id' => $aData['id'],
             'js_object' => $sJsName,
             'unique_id' => $sUniqId,
             'id' => $aData['id'],
             'allow_tweak' => $bAllowTweak,
+            'bx_if:cover_focus' => [
+                'condition' => $this instanceof BxBaseModProfileTemplate && $sField === ($this->_oConfig->CNF['FIELD_COVER'] ?? null),
+                'content' => ['unique_id' => $sUniqId],
+            ],
             'image_exists' => !$sField || $aData[$sField] == 0 ? 'bx-image-edit-buttons-no-image' : '',
             'field' => $sField,
             'action_url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri(),

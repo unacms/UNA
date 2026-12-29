@@ -143,8 +143,10 @@ class BxBaseModGeneralModule extends BxDolModule
 
     public function actionUpdateImagePosition($iContentId, $sFiledName, $sH, $sV)
     {
-        // TODO: check permissions
-        $this->serviceUpdateImagePosition($iContentId, $sFiledName, $sH, $sV);
+        if(($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest')
+            return;
+
+        echo (int)$this->serviceUpdateImagePosition($iContentId, $sFiledName, $sH, $sV);
     }
 
     public function actionApprove()
@@ -1374,20 +1376,39 @@ class BxBaseModGeneralModule extends BxDolModule
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $sFieldNamePos = 'FIELD_' . strtoupper($sFiledName) . '_POSITION';
-        if(!isset($CNF[$sFieldNamePos]))
+        if(!isLogged() || !in_array($sFiledName, $this->_getUpdateImageFields(), true))
+            return false;
+
+        $sFieldNamePos = 'FIELD_' . mb_strtoupper($sFiledName) . '_POSITION';
+        if(empty($CNF[$sFieldNamePos]))
+            return false;
+
+        $aData = $this->_oDb->getContentInfoById($iContentId);
+        if(!$aData)
+            return false;
+
+        $bProfileCover = $this instanceof BxBaseModProfileModule && $sFiledName === ($CNF['FIELD_COVER'] ?? null);
+        $sAllowed = $bProfileCover ? $this->checkAllowedChangeCover($aData) : $this->checkAllowedEdit($aData);
+        if($sAllowed !== CHECK_ACTION_RESULT_ALLOWED)
             return false;
 
         $sValue = '';
-        if($sH != '' || $sV != '')
-            $sValue = json_encode(['x' => $sH, 'y' => $sV]);
+        if($sH !== '' || $sV !== '') {
+            foreach([$sH, $sV] as $mixedPercent)
+                if(!is_numeric($mixedPercent) || !is_finite((float)$mixedPercent) || $mixedPercent < 0 || $mixedPercent > 100)
+                    return false;
 
-        $this->_oDb->updateEntriesBy([$CNF[$sFieldNamePos] => $sValue], [$CNF['FIELD_ID'] => $iContentId]);
-
-        if($this instanceof BxBaseModProfileModule) {
-            $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-            bx_content_cache_del_by_prefix('sprofile_unit_vars:' . $aContentInfo['profile_id'] . ':');
+            $aPosition = ['x' => (float)$sH, 'y' => (float)$sV];
+            if($bProfileCover)
+                $aPosition['focus'] = true;
+            $sValue = json_encode($aPosition);
         }
+
+        if($this->_oDb->updateEntriesBy([$CNF[$sFieldNamePos] => $sValue], [$CNF['FIELD_ID'] => $iContentId]) === false)
+            return false;
+
+        if($this instanceof BxBaseModProfileModule)
+            bx_content_cache_del_by_prefix('sprofile_unit_vars:' . $aData['profile_id'] . ':');
 
         return true;
     }

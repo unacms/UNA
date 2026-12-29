@@ -1235,8 +1235,22 @@ class BxBaseModProfileTemplate extends BxBaseModGeneralTemplate
     {
         $CNF = &$this->_oConfig->CNF;
 
-        if(isset($CNF['FIELD_COVER']) && $sField == $CNF['FIELD_COVER'] && $sUsage == 'unit_cover')
-            return '';
+        if(isset($CNF['FIELD_COVER']) && $sField == $CNF['FIELD_COVER']) {
+            if($sUsage == 'unit_cover')
+                return '';
+
+            // Earlier editors saved a placeholder X. Only an explicit focal point can move the cover horizontally.
+            $aPosition = json_decode($sSettings ?? '', true);
+            if(($aPosition['focus'] ?? false) === true) {
+                $fX = $aPosition['x'] ?? null;
+                $fY = $aPosition['y'] ?? null;
+                if(!is_numeric($fY) || $fY < 0 || $fY > 100)
+                    return '';
+                if(!is_numeric($fX) || $fX < 0 || $fX > 100)
+                    $fX = 50;
+                return 'background-position: ' . (float)$fX . '% ' . (float)$fY . '%';
+            }
+        }
 
         return parent::_getImageSettings($sField, $sSettings, $sUsage);
     }

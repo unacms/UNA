@@ -16,7 +16,7 @@ import {
 } from './menu-cover'
 import { Platform } from 'react-native'
 import { CoverImage, CoverBackButton } from './cover-elements'
-import { savedProfileCoverPosition } from 'app/lib/page-cover'
+import { profileCoverOffset, savedProfileCoverPosition } from 'app/lib/page-cover'
 import { getCoverAspectClass } from 'app/lib/image/upload-settings'
 import { useShowCoverBackButton } from 'app/components/elements/use-cover-back'
 import {
@@ -232,7 +232,7 @@ export function CoverMorphBody({
                                     mode="cover"
                                     coverPosition={Platform.OS === 'web' && !currentUser
                                         ? savedProfileCoverPosition(profileData.info?.cover_data)
-                                        : undefined}
+                                        : profileCoverOffset(profileData.info?.cover_data)}
                                     coverData={data?.cover}
                                     defaultArt={data?.cover_default}
                                     profileData={profileData}

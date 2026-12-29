@@ -6,6 +6,12 @@
     __uploader__
 </div>
 <div class="hidden">
+    <bx_if:cover_focus>
+        <div id="bx-image-focus-__unique_id__" class="bx-image-focus pointer-events-none absolute inset-0" aria-hidden="true">
+            <span class="bx-image-edit-move-info"><bx_text:_sys_uploader_image_reposition_info /></span>
+            <span class="bx-image-focus-point absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600 ring-2 ring-white shadow"></span>
+        </div>
+    </bx_if:cover_focus>
     <div id="bx-form-input-files-__unique_id__-upload-result"></div>
 </div>
 __uploader_js__
