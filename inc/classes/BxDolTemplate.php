@@ -3655,7 +3655,8 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
             if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
                 $aMatches = array();
-                preg_match($sKey, $sContent, $aMatches);
+                if(preg_match($sKey, $sContent, $aMatches) === false)
+                    return $this->_failedTemplatePattern(false);
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
@@ -3671,7 +3672,8 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             } 
             else if (strncmp($aKeysSrc[$i], $sKeyIf, 6) === 0) {
                 $aMatches = array();
-                preg_match($sKey, $sContent, $aMatches);
+                if(preg_match($sKey, $sContent, $aMatches) === false)
+                    return $this->_failedTemplatePattern(false);
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1]))
@@ -3761,7 +3763,8 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
             if(strpos($aKeys[$i], 'bx_repeat:') === 0) {
                 $aMatches = array();
-                preg_match($sKey, $sContent, $aMatches);
+                if(preg_match($sKey, $sContent, $aMatches) === false)
+                    return $this->_failedTemplatePattern(true);
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
@@ -3779,7 +3782,8 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             } 
             else if(strpos($aKeys[$i], 'bx_if:') === 0) {
                 $aMatches = array();
-                preg_match($sKey, $sContent, $aMatches);
+                if(preg_match($sKey, $sContent, $aMatches) === false)
+                    return $this->_failedTemplatePattern(true);
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
@@ -3806,7 +3810,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         try {
             $oTemplate = &$this;
 
-            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn)
+            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn) {
                 $sContent = preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $aVarValues, $mixedKeyWrapperHtml, $sCheckIn) {
                     $mixedResult = $oTemplate->getCached($aMatches[1], $aVarValues, $mixedKeyWrapperHtml, $sCheckIn, false);
                     if($mixedResult === false)
@@ -3814,6 +3818,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
                     return $mixedResult;
                 }, $sContent);
+                if($sContent === null)
+                    return $this->_failedTemplatePattern(true);
+            }
 
             $sContent = $this->_parseContentKeys($sContent);
         }
@@ -3841,12 +3848,22 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse Predefined Keys ---//
         $sContent = preg_replace($aKeys, $aValues, $sContent);
+        if($sContent === null)
+            return $this->_failedTemplatePattern(true);
 
         //--- Parse System Keys ---//
         $sContent = preg_replace( "'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", "<?php echo \$this->parseSystemKey('\\1', \$mixedKeyWrapperHtml);?>", $sContent);
 
-        return $sContent;
+        return $sContent === null ? $this->_failedTemplatePattern(true) : $sContent;
     }
+
+    private function _failedTemplatePattern($bCompiling)
+    {
+        $sStage = $bCompiling ? '_compileContent' : '_parseContent';
+        bx_log('sys_template', $sStage . ' PCRE failure: ' . preg_last_error_msg(), BX_LOG_ERR);
+        return $bCompiling ? false : '';
+    }
+
     protected function _parseContentKeys($sContent, $aCallbackPatterns = array())
     {
     	$oTemplate = &$this;
@@ -3862,48 +3879,53 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             "'<bx_page:([^\s]+) \/>'s" => "get_page",
         ));
 
-        foreach($aCallbackPatterns as $sPattern => $sAction)
+        foreach($aCallbackPatterns as $sPattern => $sAction) {
             $sContent = preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $sAction) {
-            $sResult = '';
+                $sResult = '';
 
-            switch($sAction) {
-                case 'get_image_auto':
-                    $sResult = $oTemplate->getImageAuto($aMatches[1]);
-                    break;
-                case 'get_image_url':
-                    $sResult = $oTemplate->getImageUrl($aMatches[1]);
-                    break;
-                case 'get_icon_url':
-                    $sResult = $oTemplate->getIconUrl($aMatches[1]);
-                    break;
-                case 'get_icon_inline':
-                    if(($sResult = $this->getIconContent($aMatches[1])) === false)
-                        $sResult = '';
-                    break;
-                case 'get_text':
-                    $sResult = _t($aMatches[1]);
-                    break;
-                case 'get_text_js':
-                    $sResult = bx_js_string(_t($aMatches[1]));
-                    break;
-                case 'get_text_attribute':
-                    $sResult = bx_html_attribute(_t($aMatches[1]));
-                    break;
-                case 'get_injection':
-                    $sResult = $oTemplate->processInjection($oTemplate->getPageNameIndex(), $aMatches[1]);
-                    break;
-                case 'get_menu':
-                    $sResult = $oTemplate->getMenu($aMatches[1]);
-                    break;
-                case 'get_page':
-                    $oPage = BxDolPage::getObjectInstanceByURI($aMatches[1], false, true);
-                    $oPage->setSubPage(true);
-                    $sResult = $oPage ? $oPage->getCode() : '';
-                    break;
-            }
+                switch($sAction) {
+                    case 'get_image_auto':
+                        $sResult = $oTemplate->getImageAuto($aMatches[1]);
+                        break;
+                    case 'get_image_url':
+                        $sResult = $oTemplate->getImageUrl($aMatches[1]);
+                        break;
+                    case 'get_icon_url':
+                        $sResult = $oTemplate->getIconUrl($aMatches[1]);
+                        break;
+                    case 'get_icon_inline':
+                        if(($sResult = $this->getIconContent($aMatches[1])) === false)
+                            $sResult = '';
+                        break;
+                    case 'get_text':
+                        $sResult = _t($aMatches[1]);
+                        break;
+                    case 'get_text_js':
+                        $sResult = bx_js_string(_t($aMatches[1]));
+                        break;
+                    case 'get_text_attribute':
+                        $sResult = bx_html_attribute(_t($aMatches[1]));
+                        break;
+                    case 'get_injection':
+                        $sResult = $oTemplate->processInjection($oTemplate->getPageNameIndex(), $aMatches[1]);
+                        break;
+                    case 'get_menu':
+                        $sResult = $oTemplate->getMenu($aMatches[1]);
+                        break;
+                    case 'get_page':
+                        $oPage = BxDolPage::getObjectInstanceByURI($aMatches[1], false, true);
+                        $oPage->setSubPage(true);
+                        $sResult = $oPage ? $oPage->getCode() : '';
+                        break;
+                }
 
-            return $sResult;
-        }, $sContent);
+                return $sResult;
+            }, $sContent);
+
+            // The next pattern would replace the PCRE error and coerce null to an empty string.
+            if($sContent === null)
+                throw new RuntimeException('PCRE parse failed: ' . preg_last_error_msg());
+        }
 
         return $sContent;
     }
