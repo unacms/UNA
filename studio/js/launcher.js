@@ -231,6 +231,13 @@ BxDolStudioLauncher.prototype.browserChangeType = function(oLink, sType) {
     $('.bx-std-launcher-browser .bx-std-lb-content .bx-std-lb-widgets.' + sContentActive).removeClass(sContentActive).siblings('.bx-std-lbw-' + sType).addClass(sContentActive);
 };
 
+BxDolStudioLauncher.prototype.showNotices = function(oButton) {
+    $(document).dolPopupAlert({
+        message: oButton.nextElementSibling.innerHTML,
+        onHide: function() { oButton.focus(); }
+    });
+};
+
 BxDolStudioLauncher.prototype.updateCache = function() {
     var oDate = new Date();
 

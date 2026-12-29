@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_txt_widget_show_notices"><![CDATA[Показать уведомления для приложения «{0}» ({1})]]></string_add>
+    <string_add name="_adm_dbd_notice_update"><![CDATA[Доступна новая версия UNA. Откройте раздел «Обновления» в приложении «Панель».]]></string_add>
+    <string_add name="_adm_dbd_notice_server"><![CDATA[Сервер не соответствует требованиям. В приложении «Панель» откройте раздел «Сервер» и выберите «Аудит».]]></string_add>
+</resources>

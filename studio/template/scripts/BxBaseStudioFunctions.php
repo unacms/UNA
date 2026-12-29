@@ -186,7 +186,12 @@ class BxBaseStudioFunctions extends BxBaseFunctions implements iBxDolSingleton
         $sIcon = BxDolStudioUtils::getWidgetIcon($mixedWidget);
         $bIcon = strpos($sIcon, '.') === false && strcmp(substr($sIcon, 0, 10), 'data:image') != 0;
 
-        $sNotices = !empty($aNotices[$mixedWidget['id']]) ? $aNotices[$mixedWidget['id']] : '';
+        $mixedNotices = $aNotices[$mixedWidget['id']] ?? '';
+        $aReasons = [];
+        if(is_array($mixedNotices['reasons'] ?? null))
+            foreach($mixedNotices['reasons'] as $sKey)
+                if(is_string($sKey) && $sKey !== '')
+                    $aReasons[] = ['text' => htmlspecialchars(_t($sKey))];
 
         $aModule = BxDolModuleQuery::getInstance()->getModuleByName($mixedWidget['module']);
         $bEnabled = empty($aModule) || !is_array($aModule) || (int)$aModule['enabled'] == 1;
@@ -218,11 +223,17 @@ class BxBaseStudioFunctions extends BxBaseFunctions implements iBxDolSingleton
                 )
             ),
             'bx_if:show_notice' => array(
-                'condition' => !empty($sNotices),
-                'content' => array(
-                    'content' => $sNotices
-                )
+                'condition' => is_scalar($mixedNotices) && !empty($mixedNotices),
+                'content' => ['content' => $mixedNotices]
             ),
+            'bx_if:show_notice_details' => [
+                'condition' => !empty($aReasons),
+                'content' => [
+                    'count' => count($aReasons),
+                    'label' => $aReasons ? htmlspecialchars(_t('_adm_txt_widget_show_notices', $sCaption, count($aReasons))) : '',
+                    'bx_repeat:reasons' => $aReasons,
+                ]
+            ],
             'bx_if:show_actions_left' => array(
                 'condition' => !empty($aTmplVarsActionsLeft),
                 'content' => array(

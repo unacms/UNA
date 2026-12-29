@@ -54,14 +54,17 @@ class BxDolStudioWidgets extends BxTemplStudioPage
 
     	$aResult = array();
     	foreach($aWidgets as $aWidget) {
-            $sNotices = '';
+            // Services may return a list of language keys in 'reasons' instead of a count.
+            // The cache is shared across languages, so resolve them only when rendering the tile.
+            $aWidget['include_reasons'] = true;
+            $mixedNotices = '';
             if(BxDolService::isSerializedService($aWidget['cnt_notices'])) {
                 $aService = BxDolService::decodeServiceCall($aWidget['cnt_notices']);
                 if ($aService)
-                    $sNotices = BxDolService::call($aService['module'], $aService['method'], array_merge(array($aWidget), isset($aService['params']) ? $aService['params'] : array()), isset($aService['class']) ? $aService['class'] : 'Module');
+                    $mixedNotices = BxDolService::call($aService['module'], $aService['method'], array_merge(array($aWidget), isset($aService['params']) ? $aService['params'] : array()), isset($aService['class']) ? $aService['class'] : 'Module');
             }
 
-            $aResult[$aWidget['id']] = $sNotices;
+            $aResult[$aWidget['id']] = $mixedNotices;
     	}
 
     	$oCache = $this->oDb->getDbCacheObject();

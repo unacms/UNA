@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_txt_widget_show_notices"><![CDATA[Show notifications for {0} ({1})]]></string_add>
+    <string_add name="_adm_dbd_notice_update"><![CDATA[A new version of UNA is available. Open Updates on the Dashboard.]]></string_add>
+    <string_add name="_adm_dbd_notice_server"><![CDATA[A server requirement was not met. Open Server on the Dashboard and select Audit.]]></string_add>
+</resources>

@@ -746,6 +746,8 @@
 	<string name="_adm_dbd_txt_us_online"><![CDATA[Online now]]></string>
 	<string name="_adm_dbd_txt_us_pending"><![CDATA[{0} pending]]></string>        
         <string name="_adm_dbd_msg_upgrade_started"><![CDATA[<b>The core system will be updated in about a minute.</b><br />Once the update is complete, please check for available module updates.]]></string>
+	<string name="_adm_dbd_notice_server"><![CDATA[A server requirement was not met. Open Server on the Dashboard and select Audit.]]></string>
+	<string name="_adm_dbd_notice_update"><![CDATA[A new version of UNA is available. Open Updates on the Dashboard.]]></string>
 	<string name="_adm_dbd_txt_su_database"><![CDATA[Database]]></string>
 	<string name="_adm_dbd_txt_su_system"><![CDATA[System]]></string>
 	<string name="_adm_dbd_txt_su_system_media"><![CDATA[System Media]]></string>
@@ -2737,6 +2739,7 @@
 	<string name="_adm_txt_widget_move_left"><![CDATA[Move {0} left]]></string>
 	<string name="_adm_txt_widget_move_right"><![CDATA[Move {0} right]]></string>
 	<string name="_adm_txt_widget_moved"><![CDATA[{0} moved to position {1} of {2}]]></string>
+	<string name="_adm_txt_widget_show_notices"><![CDATA[Show notifications for {0} ({1})]]></string>
 	<string name="_adm_txt_forgot_password"><![CDATA[Forgot password?]]></string>
 	<string name="_adm_txt_form_view_missing"><![CDATA[missing]]></string>
 	<string name="_adm_txt_icon_image_current"><![CDATA[Current icon image]]></string>
