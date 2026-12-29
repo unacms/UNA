@@ -69,6 +69,44 @@ class HashtagSuggestionsVisibilityTest extends BxDolIntegrationTestCase
         return array_map('strval', array_keys($a));
     }
 
+    public function testIgnoredHashtagsDoNotUseSlotsOrMatchPrefixes(): void
+    {
+        $sIgnored = getParam('sys_metatags_hashtags_ignored');
+        $sMax = getParam('sys_metatags_hashtags_max');
+        $sTag = self::PREFIX . 'artist';
+        $sAllowed = self::PREFIX . 'art';
+        $iId = $this->addPost($sTag);
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        try {
+            setParam('sys_metatags_hashtags_max', '1');
+            setParam('sys_metatags_hashtags_ignored', "#ZqhtvisArtist,  #Été\nanother");
+            $this->assertNotContains($sTag, $this->suggested());
+            $this->assertNotContains($sTag, array_column(BxDolMetatags::getHashtagsByTerm(self::PREFIX, 10), 'keyword'));
+            $this->assertSame('#' . $sTag, $oTags->keywordsParse($iId, '#' . $sTag));
+            $this->assertSame($sTag, $oTags->keywordsParseOne($iId, $sTag));
+
+            $sText = "#$sTag #été #$sAllowed";
+            $oTags->keywordsAdd($iId, $sText);
+            $this->assertSame([$sAllowed], $oTags->keywordsGet($iId));
+            $sHtml = $oTags->keywordsParse($iId, $sText);
+            $this->assertStringStartsWith("#$sTag #été ", $sHtml);
+            $this->assertSame(1, preg_match_all('/bx-tag-link/', $sHtml));
+
+            $oTags->keywordsAdd($iId, '#another');
+            $this->assertSame([], $oTags->keywordsGet($iId));
+            $this->assertSame('#another', $oTags->keywordsParse($iId, '<a class="bx-tag-link" href="/tag">#another</a>'));
+            $sOther = '<a class="bx-tag-link" href="/tag">#anotherDay</a>';
+            $this->assertSame($sOther, $oTags->keywordsParse($iId, $sOther));
+            setParam('sys_metatags_hashtags_ignored', '');
+            $oTags->keywordsAdd($iId, '#' . $sTag);
+            $this->assertSame([$sTag], $oTags->keywordsGet($iId));
+        } finally {
+            setParam('sys_metatags_hashtags_ignored', $sIgnored);
+            setParam('sys_metatags_hashtags_max', $sMax);
+        }
+    }
+
+
     public function testPublicActivePostIsSuggested(): void
     {
         $this->addPost(self::PREFIX . 'public');

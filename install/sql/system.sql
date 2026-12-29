@@ -1139,6 +1139,10 @@ INSERT IGNORE INTO `sys_options_categories` (`type_id`, `name`, `caption`, `hidd
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_hashtags'), `order` = 101 WHERE `name` = 'sys_metatags_hashtags_only' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'site_settings');
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_hashtags'), `order` = 102 WHERE `name` = 'sys_metatags_hashtags_max' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'site_settings');
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_hashtags'), `order` = 103 WHERE `name` = 'sys_metatags_mentions_max' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'site_settings');
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_error`, `order`)
+SELECT `id`, 'sys_metatags_hashtags_ignored', '_adm_stg_cpt_option_sys_metatags_hashtags_ignored', '_adm_stg_inf_option_sys_metatags_hashtags_ignored', '', 'text', '', '', '', 104
+FROM `sys_options_categories` WHERE `name` = 'sys_hashtags'
+AND NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_metatags_hashtags_ignored');
 UPDATE `sys_options_categories` SET `type_id` = (SELECT `id` FROM `sys_options_types` WHERE `name` = 'system_content'), `order` = 4 WHERE `name` = 'reactions' AND `type_id` IN (SELECT `id` FROM `sys_options_types` WHERE `name` IN ('system', 'advanced'));
 INSERT IGNORE INTO `sys_options_categories` (`type_id`, `name`, `caption`, `hidden`, `order`) SELECT `id`, 'sys_search', '_adm_stg_cpt_category_sys_search', 0, 5 FROM `sys_options_types` WHERE `name` = 'system_content';
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_search'), `order` = 101 WHERE `name` = 'sys_per_page_search_keyword_single' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'site_settings');

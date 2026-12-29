@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_metatags_hashtags_ignored"><![CDATA[Игнорируемые хештеги]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metatags_hashtags_ignored"><![CDATA[Введите хештеги через запятую или пробел, со знаком # или без него. Регистр букв не учитывается. Эти хештеги останутся обычным текстом.]]></string_add>
+</resources>

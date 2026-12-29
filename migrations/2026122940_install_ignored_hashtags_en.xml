@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_metatags_hashtags_ignored"><![CDATA[Ignored hashtags]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metatags_hashtags_ignored"><![CDATA[Enter hashtags separated by commas or spaces, with or without #. Matching ignores letter case. These hashtags stay as plain text.]]></string_add>
+</resources>

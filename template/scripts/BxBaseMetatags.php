@@ -37,7 +37,7 @@ class BxBaseMetatags extends BxDolMetatags
      */
     public function getKeywordsList($iId, $iMaxCount = 0, $bAsArray = false)
     {
-        $aKeywords = $this->keywordsGet($iId);
+        $aKeywords = self::filterHashtags($this->keywordsGet($iId));
         if(!$aKeywords)
             return $bAsArray ? array() : '';
 
@@ -67,6 +67,10 @@ class BxBaseMetatags extends BxDolMetatags
     public function getKeywordsCloud($mixedSection, $iMaxCount, $bAsArray = false, $aParams = [])
     {
         $aKeywords = $this->keywordsPopularList($iMaxCount, isset($aParams['context_id']) ? $aParams['context_id'] : 0);
+        $aIgnored = self::getIgnoredHashtags();
+        if ($aIgnored) {
+            $aKeywords = array_filter($aKeywords, static fn($sTag) => !isset($aIgnored[mb_strtolower($sTag)]), ARRAY_FILTER_USE_KEY);
+        }
         if(!$aKeywords)
             return $bAsArray ? array() : '';
         

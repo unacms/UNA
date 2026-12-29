@@ -198,6 +198,32 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
         return ($GLOBALS['bxDolClasses']['BxDolMetatags!'.$sObject] = $o);
     }
 
+    /** Reuse the parsed set on pages with many entries, including after a setting change. */
+    protected static function getIgnoredHashtags(): array
+    {
+        static $sLast = '';
+        static $aIgnored = [];
+        $sValue = (string)getParam('sys_metatags_hashtags_ignored');
+        if ($sLast !== $sValue) {
+            $sLast = $sValue;
+            $aIgnored = [];
+            foreach (preg_split('/[\s,]+/u', $sValue, -1, PREG_SPLIT_NO_EMPTY) as $sTag) {
+                $aIgnored[mb_strtolower(ltrim($sTag, '#'))] = true;
+            }
+        }
+        return $aIgnored;
+    }
+
+    protected static function filterHashtags(array $aKeywords): array
+    {
+        $aIgnored = self::getIgnoredHashtags();
+        if (!$aIgnored) {
+            return $aKeywords;
+        }
+
+        return array_values(array_filter($aKeywords, static fn($sTag) => !isset($aIgnored[mb_strtolower($sTag)])));
+    }
+
     /**
      * Get metatags by term. Only metatags of public and active content are returned,
      * the result doesn't depend on the current viewer.
@@ -208,6 +234,7 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
      */
     static public function getMetatagsDataByTerm($sMeta, $sMetaItem, $sTerm)
     {
+        $aIgnored = $sMeta === 'keywords' ? self::getIgnoredHashtags() : [];
         $bHashtagsOnly = getParam('sys_metatags_hashtags_only') == 'on';
         $aLabels = []; 
         if($bHashtagsOnly)
@@ -226,8 +253,10 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
 
             $aData = $oObject->_oQuery->$sMethod($sTerm);
             foreach($aData as $aMeta) {
-                if($bHashtagsOnly && in_array(strtolower($aMeta[$sMetaItem]), $aLabels))
+                $sKey = mb_strtolower($aMeta[$sMetaItem]);
+                if (isset($aIgnored[$sKey]) || ($bHashtagsOnly && in_array($sKey, $aLabels, true))) {
                     continue;
+                }
 
                 $aMatch = [];
                 if(!preg_match(self::$_sKeywordPattern, ' #' . $aMeta[$sMetaItem], $aMatch) || !isset($aMatch[1]) || strcasecmp($aMeta[$sMetaItem], $aMatch[1]) != 0) 
@@ -278,11 +307,14 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
             $aLabels = array_map(function ($sValue) { return mb_strtolower($sValue); }, BxDolLabel::getInstance()->getLabels(['type' => 'values']));
 
         $aResult = [];
+        $aIgnored = self::getIgnoredHashtags();
         // some may be left out: read a few more than are asked for
         foreach (BxDolMetatagsQuery::keywordsGetByTermAll($aObjects, $sTerm, $iLimit * 2) as $aRow) {
             $sKeyword = (string)$aRow['keyword'];
-            if ($aLabels && in_array(mb_strtolower($sKeyword), $aLabels))
+            $sKey = mb_strtolower($sKeyword);
+            if (isset($aIgnored[$sKey]) || ($aLabels && in_array($sKey, $aLabels, true))) {
                 continue;
+            }
 
             $aMatch = [];
             if (!preg_match(self::$_sKeywordPattern, ' #' . $sKeyword, $aMatch) || !isset($aMatch[1]) || mb_strtolower($aMatch[1]) !== mb_strtolower($sKeyword))
@@ -540,22 +572,33 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
     public function keywordsParse($iId, $s) 
     {
         $a = $this->keywordsGet($iId);
-        if (empty($a) || empty($s))
+        if (empty($s)) {
             return $s;
+        }
 
-        /**
-         * Replace <a> tags, which have 'bx-tag-link' class, with their content. 
-         * It's needed to avoid link inside link after hashtags parsing.
-         */
-        $s = preg_replace('/<a\b[^>]*\bbx-tag-link\b[^>]*>(.*?)<\/a>/si', '$1', $s);
+        $sLink = '/<a\b[^>]*\bbx-tag-link\b[^>]*>(.*?)<\/a>/si';
+        if (empty($a)) {
+            // An editor can save an ignored tag as a link even though it has no index row.
+            $aIgnored = self::getIgnoredHashtags();
+            if (!$aIgnored) {
+                return $s;
+            }
+            return preg_replace_callback($sLink, static function ($aMatch) use ($aIgnored) {
+                $sTag = mb_strtolower(ltrim(strip_tags($aMatch[1]), '#'));
+                return isset($aIgnored[$sTag]) ? $aMatch[1] : $aMatch[0];
+            }, $s);
+        }
 
-        foreach ($a as $sKeyword) {
+        // Unwrap the editor's links before relinking eligible tags.
+        $s = preg_replace($sLink, '$1', $s);
+
+        foreach (self::filterHashtags($a) as $sKeyword) {
             $f = function ($a) use ($sKeyword, $iId) {
                 return $a[1] . '<a class="bx-tag-link" rel="tag" href="' . $this->keywordsGetHashTagUrl($sKeyword, $iId) . '">' . (bx_is_api() ? '#' . $sKeyword : '<s>#</s><b>' . $sKeyword . '</b>') . '</a>';
             };
 
-            $s = preg_replace_callback('/([^\pN^\pL])\#(' . preg_quote($sKeyword, '/') . ')/u', $f, $s);
-            $s = preg_replace_callback('/^()\#(' . preg_quote($sKeyword, '/') . ')/u', $f, $s);
+            $s = preg_replace_callback('/([^\pN^\pL])\#(' . preg_quote($sKeyword, '/') . ')(?![\pL\pN_])/u', $f, $s);
+            $s = preg_replace_callback('/^()\#(' . preg_quote($sKeyword, '/') . ')(?![\pL\pN_])/u', $f, $s);
         }
 
         return $s;
@@ -573,7 +616,7 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
         if (empty($a))
             return $s;
     
-        foreach ($a as $sKeyword)
+        foreach (self::filterHashtags($a) as $sKeyword)
             if (0 === strcasecmp(mb_strtolower($s), mb_strtolower($sKeyword)))
                 $s = '<a class="bx-tag-link" rel="tag" href="' . $this->keywordsGetHashTagUrl($sKeyword, $iId) . '">' . $sKeyword . '</a>';
 
@@ -1224,6 +1267,13 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
         }
 
         $aMetas = array_unique($a[1]);
+        if ($sAlertName === 'keyword') {
+            $aMetas = self::filterHashtags($aMetas);
+            if (!$aMetas) {
+                $this->_oQuery->$sFuncDelete($iId);
+                return 0;
+            }
+        }
         $aMetas = array_slice($aMetas, 0, $iMaxItems);
 
         // check if keywords/mentions were changed

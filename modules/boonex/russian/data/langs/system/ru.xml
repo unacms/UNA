@@ -2272,6 +2272,7 @@
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Результаты интерактивного поиска]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Установите максимальное количество результатов, отображаемых в поле предложений интерактивного поиска.]]></string>
+    <string name="_adm_stg_inf_option_sys_metatags_hashtags_ignored"><![CDATA[Введите хештеги через запятую или пробел, со знаком # или без него. Регистр букв не учитывается. Эти хештеги останутся обычным текстом.]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = без кеширования]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Метрики Prometheus доступны по адресу {0}]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Передаётся как "Authorization: Bearer <токен>". Создаётся автоматически, если пусто. Пока токена нет, эндпоинт отключён.]]></string>
@@ -2338,6 +2339,7 @@
     <string name="_adm_stg_cpt_option_sys_quill_toolbar_standard"><![CDATA[Quill кнопки для стандартного редактора]]></string>
     <string name="_adm_stg_cpt_option_sys_quill_toolbar_full"><![CDATA[Quill buttons кнопки для полного редактора]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Отфильтровать ярлыки из списка предлагаемых хэштегов]]></string>
+    <string name="_adm_stg_cpt_option_sys_metatags_hashtags_ignored"><![CDATA[Игнорируемые хештеги]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Максимум хештегов в публикации]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Максимум упоминаний в публикации]]></string>
     <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Включённые метрики]]></string>

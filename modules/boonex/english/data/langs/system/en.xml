@@ -2299,6 +2299,7 @@
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Editor files uploaded before this time open by links without a signature]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Live search results]]></string>
     <string name="_adm_stg_inf_option_sys_live_search_limit"><![CDATA[Set the maximum number of results displayed in Live Search suggestion box.]]></string>
+    <string name="_adm_stg_inf_option_sys_metatags_hashtags_ignored"><![CDATA[Enter hashtags separated by commas or spaces, with or without #. Matching ignores letter case. These hashtags stay as plain text.]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = no caching]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Prometheus metrics are served at {0}]]></string>
     <string name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Sent as "Authorization: Bearer <token>". Generated automatically when empty. The endpoint is off while it is empty.]]></string>
@@ -2366,6 +2367,7 @@
     <string name="_adm_stg_cpt_option_sys_quill_toolbar_standard"><![CDATA[Quill buttons for standard editor]]></string>
     <string name="_adm_stg_cpt_option_sys_quill_toolbar_full"><![CDATA[Quill buttons for full editor]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_only"><![CDATA[Filter out labels from hashtag suggestion list]]></string>
+    <string name="_adm_stg_cpt_option_sys_metatags_hashtags_ignored"><![CDATA[Ignored hashtags]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_hashtags_max"><![CDATA[Maximum hashtags per post]]></string>
     <string name="_adm_stg_cpt_option_sys_metatags_mentions_max"><![CDATA[Maximum mentions per post]]></string>
     <string name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Enabled metrics]]></string>
