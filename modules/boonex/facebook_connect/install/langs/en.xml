@@ -21,4 +21,12 @@
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Temporary password - <b>{password}</b></p>
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Change it after logging-in.</p>
 {email_footer}]]></string>
+    <string name="_bx_facebook_join_contact"><![CDATA[Email or phone number]]></string>
+    <string name="_bx_facebook_join_phone_info"><![CDATA[Enter a phone number with its country code, starting with +.]]></string>
+    <string name="_bx_facebook_join_send"><![CDATA[Send code]]></string>
+    <string name="_bx_facebook_join_enter"><![CDATA[Enter the code we sent you to continue.]]></string>
+    <string name="_bx_facebook_join_invalid"><![CDATA[The code is incorrect or has expired.]]></string>
+    <string name="_bx_facebook_join_failed"><![CDATA[We could not send a code. Check your details and try again later.]]></string>
+    <string name="_bx_facebook_join_subject"><![CDATA[Your verification code for Facebook sign-up]]></string>
+    <string name="_bx_facebook_join_message"><![CDATA[Your verification code is {0}. Only use it to create your own account.]]></string>
 </resources>

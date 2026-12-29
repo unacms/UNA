@@ -70,6 +70,19 @@ class BxFaceBookConnectModule extends BxBaseModConnectModule
     }
 
 
+    private function getRegistrationUrl()
+    {
+        return BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'register';
+    }
+
+    public function actionRegister()
+    {
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
+        bx_import('Registration', $this->_aModule);
+        $oRegistration = new BxFaceBookConnectRegistration($this);
+        $this->_oTemplate->getPage(_t('_bx_facebook_auth_title'), $oRegistration->getRegistrationForm($this->getRegistrationUrl()));
+    }
+
     /**
      * Facebook login callback url;
      *
@@ -77,6 +90,8 @@ class BxFaceBookConnectModule extends BxBaseModConnectModule
      */
     function actionLoginCallback()
     {
+        bx_import('Registration', $this->_aModule);
+        BxDolSession::getInstance()->unsetValue(BxFaceBookConnectRegistration::SESSION);
         if (isLogged()) {
             header ('Location:' . $this -> _oConfig -> sDefaultRedirectUrl);
             exit;
@@ -107,7 +122,8 @@ class BxFaceBookConnectModule extends BxBaseModConnectModule
             }
 
             //process profile info
-            if($aFacebookProfileInfo) {
+            if (!empty($aFacebookProfileInfo['id']) && preg_match('/^[1-9][0-9]*$/D', (string)$aFacebookProfileInfo['id'])
+                && (string)(int)$aFacebookProfileInfo['id'] === (string)$aFacebookProfileInfo['id']) {
 
                 // try define user id
                 $iProfileId = $this -> _oDb
@@ -116,6 +132,15 @@ class BxFaceBookConnectModule extends BxBaseModConnectModule
                 if ($iProfileId) {                    
                     $this -> setLogged($iProfileId);
                 } 
+                elseif (empty($aFacebookProfileInfo['email'])) {
+                    // Facebook has confirmed the ID only. Do not treat a typed address as a provider claim.
+                    $oRegistration = new BxFaceBookConnectRegistration($this);
+                    if ($oRegistration->begin((string)$aFacebookProfileInfo['id'])) {
+                        $this->_redirect($this->getRegistrationUrl(), 303);
+                        return;
+                    }
+                    $this->_setLastError(_t('_sys_txt_join_closed'));
+                }
                 else {
                     // process profile's nickname
                     $aFacebookProfileInfo['nick_name'] = $this
