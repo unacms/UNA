@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS `bx_cnl_content` (
   `author_id` int(11) NOT NULL,
   `module_name` varchar(19) NOT NULL,
   `date` int(11) NOT NULL default '0',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  KEY `channel_entry` (`cnl_id`, `module_name`, `content_id`, `author_id`)
 );
 
 -- TABLE: STORAGES & TRANSCODERS

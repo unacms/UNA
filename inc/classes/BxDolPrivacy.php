@@ -64,6 +64,8 @@ define('BX_DOL_PG_DEFAULT', BX_DOL_PG_ALL);
  */
 class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 {
+    public const GROUP_ALL = BX_DOL_PG_ALL;
+
     protected $_oDb;
     protected $_sObject;
     protected $_aObject;

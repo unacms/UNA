@@ -20,6 +20,14 @@ class BxCnlModule extends BxBaseModGroupsModule
         parent::__construct($aModule);
     }
 
+    public function serviceGetTimelineInsertData($oAlert, $aHandler, $aEvent)
+    {
+        if($oAlert->sAction == 'hashtag_added' && !empty($oAlert->aExtras['original_date']))
+            $aEvent['date'] = $aEvent['reacted'] = (int)$oAlert->aExtras['original_date'];
+
+        return $aEvent;
+    }
+
     public function _modGroupsCheckAllowedSubscribeAdd(&$aDataEntry, $isPerformAction = false)
     {
         return parent::_modProfileCheckAllowedSubscribeAdd($aDataEntry, $isPerformAction);
@@ -32,8 +40,9 @@ class BxCnlModule extends BxBaseModGroupsModule
      * @param string $sModuleName - module name.
      * @param integer $iContentId - ID of the content which has the hashtag.
      * @param integer $iSenderId - action's sender (author) id.
+     * @param int $iOriginalDate Original publication time for a Studio import, zero for live posts.
      */
-    function processHashtag($sHashtag, $sModuleName, $iContentId, $iSenderId = 0)
+    function processHashtag($sHashtag, $sModuleName, $iContentId, $iSenderId = 0, int $iOriginalDate = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
@@ -48,9 +57,14 @@ class BxCnlModule extends BxBaseModGroupsModule
 
         $iAuthorId = 0;
         if(($sModuleMethod = 'act_as_profile') && bx_is_srv($sModuleName, $sModuleMethod) && ($oAuthor = BxDolProfile::getInstanceByContentAndType($iContentId, $sModuleName)) !== false)
-            $iAuthorId = $oAuthor->id();
+            $iAuthorId = $iOriginalDate && !$oAuthor->isActive() ? 0 : $oAuthor->id();
         else if(($sModuleMethod = 'get_author') && bx_is_srv($sModuleName, $sModuleMethod))
-            $iAuthorId = abs(bx_srv($sModuleName, $sModuleMethod, [$iContentId]));
+            $iAuthorId = (int)bx_srv($sModuleName, $sModuleMethod, [$iContentId]);
+
+        if(!$iOriginalDate)
+            $iAuthorId = abs($iAuthorId);
+        else if($iAuthorId <= 0)
+            return false;
         if(empty($iAuthorId) && !empty($iSenderId))
             $iAuthorId = $iSenderId;
 
@@ -60,8 +74,10 @@ class BxCnlModule extends BxBaseModGroupsModule
             $iProfileId = (int)$this->_oDb->getParam($CNF['PARAM_DEFAULT_AUTHOR']);
             if(empty($iProfileId)) {
                 $aOperators = BxDolAccountQuery::getInstance()->getOperators();
-                if(count($aOperators) > 0)
-                    $iProfileId = BxDolProfile::getInstanceByAccount(array_shift($aOperators))->id();
+                if(!$aOperators || !($oOperator = BxDolProfile::getInstanceByAccount(array_shift($aOperators))))
+                    return false;
+
+                $iProfileId = $oOperator->id();
             }
 
             $aContent = $this->serviceEntityAdd($iProfileId, array($CNF['FIELD_NAME'] => $sHashtag, $CNF['FIELD_CF'] => 1));
@@ -73,12 +89,12 @@ class BxCnlModule extends BxBaseModGroupsModule
         if(empty($mixedCnlId) || (int)$this->_oDb->checkContentInChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId) != 0)
             return;
 
-        $iId = (int)$this->_oDb->addContentToChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId);
-        if($iId == 0)
-            return;
-
         $oCnlProfile = BxDolProfile::getInstanceByContentAndType($mixedCnlId, $this->_oConfig->getName());
         if(!$oCnlProfile)
+            return;
+
+        $iId = (int)$this->_oDb->addContentToChannel($iContentId, $mixedCnlId, $sModuleName, $iAuthorId, $iOriginalDate);
+        if($iId == 0)
             return;
 
         $iCnlProfileId = $oCnlProfile->id();
@@ -100,7 +116,7 @@ class BxCnlModule extends BxBaseModGroupsModule
          *      - `timeline_group` - [array] parameters for group event in timeline  ['by' => $sModuleName . '_' . $iAuthorId . '_' . $iContentId, 'field' => 'owner_id']
          * @hook @ref hook-bx_channels-hashtag_added
          */
-        bx_alert($this->_aModule['name'], 'hashtag_added', $iId, $iCnlProfileId, array(
+        $aExtras = array(
             'object_author_id' => $iAuthorId, 
             'privacy_view' => -$iCnlProfileId,
             'subobject_id' => $iId,
@@ -111,7 +127,14 @@ class BxCnlModule extends BxBaseModGroupsModule
                 'by' => $sModuleName . '_' . $iAuthorId . '_' . $iContentId,
                 'field' => 'owner_id'
             )
-        ));
+        );
+        if($iOriginalDate)
+            $aExtras['original_date'] = $iOriginalDate;
+        bx_alert($this->_aModule['name'], 'hashtag_added', $iId, $iCnlProfileId, $aExtras);
+
+        // Populate the timeline without sending a new hashtag notification for an old post.
+        if($iOriginalDate)
+            return true;
 
         $aParams = [
             'object_author_id' => $iAuthorId, 
@@ -162,6 +185,7 @@ class BxCnlModule extends BxBaseModGroupsModule
          * @hook @ref hook-bx_channels-hashtag_added_notif
          */
         bx_alert($this->_aModule['name'], 'hashtag_added_notif', $mixedCnlId, $iCnlProfileId, $aParams);
+        return true;
     }
     
     function removeContentFromChannel($iContentId, $sModuleName)

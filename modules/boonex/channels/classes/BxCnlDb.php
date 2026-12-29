@@ -38,11 +38,11 @@ class BxCnlDb extends BxBaseModGroupsDb
         ));
     }
 
-    public function addContentToChannel($iContentId, $iCnlId, $sModuleName, $iAuthorId)
+    public function addContentToChannel($iContentId, $iCnlId, $sModuleName, $iAuthorId, int $iOriginalDate = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $iNow = time();
+        $iNow = $iOriginalDate > 0 ? min(time(), $iOriginalDate) : time();
         if(!$this->query("INSERT INTO `" . $CNF['TABLE_CONTENT'] . "` (`content_id`, `cnl_id`, `author_id`, `module_name`, `date`) VALUES (:content_id, :cnl_id, :author_id, :module_name, :date)", [
             'content_id' => $iContentId,
             'cnl_id' => $iCnlId,
@@ -54,10 +54,15 @@ class BxCnlDb extends BxBaseModGroupsDb
 
         $iCnlContentId = $this->lastId();
 
-        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `lc_id`=:lc_id, `lc_date`=:lc_date, `contents`=:contents WHERE `" . $CNF['FIELD_ID'] . "`=:id", [
+        // Imported items arrive in keyword order. Keep the newest item and avoid recounting a growing channel.
+        $this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET
+            `lc_id` = IF(`lc_date` <= :entry_date, :lc_id, `lc_id`),
+            `lc_date` = GREATEST(`lc_date`, :lc_date),
+            `contents` = `contents` + 1
+            WHERE `" . $CNF['FIELD_ID'] . "` = :id", [
+            'entry_date' => $iNow,
             'lc_id' => $iCnlContentId,
             'lc_date' => $iNow,
-            'contents' => (int)$this->getOne("SELECT COUNT(*) FROM `" . $CNF['TABLE_CONTENT'] . "` WHERE `cnl_id`=:cnl_id LIMIT 1", ['cnl_id' => $iCnlId]),
             'id' => $iCnlId
         ]);
 

@@ -248,6 +248,11 @@
     <string name="_bx_channels_grid_action_title_adm_more_actions"><![CDATA[Дополнительные действия]]></string>
     <string name="_bx_channels_grid_action_err_delete"><![CDATA[Невозможно удалить выбранную(ные) канал(ы).]]></string>
     <string name="_bx_channels_grid_txt_account_manager"><![CDATA[Перенаправить в управление аккаунтом.]]></string>
+    <string name="_bx_channels_import_busy"><![CDATA[Импорт уже выполняется. Повторите попытку позже.]]></string>
+    <string name="_bx_channels_import_button"><![CDATA[Импортировать существующие хештеги]]></string>
+    <string name="_bx_channels_import_done"><![CDATA[Импорт завершён. Добавлено связей:]]></string>
+    <string name="_bx_channels_import_info"><![CDATA[Создайте каналы и свяжите с ними общедоступные публикации по сохранённым хештегам и меткам. Права участников сохранятся. Каналов может быть много. При повторном импорте связи не дублируются.]]></string>
+    <string name="_bx_channels_import_progress"><![CDATA[Идёт импорт… Добавлено связей:]]></string>
 
     <string name="_bx_channels_chart_growth"><![CDATA[Каналы: Развитие]]></string>
     <string name="_bx_channels_chart_growth_speed"><![CDATA[Каналы: Скорость развития]]></string>

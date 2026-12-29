@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Channels">
+    <string_add name="_bx_channels_import_button"><![CDATA[Импортировать существующие хештеги]]></string_add>
+    <string_add name="_bx_channels_import_info"><![CDATA[Создайте каналы и свяжите с ними общедоступные публикации по сохранённым хештегам и меткам. Права участников сохранятся. Каналов может быть много. При повторном импорте связи не дублируются.]]></string_add>
+    <string_add name="_bx_channels_import_busy"><![CDATA[Импорт уже выполняется. Повторите попытку позже.]]></string_add>
+    <string_add name="_bx_channels_import_progress"><![CDATA[Идёт импорт… Добавлено связей:]]></string_add>
+    <string_add name="_bx_channels_import_done"><![CDATA[Импорт завершён. Добавлено связей:]]></string_add>
+</resources>
