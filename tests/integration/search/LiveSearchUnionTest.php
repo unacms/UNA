@@ -11,12 +11,14 @@ use PHPUnit\Framework\Attributes\Group;
 class LiveSearchUnionTest extends BxDolIntegrationTestCase
 {
     protected $_aGetBackup;
+    protected $_aClassesBefore = [];
     protected $_aPostIds = [];
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->_aGetBackup = $_GET;
+        $this->_aClassesBefore = array_keys($GLOBALS['bxDolClasses'] ?? []);
         $_GET['api'] = 1;
     }
 
@@ -30,6 +32,10 @@ class LiveSearchUnionTest extends BxDolIntegrationTestCase
         $oDb->cleanMemoryAll();
 
         $_GET = $this->_aGetBackup ?? [];
+        // Templates created in API mode return arrays where later web requests expect HTML.
+        foreach (array_diff(array_keys($GLOBALS['bxDolClasses'] ?? []), $this->_aClassesBefore) as $sKey)
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+
         parent::tearDown();
     }
 
