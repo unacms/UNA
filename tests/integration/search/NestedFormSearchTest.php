@@ -1,11 +1,18 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 require_once __DIR__ . '/../api/ApiV2TestCase.php';
 
 class NestedFormSearchTest extends ApiV2TestCase
 {
     private const FIELD = 'nested__skills__skill_name';
 
+    // Full page renders define BX_API_PAGE, which deliberately omits the result
+    // rows. This test submits the standalone search endpoint in its own request.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testSkillsAreOptInAndPageByPerson(): void
     {
         $this->requireModule('bx_persons');
