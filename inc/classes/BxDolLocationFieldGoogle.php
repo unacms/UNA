@@ -24,7 +24,7 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
     {
         $sEndpoint = bx_append_url_params($this->_sEndpoint . 'autocomplete/json', [
             'key' => $this->_sApiKey,
-            'input' => urlencode($sValue)
+            'input' => $sValue
         ]);
 
         $sResponse = bx_file_get_contents($sEndpoint);
