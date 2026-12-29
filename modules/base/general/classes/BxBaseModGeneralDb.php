@@ -692,7 +692,13 @@ class BxBaseModGeneralDb extends BxDolModuleDb
             $sLimitClause = $this->prepareAsString("?", $aParams['per_page']);
 
         $sWhereConditions = "1";
+        $aNested = [];
         foreach($aParams['search_params'] as $sSearchParam => $aSearchParam) {
+            if (str_starts_with($sSearchParam, 'nested__')) {
+                $aNested[$sSearchParam] = $aSearchParam;
+                continue;
+            }
+
             if(!is_array($aSearchParam) || empty($aSearchParam['operator']))
                 continue;
 
@@ -788,6 +794,9 @@ class BxBaseModGeneralDb extends BxDolModuleDb
                 $sWhereConditions .= " AND `" . $CNF['TABLE_ENTRIES'] . "`.`" . $sSearchParam . "`" . $sSearchValue;
         }
 
+        if ($aNested)
+            $sWhereConditions .= $this->_nestedSearchConditions($aNested, $aMethod['params'][1]);
+
         $sWhereClause .= " AND (" . $sWhereConditions . ")"; 
 
         $this->_addCustomConditions($aParams, $aMethod, $sSelectClause, $sJoinClause, $sWhereClause, $sOrderClause, $sLimitClause);
@@ -863,6 +872,72 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         }
 
         $sOrderClause .= implode(', ', $aOrders);
+    }
+
+    // An entry matches once, even if several child rows match. Conditions for one
+    // nested form must all describe the same child, before ordering and pagination.
+    protected function _nestedSearchConditions(array $aParams, array &$aBindings): string
+    {
+        $aConfig = $this->_oConfig->CNF;
+        $aFields = BxDolSearchExtendedQuery::getNestedFields($aConfig);
+        $aGroups = [];
+        foreach ($aParams as $sName => $aParam) {
+            if (!isset($aFields[$sName]) || !is_array($aParam))
+                return ' AND 0';
+
+            $aField = $aFields[$sName];
+            $mixed = $aParam['value'] ?? null;
+            if ($mixed === null || $mixed === '' || $mixed === [])
+                continue;
+
+            $sColumn = '`child`.`' . $aField['column'] . '`';
+            $aValues = is_array($mixed) ? array_values($mixed) : [$mixed];
+            if (array_filter($aValues, 'is_scalar') !== $aValues
+                || (in_array($aField['search_operator'], ['like', '='], true) && count($aValues) !== 1))
+                return ' AND 0';
+
+            $sGroup = $aField['group'];
+            $aGroups[$sGroup]['table'] = $aField['table'];
+            switch ($aField['search_operator']) {
+                case 'like':
+                    $sTest = ' LIKE ' . $this->_getEbsiLike($aValues[0]);
+                    break;
+                case 'between':
+                    if (count($aValues) !== 2)
+                        return ' AND 0';
+                    foreach (['>=', '<='] as $i => $sOperator) {
+                        if ($aValues[$i] === '')
+                            continue;
+                        $sKey = $sName . '_' . $i;
+                        $aGroups[$sGroup]['tests'][] = $sColumn . ' ' . $sOperator . ' :' . $sKey;
+                        $aBindings[$sKey] = $aValues[$i];
+                    }
+                    continue 2;
+                case 'in':
+                    $sTest = ' IN (' . $this->implode_escape($aValues) . ')';
+                    break;
+                case 'and':
+                    $iMask = 0;
+                    foreach ($aValues as $iValue) {
+                        if (!is_numeric($iValue) || (int)$iValue < 1 || (int)$iValue > PHP_INT_SIZE * 8 - 1)
+                            return ' AND 0';
+                        $iMask |= 1 << ((int)$iValue - 1);
+                    }
+                    $sTest = ' & ' . $iMask;
+                    break;
+                default:
+                    $sTest = ' = :' . $sName;
+                    $aBindings[$sName] = $aValues[0];
+            }
+            $aGroups[$sGroup]['tests'][] = $sColumn . $sTest;
+        }
+
+        $sWhere = '';
+        foreach ($aGroups as $aGroup)
+            if (!empty($aGroup['tests']))
+                $sWhere .= ' AND EXISTS (SELECT 1 FROM `' . $aGroup['table'] . '` AS `child` WHERE `child`.`content_id` = `'
+                    . $aConfig['TABLE_ENTRIES'] . '`.`' . $aConfig['FIELD_ID'] . '` AND ' . implode(' AND ', $aGroup['tests']) . ')';
+        return $sWhere;
     }
 
     protected function _getEbsiLike($sValue)

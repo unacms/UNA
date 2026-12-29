@@ -36,6 +36,14 @@ class BxBaseSearchExtended extends BxDolSearchExtended
         else 
             $this->_oTemplate = BxDolTemplate::getInstance();
 
+        if (!empty($aObject['module']) && $aObject['module'] === ($aObject['object_content_info'] ?? '')
+            && $aObject['module'] === ($aObject['object'] ?? '')
+            && ($oModule = BxDolModule::getInstance($aObject['module']))) {
+            $aNested = BxDolSearchExtendedQuery::getNestedFields($oModule->_oConfig->CNF ?? []);
+            foreach ($aNested as $aField)
+                $this->_aObject['fields'][] = $aField;
+        }
+
         $this->_sFormClassName = '';
         $this->_sFormClassPath = '';
 
@@ -145,7 +153,12 @@ class BxBaseSearchExtended extends BxDolSearchExtended
             }
 
             $mixedValue = $oForm->getCleanValue($aField['name']);
-            if(empty($mixedValue) || (is_array($mixedValue) && bx_is_empty_array($mixedValue)))
+            if (!empty($aField['group'])) {
+                // A literal zero is a search term, including at either end of a numeric range.
+                if (!array_filter((array)$mixedValue, static fn($v) => $v !== '' && $v !== null && $v !== false))
+                    continue;
+            }
+            else if(empty($mixedValue) || (is_array($mixedValue) && bx_is_empty_array($mixedValue)))
                 continue;
 
             $aParamsSearch[$aField['name']] = [
@@ -419,6 +432,7 @@ class BxBaseSearchExtended extends BxDolSearchExtended
             'inputs' => array()
         );
 
+        $sGroup = '';
         foreach ($this->_aObject['fields'] as $aField) {
             if((int)$aField['active'] == 0)
                 continue;
@@ -446,6 +460,13 @@ class BxBaseSearchExtended extends BxDolSearchExtended
                 $aField['search_value'] = '';
             }
 
+            if (!empty($aField['group']) && $aField['group'] !== $sGroup) {
+                if ($sGroup)
+                    $aForm['inputs']['end__' . $sGroup] = ['type' => 'block_end'];
+                $sGroup = $aField['group'];
+                $aForm['inputs']['group__' . $sGroup] = ['type' => 'block_header', 'caption' => $aField['heading']];
+            }
+
             $aForm['inputs'][$aField['name']] = array(
                 'type' => $aField['search_type'],
                 'name' => $aField['name'],
@@ -468,6 +489,9 @@ class BxBaseSearchExtended extends BxDolSearchExtended
                 'type' => 'hidden',
                 'value' => -$iContextId
             ]);
+
+        if ($sGroup)
+            $aForm['inputs']['end__' . $sGroup] = ['type' => 'block_end'];
 
         $aForm['inputs']['search'] = [
             'type' => 'submit',
