@@ -156,19 +156,23 @@ class BxTimelinePageViewItem extends BxTemplPage
         }
 
         $sText = $aEvent['content']['text'] ?? '';
-        if(($aLink = $this->_getPreviewLink($aEvent)) && BxTemplFunctions::getInstance()->getMetaText($sText) === '')
-            foreach(['text', 'title'] as $sField)
-                if(BxTemplFunctions::getInstance()->getMetaText($aLink[$sField] ?? '') !== '')
-                    return $aLink[$sField];
+        if(($aLink = $this->getPreviewLink($aEvent)) && BxTemplFunctions::getInstance()->getMetaText($sText) === '') {
+            $sText = $aLink['text'] ?? '';
+            if(BxTemplFunctions::getInstance()->getMetaText($sText) === '') {
+                $sText = $aLink['title'] ?? '';
+            }
+        }
 
-        return !empty($sText) ? $sText : parent::_getPageMetaDesc();
+        return $sText !== '' ? $sText : parent::_getPageMetaDesc();
     }
 
-    /** Use the first attachment of the visible post. A source entry or repost has its own visibility rules. */
-    protected function _getPreviewLink($aEvent)
+    /** Only the visible post's own attachment. Source entries and reposts have their own visibility rules. */
+    private function getPreviewLink($aEvent)
     {
-        if($aEvent['type'] !== $this->_oModule->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_POST || empty($aEvent['content']['links']))
+        $sPostType = $this->_oModule->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_POST;
+        if($aEvent['type'] !== $sPostType || empty($aEvent['content']['links'])) {
             return false;
+        }
 
         return reset($aEvent['content']['links']);
     }
@@ -253,17 +257,16 @@ class BxTimelinePageViewItem extends BxTemplPage
                 $aImage = ['id' => reset($aPhotos), 'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')];
         }
 
-        if($aImage && ($sUrl = $this->_getMetaImage($aImage)))
-            return $sUrl;
-
+        $sUrl = $aImage ? $this->_getMetaImage($aImage) : '';
         // The card's thumbnail URL may expire. Transcode its locally stored image instead.
-        if(!empty($aEvent['link_preview_image']) && $this->_getPreviewLink($aEvent)) {
-            $aPreview = ['id' => $aEvent['link_preview_image'], 'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')];
-            if($sUrl = $this->_getMetaImage($aPreview))
-                return $sUrl;
+        if(!$sUrl && !empty($aEvent['link_preview_image']) && $this->getPreviewLink($aEvent)) {
+            $sUrl = $this->_getMetaImage([
+                'id' => $aEvent['link_preview_image'],
+                'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')
+            ]);
         }
 
-        return parent::_getPageMetaImage();
+        return $sUrl ?: parent::_getPageMetaImage();
     }
 
     public function getCode()

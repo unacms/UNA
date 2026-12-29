@@ -1265,8 +1265,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if(isset($aResult['sample_action_custom']))
             $aEvent['sample_action_custom'] = $aResult['sample_action_custom'];
         $aEvent['content'] = $aResult['content'];
-        if($aBrowseParams['view'] === BX_TIMELINE_VIEW_ITEM && !empty($aResult['link_preview_image']))
+        if($aBrowseParams['view'] === BX_TIMELINE_VIEW_ITEM && !empty($aResult['link_preview_image'])) {
             $aEvent['link_preview_image'] = $aResult['link_preview_image'];
+        }
         $aEvent['content_type'] = !empty($aResult['content_type']) ? $aResult['content_type'] : BX_TIMELINE_PARSE_TYPE_DEFAULT;
         $aEvent['views'] = $aResult['views'];
         $aEvent['votes'] = $aResult['votes'];
@@ -3964,8 +3965,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
                 $aLinks = $oModule->getEventLinksWithPreview($aEvent['id']);
                 $aResult['content']['links'] = $aLinks['links'];
-                if($aLinks['image'])
+                if($aLinks['image']) {
                     $aResult['link_preview_image'] = $aLinks['image'];
+                }
                 $aResult['content']['images_attach'] = $oModule->getEventImages($aEvent['id']);
                 $aResult['content']['videos_attach'] = $oModule->getEventVideos($aEvent['id']);
                 $aResult['content']['files_attach'] = $oModule->getEventFiles($aEvent['id']);
