@@ -5578,6 +5578,7 @@
     <string name="_sys_txt_one_mutual_friend"><![CDATA[<a href="{0}">{1}</a> mutual friend]]></string>
     <string name="_sys_txt_page_lang_block_review"><![CDATA[Only you see this note. This page still has the text UNA comes with. Review it, change what doesn't fit your site and save it in Studio to hide this note.]]></string>
     <string name="_sys_txt_page_lang_block_review_action"><![CDATA[Review in Studio]]></string>
+    <string name="_sys_txt_pending_join_requests"><![CDATA[Pending join requests ({0})]]></string>
     <string name="_sys_txt_powered_by"><![CDATA[Powered by UNA Community Management System]]></string>
     <string name="_sys_txt_powered_by_una"><![CDATA[Powered by UNA]]></string>
   <string name="_sys_txt_profile_joined_sample"><![CDATA[joined]]></string>
@@ -5846,4 +5847,5 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_btn_review_join_requests"><![CDATA[Review requests]]></string>
 </resources>

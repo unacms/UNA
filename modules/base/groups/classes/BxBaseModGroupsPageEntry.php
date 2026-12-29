@@ -35,6 +35,11 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
 
         $aInformers = array ();
         $oInformer = BxDolInformer::getInstance($this->_oTemplate);
+        if($oInformer && !$this->_bIsApi && $this->_oProfile && bx_get_logged_profile_id()
+            && $this->_aObject['uri'] === $CNF['URI_VIEW_ENTRY'] && !empty($CNF['FIELD_JOIN_CONFIRMATION'])
+            && !empty($this->_aContentInfo[$CNF['FIELD_JOIN_CONFIRMATION']]))
+            $this->_addJoinRequestNotice($oInformer);
+
         if($oInformer && ($bLoggedOwner || $bLoggedModerator)) {
             $sStatus = isset($CNF['FIELD_STATUS']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS']] : '';
             $sStatusAdmin = isset($CNF['FIELD_STATUS_ADMIN']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']] : '';
@@ -70,6 +75,34 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
                 foreach($aInformers as $aInformer)
                     $oInformer->add($aInformer['name'], $this->_replaceMarkers($aInformer['msg']), $aInformer['type']);
         }
+    }
+
+    protected function _addJoinRequestNotice($oInformer)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sPage = $CNF['URL_ENTRY_MANAGE'] ?? $CNF['URL_ENTRY_FANS'] ?? '';
+        if(!$sPage || $this->_oProfile->getModule() !== $this->_oModule->getName()
+            || empty($CNF['OBJECT_GRID_CONNECTIONS']) || empty($CNF['OBJECT_CONNECTIONS']))
+            return;
+
+        // The connections grid restricts pending rows to editors and the context itself.
+        // Accepting a request separately requires permission to manage members.
+        $iProfileId = $this->_oProfile->id();
+        if(($iProfileId != bx_get_logged_profile_id() && $this->_oModule->checkAllowedEdit($this->_aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
+            || $this->_oModule->checkAllowedManageFans($this->_aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED || !$this->_isMetaAllowed())
+            return;
+
+        $oFans = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
+        if(!$oFans || $oFans->getType() !== BX_CONNECTIONS_TYPE_MUTUAL)
+            return;
+
+        // Zero selects incoming, unconfirmed connections. False includes members too.
+        $iRequests = (int)$oFans->getConnectedInitiatorsCount($iProfileId, 0);
+        if($iRequests > 0)
+            $oInformer->add('sys-join-requests-' . $iProfileId, _t('_sys_txt_pending_join_requests', $iRequests), BX_INFORMER_INFO, [
+                'action_title' => _t('_sys_btn_review_join_requests'),
+                'action_url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink($sPage, ['profile_id' => $iProfileId])),
+            ]);
     }
 
     protected function _getInvitationCode($aParams = [])

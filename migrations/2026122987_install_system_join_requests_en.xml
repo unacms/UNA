@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_txt_pending_join_requests"><![CDATA[Pending join requests ({0})]]></string_add>
+    <string_add name="_sys_btn_review_join_requests"><![CDATA[Review requests]]></string_add>
+</resources>
