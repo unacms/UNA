@@ -88,7 +88,7 @@ class BxFormAccountCheckerHelper extends BxDolFormCheckerHelper
         return BxDolAccountQuery::getInstance()->getIdByPhone($s) ? _t('_sys_form_account_input_phone_uniq_error_loggedin') : true;
     }
 
-    function checkOptionalEmailUniq($s)
+    public function checkOptionalEmailUniq($s)
     {
         return trim((string)$s) === '' ? true : $this->checkEmailUniq($s);
     }
