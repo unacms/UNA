@@ -14,6 +14,9 @@ class RegistrationHoneypotTest extends BxDolAccountTestCase
             $this->bxSetParamCache('sys_account_signup_honeypot', 'on');
             $oForm = $this->bxAccountForm('sys_account_create');
             $this->assertStringContainsString('name="bx_signup_check"', $oForm->getCode());
+            $sId = bx_html_attribute($oForm->getId() . '_signup_check');
+            $this->assertStringContainsString('for="' . $sId . '"', $oForm->getCode());
+            $this->assertStringContainsString('id="' . $sId . '"', $oForm->getCode());
             $this->assertSame(1, substr_count($oForm->getCode(), 'name="bx_signup_check"'));
             $this->assertArrayNotHasKey('bx_signup_check', $oForm->aInputs);
             $this->assertStringNotContainsString('bx_signup_check', $this->bxAccountForm('sys_account_settings_info')->getCode());

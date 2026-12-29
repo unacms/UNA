@@ -179,7 +179,9 @@ class BxBaseFormAccount extends BxTemplFormView
         $sRows = parent::genRows();
         if(!$this->isViewMode() && $this->isSignupHoneypotEnabled()) {
             // Keep the decoy out of the account fields, form API and saved data.
-            $this->_sCodeAdd .= $this->oTemplate->parseHtmlByName('form_signup_check.html', []);
+            $this->_sCodeAdd .= $this->oTemplate->parseHtmlByName('form_signup_check.html', [
+                'field_id' => bx_html_attribute($this->getId() . '_signup_check')
+            ]);
         }
 
         return $sRows;
