@@ -40,12 +40,12 @@ The index describes source code. A site can disable modules or supply overrides.
 
 ## Refresh the reference
 
-Install the development dependencies with Composer. From the repository root, run the following command in the PHP service.
+From the repository root, run the following command in the PHP service.
 
 ```sh
 docker compose exec -T -w /opt/una php php scripts/service_functions.php --reference > docs/service-calls.md
 ```
 
-Review the diff with the source changes. The generator uses the PHP parser installed with PHPUnit and reads source without starting UNA or executing module installers. It scans core and Studio classes, base templates, module classes and module template overrides. It lists each public instance implementation once under its declaring class. Interface contracts, abstract declarations, static helpers, update packs and vendor libraries are outside the index. The module lookup includes packages with a main module class. Language packs without one have no entry.
+Review the diff with the source changes. The generator uses PHP’s built-in tokenizer and reads source without starting UNA or executing module installers. It scans core and Studio classes, base templates, module classes and module template overrides. It lists each public instance implementation once under its declaring class. Interface contracts, abstract declarations, static helpers, update packs and vendor libraries are outside the index. The module lookup includes packages with a main module class. Language packs without one have no entry.
 
 Keep descriptions, examples, parameter meanings and return values in the method's PHPDoc so the signature link opens them alongside the code. The existing `-i` option still processes saved grep output.

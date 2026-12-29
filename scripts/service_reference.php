@@ -1,48 +1,60 @@
 <?php
 /**
  * Offline source index for service_functions.php --reference.
- * Requires the PHP parser installed with the project's Composer dev dependencies.
  */
-
-use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Scalar\String_;
-use PhpParser\Node\Stmt\Class_;
-use PhpParser\NodeFinder;
-use PhpParser\Parser;
-use PhpParser\ParserFactory;
-use PhpParser\PrettyPrinter\Standard;
 
 final class ServiceReference
 {
-    private Parser $parser;
-    private Standard $printer;
-
-    public function __construct()
+    private function tokens(string $source): array
     {
-        $this->parser = (new ParserFactory())->createForHostVersion();
-        $this->printer = new Standard(['shortArraySyntax' => true]);
+        return array_values(array_filter(PhpToken::tokenize($source, TOKEN_PARSE),
+            fn(PhpToken $token) => !$token->is([T_WHITESPACE, T_COMMENT])));
     }
 
-    // Read only the literal registration keys. An install config can contain arbitrary PHP.
+    // Read literal registration keys at the top level of $aConfig only.
+    // An install config can contain arbitrary PHP and must never be executed.
+    private function registration(string $source): array
+    {
+        $tokens = $this->tokens($source);
+        $config = [];
+        $depth = 0;
+        foreach ($tokens as $i => $token) {
+            if (!$depth) {
+                if ($token->text !== '$aConfig' || ($tokens[$i + 1]->text ?? '') !== '=')
+                    continue;
+                $start = $i + 2;
+                if (($tokens[$start]->id ?? null) === T_ARRAY)
+                    ++$start;
+                if (isset($tokens[$start]) && $tokens[$start]->is(['[', '(']))
+                    $depth = 1;
+                continue;
+            }
+            if ($i <= $start)
+                continue;
+            if ($token->is(['[', '(']))
+                ++$depth;
+            if ($token->is([']', ')']) && --$depth === 0)
+                break;
+
+            if ($depth === 1 && $token->is(T_CONSTANT_ENCAPSED_STRING)
+                && ($tokens[$i + 1]->id ?? null) === T_DOUBLE_ARROW
+                && ($tokens[$i + 2]->id ?? null) === T_CONSTANT_ENCAPSED_STRING
+                && $tokens[$i + 3]->is([',', ']', ')'])) {
+                $key = trim($token->text, "'\"");
+                if (in_array($key, ['name', 'class_prefix'], true))
+                    $config[$key] = trim($tokens[$i + 2]->text, "'\"");
+            }
+        }
+        return $config;
+    }
+
     private function modules(string $root): array
     {
         $modules = [];
         foreach (glob("$root/modules/*/*/install/config.php") as $file) {
-            $tree = $this->parser->parse(file_get_contents($file));
-            foreach ((new NodeFinder())->findInstanceOf($tree, Assign::class) as $assignment) {
-                if (!$assignment->var instanceof Variable || $assignment->var->name !== 'aConfig'
-                    || !$assignment->expr instanceof Array_)
-                    continue;
-
-                $config = [];
-                foreach ($assignment->expr->items as $item)
-                    if ($item?->key instanceof String_ && $item->value instanceof String_)
-                        $config[$item->key->value] = $item->value->value;
-                if (isset($config['name'], $config['class_prefix']))
-                    $modules[$config['name']] = $config['class_prefix'] . 'Module';
-            }
+            $config = $this->registration(file_get_contents($file));
+            if (isset($config['name'], $config['class_prefix']))
+                $modules[$config['name']] = $config['class_prefix'] . 'Module';
         }
         ksort($modules, SORT_NATURAL);
         return $modules;
@@ -69,44 +81,71 @@ final class ServiceReference
     public function declarations(string $path, string $source): array
     {
         $classes = [];
-        foreach ((new NodeFinder())->findInstanceOf($this->parser->parse($source), Class_::class) as $class) {
-            if ($class->isAnonymous())
+        $tokens = $this->tokens($source);
+        foreach ($tokens as $i => $token) {
+            // Exclude interfaces, anonymous classes and Foo::class.
+            if (!$token->is(T_CLASS) || ($tokens[$i + 1]->id ?? null) !== T_STRING)
                 continue;
 
-            $methods = [];
-            foreach ($class->getMethods() as $method) {
-                if (!$method->isPublic() || $method->isStatic() || $method->isAbstract()
-                    || !preg_match('/^service([A-Z].*)$/i', $method->name->toString(), $match))
-                    continue;
-
-                // Use the exact suffix accepted by bx_gen_method_name, including any acronyms.
-                $name = $match[1];
-                $params = array_map(fn($param) => $this->printer->prettyPrint([$param]), $method->params);
-                $return = $method->returnType ? ': ' . $this->printer->prettyPrint([$method->returnType]) : '';
-                // Doxygen often puts the example before a second, short @ref block.
-                $line = $method->getStartLine();
-                $start = $line;
-                foreach ($method->getComments() as $comment)
-                    if ($comment instanceof PhpParser\Comment\Doc)
-                        $start = min($start, $comment->getStartLine());
-
-                $methods[$name] = [
-                    'signature' => $name . '(' . implode(', ', $params) . ')' . $return,
-                    'anchor' => $start === $line ? "L$line" : "L$start-L$line",
-                ];
-            }
-            if (!$methods && !str_ends_with($class->name->toString(), 'Module'))
+            $name = $tokens[$i + 1]->text;
+            $parent = $tokens[$i + 2]->is(T_EXTENDS) ? $tokens[$i + 3]->text : null;
+            $methods = $this->methods($tokens, $i + 2);
+            if (!$methods && !str_ends_with($name, 'Module'))
                 continue;
-
-            ksort($methods, SORT_NATURAL);
-            $name = $class->name->toString();
-            // A theme can override a template class of the same name.
             $classes[$name . ' ' . $path] = [
-                'name' => $name, 'parent' => $class->extends?->toString(),
-                'path' => $path, 'methods' => $methods,
+                'name' => $name, 'parent' => $parent, 'path' => $path, 'methods' => $methods,
             ];
         }
         return $classes;
+    }
+
+    private function methods(array $tokens, int $i): array
+    {
+        $methods = [];
+        $depth = 0;
+        for (; isset($tokens[$i]); ++$i) {
+            $token = $tokens[$i];
+            if ($token->is(['{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES]))
+                ++$depth;
+            if ($token->is('}') && --$depth === 0)
+                break;
+            if ($depth !== 1 || !$token->is(T_FUNCTION))
+                continue;
+
+            $nameIndex = $i + ($tokens[$i + 1]->text === '&' ? 2 : 1);
+            if (!preg_match('/^service([A-Z].*)$/i', $tokens[$nameIndex]->text, $match))
+                continue;
+
+            $start = $line = $token->line;
+            for ($j = $i - 1; $j >= 0; --$j) {
+                if ($tokens[$j]->is([T_ABSTRACT, T_STATIC, T_PRIVATE, T_PROTECTED]))
+                    continue 2;
+                if (!$tokens[$j]->is([T_DOC_COMMENT, T_PUBLIC, T_FINAL]))
+                    break;
+                $start = $tokens[$j]->line;
+            }
+
+            $signature = $match[1];
+            for ($j = $nameIndex + 1; !$tokens[$j]->is(['{', ';']); ++$j) {
+                $part = $tokens[$j];
+                if ($part->is(T_DOC_COMMENT))
+                    continue;
+                if ($part->is(T_VARIABLE) && !$tokens[$j - 1]->is(['(', ',', '&', T_ELLIPSIS]))
+                    $signature .= ' ';
+                $signature .= match ($part->text) {
+                    '=' => ' = ',
+                    ',', ':' => $part->text . ' ',
+                    default => $part->text,
+                };
+            }
+
+            $methods[$match[1]] = [
+                'signature' => $signature,
+                'anchor' => $start === $line ? "L$line" : "L$start-L$line",
+            ];
+        }
+        ksort($methods, SORT_NATURAL);
+        return $methods;
     }
 
     public function markdown(array $index): string

@@ -9,7 +9,6 @@
 
 // Build the source reference without an installed site, a database or loading module code.
 if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === '--reference') {
-    require_once dirname(__DIR__) . '/plugins/autoload.php';
     require_once __DIR__ . '/service_reference.php';
     $reference = new ServiceReference();
     echo $reference->markdown($reference->collect(dirname(__DIR__)));
