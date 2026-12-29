@@ -50,8 +50,9 @@ class BxGoogleTagManModule extends BxDolModule
             ]);
 
             $aEntries = [$aDataLayer];
-            if ($this->consumeRegistration())
+            if ($this->consumeRegistration()) {
                 $aEntries[] = ['event' => 'register'];
+            }
             return $this->_oTemplate->parseHtmlByName('injection_head.html', [
                 'data_layer' => json_encode($aEntries, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE),
                 'container_id' => json_encode($this->_sGtmContainerId, JSON_HEX_TAG),
@@ -66,12 +67,14 @@ class BxGoogleTagManModule extends BxDolModule
 
     protected function consumeRegistration()
     {
-        if (bx_is_api() || !($iAccount = getLoggedId()))
+        if (bx_is_api() || !($iAccount = getLoggedId())) {
             return false;
+        }
 
         $iRegistered = BxDolSession::getInstance()->getUnsetValue('bx_googletagman_registration');
-        if ((int)$iRegistered !== (int)$iAccount)
+        if ((int)$iRegistered !== (int)$iAccount) {
             return false;
+        }
 
         // Preserve the operator's existing block and membership settings on every landing page.
         $iBlock = $this->_oDb->getRegistrationBlockId();
