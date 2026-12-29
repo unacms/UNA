@@ -873,6 +873,15 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                         'pass' => 'Int',
                     )
                 ),
+                'collapse_for_levels' => [
+                    'type' => 'checkbox_set',
+                    'name' => 'collapse_for_levels',
+                    'caption' => _t('_adm_bp_txt_block_collapse_for_levels'),
+                    'info' => _t('_adm_bp_dsc_block_collapse_for_levels'),
+                    'values' => [],
+                    'value' => [],
+                    'db' => ['pass' => 'Int'],
+                ],
                 'content_empty' => array(
                     'type' => 'text_translatable',
                     'name' => 'content_empty',
@@ -988,6 +997,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             $aForm['inputs']['submenu']['values'][] = array('key' => $sObject, 'value' => _t($sTitle));
 
         BxDolStudioUtils::getVisibilityValues($aBlock['visible_for_levels'], $aForm['inputs']['visible_for_levels']['values'], $aForm['inputs']['visible_for_levels']['value']);
+        BxDolStudioUtils::getVisibilityValues($aBlock['collapse_for_levels'] ?? 0, $aForm['inputs']['collapse_for_levels']['values'], $aForm['inputs']['collapse_for_levels']['value']);
 
         $aForm['inputs'] = $this->addInArray($aForm['inputs'], 'visible_for_levels', $this->getBlockContent($aBlock));
         $aForm['inputs'] = $this->getBlockInputsWithAdvanced($aForm['inputs']);

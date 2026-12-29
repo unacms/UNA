@@ -528,6 +528,7 @@
 	<string name="_adm_bp_cpt_type_custom"><![CDATA[Пользовательские страницы]]></string>
 	<string name="_adm_bp_cpt_type_modules"><![CDATA[Страницы приложений]]></string>
 	<string name="_adm_bp_cpt_type_system"><![CDATA[Системные страницы]]></string>
+	<string name="_adm_bp_dsc_block_collapse_for_levels"><![CDATA[Если не выбран ни один уровень, кнопка скрыта. Выбор участника сохраняется на всех устройствах, выбор гостя — в этом браузере.]]></string>
 	<string name="_adm_bp_dsc_block_content_image_file"><![CDATA[Картинка будет отображена в блоке]]></string>
 	<string name="_adm_bp_dsc_block_content_lang"><![CDATA[Введите содержимое в соответствии с выбранным языком]]></string>
 	<string name="_adm_bp_dsc_block_content_raw"><![CDATA[Введите здесь HTML-содержимое]]></string>
@@ -606,6 +607,7 @@
 	<string name="_adm_bp_txt_block_designbox_empty"><![CDATA[Выбрать отображение...]]></string>
         <string name="_adm_bp_txt_block_header_icon"><![CDATA[Иконка шапки]]></string>
         <string name="_adm_bp_txt_block_class"><![CDATA[CSS класс]]></string>
+        <string name="_adm_bp_txt_block_collapse_for_levels"><![CDATA[Кто может сворачивать этот блок]]></string>
         <string name="_adm_bp_txt_block_help"><![CDATA[Помощь]]></string>
 	<string name="_adm_bp_txt_block_hidden_on"><![CDATA[Скрыть на]]></string>
 	<string name="_adm_bp_txt_block_hidden_on_phone"><![CDATA[телефоне]]></string>
@@ -4820,10 +4822,13 @@
         <string name="_sys_page_block_title_sys_search_ai"><![CDATA[AI поиск]]></string>
         <string name="_sys_page_block_title_search_ai"><![CDATA[Поиск]]></string>
         <string name="_sys_page_block_title_membership_stats"><![CDATA[Ваше членство]]></string>
+	<string name="_sys_page_block_collapse"><![CDATA[Свернуть блок]]></string>
 	<string name="_sys_page_block_desc_account_profile_add"><![CDATA[Выберите тип профиля, чтобы добавить к учётной записи ещё один профиль. Переключаться между профилями можно в любой момент.]]></string>
 	<string name="_sys_page_block_desc_account_profile_create"><![CDATA[У вашей учётной записи ещё нет профиля. Выберите тип профиля, чтобы начать.]]></string>
 	<string name="_sys_page_block_desc_create_account"><![CDATA[Создайте аккаунт, чтобы присоединиться к сообществу.]]></string>
 	<string name="_sys_page_block_desc_login"><![CDATA[Введите данные, чтобы продолжить.]]></string>
+	<string name="_sys_page_block_expand"><![CDATA[Развернуть блок]]></string>
+	<string name="_sys_page_block_state_error"><![CDATA[Не удалось сохранить ваш выбор. Попробуйте ещё раз.]]></string>
 	<string name="_sys_page_block_system_title_login"><![CDATA[Вход с линкой регистрации]]></string>
 	<string name="_sys_page_block_system_title_login_step2"><![CDATA[Вход - шаг 2]]></string>
 	<string name="_sys_page_block_system_title_login_step3"><![CDATA[Вход - шаг 3]]></string>

@@ -70,6 +70,45 @@ class BxBasePage extends BxDolPage
         }
     }
 
+    public function performActionBlockCollapse()
+    {
+        $iProfile = (int)bx_get_logged_profile_id();
+        $iBlock = filter_input(INPUT_POST, 'block', FILTER_VALIDATE_INT);
+        $sCollapsed = $_POST['collapsed'] ?? '';
+        if (!$iProfile || !$iBlock || !self::isInplaceWriteRequest() || ($_POST['profile'] ?? '') !== (string)$iProfile
+            || !in_array($sCollapsed, ['0', '1'], true) || $this->_isVisiblePage($this->_aObject) !== true
+            || $this->_isAvailablePage($this->_aObject) !== true) {
+            echoJson(['code' => 1]);
+            return;
+        }
+
+        $aBlocks = $this->_oQuery->getCollapsibleBlocks($iProfile, BxDolAcl::getInstance()->getMemberLevelBit());
+        $bSaved = isset($aBlocks[$iBlock]) && $this->_oQuery->setBlockCollapsed($iProfile, $iBlock, $sCollapsed === '1');
+        echoJson(['code' => $bSaved ? 0 : 1]);
+    }
+
+    /** Only the opt-in marker is cached. Membership, preferences and tokens belong to this viewer. */
+    protected function _getBlockCollapseCode()
+    {
+        $iProfile = (int)bx_get_logged_profile_id();
+        $aBlocks = $this->_oQuery->getCollapsibleBlocks($iProfile, BxDolAcl::getInstance()->getMemberLevelBit());
+        if (!$aBlocks)
+            return '';
+
+        $this->_oTemplate->addJs(['BxDolPageCollapse.js']);
+        return $this->_oTemplate->parseHtmlByName('page_block_collapse.html', [
+            'options' => bx_html_attribute(json_encode([
+                'page' => $this->_sObject,
+                'profile' => $iProfile,
+                'token' => $iProfile ? (string)BxDolForm::getCsrfToken() : '',
+                'blocks' => $aBlocks,
+                'collapse' => _t('_sys_page_block_collapse'),
+                'expand' => _t('_sys_page_block_expand'),
+                'error' => _t('_sys_page_block_state_error')
+            ], JSON_HEX_TAG | JSON_HEX_AMP))
+        ]);
+    }
+
     public function performActionGetHelp ()
     {
         $iBlockId = (int)bx_get('block_id');
@@ -1911,6 +1950,9 @@ class BxBasePage extends BxDolPage
             'sub_page' => $this->_bSubPage,
         ]);
 
+        if (bx_mb_strpos($sPageCode, 'bx-block-collapsible') !== false)
+            $sPageCode .= $this->_getBlockCollapseCode();
+
         if (!$this->_bSubPage)
             $sPageCode .= $this->getJsScript() . $this->_getInplaceEditCode();
 
@@ -2842,7 +2884,7 @@ class BxBasePage extends BxDolPage
             pow(2, BX_DB_HIDDEN_DESKTOP - 1) => 'desktop',
             pow(2, BX_DB_HIDDEN_MOBILE - 1) => 'mobile-app'
         ];
-        $aFieldsUnset = ['object', 'cell_id', 'title_system', 'class', 'submenu', 'tabs', 'async', 'visible_for_levels', 'type', 'text', 'text_updated', 'cache_lifetime', 'active', 'active_api', 'copyable', 'deletable', 'order'];
+        $aFieldsUnset = ['object', 'cell_id', 'title_system', 'class', 'submenu', 'tabs', 'async', 'visible_for_levels', 'collapse_for_levels', 'type', 'text', 'text_updated', 'cache_lifetime', 'active', 'active_api', 'copyable', 'deletable', 'order'];
 
         $bBlocks = !empty($aBlocks) && is_array($aBlocks);
 
@@ -3035,6 +3077,9 @@ class BxBasePage extends BxDolPage
                     foreach($aHiddenOn as $iHiddenOn => $sHiddenOnClass)
                         if((int)$aBlock['hidden_on'] & $iHiddenOn)
                             $sClassAdd .= ' ' . $sHiddenOnClass;
+
+                if (!empty($aBlock['collapse_for_levels']))
+                    $sClassAdd .= ' bx-block-collapsible';
 
                 // Its title, background or padding hidden on some screen sizes (Studio).
                 if(($sDesignboxClasses = BxDolPageDesignbox::getHiddenOnClasses($aBlock)))

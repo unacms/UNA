@@ -406,6 +406,7 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
             `tpb`.`padding_size` AS `padding_size`,
             `tpb`.`title_size` AS `title_size`,
             `tpb`.`visible_for_levels` AS `visible_for_levels`,
+            `tpb`.`collapse_for_levels` AS `collapse_for_levels`,
             `tpb`.`type` AS `type`,
             `tpb`.`content` AS `content`,
             `tpb`.`content_empty` AS `content_empty`,
@@ -582,8 +583,10 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
 
         $sSql = "DELETE FROM `tpb` USING `sys_pages_blocks` AS `tpb` WHERE 1 " . $sWhereClause;
         $b = ((int)$this->query($sSql, $aBindings) > 0);
-        if ($b && $aBlockIds)
+        if ($b && $aBlockIds) {
+            $this->query("DELETE FROM `sys_pages_blocks_collapsed` WHERE `block_id` IN (" . $this->implode_escape($aBlockIds) . ")");
             BxDolWiki::onBlockDelete($aBlockIds);
+        }
         return $b;
     }
 
