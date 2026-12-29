@@ -43,4 +43,43 @@ class StudioNavigationSetLabelsTest extends BxDolIntegrationTestCase
         $sLabel = BxDolStudioUtils::getModuleTitle('system') . ' — ' . _t('_sys_menu_set_title_site');
         $this->assertMatchesRegularExpression('/' . preg_quote($sLabel, '/') . ' \\(\\d+\\)/u', strip_tags($sHtml));
     }
+
+    public function testImportFiltersCountOnlyCopyableItemsOutsideTheDestination(): void
+    {
+        $this->bxLoginAsAdmin();
+        $aOptions = BxDolGridQuery::getGridObject('sys_studio_nav_import');
+        $oGrid = new $aOptions['override_class_name']($aOptions);
+        (new ReflectionProperty($oGrid, 'sSet'))->setValue($oGrid, 'sys_site');
+        $aCounts = $oGrid->oDb->getImportCounts('sys_site');
+
+        $this->assertArrayNotHasKey('sys_site', $aCounts['sets']);
+        $this->assertNotEmpty($aCounts['sets']);
+        $this->assertSame(array_sum($aCounts['sets']), array_sum($aCounts['modules']));
+
+        $aItems = [];
+        $oGrid->oDb->getItems(['type' => 'export_by_set_name', 'value' => 'sys_site_visitor'], $aItems, false);
+        $aCopyable = array_filter($aItems, static fn($aItem) => !empty($aItem['copyable']));
+        $this->assertNotEmpty($aCopyable);
+        $this->assertLessThan(count($aItems), count($aCopyable));
+        $this->assertCount($aCounts['sets']['sys_site_visitor'], $aCopyable);
+
+        $sHtml = (new ReflectionMethod($oGrid, '_getFilterControls'))->invoke($oGrid);
+        $oDocument = new DOMDocument();
+        $oDocument->loadHTML($sHtml, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $oXPath = new DOMXPath($oDocument);
+        foreach (['set' => 'sets', 'module' => 'modules'] as $sFilter => $sGroup) {
+            $aOptions = $oXPath->query('//select[@name="' . $sFilter . '"]/option');
+            $this->assertGreaterThan(1, $aOptions->length);
+            $this->assertSame('', $aOptions->item(0)->getAttribute('value'));
+            foreach ($aOptions as $oOption) {
+                $sKey = $oOption->getAttribute('value');
+                if ($sKey === '') {
+                    continue;
+                }
+
+                $this->assertArrayHasKey($sKey, $aCounts[$sGroup]);
+                $this->assertStringEndsWith('(' . $aCounts[$sGroup][$sKey] . ')', trim($oOption->textContent));
+            }
+        }
+    }
 }
