@@ -21,6 +21,22 @@ class BxPersonsModule extends BxBaseModProfileModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_AUTHOR'];
     }
 
+    public function getProfileAdministrationFilter($iContentId, $sTitle)
+    {
+        $oProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->_aModule['name']);
+        return 'profile:' . ($oProfile ? $oProfile->id() : 0);
+    }
+
+    public function checkAllowedManageProfile($aDataEntry)
+    {
+        if(empty($aDataEntry[$this->_oConfig->CNF['FIELD_ID']]) || !isLogged())
+            return CHECK_ACTION_RESULT_NOT_ALLOWED;
+
+        $oPage = BxDolPage::getObjectInstance('bx_persons_administration');
+        return $oPage && $oPage->isPage() && BxDolGrid::getObjectInstance($this->_oConfig->getGridObject('administration'))
+            ? CHECK_ACTION_RESULT_ALLOWED : CHECK_ACTION_RESULT_NOT_ALLOWED;
+    }
+
     public function servicePrepareFields ($aFieldsProfile)
     {
         $a = parent::_servicePrepareFields($aFieldsProfile, array(), array());

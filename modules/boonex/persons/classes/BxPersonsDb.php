@@ -18,6 +18,11 @@ class BxPersonsDb extends BxBaseModProfileDb
     {
         parent::__construct($oConfig);
     }
+
+    public function getAdministrationProfileCondition($iProfileId)
+    {
+        return $this->prepareAsString(" AND `tp`.`id` = ? ", $iProfileId);
+    }
 }
 
 /** @} */

@@ -607,6 +607,11 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         return $this->_serviceTemplateFunc('urlCoverUnit', $iContentId);
     }
 
+    public function getProfileAdministrationFilter($iContentId, $sTitle)
+    {
+        return $sTitle;
+    }
+
     public function serviceProfileEditUrl ($iContentId)
     {
         return bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $this->_oConfig->CNF['URI_EDIT_ENTRY'] . '&id=' . $iContentId));
