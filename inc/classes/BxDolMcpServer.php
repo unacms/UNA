@@ -221,6 +221,23 @@ class BxDolMcpServer
     }
 
     /**
+     * Both addresses of the server: the file itself works on any web server, and a client may have been given it.
+     */
+    public static function getResourceUrls()
+    {
+        return [self::getResourceUrl(), BX_DOL_URL_ROOT . 'api_mcp.php'];
+    }
+
+    /**
+     * Whether this request came to the file itself, not through a rewrite. A client refuses metadata that names
+     * another address than the one it was given.
+     */
+    protected static function _isFileRequest()
+    {
+        return basename((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH)) === 'api_mcp.php';
+    }
+
+    /**
      * The OAuth 2 authorization server of the site, by its issuer (RFC 8414): the site itself, while the OAuth2
      * server module is on; null otherwise.
      */
@@ -234,7 +251,8 @@ class BxDolMcpServer
      */
     public static function wwwAuthenticate($sError = '')
     {
-        return 'Bearer resource_metadata="' . BX_DOL_URL_ROOT . '.well-known/oauth-protected-resource"' . ($sError !== '' ? ', error="' . $sError . '"' : '');
+        $sUrl = BX_DOL_URL_ROOT . (self::_isFileRequest() ? 'api_mcp.php?_wk=protected-resource' : '.well-known/oauth-protected-resource');
+        return 'Bearer resource_metadata="' . $sUrl . '"' . ($sError !== '' ? ', error="' . $sError . '"' : '');
     }
 
     /**
@@ -244,7 +262,7 @@ class BxDolMcpServer
     {
         $sIssuer = self::getIssuer();
         return [
-            'resource' => self::getResourceUrl(),
+            'resource' => self::getResourceUrls()[self::_isFileRequest() ? 1 : 0],
             'authorization_servers' => $sIssuer !== null ? [$sIssuer] : [],
             'scopes_supported' => [BxDolApiV2Auth::SCOPE],
             'bearer_methods_supported' => ['header'],
@@ -278,6 +296,57 @@ class BxDolMcpServer
         }
 
         self::_emit(200, $aMetadata, $aCors);
+    }
+
+    /**
+     * How to connect to this site, for an assistant to read: a person gives theirs the link (Connectors).
+     */
+    public static function getGuideUrl()
+    {
+        return BX_DOL_URL_ROOT . 'api_mcp.php?_guide=1';
+    }
+
+    public static function serveGuide()
+    {
+        BxDolApiV2Router::takeRequest();
+
+        if (!self::isEnabled()) {
+            self::_emit(404, ['error' => 'not_found']);
+            return;
+        }
+
+        $s = BxDolTemplate::getInstance()->parseHtmlByName('api_mcp_guide.html', [
+            'title' => self::_guideText(getParam('site_title')),
+            'site' => BX_DOL_URL_ROOT,
+            'name' => BxDolApiTokens::getMcpServerName(),
+            'url' => self::getResourceUrl(),
+            'bx_if:sign_in' => [
+                'condition' => self::getIssuer() !== null,
+                'content' => ['name' => BxDolApiTokens::getMcpServerName(), 'url' => self::getResourceUrl()],
+            ],
+            'rules' => implode("\n\n", self::_modulesInstructions()),
+        ]);
+
+        header('Content-Type: text/markdown; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        echo $s;
+    }
+
+    /** A setting in one line of the guide. */
+    protected static function _guideText($s)
+    {
+        return trim(preg_replace('/[\s#*`<>\[\]]+/u', ' ', strip_tags((string)$s)));
+    }
+
+    /** How each module's tools are meant to be used together (Tasks: the board for people and agents). */
+    protected static function _modulesInstructions()
+    {
+        $a = [];
+        foreach (BxDolApiV2Router::hooks('apiV2McpInstructions') as $oEndpoint)
+            if (($s = trim((string)$oEndpoint->apiV2McpInstructions())) !== '')
+                $a[] = $s;
+        return $a;
     }
 
     /**
@@ -487,12 +556,7 @@ class BxDolMcpServer
         if ($this->isOperator())
             $a[] = 'As an operator you also have operator tools, which act on the whole site (such as mysql_select_query): confirm a change with the person before you make it, and prefer dry_run where a tool has one.';
 
-        // how a module's tools are meant to be used together (Tasks: the board for people and agents)
-        foreach (BxDolApiV2Router::hooks('apiV2McpInstructions') as $oEndpoint)
-            if (($s = trim((string)$oEndpoint->apiV2McpInstructions())) !== '')
-                $a[] = $s;
-
-        return implode("\n\n", $a);
+        return implode("\n\n", array_merge($a, self::_modulesInstructions()));
     }
 
     protected function _apiTools()

@@ -27,6 +27,7 @@ class BxDolInstallSiteConfig
         'forum', 'groups', 'events',
         'notifications', 'contact',
         'antispam', 'analytics', 'accounts',
+        'oauth2', // AI assistants sign in with it (the MCP server)
     );
 
     /**

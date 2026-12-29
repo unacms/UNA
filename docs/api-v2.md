@@ -1564,7 +1564,7 @@ the refresh token (`token_type_hint=refresh_token`) and then the access token at
 `/api/mcp` (`api_mcp.php`, `BxDolMcpServer`) is a Model Context Protocol server (protocol
 `2026-07-28`, the version `tools/` speaks too) for AI assistants: one JSON-RPC message per POST,
 answered as JSON; a notification gets 202. It has its own switch, `sys_mcp_enable` (Studio >
-Agents > Settings, off as installed; 503 while off), apart from API v2's: it runs API v2's
+Agents > Settings, on in a new install; 503 while off), apart from API v2's: it runs API v2's
 operations inside itself, with no `/api/v2` open. It needs a token: a personal access token or an
 OAuth one with the `api` scope (401 with `WWW-Authenticate` otherwise; the session cookie is not
 taken). It answers `initialize`, `server/discover`, `tools/list`, `tools/call` and `ping`. Its
@@ -1597,6 +1597,16 @@ access token is for developer tools that can't sign in.
 Clients of the versions before `2026-07-28` open with `initialize` and send no `_meta`; the server
 answers them too (`2025-11-25`, `2025-06-18`, `2025-03-26`, the `MCP-Protocol-Version` header), with
 no session.
+
+**No web server setup.** `.htaccess`, `scripts/Caddyfile` and `scripts/docker-compose/nginx.conf` have
+rewrites for `/api/mcp` and the two `/.well-known/` documents. On a server without them, `r.php`, which
+gets every path that is no file, answers them too. The file itself (`/api_mcp.php`) is an address as
+well; its metadata names that address, since a client refuses metadata for another one.
+
+**The guide.** `api_mcp.php?_guide=1` (`template/api_mcp_guide.html`, Markdown) tells an assistant how to
+connect to this site, with its address, by signing in or with a token, and how the modules' tools work.
+Connectors gives people the line to send to theirs. The starter set of the installer has `bx_oauth`, for
+signing in.
 
 The server's `instructions` tell an assistant how the tools work together. A module adds its own with
 `apiV2McpInstructions()` in its ApiV2 class (Tasks: how to claim, work on and finish a task; the guide

@@ -12,19 +12,19 @@ are in [api-v2.md](api-v2.md) ("Tasks" and "MCP server").
 
 ## Connect
 
-1. On the site open account settings > **Connectors**. It shows the command or button for your
-   assistant. For Claude Code on unacms.com:
+Nothing has to be set up on a new site: the MCP server is on and assistants can sign in.
 
-   ```bash
-   claude mcp add --transport http una https://api.unacms.com/api_mcp.php
-   ```
-
-   In Claude or ChatGPT on the web, add a custom connector with the same address.
-2. Sign in when the browser opens and approve the access. In Claude Code run `/mcp` first.
+1. On the site open account settings > **Connectors** and copy the line for any assistant:
+   "Read <site>/api_mcp.php?_guide=1 and connect to this site."
+2. Send it to your assistant (Claude Code, Codex, OpenCode, MiniMax ...). The page has the steps for
+   each kind of client. It connects itself; you sign in in the browser that opens, or, when the client
+   can't sign in, make a token in Connectors and put it in the client's settings.
 3. Ask "Who am I on this site?" to check the connection.
 
-If Connectors is not there, or the server answers that it is off, an administrator turns it on in
-Studio > Agents > Settings.
+In Claude or ChatGPT on the web, add a custom connector with the MCP server URL from Connectors.
+
+A site installed before this has the server as it was set: if Connectors is not there, an administrator
+turns it on in Studio > Agents > Settings, and installs OAuth2 Server for assistants to sign in.
 
 **Which profile to connect.** The assistant acts as the profile you approve, with that profile's
 permissions, and its comments carry that name. For an assistant that takes work from a queue on its

@@ -75,7 +75,7 @@ class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 
         // RFC 8707: a token for another resource than the MCP server is not one this site gives
         $sResource = $oRequest->query('resource', $oRequest->request('resource'));
-        if ($this->_bMcpClient && is_string($sResource) && $sResource !== '' && !in_array(rtrim($sResource, '/'), array(rtrim(BxDolMcpServer::getResourceUrl(), '/'), rtrim(BX_DOL_URL_ROOT, '/')), true)) {
+        if ($this->_bMcpClient && is_string($sResource) && $sResource !== '' && !in_array(rtrim($sResource, '/'), array_merge(BxDolMcpServer::getResourceUrls(), array(rtrim(BX_DOL_URL_ROOT, '/'))), true)) {
             $oResponse->setRedirect($this->config['redirect_status_code'], $sRedirectUri, $this->getState(), 'invalid_target', 'The resource is not the MCP server of this site', null);
             return false;
         }

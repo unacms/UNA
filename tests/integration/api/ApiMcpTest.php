@@ -95,7 +95,7 @@ class ApiMcpTest extends ApiV2TestCase
         $a = $this->mcpRequest('POST', ['Content-Type' => 'application/json'], '{"jsonrpc":"2.0","id":1,"method":"ping"}');
         $this->assertSame(401, $a['status']);
         // where a client finds how to sign in (RFC 9728)
-        $this->assertStringContainsString('resource_metadata="' . BX_DOL_URL_ROOT . '.well-known/oauth-protected-resource"', (string)BxDolTestPhpServer::header($a, 'www-authenticate'));
+        $this->assertStringContainsString('resource_metadata="' . BX_DOL_URL_ROOT . 'api_mcp.php?_wk=protected-resource"', (string)BxDolTestPhpServer::header($a, 'www-authenticate'));
     }
 
     public function testDiscoveryDocuments()
@@ -104,7 +104,7 @@ class ApiMcpTest extends ApiV2TestCase
         $this->mcpRequest('GET');
         $a = $this->raw('GET', '/api_mcp.php?_wk=protected-resource');
         $this->assertSame(200, $a['status'], $a['body']);
-        $this->assertSame(BxDolMcpServer::getResourceUrl(), $a['json']['resource']);
+        $this->assertSame(BX_DOL_URL_ROOT . 'api_mcp.php', $a['json']['resource']);
 
         $a = $this->raw('GET', '/api_mcp.php?_wk=authorization-server');
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth')) {
@@ -115,6 +115,47 @@ class ApiMcpTest extends ApiV2TestCase
         $this->assertSame(rtrim(BX_DOL_URL_ROOT, '/'), $a['json']['issuer']);
         $this->assertStringEndsWith('/register', $a['json']['registration_endpoint']);
         $this->assertSame(['S256'], $a['json']['code_challenge_methods_supported']);
+    }
+
+    public function testItWorksOnAWebServerWithoutItsRewrites()
+    {
+        // all such a server does is send what is no file to r.php
+        $this->mcpRequest('GET');
+        $sJson = '{"jsonrpc":"2.0","id":1,"method":"ping"}';
+        $a = $this->raw('POST', '/r.php?_q=api/mcp', ['Content-Type' => 'application/json'], $sJson);
+        $this->assertSame(401, $a['status'], $a['body']);
+        $this->assertStringContainsString('.well-known/oauth-protected-resource"', (string)BxDolTestPhpServer::header($a, 'www-authenticate'));
+
+        list(, $sToken) = $this->personalToken($this->bxAccount('user'));
+        $a = $this->raw('POST', '/r.php?_q=api/mcp', ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'], $sJson);
+        $this->assertSame(200, $a['status'], $a['body']);
+
+        $a = $this->raw('GET', '/r.php?_q=.well-known/oauth-protected-resource/api/mcp');
+        $this->assertSame([200, BxDolMcpServer::getResourceUrl()], [$a['status'], $a['json']['resource'] ?? null], $a['body']);
+        $a = $this->raw('GET', '/r.php?_q=.well-known/oauth-authorization-server');
+        $this->assertSame(BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth') ? 200 : 404, $a['status'], $a['body']);
+        $this->assertIsArray($a['json']);
+
+        // a client that was given the file's address: the metadata names that address
+        $a = $this->raw('POST', '/api_mcp.php', ['Content-Type' => 'application/json'], $sJson);
+        $this->assertStringContainsString('api_mcp.php?_wk=protected-resource"', (string)BxDolTestPhpServer::header($a, 'www-authenticate'));
+        $this->assertSame(BX_DOL_URL_ROOT . 'api_mcp.php', $this->raw('GET', '/api_mcp.php?_wk=protected-resource')['json']['resource']);
+    }
+
+    public function testTheGuideTellsAnAssistantHowToConnect()
+    {
+        $this->mcpRequest('GET');
+        $a = $this->raw('GET', '/api_mcp.php?_guide=1');
+        $this->assertSame(200, $a['status']);
+        $this->assertStringStartsWith('text/markdown', (string)BxDolTestPhpServer::header($a, 'content-type'));
+        $this->assertStringContainsString(BxDolMcpServer::getResourceUrl(), $a['body']);
+        $this->assertStringContainsString('Authorization: Bearer <token>', $a['body']);
+        $this->assertStringNotContainsString('bx_if', $a['body']);
+        $this->assertDoesNotMatchRegularExpression('/__[a-z_]+__/', $a['body']);
+
+        setParam(BxDolMcpServer::OPTION_ENABLE, '');
+        $this->assertSame(404, $this->raw('GET', '/api_mcp.php?_guide=1')['status']);
+        setParam(BxDolMcpServer::OPTION_ENABLE, 'on');
     }
 
     public function testAClientOfAnEarlierVersionOpensWithInitialize()
