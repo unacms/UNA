@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Contact">
+    <string_add name="_bx_contact_txt_sender_ip"><![CDATA[IP-адрес отправителя]]></string_add>
+    <string_add name="_bx_contact_option_include_sender_ip"><![CDATA[Добавлять IP-адрес отправителя в уведомление о новом сообщении]]></string_add>
+</resources>
