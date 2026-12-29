@@ -1732,38 +1732,38 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
             sClass = 'bx-overflow';
 
         return this.each(function() {
-            var oElement = $(this);
-            if(oElement.hasClass(sClass) || oElement.css('overflow') != 'hidden')
-            	return;
+            const oElement = $(this);
+            if(oElement.hasClass(sClass) || !['hidden', 'clip'].includes(oElement.css('overflow')))
+                return;
 
-            if(oElement.find('img').length > 0) {
-                var oImg = oElement.find('img:first').get(0);
+            const aImages = oElement.find('img');
+            const oFirst = aImages.get(0);
+            const measure = function() {
+                if(oElement.hasClass(sClass) || oElement.css('max-height') === 'none')
+                    return;
 
-                const oImgCopy = new Image();
-                oImgCopy.src = oImg.src;
-                oImgCopy.onload = function() {
-                    var iHeightParent = oElement.height();
-                    var iHeightImg = oImg.clientHeight;
-                    var iOffsetTopImg = oImg.offsetTop;
-                    if(iOffsetTopImg < iHeightParent && iOffsetTopImg + iHeightImg > iHeightParent)
-                        oElement.css('max-height', (iOffsetTopImg + iHeightImg +  50) + 'px');
-
-                    if(oElement.prop('scrollHeight') <= Math.ceil(oElement.height()))
-                        return;
-
-                    oElement.addClass(sClass);
-                    if(typeof onFind === 'function')
-                        onFind(oElement);
+                const iHeight = oElement.height();
+                if(oFirst && oFirst.offsetTop < iHeight) {
+                    const iBottom = oFirst.offsetTop + oFirst.clientHeight;
+                    if(iBottom > iHeight)
+                        oElement.css('max-height', (iBottom + 50) + 'px');
                 }
-            }
-            else {
+
                 if(oElement.prop('scrollHeight') <= Math.ceil(oElement.height()))
                     return;
 
                 oElement.addClass(sClass);
                 if(typeof onFind === 'function')
                     onFind(oElement);
-            }
+            };
+
+            // Never preload a copy to measure it. Already clipped text needs its
+            // expander even if the first image will only load after expansion.
+            aImages.each(function() {
+                if(!this.complete)
+                    $(this).one('load error', measure);
+            });
+            measure();
         });
     };
 

@@ -510,6 +510,9 @@ div.bx-tl-item-text div.bx-tl-content {
 
     text-overflow: ellipsis;
     overflow: hidden;
+    /* A hidden scroll container lets the browser prefetch photos below Show more. */
+    overflow: clip;
+    display: flow-root;
 }
 div.bx-tl-item-text div.bx-tl-content > p:first-child {
     margin-top: 0;
