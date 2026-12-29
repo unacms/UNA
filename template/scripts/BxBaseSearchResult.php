@@ -151,7 +151,12 @@ class BxBaseSearchResult extends BxDolSearchResult
 
         $sMenu = $this->getDesignBoxMenu();
 
-        if($this->id)
+        if($this->id) {
+            $sBox = $this->oFunctions->designBoxContent(_t($this->aCurrent['title']), $sContent, $this->iDesignBoxTemplate, $sMenu);
+            // A pager replaces the inside of the section. Keep its existing container and ID.
+            if(bx_get('searchMode') === 'ajax' && bx_get('dynamic') === 'tab' && (int)bx_get('pageBlock') === (int)$this->id)
+                return $sBox;
+
             return $oTemplate->parseHtmlByName('designbox_container.html', [
                 'class_add' => ' bx-search-results',
                 'bx_if:show_html_id' => [
@@ -160,8 +165,9 @@ class BxBaseSearchResult extends BxDolSearchResult
                         'html_id' => 'bx-page-block-' . $this->id
                     ],
                 ],
-                'content' => $this->oFunctions->designBoxContent(_t($this->aCurrent['title']), $sContent, $this->iDesignBoxTemplate, $sMenu)
+                'content' => $sBox
             ]);
+        }
 
         $this->addPageRssLink();
 
@@ -237,7 +243,8 @@ class BxBaseSearchResult extends BxDolSearchResult
         }
 
         $oPaginate = new BxTemplPaginate($aPaginate);
-        return $sOnClick ? $oPaginate->getSimplePaginate() : $oPaginate->getPaginate();
+        return $sOnClick || $this->sBrowseUrl === BX_DOL_SEARCH_KEYWORD_PAGE
+            ? $oPaginate->getSimplePaginate() : $oPaginate->getPaginate();
     }
 
     /**
@@ -248,7 +255,10 @@ class BxBaseSearchResult extends BxDolSearchResult
      */
     protected function getCurrentUrl($aAdditionalParams = array(), $bReplacePagesParams = true)
     {
-        if (BX_DOL_SEARCH_KEYWORD_PAGE === $this->sBrowseUrl || $this->bForceAjaxPaginate)
+        if (BX_DOL_SEARCH_KEYWORD_PAGE === $this->sBrowseUrl)
+            return $this->getSearchPageUrl(false, $aAdditionalParams, $bReplacePagesParams);
+
+        if ($this->bForceAjaxPaginate)
             return 'javascript:void(0);';
 
         $oPermalinks = BxDolPermalinks::getInstance();
@@ -266,25 +276,37 @@ class BxBaseSearchResult extends BxDolSearchResult
      */
     protected function getCurrentOnclick($aAdditionalParams = array(), $bReplacePagesParams = true)
     {
-        if (BX_DOL_SEARCH_KEYWORD_PAGE !== $this->sBrowseUrl && !$this->bForceAjaxPaginate)
+        if (BX_DOL_SEARCH_KEYWORD_PAGE === $this->sBrowseUrl) {
+            if (getParam('sys_search_ajax_paginate') !== 'on')
+                return '';
+
+            $sUrl = $this->getSearchPageUrl(true, $aAdditionalParams, $bReplacePagesParams);
+            return "return !loadDynamicBlockAuto(this, '{$sUrl}', undefined, true);";
+        }
+
+        if (!$this->bForceAjaxPaginate)
             return '';
 
-        if (BX_DOL_SEARCH_KEYWORD_PAGE === $this->sBrowseUrl) {
+        return "return !loadDynamicBlockAutoPaginate(this, '{start}', '{per_page}', " . (empty($aAdditionalParams) ? 'undefined' : "'" . trim($this->addAdditionalUrlParams('', $aAdditionalParams, false, false), '&?') . "'") . ");";
+    }
 
-            $sLoadDynamicUrl = BX_DOL_URL_ROOT . 'searchKeywordContent.php?searchMode=ajax&section[]=' . rawurlencode($this->aCurrent['name']) . ($this->_sCategoryObject ? '&cat=' . rawurlencode($this->_sCategoryObject) : '');
-            $sLoadDynamicUrl = $this->addAdditionalUrlParams($sLoadDynamicUrl, $aAdditionalParams, $bReplacePagesParams);
+    // AJAX and full navigation must address the same section and keep the same filters.
+    private function getSearchPageUrl($bAjax, $aAdditionalParams, $bReplacePagesParams)
+    {
+        $sUrl = $bAjax ? BX_DOL_URL_ROOT . 'searchKeywordContent.php?searchMode=ajax'
+            : bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=search-keyword'));
 
-            $sKeyword = bx_get('keyword');
-            if ($sKeyword !== false && mb_strlen($sKeyword) > 0)
-                $sLoadDynamicUrl = bx_append_url_params($sLoadDynamicUrl, 'keyword=' . rawurlencode($sKeyword));
+        $aFilters = ['section' => [$this->aCurrent['name']]];
+        if ($this->_sCategoryObject)
+            $aFilters['cat'] = $this->_sCategoryObject;
 
-            return "return !loadDynamicBlockAuto(this, '{$sLoadDynamicUrl}');";
-
-        } else {
-            
-            return "return !loadDynamicBlockAutoPaginate(this, '{start}', '{per_page}', " . (empty($aAdditionalParams) ? 'undefined' : "'" . trim($this->addAdditionalUrlParams('', $aAdditionalParams, false, false), '&?') . "'") . ");"; 
-
+        foreach (['keyword', 'state', 'city', 'ownerName', 'userID'] as $sKey) {
+            $sValue = bx_get($sKey);
+            if (is_string($sValue) && $sValue !== '')
+                $aFilters[$sKey] = $sValue;
         }
+
+        return $this->addAdditionalUrlParams(bx_append_url_params($sUrl, $aFilters), $aAdditionalParams, $bReplacePagesParams);
     }
 
     protected function addAdditionalUrlParams($sUrl, $aAdditionalParams, $bReplacePagesParams, $bAddPaginateParams = true)
@@ -303,7 +325,7 @@ class BxBaseSearchResult extends BxDolSearchResult
                 $sValue = $aAdditionalParams[$sGetParam];
             elseif (false !== bx_get($sGetParam))
                 $sValue = bx_get($sGetParam);
-            if (false !== $sValue)
+            if (false !== $sValue && is_scalar($sValue))
                 $sUrl = bx_append_url_params($sUrl, $sGetParam . '=' . rawurlencode($sValue));
         }
 

@@ -2379,6 +2379,7 @@
     <string name="_adm_stg_cpt_option_sys_treat_cxt_in_cxt_as_cnt"><![CDATA[Treat a context created inside another context as content: no one can post in it]]></string>
     <string name="_adm_stg_cpt_option_sys_trusted_proxies"><![CDATA[Trusted proxies]]></string>
     <string name="_adm_stg_cpt_option_sys_check_fan_in_parent_context"><![CDATA[Only parent group(space, event, etc) members can join]]></string>
+    <string name="_adm_stg_cpt_option_sys_search_ajax_paginate"><![CDATA[Change pages in a search section without reloading the page]]></string>
     <string name="_adm_stg_cpt_option_sys_search_keyword_min_len"><![CDATA[Keyword min length in site search]]></string>
     <string name="_adm_stg_cpt_option_sys_profile_bot"><![CDATA[System Bot profile]]></string>
     <string name="_adm_stg_inf_option_sys_profile_bot"><![CDATA[Choose profile which will be used as an author of system actions.]]></string>
