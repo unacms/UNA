@@ -79,7 +79,7 @@ class BxMessengerApiV2
         $iViewerId = $this->_viewer($oReq);
         $aBody = $oReq->body();
 
-        if (($mCheck = $this->_oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_TALKS, $iViewerId)) !== true)
+        if (($mCheck = $this->_oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_TALKS, $iViewerId, false)) !== true)
             throw $this->_refused($mCheck);
 
         $aRecipients = $this->_recipients($aBody['recipient_ids'], $iViewerId);
@@ -88,6 +88,8 @@ class BxMessengerApiV2
             'title' => trim((string)($aBody['title'] ?? '')),
             'participants' => array_merge([$iViewerId], $aRecipients),
         ]);
+        // counted against the level's limit only now: a refused request takes nothing from it
+        $this->_oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_TALKS, $iViewerId);
 
         $iLotId = (int)$aResult['lot_id'];
         return BxDolApiV2Response::created($this->_chat($this->_oModule->_oDb->getLotInfoById($iLotId), $iViewerId), '/chats/' . $iLotId);

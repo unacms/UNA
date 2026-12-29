@@ -232,6 +232,38 @@ class ApiV2MessengerTest extends ApiV2TestCase
         $this->assertCount($iChats, $this->http('GET', 'chats', $this->auth($iFriend))['json']['items']);
     }
 
+    public function testARefusedChatTakesNothingFromTheLevelsLimit(): void
+    {
+        list($iMe, $iFriend) = $this->people();
+        $aMe = $this->json($this->auth($iMe));
+        $oDb = BxDolDb::getInstance();
+        $iAction = (int)$oDb->getOne("SELECT `ID` FROM `sys_acl_actions` WHERE `Module` = 'bx_messenger' AND `Name` = 'create talks'");
+        $iLevel = (int)(BxDolAcl::getInstance()->getMemberMembershipInfo($iMe)['id'] ?? 0);
+        $aMatrix = $oDb->getRow("SELECT * FROM `sys_acl_matrix` WHERE `IDLevel` = :l AND `IDAction` = :a", ['l' => $iLevel, 'a' => $iAction]);
+        if (!$iAction || !$aMatrix)
+            $this->markTestSkipped('The test user\'s level has no limit of chats to set.');
+        $aTrack = $oDb->getRow("SELECT * FROM `sys_acl_actions_track` WHERE `IDAction` = :a AND `IDMember` = :m", ['a' => $iAction, 'm' => $iMe]);
+        $fStart = fn(int $iTo, string $sText) => $this->http('POST', 'chats', $aMe, json_encode(['recipient_ids' => [(string)$iTo], 'title' => 'ApiV2MessengerTest limit', 'body' => $sText]));
+
+        // the level allows one more chat
+        $oDb->query("UPDATE `sys_acl_matrix` SET `AllowedCount` = 1 WHERE `IDLevel` = :l AND `IDAction` = :a", ['l' => $iLevel, 'a' => $iAction]);
+        $oDb->query("DELETE FROM `sys_acl_actions_track` WHERE `IDAction` = :a AND `IDMember` = :m", ['a' => $iAction, 'm' => $iMe]);
+        try {
+            $this->assertSame(422, $fStart(999999999, 'Hello')['status'], 'nobody to write to');
+            $this->assertSame(422, $fStart($iFriend, ' ')['status'], 'nothing to send');
+            $a = $fStart($iFriend, 'Hello');
+            $this->assertSame(201, $a['status'], $a['body']);
+            $this->_aChats[] = (int)$a['json']['id'];
+            $this->assertSame(403, $fStart($iFriend, 'One more')['status'], 'no more now');
+        }
+        finally {
+            $oDb->query("UPDATE `sys_acl_matrix` SET `AllowedCount` = :c WHERE `IDLevel` = :l AND `IDAction` = :a", ['c' => $aMatrix['AllowedCount'], 'l' => $iLevel, 'a' => $iAction]);
+            $oDb->query("DELETE FROM `sys_acl_actions_track` WHERE `IDAction` = :a AND `IDMember` = :m", ['a' => $iAction, 'm' => $iMe]);
+            if ($aTrack)
+                $oDb->query("INSERT INTO `sys_acl_actions_track` SET `IDAction` = :a, `IDMember` = :m, `ActionsLeft` = :l, `ValidSince` = :v", ['a' => $iAction, 'm' => $iMe, 'l' => $aTrack['ActionsLeft'], 'v' => $aTrack['ValidSince']]);
+        }
+    }
+
     /**
      * What a person asks their assistant for, through the MCP server alone: find the chat, send, reply
      * with a file, edit, delete.
