@@ -27,7 +27,9 @@ class BxBaseRss extends BxDolRss
 
     public function getFeed($mixedId, $iUserId = 0)
     {
-    	$sUrl = $this->getUrl($mixedId);
+        $sUrl = $this->getUrl($mixedId);
+        if(!$sUrl)
+            return false;
 
     	$aMarkers = array('SiteUrl' => BX_DOL_URL_ROOT);
 
@@ -54,12 +56,8 @@ class BxBaseRss extends BxDolRss
      */
     public function getHolder($mixedRssId, $iRssNum, $iMemberId = 0, $bInit = true)
     {
-        if($bInit && !self::$bInitialized) {
-			$this->_addJsCss();
-            $this->_addInjection();
-
-            self::$bInitialized = true;
-        }
+        if($bInit)
+            $this->initHolders();
 
         return $this->_oTemplate->parseHtmlByName('rss_holder.html', array (
         	'rss_object' => $this->_sObject,
@@ -67,6 +65,16 @@ class BxBaseRss extends BxDolRss
             'rss_num' => $iRssNum,
             'member_id' => $iMemberId,
         ));
+    }
+
+    public function initHolders()
+    {
+        if(self::$bInitialized)
+            return;
+
+        $this->_addJsCss();
+        $this->_addInjection();
+        self::$bInitialized = true;
     }
 
     protected function _addJsCss()
