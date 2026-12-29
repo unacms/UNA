@@ -150,8 +150,10 @@ class BxBaseServicesSearch extends BxDol
         if($bKeyword) {
             $oSearch = $this->_getSearchObject();
 
-            if(($sCode = $oSearch->response()))
-                $sCode = BxDolTemplate::getInstance()->parseHtmlByName('search_result_block.html', [
+            if(($sCode = $oSearch->response())) {
+                $oTemplate = BxDolTemplate::getInstance();
+                $oTemplate->addCss('search_cards.css');
+                $sCode = $oTemplate->parseHtmlByName('search_result_block.html', [
                     'html_id' => 'bx-search-results-keyword',
                     'class' => 'bx-search-results-container',
                     'attrs' => '',
@@ -164,8 +166,9 @@ class BxBaseServicesSearch extends BxDol
                         ]
                     ]
                 ]);
-            else
+            } else {
                 $sCode = $oSearch->getEmptyResult();
+            }
         }
 
         return $sCode;
