@@ -20,7 +20,9 @@ class ForgotPasswordReplyTest extends BxDolAccountMailTestCase
 
     protected function tearDown(): void
     {
+        unset($_GET['key']);
         BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password');
+        BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password_reset');
         parent::tearDown();
     }
 
@@ -80,5 +82,47 @@ class ForgotPasswordReplyTest extends BxDolAccountMailTestCase
         $this->bxSubmitForgot($sNew);
 
         $this->assertCount(0, BxTestRecordMailAlertsResponse::$aSent, 'An address waiting for its confirmation gets no reset link.');
+    }
+
+    private function bxSubmitReset(string $sEmail, string $sPassword): string
+    {
+        $sKey = bx_get_reset_password_key($sEmail);
+        $this->assertNotEmpty($sKey);
+
+        BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password_reset');
+        $oForm = BxDolForm::getObjectInstance('sys_forgot_password', 'sys_forgot_password_reset');
+        $this->assertInstanceOf(BxDolForm::class, $oForm);
+        $oForm->aParams['csrf']['disable'] = true;
+
+        $_GET['key'] = $sKey;
+        $_POST = ['key' => $sKey, 'password' => $sPassword, 'do_submit' => '1'];
+        $mixed = (new BxTemplServiceAccount())->serviceForgotPassword();
+        $this->assertIsString($mixed);
+
+        return $mixed;
+    }
+
+    private function bxAssertPasswordWorks(string $sEmail, string $sPassword): void
+    {
+        BxDolAccount::getInstance($sEmail, true); // read the account again: the object keeps the old password
+        $this->assertSame('', bx_check_password($sEmail, $sPassword));
+    }
+
+    public function testNewPasswordIsSavedAndOnlyAGuestGetsTheSignInForm(): void
+    {
+        $a = $this->bxCreateLifecycleAccount('Forgot Password');
+        $this->assertTrue(isLogged());
+
+        $sReply = $this->bxSubmitReset($a['email'], 'UnaTest2b');
+        $this->assertStringContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
+        $this->assertStringNotContainsString('name="Password"', $sReply, 'A signed-in member gets no sign-in form.');
+        $this->assertStringNotContainsString('setTimeout', $sReply, 'The message stays: nothing is under it.');
+        $this->bxAssertPasswordWorks($a['email'], 'UnaTest2b');
+
+        $this->bxBecomeGuest();
+        $sReply = $this->bxSubmitReset($a['email'], 'UnaTest3c');
+        $this->assertStringContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
+        $this->assertStringContainsString('name="Password"', $sReply);
+        $this->bxAssertPasswordWorks($a['email'], 'UnaTest3c');
     }
 }

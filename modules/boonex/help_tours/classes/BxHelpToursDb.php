@@ -19,11 +19,13 @@ class BxHelpToursDb extends BxDolModuleDb
         parent::__construct($oConfig);
     }
 
-    public function getTourDetails($iTourId) {
+    public function getTourDetails($iTourId)
+    {
         return $this->getRow("SELECT * FROM `bx_help_tours` WHERE `id` = :id", ['id' => $iTourId]);
     }
 
-    public function getTourPageUrl($iTourId) {
+    public function getTourPageUrl($iTourId)
+    {
         $aTour = $this->getTourDetails($iTourId);
         if (!$aTour) return false;
 
@@ -32,7 +34,14 @@ class BxHelpToursDb extends BxDolModuleDb
         return $this->getOne("SELECT `url` FROM `sys_objects_page` WHERE `object` = :page", ['page' => $aTour['page']]);
     }
 
-    public function getSitePages() {
+    public function isTour($iTourId)
+    {
+        $aTour = $this->getTourDetails($iTourId);
+        return $aTour && is_array($aTour);
+    }
+
+    public function getSitePages()
+    {
         $aPages = $this->getAll("SELECT `object`, `module`, `title_system` AS `name`  FROM `sys_objects_page` WHERE `title_system` <> '' ORDER BY `title_system` ASC");
         $aPagesByModules = [];
         foreach ($aPages as $aPage) {
@@ -52,11 +61,13 @@ class BxHelpToursDb extends BxDolModuleDb
         return $aResult;
     }
 
-    public function deleteHelpTourItems($iEntry) {
+    public function deleteHelpTourItems($iEntry)
+    {
         $this->query("DELETE FROM `bx_help_tours_items` WHERE `tour` = :tour", ['tour' => $iEntry]);
     }
 
-    public function getPageTitleDetails($sPageObject) {
+    public function getPageTitleDetails($sPageObject)
+    {
         $aData = $this->getRow("SELECT `module`, `title_system` FROM `sys_objects_page` WHERE `object` = :page", ['page' => $sPageObject]);
         if (!$aData) return false;
 
@@ -66,7 +77,8 @@ class BxHelpToursDb extends BxDolModuleDb
         return $aData;
     }
 
-    public function putHelpTourOnPage($iTourId, $sOldPage, $iPageBlockVisibility) {
+    public function putHelpTourOnPage($iTourId, $sOldPage, $iPageBlockVisibility)
+    {
         $aTour = $this->getTourDetails($iTourId);
         $sPage = $aTour['page'];
 
@@ -103,7 +115,8 @@ class BxHelpToursDb extends BxDolModuleDb
         }
     }
 
-    public function deleteHelpTourBlock($iTourId) {
+    public function deleteHelpTourBlock($iTourId)
+    {
         $aTour = $this->getTourDetails($iTourId);
 
         $this->query("DELETE FROM `sys_pages_blocks` WHERE `module` = 'bx_help_tours' AND `object` = :page AND `content` = :call", [
@@ -112,27 +125,32 @@ class BxHelpToursDb extends BxDolModuleDb
         ]);
     }
 
-    public function deleteHelpTourTrackingData($iTourId) {
+    public function deleteHelpTourTrackingData($iTourId)
+    {
         $this->query("DELETE FROM `bx_help_tours_track_views` WHERE `tour` = :tour", ['tour' => $iTourId]);
     }
 
-    public function getHelpTourItemsCount($iTourId) {
+    public function getHelpTourItemsCount($iTourId)
+    {
         return $this->getOne("SELECT COUNT(*) FROM `bx_help_tours_items` WHERE `tour` = :tour", [
             'tour' => $iTourId,
         ]);
     }
 
-    public function getHelpTourItems($iTourId) {
+    public function getHelpTourItems($iTourId)
+    {
         return $this->getAll("SELECT * FROM `bx_help_tours_items` WHERE `tour` = :tour ORDER BY `order` ASC", [
             'tour' => $iTourId,
         ]);
     }
 
-    public function getTourItemDetails($iItemId) {
+    public function getTourItemDetails($iItemId)
+    {
         return $this->getRow("SELECT * FROM `bx_help_tours_items` WHERE `id` = :id", ['id' => $iItemId]);
     }
 
-    public function getPageBlocksForHelpTour($iTourId) {
+    public function getPageBlocksForHelpTour($iTourId)
+    {
         $aTour = $this->getTourDetails($iTourId);
         if (!$aTour) return [];
 
@@ -148,16 +166,22 @@ class BxHelpToursDb extends BxDolModuleDb
         return $aResult;
     }
 
-    public function getHelpToursOptions() {
+    public function getHelpToursOptions()
+    {
         return $this->getPairs("SELECT `id`, `page` FROM `bx_help_tours` ORDER BY `order` ASC", 'id', 'page');
     }
 
-    public function deleteAccountData($iAccount) {
+    public function deleteAccountData($iAccount)
+    {
         $this->query("DELETE FROM `bx_help_tours_track_views` WHERE `account` = :account", ['account' => $iAccount]);
     }
 
-    public function trackTourSeen($iAccount, $iTour) {
-        $this->query("INSERT IGNORE INTO `bx_help_tours_track_views` (`account`, `tour`) VALUES(:account, :tour)", ['account' => $iAccount, 'tour' => $iTour]);
+    public function trackTourSeen($iAccount, $iTour)
+    {
+        return $this->query("INSERT IGNORE INTO `bx_help_tours_track_views` (`account`, `tour`) VALUES(:account, :tour)", [
+            'account' => $iAccount, 
+            'tour' => $iTour
+        ]) !== false;
     }
 
     public function isHelpTourSeen($iAccount, $iTour) {
@@ -166,7 +190,8 @@ class BxHelpToursDb extends BxDolModuleDb
         return $this->getOne("SELECT COUNT(*) FROM `bx_help_tours_track_views` WHERE `account` = :account AND `tour` = :tour", ['account' => $iAccount, 'tour' => $iTour]);
     }
 
-    public function getTourVisibility($iTour) {
+    public function getTourVisibility($iTour)
+    {
         $aTour = $this->getTourDetails($iTour);
 
         return $this->getOne("SELECT `visible_for_levels` FROM `sys_pages_blocks` WHERE `module` = 'bx_help_tours' AND `object` = :page AND `content` = :call", [
