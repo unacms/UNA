@@ -21,7 +21,7 @@ class BxBaseUploaderCrop extends BxDolUploader
      * or a wide cover. A multiple uploader (albums, stories) keeps the button.
      */
     protected $_sPreviewShape = self::PREVIEW_CIRCLE;
-    protected $_sCoverTranscoder = '';
+    protected $sCoverTranscoder = '';
     protected $_sPreviewTemplate = 'uploader_crop_preview.html';
 
     public function __construct ($aObject, $sStorageObject, $sUniqId, $oTemplate)
@@ -53,7 +53,7 @@ class BxBaseUploaderCrop extends BxDolUploader
     {
         $aCover = null;
         if ($this->_sPreviewShape === self::PREVIEW_COVER) {
-            $oCover = $this->_sCoverTranscoder ? BxDolTranscoderImage::getObjectInstance($this->_sCoverTranscoder) : false;
+            $oCover = $this->sCoverTranscoder ? BxDolTranscoderImage::getObjectInstance($this->sCoverTranscoder) : false;
             $aCover = [
                 'dimension' => $oCover ? (int)$oCover->getMaxResizeDimention() : 0,
                 'extensions' => $this->coverExtensions(),

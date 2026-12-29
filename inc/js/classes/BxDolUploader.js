@@ -949,7 +949,7 @@ BxDolUploaderCrop.prototype._isFileAllowed = function (oFile) {
 
 BxDolUploaderCrop.prototype._readFile = function (oFile, onRead) {
     if (this._oCover && /\.svg$/i.test(oFile.name)) {
-        this._readSvgCover(oFile, onRead);
+        this._readSvgCover(oFile, onRead).catch(() => bx_alert(_t('_sys_uploader_crop_err_upload')));
         return;
     }
     var oReader = new FileReader();
@@ -992,9 +992,6 @@ BxDolUploaderCrop.prototype._readSvgCover = async function (oFile, onRead) {
         var oContext = oCanvas.getContext('2d');
         oContext.drawImage(oImage, 0, 0, oCanvas.width, oCanvas.height);
         sPixels = oCanvas.toDataURL();
-    } catch {
-        fError();
-        return;
     } finally {
         URL.revokeObjectURL(sUrl);
     }
