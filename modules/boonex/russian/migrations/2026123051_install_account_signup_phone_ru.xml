@@ -2,12 +2,12 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_account_signup_phone"><![CDATA[Зарегистрироваться по номеру телефона]]></string_add>
-    <string_add name="_sys_account_signup_email"><![CDATA[Зарегистрироваться по электронной почте]]></string_add>
-    <string_add name="_sys_account_signup_send"><![CDATA[Отправить код]]></string_add>
-    <string_add name="_sys_account_signup_verify"><![CDATA[Подтвердить номер телефона]]></string_add>
-    <string_add name="_sys_account_signup_code"><![CDATA[Введите код из СМС.]]></string_add>
-    <string_add name="_sys_account_signup_again"><![CDATA[Изменить номер или запросить новый код]]></string_add>
-    <string_add name="_sys_account_signup_invalid"><![CDATA[Код неверен или срок его действия истёк. Повторите попытку или запросите новый код.]]></string_add>
-    <string_add name="_sys_account_signup_failed"><![CDATA[Не удалось отправить код. Проверьте номер или повторите попытку позже.]]></string_add>
+    <string_add name="_sys_form_account_signup_phone"><![CDATA[Зарегистрироваться по номеру телефона]]></string_add>
+    <string_add name="_sys_form_account_signup_email"><![CDATA[Зарегистрироваться по электронной почте]]></string_add>
+    <string_add name="_sys_form_account_signup_send"><![CDATA[Отправить код]]></string_add>
+    <string_add name="_sys_form_account_signup_verify"><![CDATA[Подтвердить номер телефона]]></string_add>
+    <string_add name="_sys_form_account_signup_code"><![CDATA[Введите код из СМС.]]></string_add>
+    <string_add name="_sys_form_account_signup_again"><![CDATA[Изменить номер или запросить новый код]]></string_add>
+    <string_add name="_sys_form_account_signup_invalid"><![CDATA[Код неверен или срок его действия истёк. Повторите попытку или запросите новый код.]]></string_add>
+    <string_add name="_sys_form_account_signup_failed"><![CDATA[Не удалось отправить код. Проверьте номер или повторите попытку позже.]]></string_add>
 </resources>

@@ -73,14 +73,14 @@ class BxBaseAccountForms extends BxDolProfileForms
                 $sField => [
                     'type' => 'text', 'name' => $sField, 'required' => true,
                     'caption' => _t($bCode ? '_sys_form_confirm_phone_confirmation_input_code' : '_sys_form_confirm_phone_input_phone'),
-                    'info' => _t($bCode ? '_sys_account_signup_code' : '_sys_form_confirm_phone_input_phone_info'),
+                    'info' => _t($bCode ? '_sys_form_account_signup_code' : '_sys_form_confirm_phone_input_phone_info'),
                     'attrs' => ['autocomplete' => $bCode ? 'one-time-code' : 'tel', 'inputmode' => $bCode ? 'numeric' : 'tel'],
                     'checker' => ['func' => 'avail', 'error' => _t('_sys_form_confirm_phone_input_code_error_empty')],
                     'db' => ['pass' => 'Xss'],
                 ],
                 $sSubmit => [
                     'type' => 'submit', 'name' => $sSubmit,
-                    'value' => _t($bCode ? '_sys_account_signup_verify' : '_sys_account_signup_send'),
+                    'value' => _t($bCode ? '_sys_form_account_signup_verify' : '_sys_form_account_signup_send'),
                 ],
             ],
         ]);
@@ -91,7 +91,7 @@ class BxBaseAccountForms extends BxDolProfileForms
                 header('Location: ' . bx_append_url_params($sUrl, ['phone_signup' => '1']), true, 303);
                 exit;
             }
-            $oCheck->aInputs[$sField]['error'] = _t($bCode ? '_sys_account_signup_invalid' : '_sys_account_signup_failed');
+            $oCheck->aInputs[$sField]['error'] = _t($bCode ? '_sys_form_account_signup_invalid' : '_sys_form_account_signup_failed');
         }
 
         return $this->_signupOptions($oCheck->getCode(), $oForm, true, $bCode);
@@ -110,7 +110,7 @@ class BxBaseAccountForms extends BxDolProfileForms
                 'condition' => isset($oForm->aInputs['email']),
                 'content' => [
                     'url' => $bPhone ? $sUrl : bx_append_url_params($sUrl, ['phone_signup' => '1']),
-                    'title' => _t($bPhone ? '_sys_account_signup_email' : '_sys_account_signup_phone'),
+                    'title' => _t($bPhone ? '_sys_form_account_signup_email' : '_sys_form_account_signup_phone'),
                 ],
             ],
         ]);
