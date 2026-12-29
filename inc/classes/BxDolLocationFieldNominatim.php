@@ -137,12 +137,12 @@ class BxDolLocationFieldNominatim extends BxDolLocationField
                     $sInputs .= $oForm->genInputStandard($aInputField);
                 }
             }
-            $sRet = $oForm->getTemplate()->parseHtmlByName('location_field_plain.html', array(
+            $sRet = $oForm->getTemplate()->parseHtmlByName('location_field_plain.html', $this->getManualLocationVars($aInput, $oForm) + array(
                 'form_id' => $oForm->id,
                 'name' => $aInput['name'],
                 'minimized' => $bMinimized ? 'minimized' : '',
-                'nominatim_server' => $this->getNominatimServer(),
-                'nominatim_email' => $this->getNominatimEmail(),
+                'nominatim_server' => bx_html_attribute($this->getNominatimServer()),
+                'nominatim_email' => bx_html_attribute($this->getNominatimEmail()),
                 'inputs' => $sInputs,
                 'normalize_names' => getParam('sys_location_normalize_names') ? 1 : 0,
                 

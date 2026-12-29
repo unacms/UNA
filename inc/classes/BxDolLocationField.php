@@ -40,6 +40,18 @@ class BxDolLocationField extends BxDolFactoryObject
         return 'not implemented';
     }
 
+    /** Shared controls for manual address entry. Leave automatic location switches alone. */
+    protected function getManualLocationVars($aInput, $oForm): array
+    {
+        $oTemplate = $oForm->getTemplate();
+        $bEditable = empty($aInput['attrs']['disabled']) && empty($aInput['attrs']['readonly']);
+        return [
+            'id_field' => $oForm->getInputId($aInput) . '_address',
+            'location_script' => bx_js_string($oTemplate->getJsUrlWithRevision('BxDolLocationField.js')),
+            'current_location' => $bEditable ? $oTemplate->parseHtmlByName('location_field_current.html', []) : '',
+        ];
+    }
+
     public function getLocationVal ($aInput, $sIndex, $oForm) 
     {
         $aSpecificValues = $oForm->getSpecificValues();
