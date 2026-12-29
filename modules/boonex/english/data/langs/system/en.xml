@@ -3821,6 +3821,7 @@
         <string name="_sys_form_input_textarea_editor"><![CDATA[Editor:]]></string>
         <string name="_sys_form_labels"><![CDATA[Labels]]></string>
         <string name="_sys_form_labels_display_select"><![CDATA[Select labels display]]></string>
+        <string name="_sys_form_labels_err_limit"><![CDATA[Too many labels. The limit is {0}.]]></string>
         <string name="_sys_form_labels_input_caption_system_name"><![CDATA[Name]]></string>
         <string name="_sys_form_labels_input_caption_system_action"><![CDATA[Action]]></string>
         <string name="_sys_form_labels_input_caption_system_search"><![CDATA[Search]]></string>

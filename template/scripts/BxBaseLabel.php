@@ -92,22 +92,19 @@ class BxBaseLabel extends BxDolLabel
         if($oForm->isSubmittedAndValid()) {
             $sName = $oForm->getCleanValue('name');
 
-            $aLabels = array();
-            if(($aLabelsSearch = $oForm->getCleanValue('search')) !== false)
-                $aLabels = array_merge($aLabels, $aLabelsSearch);
+            $aLabels = [];
+            foreach (['search', 'list', 'list_context'] as $sSource) {
+                $aSelected = $oForm->getCleanValue($sSource);
+                if (is_array($aSelected))
+                    $aLabels = array_merge($aLabels, $aSelected);
+            }
 
-            if(($aLabelsList = $oForm->getCleanValue('list')) !== false)
-                $aLabels = array_merge($aLabels, $aLabelsList);
-            
-            if(($aLabelsList = $oForm->getCleanValue('list_context')) !== false)
-                $aLabels = array_merge($aLabels, $aLabelsList);
-
-            $aLabels = array_unique($aLabels);
+            if ($sError = self::getSelectionError($aLabels))
+                return ['selection_error' => $sError, 'csrf_token' => BxDolForm::getCsrfToken()];
 
             $sLabels = '';
-            if(!empty($aLabels) && is_array($aLabels))
-                foreach($aLabels as $sLabel)
-                    $sLabels .= $this->getLabel($sName, $sLabel);
+            foreach (array_unique($aLabels) as $sLabel)
+                $sLabels .= $this->getLabel($sName, $sLabel);
         
             return array('eval' => $sJsObject . '.onSelectLabels(oData);', 'name' => $sName, 'content' => $sLabels);
         }
@@ -115,7 +112,9 @@ class BxBaseLabel extends BxDolLabel
         $sContent = BxTemplFunctions::getInstance()->popupBox($this->_aHtmlIds['labels_select_popup'], _t('_sys_form_labels'), $this->_oTemplate->parseHtmlByName('label_select_popup.html', array(
             'js_object' => $sJsObject,
             'form' => $oForm->getCode(),
-            'form_id' => $oForm->getId()
+            'form_id' => $oForm->getId(),
+            'limit' => self::getSelectionLimit(),
+            'limit_message' => bx_html_attribute(_t('_sys_form_labels_err_limit', self::getSelectionLimit()))
         )));
 
         return array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false)));

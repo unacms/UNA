@@ -453,6 +453,17 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
         parent::initChecker ($aValues, $aSpecificValues);
 
+        // Direct form and API submissions can bypass the label picker.
+        if (isset($CNF['FIELD_LABELS'], $this->aInputs[$CNF['FIELD_LABELS']]) && $this->isSubmitted()
+            && self::isVisible($this->aInputs[$CNF['FIELD_LABELS']])) {
+            $sField = $CNF['FIELD_LABELS'];
+            $aLabels = $this->getCleanValue($sField);
+            if (is_array($aLabels) && ($sError = BxDolLabel::getSelectionError($aLabels))) {
+                $this->aInputs[$sField]['error'] = $sError;
+                $this->setValid(false);
+            }
+        }
+
         $this->_processContextBeforeAdd();
 
         foreach($aPrivacyFields as $sField => $sObject)
