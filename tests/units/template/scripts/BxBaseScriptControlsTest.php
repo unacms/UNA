@@ -105,6 +105,20 @@ class BxBaseScriptControlsTest extends BxDolTestCase
         $this->assertStringContainsString('bx-db-menu-tab', $oFunctions->designBoxMenu('Tabs', true));
     }
 
+    public function testScrollButtonsAreHiddenUntilBlockTabsOverflow(): void
+    {
+        $oFunctions = BxTemplFunctions::getInstance();
+        $sTabs = $oFunctions->designBoxMenu('Tabs', true);
+        $this->assertSame(2, substr_count($sTabs, 'class="bx-db-scroll '));
+        foreach (['previous', 'next'] as $sDirection) {
+            $sLabel = bx_html_attribute(_t('_sys_menu_scroll_' . $sDirection));
+            $this->assertStringContainsString('aria-label="' . $sLabel . '"', $sTabs);
+        }
+        $this->assertSame(2, substr_count($sTabs, 'type="button" hidden'));
+        $this->assertStringNotContainsString('bx-db-scroll', $oFunctions->designBoxMenu('Popup', false));
+        $this->assertSame('', $oFunctions->designBoxMenu('', true));
+    }
+
     public function testShowMoreLessToggleIsAButton(): void
     {
         $oMenu = new BxTemplMenu(['object' => 'bx_script_controls_test_menu', 'template' => 'menu_vertical.html', 'menu_items' => []], BxDolTemplate::getInstance());

@@ -785,6 +785,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     {
         $bUseTabs = is_bool($mixedButtons) && $mixedButtons === true;
 
+        $oMenu = null;
         $sClass = $sMenu = '';
         if(!empty($mixedMenu)) {
             if(is_string($mixedMenu)) {
@@ -812,12 +813,12 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
             }
             else if(is_object($mixedMenu) && is_a($mixedMenu, 'BxTemplMenu')) {
                 $mixedMenu->setTemplateById($bUseTabs ? BX_DB_MENU_TEMPLATE_TABS : BX_DB_MENU_TEMPLATE_POPUP);
-                if(($mixedMenu instanceof BxBaseMenuMoreAuto) && $mixedMenu->isMoreAuto())
-                    $sClass = ' bx-db-menu-tab-more-auto';
-
+                $oMenu = $mixedMenu;
                 $sMenu = $mixedMenu->getCode();
             }
         }
+        if($oMenu instanceof BxBaseMenuMoreAuto && $oMenu->isMoreAuto())
+            $sClass = ' bx-db-menu-tab-more-auto';
         $bMenu = !empty($sMenu);
 
         $sResult = '';
@@ -916,11 +917,15 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
         if(!$bMenu && $sResult !== '')
             return $this->_oTemplate->parseHtmlByName('designbox_actions.html', ['content' => $sResult]);
 
-        if(!empty($sResult))
+        if(!empty($sResult)) {
+            $bScrollable = $bUseTabs && $sClass === '';
             $sResult = $this->_oTemplate->parseHtmlByName('designbox_menu.html', array(
                 'class' => $sClass,
+                'bx_if:scroll_previous' => ['condition' => $bScrollable, 'content' => []],
+                'bx_if:scroll_next' => ['condition' => $bScrollable, 'content' => []],
                 'content' => $sResult
             ));
+        }
 
         return $sResult;
     }

@@ -673,6 +673,24 @@ html.dark[data-contrast="more"] .bx-db-container.bx-dbc-nobg .bx-search-result-b
     width: max-content;
 }
 
+/* Only scrollable block tabs need desktop controls. Keep native touch scrolling. */
+.bx-media-desktop .bx-db-menu[data-bx-overflow] {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+.bx-media-desktop .bx-db-menu[data-bx-overflow] > .bx-db-menu-tab {
+    flex: 1;
+    min-width: 0;
+    scrollbar-width: none;
+}
+.bx-db-menu > .bx-db-scroll[hidden],
+html:not(.bx-media-desktop) .bx-db-menu > .bx-db-scroll {
+    display: none !important;
+}
+.bx-db-scroll:dir(rtl) .sys-icon {
+    transform: scaleX(-1);
+}
 .bx-db-menu-tab-active {
     text-decoration:underline;
 }
