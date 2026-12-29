@@ -1160,13 +1160,20 @@ class BxAnalyticsModule extends BxDolModule
             return '';
         }
 
-        if (!preg_match('~^https://plausible\.io/share/([a-zA-Z0-9.-]+)\?auth=([a-zA-Z0-9_-]+)$~D', $sLink, $aParts)
-            || !filter_var($aParts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+        $aUrl = parse_url($sLink);
+        $aAuth = explode('=', $aUrl['query'] ?? '', 2);
+        if (($aUrl['scheme'] ?? '') !== 'https' || ($aUrl['host'] ?? '') !== 'plausible.io'
+            || array_diff(array_keys($aUrl), ['scheme', 'host', 'path', 'query'])
+            || !preg_match('~^/share/([^/]+)$~D', $aUrl['path'] ?? '', $aParts)
+            || !filter_var($aParts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+            || $aAuth[0] !== 'auth' || !preg_match('/^[a-zA-Z0-9_-]+$/D', $aAuth[1] ?? '')) {
             return MsgBox(_t('_bx_analytics_err_plausible_link'));
         }
 
         return $this->_oTemplate->parseHtmlByName('studio_plausible.html', [
-            'url' => bx_html_attribute($sLink . '&embed=true&theme=system&background=transparent'),
+            'url' => bx_html_attribute('https://plausible.io/share/' . $aParts[1] . '?' . http_build_query([
+                'auth' => $aAuth[1], 'embed' => 'true', 'theme' => 'system', 'background' => 'transparent',
+            ], '', '&')),
         ]);
     }
 

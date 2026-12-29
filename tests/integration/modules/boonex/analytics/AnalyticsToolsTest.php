@@ -105,6 +105,9 @@ class AnalyticsToolsTest extends BxDolIntegrationTestCase
         foreach (['http://plausible.io/share/example.org?auth=test-only',
             'https://analytics.example.org/share/example.org?auth=test-only',
             'https://plausible.io/share/..?auth=test-only',
+            'https://name@plausible.io/share/example.org?auth=test-only',
+            'https://plausible.io:444/share/example.org?auth=test-only',
+            'https://plausible.io/share/example.org?auth=', $sLink . '#section',
             'https://plausible.io/share/example.org', $sLink . '&embed=other'] as $sInvalid) {
             $this->_setOption($sOption, $sInvalid);
             $sHtml = $this->_oModule->getStudioSection('plausible');
