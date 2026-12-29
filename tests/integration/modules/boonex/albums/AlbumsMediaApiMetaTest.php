@@ -233,11 +233,29 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         $sBrowse = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_TRANSCODER_BROWSE'])->getFileUrl($aMedia['file_id']);
         $sPreview = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']);
         foreach (['unit_media.html', 'unit_media_gallery.html', 'unit_showcase.html'] as $sName) {
+            $iStart = time();
             $sHtml = $oTemplate->unitMedia($aMedia, true, $sName);
-            $this->assertStringContainsString($sBrowse, $sHtml, $sName);
+            $this->assertTranscoderUrl($sBrowse, $sHtml, $sName, $iStart);
             $this->assertStringContainsString('object-contain', $sHtml, $sName);
         }
 
-        $this->assertStringContainsString($sPreview, $oTemplate->unitMedia($aMedia, true, 'unit_media_live_search.html'));
+        $iStart = time();
+        $sName = 'unit_media_live_search.html';
+        $this->assertTranscoderUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $sName, $iStart);
+    }
+
+    private function assertTranscoderUrl(string $sExpected, string $sHtml, string $sName, int $iStart): void
+    {
+        // A pending image URL includes the time of rendering, which may cross a second boundary.
+        $aParts = preg_split('/(?<=&t=)[0-9]+(?=&s=)/', $sExpected, 2);
+        if (count($aParts) === 1) {
+            $this->assertStringContainsString($sExpected, $sHtml, $sName);
+            return;
+        }
+
+        $sPattern = '~' . preg_quote($aParts[0], '~') . '([0-9]+)' . preg_quote($aParts[1], '~') . '~';
+        $this->assertSame(1, preg_match($sPattern, $sHtml, $aMatch), $sName);
+        $this->assertGreaterThanOrEqual($iStart, (int)$aMatch[1], $sName);
+        $this->assertLessThanOrEqual(time(), (int)$aMatch[1], $sName);
     }
 }
