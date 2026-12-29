@@ -445,8 +445,17 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             return _t('_sys_txt_error_account_creation');
 
         // check redirect page
-        if ('join' == $this->_oConfig->sRedirectPage && !$oExistingAccount)
+        if ('join' == $this->_oConfig->sRedirectPage && !$oExistingAccount) {
+            // Only prefill an editable choice. The account form handles the submitted value.
+            $aInput = $oFormAccount->aInputs['receive_news'] ?? [];
+            if (!array_key_exists('receive_news', $aFieldsAccount) && isset(BxDolForm::$TYPES_CHECKBOX[$aInput['type'] ?? ''])
+                && empty($aInput['attrs']['disabled']) && empty($aInput['attrs']['readonly'])
+                && in_array($this->getName(), explode(',', (string)getParam('sys_account_connect_news')), true)) {
+                $aFieldsAccount['receive_news'] = 1;
+            }
+
             return array('remote_profile_info' => $aProfileInfo, 'profile_fields' => $aFieldsAccount, 'join_page_redirect' => true);
+        }
 
         // create new profile
         if ($oExistingAccount) {
