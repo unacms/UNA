@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Timeline">
+    <string_add name="_bx_timeline_option_preload_comments_newest_first"><![CDATA[Показывать новые предварительно загруженные комментарии первыми]]></string_add>
+</resources>

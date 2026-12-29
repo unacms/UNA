@@ -48,7 +48,7 @@ class BxDolCronAcl extends BxDolCron
             if(($oProfile = BxDolProfile::getInstance($iId)) !== false) {
                 unset($GLOBALS['bxDolClasses']['BxDolProfile_' . $iId]);
                 unset($GLOBALS['bxDolClasses']['BxDolAccount_' . $oProfile->getAccountId()]);
-                BxDolDb::getInstance()->cleanMemory('BxDolAclQuery::getLevelCurrent' . $iId . 0);
+                BxDolDb::getInstance()->cleanMemory(BxDolAclQuery::getLevelCurrentKey($iId, 0));
             }
         }
     }

@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_ntfs"><![CDATA[Уведомления]]></string>
+    <string name="_bx_notifications"><![CDATA[Уведомления]]></string>
+
+    <string name="_bx_ntfs_form_etemplate"><![CDATA[Шаблон электронного письма]]></string>
+    <string name="_bx_ntfs_form_etemplate_display_add"><![CDATA[Добавить шаблон электронного письма]]></string>
+    <string name="_bx_ntfs_form_etemplate_display_edit"><![CDATA[Редактировать шаблон электронного письма]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_controls"><![CDATA[Элементы управления]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_do_submit"><![CDATA[Выполнить]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_do_submit"><![CDATA[Выполнить]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_do_cancel"><![CDATA[Отменить]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_do_cancel"><![CDATA[Отменить]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_type"><![CDATA[Тип]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_type"><![CDATA[Тип]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_action"><![CDATA[Действие]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_action"><![CDATA[Действие]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_subject"><![CDATA[Тема]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_subject"><![CDATA[Тема]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_sys_body"><![CDATA[Текст]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_body"><![CDATA[Текст]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_err_select"><![CDATA[Это поле обязательно для заполнения. Пожалуйста, выберите значение.]]></string>
+    <string name="_bx_ntfs_form_etemplate_input_err_enter"><![CDATA[Это поле обязательно для заполнения. Пожалуйста, заполните его.]]></string>
+
+    <string name="_bx_ntfs_page_title_system_view"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_page_title_view"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_page_block_title_view"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_page_title_system_settings"><![CDATA[Настройки уведомлений]]></string>
+    <string name="_bx_ntfs_page_title_settings"><![CDATA[Настройки уведомлений]]></string>
+    <string name="_bx_ntfs_page_block_title_delivery"><![CDATA[Получить через]]></string>
+    <string name="_bx_ntfs_page_block_title_settings"><![CDATA[Уведомления]]></string>
+
+    <string name="_bx_ntfs_menu_title_submenu"><![CDATA[Уведомления - Подменю]]></string>
+    <string name="_bx_ntfs_menu_title_public_submenu"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_menu_set_title_submenu"><![CDATA[Уведомления - Подменю]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_notifications_all"><![CDATA[Все уведомления]]></string>
+    <string name="_bx_ntfs_menu_item_title_notifications_all"><![CDATA[Все уведомления]]></string>
+    <string name="_bx_ntfs_menu_title_settings"><![CDATA[Настройки - Подменю]]></string>
+    <string name="_bx_ntfs_menu_set_title_settings"><![CDATA[Настройки - Подменю]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_notifications_site"><![CDATA[На сайте]]></string>
+    <string name="_bx_ntfs_menu_item_title_notifications_site"><![CDATA[На сайте]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_notifications_email"><![CDATA[Email]]></string>
+    <string name="_bx_ntfs_menu_item_title_notifications_email"><![CDATA[Email]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_notifications_push"><![CDATA[Push]]></string>
+    <string name="_bx_ntfs_menu_item_title_notifications_push"><![CDATA[Push]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_notifications"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_menu_item_title_notifications"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_preview"><![CDATA[Уведомления]]></string>
+    <string name="_bx_ntfs_menu_item_title_preview"><![CDATA[]]></string>
+
+    <string name="_bx_ntfs_menu_title_preview"><![CDATA[Уведомления - Пред просмотр]]></string>
+    <string name="_bx_ntfs_menu_set_title_preview"><![CDATA[Уведомления - Пред просмотр]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_activity"><![CDATA[Активность]]></string>
+    <string name="_bx_ntfs_menu_item_title_system_more"><![CDATA[Смотреть все уведомления]]></string>
+    <string name="_bx_ntfs_menu_item_title_activity"><![CDATA[Активность]]></string>
+    <string name="_bx_ntfs_menu_item_title_more"><![CDATA[Смотреть все уведомления]]></string>
+    <string name="_bx_ntfs_lmi_cpt_site"><![CDATA[На сайте]]></string>
+    <string name="_bx_ntfs_lmi_cpt_email"><![CDATA[Email]]></string>
+    <string name="_bx_ntfs_lmi_cpt_push"><![CDATA[Push]]></string>
+    <string name="_bx_ntfs_lmi_cpt_etemplates_text"><![CDATA[Тексты email-ов]]></string>
+
+    <string name="_bx_ntfs_options_category_digest"><![CDATA[Дайджесты писем и пуш-уведомлений]]></string>
+    <string name="_bx_ntfs_options_category_events"><![CDATA[Правила и группировка]]></string>
+    <string name="_bx_ntfs_options_category_queue"><![CDATA[Очередь email и push]]></string>
+    <string name="_bx_ntfs_options_category_site"><![CDATA[Уведомления на сайте]]></string>
+    <string name="_bx_ntfs_options_category_system"><![CDATA[Системные]]></string>
+    <string name="_bx_ntfs_options_category_text"><![CDATA[Длина текста в уведомлениях и письмах]]></string>
+    <string name="_bx_ntfs_option_events_per_page"><![CDATA[Количество элементов на странице]]></string>
+    <string name="_bx_ntfs_option_events_per_preview"><![CDATA[Количество элементов в пред просмотре]]></string>
+    <string name="_bx_ntfs_option_events_hide_site"><![CDATA[Уведомления на сайте]]></string>
+    <string name="_bx_ntfs_option_events_hide_email"><![CDATA[Уведомления через email]]></string>
+    <string name="_bx_ntfs_option_events_hide_push"><![CDATA[Push-уведомления]]></string>
+    <string name="_bx_ntfs_option_enable_group_settings"><![CDATA[Сгруппировать настройки по категориям]]></string>
+    <string name="_bx_ntfs_option_enable_group_events"><![CDATA[Сгруппировать оповещения по принадлежности к событию]]></string>
+    <string name="_bx_ntfs_option_enable_group_events"><![CDATA[Сгруппировать оповещения по принадлежности к событию (на уровне БД, экспериментально)]]></string>
+    <string name="_bx_ntfs_option_enable_clicked_indicator"><![CDATA[Включить индикатор перехода по ссылке уведомления]]></string>
+    <string name="_bx_ntfs_option_delivery_timeout"><![CDATA[Задержка перед отправкой Email и/или Push уведомлений (в секундах)]]></string>
+    <string name="_bx_ntfs_option_delivery_timeout_inf"><![CDATA[Положительное значение, отличное от '0', означает, что уведомления будут отправляться через Внутреннюю очередь.]]></string>
+    <string name="_bx_ntfs_option_digest_frequency"><![CDATA[Частота писем по умолчанию]]></string>
+    <string name="_bx_ntfs_option_digest_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string>
+    <string name="_bx_ntfs_option_digest_push_frequency"><![CDATA[Частота пуш-уведомлений по умолчанию]]></string>
+    <string name="_bx_ntfs_option_digest_push_frequency_inf"><![CDATA[Для участников, которые не выбрали свою. Важные уведомления всегда отправляются сразу.]]></string>
+    <string name="_bx_ntfs_option_digest_hour"><![CDATA[Час ежедневного дайджеста]]></string>
+    <string name="_bx_ntfs_option_digest_hour_inf"><![CDATA[По часовому поясу сайта. Для участников, которые не выбрали свой.]]></string>
+    <string name="_bx_ntfs_option_digest_max_objects"><![CDATA[Сколько объектов показывать в одном письме]]></string>
+    <string name="_bx_ntfs_option_digest_max_objects_inf"><![CDATA[Записи, обсуждения, задачи и другой контент. Остальные считаются под ссылкой на все уведомления.]]></string>
+    <string name="_bx_ntfs_option_digest_skip_seen"><![CDATA[Не отправлять уведомления, которые уже видели на сайте]]></string>
+    <string name="_bx_ntfs_option_digest_skip_seen_inf"><![CDATA[Если ничего не осталось, ничего не отправляется.]]></string>
+    <string name="_bx_ntfs_option_digest_window"><![CDATA[«Сразу»: сколько ждать следующие уведомления, в минутах]]></string>
+    <string name="_bx_ntfs_option_digest_window_inf"><![CDATA[Первое уведомление отправляется сразу. Следующие ждут это время и приходят одним письмом.]]></string>
+    <string name="_bx_ntfs_option_queue_add_threshold"><![CDATA[Пороговое значение для добавления во Внутреннюю очередь]]></string>
+    <string name="_bx_ntfs_option_queue_add_threshold_inf"><![CDATA['0' означает, что добавление в очередь будет выполняться только тогда, когда очередь пуста.]]></string>
+    <string name="_bx_ntfs_option_queue_add_limit"><![CDATA[Количество уведомлений для обработки и добавления в очередь (Внутреннюю или Системную) за одно выполнение]]></string>
+    <string name="_bx_ntfs_option_queue_add_limit_inf"><![CDATA['0' означает, что все доступные уведомления будут обработаны одновременно.]]></string>
+    <string name="_bx_ntfs_option_clear_interval"><![CDATA[Срок жизни уведомления, в днях (0 - без ограничений)]]></string>
+    <string name="_bx_ntfs_option_processed_event"><![CDATA[Последнее событие, обработанное в процессе отправки оповещений]]></string>
+    <string name="_bx_ntfs_option_enable_own_actions"><![CDATA[Оповещать пользователя о его собственных действиях]]></string>
+    <string name="_bx_ntfs_option_enable_comment_post_ext"><![CDATA[Оповещать пользователя о новых комментариях к контенту, котороый он комментировал ранее]]></string>
+    <string name="_bx_ntfs_option_enable_reply_as_comment"><![CDATA[Рассматривать ответы как комментарии в уведомлении 'Новые комментарии'.]]></string>
+    <string name="_bx_ntfs_option_summary_chars"><![CDATA[Количество символов в автоматически обрезаемом резюме (применяется перед сохранением уведомления)]]></string>
+    <string name="_bx_ntfs_option_owner_name_chars"><![CDATA[Количество символов в автоматически обрезаемом имени автора в тексте уведомления]]></string>
+    <string name="_bx_ntfs_option_content_chars"><![CDATA[Количество символов в автоматически обрезаемом заголовке контента в тексте уведомления]]></string>
+    <string name="_bx_ntfs_option_email_subject_chars"><![CDATA[Количество символов в автоматически обрезаемой теме Email сообщения (0 - без ограничений)]]></string>
+    <string name="_bx_ntfs_option_push_message_chars"><![CDATA[Количество символов в автоматически обрезаемом сообщении push-уведомления]]></string>
+
+    <string name="_bx_ntfs_privacy_view"><![CDATA[Просматривать события]]></string>
+
+    <string name="_bx_ntfs_alert_action_group_comment"><![CDATA[Новые комментарии]]></string>
+    <string name="_bx_ntfs_alert_action_group_content_updated"><![CDATA[Контент был обновлен]]></string>
+    <string name="_bx_ntfs_alert_action_group_action_required"><![CDATA[Требуются ваши действия]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_mention"><![CDATA[Участник упомянул ваше имя в сообщении или комментарии.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_friendship"><![CDATA[Участник стал вашим другом.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_subscription"><![CDATA[Участник теперь подписан на ваш профиль.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_comment_personal"><![CDATA[Кто-то опубликовал новый комментарий к вашему контенту.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_comment_follow_member"><![CDATA[Кто-то, на кого вы подписаны, опубликовал новый комментарий.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_comment_follow_context"><![CDATA[В теме, на которую вы подписаны, опубликованы новые комментарии.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_reply"><![CDATA[Участник ответил на один из ваших комментариев.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_vote_personal"><![CDATA[Участнику понравился один из ваших постов или комментариев.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_vote_follow_member"><![CDATA[Кто-то, на кого вы подписаны, поставил отметку 'Нравится' под публикацией или комментарием.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_vote_follow_context"><![CDATA[Кому-то понравился контент в теме, на которую вы подписаны.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_up_personal"><![CDATA[Один из участников дал вашему контенту оценку 'за'.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_up_follow_member"><![CDATA[Кто-то, из тех на кого вы подписаны, проголосовал 'за' за какой-то контент.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_up_follow_context"><![CDATA[Кто-то проголосовал 'за' за контент в пространстве, на которое вы подписаны.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_down_personal"><![CDATA[Один из участников дал вашему контенту оценку 'против'.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_down_follow_member"><![CDATA[Кто-то, из тех на кого вы подписаны, проголосовал 'против' какого-то контента.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_score_down_follow_context"><![CDATA[Кто-то дал оценку 'против' контенту в пространстве, на которое вы подписаны.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_fan_personal"><![CDATA[Кто-то стал поклонником вашего профиля, страницы или группы.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_fan_follow_member"><![CDATA[У кого-то, на кого вы подписаны, появились новые поклонники.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_fan_follow_context"><![CDATA[У пространства, за которым вы следите, появились новые поклонники.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_invite"><![CDATA[Вас пригласили присоединиться к пространству (группе, мероприятию и т. д.).]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_join_personal"><![CDATA[Кто-то запросил присоединение к вашему пространству (группе, мероприятию и т. д.).]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_join_follow_member"><![CDATA[Кто-то, на кого вы подписаны, получил новый запрос на присоединение к своему пространству.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_join_follow_context"><![CDATA[В пространство, на которое вы подписаны, поступил новый запрос на присоединение.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_content_personal"><![CDATA[Опубликован новый пост, статья или обновление, имеющие отношение к вам.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_content_follow_member"><![CDATA[Кто-то, на кого вы подписаны, опубликовал новый контент.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_content_follow_context"><![CDATA[Новый контент был опубликован в пространстве, на которое вы подписаны.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_action_required"><![CDATA[Есть вопрос или запрос, требующий вашего внимания.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_content_updated"><![CDATA[Ваш ранее опубликованный контент был отредактирован или обновлен.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_timeline_post_personal"><![CDATA[В вашу ленту новостей добавлены новые записи.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_timeline_post_follow_member"><![CDATA[Кто-то, на кого вы подписаны, поделился новой публикацией в своей ленте.]]></string>
+    <string name="_bx_ntfs_alert_action_group_info_timeline_post_follow_context"><![CDATA[В ленте новостей пространства, на которое вы подписаны, опубликованы новые публикации.]]></string>
+
+    <string name="_bx_ntfs_alert_action_added"><![CDATA[добавить]]></string>
+    <string name="_bx_ntfs_alert_action_commentPost"><![CDATA[добавить коментарий]]></string>
+    <string name="_bx_ntfs_alert_action_replyPost"><![CDATA[ответ на собственный комментарий]]></string>
+    <string name="_bx_ntfs_alert_action_doVote"><![CDATA[добавить голос]]></string>
+    <string name="_bx_ntfs_alert_action_timeline_post_common"><![CDATA[сообщение на линейке]]></string>
+    <string name="_bx_ntfs_alert_action_mention_added_personal"><![CDATA[Кто-то упомянул о Вас]]></string>
+    <string name="_bx_ntfs_alert_action_friendship_added_personal"><![CDATA[У Вас новый друг]]></string>
+    <string name="_bx_ntfs_alert_action_subscription_added_personal"><![CDATA[У Вас новый последователь]]></string>
+    <string name="_bx_ntfs_alert_action_comment_added_personal"><![CDATA[Кто-то добавил комментарий к ранее прокомментированому вами контенту]]></string>
+    <string name="_bx_ntfs_alert_action_added_follow_member"><![CDATA[Новый контент]]></string>
+    <string name="_bx_ntfs_alert_action_added_follow_context"><![CDATA[Новый контент]]></string>
+    <string name="_bx_ntfs_alert_action_commentPost_personal"><![CDATA[Кто-то добавил комментарий к вашему контенту]]></string>
+    <string name="_bx_ntfs_alert_action_commentPost_follow_member"><![CDATA[Новые комментарии]]></string>
+    <string name="_bx_ntfs_alert_action_commentPost_follow_context"><![CDATA[Новые комментарии]]></string>
+    <string name="_bx_ntfs_alert_action_replyPost_personal"><![CDATA[Кто-то ответил на ваш комментарий]]></string>
+    <string name="_bx_ntfs_alert_action_doVote_personal"><![CDATA[Кто-то отдал голос вашему контенту]]></string>
+    <string name="_bx_ntfs_alert_action_doVote_follow_member"><![CDATA[Новые голоса]]></string>
+    <string name="_bx_ntfs_alert_action_doVote_follow_context"><![CDATA[Новые голоса]]></string>
+    <string name="_bx_ntfs_alert_action_doVoteUp_personal"><![CDATA[Кто-то отдал голос 'За' ваш контент]]></string>
+    <string name="_bx_ntfs_alert_action_doVoteUp_follow_member"><![CDATA[Новые голоса 'За']]></string>
+    <string name="_bx_ntfs_alert_action_doVoteUp_follow_context"><![CDATA[Новые голоса 'За']]></string>
+    <string name="_bx_ntfs_alert_action_doVoteDown_personal"><![CDATA[Кто-то отдал голос 'Против' вашего контента]]></string>
+    <string name="_bx_ntfs_alert_action_doVoteDown_follow_member"><![CDATA[Новые голоса 'Против']]></string>
+    <string name="_bx_ntfs_alert_action_doVoteDown_follow_context"><![CDATA[Новые голоса 'Против']]></string>
+    <string name="_bx_ntfs_alert_action_fan_added_personal"><![CDATA[Новые фанаты]]></string>
+    <string name="_bx_ntfs_alert_action_fan_added_follow_member"><![CDATA[Новые фанаты]]></string>
+    <string name="_bx_ntfs_alert_action_fan_added_follow_context"><![CDATA[Новые фанаты]]></string>
+    <string name="_bx_ntfs_alert_action_join_request_personal"><![CDATA[Новые запросы на присоединение]]></string>
+    <string name="_bx_ntfs_alert_action_join_request_follow_member"><![CDATA[Новые запросы на присоединение]]></string>
+    <string name="_bx_ntfs_alert_action_join_request_follow_context"><![CDATA[Новые запросы на присоединение]]></string>
+    <string name="_bx_ntfs_alert_action_join_invitation_notif_personal"><![CDATA[Новые приглашения присоединиться]]></string>
+    <string name="_bx_ntfs_alert_action_timeline_post_common_personal"><![CDATA[Новые сообщения на Ленте]]></string>
+    <string name="_bx_ntfs_alert_action_timeline_post_common_follow_member"><![CDATA[Новые сообщения на Ленте]]></string>
+    <string name="_bx_ntfs_alert_action_timeline_post_common_follow_context"><![CDATA[Новые сообщения на Ленте]]></string>
+    <string name="_bx_ntfs_alert_action_publish_failed_personal"><![CDATA[Отложенная публикация не удалась]]></string>
+    <string name="_bx_ntfs_alert_action_publish_succeeded_personal"><![CDATA[Отложенная публикация успешно выполнена]]></string>
+    <string name="_bx_ntfs_alert_action_pending_approval_personal"><![CDATA[Новый контент, ожидающий одобрения]]></string>
+    <string name="_bx_ntfs_alert_action_approved_personal"><![CDATA[Ваш контент был активирован]]></string>
+    <string name="_bx_ntfs_alert_action_reported_content_personal"><![CDATA[Новая жалоба]]></string>
+
+    <string name="_bx_ntfs_setting_title_mask"><![CDATA[{0}: {1}]]></string>
+    <string name="_bx_ntfs_setting_type_personal"><![CDATA[Активность, относящаяся к вам]]></string>
+    <string name="_bx_ntfs_setting_type_follow_member"><![CDATA[Активность, относящаяся к пользователям, за которыми Вы следите]]></string>
+    <string name="_bx_ntfs_setting_type_follow_context"><![CDATA[Активность, относящаяся к контекстам (группам, событиям и тп), за которыми Вы следите]]></string>
+    <string name="_bx_ntfs_setting_type_other"><![CDATA[Другая активность]]></string>
+
+    <string name="_bx_ntfs_alert_module_comment"><![CDATA[Комментарии]]></string>
+    <string name="_bx_ntfs_alert_module_sys_cmts"><![CDATA[Комментарии]]></string>
+    <string name="_bx_ntfs_alert_module_sys_cmts_reactions"><![CDATA[Реакции к комментариям]]></string>
+    <string name="_bx_ntfs_alert_module_meta_mention"><![CDATA[Упоминания о профайлах]]></string>
+    <string name="_bx_ntfs_alert_module_sys_profiles_subscriptions"><![CDATA[Подписки профайлов]]></string>
+    <string name="_bx_ntfs_alert_module_sys_profiles_friends"><![CDATA[Друзья профайлов]]></string>
+    <string name="_bx_ntfs_alert_action_connection_added"><![CDATA[добавить связь]]></string>	
+    <string name="_bx_ntfs_digest_btn_all"><![CDATA[Все уведомления]]></string>
+    <string name="_bx_ntfs_digest_cnt_comments"><![CDATA[Комментарии: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_followers"><![CDATA[Новые подписчики: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_friends"><![CDATA[Новые друзья: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_invitations"><![CDATA[Приглашения: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_members"><![CDATA[Новые участники: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_mentions"><![CDATA[Упоминания: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_other"><![CDATA[Другое: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_posts"><![CDATA[Новые записи: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_reactions"><![CDATA[Реакции: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_reminders"><![CDATA[Напоминания: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_replies"><![CDATA[Ответы: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_friend_requests"><![CDATA[Заявки в друзья: {0}]]></string>
+    <string name="_bx_ntfs_digest_cnt_join_requests"><![CDATA[Заявки на вступление: {0}]]></string>
+    <string name="_bx_ntfs_digest_footer"><![CDATA[Изменить, как часто приходят эти письма, можно в <a href="{0}">настройках уведомлений</a>.]]></string>
+    <string name="_bx_ntfs_page_block_title_digest"><![CDATA[Частота писем]]></string>
+    <string name="_bx_ntfs_page_block_title_digest_push"><![CDATA[Частота пуш-уведомлений]]></string>
+    <string name="_bx_ntfs_digest_form_frequency"><![CDATA[Присылать письма]]></string>
+    <string name="_bx_ntfs_digest_form_hour"><![CDATA[Время ежедневного письма]]></string>
+    <string name="_bx_ntfs_digest_form_saved"><![CDATA[Сохранено]]></string>
+    <string name="_bx_ntfs_digest_form_submit"><![CDATA[Сохранить]]></string>
+    <string name="_bx_ntfs_digest_frequency_daily"><![CDATA[Раз в день]]></string>
+    <string name="_bx_ntfs_digest_frequency_daily_inf"><![CDATA[Одно письмо в день в выбранный час]]></string>
+    <string name="_bx_ntfs_digest_frequency_hourly"><![CDATA[Раз в час]]></string>
+    <string name="_bx_ntfs_digest_frequency_hourly_inf"><![CDATA[Одно письмо в час со всем новым]]></string>
+    <string name="_bx_ntfs_digest_frequency_instant"><![CDATA[Сразу]]></string>
+    <string name="_bx_ntfs_digest_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним письмом]]></string>
+    <string name="_bx_ntfs_digest_frequency_never"><![CDATA[Никогда]]></string>
+    <string name="_bx_ntfs_digest_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string>
+    <string name="_bx_ntfs_digest_push_form_frequency"><![CDATA[Присылать пуш-уведомления]]></string>
+    <string name="_bx_ntfs_digest_push_form_hour"><![CDATA[Время ежедневного уведомления]]></string>
+    <string name="_bx_ntfs_digest_push_frequency_instant_inf"><![CDATA[Сразу. Если придут ещё, они подождут {0} минут и придут одним уведомлением]]></string>
+    <string name="_bx_ntfs_digest_push_frequency_hourly_inf"><![CDATA[Одно уведомление в час со всем новым]]></string>
+    <string name="_bx_ntfs_digest_push_frequency_daily_inf"><![CDATA[Одно уведомление в день в выбранный час]]></string>
+    <string name="_bx_ntfs_digest_push_frequency_never_inf"><![CDATA[Только важные, например заявки на вступление]]></string>
+    <string name="_bx_ntfs_push_digest_subject"><![CDATA[Новые уведомления: {0}]]></string>
+    <string name="_bx_ntfs_digest_more"><![CDATA[И ещё {0}]]></string>
+    <string name="_bx_ntfs_digest_subject"><![CDATA[Новые уведомления на {1}: {0}]]></string>
+    <string name="_bx_ntfs_digest_text"><![CDATA[Вот что произошло с прошлого письма.]]></string>
+    <string name="_bx_ntfs_digest_title"><![CDATA[Новых уведомлений: {0}]]></string>
+
+    <string name="_bx_ntfs_txt_msg_no_results"><![CDATA[Пусто]]></string>
+    <string name="_bx_ntfs_txt_err_nothing_changed"><![CDATA[Ничего не изменилось.]]></string>
+    <string name="_bx_ntfs_txt_err_cannot_perform"><![CDATA[Невозможно выполнить действие.]]></string>
+
+    <string name="_bx_ntfs_txt_and"><![CDATA[и]]></string>
+    <string name="_bx_ntfs_txt_empty_text"><![CDATA[Здесь появятся реакции, комментарии, упоминания и новые подписчики.]]></string>
+    <string name="_bx_ntfs_txt_empty_title"><![CDATA[Уведомлений пока нет]]></string>
+    <string name="_bx_ntfs_txt_object_added"><![CDATA[{author_name_wrapped} - {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_added_in_context"><![CDATA[{author_name_wrapped} - {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b> в <b class="bx-ntfs-content-profile">{owner_name}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_post_common"><![CDATA[{author_name_wrapped} - {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_post_common_in_context"><![CDATA[{author_name_wrapped} - {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b> в <b class="bx-ntfs-content-profile">{object_owner_name}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_approved"><![CDATA[{author_name_wrapped} - одобрение <b class="bx-ntfs-content-entry">{entry_caption}</b> ({entry_sample})]]></string>
+    <string name="_bx_ntfs_txt_object_approved_in_context"><![CDATA[{author_name_wrapped} - одобрение <b class="bx-ntfs-content-entry">{entry_caption}</b> ({entry_sample}) в <b class="bx-ntfs-content-profile">{owner_name}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_publish_failed"><![CDATA[Ошибка при публикации: {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_publish_succeeded"><![CDATA[Успешная публикация: {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_object_pending_approval"><![CDATA[{author_name_wrapped} - {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b> ожидает одобрения]]></string>
+    <string name="_bx_ntfs_txt_object_reported_content"><![CDATA[{author_name_wrapped} - новая жалоба: {entry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_subobject_added"><![CDATA[{author_name_wrapped} - {subentry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b>]]></string>
+    <string name="_bx_ntfs_txt_subobject_added_in_context"><![CDATA[{author_name_wrapped} - {subentry_sample} <b class="bx-ntfs-content-entry">{entry_caption}</b> в <b class="bx-ntfs-content-profile">{owner_name}</b>]]></string>
+    <string name="_bx_ntfs_txt_new_event_subject"><![CDATA[Новое на сайте "{0}"]]></string>
+    <string name="_bx_ntfs_txt_et_preview_subject"><![CDATA[Тема:]]></string>
+    <string name="_bx_ntfs_txt_et_preview_body"><![CDATA[Текст:]]></string>
+
+    <string name="_bx_ntfs_email_new_event"><![CDATA[Новое уведомление]]></string>
+    <string name="_bx_ntfs_email_new_event_subject"><![CDATA[{subject}]]></string>
+    <string name="_bx_ntfs_email_new_event_body"><![CDATA[{email_header}
+<div class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:left; word-break:break-word;">{content}</div>
+{email_footer}]]></string>
+
+    <string name="_bx_ntfs_grid_column_title_active"><![CDATA[Включено]]></string>
+    <string name="_bx_ntfs_grid_column_title_unit"><![CDATA[Модуль]]></string>
+    <string name="_bx_ntfs_grid_column_title_type"><![CDATA[Тип]]></string>
+    <string name="_bx_ntfs_grid_column_title_title"><![CDATA[Оповещение]]></string>
+    <string name="_bx_ntfs_grid_column_title_title_warning"><![CDATA[Значение данной настройки не корректно. Рекомендуется вкл\выкл настройку и обновить страницу.]]></string>
+    <string name="_bx_ntfs_grid_column_title_value"><![CDATA[Значение по умолчанию]]></string>
+    <string name="_bx_ntfs_grid_action_title_activate"><![CDATA[Включить]]></string>
+    <string name="_bx_ntfs_grid_action_title_deactivate"><![CDATA[Отключить]]></string>
+
+    <string name="_bx_ntfs_grid_column_title_ett_active"><![CDATA[Включено]]></string>
+    <string name="_bx_ntfs_grid_column_title_ett_type"><![CDATA[Тип]]></string>
+    <string name="_bx_ntfs_grid_column_title_ett_action"><![CDATA[Действие]]></string>
+    <string name="_bx_ntfs_grid_column_title_ett_subject"><![CDATA[Тема]]></string>
+    <string name="_bx_ntfs_grid_column_title_important"><![CDATA[Важное]]></string>
+    <string name="_bx_ntfs_grid_action_title_ett_add"><![CDATA[Добавить]]></string>
+    <string name="_bx_ntfs_grid_action_title_ett_preview"><![CDATA[Предварительный просмотр]]></string>
+    <string name="_bx_ntfs_grid_action_title_ett_edit"><![CDATA[Редактировать]]></string>
+    <string name="_bx_ntfs_grid_action_title_ett_delete"><![CDATA[Удалить]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_add"><![CDATA[Добавить шаблон электронного письма]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_edit"><![CDATA[Редактировать шаблон электронного письма]]></string>
+    <string name="_bx_ntfs_grid_popup_title_ett_preview"><![CDATA[Предпросмотр шаблона электронного письма]]></string>
+    <string name="_bx_ntfs_email_sample_profile"><![CDATA[профиль]]></string>
+    <string name="_bx_ntfs_email_btn_reply"><![CDATA[Ответить]]></string>
+    <string name="_bx_ntfs_email_btn_view_entry"><![CDATA[Открыть]]></string>
+    <string name="_bx_ntfs_email_btn_view_post"><![CDATA[Открыть запись]]></string>
+    <string name="_bx_ntfs_email_btn_see_request"><![CDATA[Посмотреть запрос]]></string>
+    <string name="_bx_ntfs_email_btn_view_profile"><![CDATA[Открыть профиль]]></string>
+    <string name="_bx_ntfs_email_btn_review_request"><![CDATA[Рассмотреть запрос]]></string>
+    <string name="_bx_ntfs_email_btn_see_invitation"><![CDATA[Посмотреть приглашение]]></string>
+    <string name="_bx_ntfs_email_btn_view_members"><![CDATA[Посмотреть участников]]></string>
+    <string name="_bx_ntfs_email_comment_own"><![CDATA[{author_name_wrapped} прокомментировал(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_comment_own_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_comment"><![CDATA[{author_name_wrapped} прокомментировал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_comment_subject"><![CDATA[{author_name} прокомментировал(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_reply_own"><![CDATA[{author_name_wrapped} ответил(а) на ваш комментарий]]></string>
+    <string name="_bx_ntfs_email_reply_own_subject"><![CDATA[{author_name} ответил(а) на ваш комментарий]]></string>
+    <string name="_bx_ntfs_email_reply"><![CDATA[{author_name_wrapped} ответил(а) на комментарий]]></string>
+    <string name="_bx_ntfs_email_reply_subject"><![CDATA[{author_name} ответил(а) на комментарий]]></string>
+    <string name="_bx_ntfs_email_reaction_own"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_reaction_own_subject"><![CDATA[{author_name} отреагировал(а) на ваш материал]]></string>
+    <string name="_bx_ntfs_email_reaction"><![CDATA[{author_name_wrapped} отреагировал(а){reaction} на «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_reaction_subject"><![CDATA[{author_name} отреагировал(а) на «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_like_own"><![CDATA[{author_name_wrapped} оценил(а) ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_like_own_subject"><![CDATA[{author_name} оценил(а) ваш материал]]></string>
+    <string name="_bx_ntfs_email_like"><![CDATA[{author_name_wrapped} оценил(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_like_subject"><![CDATA[{author_name} оценил(а) «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_upvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) за ваш материал «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_upvote_own_subject"><![CDATA[{author_name} проголосовал(а) за ваш материал]]></string>
+    <string name="_bx_ntfs_email_upvote"><![CDATA[{author_name_wrapped} проголосовал(а) за «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_upvote_subject"><![CDATA[{author_name} проголосовал(а) за «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_downvote_own"><![CDATA[{author_name_wrapped} проголосовал(а) против вашего материала «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_downvote_own_subject"><![CDATA[{author_name} проголосовал(а) против вашего материала]]></string>
+    <string name="_bx_ntfs_email_downvote"><![CDATA[{author_name_wrapped} проголосовал(а) против «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_downvote_subject"><![CDATA[{author_name} проголосовал(а) против «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_post"><![CDATA[{author_name_wrapped} опубликовал(а) «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_post_subject"><![CDATA[Новая публикация от {author_name}: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_post_untitled"><![CDATA[{author_name_wrapped} опубликовал(а) запись]]></string>
+    <string name="_bx_ntfs_email_post_untitled_subject"><![CDATA[Новая запись от {author_name}]]></string>
+    <string name="_bx_ntfs_email_mention"><![CDATA[{author_name_wrapped} упомянул(а) вас: {subentry_sample}]]></string>
+    <string name="_bx_ntfs_email_mention_subject"><![CDATA[{author_name} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_mention_bare"><![CDATA[{author_name_wrapped} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_mention_bare_subject"><![CDATA[{author_name} упомянул(а) вас]]></string>
+    <string name="_bx_ntfs_email_join_request"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> хочет вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_join_request_subject"><![CDATA[{subentry_sample} хочет вступить в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_join_invitation"><![CDATA[Вас приглашают вступить в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_join_invitation_subject"><![CDATA[Вас приглашают вступить в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_fan_added"><![CDATA[<b class="bx-ntfs-content-profile">{subentry_sample}</b> вступил(а) в «<b class="bx-ntfs-content-entry">{entry_caption}</b>»]]></string>
+    <string name="_bx_ntfs_email_fan_added_subject"><![CDATA[{subentry_sample} вступил(а) в «{entry_caption}»]]></string>
+    <string name="_bx_ntfs_email_reminder_1"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через час]]></string>
+    <string name="_bx_ntfs_email_reminder_1_subject"><![CDATA[Через час: {entry_caption}]]></string>
+    <string name="_bx_ntfs_email_reminder_24"><![CDATA[«<b class="bx-ntfs-content-entry">{entry_caption}</b>» начнётся через 24 часа]]></string>
+    <string name="_bx_ntfs_email_reminder_24_subject"><![CDATA[Через 24 часа: {entry_caption}]]></string>
+</resources>

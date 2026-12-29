@@ -58,6 +58,25 @@ class BxBaseMenuProfileFollowings extends BxTemplMenu
     }
 
     /**
+     * The menu for the apps. With `context_module` in the menu's params: only the next contexts of that module, from
+     * `start` on, which is what the apps ask for when "Show more" (`load_more` of its item) is pressed.
+     */
+    public function getCodeAPI()
+    {
+        $aParams = $this->getContentParams();
+        if (!is_array($aParams) || empty($aParams['context_module']) || !is_string($aParams['context_module']))
+            return parent::getCodeAPI();
+
+        $iStart = isset($aParams['start']) && is_numeric($aParams['start']) ? max(0, (int)$aParams['start']) : 0;
+
+        return [
+            'object' => $this->_sObject,
+            'params' => ['context_module' => $aParams['context_module'], 'start' => $iStart],
+            'items' => $this->_getMoreItemsAPI($aParams['context_module'], $iStart),
+        ];
+    }
+
+    /**
      * The modules' items for the apps (API v2 GET /navigation), each with the ids of the contexts
      * the viewer follows in that module (`contexts`, newest first, the same connection and order
      * as the web's submenu) and whether there are more (`contexts_more`); a module the viewer
@@ -141,6 +160,47 @@ class BxBaseMenuProfileFollowings extends BxTemplMenu
     }
     
     /**
+     * A module's contexts from $iStart on, as the apps get a menu's subitems; none for a module whose item the
+     * viewer doesn't get in the apps.
+     */
+    protected function _getMoreItemsAPI($sContextModule, $iStart)
+    {
+        $iProfile = (int)bx_get_logged_profile_id();
+        if (!$iProfile || !$this->_isContextModuleShown($sContextModule))
+            return [];
+
+        $aResult = [];
+        foreach ($this->_getMenuSubitems($iProfile, $sContextModule, $iStart) as $aSubitem) {
+            $aSubitem = $this->_getMenuItem($aSubitem);
+            if ($aSubitem !== false)
+                $aResult[] = $aSubitem;
+        }
+
+        return $aResult;
+    }
+
+    protected function _isContextModuleShown($sContextModule)
+    {
+        foreach (parent::getMenuItemsRaw() as $a)
+            if (isset($a['module']) && $a['module'] == $sContextModule && $this->_isActive($a) && $this->_isVisible($a))
+                return true;
+
+        return false;
+    }
+
+    /**
+     * "Show more" for the apps, which don't run the site's `onclick`: what to ask the menu for (getCodeAPI).
+     */
+    protected function _getMenuItemAPI($a)
+    {
+        $aResult = parent::_getMenuItemAPI($a);
+        if (is_array($aResult) && !empty($a['load_more']))
+            $aResult['load_more'] = $a['load_more'];
+
+        return $aResult;
+    }
+
+    /**
      * The ids of a module's contexts the profile is connected with, newest first: here the ones
      * it follows (sys_profiles_subscriptions). BxBaseMenuProfileMemberships lists the ones it is a
      * member or a friend of instead.
@@ -198,6 +258,7 @@ class BxBaseMenuProfileFollowings extends BxTemplMenu
                 'target' => '_self', 
                 'title' => _t('_sys_show_more'), 
                 'icon' => 'chevron-down',
+                'load_more' => ['context_module' => $sContextModule, 'start' => $iStart + $iPerPage],
                 'active' => 1
             );
         }

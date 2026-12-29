@@ -237,7 +237,8 @@ export const PageHeader = ({ pageData, guestProfile = false }) => {
     const shouldRenderFixedLayer = usesFixedOverlayHeader && (isFixedMounted || isClosing);
     const allowPointerEvents = showFixedHeader && !isEntering;
     const isScrolled = scrollY > 0;
-    const headerContainerBaseClass = resolveHeaderContainerClassName(isScrolled);
+    // `neo-page-header`: the Application layout turns the header into a bare strip (design/styles/global.web.css).
+    const headerContainerBaseClass = `neo-page-header ${resolveHeaderContainerClassName(isScrolled)}`;
     const fixedHeaderClass =
         ' header-fixed web:fixed web:top-0 web:left-0 web:right-0 web:z-50';
     const flowTransitionClass =
