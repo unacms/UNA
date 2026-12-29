@@ -286,7 +286,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_persons_view_actions_all', 'bx_persons', 'profile-subscribe-add', '_bx_persons_menu_item_title_system_subscribe', '', '', '', '', '', '', '', 0, 2147483647, '', 0, 0, 32),
 ('bx_persons_view_actions_all', 'bx_persons', 'profile-subscribe-remove', '_bx_persons_menu_item_title_system_unsubscribe', '', '', '', '', '', '', '', 0, 2147483647, '', 0, 0, 34),
 ('bx_persons_view_actions_all', 'bx_persons', 'profile-set-acl-level', '_sys_menu_item_title_system_set_acl_level', '', '', '', '', '', '', '', 0, 2147483647, '', 1, 0, 50),
-('bx_persons_view_actions_all', 'bx_persons', 'manage-persons-profile', '_bx_persons_menu_item_title_manage_profile', '_bx_persons_menu_item_title_manage_profile', 'page.php?i=persons-administration&filter=profile:{profile_id}', '', '', 'user-round-cog', '', '', 0, 192, '', 1, 0, 55),
+('bx_persons_view_actions_all', 'bx_persons', 'manage-persons-profile', '_bx_persons_menu_item_title_manage_profile', '_bx_persons_menu_item_title_manage_profile', 'page.php?i=persons-administration&filter=profile:{profile_id}', '', '', 'user-cog', '', '', 0, 192, '', 1, 0, 55),
 ('bx_persons_view_actions_all', 'bx_persons', 'profile-set-badges', '_sys_menu_item_title_system_set_badges', '', '', '', '', '', '', '', 0, 192, 'a:2:{s:6:"module";s:10:"bx_persons";s:6:"method";s:19:"is_badges_avaliable";}', 1, 0, 60),
 ('bx_persons_view_actions_all', 'bx_persons', 'comment', '_sys_menu_item_title_system_va_comment', '', '', '', '', '', '', '', 0, 2147483647, '', 0, 0, 200),
 ('bx_persons_view_actions_all', 'bx_persons', 'view', '_sys_menu_item_title_system_va_view', '', '', '', '', '', '', '', 0, 2147483647, '', 0, 0, 210),
