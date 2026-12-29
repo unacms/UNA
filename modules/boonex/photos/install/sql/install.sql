@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `bx_photos_entries` (
   `thumb` int(11) NOT NULL default '0',
   `title` varchar(255) NOT NULL,
   `cat` int(11) NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `labels` text NOT NULL,
   `location` text NOT NULL,
   `views` int(11) NOT NULL default '0',

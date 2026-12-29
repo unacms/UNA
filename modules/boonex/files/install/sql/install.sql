@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS `bx_files_main` (
   `file_id` int(11) NOT NULL,
   `title` varchar(255) NOT NULL,
   `cat` int(11) NOT NULL,
-  `desc` text NOT NULL,
+  `desc` mediumtext NOT NULL,
   `data` text NOT NULL,
   `data_processed` tinyint(4) NOT NULL DEFAULT '0',
   `labels` text NOT NULL,

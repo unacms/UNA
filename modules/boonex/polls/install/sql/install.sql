@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS `bx_polls_entries` (
   `added` int(11) NOT NULL,
   `changed` int(11) NOT NULL,
   `thumb` int(11) NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `cat` int(11) NOT NULL,
   `labels` text NOT NULL,
   `location` text NOT NULL,

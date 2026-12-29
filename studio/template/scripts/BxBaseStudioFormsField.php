@@ -1344,7 +1344,7 @@ class BxBaseStudioFormsFieldTextarea extends BxBaseStudioFormsFieldText
     {
         parent::init();
 
-        $this->aParams['table_field_type'] = 'text';
+        $this->aParams['table_field_type'] = 'mediumtext';
 
         $this->aForm['inputs']['value']['type'] = $this->sType;
 

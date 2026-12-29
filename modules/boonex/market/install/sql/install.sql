@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `bx_market_products` (
   `package` int(11) NOT NULL default '0',
   `name` varchar(255) NOT NULL,
   `title` varchar(255) NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `notes` text NOT NULL,
   `notes_purchased` text NOT NULL,
   `cat` int(11) NOT NULL,
