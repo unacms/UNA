@@ -111,7 +111,9 @@ CREATE TABLE `sys_objects_sms` (
 
 INSERT INTO `sys_objects_sms` (`object`, `title`, `override_class_name`, `override_class_file`) VALUES
 ('sys_twilio', 'Twilio', 'BxDolSmsTwilio', ''),
-('sys_smsru', 'SMS.RU', 'BxDolSmsSmsRu', '');
+('sys_smsru', 'SMS.RU', 'BxDolSmsSmsRu', ''),
+('sys_gatewayapi', 'GatewayAPI', 'BxDolSmsGatewayApi', ''),
+('sys_bulksms', 'BulkSMS', 'BxDolSmsBulkSms', '');
 
 
 -- --------------------------------------------------------
@@ -854,7 +856,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 
 
 --
--- CATEGORY: Twilio gate settings
+-- CATEGORY: SMS providers
 --
 INSERT INTO `sys_options_categories`(`type_id`, `name`, `caption`, `hidden`, `order`) VALUES (@iTypeIdAdvanced, 'sms', '_adm_stg_cpt_category_sms', 0, 18);
 SET @iCategoryId = LAST_INSERT_ID();
@@ -867,7 +869,14 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_sms_twilio_from_number', '_adm_stg_cpt_option_sys_sms_twilio_from_number', '', 'digit', '', '', '', 13),
 
 (@iCategoryId, 'sys_sms_smsru_api_id', '_adm_stg_cpt_option_sys_sms_smsru_api_id', '', 'secret', '', '', '', 21),
-(@iCategoryId, 'sys_sms_smsru_from_number', '_adm_stg_cpt_option_sys_sms_smsru_from_number', '', 'digit', '', '', '', 22);
+(@iCategoryId, 'sys_sms_smsru_from_number', '_adm_stg_cpt_option_sys_sms_smsru_from_number', '', 'digit', '', '', '', 22),
+
+(@iCategoryId, 'sys_sms_gatewayapi_token', '_adm_stg_cpt_option_sys_sms_gatewayapi_token', '', 'secret', '', '', '', 31),
+(@iCategoryId, 'sys_sms_gatewayapi_sender', '_adm_stg_cpt_option_sys_sms_gatewayapi_sender', '', 'digit', '', '', '', 32),
+(@iCategoryId, 'sys_sms_gatewayapi_eu', '_adm_stg_cpt_option_sys_sms_gatewayapi_eu', '', 'checkbox', '', '', '', 33),
+(@iCategoryId, 'sys_sms_bulksms_token_id', '_adm_stg_cpt_option_sys_sms_bulksms_token_id', '', 'secret', '', '', '', 41),
+(@iCategoryId, 'sys_sms_bulksms_token_secret', '_adm_stg_cpt_option_sys_sms_bulksms_token_secret', '', 'secret', '', '', '', 42),
+(@iCategoryId, 'sys_sms_bulksms_sender', '_adm_stg_cpt_option_sys_sms_bulksms_sender', '', 'digit', '', '', '', 43);
 
 
 --
