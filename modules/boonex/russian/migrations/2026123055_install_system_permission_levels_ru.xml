@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_prm_btn_actions_levels"><![CDATA[Выбрать уровни членства]]></string_add>
+    <string_add name="_adm_prm_btn_actions_level_only"><![CDATA[Только {0}]]></string_add>
+    <string_add name="_adm_prm_txt_actions_levels"><![CDATA[Кто может выполнять это действие?]]></string_add>
+    <string_add name="_adm_prm_dsc_actions_levels"><![CDATA[Для выбранных уровней действующие ограничения сохранятся. Снятие флажка удалит ограничения для этого действия. Новые уровни получат доступ без ограничений.]]></string_add>
+    <string_add name="_adm_prm_err_actions_levels"><![CDATA[Разрешения изменились. Откройте действие ещё раз и проверьте текущие настройки.]]></string_add>
+</resources>
