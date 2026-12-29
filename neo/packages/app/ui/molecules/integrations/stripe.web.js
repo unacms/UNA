@@ -10,6 +10,7 @@ import { APP_URL } from 'app/config';
 import { useRouter, redirectTo } from 'app/lib/hooks/router';
 import { View } from 'app/design/view';
 import { Text } from 'app/design/typography';
+import { defaultRedirectPath, itemsToParam } from 'app/lib/payment/checkout-params';
 import { useTranslation } from 'react-i18next';
 
 const PROVIDER = 'stripe_v3';
@@ -29,19 +30,6 @@ function sessionIdFromClientSecret(clientSecret) {
     if (!clientSecret || typeof clientSecret !== 'string') return '';
     const idx = clientSecret.indexOf('_secret_');
     return idx > 0 ? clientSecret.slice(0, idx) : '';
-}
-
-function itemsToParam(items) {
-    if (Array.isArray(items)) return items.join('&');
-    return items == null ? '' : String(items);
-}
-
-/**
- * Fallback redirect for initialize_checkout_api 5th param (UNA URL_SUBSCRIPTIONS / URL_HISTORY).
- * Navigation always uses `data.url` from the finalize response.
- */
-function defaultRedirectPath(paymentType) {
-    return paymentType === 'recurring' ? '/payment-sbs-list-my' : '/payment-cart-history';
 }
 
 async function paymentAction(action, params) {
