@@ -11,6 +11,8 @@ bx_import('BxDolForm');
 
 class BxDolSearchExtended extends BxDolFactory implements iBxDolFactoryObject
 {
+    public const FIELD_HASHTAG = 'sys_hashtag';
+
     public static $SEARCHABLE_TYPES = array(
         'text', 'textarea', 'number', 'price', 'slider',
         'select', 'radio_set',
@@ -128,6 +130,35 @@ class BxDolSearchExtended extends BxDolFactory implements iBxDolFactoryObject
         $aResult['chips_html'] = $oServices->getSearchAiChips($aResult);
 
         echoJson($aResult);
+    }
+
+    public static function actionSuggestHashtags()
+    {
+        $sObject = bx_get('object');
+        $oSearch = is_string($sObject) && $sObject !== '' ? self::getObjectInstance($sObject) : false;
+        echoJson($oSearch ? $oSearch->suggestHashtags(bx_get('term')) : []);
+    }
+
+    protected function hasHashtagField(): bool
+    {
+        if($this->_aObject['object_content_info'] !== $this->_aObject['module']) {
+            return false;
+        }
+        foreach($this->_aObject['fields'] as $aField) {
+            if($aField['name'] === self::FIELD_HASHTAG && !empty($aField['active'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function suggestHashtags($mixedTerm): array
+    {
+        $sTerm = BxDolMetatags::normalizeSearchHashtag($mixedTerm);
+        if(!$this->isEnabled() || $sTerm === '' || !$this->hasHashtagField()) {
+            return [];
+        }
+        return array_column(BxDolMetatags::getHashtagsByTerm($sTerm, 10, $this->_aObject['module']), 'keyword');
     }
 
     static public function actionGetAuthors()

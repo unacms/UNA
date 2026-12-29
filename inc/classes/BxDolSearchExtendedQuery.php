@@ -77,6 +77,11 @@ class BxDolSearchExtendedQuery extends BxDolDb
                 $iNow = time();
                 $sCaptionKey = (!empty($aField['caption']) ? $aField['caption'] : '_sys_form_input_' . $sField) . '_' . $iNow;
                 $sInfoKey = (!empty($aField['info']) ? $aField['info'] : '_sys_form_input_' . $sField . '_info') . '_' . $iNow;
+                // A batch can initialize several forms during the same second.
+                if($sField === BxDolSearchExtended::FIELD_HASHTAG) {
+                    $sCaptionKey = '_sys_hashtag_caption_' . $aObject['object'];
+                    $sInfoKey = '_sys_hashtag_info_' . $aObject['object'];
+                }
                 $sSearchType = isset($aField['search_type']) ? $aField['search_type'] : reset(BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$aField['type']]);
                 $sSearchValue =  isset($aField['search_value']) ? $aField['search_value'] : (in_array($aField['type'], array('checkbox', 'switcher')) ? $aField['value'] : '');
                 if ($sSearchType == 'datepicker_range_age' || $sSearchType == 'datepicker_range'){

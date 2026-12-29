@@ -186,7 +186,7 @@ class BxDolMetatagsQuery extends BxDolDb
 
         $sJoin .= " INNER JOIN `{$CNF['TABLE_ENTRIES']}` AS `ce` ON `ce`.`{$CNF['FIELD_ID']}` = {$sContentLink}";
 
-        $sWhere = $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BX_DOL_PG_ALL);
+        $sWhere = $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BxDolPrivacy::GROUP_PUBLIC);
 
         if(!empty($CNF['FIELD_STATUS']))
             $sWhere .= " AND `ce`.`{$CNF['FIELD_STATUS']}` = 'active'";
@@ -216,9 +216,6 @@ class BxDolMetatagsQuery extends BxDolDb
         $oDb = BxDolDb::getInstance();
         $sLike = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $sTerm) . '%';
 
-        // BX_DOL_PG_ALL, which getPublicContentSQLParts reads, is declared with this class
-        bx_import('BxDolPrivacy');
-
         $aParts = [];
         $aBindings = [];
         $i = 0;
@@ -239,6 +236,19 @@ class BxDolMetatagsQuery extends BxDolDb
 
         $aBindings['limit'] = (int)$iLimit;
         return $oDb->getAll("SELECT `keyword`, SUM(`n`) AS `count`, MIN(`object`) AS `object`, MIN(`object_id`) AS `object_id` FROM (" . implode(' UNION ALL ', $aParts) . ") AS `k` GROUP BY `keyword` ORDER BY `count` DESC, CHAR_LENGTH(`keyword`) ASC LIMIT :limit", $aBindings);
+    }
+
+    /** Exact extended-search match. Reuse the public suggestions policy before paging. */
+    public function getPublicKeywordCondition($sTable, $sId)
+    {
+        $sKeywords = $this->_aObject['table_keywords'] ?? '';
+        $aPublic = $this->getPublicContentSQLParts('kw', 'object_id');
+        if(!$aPublic || !preg_match('/^[A-Za-z0-9_]+$/D', $sKeywords) || !$this->isValidFieldName($sTable, true) || !$this->isValidFieldName($sId, true)) {
+            return '';
+        }
+
+        return "EXISTS (SELECT 1 FROM `{$sKeywords}` AS `kw` " . $aPublic['join'] .
+            " WHERE `kw`.`object_id` = `{$sTable}`.`{$sId}` AND `kw`.`keyword` = :sys_hashtag" . $aPublic['where'] . ")";
     }
 
     public function keywordsGetSQLParts($sContentTable, $sContentField, $mixedKeyword)

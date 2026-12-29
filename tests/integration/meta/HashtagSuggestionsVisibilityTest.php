@@ -38,12 +38,13 @@ class HashtagSuggestionsVisibilityTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
-    protected function addPost(string $sKeyword, string $sAllowViewTo = '3', string $sStatus = 'active', string $sStatusAdmin = 'active'): int
+    protected function addPost(string $sKeyword, string $sAllowViewTo = '3', string $sStatus = 'active', string $sStatusAdmin = 'active', int $iAuthor = 0): int
     {
         $oDb = BxDolDb::getInstance();
         $iNow = time();
 
-        $oDb->query("INSERT INTO `bx_posts_posts` SET `author` = 0, `added` = :added, `changed` = :changed, `published` = :published, `title` = :title, `text` = '', `allow_view_to` = :view, `status` = :status, `status_admin` = :status_admin", [
+        $oDb->query("INSERT INTO `bx_posts_posts` SET `author` = :author, `added` = :added, `changed` = :changed, `published` = :published, `title` = :title, `text` = '', `allow_view_to` = :view, `status` = :status, `status_admin` = :status_admin", [
+            'author' => $iAuthor,
             'added' => $iNow,
             'changed' => $iNow,
             'published' => $iNow,
@@ -137,6 +138,58 @@ class HashtagSuggestionsVisibilityTest extends BxDolIntegrationTestCase
             $this->assertNotContains(self::PREFIX . 'orphan', $this->suggested());
         } finally {
             $oDb->query("DELETE FROM `bx_posts_meta_keywords` WHERE `object_id` = 2147483000");
+        }
+    }
+
+    public function testExtendedFieldIsOptInAndOnlySuggestsPublicTags(): void
+    {
+        $aFields = BxDolContentInfo::getObjectInstance('bx_posts')->getSearchableFieldsExtended();
+        $this->assertSame(0, $aFields['sys_hashtag']['active']);
+        $sTag = self::PREFIX . 'café';
+        $this->addPost($sTag);
+        $this->addPost($sTag . 'private', '2');
+        $this->addPost($sTag . 'hidden', '3', 'active', 'hidden');
+
+        $aObject = BxDolSearchExtendedQuery::getSearchObject('bx_posts');
+        $aObject['active'] = 1;
+        $aObject['fields'] = [['name' => 'sys_hashtag'] + $aFields['sys_hashtag']];
+        $oSearch = new BxTemplSearchExtended($aObject);
+        $this->assertSame([], $oSearch->suggestHashtags($sTag));
+        $this->assertStringNotContainsString('data-bx-hashtags', $oSearch->getForm());
+
+        $aObject['fields'][0]['active'] = 1;
+        $oSearch = new BxTemplSearchExtended($aObject);
+        $this->assertSame([$sTag], $oSearch->suggestHashtags('#' . $sTag));
+        $this->assertStringContainsString('data-bx-hashtags', $oSearch->getForm());
+        $this->assertSame([], $oSearch->suggestHashtags(['invalid']));
+        $aObject['active'] = 0;
+        $this->assertSame([], (new BxTemplSearchExtended($aObject))->suggestHashtags($sTag));
+    }
+
+    public function testExtendedSearchCombinesExactPublicTagWithOrdinaryFiltersBeforePaging(): void
+    {
+        $iAuthor = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_profiles` WHERE `status` = 'active' LIMIT 1");
+        $this->assertGreaterThan(0, $iAuthor);
+        $sTag = self::PREFIX . 'café';
+        $iPublic = $this->addPost($sTag, '3', 'active', 'active', $iAuthor);
+        $this->addPost($sTag . 's', '3', 'active', 'active', $iAuthor);
+        $this->addPost($sTag, '2', 'active', 'active', $iAuthor);
+        $this->addPost($sTag, '3', 'draft', 'active', $iAuthor);
+        $this->addPost($sTag, '3', 'active', 'hidden', $iAuthor);
+
+        $oInfo = BxDolContentInfo::getObjectInstance('bx_posts');
+        $aParams = ['sys_hashtag' => ['value' => '#' . $sTag, 'operator' => '=']];
+        $this->assertSame([$iPublic], array_map('intval', $oInfo->getSearchResultExtended($aParams, 0, 1)));
+        $this->assertSame([], $oInfo->getSearchResultExtended($aParams, 1, 1));
+        $aParams['sys_hashtag']['value'] = $sTag;
+        $aParams['title'] = ['value' => $sTag, 'operator' => '='];
+        $this->assertSame([$iPublic], array_map('intval', $oInfo->getSearchResultExtended($aParams, 0, 10)));
+        $aParams['title']['value'] = 'other';
+        $this->assertSame([], $oInfo->getSearchResultExtended($aParams, 0, 10));
+        unset($aParams['title']);
+        foreach(['#', '##' . $sTag, $sTag . '%', $sTag . ' other', [$sTag], str_repeat('a', 256)] as $mixedInvalid) {
+            $aParams['sys_hashtag']['value'] = $mixedInvalid;
+            $this->assertSame([], $oInfo->getSearchResultExtended($aParams, 0, 10));
         }
     }
 }

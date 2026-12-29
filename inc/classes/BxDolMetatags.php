@@ -254,7 +254,7 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
      * unlike it, it reads them in one bounded query and counts how often each is used.
      * @return array of ['keyword' => string, 'count' => int, 'url' => the hashtag's page on the site]
      */
-    static public function getHashtagsByTerm($sTerm, $iLimit)
+    static public function getHashtagsByTerm($sTerm, $iLimit, $sObject = '')
     {
         $iLimit = (int)$iLimit;
         if ($iLimit < 1 || $sTerm === '')
@@ -267,9 +267,12 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
 
         // of enabled modules: only their content can be told public from private
         $aObjects = [];
-        foreach ((array)BxDolMetatagsQuery::getMetatagsObjects() as $aObject)
-            if (!empty($aObject['table_keywords']) && !empty($aObject['module']) && isset($aEnabled[$aObject['module']]))
+        $aSources = $sObject === '' ? BxDolMetatagsQuery::getMetatagsObjects() : [BxDolMetatagsQuery::getMetatagsObject($sObject)];
+        foreach ((array)$aSources as $aObject) {
+            if (!empty($aObject['table_keywords']) && !empty($aObject['module']) && isset($aEnabled[$aObject['module']])) {
                 $aObjects[$aObject['object']] = $aObject;
+            }
+        }
         if (!$aObjects)
             return [];
 
@@ -299,6 +302,17 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
         }
 
         return $aResult;
+    }
+
+    /** One hashtag, with or without the editor's leading #. */
+    public static function normalizeSearchHashtag($mixedValue): string
+    {
+        if(!is_string($mixedValue) || get_mb_len($mixedValue) > 256) {
+            return '';
+        }
+
+        $sTerm = preg_replace('/^#/', '', trim($mixedValue));
+        return preg_match(self::$_sKeywordPattern, ' #' . $sTerm, $aMatch) && $aMatch[1] === $sTerm && get_mb_len($sTerm) <= 255 ? $sTerm : '';
     }
 
     public function getModule()
