@@ -384,7 +384,30 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
         if(!empty($this->_aImageFieldsApi) && !empty($aValues[$CNF['FIELD_ID']]))
             $this->_aContentInfoApi = $aValues;
 
-        return parent::initChecker($aValues, $aSpecificValues);
+        $mixedResult = parent::initChecker($aValues, $aSpecificValues);
+        if (bx_is_api() && $this->isSubmitted()) {
+            $this->checkApiPrice($CNF['FIELD_PRICE_SINGLE']);
+            $this->checkApiPrice($CNF['FIELD_PRICE_RECURRING']);
+        }
+
+        return $mixedResult;
+    }
+
+    // API clients send decimal amounts without local grouping. Check the raw
+    // value before a Float conversion can turn text into a free product.
+    protected function checkApiPrice($sField)
+    {
+        if (($this->aInputs[$sField]['type'] ?? '') !== 'price' || !empty($this->aInputs[$sField]['error'])) {
+            return;
+        }
+
+        $mixedPrice = self::getSubmittedValue($sField, $this->aFormAttrs['method'], $this->_aSpecificValues);
+        if ($mixedPrice === false || $mixedPrice === '' || (is_numeric($mixedPrice) && is_finite((float)$mixedPrice))) {
+            return;
+        }
+
+        $this->aInputs[$sField]['error'] = _t('_sys_form_err_price_format');
+        $this->setValid(false);
     }
 
     public function insert ($aValsToAdd = [], $isIgnore = false)
@@ -615,6 +638,7 @@ class BxMarketFormEntry extends BxBaseModTextFormEntry
             $aInput['value_currency'] = BxDolPayments::getInstance()->getCurrencyCode($iAuthorId);
         }
 
+        $aInput['attrs']['inputmode'] ??= 'decimal';
         return parent::genInputPrice($aInput);
     }
 
