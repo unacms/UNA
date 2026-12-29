@@ -5316,6 +5316,8 @@
     <string name="_sys_storage_err_file_not_found"><![CDATA[файл не найден]]></string>
     <string name="_sys_storage_err_file_too_big"><![CDATA[файл слишком большой]]></string>
     <string name="_sys_storage_err_filesystem_perm"><![CDATA[ошибка в разрешениях]]></string>
+    <string name="_sys_storage_err_image_height"><![CDATA[Выберите фото высотой не менее {0} пикселей.]]></string>
+    <string name="_sys_storage_err_image_width"><![CDATA[Выберите фото шириной не менее {0} пикселей.]]></string>
     <string name="_sys_storage_err_no_file"><![CDATA[не выбран файл для загрузки]]></string>
     <string name="_sys_storage_err_no_input_method"><![CDATA[нет такого метода ввода]]></string>
     <string name="_sys_storage_err_object_quota_exceeded"><![CDATA[квота превышена]]></string>
@@ -5639,6 +5641,8 @@
 	<string name="_week_thu"><![CDATA[Четверг]]></string>
 	<string name="_week_tue"><![CDATA[Вторник]]></string>
     <string name="_week_wed"><![CDATA[Среда]]></string>
+    <string name="_sys_option_image_min_height"><![CDATA[Минимальная высота фото в пикселях (0 — без ограничения)]]></string>
+    <string name="_sys_option_image_min_width"><![CDATA[Минимальная ширина фото в пикселях (0 — без ограничения)]]></string>
     <string name="_sys_option_labels"><![CDATA[Метки]]></string>
 	<string name="_sys_option_per_page_browse_showcase"><![CDATA[Количество позиций при отображении витриной]]></string>
   <string name="_sys_option_per_page_browse_recommended"><![CDATA[Количество позиций при отображении рекомендованных]]></string>

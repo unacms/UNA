@@ -43,6 +43,9 @@ define('BX_DOL_STORAGE_ERR_OBJECT_QUOTA_EXCEEDED', 1006); ///< storage object qu
 define('BX_DOL_STORAGE_ERR_SITE_QUOTA_EXCEEDED', 1007); ///< site quota exceeded
 define('BX_DOL_STORAGE_ERR_ENGINE_ADD', 1008); ///< some other error during file adding occured, related to particular storage engine
 
+define('BX_DOL_STORAGE_ERR_IMAGE_WIDTH', 1009);
+define('BX_DOL_STORAGE_ERR_IMAGE_HEIGHT', 1010);
+
 define('BX_DOL_STORAGE_ERR_FILE_NOT_FOUND', 2001); ///< file not found
 define('BX_DOL_STORAGE_ERR_UNLINK', 2002); ///< file deletion failed
 
@@ -195,6 +198,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
     protected $_aObject; ///< object properties
     protected $_iCacheControl; ///< browser cache in seconds, 0 - disabled
     protected $_aParams; ///< custom params
+    protected $_iMinimumPixels;
     protected $_iErrorCode; ///< last error code
     protected $_oDb; ///< database relates function are in this object
     protected $_aMimeTypesViewable = ['audio/', 'image/', 'video/']; ///< file types (by mime type) to allow view file in browser instead of downloading
@@ -391,6 +395,8 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             1006 => '_sys_storage_err_object_quota_exceeded',
             1007 => '_sys_storage_err_site_quota_exceeded',
             1008 => '_sys_storage_err_engine_add',
+            BX_DOL_STORAGE_ERR_IMAGE_WIDTH => '_sys_storage_err_image_width',
+            BX_DOL_STORAGE_ERR_IMAGE_HEIGHT => '_sys_storage_err_image_height',
 
             2001 => '_sys_storage_err_file_not_found',
             2002 => '_sys_storage_err_unlink',
@@ -401,6 +407,9 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             5004 => '_sys_storage_err_engine_get',
             5005 => '_sys_storage_err_not_implemented',
         );
+        if (in_array($this->_iErrorCode, [BX_DOL_STORAGE_ERR_IMAGE_WIDTH, BX_DOL_STORAGE_ERR_IMAGE_HEIGHT], true))
+            return _t($a[$this->_iErrorCode], $this->_iMinimumPixels);
+
         return _t($a[$this->_iErrorCode]);
     }
 
@@ -474,7 +483,10 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
         // before upload callback + additional checking
 
+        // The target storage's before_file_add handler can supply per-upload limits.
+        $aImageLimits = [];
         if (!$this->onBeforeFileAdd (array(
+            'image_limits' => &$aImageLimits,
             'profile_id' => $iProfileId,
             'content_id' => $iContentId,
             'file_name' => $oHelper->getName(),
@@ -491,6 +503,13 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         $sTmpFile = tempnam(BX_DIRECTORY_PATH_TMP, $this->_aObject['object']);
         if (!$oHelper->save($sTmpFile)) {
             $this->setErrorCode(BX_DOL_STORAGE_INVALID_FILE);
+            return false;
+        }
+
+        if ($aImageLimits && !$this->isMimeTypeSvg($sMimeType)
+            && (str_starts_with($sMimeType, 'image/') || in_array($sExt, explode(',', getParam('sys_files_ext_images')), true))
+            && !$this->checkImageMinimums($sTmpFile, $aImageLimits)) {
+            unlink($sTmpFile);
             return false;
         }
 
@@ -1276,6 +1295,36 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
     }
 
     // ------------ internal functions - events
+
+    protected function checkImageMinimums($sPath, array $aLimits)
+    {
+        $iWidth = (int)($aLimits['width'] ?? 0);
+        $iHeight = (int)($aLimits['height'] ?? 0);
+        if ($iWidth <= 0 && $iHeight <= 0)
+            return true;
+
+        // Check the local upload's header without decoding a full-size image.
+        $aSize = @getimagesize($sPath);
+        if (!$aSize) {
+            $this->setErrorCode(BX_DOL_STORAGE_INVALID_FILE);
+            return false;
+        }
+
+        [$iW, $iH, $iType] = $aSize;
+        if ($iType === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $aExif = @exif_read_data($sPath, 'IFD0');
+            if (BxDolImageResize::isQuarterTurn((int)($aExif['Orientation'] ?? 0)))
+                [$iW, $iH] = [$iH, $iW];
+        }
+
+        if ($iW < $iWidth || $iH < $iHeight) {
+            $this->_iMinimumPixels = $iW < $iWidth ? $iWidth : $iHeight;
+            $this->setErrorCode($iW < $iWidth ? BX_DOL_STORAGE_ERR_IMAGE_WIDTH : BX_DOL_STORAGE_ERR_IMAGE_HEIGHT);
+            return false;
+        }
+
+        return true;
+    }
 
     protected function onBeforeFileAdd ($aFileInfo)
     {
