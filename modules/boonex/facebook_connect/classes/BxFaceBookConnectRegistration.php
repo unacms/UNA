@@ -84,8 +84,8 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
                 return $sInvite;
         }
 
-        // sys_accounts requires a unique email even on sites that accept phone verification.
-        if (!isset($this->signUpForm()->aInputs['email']))
+        if (!isset($this->signUpForm()->aInputs['email']) && (!$this->phoneEnabled()
+            || !in_array(getParam('sys_account_confirmation_type'), [BX_ACCOUNT_CONFIRMATION_PHONE, BX_ACCOUNT_CONFIRMATION_EMAIL_OR_PHONE], true)))
             return MsgBox(_t('_sys_txt_error_account_creation'));
 
         if (empty($this->aPending['verified']))
@@ -106,6 +106,12 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
     {
         $bCode = isset($this->aPending['code']);
         $bPhone = !$bCode && $this->phoneEnabled();
+        $sCaption = $bPhone ? '_bx_facebook_join_contact' : '_Email';
+        $sInfo = $bPhone ? '_bx_facebook_join_phone_info' : '';
+        if ($bPhone && !isset($this->signUpForm()->aInputs['email'])) {
+            $sCaption = '_sys_form_login_input_phone';
+            $sInfo = '_sys_form_login_input_phone_info';
+        }
         $sField = $bCode ? 'verification' : 'contact';
         $oForm = new BxTemplFormView([
             'form_attrs' => ['id' => 'bx_facebook_' . $sField, 'method' => 'post', 'action' => $sUrl],
@@ -113,8 +119,8 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
             'inputs' => [
                 $sField => [
                     'type' => 'text', 'name' => $sField, 'required' => true,
-                    'caption' => _t($bCode ? '_sys_form_confirm_email_input_code' : ($bPhone ? '_bx_facebook_join_contact' : '_Email')),
-                    'info' => $bCode ? _t('_bx_facebook_join_enter') : ($bPhone ? _t('_bx_facebook_join_phone_info') : ''),
+                    'caption' => _t($bCode ? '_sys_form_confirm_email_input_code' : $sCaption),
+                    'info' => $bCode ? _t('_bx_facebook_join_enter') : ($sInfo ? _t($sInfo) : ''),
                     'checker' => ['func' => 'avail', 'error' => _t('_sys_form_confirm_phone_input_code_error_empty')],
                     'db' => ['pass' => 'Xss'],
                 ],
@@ -155,6 +161,8 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
             if (!$this->phoneEnabled() || !preg_match('/^\+[1-9][0-9]{6,14}$/D', $sValue))
                 return false;
         } else {
+            if (!isset($this->signUpForm()->aInputs['email']))
+                return false;
             $sValue = mb_strtolower($sValue);
             if (!filter_var($sValue, FILTER_VALIDATE_EMAIL) || str_contains($sValue, ','))
                 return false;
@@ -211,6 +219,9 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
         $sField = $this->aPending['field'];
         if (!isset($oForm->aInputs[$sField]))
             return false;
+
+        if ($sField === 'phone' && !empty($this->aPending['verified']) && $this->phoneEnabled() && $this->pending())
+            $oForm->setVerifiedSignupPhone($this->aPending['contact']);
 
         $oForm->aInputs[$sField]['value'] = $this->aPending['contact'];
         $oForm->aInputs[$sField]['attrs']['readonly'] = 'readonly';

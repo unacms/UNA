@@ -85,6 +85,9 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
      */
     public function getIdByEmail($sEmail)
     {
+        if (!is_string($sEmail) || trim($sEmail) === '')
+            return 0;
+
         return (int)$this->_getFieldByField('id', 'email', $sEmail);
     }
     

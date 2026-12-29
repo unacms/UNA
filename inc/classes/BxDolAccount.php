@@ -519,7 +519,7 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
             $iAccountId = $this->_iAccountID;
 
         $aAccountInfo = $this->getInfo($iAccountId);
-        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+        if(empty($aAccountInfo['email']))
             return false;
 
         $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM);
@@ -685,7 +685,7 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
             $iAccountId = $this->_iAccountID;
 
         $aAccountInfo = $this->getInfo($iAccountId);
-        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+        if(empty($aAccountInfo['email']))
             return false;
 
         if((int)$aAccountInfo['welcome_sent'] != 0)
@@ -710,7 +710,7 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
             $iAccountId = $this->_iAccountID;
 
         $aAccountInfo = $this->getInfo($iAccountId);
-        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+        if(empty($aAccountInfo['email']))
             return false;
 
         $sKey = bx_get_reset_password_key($aAccountInfo['email']);
@@ -736,7 +736,7 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
             $iAccountId = $this->_iAccountID;
 
         $aAccountInfo = $this->getInfo($iAccountId);
-        if(empty($aAccountInfo) || !is_array($aAccountInfo))
+        if(empty($aAccountInfo['email']))
             return false;
 
         return sendMailTemplate('t_AccountDeleted', $iAccountId, 0, [
@@ -990,7 +990,7 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
     {
         $iAccountId = (int)$iAccountId ? (int)$iAccountId : $this->_iAccountID;
         $aAccountInfo = $this->getInfo($iAccountId);
-        return $aAccountInfo['email'];
+        return (string)$aAccountInfo['email'];
     }
 
     /**

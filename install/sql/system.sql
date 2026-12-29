@@ -1784,7 +1784,7 @@ CREATE TABLE `sys_accounts` (
   `profile_id` int(10) unsigned NOT NULL,
   `name` varchar(255) NOT NULL,
   `picture` int(11) NOT NULL DEFAULT '0',
-  `email` varchar(255) NOT NULL,
+  `email` varchar(255) DEFAULT NULL,
   `email_confirmed` tinyint(4) NOT NULL DEFAULT '0',
   `email_pending` varchar(255) NOT NULL DEFAULT '',
   `phone` varchar(255) NOT NULL,
