@@ -2922,6 +2922,14 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>
+	<string name="_sys_account_signup_again"><![CDATA[Use another number or request a new code]]></string>
+	<string name="_sys_account_signup_code"><![CDATA[Enter the code we sent by SMS.]]></string>
+	<string name="_sys_account_signup_email"><![CDATA[Sign up with email]]></string>
+	<string name="_sys_account_signup_failed"><![CDATA[We couldn’t send a code. Check your number or try again later.]]></string>
+	<string name="_sys_account_signup_invalid"><![CDATA[The code is incorrect or has expired. Try again or request a new code.]]></string>
+	<string name="_sys_account_signup_phone"><![CDATA[Sign up with a phone number]]></string>
+	<string name="_sys_account_signup_send"><![CDATA[Send code]]></string>
+	<string name="_sys_account_signup_verify"><![CDATA[Verify phone number]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[No confirmation]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email is confirmed]]></string>
 	<string name="_sys_acc_confirmation_type_phone"><![CDATA[phone is confirmed]]></string>

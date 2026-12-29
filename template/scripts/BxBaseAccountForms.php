@@ -56,6 +56,66 @@ class BxBaseAccountForms extends BxDolProfileForms
         return BxDolForm::getObjectInstance('sys_account', 'sys_account_settings_del_account');
     }
 
+    /**
+     * Use the installed account form for all final submissions. Connect and
+     * account creation by services have their own proof and never enter here.
+     */
+    protected function _signupPhoneForm($oForm, $sUrl, $oPhone)
+    {
+        $bCode = $oPhone->hasCode() && bx_get('phone_signup') !== 'start';
+        $sField = $bCode ? 'signup_code' : 'signup_phone';
+        $sSubmit = 'submit_' . $sField;
+        $oCheck = new BxTemplFormView([
+            'form_attrs' => ['id' => 'sys_' . $sField, 'method' => 'post',
+                'action' => bx_append_url_params($sUrl, ['phone_signup' => $bCode ? '1' : 'start'])],
+            'params' => ['db' => ['submit_name' => $sSubmit]],
+            'inputs' => [
+                $sField => [
+                    'type' => 'text', 'name' => $sField, 'required' => true,
+                    'caption' => _t($bCode ? '_sys_form_confirm_phone_confirmation_input_code' : '_sys_form_confirm_phone_input_phone'),
+                    'info' => _t($bCode ? '_sys_account_signup_code' : '_sys_form_confirm_phone_input_phone_info'),
+                    'attrs' => ['autocomplete' => $bCode ? 'one-time-code' : 'tel', 'inputmode' => $bCode ? 'numeric' : 'tel'],
+                    'checker' => ['func' => 'avail', 'error' => _t('_sys_form_confirm_phone_input_code_error_empty')],
+                    'db' => ['pass' => 'Xss'],
+                ],
+                $sSubmit => [
+                    'type' => 'submit', 'name' => $sSubmit,
+                    'value' => _t($bCode ? '_sys_account_signup_verify' : '_sys_account_signup_send'),
+                ],
+            ],
+        ]);
+        $oCheck->initChecker();
+        if ($oCheck->isSubmittedAndValid()) {
+            $sValue = trim((string)$oCheck->getCleanValue($sField));
+            if ($bCode ? $oPhone->verify($sValue) : $oPhone->send($sValue)) {
+                header('Location: ' . bx_append_url_params($sUrl, ['phone_signup' => '1']), true, 303);
+                exit;
+            }
+            $oCheck->aInputs[$sField]['error'] = _t($bCode ? '_sys_account_signup_invalid' : '_sys_account_signup_failed');
+        }
+
+        return $this->_signupOptions($oCheck->getCode(), $oForm, true, $bCode);
+    }
+
+    protected function _signupOptions($sCode, $oForm, $bPhone, $bAgain)
+    {
+        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=create-account'));
+        return BxDolTemplate::getInstance()->parseHtmlByName('signup_phone.html', [
+            'form' => $sCode,
+            'bx_if:show_again' => [
+                'condition' => $bAgain,
+                'content' => ['url' => bx_append_url_params($sUrl, ['phone_signup' => 'start'])],
+            ],
+            'bx_if:show_other' => [
+                'condition' => isset($oForm->aInputs['email']),
+                'content' => [
+                    'url' => $bPhone ? $sUrl : bx_append_url_params($sUrl, ['phone_signup' => '1']),
+                    'title' => _t($bPhone ? '_sys_account_signup_email' : '_sys_account_signup_phone'),
+                ],
+            ],
+        ]);
+    }
+
     public function createAccountForm ($aParams = array())
     {
         $bIsApi = bx_is_api();
@@ -74,6 +134,34 @@ class BxBaseAccountForms extends BxDolProfileForms
             return MsgBox(_t('_sys_txt_error_occured'));
 
         $oForm->aFormAttrs['action'] = !empty($aParams['action']) ? $aParams['action'] : bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=create-account'));
+        $oPhone = null;
+        $bPhone = false;
+        if (!$bIsApi && !empty($aParams['public_signup'])) {
+            $oSignup = new BxDolSignupPhone();
+            if ($oSignup->available($oForm)) {
+                $oPhone = $oSignup;
+                $bPhone = !isset($oForm->aInputs['email']) || bx_get('phone_signup') !== false;
+            } elseif (!isset($oForm->aInputs['email']))
+                return MsgBox(_t('_sys_txt_error_account_creation'));
+        }
+
+        if ($bPhone) {
+            if (BxDolAccount::getJoinMode() === BxDolAccount::JOIN_INVITE && BxDolModuleQuery::getInstance()->isEnabledByName('bx_invites')) {
+                $sInvite = BxDolService::call('bx_invites', 'account_add_form_check');
+                if ($sInvite)
+                    return $sInvite;
+            }
+
+            $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=create-account'));
+            $sPhone = $oPhone->verifiedPhone();
+            if (!$sPhone || bx_get('phone_signup') === 'start')
+                return $this->_signupPhoneForm($oForm, $sUrl, $oPhone);
+
+            $oForm->setVerifiedSignupPhone($sPhone);
+            $oForm->aInputs['phone']['value'] = $sPhone;
+            $oForm->aInputs['phone']['attrs']['readonly'] = 'readonly';
+            $oForm->aFormAttrs['action'] = bx_append_url_params($sUrl, ['phone_signup' => '1']);
+        }
         $oForm->initChecker(self::$PROFILE_FIELDS);
 
         /**
@@ -125,13 +213,18 @@ class BxBaseAccountForms extends BxDolProfileForms
                 return $oForm->getCodeAPI();
             }
 
-            return $sCode;
+            return $oPhone && $oForm ? $this->_signupOptions($sCode, $oForm, $bPhone, $bPhone) : $sCode;
         }
 
         // insert data into database
         $aValsToAdd = array (
             'email_confirmed' => 0,
         );
+        if ($bPhone) {
+            if (!$oPhone->available($oForm) || !$oPhone->claim($oForm->getCleanValue('phone')))
+                return MsgBox(_t('_sys_txt_error_account_creation'));
+            $aValsToAdd['phone_confirmed'] = 1;
+        }
         $iAccountId = $oForm->insert ($aValsToAdd);
         if (!$iAccountId) {
             if (!$oForm->isValid())
