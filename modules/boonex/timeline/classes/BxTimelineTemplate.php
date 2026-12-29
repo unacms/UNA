@@ -2229,8 +2229,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $aCached = $oCache->getData($sCacheKey, $iCacheLifetime);
         if(!empty($aCached)) {
             $aData = unserialize($aCached);
-            if(!$this->hasPendingVideo($aData))
+            if(!$this->hasPendingVideo($aData)) {
                 return $aData;
+            }
 
             // An earlier build may have saved this player before the transcoder finished.
             $oCache->delData($sCacheKey);
@@ -2238,8 +2239,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         $aBrowseParams['dynamic_mode'] = true;
         $aResult = $this->getData($aEvent, $aBrowseParams);
-        if(empty($aResult) || (isset($aResult['_cache']) && (bool)$aResult['_cache'] === false) || $this->hasPendingVideo($aResult))
+        if(empty($aResult) || (isset($aResult['_cache']) && (bool)$aResult['_cache'] === false) || $this->hasPendingVideo($aResult)) {
             return $aResult;
+        }
 
         $oCache->setData($sCacheKey, serialize($aResult), $iCacheLifetime);           
         return $aResult;
@@ -2249,16 +2251,19 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     private function hasPendingVideo($aData): bool
     {
         $aContent = $aData['content'] ?? null;
-        if(!is_array($aContent))
+        if(!is_array($aContent)) {
             return false;
+        }
 
         foreach(['videos', 'videos_attach'] as $sField) {
-            if(empty($aContent[$sField]) || !is_array($aContent[$sField]))
+            if(empty($aContent[$sField]) || !is_array($aContent[$sField])) {
                 continue;
+            }
 
             foreach($aContent[$sField] as $aVideo) {
-                if(is_array($aVideo) && array_key_exists('src_mp4', $aVideo) && empty($aVideo['src_mp4']) && empty($aVideo['src_mp4_hd']))
+                if(is_array($aVideo) && array_key_exists('src_mp4', $aVideo) && empty($aVideo['src_mp4']) && empty($aVideo['src_mp4_hd'])) {
                     return true;
+                }
             }
         }
 
