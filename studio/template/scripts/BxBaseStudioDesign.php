@@ -82,7 +82,15 @@ class BxBaseStudioDesign extends BxDolStudioDesign
     protected function getStyles($mixedCategory = '', $sMix = '')
     {
     	$oOptions = new BxTemplStudioOptions($this->sModule, $mixedCategory, $sMix);
-    	$oOptions->enableReadOnly(true);
+        $sIndex = BX_DIRECTORY_PATH_MODULES . $this->aModule['path'] . 'data/template/system/style-classes.json';
+        if (is_readable($sIndex)) {
+            $aIndex = json_decode(file_get_contents($sIndex), true);
+            if (is_array($aIndex) && $aIndex) {
+                $oOptions->setStyleClasses($aIndex);
+                $this->aPageJs[] = 'style_classes.js';
+            }
+        }
+        $oOptions->enableReadOnly(true);
     	$oOptions->enableMixes(true);
 
         $this->aPageCss = array_merge($this->aPageCss, $oOptions->getCss(), [BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'codemirror/|codemirror.css']);

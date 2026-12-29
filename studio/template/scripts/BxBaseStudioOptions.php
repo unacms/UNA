@@ -10,6 +10,13 @@
 
 class BxBaseStudioOptions extends BxDolStudioOptions
 {
+    protected array $aStyleClasses = [];
+
+    public function setStyleClasses(array $aClasses): void
+    {
+        $this->aStyleClasses = $aClasses;
+    }
+
     public function __construct($sType = '', $mixedCategory = '', $sMix = '')
     {
         parent::__construct($sType, $mixedCategory);
@@ -188,6 +195,7 @@ class BxBaseStudioOptions extends BxDolStudioOptions
             ];
 
         return $oTemplate->parseHtmlByName('options.html', [
+            'bx_if:show_style_search' => ['condition' => !empty($this->aStyleClasses), 'content' => []],
             'base_url' => $this->sBaseUrl,
             'param_prefix' => $this->sParamPrefix,
             'js_object' => $sJsObject,
@@ -787,6 +795,11 @@ class BxBaseStudioOptions extends BxDolStudioOptions
                 'onchange' => 'bx_sound_preview(this)',
                 'data-bx-sound-option' => substr($aItem['name'], strlen('sys_sounds_')),
             ]);
+
+        $aClasses = $this->aStyleClasses[$aItem['name']] ?? null;
+        if (is_array($aClasses)) {
+            $aField['tr_attrs']['data-style-classes'] = implode(' ', array_filter($aClasses, 'is_string'));
+        }
 
         return $aField;
     }

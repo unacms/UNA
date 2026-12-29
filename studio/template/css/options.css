@@ -33,3 +33,18 @@ div.bx-stg-mixes div.bx-sc-cell.bx-sc-new {
 div.bx-stg-mixes div.bx-sc-cell select {
     width: auto;
 }
+
+/* Template settings with selectors from the template's LESS rules. */
+.bx-std-style-list summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.bx-std-style-classes {
+    display: block;
+    overflow-wrap: anywhere;
+    font-weight: normal;
+    user-select: text;
+}
+form[name="adm-settings-form"] .bx-std-style-filtered {
+    display: none;
+}
