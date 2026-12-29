@@ -3688,12 +3688,10 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         try {
             $oTemplate = &$this;
 
-            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn) {
+            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn)
                 $sContent = preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $aVariables, $mixedKeyWrapperHtml, $sCheckIn) {
                     return $oTemplate->parseHtmlByName($aMatches[1], $aVariables, $mixedKeyWrapperHtml, $sCheckIn);
                 }, $sContent);
-                $this->checkPatternResult($sContent);
-            }
 
             $sContent = $this->_parseContentKeys($sContent, array(
                 "'<bx_menu:([^\s]+) \/>'s" => 'get_menu',
@@ -3719,15 +3717,13 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         ));
 
         //--- Parse Predefined Keys ---//
-        try {
-            $sContent = preg_replace($aKeys, $aValues, $sContent);
-            $this->checkPatternResult($sContent);
+        $sContent = preg_replace($aKeys, $aValues, $sContent);
 
-            //--- Parse System Keys ---//
+        //--- Parse System Keys ---//
+        try {
             $sContent = preg_replace_callback("'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", function($aMatches) use($oTemplate, $mixedKeyWrapperHtml) {
                 return $oTemplate->parseSystemKey($aMatches[1], $mixedKeyWrapperHtml);
             }, $sContent);
-            $this->checkPatternResult($sContent);
         }
         catch(Exception $oException) {
             bx_log('sys_template', "Error in _parseContent method. Cannot parse System Keys.\n" . 
