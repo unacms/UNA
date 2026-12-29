@@ -2,5 +2,5 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_phone_settings_current_code"><![CDATA[Введите код, отправленный на ваш текущий номер телефона. Затем мы отправим второй код на новый номер.]]></string_add>
+    <string_add name="_sys_account_settings_phone_current_code"><![CDATA[Введите код, отправленный на ваш текущий номер телефона. Затем мы отправим второй код на новый номер.]]></string_add>
 </resources>

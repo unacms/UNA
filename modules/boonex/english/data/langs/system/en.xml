@@ -2922,6 +2922,7 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>
+	<string name="_sys_account_settings_phone_current_code"><![CDATA[Enter the code sent to your current phone. We will then send a second code to the new number.]]></string>
 	<string name="_sys_account_settings_phone_help"><![CDATA[Enter the new number with its country code. Your current number stays in use until you verify the new one.]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[No confirmation]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email is confirmed]]></string>
@@ -5853,5 +5854,4 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
-    <string name="_sys_phone_settings_current_code"><![CDATA[Enter the code sent to your current phone. We will then send a second code to the new number.]]></string>
 </resources>

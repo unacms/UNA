@@ -905,7 +905,7 @@ class BxBaseServiceAccount extends BxDol
         $oForm->initChecker();
         if (!$oForm->isSubmittedAndValid())
             return $this->_phoneConfirmationForm($oForm, isset($aCode['next_phone'])
-                ? '_sys_phone_settings_current_code' : '_sys_txt_confirm_phone_set_phone_desc_phone_confirmation');
+                ? '_sys_account_settings_phone_current_code' : '_sys_txt_confirm_phone_set_phone_desc_phone_confirmation');
 
         BxDolSession::getInstance()->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
         if (isset($aCode['next_phone']))

@@ -2895,6 +2895,7 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Настройки email сохранены.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Пароль изменён.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Настройки аккаунта успешно сохранены]]></string>
+	<string name="_sys_account_settings_phone_current_code"><![CDATA[Введите код, отправленный на ваш текущий номер телефона. Затем мы отправим второй код на новый номер.]]></string>
 	<string name="_sys_account_settings_phone_help"><![CDATA[Введите новый номер с кодом страны. Старый номер будет действовать, пока вы не подтвердите новый.]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[Нет подтверждения]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email подтвержден]]></string>
@@ -5764,5 +5765,4 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
-  <string name="_sys_phone_settings_current_code"><![CDATA[Введите код, отправленный на ваш текущий номер телефона. Затем мы отправим второй код на новый номер.]]></string>
 </resources>
