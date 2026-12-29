@@ -118,6 +118,29 @@ class BxCnvModule extends BxBaseModTextModule
         return $this->_oDb->deleteConvo((int)$iContentId, $iProfileId);
     }
 
+    public function actionParticipants($iContentId = 0, $iShown = 0, $iStart = 0)
+    {
+        header('Cache-Control: private, no-store');
+        $sPage = $this->getParticipantsPage((int)$iContentId, (int)$iShown, (int)$iStart);
+        if($sPage === false) {
+            http_response_code(403);
+            return;
+        }
+
+        echo $sPage;
+    }
+
+    public function getParticipantsPage(int $iContentId, int $iShown, int $iStart)
+    {
+        $aEntry = $this->_oDb->getContentInfoById($iContentId);
+        if(!$aEntry || !isLogged() || $iStart < 0 || $iShown < 0 || $iStart > PHP_INT_MAX - $iShown
+            || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return false;
+        }
+
+        return $this->_oTemplate->participantsPage($aEntry, $iShown, $iStart);
+    }
+
     public function actionMarkUnread($iContentId)
     {
         header('Content-Type:text/plain; charset=utf-8');
@@ -418,8 +441,9 @@ class BxCnvModule extends BxBaseModTextModule
         if (!$iContentId)
             return false;
         $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-        if (!$aContentInfo)
+        if (!$aContentInfo || $this->checkAllowedView($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED) {
             return false;
+        }
 
         return $this->_oTemplate->entryCollaborators ($aContentInfo, 5);
     }
@@ -567,8 +591,7 @@ class BxCnvModule extends BxBaseModTextModule
 
     protected function isCollaborator($aDataEntry, $iProfileId)
     {
-        $aCollaborators = $this->_oDb->getCollaborators($aDataEntry[$this->_oConfig->CNF['FIELD_ID']]);
-        return isset($aCollaborators[$iProfileId]);
+        return $this->_oDb->getConversationFolder($aDataEntry[$this->_oConfig->CNF['FIELD_ID']], $iProfileId) !== false;
     }
 
     public function serviceIsAllowedPostInContext()

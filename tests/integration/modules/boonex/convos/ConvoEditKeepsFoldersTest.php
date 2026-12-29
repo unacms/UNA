@@ -69,6 +69,52 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testParticipantPopupPagesPastThirtyAndRechecksMembership(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oModule = BxDolModule::getInstance('bx_convos');
+        $iLast = $this->addPerson('last');
+        $iNow = time();
+        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'Participants', `last_reply_timestamp` = :now, `last_reply_profile_id` = :last, `last_reply_comment_id` = 0", [
+            'a' => $this->_iAuthor, 'now' => $iNow, 'last' => $iLast,
+        ]);
+        $this->_iConvo = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $this->_iConvo);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $iLast, 0);
+
+        $aEntry = $oModule->_oDb->getContentInfoById($this->_iConvo);
+        $this->assertStringNotContainsString('aria-haspopup="dialog"', $oModule->_oTemplate->entryCollaborators($aEntry));
+        $aOthers = [];
+        for($i = 1; $i <= 33; ++$i) {
+            $iPerson = $this->addPerson('participant ' . $i);
+            $this->folderRow(BX_CNV_FOLDER_INBOX, $iPerson, 0);
+            $aOthers[] = $iPerson;
+        }
+
+        // A legacy second folder row must not count or display the same participant twice.
+        $this->folderRow(BX_CNV_FOLDER_TRASH, $aOthers[0], 0);
+        $this->assertSame(35, $oModule->_oDb->getCollaboratorCount($this->_iConvo));
+        $sPreview = $oModule->_oTemplate->entryCollaborators($aEntry);
+        $this->assertStringContainsString(_t('_bx_cnv_more', 33), $sPreview);
+        $this->assertStringNotContainsString('ConvoEditKeepsFoldersTest participant', $sPreview);
+
+        $aSeen = [];
+        for($iStart = 0; $iStart < 33; $iStart += 10) {
+            $aSeen = array_merge($aSeen, $oModule->_oDb->getCollaboratorPage($aEntry, $this->_iAuthor, $iStart + 2, 10));
+            $sHtml = $oModule->getParticipantsPage($this->_iConvo, 2, $iStart);
+            $this->assertIsString($sHtml);
+            $this->assertSame(min(10, 33 - $iStart), substr_count($sHtml, 'class="bx-cnv-collaborator '));
+            $this->assertStringContainsString('ConvoEditKeepsFoldersTest participant ' . ($iStart + 1), $sHtml);
+        }
+        $this->assertSame($aOthers, array_map('intval', $aSeen));
+
+        $oModule->_oDb->removeCollaborator($this->_iConvo, $this->_iAuthor);
+        $this->assertFalse($oModule->getParticipantsPage($this->_iConvo, 2, 10));
+        $this->assertFalse($oModule->serviceEntityCollaborators($this->_iConvo));
+        $this->assertFalse($oModule->getParticipantsPage(0, 2, 0));
+    }
+
     public function testAnEditLeavesARecipientsFolderAndReadCountAsTheyAre(): void
     {
         $oDb = BxDolDb::getInstance();

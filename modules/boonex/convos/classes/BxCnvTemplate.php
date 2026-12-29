@@ -23,42 +23,62 @@ class BxCnvTemplate extends BxBaseModTextTemplate
         parent::__construct($oConfig, $oDb);
     }
 
-    public function entryCollaborators ($aContentInfo, $iMaxVisible = 2)
+    public function entryCollaborators($aContentInfo, $iMaxVisible = 2)
     {
-        $oModule = BxDolModule::getInstance($this->MODULE);
-        $CNF = &$oModule->_oConfig->CNF;
+        $aProfiles = $this->_oDb->getCollaboratorPage($aContentInfo, bx_get_logged_profile_id(), 0, $iMaxVisible + 1);
+        $iCount = count($aProfiles);
+        if($iCount > $iMaxVisible) {
+            array_pop($aProfiles);
+            $iCount = $this->_oDb->getCollaboratorCount($aContentInfo['id']);
+        }
 
-        $aCollaborators = $this->_oDb->getCollaborators($aContentInfo[$CNF['FIELD_ID']]);
+        return $this->parseHtmlByName('collaborators.html', [
+            'layout' => 'justify-end space-x-2',
+            'bx_repeat:collaborators' => $this->participantItems($aContentInfo, $aProfiles),
+            'bx_if:collaborators_more' => [
+                'condition' => $iCount > $iMaxVisible,
+                'content' => [
+                    'url' => bx_html_attribute($this->participantsUrl($aContentInfo['id'], $iMaxVisible)),
+                    'title_more' => _t('_bx_cnv_more', $iCount - $iMaxVisible),
+                ],
+            ],
+        ]);
+    }
 
-        // sort collaborators: first - current user, second - last replier, third - author, all others sorted by max number of posts
-        $aCollaborators = $oModule->sortCollaborators($aCollaborators, $aContentInfo['last_reply_profile_id'], $aContentInfo[$CNF['FIELD_AUTHOR']]);
-        $iCollaboratorsNum = count($aCollaborators);
+    private function participantsUrl(int $iContentId, int $iShown): string
+    {
+        return BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'participants/' . $iContentId . '/' . $iShown . '/';
+    }
 
-        // prepare template variables
-        $aVarsPopup = array (
-            'bx_repeat:collaborators' => array(),
-            'bx_if:collaborators_more' => array(
-                'condition' => false,
-                'content' => array(),
-            ),
-        );
-        $aVars = array (
-            'bx_repeat:collaborators' => array(),
-            'bx_if:collaborators_more' => array(
-                'condition' => $iCollaboratorsNum > $iMaxVisible,
-                'content' => array(
-                    'popup' => '',
-                    'title_more' => _t('_bx_cnv_more', $iCollaboratorsNum - $iMaxVisible),
-                    'id' => $this->MODULE . '-popup-' . $aContentInfo[$CNF['FIELD_ID']],
-                ),
-            ),
-        );
-        $i = 0;
-        $aCollaborators = array_slice($aCollaborators, 0, 30, true);
-        foreach ($aCollaborators as $iProfileId => $iReadComments) {
+    public function participantsPage(array $aContentInfo, int $iShown, int $iStart): string
+    {
+        $oPager = new BxTemplPaginate([
+            'start' => $iStart,
+            'page_url' => $this->participantsUrl($aContentInfo['id'], $iShown) . '{start}',
+            'on_change_page' => 'bx_cnv_participants_page(this)',
+        ]);
+        $aProfiles = $this->_oDb->getCollaboratorPage($aContentInfo, bx_get_logged_profile_id(), $iShown + $iStart, $oPager->getPerPage() + 1);
+        $oPager->setNumFromDataArray($aProfiles);
+
+        return $this->parseHtmlByName('participants_page.html', [
+            'title' => _t('_bx_cnv_page_block_title_entry_collaborators'),
+            'profiles' => $this->parseHtmlByName('collaborators.html', [
+                'layout' => 'flex-wrap gap-2',
+                'bx_repeat:collaborators' => $this->participantItems($aContentInfo, $aProfiles),
+                'bx_if:collaborators_more' => ['condition' => false, 'content' => []],
+            ]),
+            'paginate' => $oPager->getSimplePaginate(),
+        ]);
+    }
+
+    private function participantItems(array $aContentInfo, array $aProfiles): array
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $aItems = [];
+        foreach($aProfiles as $iProfileId) {
             $oProfile = BxDolProfile::getInstanceMagic($iProfileId);
 
-            $aCollaborator = array (
+            $aItems[] = array (
                 'id' => $oProfile->id(),
                 'unit' => $oProfile->getUnit(0, array('template' => 'unit_wo_info')),
                 'class' => $aContentInfo[$CNF['FIELD_AUTHOR']] == $iProfileId ? 'bx-cnv-collaborator-author' : '',
@@ -77,20 +97,8 @@ class BxCnvTemplate extends BxBaseModTextTemplate
                     ),
                 ),
             );
-
-            if ($i < $iMaxVisible)
-                $aVars['bx_repeat:collaborators'][] = $aCollaborator;
-            if ($i >= $iMaxVisible)
-                $aVarsPopup['bx_repeat:collaborators'][] = $aCollaborator;
-
-            ++$i;
         }
-
-        if ($aVarsPopup['bx_repeat:collaborators']) {
-            $aVars['bx_if:collaborators_more']['content']['popup'] = BxTemplFunctions::getInstance()->transBox('', '<div class="bx-def-padding">' . $this->parseHtmlByName('collaborators.html', $aVarsPopup) . '</div>');
-        }
-
-        return $this->parseHtmlByName('collaborators.html', $aVars);
+        return $aItems;
     }
 
     function getAuthorDesc ($aData, $oProfile)

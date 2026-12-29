@@ -67,6 +67,28 @@ class BxCnvDb extends BxBaseModTextDb
         return $this->getPairs($sQuery, 'collaborator', 'read_comments');
     }
 
+    public function getCollaboratorCount(int $iConversation): int
+    {
+        return (int)$this->getOne("SELECT COUNT(DISTINCT `collaborator`) FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = :id", ['id' => $iConversation]);
+    }
+
+    /** Match sortCollaborators' final order, with a stable tie breaker and one result per profile. */
+    public function getCollaboratorPage(array $aEntry, int $iViewer, int $iStart, int $iLimit): array
+    {
+        $sQuery = "SELECT `collaborator` FROM `" . $this->getPrefix() . "conv2folder`
+            WHERE `conv_id` = :id GROUP BY `collaborator`
+            ORDER BY (`collaborator` = :author) DESC, (`collaborator` = :last) DESC,
+                (`collaborator` = :viewer) DESC, MAX(`read_comments`), `collaborator`
+            LIMIT " . max(0, $iStart) . ", " . max(0, $iLimit);
+
+        return $this->getColumn($sQuery, [
+            'id' => $aEntry['id'],
+            'author' => $aEntry['author'],
+            'last' => $aEntry['last_reply_profile_id'],
+            'viewer' => $iViewer,
+        ]);
+    }
+
     public function updateReadComments($iProfileId, $iConversationId, $iReadComments)
     {
         $sQuery = $this->prepare("UPDATE `" . $this->getPrefix() . "conv2folder` SET `read_comments` = ? WHERE `conv_id` = ? AND `collaborator` = ?", $iReadComments, $iConversationId, $iProfileId);
