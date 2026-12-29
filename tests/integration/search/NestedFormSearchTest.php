@@ -3,10 +3,28 @@
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
-require_once __DIR__ . '/../api/ApiV2TestCase.php';
+require_once __DIR__ . '/../account/BxDolAccountTestCase.php';
+require_once __DIR__ . '/../api/ApiV2Seeds.php';
 
-class NestedFormSearchTest extends ApiV2TestCase
+class NestedFormSearchTest extends BxDolAccountTestCase
 {
+    use ApiV2Seeds;
+
+    protected function requireModule(string $sName): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName))
+            $this->markTestSkipped($sName . ' is not installed.');
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            self::seedRemovePeople();
+        } finally {
+            parent::tearDown();
+        }
+    }
+
     private const FIELD = 'nested__skills__skill_name';
 
     // Full page renders define BX_API_PAGE, which deliberately omits the result
