@@ -1,0 +1,19 @@
+﻿<div class="bx-base-text-unit bx-base-text-unit-gallery bx-base-content-card bx-def-gal-unit-size flex flex-col w-full p-2 box-border">
+    <div class="bx-base-text-unit-cnt bx-base-content-card-cnt bx-def-box bx-def-box-round-corners bx-def-color-bg-box p-2 flex flex-col gap-1">
+        <bx_if:thumb>
+            <a href="__url__" title="__title__" class="block rounded-xl overflow-hidden">
+                <img class="aspect-video w-full object-cover rounded-xl" src="__background__" alt="">
+            </a>
+        </bx_if:thumb>
+        <bx_if:no_thumb>
+            <a href="__url__" title="__title__" class="block rounded-xl overflow-hidden">
+                <div class="bx-base-text-unit-no-thumb flex flex-col items-center justify-center aspect-video w-full bg-gray-200 dark:bg-gray-700 rounded-xl"></div>
+            </a>
+        </bx_if:no_thumb>
+        <div class="bx-base-text-unit-text p-1 box-border">
+            <div class="bx-base-text-unit-title flex items-center text-left">
+                <a href="__url__" class="text-base leading-6 font-semibold text-gray-950 dark:text-gray-50 hover:underline">__title__</a>
+            </div>
+        </div>
+    </div>
+</div>

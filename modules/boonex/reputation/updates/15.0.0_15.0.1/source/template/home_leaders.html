@@ -1,0 +1,20 @@
+<div class="bx-rep-home">
+    <div class="bx-rep-board">
+        <div class="bx-db-menu">__menu__</div>
+        <bx_repeat:panels>
+            <div class="bx-rep-panel" data-period="__period__" __hidden_panel__>
+                <bx_repeat:rows>
+                    <div class="bx-rep-person" data-me="__me__" data-pinned="__pinned__">
+                        <div class="bx-rep-avatar">
+                            __avatar__
+                            <span class="bx-rep-rank" data-rank="__position__">__position__</span>
+                        </div>
+                        <a href="__url__">__label__</a>
+                        <b>__score__</b>
+                    </div>
+                </bx_repeat:rows>
+                <bx_if:empty><small><bx_text:_bx_reputation_home_empty /></small></bx_if:empty>
+            </div>
+        </bx_repeat:panels>
+    </div>
+</div>

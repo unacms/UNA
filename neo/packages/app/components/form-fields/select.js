@@ -21,7 +21,7 @@ export default function FormFieldSelect(props) {
     if (props.mode == 'buttons') {
         return (
             <Field {...props}>
-                <Row className="gap-x-2">
+                <Row className="flex-wrap gap-2">
                     {values.map((item) => (
                         <NeoButton
                             key={item.value}

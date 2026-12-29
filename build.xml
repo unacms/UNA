@@ -62,6 +62,8 @@
         <exclude name="ai/**" />
         <exclude name="inc/header*" />
         <exclude name="AGENTS.md" />
+        <exclude name="published.txt" />
+        <exclude name="docs/**" />
         <exclude name="CLAUDE.md" />
         <exclude name=".agents/**" />
         <exclude name=".claude/**" />
