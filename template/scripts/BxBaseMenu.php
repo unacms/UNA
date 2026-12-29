@@ -1268,6 +1268,13 @@ class BxBaseMenu extends BxDolMenu
         if($this->_isMoreAuto() && !empty($aMenuItem['name']) && $aMenuItem['name'] == BX_DEF_MENU_ITEM_MORE_AUTO)
             $sAttrs .= ' aria-haspopup="dialog" aria-expanded="false" aria-controls="' . bx_html_attribute($this->_aHtmlIds['more_auto_popup']) . '"';
 
+        // Navigation Builder's popup submenu opens a dialog anchored to this item.
+        // A custom action or a disclosure with its own state keeps its own semantics.
+        if (!empty($aMenuItem['submenu_popup']) && !empty($aMenuItem['submenu_object'])
+            && preg_match('/^\s*bx_menu_popup\s*\(/', $aMenuItem['onclick'] ?? '')
+            && !preg_match('/\baria-(?:haspopup|expanded|controls)\s*=/i', $sAttrs))
+            $sAttrs .= ' aria-haspopup="dialog" aria-expanded="false"';
+
         return $sAttrs;
     }
 

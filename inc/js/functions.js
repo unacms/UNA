@@ -1255,9 +1255,8 @@ function bx_menu_slide_inline (sMenu, e, sPosition) {
         eSlider.find('.bx-popup-content a:first').focus();
         eSlider.find('a').each(function () {
             $(this).off('click.bx-sliding-menu');
-            $(this).on('click.bx-sliding-menu', function () {
-                fClose();
-            });
+            if(!$(this).is('[aria-haspopup]:not([aria-haspopup="false"])'))
+                $(this).on('click.bx-sliding-menu', fClose);
         });
 
         setTimeout(function () {
@@ -1271,7 +1270,12 @@ function bx_menu_slide_inline (sMenu, e, sPosition) {
             });
  
             $(document).on('click.bx-sliding-menu touchend.bx-sliding-menu', function (event) {
-                if ($(event.target).parents('.bx-sliding-menu, .bx-sliding-menu-main, .bx-popup-slide-wrapper, .bx-db-header').length || $(event.target).filter('.bx-sliding-menu-main, .bx-popup-slide-wrapper, .bx-db-header').length || e === event.target)
+                // A submenu is mounted outside the slider. Only its own trigger ties it to this menu.
+                const oTrigger = $(event.target).closest('.bx-popup-applied').data('bx-popup-trigger');
+                if(oTrigger && eSlider.has(oTrigger).length)
+                    return;
+
+                if ($(event.target).closest('.bx-sliding-menu, .bx-sliding-menu-main, .bx-popup-slide-wrapper, .bx-db-header').length || e === event.target)
                     event.stopPropagation();
                 else
                     bx_menu_slide_close_all_opened();

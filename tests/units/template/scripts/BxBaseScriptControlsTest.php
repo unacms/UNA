@@ -37,6 +37,23 @@ class BxBaseScriptControlsTest extends BxDolTestCase
         return substr($aMatches[0], 0, strpos($aMatches[0], '>') + 1);
     }
 
+    public function testStudioPopupSubmenuDeclaresItsOwnDisclosureOnlyOnce(): void
+    {
+        $aPopup = ['submenu_object' => 'sample', 'submenu_popup' => 1, 'onclick' => "bx_menu_popup('sample', this);", 'link' => 'javascript:void(0);'];
+        $sCode = $this->menuCode([
+            ['name' => 'open', 'title' => 'Open'] + $aPopup,
+            ['name' => 'custom', 'title' => 'Custom', 'attrs_add' => 'aria-haspopup="menu" aria-expanded="false"'] + $aPopup,
+            ['name' => 'plain', 'title' => 'Plain', 'submenu_popup' => 0] + $aPopup,
+            ['name' => 'other', 'title' => 'Other', 'onclick' => 'customAction(this)'] + $aPopup,
+        ]);
+        $sTrigger = $this->anchor($sCode, 'Open');
+        $this->assertStringContainsString('aria-haspopup="dialog"', $sTrigger);
+        $this->assertStringContainsString('aria-expanded="false"', $sTrigger);
+        $this->assertSame(1, substr_count($this->anchor($sCode, 'Custom'), 'aria-haspopup'));
+        $this->assertStringNotContainsString('aria-haspopup', $this->anchor($sCode, 'Plain'));
+        $this->assertStringNotContainsString('aria-haspopup', $this->anchor($sCode, 'Other'));
+    }
+
     public function testMenuItemThatRunsAScriptIsAButton(): void
     {
         $sCode = $this->menuCode([
