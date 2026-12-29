@@ -828,6 +828,8 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
     this._eForm = null;
 
     this._sPreviewId = 'bx-form-input-files-' + sUniqId + '-preview-' + sUploaderObject;
+    this._oCover = options.cover;
+    this._iChoice = 0;
     this._oPendingFile = null; // the file chosen in the preview, for the cropper to open with
 
     this.initUploader = function (oOptions) {
@@ -842,7 +844,8 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
             });
             $("#" + $this._sFormContainerId + " .bx-croppie-element").addClass('ready');
             $("#" + $this._sFormContainerId + " .bx-crop-action").removeClass('bx-btn-disabled');
-            $("#" + $this._sFormContainerId + " .bx-croppie-element").data('bx-filename', sName.replace(/(\.[A-Za-z0-9]+)$/, '.jpg'));
+            var sSuffix = $this._oCover && !$this._oCover.extensions.includes('jpg') ? '.jpeg' : '.jpg';
+            eCroppie.data('bx-filename', sName.replace(/(\.[A-Za-z0-9]+)$/, sSuffix));
         };
 
 		$("#" + this._sFormContainerId + ' .bx-crop-rotate').on('click', function(ev) {
@@ -856,14 +859,16 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
 
                 if (!$this._isFileAllowed(input.files[0])) {
                     $(input).replaceWith($(input).val('').clone(true));
-                    $this._showError(_t('_sys_uploader_crop_wrong_ext'));
+                    $this._showError(_t($this._oCover ? '_sys_uploader_html5_invalid_file_type' : '_sys_uploader_crop_wrong_ext'));
                     return;
                 }
 
                 $this._clearErrors();
 
-                $this._readFile(input.files[0], function (sUrl) {
-                    fBind(sUrl, input.files[0].name);
+                var oFile = input.files[0];
+                $this._readFile(oFile, function (sUrl) {
+                    if (input.files[0] === oFile)
+                        fBind(sUrl, oFile.name);
                 });
             }
         });
@@ -938,15 +943,62 @@ BxDolUploaderCrop._aExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
 BxDolUploaderCrop.prototype._isFileAllowed = function (oFile) {
     var m = oFile.name.match(/\.([A-Za-z0-9]+)$/);
-    return m != null && -1 != BxDolUploaderCrop._aExtensions.indexOf(m[1].toLowerCase());
+    var aExtensions = this._oCover ? this._oCover.extensions : BxDolUploaderCrop._aExtensions;
+    return m != null && aExtensions.includes(m[1].toLowerCase());
 };
 
 BxDolUploaderCrop.prototype._readFile = function (oFile, onRead) {
+    if (this._oCover && /\.svg$/i.test(oFile.name)) {
+        this._readSvgCover(oFile, onRead);
+        return;
+    }
     var oReader = new FileReader();
     oReader.onload = function (e) {
         onRead(e.target.result);
     };
     oReader.readAsDataURL(oFile);
+};
+
+// Decode in image mode only. The cropper receives pixels, never SVG markup or a document.
+BxDolUploaderCrop.prototype._readSvgCover = async function (oFile, onRead) {
+    var oCover = this._oCover;
+    var fError = () => bx_alert(_t('_sys_uploader_crop_err_upload'));
+    if (oCover.maxBytes > 0 && oFile.size > oCover.maxBytes) {
+        fError();
+        return;
+    }
+
+    var sUrl = URL.createObjectURL(new Blob([oFile], {type: 'image/svg+xml'}));
+    var sPixels;
+    try {
+        var oImage = new Image();
+        oImage.src = sUrl;
+        await oImage.decode();
+        // Bound the intermediate canvas even for a vector with very large intrinsic dimensions.
+        var iWidth = oImage.naturalWidth;
+        var iHeight = oImage.naturalHeight;
+        var iDimension = Math.max(iWidth, iHeight);
+        var iTarget = Math.min(4096, Math.max(iDimension, oCover.dimension * 2));
+        var iScale = Math.min(iTarget / iDimension,
+            oCover.width > 0 ? oCover.width / iWidth : Infinity,
+            oCover.height > 0 ? oCover.height / iHeight : Infinity);
+        var oCanvas = document.createElement('canvas');
+        oCanvas.width = Math.round(iWidth * iScale);
+        oCanvas.height = Math.round(iHeight * iScale);
+        if (!oCanvas.width || !oCanvas.height) {
+            fError();
+            return;
+        }
+        var oContext = oCanvas.getContext('2d');
+        oContext.drawImage(oImage, 0, 0, oCanvas.width, oCanvas.height);
+        sPixels = oCanvas.toDataURL();
+    } catch {
+        fError();
+        return;
+    } finally {
+        URL.revokeObjectURL(sUrl);
+    }
+    onRead(sPixels);
 };
 
 /**
@@ -960,6 +1012,8 @@ BxDolUploaderCrop.prototype.showUploaderForm = function () {
                 this.onPictureChosen(oEvent.currentTarget);
             }).appendTo('body');
 
+        if (this._oCover)
+            this._eChooser.attr('accept', this._oCover.extensions.map(sExt => '.' + sExt).join(','));
         this._eChooser.val('').trigger('click');
         return;
     }
@@ -1001,15 +1055,18 @@ BxDolUploaderCrop.prototype.onPictureChosen = function (eInput) {
         return;
 
     var oFile = eInput.files[0];
+    var iChoice = ++this._iChoice;
     if (!this._isFileAllowed(oFile)) {
         $(eInput).val('');
-        bx_alert(_t('_sys_uploader_crop_wrong_ext'));
+        bx_alert(_t(this._oCover ? '_sys_uploader_html5_invalid_file_type' : '_sys_uploader_crop_wrong_ext'));
         return;
     }
 
+    $(eInput).val('');
     this._readFile(oFile, function (sUrl) {
+        if ($this._iChoice !== iChoice)
+            return;
         $this._oPendingFile = {url: sUrl, name: oFile.name};
-        $(eInput).val('');
         $this.showUploaderForm();
     });
 };

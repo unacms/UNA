@@ -108,11 +108,37 @@ class UploaderCropPreviewTest extends BxDolIntegrationTestCase
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
             $this->markTestSkipped('People is not installed.');
 
-        $sHtml = $this->button($this->uploader('bx_persons_cover_crop', false, 'bx_persons_pictures'));
+        $oUploader = $this->uploader('bx_persons_cover_crop', false, 'bx_persons_pictures');
+        $sHtml = $this->button($oUploader);
+        $sJs = $oUploader->getUploaderJs('', false, ['is_init_ghosts' => 0], true);
+        $this->assertSame(1, preg_match("/'cover': (\\{[^}]+\\})/", $sJs, $aMatches));
+        $aCover = json_decode($aMatches[1], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('accept=".' . implode(',.', $aCover['extensions']) . '"', $sHtml);
+        $this->assertSame((int)BxDolTranscoderImage::getObjectInstance('bx_persons_cover')->getMaxResizeDimention(), $aCover['dimension']);
+        $this->assertSame((int)getParam('client_image_resize_width'), $aCover['width']);
+        $this->assertSame((int)getParam('client_image_resize_height'), $aCover['height']);
 
         $this->assertStringContainsString('data-shape="cover"', $sHtml);
         $this->assertStringContainsString('aspect-[3/1]', $sHtml);
         $this->assertStringContainsString(bx_html_attribute(_t('_sys_uploader_crop_choose_cover')), $sHtml);
+    }
+
+    public function testCropInputsRespectBothStoragePolicies(): void
+    {
+        $oStorage = new class extends BxDolStorageLocal {
+            public function __construct()
+            {
+                $this->_aObject = ['ext_mode' => 'allow-deny', 'ext_allow' => 'jpg,gif', 'ext_deny' => 'gif'];
+            }
+
+            public function useDenyList(): void
+            {
+                $this->_aObject['ext_mode'] = 'deny-allow';
+            }
+        };
+        $this->assertSame(['jpg', 'gif'], $oStorage->filterExtensions(['svg', 'jpg', 'gif']));
+        $oStorage->useDenyList();
+        $this->assertSame(['svg', 'jpg'], $oStorage->filterExtensions(['svg', 'gif', 'jpg']));
     }
 
     public function testCropperFrameIsRoundForAPicture(): void

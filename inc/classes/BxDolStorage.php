@@ -1407,6 +1407,12 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         return $sPath . $sLocalId;
     }
 
+    /** Narrow a picker's supported input formats using the same rules as an upload. */
+    public function filterExtensions(array $aExtensions): array
+    {
+        return array_values(array_filter($aExtensions, [$this, 'isValidExt']));
+    }
+
     protected function isValidExt ($sExt)
     {
         switch ($this->_aObject['ext_mode']) {

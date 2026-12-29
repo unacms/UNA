@@ -22,6 +22,7 @@ class BxBaseModProfileUploaderCoverCrop extends BxBaseModProfileUploaderCrop
         
         $CNF = $this->_oModule->_oConfig->CNF;
 
+        $this->_sCoverTranscoder = $CNF['OBJECT_IMAGES_TRANSCODER_COVER'] ?? '';
         $this->_sImage = $CNF['FIELD_COVER'];
         $this->_aOtherImages = [$CNF['FIELD_PICTURE']];
         if(!empty($CNF['FIELD_BADGE']))
