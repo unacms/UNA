@@ -79,7 +79,11 @@ class BxDolSearchExtendedQuery extends BxDolDb
                 $sInfoKey = (!empty($aField['info']) ? $aField['info'] : '_sys_form_input_' . $sField . '_info') . '_' . $iNow;
                 $sSearchType = isset($aField['search_type']) ? $aField['search_type'] : reset(BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$aField['type']]);
                 $sSearchValue =  isset($aField['search_value']) ? $aField['search_value'] : (in_array($aField['type'], array('checkbox', 'switcher')) ? $aField['value'] : '');
-                if ($sSearchType == 'datepicker_range_age' || $sSearchType == 'datepicker_range'){
+                if($sField === BxDolSearchExtended::FIELD_CREATED) {
+                    $sCaptionKey = '_sys_created_caption_' . $aObject['object'];
+                    $sInfoKey = '_sys_created_info_' . $aObject['object'];
+                }
+                elseif ($sSearchType == 'datepicker_range_age' || $sSearchType == 'datepicker_range'){
                     $sSearchValue =  BxDolService::getSerializedService($aObject['module'], 'get_search_options', array($sField, $aField['type'], $sSearchType));
                 }
                 $iActive = isset($aField['active']) ? (int)$aField['active'] : 1;

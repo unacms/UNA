@@ -108,6 +108,12 @@ class BxBaseSearchExtendedForm extends BxTemplFormView
 
                 $aSubInputs = array($aInput, $aInput);
                 foreach($aSubInputs as $iKey => $aSubInput) {
+                    if($aInput['name'] === BxDolSearchExtended::FIELD_CREATED . '[]') {
+                        $aSubInput['caption'] = $aInput['caption'] . ' ' . _t($iKey ? '_sys_search_chip_date_to' : '_sys_search_chip_date_from');
+                        $aSubInput['attrs']['placeholder'] = _t($iKey ? '_sys_search_chip_date_to' : '_sys_search_chip_date_from');
+                        $aSubInput['attrs']['data-timezone-field'] = 'sys_created_timezone';
+                    }
+
                     if($bValue && isset($aInput['value'][$iKey]))
                         $aSubInput['value'] = $aInput['value'][$iKey];
 

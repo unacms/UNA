@@ -140,6 +140,10 @@ class BxBaseStudioFormsSearchFields extends BxBaseStudioFormsSearchFormFields
                 $aForm['inputs']['search_type']['values'][] = array('key' => $sType, 'value' => _t('_adm_form_txt_field_type_' . $sType));
         }
 
+        // Creation timestamps always use calendar dates, never the age selector.
+        if($aField['name'] === BxDolSearchExtended::FIELD_CREATED)
+            unset($aForm['inputs']['search_type']);
+
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
 

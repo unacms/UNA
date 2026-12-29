@@ -56,6 +56,41 @@ class BxDolSearchExtended extends BxDolFactory implements iBxDolFactoryObject
         'location' => array('locate')
     );
 
+    public const FIELD_CREATED = 'sys_created';
+
+    /** Convert local calendar days to a half-open timestamp range. Null means invalid input. */
+    public static function createdRange($mixedDates, $sZone = '')
+    {
+        if(!is_array($mixedDates) || array_keys($mixedDates) !== [0, 1] || !is_string($sZone))
+            return null;
+
+        if($sZone === '')
+            $sZone = date_default_timezone_get();
+        if(!in_array($sZone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true))
+            return null;
+
+        $oZone = new DateTimeZone($sZone);
+        $aBounds = [null, null];
+        foreach($mixedDates as $i => $sDate) {
+            if($sDate === '')
+                continue;
+            if(!is_string($sDate) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $sDate))
+                return null;
+
+            $oDay = DateTimeImmutable::createFromFormat('!Y-m-d', $sDate, $oZone);
+            if(!$oDay || $oDay->format('Y-m-d') !== $sDate)
+                return null;
+
+            $aBounds[$i] = ($i ? $oDay->modify('tomorrow') : $oDay)->getTimestamp();
+        }
+
+        [$iStart, $iEnd] = $aBounds;
+        if($iStart !== null && $iEnd !== null && $iStart >= $iEnd)
+            return null;
+
+        return $aBounds;
+    }
+
     protected $_bIsApi;
 
     protected $_oDb;

@@ -678,6 +678,28 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         return $this->query("DELETE FROM `" . $CNF['TABLE_POLLS_ANSWERS'] . "` WHERE `id` IN (" . $this->implode_escape($aAffected) . ")");
     }
 
+    private function getCreatedCondition($aFilter, &$aBindings)
+    {
+        $CNF = $this->_oConfig->CNF;
+        $sField = $CNF['FIELD_ADDED'] ?? '';
+        $aBounds = BxDolSearchExtended::createdRange($aFilter['value'] ?? null, $aFilter['timezone'] ?? '');
+        if(!$aBounds || !$this->isValidFieldName($sField, true) || !$this->isFieldExists($CNF['TABLE_ENTRIES'], $sField))
+            return ' AND 0';
+
+        $sColumn = "`" . $CNF['TABLE_ENTRIES'] . "`.`" . $sField . "`";
+        $sCondition = '';
+        if($aBounds[0] !== null) {
+            $sCondition .= " AND " . $sColumn . " >= :sys_created_start";
+            $aBindings['sys_created_start'] = $aBounds[0];
+        }
+        if($aBounds[1] !== null) {
+            $sCondition .= " AND " . $sColumn . " < :sys_created_end";
+            $aBindings['sys_created_end'] = $aBounds[1];
+        }
+
+        return $sCondition;
+    }
+
     protected function _getEntriesBySearchIds($aParams, &$aMethod, &$sSelectClause, &$sJoinClause, &$sWhereClause, &$sOrderClause, &$sLimitClause)
     {
         $CNF = &$this->_oConfig->CNF;
@@ -692,6 +714,11 @@ class BxBaseModGeneralDb extends BxDolModuleDb
             $sLimitClause = $this->prepareAsString("?", $aParams['per_page']);
 
         $sWhereConditions = "1";
+        if(isset($aParams['search_params'][BxDolSearchExtended::FIELD_CREATED])) {
+            $sWhereConditions .= $this->getCreatedCondition($aParams['search_params'][BxDolSearchExtended::FIELD_CREATED], $aMethod['params'][1]);
+            unset($aParams['search_params'][BxDolSearchExtended::FIELD_CREATED]);
+        }
+
         foreach($aParams['search_params'] as $sSearchParam => $aSearchParam) {
             if(!is_array($aSearchParam) || empty($aSearchParam['operator']))
                 continue;
