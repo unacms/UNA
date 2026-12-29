@@ -18,7 +18,7 @@ import {
     getMenuSectionListItems,
 } from 'app/lib/util'
 import { isSectionRootPage, withSectionListBlock } from 'app/lib/section-list'
-import { buildConductorRouteAddon, resolveConductorAddon } from 'app/lib/conductor-addon'
+import { buildConductorRouteAddon, resolveConductorAddon, withFreshAddon } from 'app/lib/conductor-addon'
 import {
     normalizeConductorLink,
     conductorHref,
@@ -608,27 +608,14 @@ export function addMoreData(
 ) {
     // The fetched tab page carries the same submenu with fresh addons (e.g. a counter the server
     // reset because this tab was just opened); the tab bar was built from the first page.
-    const freshAddons = {}
-    const menuItems = Array.isArray(pageData?.menu?.items) ? pageData.menu.items : []
-    for (const menuItem of menuItems) {
-        if (menuItem?.name) freshAddons[menuItem.name] = menuItem.addon
-    }
-    const withFreshAddon = (route) => {
-        const name = route.item?.name
-        if (!name || !(name in freshAddons) || route.item.addon === freshAddons[name]) return route
-        return {
-            ...route,
-            item: { ...route.item, addon: freshAddons[name] },
-            addon: buildConductorRouteAddon(freshAddons[name], route.link),
-        }
-    }
+    const menuItems = pageData?.menu?.items
 
     setRoutes((prevRoutes) => {
         let hasChanged = false
 
         const updatedRoutes = prevRoutes.map((route) => {
             if (route.index !== index) {
-                const next = withFreshAddon(route)
+                const next = withFreshAddon(route, menuItems)
                 if (next !== route) hasChanged = true
                 return next
             }
@@ -643,7 +630,7 @@ export function addMoreData(
             hasChanged = true
 
             const updatedRoute = {
-                ...withFreshAddon(route),
+                ...withFreshAddon(route, menuItems),
                 guestTab,
                 endpoint,
                 inited: true,
