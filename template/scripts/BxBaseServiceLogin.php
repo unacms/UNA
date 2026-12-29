@@ -73,7 +73,7 @@ class BxBaseServiceLogin extends BxDol
             }
 
             $sIcon = !empty($aItems['Icon']) ? $aItems['Icon'] : '';
-            $sSvg = $this->_getAuthBrandIcon($sIcon);
+            $sLogo = $this->_getAuthBrandIcon($sIcon);
 
             $aTmplButtons[] = array( 
                 'class' => 'sys-auth-' . $aItems['Name'],
@@ -86,13 +86,13 @@ class BxBaseServiceLogin extends BxDol
                     )
                 ),
                 'bx_if:show_brand' => array(
-                    'condition' => $sSvg !== '',
+                    'condition' => $sLogo !== '',
                     'content' => array(
-                        'svg' => $sSvg
+                        'svg' => $sLogo
                     )
                 ),
                 'bx_if:show_icon' => array(
-                    'condition' => $sSvg === '' && $sIcon !== '',
+                    'condition' => $sLogo === '' && $sIcon !== '',
                     'content' => array(
                         'icon' => $sIcon
                     )
@@ -175,8 +175,8 @@ class BxBaseServiceLogin extends BxDol
 
     /**
      * The logo of a sign-in method whose icon is a brand ("fab google", "fab facebook-square" ...): the icon set
-     * in use may have no brand glyphs (Lucide has none), so brands are drawn from template/images/icons/auth-<name>.svg.
-     * @return string inline SVG, or an empty string when the icon isn't a brand or has no logo file
+     * in use may have no brand glyphs (Lucide has none), so the template supplies a local logo and optional provider stylesheet.
+     * @return string inline SVG or image, or an empty string when the icon isn't a brand or has no logo file
      */
     protected function _getAuthBrandIcon($sIcon)
     {
@@ -184,12 +184,21 @@ class BxBaseServiceLogin extends BxDol
             return '';
 
         $oTemplate = BxDolTemplate::getInstance();
-        $sName = 'auth-' . $aMatch[1] . '.svg';
-        if(!$oTemplate->getIconPath($sName))
+        $sName = 'auth-' . $aMatch[1];
+        if ($oTemplate->getCssPath($sName . '.css'))
+            $oTemplate->addCss($sName . '.css');
+
+        if ($oTemplate->getIconPath($sName . '.svg')) {
+            $sSvg = $oTemplate->getIconContent($sName . '.svg');
+            return $sSvg ? trim(preg_replace('/<!--.*?-->/s', '', $sSvg)) : '';
+        }
+
+        if (!$oTemplate->getIconPath($sName . '.png'))
             return '';
 
-        $sSvg = $oTemplate->getIconContent($sName);
-        return $sSvg ? trim(preg_replace('/<!--.*?-->/s', '', $sSvg)) : '';
+        return $oTemplate->parseHtmlByName('auth_brand_image.html', [
+            'src' => $oTemplate->getIconUrl($sName . '.png'),
+        ]);
     }
 
     /**

@@ -81,6 +81,23 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
         ];
     }
 
+    public function testGoogleUsesLocalBrandImageWithTheTranslatedLabel(): void
+    {
+        $this->bxSetParamCache('bx_googlecon_api_key', 'phpunit.apps.googleusercontent.com');
+        $this->bxSetParamCache('bx_googlecon_secret', 'phpunit');
+        $this->bxModule('bx_googlecon');
+        $sHtml = (string)(new BxTemplServiceLogin())->serviceMemberAuthCode();
+
+        $this->assertStringContainsString(_t('_bx_googlecon_auth_title'), $sHtml);
+        $this->assertStringContainsString('modules/?r=googlecon/start', $sHtml);
+        $oTemplate = BxDolTemplate::getInstance();
+        $this->assertFileExists($oTemplate->getCssPath('auth-google.css'));
+        $this->assertFileExists($oTemplate->getIconPath('auth-google.png'));
+        $this->assertStringContainsString($oTemplate->getIconUrl('auth-google.png'), $sHtml);
+        $this->assertStringNotContainsString('fab google', $sHtml);
+        $this->assertStringNotContainsString('fonts.googleapis.com', $sHtml);
+    }
+
     public static function modulesProvider(): array
     {
         $a = [];
