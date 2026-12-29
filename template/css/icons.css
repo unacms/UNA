@@ -379,7 +379,7 @@
 .sys-icon.bell-ring:before, .sys-icon.bell:before, .fa-bell:before {
   content: "\f0f3"; }
 
-.sys-icon.bell-slash:before, .fa-bell-slash:before {
+.sys-icon.bell-off:before, .sys-icon.bell-slash:before, .fa-bell-slash:before {
   content: "\f1f6"; }
 
 .sys-icon.bezier-curve:before, .fa-bezier-curve:before {

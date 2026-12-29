@@ -565,7 +565,7 @@
 .sys-icon.bell-school-slash:before, .fa-bell-school-slash:before {
   content: "\f5d6"; }
 
-.sys-icon.bell-slash:before, .fa-bell-slash:before {
+.sys-icon.bell-off:before, .sys-icon.bell-slash:before, .fa-bell-slash:before {
   content: "\f1f6"; }
 
 .sys-icon.bells:before, .fa-bells:before {
@@ -7393,7 +7393,7 @@
 .fad.sys-icon.bell-school-slash:after, .fad.fa-bell-school-slash:after {
   content: "\10f5d6"; }
 
-.fad.sys-icon.bell-slash:after, .fad.fa-bell-slash:after {
+.fad.sys-icon.bell-off:after, .fad.sys-icon.bell-slash:after, .fad.fa-bell-slash:after {
   content: "\10f1f6"; }
 
 .fad.sys-icon.bells:after, .fad.fa-bells:after {
