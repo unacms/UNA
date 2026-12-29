@@ -35,6 +35,71 @@ class AdminLogTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testUnchangedInactiveMixKeepsActiveValuesAndRevision(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oDb = BxDolDb::getInstance();
+        $aValues = $this->auditValues();
+        $sActive = (string)getParam($this->_sOption);
+        $aValues[$this->_sOption] = (string)((int)$sActive + 1);
+        $sRevision = (string)getParam('sys_revision');
+        $sEnabled = getParam('sys_template_cache_css_enable');
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        $oDb->query("INSERT INTO `sys_options_mixes` SET `name` = :name, `title` = 'Test', `type` = 'system', `category` = 'audit'", ['name' => uniqid('test_revision_')]);
+        $iMix = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $iMix);
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            foreach ($aValues as $sName => $sValue) {
+                $oDb->query("INSERT INTO `sys_options_mixes2options` SET `option` = :name, `value` = :value, `mix_id` = :mix", ['name' => $sName, 'value' => $sValue, 'mix' => $iMix]);
+            }
+            $aValues['categories'] = 'audit';
+            $aValues['mix_id'] = $iMix;
+            $oForm = $this->form($aValues);
+            $oOptions = new BxTemplStudioOptions(BX_DOL_STUDIO_STG_TYPE_SYSTEM, BX_DOL_STUDIO_STG_CATEGORY_AUDIT);
+            $oOptions->saveChanges($oForm);
+            $this->assertSame($sRevision, (string)getParam('sys_revision', false));
+            $this->assertSame($sActive, (string)getParam($this->_sOption));
+        } finally {
+            $oDb->query("DELETE FROM `sys_options_mixes2options` WHERE `mix_id` = :mix", ['mix' => $iMix]);
+            $oDb->query("DELETE FROM `sys_options_mixes` WHERE `id` = :mix", ['mix' => $iMix]);
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sEnabled);
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
+    public function testOnlyChangedSettingsRefreshAssets(): void
+    {
+        $this->bxLoginAsAdmin();
+        $aValues = $this->auditValues();
+        $this->assertArrayHasKey($this->_sOption, $aValues);
+        $aValues['categories'] = 'audit';
+        $aValues['mix_id'] = '';
+        $oOptions = new BxTemplStudioOptions(BX_DOL_STUDIO_STG_TYPE_SYSTEM, BX_DOL_STUDIO_STG_CATEGORY_AUDIT);
+        $oForm = $this->form($aValues);
+        $sRevision = (string)getParam('sys_revision');
+        $sEnabled = getParam('sys_template_cache_css_enable');
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            $oOptions->saveChanges($oForm);
+            $this->assertSame($sRevision, (string)getParam('sys_revision', false));
+
+            $this->mixedOption = $aValues[$this->_sOption];
+            $aValues[$this->_sOption] = (string)((int)$this->mixedOption + 1);
+            $oForm = $this->form($aValues);
+            $oOptions->saveChanges($oForm);
+            $this->assertSame((int)$sRevision + 1, (int)getParam('sys_revision', false));
+        } finally {
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sEnabled);
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
     public function testSaveChangesLogsTheOptionThatChanged(): void
     {
         if (!$this->ready())
