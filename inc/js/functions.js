@@ -290,24 +290,23 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
     };
 
     if(bLazyLoad == undefined || bLazyLoad == true) {
+        // Each block can have different Studio visibility rules, even in the same column.
+        const oBlock = document.getElementById('bx-page-block-' + iBlockID);
+        const oPlaceholder = oBlock?.querySelector('.bx-db-placeholder-async');
+        if(!oPlaceholder) {
+            return;
+        }
+
         const oObserver = new IntersectionObserver((aEntries, obs) => {
-            aEntries.forEach(oEntry => {
-                if(oEntry.isIntersecting) {
-                    const oElement = oEntry.target;
-
+            if(aEntries.some(oEntry => oEntry.isIntersecting)) {
+                obs.disconnect();
+                if(oPlaceholder.isConnected && oBlock.contains(oPlaceholder)) {
                     fLoadBlock(iBlockID, sUrl);
-
-                    obs.unobserve(oElement);
                 }
-            });
-        }, {
-            root: null,        // viewport
-            threshold: 0.1     // trigger when 10% visible
-        });
+            }
+        }, {threshold: 0.1});
 
-        document.querySelectorAll('.bx-db-placeholder-async').forEach(oElement => {
-            oObserver.observe(oElement);
-        });
+        oObserver.observe(oPlaceholder);
     }
     else
         $(document).ready(function() {
