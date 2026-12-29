@@ -375,10 +375,11 @@ BxShopifyShop.prototype.fetchProductByCode = function(sProduct, onComplete, onEr
         id: 'gid://shopify/Product/' + sCode,
         handle: sCode
     }).then(function(oData) {
-        if(oData && oData.byId && oData.byHandle && oData.byId.id !== oData.byHandle.id)
+        oData = oData || {};
+        if(oData.byId && oData.byHandle && oData.byId.id !== oData.byHandle.id)
             throw new Error('The product ID and handle match different products.');
 
-        var oProduct = $this.normalizeProduct(oData && (oData.byId || oData.byHandle));
+        var oProduct = $this.normalizeProduct(oData.byId || oData.byHandle);
         if(!oProduct)
             throw new Error('Product not found: ' + sCode);
 
