@@ -2200,7 +2200,13 @@
     <string name="_adm_stg_cpt_option_sys_live_updates_interval"><![CDATA[Live updates interval (in milliseconds)]]></string>
     <string name="_adm_stg_cpt_option_sys_location_field_default"><![CDATA[Location field provider]]></string>
     <string name="_adm_stg_cpt_option_sys_location_map_default"><![CDATA[Location map provider]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_auto"><![CDATA[Set map zoom by address detail]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_city"><![CDATA[Zoom for a city]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_country"><![CDATA[Zoom for a country]]></string>
     <string name="_adm_stg_cpt_option_sys_location_map_zoom_default"><![CDATA[Location map zoom]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_state"><![CDATA[Zoom for a state or region]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_street"><![CDATA[Zoom for a street address]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_zip"><![CDATA[Zoom for a postal code]]></string>
     <string name="_adm_stg_cpt_option_sys_location_leaflet_provider"><![CDATA[Leaflet tile layers provider]]></string>
     <string name="_adm_stg_cpt_option_sys_location_normalize_names"><![CDATA[Normalize geographic names]]></string>
     <string name="_adm_stg_cpt_option_sys_maps_api_key"><![CDATA[Google Maps API key]]></string>

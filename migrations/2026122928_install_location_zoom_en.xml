@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_auto"><![CDATA[Set map zoom by address detail]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_country"><![CDATA[Zoom for a country]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_state"><![CDATA[Zoom for a state or region]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_city"><![CDATA[Zoom for a city]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_zip"><![CDATA[Zoom for a postal code]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_street"><![CDATA[Zoom for a street address]]></string_add>
+</resources>

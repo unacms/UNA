@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_auto"><![CDATA[Выбирать масштаб карты по точности адреса]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_country"><![CDATA[Масштаб для страны]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_state"><![CDATA[Масштаб для региона]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_city"><![CDATA[Масштаб для города]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_zip"><![CDATA[Масштаб для почтового индекса]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_location_map_zoom_street"><![CDATA[Масштаб для адреса на улице]]></string_add>
+</resources>
