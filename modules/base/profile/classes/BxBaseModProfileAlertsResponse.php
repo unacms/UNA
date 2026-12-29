@@ -190,9 +190,12 @@ class BxBaseModProfileAlertsResponse extends BxBaseModGeneralAlertsResponse
         }
 
         if ($bDisableOwnerActions && isset($oAlert->aExtras['menu'])) {
-            foreach ($oAlert->aExtras['menu'] as $i => $r) {
-                if ('timeline-view-owner' == $r['id'] || 'timeline-view-other'  == $r['id'])
+            $sView = $oAlert->aExtras['params']['view'] ?? 'timeline';
+            $aOwnerFilters = [$sView . '-view-owner', $sView . '-view-other'];
+            foreach ($oAlert->aExtras['menu'] as $i => $aItem) {
+                if (in_array($aItem['id'] ?? '', $aOwnerFilters, true)) {
                     unset($oAlert->aExtras['menu'][$i]);
+                }
             }
         }
     }
