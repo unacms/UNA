@@ -194,6 +194,19 @@ class BxNtfsCronNotify extends BxDolCron
         if($iOwner != $iObjectOwner)
             $this->_addRecipient($iObjectOwner, BX_NTFS_STYPE_PERSONAL, $aRecipients);
 
+        // Modules may add personal push recipients or suppress duplicate pushes.
+        // Email retains the original recipients and setting types.
+        $aEmailRecipients = $aRecipients;
+        $aPushRecipients = [];
+        if (isset($aSendUsing[BX_BASE_MOD_NTFS_DTYPE_PUSH])) {
+            bx_alert($this->_oModule->_oConfig->getName(), 'push_recipients', $iId, 0, [
+                'event' => $aEvent, 'personal' => &$aPushRecipients,
+            ]);
+            foreach ($aPushRecipients as $iProfile => $bDeliver)
+                if ($bDeliver)
+                    $aRecipients[$iProfile] = [BX_NTFS_STYPE_PERSONAL];
+        }
+
         //--- Check recipients and send notifications.
         list($aModulesProfiles) = $this->_oModule->_oConfig->getProfileBasedModules();
         $aRecipientsId = $this->_oModule->_oDb->filterProfileIdsByModule(array_keys($aRecipients), $aModulesProfiles);
@@ -227,7 +240,13 @@ class BxNtfsCronNotify extends BxDolCron
                  * The notification is sent once, however many of them there are: as 'personal', not also by subscription.
                  */
                 $aTypesActive = [];
-                foreach($aSettingTypes as $sSettingType) {
+                $aDeliverySettings = $aSettingTypes;
+                if ($sDeliveryType == BX_BASE_MOD_NTFS_DTYPE_EMAIL)
+                    $aDeliverySettings = $aEmailRecipients[$iRecipient] ?? [];
+                elseif (isset($aPushRecipients[$iRecipient]) && !$aPushRecipients[$iRecipient])
+                    continue;
+
+                foreach($aDeliverySettings as $sSettingType) {
                     $aSetting = $this->_oModule->_oDb->getSetting(['by' => 'tsu_allowed', 'handler_id' => $aHandler['id'], 'delivery' => $sDeliveryType, 'type' => $sSettingType, 'user_id' => $iRecipient]);
                     if(empty($aSetting) || !is_array($aSetting))
                         continue;

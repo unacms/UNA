@@ -34,7 +34,32 @@ class BxForumPageEntry extends BxBaseModTextPageEntry
     	if(!empty($aCategory['visible_for_levels']) && !BxDolAcl::getInstance()->isMemberLevelInSet($aCategory['visible_for_levels']))
     		return $this->_oTemplate->displayAccessDenied();
 
-    	return $this->_oModule->_oTemplate->getJsCode('entry') . parent::getCode();
+        $sCode = parent::getCode();
+        if ($sCode && $this->_isMetaAllowed())
+            $this->_markRepliesRead();
+
+        return $this->_oModule->_oTemplate->getJsCode('entry') . $sCode;
+    }
+
+    public function getPageAPI($aBlocks = [])
+    {
+        $aPage = parent::getPageAPI($aBlocks);
+        // A partial block refresh or a page that only asks the visitor to sign in
+        // isn't a visit to the discussion.
+        if (!$aBlocks && !empty($aPage['elements']) && $this->_isMetaAllowed())
+            $this->_markRepliesRead();
+
+        return $aPage;
+    }
+
+    protected function _markRepliesRead()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iProfile = bx_get_logged_profile_id();
+        $iLast = (int)($this->_aContentInfo[$CNF['FIELD_LR_COMMENT_ID']] ?? 0);
+        if ($iProfile && $iLast && $this->_aObject['object'] == 'bx_forum_view_entry'
+            && ($_SERVER['REQUEST_METHOD'] ?? '') != 'HEAD' && empty($_SERVER['HTTP_SEC_PURPOSE']) && empty($_SERVER['HTTP_PURPOSE']))
+            $this->_oModule->_oDb->readReplies($this->_aContentInfo[$CNF['FIELD_ID']], $iProfile, $iLast);
     }
 }
 

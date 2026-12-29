@@ -1192,10 +1192,6 @@ class BxForumModule extends BxBaseModTextModule
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $sMsg = $this->checkAllowedView($aDataEntry);
-        if($sMsg !== CHECK_ACTION_RESULT_ALLOWED)
-            return $sMsg;
-
         return $this->_checkAllowedConnect ($aDataEntry, $isPerformAction, $CNF['OBJECT_CONNECTION_SUBSCRIBERS'], false, false);
     }
 
@@ -1296,14 +1292,11 @@ class BxForumModule extends BxBaseModTextModule
     {
         $CNF = &$this->_oConfig->CNF;
 
-        if(!$this->_iProfileId)
+        $oConnection = BxDolConnection::getObjectInstance($sObjConnection);
+        if (!$this->_iProfileId || !$oConnection || empty($aDataEntry[$CNF['FIELD_ID']]))
             return _t('_sys_txt_access_denied');
 
-        $isConnected = BxDolConnection::getObjectInstance($sObjConnection)->isConnected($this->_iProfileId, $aDataEntry[$CNF['FIELD_ID']], $isMutual);
-        if($isInvertResult)
-            $isConnected = !$isConnected;
-
-        return $isConnected ? _t('_sys_txt_access_denied') : CHECK_ACTION_RESULT_ALLOWED;
+        return $oConnection->checkAllowedConnect($this->_iProfileId, $aDataEntry[$CNF['FIELD_ID']], $isPerformAction, $isMutual, $isInvertResult);
     }
 
 	/**

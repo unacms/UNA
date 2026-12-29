@@ -887,10 +887,13 @@ class BxNtfsModule extends BxBaseModNotificationsModule
             $oSubmenuModule->setSelected($this->_oConfig->getName(), $sSelected);
     }
 
-    public function onPost($iId)
+    public function onPost($iId, $aEvent = [])
     {
     	//--- Event -> Post for Alerts Engine ---//
-        $oAlert = new BxDolAlerts($this->_oConfig->getObject('alert'), 'post', $iId);
+        $oAlert = new BxDolAlerts($this->_oConfig->getObject('alert'), 'post', $iId, 0, [
+            'event' => $aEvent,
+            'subscriptions' => $this->_oConfig->getObject('conn_subscriptions'),
+        ]);
         $oAlert->alert();
         //--- Event -> Post for Alerts Engine ---//
     }

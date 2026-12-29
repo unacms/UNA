@@ -171,6 +171,19 @@ CREATE TABLE IF NOT EXISTS `bx_forum_links2content` (
   UNIQUE KEY `link` (`link_id`, `content_id`)
 );
 
+CREATE TABLE IF NOT EXISTS `bx_forum_reply_alerts` (
+  `discussion_id` int(11) NOT NULL,
+  `profile_id` int(11) NOT NULL,
+  `comment_id` int(11) NOT NULL,
+  `event_id` int(11) NOT NULL,
+  `slot` int(11) NOT NULL DEFAULT 0,
+  `deliver` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`discussion_id`, `profile_id`, `slot`),
+  UNIQUE KEY `recipient` (`event_id`, `profile_id`),
+  KEY `comment` (`comment_id`),
+  KEY `profile` (`profile_id`)
+);
+
 -- TABLE: subscribers
 CREATE TABLE IF NOT EXISTS `bx_forum_subscribers` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
