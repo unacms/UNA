@@ -530,12 +530,13 @@ export function conductorListHasEntries(items) {
 const routeInitInFlight = new Map()
 
 /** Fetch page JSON once per link and response format; concurrent callers share the same promise. */
-function fetchRoutePage(link, guestTab) {
-    const key = JSON.stringify([link, !!guestTab])
+function fetchRoutePage(link, firstPageRequest) {
+    const key = JSON.stringify([link, !!firstPageRequest, firstPageRequest?.viewer])
     const pending = routeInitInFlight.get(key)
     if (pending) return pending
     const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link
-    const request = fetcher(guestTab ? [path, null, null, null, { 'x-neo-guest-list': '1' }] : path)
+    const header = firstPageRequest?.viewer ? 'x-neo-member-list' : 'x-neo-guest-list'
+    const request = fetcher(firstPageRequest ? [path, null, null, null, { [header]: '1' }] : path)
         .finally(() => routeInitInFlight.delete(key))
     routeInitInFlight.set(key, request)
     return request
@@ -550,7 +551,7 @@ function fetchRoutePage(link, guestTab) {
  * meanwhile — addMoreData writes by index, so a late response would clobber
  * fresh state.
  */
-export async function ensureRouteInited(routes, index, setRoutes, prepareData, guestTab) {
+export async function ensureRouteInited(routes, index, setRoutes, prepareData, firstPageRequest) {
     const currentRoute = routes.find((item) => item.index === index)
     if (!currentRoute || currentRoute.inited || currentRoute.canNavigate === false) {
         return
@@ -562,11 +563,15 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData, g
 
     let sResponse
     try {
-        sResponse = await fetchRoutePage(link, guestTab)
+        sResponse = await fetchRoutePage(link, firstPageRequest)
     } catch {
         return
     }
 
+    // A sign-out may return the normal guest or denial page. Don't install a
+    // different member's response into the route which started this request.
+    const viewer = sResponse?.data?.user?.id
+    if (firstPageRequest?.viewer && viewer && String(viewer) !== String(firstPageRequest.viewer)) return
     if (!sResponse?.data) {
         return
     }
@@ -589,7 +594,7 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData, g
         contentAndEndpoint.leftbar,
         data,
         link,
-        guestTab ? { ...guestTab, updatedAt: Date.now() } : undefined
+        firstPageRequest ? { ...firstPageRequest, updatedAt: Date.now() } : undefined
     )
 }
 
@@ -604,7 +609,7 @@ export function addMoreData(
     leftbar = false,
     pageData = null,
     expectedLink = null,
-    guestTab = undefined
+    firstPageRequest = undefined
 ) {
     // The fetched tab page carries the same submenu with fresh addons (e.g. a counter the server
     // reset because this tab was just opened); the tab bar was built from the first page.
@@ -644,7 +649,8 @@ export function addMoreData(
 
             const updatedRoute = {
                 ...withFreshAddon(route),
-                guestTab,
+                guestTab: firstPageRequest?.viewer ? undefined : firstPageRequest,
+                memberTab: firstPageRequest?.viewer ? firstPageRequest : undefined,
                 endpoint,
                 inited: true,
                 data: conductorBlockItems({
@@ -707,6 +713,7 @@ function processEndpoint(b) {
     return {
         params: b.data.params,
         ...(b.data.guest_first_page ? { guestPage: b.data } : null),
+        ...(b.data.member_first_page_for ? { memberPage: b.data } : null),
         request_url: b.data.request_url,
         filters: b.data.filters,
         finished: false,
@@ -722,12 +729,13 @@ function processEndpoint(b) {
     }
 }
 
-/** Keep an explicitly embedded guest page tied to the endpoint UNA supplied. */
+/** Keep the first page tied to the endpoint UNA supplied. */
 function endpointFromBrowsePayload(payload) {
     if (!payload?.request_url) return payload ?? null
     return {
         params: payload.params,
         ...(payload.guest_first_page ? { guestPage: payload } : null),
+        ...(payload.member_first_page_for ? { memberPage: payload } : null),
         request_url: payload.request_url,
         filters: payload.filters,
         finished: false,

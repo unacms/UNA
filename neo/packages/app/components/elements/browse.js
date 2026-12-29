@@ -45,7 +45,7 @@ import { setListScrollOffset } from 'app/lib/cache/list-scroll-cache'
 import { resolveBrowseEmptyState, shouldShowEmptyState, showsNextPageSkeleton, socketChannelForList, useUniListQuery } from 'app/lib/browse-query'
 import { components } from 'app/components/registry';
 import { BrowseItem } from 'app/lib/common-helpers'
-import { guestFeaturedPage } from 'app/lib/browse-query/guest-page'
+import { guestFeaturedPage, matchingMemberPage } from 'app/lib/browse-query/guest-page'
 import { useHydrated, useIsDesktop } from 'app/context/measure';
 import { BlockTitle } from 'app/ui/molecules/page/page-block'
 const blockTheme = appSetting('theme', 'blocks');
@@ -180,6 +180,12 @@ function BrowseList(props) {
     const guestPage = isWeb && !currentUser && (props.initialGuestEntry || (props.sidebar && !hydrated))
         ? guestFeaturedPage(data, props.block?.source, props.params)
         : undefined;
+    // A filter replaces defParams. Never seed the filtered query with the original rows.
+    const [original] = useState(() => ({ data, defParams, updatedAt: Date.now() }))
+    const memberPage = isWeb && currentUser && data === original.data && defParams === original.defParams
+        && !props.params && !filterForm && data.member_first_page_for
+        ? matchingMemberPage({ ...data, memberPage: data }, currentUser.id, currentUser.id)
+        : undefined
     const {
         status,
         pagesData,
@@ -194,7 +200,8 @@ function BrowseList(props) {
         listReady,
     } = useUniListQuery({
         queryKey: qKey,
-        guestPage,
+        initialPage: memberPage ?? guestPage,
+        initialPageUpdatedAt: memberPage ? original.updatedAt : undefined,
         requestUrl: data.request_url,
         defaultParams: defParams,
         enabled: !!data.request_url,

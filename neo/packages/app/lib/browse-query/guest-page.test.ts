@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { guestTabUpdatedAt, guestFeaturedPage, splitGuestGridRows, guestCardPriority, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, type GuestPage } from './guest-page.ts'
+import { memberTabUpdatedAt, guestTabUpdatedAt, guestFeaturedPage, splitGuestGridRows, guestCardPriority, emptyProfileFeedFirst, guestProfileScene, isEmptyGuestTextBlock, isStaticGallery, matchingGuestPage, matchingMemberPage, type GuestPage } from './guest-page.ts'
 
 const page: GuestPage = {
     guest_first_page: true, module: 'test', unit: 'card', request_url: '/browse',
@@ -201,4 +201,33 @@ test('a guest content grid hints just the first photo in the tablet row', () => 
     assert.equal(guestCardPriority({ ...grid, data: [text, { ...other, unit: 'other' }, photo] }, photo, 2), undefined)
     assert.equal(guestCardPriority(grid, cover, 2), undefined)
     assert.equal(guestCardPriority(grid, { ...photo, skeleton: true }, 2), undefined)
+})
+
+test('a member first page belongs to its authenticated profile and original endpoint', () => {
+    const memberPage = { member_first_page_for: 7, unit: 'card', module: 'people', request_url: '/people', params: page.params, data: [] }
+    const route = { ...memberPage, memberPage }
+    assert.equal(matchingMemberPage(route, '7', 7), memberPage)
+    assert.equal(matchingGuestPage(route), undefined)
+    assert.equal(matchingMemberPage(endpoint, 7, 7), undefined)
+    assert.equal(matchingMemberPage({ ...route, memberPage: { ...memberPage, member_first_page_for: 0 } }, 0, 0), undefined)
+    for (const id of [undefined, false, 0, 8, 'other']) {
+        assert.equal(matchingMemberPage(route, id, 7), undefined)
+        assert.equal(matchingMemberPage(route, 7, id), undefined)
+    }
+    for (const change of [{ module: 'other' }, { unit: 'feed' }, { request_url: '/other' }, { params: { ...page.params } }])
+        assert.equal(matchingMemberPage({ ...route, ...change }, 7, 7), undefined)
+    const later = { ...memberPage, params: { start: 12 } }
+    assert.equal(matchingMemberPage({ ...later, memberPage: later }, 7, 7), undefined)
+    const feed = { ...memberPage, module: undefined, unit: 'feed' }
+    assert.equal(matchingMemberPage({ ...feed, memberPage: feed }, 7, 7), feed)
+})
+
+test('lazy member tabs expire on refresh, access change or profile switch', () => {
+    const tab = { memberTab: { ts: 2, updatedAt: 90, viewer: 7 }, pageData: { user: { id: 7 } }, inited: true }
+    assert.equal(memberTabUpdatedAt(tab, '7', 2), 90)
+    assert.equal(memberTabUpdatedAt(tab, 8, 2), undefined)
+    assert.equal(memberTabUpdatedAt(tab, 7, 3), undefined)
+    assert.equal(memberTabUpdatedAt({ ...tab, inited: false }, 7, 2), undefined)
+    assert.equal(memberTabUpdatedAt({ ...tab, pageData: { user: { id: 8 } } }, 7, 2), undefined)
+    assert.equal(memberTabUpdatedAt({ ...tab, pageData: { ...tab.pageData, page_status: 403 } }, 7, 2), undefined)
 })

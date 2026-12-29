@@ -1,4 +1,4 @@
-import type { GuestPage } from './guest-page'
+import type { GuestPage, MemberPage } from './guest-page'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
@@ -93,8 +93,8 @@ function withoutDeleted(page: any, deletedIds: Set<string>) {
 export function useUniListQuery({
     queryKey,
     requestUrl,
-    guestPage,
-    guestPageUpdatedAt,
+    initialPage,
+    initialPageUpdatedAt,
     defaultParams,
     enabled = true,
     deferNewItems = true,
@@ -109,7 +109,7 @@ export function useUniListQuery({
     listenSocket = '',
     matchesNewContent,
     canFetchNext,
-}: { queryKey: any; guestPage?: GuestPage; guestPageUpdatedAt?: number; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
+}: { queryKey: any; initialPage?: GuestPage | MemberPage; initialPageUpdatedAt?: number; requestUrl: string; defaultParams: any; enabled?: boolean; deferNewItems?: any; refetchOnWindowFocus?: any; refetchOnReconnect?: any; gcTime?: number; getNextPageParam?: any; listenPageReload?: boolean; listenFeed?: boolean; isFeedList?: boolean; listenTimeline?: boolean; listenSocket?: string; matchesNewContent?: any; canFetchNext?: any }) {
     const queryClient = useQueryClient()
     // Exposed as `skipToastRef` (tail skeleton count). Not read in render here:
     // whether a data change is shown or deferred is decided by `requested` below.
@@ -148,10 +148,10 @@ export function useUniListQuery({
 
     const queryResult = useInfiniteQuery({
         queryKey,
-        initialDataUpdatedAt: guestPage ? guestPageUpdatedAt : undefined,
-        initialData: guestPage ? () => ({
+        initialDataUpdatedAt: initialPage ? initialPageUpdatedAt : undefined,
+        initialData: initialPage ? () => ({
             pageParams: [undefined],
-            pages: [listPageFromPayload(guestPage, defaultParams)],
+            pages: [listPageFromPayload(initialPage, defaultParams)],
         }) : undefined,
         queryFn: ({ pageParam }) =>
             fetchUniListData({

@@ -4006,7 +4006,12 @@ class BxBaseModGeneralModule extends BxDolModule
      */
     protected function _canEmbedGuestBrowse($oSearch, $sType, $bGuest)
     {
-        return $bGuest && $sType === 'browse' && $oSearch instanceof BxBaseModGeneralSearchResult
+        return $bGuest && $this->_canEmbedBrowse($oSearch, $sType);
+    }
+
+    protected function _canEmbedBrowse($oSearch, $sType)
+    {
+        return $sType === 'browse' && $oSearch instanceof BxBaseModGeneralSearchResult
             && empty($oSearch->aCurrent['api_request_url'])
             && empty($oSearch->aCurrent['paginate']['start'])
             && bx_api_get_per_page($oSearch->aCurrent['paginate']['perPage'] ?? null, 0) > 0;
@@ -4040,14 +4045,17 @@ class BxBaseModGeneralModule extends BxDolModule
             if($bBrowseSimple && isset($aConfigApi['per_page']) && ($iPerPage = bx_api_get_per_page($aConfigApi['per_page'], 0)))
                 $o->aCurrent['paginate']['perPage'] = $iPerPage;
 
-            $bEmbed = defined('BX_API_PAGE') && !empty($aBlock) && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+            $bPage = defined('BX_API_PAGE') && !empty($aBlock);
+            $bGuestList = $bPage && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
                 && $this->_canEmbedGuestBrowse($o, $sContentType, !isLogged());
+            $iViewer = $bPage ? bx_api_member_list_viewer() : 0;
+            $bEmbed = $bGuestList || ($iViewer && $this->_canEmbedBrowse($o, $sContentType));
             $a = $o->processingAPI($bBrowseSimple || $bEmbed);
             if($a && is_array($a)) {
                 if($bEmbed && isset($a['data']) && is_array($a['data']))
-                    $a = bx_api_guest_first_page($a, $o->aCurrent['paginate'] ?? []);
+                    $a = bx_api_browse_first_page($a, $o->aCurrent['paginate'] ?? [], $iViewer);
 
-                if(($bEmbed || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
+                if(($bGuestList || ($bBrowseSimple && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && !isLogged()))
                     && !empty($a['data']) && $o instanceof BxBaseModGeneralSearchResult && ($aLinks = $o->getGuestBrowseLinks($aBlock)))
                     $a['guest_pagination'] = $aLinks;
 

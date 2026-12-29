@@ -6471,7 +6471,12 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
     protected function _canEmbedGuestProfileFeed($aParams, $bGuest)
     {
-        return $bGuest && $aParams['type'] === BX_BASE_MOD_NTFS_TYPE_OWNER
+        return $bGuest && $this->_canEmbedProfileFeed($aParams);
+    }
+
+    protected function _canEmbedProfileFeed($aParams)
+    {
+        return $aParams['type'] === BX_BASE_MOD_NTFS_TYPE_OWNER
             && $aParams['view'] === BX_TIMELINE_VIEW_TIMELINE && $aParams['browse'] === 'list'
             && (int)$aParams['owner_id'] > 0 && empty($aParams['start']) && empty($aParams['dynamic_mode'])
             && bx_api_get_per_page($aParams['per_page'], 0, static::$_iClientPerPageMax) > 0;
@@ -6541,10 +6546,15 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $bRead = !$mixedContent;
         // Only the profile's own block, after profile access and any content override.
-        $bEmbed = $bRead && $this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
-            && $this->_canEmbedGuestProfileFeed($aParams, !isLogged());
+        $aFirstPage = [];
+        if ($bRead && $this->_bIsApi && defined('BX_API_PAGE')) {
+            if (($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1' && $this->_canEmbedGuestProfileFeed($aParams, !isLogged()))
+                $aFirstPage = ['guest_first_page' => true];
+            elseif (($iViewer = bx_api_member_list_viewer()) && $this->_canEmbedProfileFeed($aParams))
+                $aFirstPage = ['member_first_page_for' => $iViewer];
+        }
         if($bRead)
-            $mixedContent = $bEmbed ? $this->_oTemplate->getViewBlockApi($aParams) : $this->_oTemplate->getViewBlock($aParams);
+            $mixedContent = $aFirstPage ? $this->_oTemplate->getViewBlockApi($aParams) : $this->_oTemplate->getViewBlock($aParams);
 
         if($this->_bIsApi)
             return [bx_api_get_block('browse', array_merge([
@@ -6552,7 +6562,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 'request_url' => '/api.php?r=bx_timeline/get_posts/&params[]=',
                 'params' => $aParams,
                 'data' => $mixedContent
-            ], $bEmbed ? ['guest_first_page' => true] : [], $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
+            ], $aFirstPage, $bRead ? $this->_oTemplate->getHasMoreApi() : [], ['empty_state' => $this->getEmptyStateApi()]))];
 
         BxDolTemplate::getInstance()->addPageRssLink(_t('_bx_timeline_page_title_view'), $sRssUrl);
 

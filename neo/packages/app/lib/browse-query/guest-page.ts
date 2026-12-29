@@ -8,7 +8,30 @@ export interface GuestPage {
     module: string
 }
 
-type Endpoint = Partial<Omit<GuestPage, 'data' | 'guest_first_page'>> & { guestPage?: GuestPage }
+export type MemberPage = Omit<GuestPage, 'guest_first_page' | 'module'> & { member_first_page_for: number; module?: string }
+type Endpoint = Partial<Omit<GuestPage, 'data' | 'guest_first_page'>> & { guestPage?: GuestPage; memberPage?: MemberPage }
+
+/** Signed-in pages mount after auth hydration. Only seed the original, unfiltered
+ * document for the profile UNA used to render it. Refreshes have a new revision. */
+export function matchingMemberPage(endpoint: Endpoint | undefined, viewer: unknown, owner: unknown): MemberPage | undefined {
+    const page = endpoint?.memberPage
+    if (!endpoint || !page || !viewer || !owner || !Number.isSafeInteger(page.member_first_page_for) || page.member_first_page_for <= 0) return
+    if (String(page.member_first_page_for) !== String(viewer) || String(viewer) !== String(owner)) return
+    if (!Array.isArray(page.data) || !page.request_url || !page.params || !page.unit || (!page.module && page.unit !== 'feed')) return
+    if (page.request_url !== endpoint.request_url || page.module !== endpoint.module || page.unit !== endpoint.unit) return
+    if (page.params !== endpoint.params || (page.params.start !== 0 && page.params.start !== '0')) return
+    return page
+}
+
+export function memberTabUpdatedAt(route: {
+    memberTab?: { viewer: unknown; ts?: unknown; updatedAt: number }
+    inited?: boolean
+    pageData?: { user?: { id?: unknown }; page_status?: unknown }
+}, viewer: unknown, ts: unknown): number | undefined {
+    const tab = route?.memberTab
+    if (!tab || !viewer || tab.ts !== ts || !route.inited || route.pageData?.page_status) return
+    if (String(tab.viewer) === String(viewer) && String(route.pageData?.user?.id) === String(viewer)) return tab.updatedAt
+}
 
 /** An endpoint replacement or a filter change must use its own query, never the server's original rows. */
 export function matchingGuestPage(endpoint?: Endpoint, pageUrl?: string): GuestPage | undefined {

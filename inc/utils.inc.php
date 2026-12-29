@@ -4015,7 +4015,23 @@ function bx_api_get_per_page($mixedPerPage, $mixedDefault = 12, $iMax = 50)
  */
 function bx_api_guest_first_page(array $aResult, array $aPaging)
 {
-    $aResult['guest_first_page'] = true;
+    return bx_api_browse_first_page($aResult, $aPaging, 0);
+}
+
+/** Only an authenticated page request can opt in. Never accept a viewer ID from a header. */
+function bx_api_member_list_viewer(): int
+{
+    return defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_MEMBER_LIST'] ?? '') === '1' && isLogged()
+        ? (int)bx_get_logged_profile_id() : 0;
+}
+
+/** A signed-in page must never be used as a guest page, even for an empty list. */
+function bx_api_browse_first_page(array $aResult, array $aPaging, int $iViewer)
+{
+    if ($iViewer > 0)
+        $aResult['member_first_page_for'] = $iViewer;
+    else
+        $aResult['guest_first_page'] = true;
     $iCount = count($aResult['data']);
     if (!array_key_exists('has_more', $aResult) && $iCount > 0 && empty($aPaging['start'])
         && ($aPaging['num'] ?? null) === $iCount && $iCount <= (int)($aPaging['perPage'] ?? 0))
