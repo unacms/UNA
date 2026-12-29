@@ -37,6 +37,8 @@ define('BX_DOL_STUDIO_IU_RCE_SUBACTION_FAILED', 200); //--- Error appeared in so
 
 class BxDolStudioInstallerUtils extends BxDolInstallerUtils implements iBxDolSingleton
 {
+    private const AVAILABLE_UPDATES = 'std_available_updates';
+
     protected $bUseFtp;
 
     protected $sAuthorizedAccessClass;
@@ -406,7 +408,46 @@ class BxDolStudioInstallerUtils extends BxDolInstallerUtils implements iBxDolSin
 
     public function checkUpdates($bAuthorizedAccess = false)
     {
-        return $this->getUpdatesInfo('', $bAuthorizedAccess);
+        $mixedUpdates = $this->getUpdatesInfo('', $bAuthorizedAccess);
+        // An operator's authorized answer and a single-app lookup are not site-wide checks.
+        if (!$bAuthorizedAccess && is_array($mixedUpdates))
+            $this->rememberAvailableUpdates($mixedUpdates);
+
+        return $mixedUpdates;
+    }
+
+    private function rememberAvailableUpdates(array $aUpdates): void
+    {
+        $aPending = [];
+        foreach ($aUpdates as $aUpdate) {
+            if (empty($aUpdate['name']) || !is_string($aUpdate['name']))
+                return;
+            $aPending[$aUpdate['name']] = true;
+        }
+
+        $oDb = BxDolDb::getInstance();
+        $aInstalled = array_column(BxDolModuleQuery::getInstance()->getModules(), 'version', 'name');
+        $oDb->getDbCacheObject()->setData($oDb->genDbCacheKey(self::AVAILABLE_UPDATES), [
+            'time' => time(),
+            'version' => bx_get_ver(),
+            'modules' => array_intersect_key($aInstalled, $aPending),
+        ]);
+    }
+
+    /**
+     * The launcher refreshes notices on every Studio page. Use the Dashboard's two-day
+     * freshness window and drop each app as soon as it is updated or uninstalled.
+     */
+    public function serviceGetWidgetNotices(): int
+    {
+        $oDb = BxDolDb::getInstance();
+        $aData = $oDb->getDbCacheObject()->getData($oDb->genDbCacheKey(self::AVAILABLE_UPDATES));
+        if (empty($aData['modules']) || !is_array($aData['modules']) || ($aData['version'] ?? '') !== bx_get_ver()
+            || time() - (int)($aData['time'] ?? 0) > 172800)
+            return 0;
+
+        $aInstalled = array_column(BxDolModuleQuery::getInstance()->getModules(), 'version', 'name');
+        return count(array_intersect_assoc($aData['modules'], $aInstalled));
     }
 
     public function checkUpdatesByModule($sModule, $bAuthorizedAccess = false)
