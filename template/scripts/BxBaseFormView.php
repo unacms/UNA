@@ -582,7 +582,7 @@ class BxBaseFormView extends BxDolForm
                 }, array_keys($aInput[$sKv]));
             }
 
-            if(isset($aInput['name']) && in_array($aInput['name'], ['allow_view_to', 'object_privacy_view'])) {
+            if(!$this->isViewMode() && isset($aInput['name']) && in_array($aInput['name'], ['allow_view_to', 'object_privacy_view'])) {
                 $aParams = bx_get('params');
                 if(empty($aParams) || !is_array($aParams))
                     $aParams = [];

@@ -60,21 +60,30 @@ class BxBaseModGroupsPrivacyPost extends BxBaseModProfilePrivacyPost
         return $oConnection->isConnected($iViewerId, $oGroupProfile->id());
     }
 
+    public function getGroupLabel($mixedGroupId)
+    {
+        $aTitles = $this->_oModule->_oConfig->CNF['T'];
+        if ($mixedGroupId === BX_BASE_MOD_GROUPS_PG_PARTICIPANTS)
+            return _t(!empty($aTitles['txt_group_participants']) ? $aTitles['txt_group_participants'] : '_sys_ps_group_title_participants');
+        if ($mixedGroupId === BX_BASE_MOD_GROUPS_PG_FOLLOWERS)
+            return _t(!empty($aTitles['txt_group_followers']) ? $aTitles['txt_group_followers'] : '_sys_ps_group_title_followers');
+
+        return parent::getGroupLabel($mixedGroupId);
+    }
+
     static function getGroupChooser ($sObject, $iOwnerId = 0, $aParams = array())
     {
         $oPrivacy = BxDolPrivacy::getObjectInstance($sObject);
         if(empty($oPrivacy))
             return array();
 
-        $CNF = &$oPrivacy->_oModule->_oConfig->CNF;
-
         if (!$iOwnerId)
             $iOwnerId = bx_get_logged_profile_id();
 
         $aParams['dynamic_groups'] = array(
             array ('key' => '', 'value' => '----', 'attrs' => array('disabled' => 'disabled')),
-            array ('key' => BX_BASE_MOD_GROUPS_PG_PARTICIPANTS, 'value' => _t(!empty($CNF['T']['txt_group_participants']) ? $CNF['T']['txt_group_participants'] : '_sys_ps_group_title_participants')),
-            array ('key' => BX_BASE_MOD_GROUPS_PG_FOLLOWERS, 'value' => _t(!empty($CNF['T']['txt_group_followers']) ? $CNF['T']['txt_group_followers'] : '_sys_ps_group_title_followers'))
+            array ('key' => BX_BASE_MOD_GROUPS_PG_PARTICIPANTS, 'value' => $oPrivacy->getGroupLabel(BX_BASE_MOD_GROUPS_PG_PARTICIPANTS)),
+            array ('key' => BX_BASE_MOD_GROUPS_PG_FOLLOWERS, 'value' => $oPrivacy->getGroupLabel(BX_BASE_MOD_GROUPS_PG_FOLLOWERS))
         );
 
         return parent::getGroupChooser($sObject, $iOwnerId, $aParams);

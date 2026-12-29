@@ -55,6 +55,16 @@ class BxBaseModGroupsPrivacy extends BxBaseModProfilePrivacy
         return $this->isClosedGroupAccess($iObjectOwnerId, $iViewerId, $iObjectId);
     }
 
+    public function getGroupLabel($mixedGroupId)
+    {
+        if ($mixedGroupId === BX_BASE_MOD_GROUPS_PG_CLOSED)
+            return _t('_sys_ps_group_title_closed');
+        if ($mixedGroupId === BX_BASE_MOD_GROUPS_PG_SECRET)
+            return _t('_sys_ps_group_title_secret');
+
+        return parent::getGroupLabel($mixedGroupId);
+    }
+
     static function getGroupChooser ($sObject, $iOwnerId = 0, $aParams = array())
     {
         if (!$iOwnerId)

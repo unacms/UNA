@@ -372,6 +372,25 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
         echoJson($aResult);
     }
 
+    /**
+     * Read the stored audience independently of the viewer's available posting choices.
+     * Never enumerate the profiles in a custom group or resolve a context's identity.
+     */
+    public function getGroupLabel($mixedGroupId)
+    {
+        if (!is_int($mixedGroupId) && !is_string($mixedGroupId))
+            return '';
+
+        if (preg_match('/^-[1-9][0-9]*$/D', (string)$mixedGroupId))
+            return _t('_Context');
+
+        if (!preg_match('/^[1-9][0-9]*$/D', (string)$mixedGroupId))
+            return '';
+
+        $aGroup = $this->_oDb->getGroupsBy(['type' => 'id', 'id' => (int)$mixedGroupId]);
+        return !empty($aGroup['title']) ? _t($aGroup['title']) : '';
+    }
+
     public function getGroupSettings($iGroup)
     {
         if(empty($this->_aGroupsSettings[$iGroup]) || !is_array($this->_aGroupsSettings[$iGroup]))
