@@ -41,7 +41,7 @@ function bx_menu_slide_inline_custom (sMenu, e, sPosition) {
     var fClose = function () {
         if (eIcon && eIcon.length)
             (new Marka(eIcon[0])).set(eIcon.attr('data-icon-orig'));
-        eSlider.slideUp()
+        bx_menu_slide_hide(eSlider);
     };
 
     var fOpen = function () {
@@ -57,7 +57,7 @@ function bx_menu_slide_inline_custom (sMenu, e, sPosition) {
         else
             fPositionSite();
 
-        eSlider.slideDown();
+        bx_menu_slide_show(eSlider);
 
         eSlider.data('data-control-btn', e);        
     };    

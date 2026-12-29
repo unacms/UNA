@@ -1142,7 +1142,8 @@ function bx_menu_slide (sObject, oElement, sPosition, oOptions, oVars) {
         var fOnLoad = function() {
         	bx_loading_content(oLoading, false);
 
-        	$(sIdSel).bxProcessHtml().show();
+            // The slider may have been dismissed while the menu was loading.
+            $(sIdSel).bxProcessHtml();
         };
 
         $(sIdSel).find(oOptions.container).load(bx_append_url_params('menu.php', $.extend({o:sObject}, oVars)), function () {
@@ -1156,6 +1157,21 @@ function bx_menu_slide (sObject, oElement, sPosition, oOptions, oVars) {
         });
     }
     	
+}
+
+// A fixed site menu owns scrolling until it finishes closing. Block menus
+// remain part of the page. Measure the top applied by the active template.
+function bx_menu_slide_show(eSlider) {
+    if (eSlider.css('position') === 'fixed')
+        eSlider.css('--bx-slide-top', eSlider.css('top')).addClass('bx-sliding-menu-open');
+
+    eSlider.slideDown();
+}
+
+function bx_menu_slide_hide(eSlider) {
+    eSlider.slideUp(function () {
+        $(this).removeClass('bx-sliding-menu-open').css('--bx-slide-top', '');
+    });
 }
 
 /**
@@ -1207,7 +1223,7 @@ function bx_menu_slide_inline (sMenu, e, sPosition) {
     var fClose = function () {
         if (eIcon.length)
             (new Marka(eIcon[0])).set(eIcon.attr('data-icon-orig'));
-        eSlider.slideUp()
+        bx_menu_slide_hide(eSlider);
     };
 
     var fOpen = function () {
@@ -1223,7 +1239,7 @@ function bx_menu_slide_inline (sMenu, e, sPosition) {
         else
             fPositionSite();
 
-        eSlider.slideDown();
+        bx_menu_slide_show(eSlider);
 
         eSlider.data('data-control-btn', e);        
     };    
