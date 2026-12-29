@@ -3697,6 +3697,14 @@
         <string name="_sys_form_account_input_publish"><![CDATA[Зарегистрироваться]]></string>
         <string name="_sys_form_account_input_caption_system_picture"><![CDATA[Изображение аккаунта]]></string>
         <string name="_sys_form_account_input_picture"><![CDATA[Загрузить изображение аккаунта]]></string>
+	<string name="_sys_form_account_signup_again"><![CDATA[Изменить номер или запросить новый код]]></string>
+	<string name="_sys_form_account_signup_code"><![CDATA[Введите код из СМС.]]></string>
+	<string name="_sys_form_account_signup_email"><![CDATA[Зарегистрироваться по электронной почте]]></string>
+	<string name="_sys_form_account_signup_failed"><![CDATA[Не удалось отправить код. Проверьте номер или повторите попытку позже.]]></string>
+	<string name="_sys_form_account_signup_invalid"><![CDATA[Код неверен или срок его действия истёк. Повторите попытку или запросите новый код.]]></string>
+	<string name="_sys_form_account_signup_phone"><![CDATA[Зарегистрироваться по номеру телефона]]></string>
+	<string name="_sys_form_account_signup_send"><![CDATA[Отправить код]]></string>
+	<string name="_sys_form_account_signup_verify"><![CDATA[Подтвердить номер телефона]]></string>
 	<string name="_sys_form_checkbox_value_off"><![CDATA[Нет]]></string>
 	<string name="_sys_form_checkbox_value_on"><![CDATA[Да]]></string>
         <string name="_sys_form_input_caption_author"><![CDATA[Автор]]></string>

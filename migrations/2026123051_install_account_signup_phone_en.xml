@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_form_account_signup_phone"><![CDATA[Sign up with a phone number]]></string_add>
+    <string_add name="_sys_form_account_signup_email"><![CDATA[Sign up with email]]></string_add>
+    <string_add name="_sys_form_account_signup_send"><![CDATA[Send code]]></string_add>
+    <string_add name="_sys_form_account_signup_verify"><![CDATA[Verify phone number]]></string_add>
+    <string_add name="_sys_form_account_signup_code"><![CDATA[Enter the code we sent by SMS.]]></string_add>
+    <string_add name="_sys_form_account_signup_again"><![CDATA[Use another number or request a new code]]></string_add>
+    <string_add name="_sys_form_account_signup_invalid"><![CDATA[The code is incorrect or has expired. Try again or request a new code.]]></string_add>
+    <string_add name="_sys_form_account_signup_failed"><![CDATA[We couldn’t send a code. Check your number or try again later.]]></string_add>
+</resources>

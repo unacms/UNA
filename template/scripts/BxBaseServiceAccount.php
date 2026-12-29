@@ -242,6 +242,7 @@ class BxBaseServiceAccount extends BxDol
         }
 
         // Nobody can join (Studio > Settings > Account > Who can join): the block says so instead of the form.
+        $aParams['public_signup'] = true;
         $aTmplVarsForm = ['content' => $bFormShown ? $this->_oAccountForms->createAccountForm($aParams) : MsgBox(_t('_sys_txt_join_closed'))];
 
         // Other sign-in methods go under the form, after an "or".
