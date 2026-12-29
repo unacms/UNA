@@ -1631,10 +1631,11 @@ connect to this site, with its address, by signing in or with a token, and how t
 Connectors gives people the line to send to theirs. The starter set of the installer has `bx_oauth`, for
 signing in.
 
-The server's `instructions` tell an assistant how the tools work together. A module adds its own with
-`apiV2McpInstructions()` in its ApiV2 class (Tasks: how to claim, work on and finish a task; the guide
-for people is [tasks-board.md](tasks-board.md); Messenger: confirm the recipient
-and the text before sending).
+The server's `instructions` are short and hold for every tool: whose name it acts in, paging, and to show
+the recipient and the text before sending. What a tool does is in its own description, so a module's
+new operations need nothing here. Only a module whose tools make one procedure adds a few lines with
+`apiV2McpInstructions()` in its ApiV2 class (Tasks: claim, ask, finish; the guide for people is
+[tasks-board.md](tasks-board.md)). Clients cut a long text, so keep it all under 3000 characters.
 
 **Files.** A message can't carry a file, so the `createUploadLink` tool (with the upload's `purpose`)
 answers a link to `api_mcp.php?_up=<key>` and a `curl` command: the file is POSTed there as

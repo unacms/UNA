@@ -361,7 +361,7 @@ class TaskBoardTest extends BxDolIntegrationTestCase
 
         // every tool the text names is an operation
         $aIds = array_map(function ($aOp) { return $aOp['attr']->id; }, (new BxDolApiV2Router())->getOperations());
-        foreach (['listMyTasks', 'listTasks', 'searchTasks', 'getTask', 'listComments', 'claimTask', 'claimNextTask', 'updateTask', 'getTaskChoices', 'renewTaskClaim', 'releaseTaskClaim', 'askTaskQuestion'] as $sId) {
+        foreach (['getTask', 'listComments', 'claimTask', 'claimNextTask', 'updateTask', 'getTaskChoices', 'renewTaskClaim', 'releaseTaskClaim', 'askTaskQuestion'] as $sId) {
             $this->assertStringContainsString($sId, $sText);
             $this->assertContains($sId, $aIds);
         }
@@ -370,6 +370,9 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         foreach ($aTexts as $s) {
             $this->assertStringContainsString($s, $aAnswer['result']['instructions']);
         }
+
+        // clients cut a long text (Claude Code did at about 4000 characters): what a tool does belongs in its description
+        $this->assertLessThan(3000, strlen($aAnswer['result']['instructions']));
     }
 
     protected function bxViewForm(int $iTask)
