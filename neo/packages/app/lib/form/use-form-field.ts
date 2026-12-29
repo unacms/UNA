@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import { get, useController, useFormContext } from 'react-hook-form';
 import { useGoogleAutocomplete } from '@appandflow/react-native-google-autocomplete';
 import { getValidationRules, getFormFieldDomId, getFormFieldErrorDomId } from 'app/components/form-fields/_field';
-import { fetcher } from 'app/lib/fetcher';
+import { APP_ORIGIN } from 'app/config';
+import { apiPrefix, fetcher } from 'app/lib/fetcher';
 import { hasAdaptiveLabel } from 'app/lib/form/label-style';
 import { useNativeReturnKeyNav } from 'app/context/form-focus-chain';
 import {
@@ -212,10 +213,16 @@ export function useEditorFormField(props: any) {
     });
 }
 
+const PLACES_LIST_PATH = '/api.php?goo=list&';
+
+// The library fetches `proxyUrl` itself: an app has no page address to resolve a path against, and
+// UNA answers it only with the app's Origin.
 const GOOGLE_AUTOCOMPLETE_OPTIONS = {
     language: 'en',
     debounce: 300,
-    proxyUrl: '/api.php?goo=list&',
+    ...(Platform.OS === 'web'
+        ? { proxyUrl: PLACES_LIST_PATH }
+        : { proxyUrl: apiPrefix() + PLACES_LIST_PATH, headers: { Origin: APP_ORIGIN } }),
 };
 
 const EMPTY_LOCATION = {
