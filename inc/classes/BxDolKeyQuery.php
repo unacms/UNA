@@ -84,13 +84,17 @@ class BxDolKeyQuery extends BxDolDb
         return $this->getOne("SELECT `key` FROM `sys_keys` WHERE `key` = :key AND `expire` > :now" . $sWhere, $aBind);
     }
 
-    public function getData ($sKey, $sSalt = '')
+    public function getData ($sKey, $sSalt = '', $iScope = null)
     {
         $sWhere = '';
         $aBind = ['key' => $sKey, 'now' => time()];
         if ($sSalt) {
             $sWhere .= " AND `salt` = :salt ";
             $aBind['salt'] = $sSalt;
+        }
+        if ($iScope !== null) {
+            $sWhere .= " AND `scope` = :scope ";
+            $aBind['scope'] = (int)$iScope;
         }
         return $this->getOne("SELECT `data` FROM `sys_keys` WHERE `key` = :key AND `expire` > :now" . $sWhere, $aBind);
     }

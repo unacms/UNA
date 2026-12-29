@@ -1064,52 +1064,12 @@ class BxBaseServiceAccount extends BxDol
                 $sForm = '';
             }
 
-            if (isset($oForm->aInputs['phone']) &&  $sPhone != '' && !($iAccountId = $this->_oAccountQuery->getIdByPhone($sPhone))) {
+            if (isset($oForm->aInputs['phone']) && $sPhone != '') {
+                $this->sendPhoneResetLink($sPhone);
                 $sResultMsg = MsgBox(_t("_sys_txt_forgot_pasword_check_phone"));
                 $sForm = '';
             }
-            else if (isset($oForm->aInputs['phone']) &&  $sPhone != '') {
-                $aAccountInfo = $this->_oAccountQuery->getInfoById($iAccountId);
 
-                $sKey = bx_get_reset_password_key($aAccountInfo['email']);
-                $sForgotPasswordUrl = bx_get_reset_password_link_by_key($sKey); 
-
-                $sSmsText = _t('_sys_txt_forgot_pasword_sms_text', $sForgotPasswordUrl);
-
-                $mixedOverrideResult = null;
-                /**
-                 * @hooks
-                 * @hookdef hook-account-before_forgot_password_send_sms 'account', 'before_forgot_password_send_sms' - hook in  $oAccount->isConfirmed check
-                 * - $unit_name - equals `account`
-                 * - $action - equals `before_forgot_password_send_sms` 
-                 * - $object_id - account id 
-                 * - $sender_id - not used 
-                 * - $extra_params - array of additional params with the following array keys:
-                 *      - `phone_number` - [string]  by ref, phone number to send sms, can be overridden in hook processing
-                 *      - `sms_text` - [string] by ref, text for sms, can be overridden in hook processing
-                 *      - `override_result` - [mixed] by ref, can be object, can be overridden in hook processing
-                 * @hook @ref hook-account-before_forgot_password_send_sms
-                 */
-                bx_alert('account', 'before_forgot_password_send_sms', $aAccountInfo['id'], false, [
-                    'phone_number' => &$sPhone, 
-                    'sms_text' => &$sSmsText, 
-
-                    'phone_number_ref' => &$sPhone, 
-                    'sms_text_ref' => &$sSmsText, 
-
-                    'override_result' => &$mixedOverrideResult
-                ]);
-
-                if ($mixedOverrideResult === null) {
-                    if(($oSms = BxDolSms::getObjectInstance()) === false || !$oSms->send($sPhone,  $sSmsText))
-                        bx_log('sys_sms', 'Reset password SMS was not sent to account ' . $iAccountId, BX_LOG_ERR);
-
-                    $sResultMsg = MsgBox(_t("_sys_txt_forgot_pasword_check_phone"));
-                }
-
-                $sForm = '';
-            }
-            
             if($bApi) {
                 return [
                     bx_api_get_msg(strip_tags($sResultMsg)),
@@ -1215,6 +1175,82 @@ class BxBaseServiceAccount extends BxDol
     }
 
     /**
+     * A phone can be the only verified contact. Bind its link to the current owner and number.
+     */
+    protected function sendPhoneResetLink($sPhone)
+    {
+        $iAccountId = $this->_oAccountQuery->getIdByPhone($sPhone);
+        if (!$iAccountId)
+            return;
+
+        $aAccountInfo = $this->_oAccountQuery->getInfoById($iAccountId);
+        if (empty($aAccountInfo['phone_confirmed']) || empty($aAccountInfo['phone']))
+            return;
+
+        $sPhone = $aAccountInfo['phone'];
+        if (!bx_sms_code_send_allowed($iAccountId, $sPhone))
+            return;
+
+        $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET);
+        $sKey = $oKey->getNewKey([
+            'reset_account_id' => $iAccountId,
+            'phone' => $sPhone,
+            'password_changed' => $aAccountInfo['password_changed'],
+        ], bx_get_reset_password_key_lifetime());
+        if (!$sKey)
+            return;
+
+        $sForgotPasswordUrl = bx_get_reset_password_link_by_key($sKey);
+
+        $sSmsText = _t('_sys_txt_forgot_pasword_sms_text', $sForgotPasswordUrl);
+
+        $mixedOverrideResult = null;
+        /**
+         * @hooks
+         * @hookdef hook-account-before_forgot_password_send_sms 'account', 'before_forgot_password_send_sms' - hook in  $oAccount->isConfirmed check
+         * - $unit_name - equals `account`
+         * - $action - equals `before_forgot_password_send_sms`
+         * - $object_id - account id
+         * - $sender_id - not used
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `phone_number` - [string]  by ref, phone number to send sms, can be overridden in hook processing
+         *      - `sms_text` - [string] by ref, text for sms, can be overridden in hook processing
+         *      - `override_result` - [mixed] by ref, can be object, can be overridden in hook processing
+         * @hook @ref hook-account-before_forgot_password_send_sms
+         */
+        bx_alert('account', 'before_forgot_password_send_sms', $aAccountInfo['id'], false, [
+            'phone_number' => &$sPhone,
+            'sms_text' => &$sSmsText,
+
+            'phone_number_ref' => &$sPhone,
+            'sms_text_ref' => &$sSmsText,
+
+            'override_result' => &$mixedOverrideResult
+        ]);
+
+        if ($mixedOverrideResult === null)
+            $mixedOverrideResult = ($oSms = BxDolSms::getObjectInstance()) && $oSms->send($sPhone, $sSmsText);
+
+        if (!$mixedOverrideResult) {
+            $oKey->removeKey($sKey);
+            bx_log('sys_sms', 'Reset password SMS was not sent to account ' . $iAccountId, BX_LOG_ERR);
+        }
+    }
+
+    protected function getPhoneResetAccountId(array $aData)
+    {
+        if (!BxDolAccount::isNeedConfirmPhone() || empty($aData['reset_account_id']) || empty($aData['phone']))
+            return 0;
+
+        $aAccount = $this->_oAccountQuery->getInfoById($aData['reset_account_id']);
+        if (empty($aAccount['phone_confirmed']) || $aAccount['phone'] !== $aData['phone']
+            || $aAccount['password_changed'] !== ($aData['password_changed'] ?? null))
+            return 0;
+
+        return (int)$aAccount['id'];
+    }
+
+    /**
      * Reset password procedure
      */
     public function resetPassword()
@@ -1232,21 +1268,22 @@ class BxBaseServiceAccount extends BxDol
             if($bApi)
                 $sErrorUrl = bx_api_get_relative_url($sErrorUrl);
 
-            // check if key exists
-            $oKey = BxDolKey::getInstance();
+            $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET);
             $sKey = $oForm->getCleanValue('key');
-            if(!$oKey || !$oKey->isKeyExists($sKey))
+            $aKeyData = $oKey->getScopedKeyData($sKey);
+            if (!empty($aKeyData['email']))
+                $iAccountId = $this->_oAccountQuery->getIdByEmail($aKeyData['email']);
+            else if (!empty($aKeyData['reset_account_id']))
+                $iAccountId = $this->getPhoneResetAccountId($aKeyData);
+            else
                 return ($sMsg = _t('_sys_txt_reset_pasword_error_invalid_key', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
 
-            // check if key data exists
-            $aKeyData = $oKey->getKeyData($sKey);
-            if(empty($aKeyData['email']))
-                return ($sMsg = _t('_sys_txt_reset_pasword_error_invalid_key', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
-
-            // check if account with such email exists
-            $iAccountId = $this->_oAccountQuery->getIdByEmail($aKeyData['email']);
             if(empty($iAccountId))
                 return ($sMsg = _t('_sys_txt_reset_pasword_error_not_found', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
+
+            // Only the request which consumed the link can write the password.
+            if (!$oKey->removeKey($sKey))
+                return ($sMsg = _t('_sys_txt_reset_pasword_error_invalid_key', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
 
             $sPassword = $oForm->getCleanValue('password');
             $oAccount = BxDolAccount::getInstance($iAccountId);
@@ -1254,7 +1291,6 @@ class BxBaseServiceAccount extends BxDol
                 return ($sMsg = _t('_sys_txt_reset_pasword_error_occured', $sErrorUrl)) && $bApi ?[ bx_api_get_msg($sMsg)] : MsgBox($sMsg);
 
             $this->_oAccountQuery->unlockAccount($iAccountId);
-            $oKey->removeKey($sKey);
 
             $sMsg = _t('_sys_txt_reset_pasword_success');
             if($bApi)

@@ -242,6 +242,15 @@ class BxDolKey extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * Read data only for a key issued for this purpose.
+     */
+    public function getScopedKeyData($sKey)
+    {
+        $sData = $this->_oQuery->getData($sKey, '', $this->_iScope);
+        return $sData ? unserialize($sData, ['allowed_classes' => false]) : false;
+    }
+
+    /**
      * Delete provided key.
      * @param $sKey - key string
      * @return true if key was successfully found and delete if false otherwise
