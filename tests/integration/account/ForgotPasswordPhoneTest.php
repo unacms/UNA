@@ -147,7 +147,7 @@ class ForgotPasswordPhoneTest extends BxDolAccountMailTestCase
 
     public function testOnlyLatestLinkWorksWithinTheSendLimit(): void
     {
-        $this->makeAccount();
+        $oAccount = $this->makeAccount();
         for ($i = 0; $i < BX_ACCOUNT_SMS_SENDS_LIMIT; ++$i) {
             BxTestRecordRecoverySms::$aSent = [];
             $sKey = $this->requestKey();
@@ -158,5 +158,6 @@ class ForgotPasswordPhoneTest extends BxDolAccountMailTestCase
         $this->assertSame([], BxTestRecordRecoverySms::$aSent);
         $this->assertFalse(BxDolKey::getInstance()->isKeyExists($this->aKeys[0]));
         $this->assertTrue(BxDolKey::getInstance()->isKeyExists($sKey));
+        $this->assertTrue(bx_sms_code_send_allowed($oAccount->id(), $this->sPhone), 'Sign-in can still send a code.');
     }
 }

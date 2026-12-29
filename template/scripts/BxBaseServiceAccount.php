@@ -1188,26 +1188,25 @@ class BxBaseServiceAccount extends BxDol
             return;
 
         $sPhone = $aAccountInfo['phone'];
-        if (!bx_sms_code_send_allowed($iAccountId, $sPhone))
+        if (!bx_sms_code_send_allowed($iAccountId, $sPhone, 'recovery'))
             return;
 
         $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET);
-        $sKey = $oKey->getNewKey([
+        $sKey = $oKey->getNewKeyExt([
             'reset_account_id' => $iAccountId,
             'phone' => $sPhone,
             'password_changed' => $aAccountInfo['password_changed'],
-        ], bx_get_reset_password_key_lifetime());
+        ], bx_get_reset_password_key_lifetime(), ['key' => bin2hex(random_bytes(16))]);
         if (!$sKey)
             return;
 
         $sForgotPasswordUrl = bx_get_reset_password_link_by_key($sKey);
-
         $sSmsText = _t('_sys_txt_forgot_pasword_sms_text', $sForgotPasswordUrl);
 
         $mixedOverrideResult = null;
         /**
          * @hooks
-         * @hookdef hook-account-before_forgot_password_send_sms 'account', 'before_forgot_password_send_sms' - hook in  $oAccount->isConfirmed check
+         * @hookdef hook-account-before_forgot_password_send_sms 'account', 'before_forgot_password_send_sms' - called before sending the reset link
          * - $unit_name - equals `account`
          * - $action - equals `before_forgot_password_send_sms`
          * - $object_id - account id

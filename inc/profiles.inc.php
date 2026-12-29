@@ -200,16 +200,18 @@ function bx_end_other_sessions($iAccountId, $bKeepCurrent = true)
  * whatever sessions ask for them: nobody can run up the site's SMS bill or flood someone's phone.
  * @param $iAccountId account the code is for
  * @param $sPhone phone the code goes to
+ * @param string $sPurpose group public recovery requests separately from sign-in and confirmation
  * @return true when the SMS may be sent
  */
-function bx_sms_code_send_allowed($iAccountId, $sPhone)
+function bx_sms_code_send_allowed($iAccountId, $sPhone, $sPurpose = '')
 {
+    $sPrefix = $sPurpose === 'recovery' ? 'sms:recovery:' : 'sms:';
     $oKey = BxDolKey::getInstance();
-    if (false === $oKey->useNamedCounter('sms:account:' . (int)$iAccountId, BX_ACCOUNT_SMS_SENDS_LIMIT, BX_ACCOUNT_SMS_SENDS_WINDOW)) {
+    if (false === $oKey->useNamedCounter($sPrefix . 'account:' . (int)$iAccountId, BX_ACCOUNT_SMS_SENDS_LIMIT, BX_ACCOUNT_SMS_SENDS_WINDOW)) {
         return false;
     }
 
-    return false !== $oKey->useNamedCounter('sms:phone:' . preg_replace('/\D/', '', (string)$sPhone), BX_ACCOUNT_SMS_SENDS_LIMIT, BX_ACCOUNT_SMS_SENDS_WINDOW);
+    return false !== $oKey->useNamedCounter($sPrefix . 'phone:' . preg_replace('/\D/', '', (string)$sPhone), BX_ACCOUNT_SMS_SENDS_LIMIT, BX_ACCOUNT_SMS_SENDS_WINDOW);
 }
 
 /**
