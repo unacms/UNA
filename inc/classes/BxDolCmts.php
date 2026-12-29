@@ -2106,7 +2106,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         $this->init($aComment['cmt_object_id']);
 
-        return $this->getComment($aComment, array(), array('type' => BX_CMT_DISPLAY_FLAT, 'view_only' => true));
+        return $this->getComment($aComment, [], ['type' => BX_CMT_DISPLAY_FLAT, 'view_only' => true, 'search_result' => true]);
     }
 
     public function serviceGetAll ($aParams = array())

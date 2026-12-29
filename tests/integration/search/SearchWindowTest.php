@@ -362,6 +362,47 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame([$iPublic], array_map('intval', array_column($aData['results']['group']['items'], 'id')));
     }
 
+    public function testCommentResultsLinkEachReadableParentOnlyInSearch(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'srchsource' . bin2hex(random_bytes(4));
+        $aPublic = [];
+        foreach(['First', 'Second'] as $sName) {
+            $iPost = $this->post($iOwner, $sName . ' source');
+            $aPublic[$iPost] = [$sName, $this->comment($iOwner, $iPost, $sWord . ' reply')];
+        }
+        $iPrivate = $this->post($iOwner, 'Private source', BX_DOL_PG_MEONLY);
+        $iHidden = $this->comment($iOwner, $iPrivate, $sWord . ' private reply');
+
+        $this->asViewer(0);
+        // Earlier API tests can leave the comment author's badges in array mode.
+        $oProfiles = BxDolModule::getInstance(BxDolProfile::getInstance($iOwner)->getModule());
+        $bApi = $this->bxGetProtected($oProfiles, '_bIsApi', BxBaseModGeneralModule::class);
+        try {
+            $this->bxSetProtected($oProfiles, '_bIsApi', false, BxBaseModGeneralModule::class);
+            $oSearch = BxDolSearchUnified::getInstance();
+            $aResults = $oSearch->search($oSearch->normalize(['keyword' => $sWord, 'section' => 'bx_persons,bx_posts']), 'html');
+            $aGroups = array_column($aResults['groups'], 'items', 'name');
+            $aItems = $aGroups['bx_posts'] ?? [];
+            $this->assertCount(2, $aItems);
+            foreach($aPublic as $iPost => [$sName, $iCmt]) {
+                $oThread = BxDolCmts::getObjectInstance('bx_posts', $iPost);
+                $aMatch = array_values(array_filter($aItems, fn($sHtml) => str_contains($sHtml, $sName . ' source')));
+                $this->assertCount(1, $aMatch);
+                $this->assertStringContainsString($oThread->getItemAnchor($iCmt, true), $aMatch[0]);
+                $this->assertStringContainsString('bx-comment-search-source', $aMatch[0]);
+                $this->assertStringContainsString($sName . ' source', $oThread->getCommentLiveSearch($iCmt));
+                $this->assertStringNotContainsString('bx-comment-search-source', $oThread->getComment($iCmt, [], ['type' => BX_CMT_DISPLAY_FLAT, 'view_only' => true]));
+            }
+
+            $this->assertStringNotContainsString('Private source', implode('', $aItems));
+            $this->assertStringNotContainsString('Private source', BxDolCmts::getObjectInstance('bx_posts', $iPrivate)->getCommentLiveSearch($iHidden));
+        }
+        finally {
+            $this->bxSetProtected($oProfiles, '_bIsApi', $bApi, BxBaseModGeneralModule::class);
+        }
+    }
+
     public function testAHitSaysWhichProfileItIsAndWhatACommentSays(): void
     {
         $iOwner = $this->seedPooledPerson();
