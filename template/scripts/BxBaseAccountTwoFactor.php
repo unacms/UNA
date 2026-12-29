@@ -36,13 +36,13 @@ class BxBaseAccountTwoFactor
             return MsgBox(_t('_sys_txt_access_denied'));
 
         if (!$bManage && (int)$aAccount['two_factor'] === self::REQUIRED)
-            return MsgBox(_t('_sys_account_two_factor_required'));
+            return MsgBox(_t('_sys_two_factor_account_required'));
 
         if (empty($aAccount['two_factor']) && (empty($aAccount['phone']) || empty($aAccount['phone_confirmed'])))
-            return MsgBox(_t('_sys_account_two_factor_phone'));
+            return MsgBox(_t('_sys_two_factor_account_phone'));
 
         $aActor = $bManage ? BxDolAccountQuery::getInstance()->getInfoById($iActor) : $aAccount;
-        $sInfo = $bManage ? MsgBox(_t('_sys_account_two_factor_target', $iTarget)) : '';
+        $sInfo = $bManage ? MsgBox(_t('_sys_two_factor_account_target', $iTarget)) : '';
         return $sInfo . $this->settings($aActor, $aAccount, $bManage);
     }
 
@@ -67,7 +67,7 @@ class BxBaseAccountTwoFactor
 
         $iNext = $oForm->getCleanValueByPass('use_two_factor', 'Int') ? ($bManage ? self::REQUIRED : self::PERSONAL) : 0;
         if ($iNext === (int)$aAccount['two_factor'])
-            return MsgBox(_t('_sys_account_two_factor_saved'));
+            return MsgBox(_t('_sys_two_factor_account_saved'));
 
         // An administrator proves their own factors. Never send a management code to the target.
         if ($bManage && empty($aActor['two_factor']))
@@ -105,7 +105,7 @@ class BxBaseAccountTwoFactor
     protected function send(string $sPhone, string $sCode): bool
     {
         $oSms = BxDolSms::getObjectInstance();
-        return $oSms && $oSms->send($sPhone, _t('_sys_account_two_factor_sms', $sCode));
+        return $oSms && $oSms->send($sPhone, _t('_sys_two_factor_account_sms', $sCode));
     }
 
     private function confirm(array $aAccount, array $aPending)
@@ -117,7 +117,7 @@ class BxBaseAccountTwoFactor
                 'verification' => [
                     'type' => 'text', 'name' => 'verification', 'required' => true,
                     'caption' => _t('_sys_form_confirm_phone_confirmation_input_code'),
-                    'info' => _t('_sys_account_two_factor_confirm'),
+                    'info' => _t('_sys_two_factor_account_confirm'),
                     'checker' => ['func' => 'avail', 'error' => _t('_sys_form_confirm_phone_input_code_error_empty')],
                     'db' => ['pass' => 'Xss'],
                 ],
@@ -134,10 +134,10 @@ class BxBaseAccountTwoFactor
 
         if (!$iTry || $iTry >= BX_ACCOUNT_2FA_LOGIN_CODE_ATTEMPTS) {
             BxDolSession::getInstance()->unsetValue(self::SESSION);
-            return MsgBox(_t('_sys_account_two_factor_invalid'));
+            return MsgBox(_t('_sys_two_factor_account_invalid'));
         }
 
-        $oForm->aInputs['verification']['error'] = _t('_sys_account_two_factor_invalid');
+        $oForm->aInputs['verification']['error'] = _t('_sys_two_factor_account_invalid');
         return $oForm->getCode();
     }
 
@@ -149,6 +149,6 @@ class BxBaseAccountTwoFactor
 
         BxDolAccount::getInstance((int)$aAccount['id'], true);
         bx_alert('account', 'edited', $aAccount['id'], getLoggedId(), ['action' => 'change_two_factor']);
-        return MsgBox(_t('_sys_account_two_factor_saved'));
+        return MsgBox(_t('_sys_two_factor_account_saved'));
     }
 }

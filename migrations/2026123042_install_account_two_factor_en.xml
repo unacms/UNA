@@ -2,15 +2,15 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="en" flag="gb" title="English">
-    <string_add name="_sys_account_two_factor_title"><![CDATA[Two-factor authentication]]></string_add>
-    <string_add name="_sys_account_two_factor_all"><![CDATA[Enabled for everyone]]></string_add>
-    <string_add name="_sys_account_two_factor_individual"><![CDATA[Per account]]></string_add>
-    <string_add name="_sys_account_two_factor_use"><![CDATA[Require a code by SMS at sign-in]]></string_add>
-    <string_add name="_sys_account_two_factor_required"><![CDATA[An administrator requires two-factor authentication for your account.]]></string_add>
-    <string_add name="_sys_account_two_factor_phone"><![CDATA[This account needs a verified phone number before you can enable two-factor authentication.]]></string_add>
-    <string_add name="_sys_account_two_factor_target"><![CDATA[You are changing two-factor authentication for account #{0}. Enter your own password to continue.]]></string_add>
-    <string_add name="_sys_account_two_factor_sms"><![CDATA[Your code to change two-factor authentication is {0}.]]></string_add>
-    <string_add name="_sys_account_two_factor_confirm"><![CDATA[Enter the code we sent to your phone to save this change.]]></string_add>
-    <string_add name="_sys_account_two_factor_invalid"><![CDATA[The code is incorrect or has expired.]]></string_add>
-    <string_add name="_sys_account_two_factor_saved"><![CDATA[Two-factor authentication settings saved.]]></string_add>
+    <string_add name="_sys_two_factor_account_title"><![CDATA[Two-factor authentication]]></string_add>
+    <string_add name="_sys_two_factor_account_all"><![CDATA[Enabled for everyone]]></string_add>
+    <string_add name="_sys_two_factor_account_individual"><![CDATA[Per account]]></string_add>
+    <string_add name="_sys_two_factor_account_use"><![CDATA[Require a code by SMS at sign-in]]></string_add>
+    <string_add name="_sys_two_factor_account_required"><![CDATA[An administrator requires two-factor authentication for your account.]]></string_add>
+    <string_add name="_sys_two_factor_account_phone"><![CDATA[This account needs a verified phone number before you can enable two-factor authentication.]]></string_add>
+    <string_add name="_sys_two_factor_account_target"><![CDATA[You are changing two-factor authentication for account #{0}. Enter your own password to continue.]]></string_add>
+    <string_add name="_sys_two_factor_account_sms"><![CDATA[Your code to change two-factor authentication is {0}.]]></string_add>
+    <string_add name="_sys_two_factor_account_confirm"><![CDATA[Enter the code we sent to your phone to save this change.]]></string_add>
+    <string_add name="_sys_two_factor_account_invalid"><![CDATA[The code is incorrect or has expired.]]></string_add>
+    <string_add name="_sys_two_factor_account_saved"><![CDATA[Two-factor authentication settings saved.]]></string_add>
 </resources>

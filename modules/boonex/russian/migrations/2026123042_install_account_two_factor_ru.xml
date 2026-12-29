@@ -2,15 +2,15 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="ru" flag="ru" title="Russian" category="System">
-    <string_add name="_sys_account_two_factor_title"><![CDATA[Двухфакторная аутентификация]]></string_add>
-    <string_add name="_sys_account_two_factor_all"><![CDATA[Включена для всех]]></string_add>
-    <string_add name="_sys_account_two_factor_individual"><![CDATA[Для отдельных аккаунтов]]></string_add>
-    <string_add name="_sys_account_two_factor_use"><![CDATA[Запрашивать код из СМС при входе]]></string_add>
-    <string_add name="_sys_account_two_factor_required"><![CDATA[Администратор включил обязательную двухфакторную аутентификацию для вашего аккаунта.]]></string_add>
-    <string_add name="_sys_account_two_factor_phone"><![CDATA[Чтобы включить двухфакторную аутентификацию, подтвердите номер телефона этого аккаунта.]]></string_add>
-    <string_add name="_sys_account_two_factor_target"><![CDATA[Вы меняете настройки двухфакторной аутентификации аккаунта №{0}. Для продолжения введите свой пароль.]]></string_add>
-    <string_add name="_sys_account_two_factor_sms"><![CDATA[Ваш код для изменения настроек двухфакторной аутентификации — {0}.]]></string_add>
-    <string_add name="_sys_account_two_factor_confirm"><![CDATA[Чтобы сохранить изменения, введите код, отправленный на ваш телефон.]]></string_add>
-    <string_add name="_sys_account_two_factor_invalid"><![CDATA[Код неверный или срок его действия истёк.]]></string_add>
-    <string_add name="_sys_account_two_factor_saved"><![CDATA[Настройки двухфакторной аутентификации сохранены.]]></string_add>
+    <string_add name="_sys_two_factor_account_title"><![CDATA[Двухфакторная аутентификация]]></string_add>
+    <string_add name="_sys_two_factor_account_all"><![CDATA[Включена для всех]]></string_add>
+    <string_add name="_sys_two_factor_account_individual"><![CDATA[Для отдельных аккаунтов]]></string_add>
+    <string_add name="_sys_two_factor_account_use"><![CDATA[Запрашивать код из СМС при входе]]></string_add>
+    <string_add name="_sys_two_factor_account_required"><![CDATA[Администратор включил обязательную двухфакторную аутентификацию для вашего аккаунта.]]></string_add>
+    <string_add name="_sys_two_factor_account_phone"><![CDATA[Чтобы включить двухфакторную аутентификацию, подтвердите номер телефона этого аккаунта.]]></string_add>
+    <string_add name="_sys_two_factor_account_target"><![CDATA[Вы меняете настройки двухфакторной аутентификации аккаунта №{0}. Для продолжения введите свой пароль.]]></string_add>
+    <string_add name="_sys_two_factor_account_sms"><![CDATA[Ваш код для изменения настроек двухфакторной аутентификации — {0}.]]></string_add>
+    <string_add name="_sys_two_factor_account_confirm"><![CDATA[Чтобы сохранить изменения, введите код, отправленный на ваш телефон.]]></string_add>
+    <string_add name="_sys_two_factor_account_invalid"><![CDATA[Код неверный или срок его действия истёк.]]></string_add>
+    <string_add name="_sys_two_factor_account_saved"><![CDATA[Настройки двухфакторной аутентификации сохранены.]]></string_add>
 </resources>

@@ -363,8 +363,8 @@ class BxBaseServiceAccount extends BxDol
     {
         return [
             'off' => _t('_sys_menu_item_title_disabled'),
-            'on' => _t('_sys_account_two_factor_all'),
-            'account' => _t('_sys_account_two_factor_individual'),
+            'on' => _t('_sys_two_factor_account_all'),
+            'account' => _t('_sys_two_factor_account_individual'),
         ];
     }
 
