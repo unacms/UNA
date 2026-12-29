@@ -283,6 +283,8 @@ class ApiMcpTest extends ApiV2TestCase
         $this->assertSame(405, $this->raw('GET', $sUri)['status']);
         $sBody = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" . self::png(2, 2) . "\r\n--b--\r\n";
         $aHeaders = ['Content-Type' => 'multipart/form-data; boundary=b'];
+        // an upload that is refused leaves it unused too
+        $this->assertSame(422, $this->raw('POST', $sUri, $aHeaders, "--b\r\nContent-Disposition: form-data; name=\"other\"\r\n\r\nx\r\n--b--\r\n")['status']);
         $a = $this->raw('POST', $sUri, $aHeaders, $sBody);
         $this->assertSame(201, $a['status'], $a['body']);
         $this->assertNotEmpty($a['json']['id']);
@@ -290,6 +292,39 @@ class ApiMcpTest extends ApiV2TestCase
         $a = $this->raw('POST', $sUri, $aHeaders, $sBody);
         $this->assertSame([404, 'link_not_found'], [$a['status'], $a['json']['code'] ?? null], 'it works once');
         $this->assertSame(404, $this->raw('POST', '/api_mcp.php?_up=' . str_repeat('0', 32), $aHeaders, $sBody)['status']);
+
+        // it ends with the token it was made with
+        setParam(BxDolApiV2Router::OPTION_ENABLE, 'on');
+        $a = $this->mcp($sToken, 'tools/call', ['name' => 'createUploadLink', 'arguments' => ['purpose' => 'post']]);
+        $this->assertFalse($a['result']['isError'], json_encode($a));
+        $this->assertTrue(BxDolApiTokens::revoke(...end($this->_aPersonalTokens)));
+        $a = $this->raw('POST', '/api_mcp.php?' . parse_url($a['result']['structuredContent']['url'], PHP_URL_QUERY), $aHeaders, $sBody);
+        $this->assertSame([401, 'invalid_token'], [$a['status'], $a['json']['code'] ?? null], $a['body']);
+    }
+
+    public function testALinkOfAnAppEndsWhenTheAppIsDisconnected()
+    {
+        $iProfileId = BxDolProfile::getInstanceByAccount($this->bxAccount('user')->id())->id();
+        $sToken = $this->profileToken($iProfileId);
+        $sBody = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n" . self::png(2, 2) . "\r\n--b--\r\n";
+        $fSend = function (string $sUrl) use ($sBody) {
+            return $this->raw('POST', '/api_mcp.php?' . parse_url($sUrl, PHP_URL_QUERY), ['Content-Type' => 'multipart/form-data; boundary=b'], $sBody);
+        };
+        $aLinks = [];
+        for ($i = 0; $i < 2; $i++) {
+            $a = $this->mcp($sToken, 'tools/call', ['name' => 'createUploadLink', 'arguments' => ['purpose' => 'post']]);
+            $this->assertFalse($a['result']['isError'] ?? true, json_encode($a));
+            $aLinks[] = $a['result']['structuredContent']['url'];
+        }
+
+        $a = $fSend($aLinks[0]);
+        $this->assertSame(201, $a['status'], $a['body']);
+
+        BxDolDb::getInstance()->query("DELETE FROM `bx_oauth_access_tokens` WHERE `access_token` = :t", ['t' => $sToken]);
+        if (BxDolService::call('bx_oauth', 'is_app_connected', ['una-desktop', $iProfileId]))
+            $this->markTestSkipped('The test user has the app connected here.');
+        $a = $fSend($aLinks[1]);
+        $this->assertSame([401, 'invalid_token'], [$a['status'], $a['json']['code'] ?? null], $a['body']);
     }
 
     public function testOperatorGetsOperatorTools()

@@ -1753,13 +1753,26 @@ class BxTasksDb extends BxBaseModTextDb
 
     /**
      * Tasks in progress whose holder let the lease end.
+     * @param $iContextId only those of this context; 0 for any
+     * @param $iId only this task; 0 for any
      * @return array task id => profile id of the holder
      */
-    public function getExpiredClaims($iNow, $iLimit = 100)
+    public function getExpiredClaims($iNow, $iLimit = 100, $iContextId = 0, $iId = 0)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        return array_map('intval', $this->getPairs("SELECT `" . $CNF['FIELD_ID'] . "` AS `id`, `" . $CNF['FIELD_CLAIMED_BY'] . "` AS `holder` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_CLAIMED_BY'] . "` <> 0 AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . " ORDER BY `" . $CNF['FIELD_LEASE_UNTIL'] . "` ASC LIMIT " . (int)$iLimit, 'id', 'holder', ['now' => (int)$iNow]));
+        $aBindings = ['now' => (int)$iNow];
+        $sWhere = '';
+        if($iContextId) {
+            $sWhere .= " AND `" . $CNF['FIELD_ALLOW_VIEW_TO'] . "` = :privacy";
+            $aBindings['privacy'] = -(int)$iContextId;
+        }
+        if($iId) {
+            $sWhere .= " AND `" . $CNF['FIELD_ID'] . "` = :id";
+            $aBindings['id'] = (int)$iId;
+        }
+
+        return array_map('intval', $this->getPairs("SELECT `" . $CNF['FIELD_ID'] . "` AS `id`, `" . $CNF['FIELD_CLAIMED_BY'] . "` AS `holder` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_CLAIMED_BY'] . "` <> 0 AND `" . $CNF['FIELD_LEASE_UNTIL'] . "` < :now AND `" . $CNF['FIELD_COMPLETED'] . "` = 0 AND `" . $CNF['FIELD_STATE'] . "` = " . BX_TASKS_STATE_IN_PROGRESS . $sWhere . " ORDER BY `" . $CNF['FIELD_LEASE_UNTIL'] . "` ASC LIMIT " . (int)$iLimit, 'id', 'holder', $aBindings));
     }
 
     /** Nobody holds the task any more; its state stays. */
@@ -1773,6 +1786,7 @@ class BxTasksDb extends BxBaseModTextDb
     /**
      * The task waits for an answer to a question, a comment on it, and nobody holds it: only an
      * open task that nobody but this profile holds. A claimed one goes back to Todo.
+     * @param $iCmtId the comment, or BX_TASKS_QUESTION_POSTING before it is posted (then setQuestion)
      * @return bool whether it waits now
      */
     public function askQuestion($iId, $iProfileId, $iCmtId, $iNow)
@@ -1785,6 +1799,55 @@ class BxTasksDb extends BxBaseModTextDb
             'profile' => (int)$iProfileId,
             'now' => (int)$iNow,
         ]) === 1;
+    }
+
+    /**
+     * The comment with the question is posted: the task waits for an answer to it, unless someone
+     * claimed the task meanwhile.
+     * @return bool whether it waits for this one now
+     */
+    public function setQuestion($iId, $iCmtId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_QUESTION'] . "` = :question WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_QUESTION'] . "` = " . BX_TASKS_QUESTION_POSTING, [
+            'id' => (int)$iId,
+            'question' => (int)$iCmtId,
+        ]) === 1;
+    }
+
+    /**
+     * The question was not posted: the task is as it was before askQuestion, unless someone claimed
+     * it meanwhile.
+     * @param $aContentInfo the task before
+     */
+    public function undoQuestion($iId, $aContentInfo)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        return (int)$this->query("UPDATE `" . $CNF['TABLE_ENTRIES'] . "` SET `" . $CNF['FIELD_QUESTION'] . "` = :question, `" . $CNF['FIELD_STATE'] . "` = :state, `" . $CNF['FIELD_CLAIMED_BY'] . "` = :holder, `" . $CNF['FIELD_LEASE_UNTIL'] . "` = :until WHERE `" . $CNF['FIELD_ID'] . "` = :id AND `" . $CNF['FIELD_QUESTION'] . "` = " . BX_TASKS_QUESTION_POSTING, [
+            'id' => (int)$iId,
+            'question' => (int)$aContentInfo[$CNF['FIELD_QUESTION']],
+            'state' => (int)$aContentInfo[$CNF['FIELD_STATE']],
+            'holder' => (int)$aContentInfo[$CNF['FIELD_CLAIMED_BY']],
+            'until' => (int)$aContentInfo[$CNF['FIELD_LEASE_UNTIL']],
+        ]) === 1;
+    }
+
+    /**
+     * The questions that open tasks wait with, in one query.
+     * @param $iSystemId, $sTable the comments' object and table
+     * @return array task id => the comment's row with its `cmt_unique_id`
+     */
+    public function getQuestionsByTasks($aIds, $iSystemId, $sTable)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aIds = array_values(array_unique(array_filter(array_map('intval', (array)$aIds))));
+        if(!$aIds)
+            return [];
+
+        return $this->getAllWithKey("SELECT `t`.`" . $CNF['FIELD_ID'] . "` AS `task_id`, `c`.`cmt_id`, `c`.`cmt_author_id`, `c`.`cmt_text`, `c`.`cmt_time`, `i`.`id` AS `cmt_unique_id` FROM `" . $CNF['TABLE_ENTRIES'] . "` AS `t` INNER JOIN `" . $sTable . "` AS `c` ON `c`.`cmt_id` = `t`.`" . $CNF['FIELD_QUESTION'] . "` AND `c`.`cmt_object_id` = `t`.`" . $CNF['FIELD_ID'] . "` LEFT JOIN `sys_cmts_ids` AS `i` ON `i`.`cmt_id` = `c`.`cmt_id` AND `i`.`system_id` = :system WHERE `t`.`" . $CNF['FIELD_ID'] . "` IN (" . $this->implode_escape($aIds) . ") AND `t`.`" . $CNF['FIELD_COMPLETED'] . "` = 0", 'task_id', ['system' => (int)$iSystemId]);
     }
 
     /**

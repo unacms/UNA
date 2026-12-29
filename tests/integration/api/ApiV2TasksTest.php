@@ -344,6 +344,36 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame([409, 'not_claimed'], [$a['status'], $a['json']['code'] ?? null]);
     }
 
+    public function testATaskWhoseLeaseEndedIsClaimedWithoutTheCron(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest lease', 'assignee_ids' => []]);
+        $sUrl = 'tasks/' . $aTask['id'];
+        $sNext = json_encode(['context_id' => (string)$iGroup]);
+        $fEnd = function () use ($aTask) {
+            BxDolDb::getInstance()->query("UPDATE `bx_tasks_tasks` SET `lease_until` = :past WHERE `id` = :id", ['past' => time() - 5, 'id' => (int)$aTask['id']]);
+        };
+
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+        $fEnd();
+        $a = $this->http('POST', $sUrl . '/claim', $aOwner, '{}');
+        $this->assertSame([200, (string)$iOwner], [$a['status'], $a['json']['claim']['holder']['id'] ?? null], $a['body']);
+        $fEnd();
+        $a = $this->http('POST', 'tasks/claim', $aMember, $sNext);
+        $this->assertSame([200, $aTask['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // its holder does not get it back by renewing: it is in Todo, as the answer says
+        $fEnd();
+        $this->assertSame('not_held', $this->http('POST', $sUrl . '/claim/renew', $aMember, '{}')['json']['code'] ?? null);
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $this->http('GET', $sUrl, $aMember)['json']['state']['id']);
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+        $fEnd();
+        $this->assertSame('not_claimed', $this->http('DELETE', $sUrl . '/claim', $aMember)['json']['code'] ?? null);
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $this->http('GET', $sUrl, $aMember)['json']['state']['id']);
+    }
+
     public function testAQuestionKeepsATaskOutOfTheQueueUntilSomeoneAnswers(): void
     {
         list($iGroup, $iOwner, $iMember, $iOutsider) = $this->groupWithMember();
@@ -374,6 +404,14 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(204, $this->http('POST', 'tasks/claim', $aMember, $sClaim)['status'], 'it waits for a person');
         $aComments = $this->http('GET', 'content/' . $aTask['content_id'] . '/comments', $aMember)['json']['items'];
         $this->assertContains($sQuestion, array_column($aComments, 'id'));
+        $aListed = array_column($this->http('GET', 'tasks?context_id=' . $iGroup, $aMember)['json']['items'], null, 'id');
+        $this->assertSame($a['json']['question'], $aListed[$aTask['id']]['question'], 'a list shows it too');
+
+        // another question takes its place
+        $a = $this->http('POST', $sUrl . '/question', $aOwner, $sAsk);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertNotSame($sQuestion, $a['json']['question']['comment_id']);
+        $sQuestion = $a['json']['question']['comment_id'];
 
         // a comment answers it
         $a = $this->http('POST', 'content/' . $aTask['content_id'] . '/comments', $aOwner, json_encode(['body' => 'Red', 'parent_id' => $sQuestion]));
@@ -430,6 +468,28 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(['shot.png'], array_column(array_merge(...array_column($a['json']['items'], 'attachments')), 'original_name'));
         $this->assertCount(3, $this->http('GET', 'tasks/' . $aTask['id'], $aMember)['json']['attachments'], 'a comment\'s file is not the task\'s');
         $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'Again', 'media_ids' => [$sUpload]]))));
+    }
+
+    public function testWhoMayNotAddTasksUploadsNoFilesForThem(): void
+    {
+        list(, , $iMember) = $this->groupWithMember();
+        $aMember = $this->auth($iMember);
+        $oDb = BxDolDb::getInstance();
+        $aLevel = BxDolAcl::getInstance()->getMemberMembershipInfo($iMember);
+        $aMatrix = $oDb->getRow("SELECT `m`.* FROM `sys_acl_matrix` AS `m` INNER JOIN `sys_acl_actions` AS `a` ON `a`.`ID` = `m`.`IDAction` WHERE `a`.`Module` = 'bx_tasks' AND `a`.`Name` = 'create entry' AND `m`.`IDLevel` = :l", ['l' => (int)($aLevel['id'] ?? 0)]);
+        if (!$aMatrix)
+            $this->markTestSkipped('The test user\'s level may not add tasks here.');
+
+        $oDb->query("DELETE FROM `sys_acl_matrix` WHERE `IDLevel` = :l AND `IDAction` = :a", ['l' => $aMatrix['IDLevel'], 'a' => $aMatrix['IDAction']]);
+        try {
+            $this->assertSame(403, $this->upload($aMember, 'log.txt', 'line', ['purpose' => 'task'])['status']);
+            $this->assertSame(201, $this->upload($aMember, 'log.txt', 'line', ['purpose' => 'task_comment'])['status'], 'comments have their own check');
+        }
+        finally {
+            $oDb->query("INSERT INTO `sys_acl_matrix` SET " . implode(', ', array_map(function ($s) {
+                return '`' . $s . '` = :' . $s;
+            }, array_keys($aMatrix))), $aMatrix);
+        }
     }
 
     public function testTitlesAreCheckedBeforeAnythingChanges(): void

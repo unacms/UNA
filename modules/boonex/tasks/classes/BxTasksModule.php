@@ -19,6 +19,11 @@ define('BX_TASKS_STATE_CANCELLED', 5);
 define('BX_TASKS_STATE_DUPLICATE', 6);
 define('BX_TASKS_STATE_DONE', 7);
 
+/**
+ * In a task's `question` while the comment with the question is being posted
+ */
+define('BX_TASKS_QUESTION_POSTING', -1);
+
 class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 {
     /** The longest prefix of task numbers: UNA-12 has the prefix UNA. */
@@ -2770,13 +2775,16 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     }
 
     /**
-     * Cron: a task whose holder let the lease end (an assistant that hung or was closed) goes back to
-     * Todo. One that a person moved to In Progress has no lease and stays.
+     * A task whose holder let the lease end (an assistant that hung or was closed) goes back to Todo:
+     * by cron, and before a claim, so a claim waits for no cron. One that a person moved to In
+     * Progress has no lease and stays.
+     * @param $iContextId only the tasks of this context; 0 for any
+     * @param $iTaskId only this task; 0 for any
      */
-    public function returnExpiredClaims()
+    public function returnExpiredClaims($iContextId = 0, $iTaskId = 0)
     {
         $iNow = time();
-        foreach($this->_oDb->getExpiredClaims($iNow) as $iContentId => $iHolderId) {
+        foreach($this->_oDb->getExpiredClaims($iNow, 100, $iContextId, $iTaskId) as $iContentId => $iHolderId) {
             // renewed or finished meanwhile: it stays
             if(!$this->_oDb->returnClaim($iContentId, $iHolderId, $iNow))
                 continue;
@@ -2798,17 +2806,40 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     }
 
     /**
-     * The task waits for a person's answer to a question, a comment already on it: nobody holds it,
-     * and the queue leaves it out until someone comments on it (answerQuestion).
-     * @return bool whether it waits now
+     * Posts a question as a comment on the task, which then waits for a person's answer: nobody holds
+     * it, and the queue leaves it out until someone comments on it (answerQuestion). The task is taken
+     * out first, so a question that comes too late posts nothing.
+     * @param $sText the comment's text, as the comments keep it
+     * @return true, false when someone else holds the task or it is completed, or the comments' message
+     *         when they refused the text ('' for none): the task is then as it was
      */
-    public function askQuestion($iContentId, $iProfileId, $iCmtId)
+    public function askQuestion($iContentId, $iProfileId, $sText)
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $iState = (int)($this->_oDb->getContentInfoById($iContentId)[$CNF['FIELD_STATE']] ?? 0);
-        if(!$this->_oDb->askQuestion($iContentId, $iProfileId, $iCmtId, time()))
+        $this->_oDb->cleanMemoryAll();
+        $aBefore = $this->_oDb->getContentInfoById($iContentId);
+        $iState = (int)($aBefore[$CNF['FIELD_STATE']] ?? 0);
+        if(!$this->_oDb->askQuestion($iContentId, $iProfileId, BX_TASKS_QUESTION_POSTING, time()))
             return false;
+
+        $aResult = [];
+        try {
+            $aResult = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iContentId)->addQuestion($sText);
+        }
+        finally {
+            if(empty($aResult['id']))
+                $this->_oDb->undoQuestion($iContentId, $aBefore);
+        }
+
+        $this->_oDb->cleanMemoryAll();
+        if(empty($aResult['id']))
+            return isset($aResult['message']) ? _t($aResult['message']) : '';
+
+        $iCmtId = (int)$aResult['id'];
+        // claimed by name while it was posted: whoever did goes on without an answer
+        if(!$this->_oDb->setQuestion($iContentId, $iCmtId))
+            return true;
 
         $this->_oDb->cleanMemoryAll();
         $iStateNow = (int)($this->_oDb->getContentInfoById($iContentId)[$CNF['FIELD_STATE']] ?? 0);

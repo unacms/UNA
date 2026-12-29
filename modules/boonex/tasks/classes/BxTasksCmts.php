@@ -14,6 +14,7 @@ class BxTasksCmts extends BxTemplCmts
     protected $_oModule;
 
     protected $_iAuthorAuto;
+    protected $_bQuestion = false;
 
     public function __construct($sSystem, $iId, $iInit = 1)
     {
@@ -42,6 +43,20 @@ class BxTasksCmts extends BxTemplCmts
         return $this->add($aValues);
     }
     
+    /**
+     * Posts the viewer's question about the task (BxTasksModule::askQuestion): it answers none itself.
+     */
+    public function addQuestion($sText)
+    {
+        $this->_bQuestion = true;
+        try {
+            return $this->add(['cmt_text' => $sText, 'cmt_parent_id' => 0]);
+        }
+        finally {
+            $this->_bQuestion = false;
+        }
+    }
+
     /**
      * The task's activity on logged time ("X reported that 1:20 was spent") holds Logged time:
      * only the one who logged it and those who see everybody's Logged time get it, clients and other members don't.
@@ -192,7 +207,7 @@ class BxTasksCmts extends BxTemplCmts
     {
         $mixedResult = parent::onPostAfter($iCmtId, $aDp);
 
-        if($mixedResult !== false && ($aCmt = $this->_oQuery->getCommentSimple((int)$this->getId(), $iCmtId)) && !$this->_isAutoComment($aCmt))
+        if($mixedResult !== false && !$this->_bQuestion && ($aCmt = $this->_oQuery->getCommentSimple((int)$this->getId(), $iCmtId)) && !$this->_isAutoComment($aCmt))
             $this->_oModule->answerQuestion((int)$this->getId(), abs((int)$aCmt['cmt_author_id']), $iCmtId);
 
         return $mixedResult;

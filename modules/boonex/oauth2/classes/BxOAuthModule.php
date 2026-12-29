@@ -299,6 +299,18 @@ class BxOAuthModule extends BxDolModule
     }
 
     /**
+     * Whether an app has a token of a profile that has not expired: false once it was disconnected or its
+     * tokens were revoked.
+     * @param string $sClientId
+     * @param int $iProfileId
+     * @return bool
+     */
+    public function serviceIsAppConnected($sClientId, $iProfileId)
+    {
+        return $this->_oDb->isAppConnected($sClientId, $iProfileId);
+    }
+
+    /**
      * @page public_api API Public
      * @section public_api_token /m/oauth2/token
      * 

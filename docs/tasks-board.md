@@ -64,7 +64,7 @@ Info block shows the question. Any comment counts as the answer; claiming the ta
 goes on without one.
 
 **Not finished.** A task that is given back goes to Todo. When an assistant hangs or is closed, the site
-puts its task back in Todo once the time is up (cron, every minute) and says so in the activity. A task
+puts its task back in Todo once the time is up (cron, every minute, or the next claim) and says so in the activity. A task
 that a person moved to In Progress has no time limit and stays.
 
 The task's Info block shows **Working on it** and **Until** while somebody holds the task, and

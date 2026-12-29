@@ -83,6 +83,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
     /** A page's dependencies (task id => task ids), which of them wait (task id => bool) and their named values (task id => name => value): _primeMedia. */
     protected $_aDependencies = [];
     protected $_aBlocked = [];
+    protected $_aQuestions = [];
     protected $_aMeta = [];
     /** Whether the viewer may log time (the time object's report check), once per request. */
     protected $_mTimeAllowed = null;
@@ -734,10 +735,19 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         ];
     }
 
-    /** What takes the upload checks who may attach it: a task's edit check, the comments' post check. */
+    /**
+     * Who may add tasks, or for a comment's file post comments. What takes the upload checks the rest:
+     * the task's edit check, the comments' post check on that task.
+     */
     public function apiV2UploadAllowed($sPurpose)
     {
-        return true;
+        if ($sPurpose !== self::UPLOAD_COMMENT)
+            return parent::apiV2UploadAllowed($sPurpose);
+
+        $oCmts = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], 0);
+        if (!$oCmts)
+            return 'Tasks take no comments on this site';
+        return $oCmts->checkAction('comments post') ? true : (string)$oCmts->checkActionErrorMsg('comments post');
     }
 
     /** The field of the task's form that holds the files of a storage. */
@@ -793,15 +803,19 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
     /** The question a task waits for an answer to, as TaskQuestion; null for none. */
     protected function _question($aContent)
     {
-        $aCmt = $this->_oModule->getQuestion($aContent);
-        if ($aCmt === false)
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+        // a page's are primed
+        $aCmt = array_key_exists($iId, $this->_aQuestions) ? $this->_aQuestions[$iId] : $this->_oModule->getQuestion($aContent);
+        if (!$aCmt)
             return null;
 
-        $CNF = &$this->_oModule->_oConfig->CNF;
-        $oCmts = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], (int)$aContent[$CNF['FIELD_ID']]);
         $iAuthorId = (int)$aCmt['cmt_author_id'];
+        $iUniqId = (int)($aCmt['cmt_unique_id'] ?? 0);
+        if (!$iUniqId)
+            $iUniqId = (int)BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iId)->getCommentUniqId((int)$aCmt['cmt_id'], $iAuthorId);
         return [
-            'comment_id' => BxDolApiV2Map::id((int)$oCmts->getCommentUniqId((int)$aCmt['cmt_id'], $iAuthorId)),
+            'comment_id' => BxDolApiV2Map::id($iUniqId),
             'author' => $iAuthorId > 0 ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
             'body' => BxDolApiV2Map::text((string)$aCmt['cmt_text']),
             'asked_at' => BxDolApiV2Map::date($aCmt['cmt_time']),
@@ -836,11 +850,11 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         if (!$oCmts->isPostAllowed())
             throw BxDolApiV2Problem::forbidden(BxDolApiV2Map::text($oCmts->msgErrPostAllowed()));
 
-        $aResult = $oCmts->add(['cmt_text' => $oCmts->isHtml() ? BxDolApiV2Map::htmlFromText($sText) : $sText, 'cmt_parent_id' => 0]);
-        if (empty($aResult['id']))
-            throw BxDolApiV2Problem::validation([['field' => 'body', 'code' => 'rejected', 'message' => isset($aResult['message']) ? BxDolApiV2Map::text(_t($aResult['message'])) : 'The question was not saved']]);
-        if (!$this->_oModule->askQuestion($iId, $iViewerId, (int)$aResult['id']))
+        $mAsked = $this->_oModule->askQuestion($iId, $iViewerId, $oCmts->isHtml() ? BxDolApiV2Map::htmlFromText($sText) : $sText);
+        if ($mAsked === false)
             throw $this->_claimConflict($iId);
+        if ($mAsked !== true)
+            throw BxDolApiV2Problem::validation([['field' => 'body', 'code' => 'rejected', 'message' => $mAsked !== '' ? BxDolApiV2Map::text($mAsked) : 'The question was not saved']]);
 
         BxDolDb::getInstance()->cleanMemoryAll();
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
@@ -871,6 +885,8 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $iType = ($aBody['type_id'] ?? null) !== null ? $this->_choiceParam('types', $aBody['type_id'], 'type_id', $iContextId) : 0;
         $iLease = $this->_leaseParam($aBody['lease_seconds'] ?? null);
 
+        // one whose lease has ended is ready, whether or not the cron has run
+        $this->_oModule->returnExpiredClaims($iContextId);
         // another claim may take one first: the next is tried then
         foreach ($this->_oModule->_oDb->getReadyTaskIds($iContextId, $mListId, $iType, self::CLAIM_CANDIDATES) as $iId) {
             $aContent = $this->_oModule->_oDb->getContentInfoById($iId);
@@ -915,6 +931,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $iId = (int)$aContent[$this->_oModule->_oConfig->CNF['FIELD_ID']];
         $iLease = $this->_leaseParam($oReq->body()['lease_seconds'] ?? null);
 
+        $this->_withoutEndedClaim($aContent);
         if (!$this->_oModule->renewTaskClaim($iId, $iViewerId, $iLease))
             throw new BxDolApiV2Problem(409, 'not_held', 'The viewer does not hold this task');
 
@@ -934,7 +951,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $CNF = &$this->_oModule->_oConfig->CNF;
         $iId = (int)$aContent[$CNF['FIELD_ID']];
 
-        $iHolder = $this->_holder($aContent);
+        $iHolder = $this->_holder($this->_withoutEndedClaim($aContent));
         if (!$iHolder)
             throw new BxDolApiV2Problem(409, 'not_claimed', 'Nobody holds this task');
         if ($iHolder !== $iViewerId && !$this->_canManageTask($aContent))
@@ -1858,7 +1875,20 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         if ($iPrivacy >= 0)
             throw BxDolApiV2Problem::validation([['field' => 'id', 'code' => 'context_needed', 'message' => 'Only a task in a context is claimed']]);
         $this->_checkPostInContext(-$iPrivacy);
-        return $aContent;
+        return $this->_withoutEndedClaim($aContent);
+    }
+
+    /** The task, back in Todo when its holder let the lease end and the cron has not run since. */
+    protected function _withoutEndedClaim($aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if (!(int)($aContent[$CNF['FIELD_CLAIMED_BY']] ?? 0) || $this->_holder($aContent))
+            return $aContent;
+
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+        $this->_oModule->returnExpiredClaims(0, $iId);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        return $this->_oModule->_oDb->getContentInfoById($iId);
     }
 
     /** Who holds a task now: 0 for nobody (a lease that has ended, a task not in progress). */
@@ -2128,11 +2158,12 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_aAssignees = $this->_oModule->_oDb->getAssigneesByTasks(array_column($aContents, $CNF['FIELD_ID']));
         $this->_aLists = $this->_oModule->_oDb->getListsByIds(array_column($aContents, $CNF['FIELD_TASKLIST']));
         $this->_oModule->primeIdentifiers($aContents);
+        $this->_primeQuestions($aContents);
         $aContexts = [];
         foreach ($aContents as $aContent)
             if (($iPrivacy = (int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']]) < 0)
                 $aContexts[] = -$iPrivacy;
-        BxDolApiV2Map::primeProfiles(array_merge(array_column($aContents, $CNF['FIELD_AUTHOR']), array_filter(array_map('intval', array_column($aContents, $CNF['FIELD_CLAIMED_BY']))), $aContexts, ...array_values($this->_aAssignees ?: [[]])));
+        BxDolApiV2Map::primeProfiles(array_merge(array_column($aContents, $CNF['FIELD_AUTHOR']), array_filter(array_map('intval', array_column($aContents, $CNF['FIELD_CLAIMED_BY']))), array_map('intval', array_column(array_filter($this->_aQuestions), 'cmt_author_id')), $aContexts, ...array_values($this->_aAssignees ?: [[]])));
         // what they wait for and their named values
         $aIds = array_map('intval', array_column($aContents, $CNF['FIELD_ID']));
         $this->_aDependencies = $this->_oModule->_oDb->getDependenciesByTasks($aIds) + array_fill_keys($aIds, []);
@@ -2142,6 +2173,18 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_primeContextValues($aContexts);
         if (($iViewerId = (int)bx_get_logged_profile_id()))
             $this->_aTimers = $this->_oModule->_oDb->getTimersOfProfile($iViewerId, array_column($aContents, $CNF['FIELD_ID'])) + array_fill_keys(array_map('intval', array_column($aContents, $CNF['FIELD_ID'])), null);
+    }
+
+    /** The questions a page's tasks wait with, in one query, and none when none waits. */
+    protected function _primeQuestions($aContents)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $this->_aQuestions = array_fill_keys(array_map('intval', array_column($aContents, $CNF['FIELD_ID'])), false);
+
+        $aWaiting = array_column(array_filter($aContents, function ($aContent) use ($CNF) { return !empty($aContent[$CNF['FIELD_QUESTION']]); }), $CNF['FIELD_ID']);
+        if (!$aWaiting || !($oCmts = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], (int)$aWaiting[0])))
+            return;
+        $this->_aQuestions = $this->_oModule->_oDb->getQuestionsByTasks($aWaiting, $oCmts->getSystemId(), $oCmts->getSystemInfo()['table']) + $this->_aQuestions;
     }
 
     /**

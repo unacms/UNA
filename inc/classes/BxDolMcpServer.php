@@ -141,7 +141,9 @@ class BxDolMcpServer
     /**
      * A file sent to a one-time link of the createUploadLink tool (api_mcp.php?_up=<key>), as
      * multipart/form-data with one `file`. The link stands for the profile and the purpose it was
-     * made for, works once and needs no token: a file does not pass through the conversation.
+     * made for, takes one file and needs no token: a file does not pass through the conversation.
+     * It is taken before the file is stored, so two requests at once store one, and put back when
+     * the upload fails. It ends with the token it was made with.
      */
     public static function serveUpload($sKey)
     {
@@ -161,9 +163,17 @@ class BxDolMcpServer
             if (empty($aData['profile_id']) || empty($aData['purpose']))
                 throw new BxDolApiV2Problem(404, 'link_not_found', 'This link was used or has expired: make a new one with createUploadLink');
 
-            $oAuth = BxDolApiV2Auth::fromProfile($aData['profile_id']);
-            $oRouter = new BxDolApiV2Router();
-            $oResponse = $oRouter->dispatch($oRouter->findOperation(self::OPERATION_UPLOAD), [], [], ['purpose' => (string)$aData['purpose']], $oAuth, $_FILES);
+            $oAuth = BxDolApiV2Auth::fromProfile($aData['profile_id'], $aData['token'] ?? []);
+            $bStored = false;
+            try {
+                $oRouter = new BxDolApiV2Router();
+                $oResponse = $oRouter->dispatch($oRouter->findOperation(self::OPERATION_UPLOAD), [], [], ['purpose' => (string)$aData['purpose']], $oAuth, $_FILES);
+                $bStored = $oResponse->iStatus < 400;
+            }
+            finally {
+                if (!$bStored && ($iLeft = (int)$aData['until'] - time()) > 0)
+                    (new BxDolKeyQuery())->insertByParams(['key' => $sKey, 'data' => $sData, 'scope' => BX_KEY_SCOPE_MCP_UPLOAD, 'expire' => $iLeft, 'salt' => '']);
+            }
             self::_emit($oResponse->iStatus, (array)$oResponse->mBody);
         }
         catch (BxDolApiV2Problem $e) {
@@ -657,7 +667,7 @@ class BxDolMcpServer
             'tool' => [
                 'name' => self::TOOL_UPLOAD,
                 'title' => $sTitle,
-                'description' => $sTitle . "\n\nA link that takes one file, once, within " . (self::UPLOAD_LINK_LIFETIME / 60) . ' minutes. Send the file to it as the `file` field of a multipart/form-data POST: the answer\'s `command` does it with curl, put the file\'s path in it. No token is needed: keep the link to yourself. The upload\'s answer has an `id`: give it in `media_ids` of the tool that takes it. `purpose` says which: `task` (createTask, updateTask), `task_comment` (createComment on a task), `post` (createFeedPost), `file` (createFiles), `video`, `photo`, `album`, `message`, `conversation`, `profile`, `post_cover`. An upload that nothing takes is deleted after about an hour.',
+                'description' => $sTitle . "\n\nA link that takes one file, once, within " . (self::UPLOAD_LINK_LIFETIME / 60) . ' minutes. Send the file to it as the `file` field of a multipart/form-data POST: the answer\'s `command` does it with curl, put the file\'s path in it. No token is needed: keep the link to yourself. When the upload is refused, the link still works. The upload\'s answer has an `id`: give it in `media_ids` of the tool that takes it. `purpose` says which: `task` (createTask, updateTask), `task_comment` (createComment on a task), `post` (createFeedPost), `file` (createFiles), `video`, `photo`, `album`, `message`, `conversation`, `profile`, `post_cover`. An upload that nothing takes is deleted after about an hour.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => ['purpose' => ['type' => 'string', 'maxLength' => 32, 'description' => 'What takes the file']],
@@ -680,7 +690,7 @@ class BxDolMcpServer
         if (!in_array($sPurpose, $aPurposes, true))
             throw BxDolApiV2Problem::validation([['field' => 'purpose', 'code' => 'unknown_purpose', 'message' => 'One of: ' . implode(', ', $aPurposes)]]);
 
-        $sKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_MCP_UPLOAD)->getNewKeyExt(['profile_id' => $iProfileId, 'purpose' => $sPurpose], self::UPLOAD_LINK_LIFETIME, ['key' => bin2hex(random_bytes(16))]);
+        $sKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_MCP_UPLOAD)->getNewKeyExt(['profile_id' => $iProfileId, 'purpose' => $sPurpose, 'token' => $this->_oAuth->getTokenRef(), 'until' => time() + self::UPLOAD_LINK_LIFETIME], self::UPLOAD_LINK_LIFETIME, ['key' => bin2hex(random_bytes(16))]);
         if (!$sKey)
             return self::toolError('The link could not be made');
 

@@ -281,6 +281,8 @@ class TaskBoardTest extends BxDolIntegrationTestCase
             $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, $iCmt, $iNow));
             $this->assertSame([0, 0], $this->bxClaim($iTask));
             $this->assertSame([], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+            $aSystem = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iTask)->getSystemInfo();
+            $this->assertSame([$iTask], array_keys($oDb->getQuestionsByTasks([$iTask], $aSystem['system_id'], $sTable)));
 
             $this->assertSame('Red & blue? <i>', preg_replace('/\s+/', ' ', $this->bxViewInputs($iTask)['question']['value']));
             $this->assertMatchesRegularExpression('/Red &amp; blue\?\s+&lt;i&gt;/', $this->bxViewForm($iTask)->getCode());
@@ -293,6 +295,33 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         finally {
             BxDolDb::getInstance()->query("DELETE FROM `" . $sTable . "` WHERE `cmt_id` = :id", ['id' => $iCmt]);
         }
+    }
+
+    public function testAQuestionThatIsNotPostedLeavesTheTaskAsItWas()
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iTask = $this->bxTask();
+        $iNow = time();
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600));
+        $aBefore = $oDb->getContentInfoById($iTask);
+
+        // someone else holds it: nothing is posted
+        $sTable = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], $iTask)->getSystemInfo()['table'];
+        $this->assertFalse($this->_oModule->askQuestion($iTask, $this->_iProfileB, 'Which?'));
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]));
+
+        // the comments refuse it: its holder still has it
+        $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, BX_TASKS_QUESTION_POSTING, $iNow));
+        $this->assertSame([], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        $this->assertTrue($oDb->undoQuestion($iTask, $aBefore));
+        $this->assertSame([BX_TASKS_STATE_IN_PROGRESS, [$this->_iProfileA, $iNow + 600]], [$this->bxState($iTask), $this->bxClaim($iTask)]);
+
+        // claimed by name while it is posted: whoever did keeps it
+        $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, BX_TASKS_QUESTION_POSTING, $iNow));
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 600));
+        $this->assertFalse($oDb->setQuestion($iTask, 5));
+        $this->assertFalse($oDb->undoQuestion($iTask, $aBefore));
+        $this->assertSame([$this->_iProfileB, $iNow + 600], $this->bxClaim($iTask));
     }
 
     public function testAssistantsAreToldHowToUseTheBoard()

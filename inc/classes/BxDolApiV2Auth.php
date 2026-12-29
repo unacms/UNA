@@ -63,10 +63,13 @@ class BxDolApiV2Auth
 
     /**
      * Acts as a profile that a token named earlier: a one-time upload link of the MCP server
-     * (BxDolMcpServer::serveUpload()). The same checks of the account and the profile as a token's.
+     * (BxDolMcpServer::serveUpload()), while that token still works. The same checks of the account and the profile as a token's.
      */
-    public static function fromProfile($iProfileId)
+    public static function fromProfile($iProfileId, $aTokenRef)
     {
+        if (!self::isTokenRefValid($aTokenRef))
+            throw new BxDolApiV2Problem(401, 'invalid_token', 'The access token this link was made with was revoked or has expired');
+
         $oProfile = BxDolProfile::getInstance((int)$iProfileId);
         $oAccount = $oProfile ? $oProfile->getAccountObject() : false;
         if (!$oProfile || !$oAccount || $oAccount->isLocked() || $oProfile->getStatus() != BX_PROFILE_STATUS_ACTIVE)
@@ -96,6 +99,36 @@ class BxDolApiV2Auth
     public function getCredential()
     {
         return $this->_sCredential;
+    }
+
+    /**
+     * Which token the request came with, to be kept and checked later (isTokenRefValid()): it names the
+     * token and holds nothing to sign in with.
+     */
+    public function getTokenRef()
+    {
+        if ($this->_sMode !== self::MODE_TOKEN || !$this->_aToken)
+            return [];
+
+        return isset($this->_aToken['personal_id'])
+            ? ['personal_id' => (int)$this->_aToken['personal_id']]
+            : ['client_id' => (string)$this->_aToken['client_id'], 'profile_id' => (int)$this->_aToken['profile_id']];
+    }
+
+    /**
+     * Whether a personal token is still there and has not expired; for an OAuth token, whether its app is
+     * still connected (its access tokens are short, and the app gets new ones).
+     */
+    public static function isTokenRefValid($aRef)
+    {
+        if (!empty($aRef['personal_id'])) {
+            $aToken = BxDolApiQuery::getInstance()->getTokenById($aRef['personal_id']);
+            return !empty($aToken) && (!(int)$aToken['expires'] || (int)$aToken['expires'] > time());
+        }
+
+        return !empty($aRef['client_id']) && !empty($aRef['profile_id'])
+            && BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth')
+            && bx_srv('bx_oauth', 'is_app_connected', [$aRef['client_id'], $aRef['profile_id']]);
     }
 
     public function getClientId()
