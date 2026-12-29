@@ -32,7 +32,7 @@ class BxGoogleTagManModule extends BxDolModule
             $oAccount = $oProfile ? $oProfile->getAccountObject() : null;
             $aProfileInfo = $oProfile ? $oProfile->getInfo() : array('type' => 'guest', 'status' => 'active');
             $aMembership = BxDolAcl::getInstance()->getMemberMembershipInfo($oProfile ? $oProfile->id() : 0);
-            $aKeySecrets = $oProfile ? BxDolService::call('bx_oauth', 'get_clients_by', array(array('type' => 'user_id', 'user_id' => $oProfile->id()))) : array();
+            $aKeySecrets = $oProfile && BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth') ? BxDolService::call('bx_oauth', 'get_clients_by', array(array('type' => 'user_id', 'user_id' => $oProfile->id()))) : array();
 
             $aDataLayer = array(
                 'membership-id' => $aMembership['id'],
@@ -49,44 +49,42 @@ class BxGoogleTagManModule extends BxDolModule
                 'data_ref' => &$aDataLayer
             ]);
 
-            $sDataLayer = json_encode($aDataLayer);
+            $aEntries = [$aDataLayer];
+            if ($this->consumeRegistration())
+                $aEntries[] = ['event' => 'register'];
+            return $this->_oTemplate->parseHtmlByName('injection_head.html', [
+                'data_layer' => json_encode($aEntries, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE),
+                'container_id' => json_encode($this->_sGtmContainerId, JSON_HEX_TAG),
+            ]);
 
-            return <<<EOF
-<script>
-  dataLayer = [$sDataLayer];
-</script>
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','{$this->_sGtmContainerId}');</script>
-<!-- End Google Tag Manager -->
-EOF;
         case 'injection_header':
-            
-            return <<<EOF
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={$this->_sGtmContainerId}"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
-EOF;
+            return $this->_oTemplate->parseHtmlByName('injection_header.html', [
+                'container_id' => rawurlencode($this->_sGtmContainerId),
+            ]);
         }
+    }
+
+    protected function consumeRegistration()
+    {
+        if (bx_is_api() || !($iAccount = getLoggedId()))
+            return false;
+
+        $iRegistered = BxDolSession::getInstance()->getUnsetValue('bx_googletagman_registration');
+        if ((int)$iRegistered !== (int)$iAccount)
+            return false;
+
+        // Preserve the operator's existing block and membership settings on every landing page.
+        $iBlock = $this->_oDb->getRegistrationBlockId();
+        return $iBlock && BxDolPage::isViewerAllowedBlock($iBlock);
     }
 
     public function serviceTrackingCodeRegister()
     {
-        if (!$this->_sGtmContainerId)
-            return '';
-        
-        if (!bx_get('register'))
-            return '';
-
-        return $this->getTrackingCode (array(
-            'event' => 'register',
-        ));
+        // Keep the installed Studio block as the switch. The head injection emits the event
+        // on the first page after sign-up, even when the profile switcher is bypassed.
+        return '';
     }
-    
+
     public function serviceTrackingCodeDownloadMarketProduct()
     {
         if (!$this->_sGtmContainerId)
