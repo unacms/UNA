@@ -6,7 +6,7 @@ use PHPUnit\Framework\Attributes\Group;
  * A person's card in the apps has the buttons the site shows on it: the friend and follow toggles of the card's
  * snippet meta menu (obj-friends, obj-subscriptions), on for the apps (enable-app.sql and the migration). The API
  * gives each as a `connections_ext` element for a member looking at someone else, and gives no item, not an empty one,
- * on the member's own card and to a guest, as the site draws no button there.
+ * on the member's own card and to a guest. Only the active profile gets owner links.
  *
  * Suggestions show the primary action by default. Operators can enable Remove in Navigation.
  *
@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
 {
     protected const MENU = 'bx_persons_snippet_meta';
+    protected const OWNER = ['edit-persons-profile', 'persons-profile-friends'];
     protected const TOGGLES = ['obj-friends' => 'sys_profiles_friends', 'obj-subscriptions' => 'sys_profiles_subscriptions'];
     /** The suggestion lists' buttons: Add friend, Follow and their Remove. */
     protected const SUGGESTIONS = ['befriend', 'subscribe', 'ignore-befriend', 'ignore-subscribe'];
@@ -153,6 +154,8 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
         $this->viewAs($this->_iProfileId);
 
         $aItems = $this->cardItems($iOtherContentId);
+        foreach(self::OWNER as $sName)
+            $this->assertArrayNotHasKey($sName, $aItems);
         foreach(self::TOGGLES as $sName => $sConnection) {
             $this->assertArrayHasKey($sName, $aItems);
             $this->assertSame('element', $aItems[$sName]['display_type']);
@@ -182,6 +185,34 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
             $this->assertArrayNotHasKey($sName, $aItems, 'No item, not an item without an element.');
     }
 
+    public function testOwnCardLinksUseTheRightIdentifiersAndRespectContext(): void
+    {
+        $oProfile = BxDolProfile::getInstance($this->_iProfileId);
+        if(!$oProfile || $oProfile->getModule() != 'bx_persons')
+            $this->markTestSkipped('The test admin is not a person.');
+
+        $this->bxLoginAsAdmin();
+        $this->viewAs($this->_iProfileId);
+        $iContent = (int)$oProfile->getContentId();
+        $aItems = $this->cardItems($iContent);
+        foreach(self::OWNER as $sName) {
+            $this->assertArrayHasKey($sName, $aItems);
+            $this->assertSame('button', $aItems[$sName]['display_type']);
+            $this->assertTrue($aItems[$sName]['card_action']);
+            $this->assertNotEmpty($aItems[$sName]['title']);
+            $this->assertNotEmpty($aItems[$sName]['icon']);
+            $sParams = $sName == 'edit-persons-profile' ? '&id=' . $iContent : '&profile_id=' . $this->_iProfileId;
+            $sPath = BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sName . $sParams);
+            $this->assertSame(bx_api_get_relative_url(bx_absolute_url($sPath)), $aItems[$sName]['link']);
+        }
+
+        foreach(['recom_friends', 'recom_subscriptions'] as $sContext) {
+            $aItems = $this->cardItems($iContent, $sContext);
+            foreach(self::OWNER as $sName)
+                $this->assertArrayNotHasKey($sName, $aItems);
+        }
+    }
+
     public function testGuestGetsNoToggle(): void
     {
         list($iOtherProfileId, $iOtherContentId) = $this->otherPerson($this->_iProfileId);
@@ -192,6 +223,8 @@ class PersonsCardButtonsApiTest extends BxDolIntegrationTestCase
         $this->viewAs(0);
 
         $aItems = $this->cardItems($iOtherContentId);
+        foreach(self::OWNER as $sName)
+            $this->assertArrayNotHasKey($sName, $aItems);
         foreach(array_keys(self::TOGGLES) as $sName)
             $this->assertArrayNotHasKey($sName, $aItems);
     }

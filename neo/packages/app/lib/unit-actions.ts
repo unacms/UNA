@@ -13,15 +13,23 @@ export const UNIT_ACTIONS_MAX = 2;
 
 export type UnitMetaItem = {
     name?: string;
+    card_action?: boolean;
+    display_type?: string;
+    link?: string;
     data?: { type?: unknown; a?: unknown; [key: string]: unknown } | null;
 } | null | undefined;
 
 export type SiteUnitActions<T> = { primary: T | null; secondary: T | null; dismiss: T | null };
 
-/** A meta item UNA sends as a button: a connection (toggle or one action) or a suggestion's action. */
+// Only explicit navigation buttons go through the in-app router. Counts can have links too.
+export function isUnitLinkAction(item: UnitMetaItem): boolean {
+    return item?.card_action === true && item.display_type === 'button' && !item.data?.type &&
+        typeof item.link === 'string' && /^\/[^/\\\s]/.test(item.link);
+}
+
 export function isUnitActionItem(item: UnitMetaItem): boolean {
     const type = item?.data?.type;
-    return typeof type === 'string' && ACTION_TYPES.has(type);
+    return isUnitLinkAction(item) || (typeof type === 'string' && ACTION_TYPES.has(type));
 }
 
 /** A suggestion's Ignore: the card's dismiss button, not one of its two actions. */

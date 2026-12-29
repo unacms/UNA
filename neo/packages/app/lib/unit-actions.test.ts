@@ -32,6 +32,18 @@ test("the card takes UNA's first two buttons, in the menu's order", () => {
     assert.deepEqual(getSiteUnitActions([follow]), { primary: follow, secondary: null, dismiss: null });
 });
 
+test('owner links follow the snippet order without promoting counts or external destinations', () => {
+    const edit = { name: 'edit-persons-profile', card_action: true, display_type: 'button', link: '/edit-persons-profile?id=2' };
+    const list = { name: 'persons-profile-friends', card_action: true, display_type: 'button', link: '/persons-profile-friends?profile_id=5' };
+    assert.equal(isUnitActionItem({ display_type: 'button', link: '/other' }), false);
+    const linkedCount = { ...count, display_type: 'link', link: list.link };
+    const actions = pickUnitActions([linkedCount, list, edit], getUnitActionNames('', 'bx_persons'));
+    assert.deepEqual(actions, { primary: list, secondary: edit, dismiss: null });
+    for (const link of ['', 'https://elsewhere.test', '//elsewhere.test', '/\\elsewhere.test', 'javascript:void(0)']) {
+        assert.equal(isUnitActionItem({ ...edit, link }), false);
+    }
+});
+
 test('Ignore never takes an action slot', () => {
     assert.deepEqual(getSiteUnitActions([ignore, add]), { primary: add, secondary: null, dismiss: ignore });
     assert.deepEqual(getSiteUnitActions([ignore]), { primary: null, secondary: null, dismiss: ignore });

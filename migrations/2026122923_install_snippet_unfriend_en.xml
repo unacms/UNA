@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_menu_item_title_system_sm_unfriend" old="Remove Friend"><![CDATA[Unfriend]]></string_upd>
+</resources>

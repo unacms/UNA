@@ -82,6 +82,8 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_snippet_
 UPDATE `sys_menu_items` SET `active_api`=0 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='ignore-befriend';
 UPDATE `sys_menu_items` SET `active_api`=0 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='ignore-subscribe';
 -- a card's buttons in the apps are the site's: the friend and follow toggles (the apps draw the first two)
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='edit-persons-profile';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='persons-profile-friends';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='obj-friends';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_persons_snippet_meta' AND `module`='bx_persons' AND `name`='obj-subscriptions';
 -- and Friend Suggestions' Add friend, next to its Remove (the site shows both)
