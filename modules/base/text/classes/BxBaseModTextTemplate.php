@@ -772,10 +772,11 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         $a = unserialize($aMediaInfo['exif']);
 
         $s = '';
+
+        $oModule = BxDolModule::getInstance($this->MODULE);
+        $CNF = &$oModule->_oConfig->CNF;
+
         if (!empty($a['Make'])) {
-            $oModule = BxDolModule::getInstance($this->MODULE);
-            $CNF = &$oModule->_oConfig->CNF;
-          
             $sCamera = BxDolMetatags::keywordsCameraModel($a);
             if (!empty($CNF['OBJECT_METATAGS_MEDIA_CAMERA'])) {
                 $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS_MEDIA_CAMERA']);
