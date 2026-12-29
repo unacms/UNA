@@ -177,6 +177,8 @@ class PhoneConfirmationTest extends BxDolIntegrationTestCase
             $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
             $this->bxChangePhone(['code' => $aCode['code']]);
             $this->assertSame($aCode['phone'], $this->bxAccountInfo()['phone']);
+            $this->assertSame((int)$this->_aAccountBackup['id'], BxDolAccount::getID(self::PHONE));
+            $this->assertSame((int)$this->_aAccountBackup['id'], BxDolAccount::getID($aCode['phone']));
             $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
             $this->assertFalse(BxDolSession::getInstance()->isValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE));
         } finally {

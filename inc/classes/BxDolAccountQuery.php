@@ -93,7 +93,16 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
      */
     public function getIdByPhone($sPhone)
     {
-        return (int)$this->_getFieldByField('id', 'phone', $sPhone);
+        // Preserve exact matches on older accounts before trying a number saved by Phone settings.
+        $iId = (int)$this->_getFieldByField('id', 'phone', $sPhone);
+        if ($iId || !is_string($sPhone))
+            return $iId;
+
+        $sCompact = str_replace(' ', '', $sPhone);
+        if ($sCompact === $sPhone || !preg_match('/^\+[1-9][0-9]{6,14}$/D', $sCompact))
+            return 0;
+
+        return (int)$this->_getFieldByField('id', 'phone', $sCompact);
     }
 
     /**
