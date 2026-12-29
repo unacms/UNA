@@ -19,7 +19,9 @@ class ForgotPasswordApiTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         BxDolPage::unsetBlockProcessing();
-        unset($_GET['api']);
+        unset($_GET['api'], $_GET['i'], $_GET['key']);
+        BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password');
+        BxDolForm::unSetObjectInstance('sys_forgot_password', 'sys_forgot_password_reset');
 
         parent::tearDown();
     }
@@ -57,6 +59,31 @@ class ForgotPasswordApiTest extends BxDolIntegrationTestCase
             $this->assertSame('sys_forgot_password', $aResult[0]['data']['params']['display'] ?? null);
         }
         unset($_GET['key']);
+    }
+
+    public function testResetLinkWorksForASignedInMember(): void
+    {
+        $this->bxLoginAsUser();
+        $_GET['i'] = 'forgot-password';
+        $_GET['key'] = 'a-key-from-the-letter';
+
+        $aResult = (new BxTemplServiceAccount())->serviceForgotPassword();
+
+        $this->assertIsArray($aResult);
+        $this->assertSame('form', $aResult[0]['type'] ?? null, 'The link opens the new password form, not the home page.');
+        $this->assertSame('sys_forgot_password_reset', $aResult[0]['data']['params']['display'] ?? null);
+    }
+
+    public function testSignedInMemberWithoutAKeyGoesToTheHomePage(): void
+    {
+        $this->bxLoginAsUser();
+        $_GET['i'] = 'forgot-password';
+
+        $aResult = (new BxTemplServiceAccount())->serviceForgotPassword();
+
+        $this->assertIsArray($aResult);
+        $this->assertSame('redirect', $aResult[0]['type'] ?? null);
+        $this->assertSame('/', $aResult[0]['data']['uri'] ?? null);
     }
 
     /**
