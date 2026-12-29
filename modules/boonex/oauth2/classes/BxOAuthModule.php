@@ -876,7 +876,7 @@ class BxOAuthModule extends BxDolModule
      * (BxOAuthUserCredentialsStorage::isMcpClient): PKCE with S256, the `api` scope, its redirects matched exactly.
      * Only while the MCP server is on (Studio > Agents > Settings). A few registrations a minute from an address.
      *
-     * **HTTP Method:** `POST`, a JSON body: `redirect_uris` (required: https:// or loopback ones), `client_name`,
+     * **HTTP Method:** `POST`, a JSON body: `redirect_uris` (required: https:// or loopback ones, or Cursor's), `client_name`,
      * and when sent `token_endpoint_auth_method` `none`, `grant_types` of `authorization_code` and `refresh_token`,
      * `response_types` `code`.
      *

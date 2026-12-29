@@ -29,6 +29,12 @@
  */
 class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 {
+    /**
+     * Cursor's own redirect. It registers this one with a loopback and an https:// one, all at once, so refusing it
+     * refused Cursor. Only this address, not any app's scheme; PKCE keeps the code useless to another app.
+     */
+    const CURSOR_REDIRECT_URI = 'cursor://anysphere.cursor-mcp/oauth/callback';
+
     protected $_bNativeApp = false;
     protected $_bMcpClient = false;
     protected $_sCodeChallenge = null;
@@ -198,12 +204,14 @@ class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 
     /**
      * A redirect an MCP client may register (BxOAuthModule::actionRegister): https:// with a host and no user info or
-     * fragment, or a loopback one.
+     * fragment, a loopback one, or Cursor's.
      */
     public static function isMcpRedirectUri($sUri)
     {
         if (!is_string($sUri) || strlen($sUri) > 255 || preg_match('/\s/', $sUri))
             return false;
+        if ($sUri === self::CURSOR_REDIRECT_URI)
+            return true;
 
         $a = parse_url($sUri);
         if (!is_array($a) || empty($a['host']) || isset($a['user']) || isset($a['pass']) || isset($a['fragment']))
