@@ -219,4 +219,25 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         $this->assertEquals(1, $aUnit['image']['width']);
         $this->assertEquals(1, $aUnit['image']['height']);
     }
+
+    public function testWebMediaCardsUseAlbumBrowsePictures(): void
+    {
+        unset($_GET['api']);
+        $aMedia = $this->insertPicture($this->insertAlbum($this->_iProfileId, time()));
+        $oModule = BxDolModule::getInstance('bx_albums');
+        $oConfig = $oModule->_oConfig;
+        $oDb = $oModule->_oDb;
+        bx_import('Template', $oModule->_aModule);
+        $oTemplate = new BxAlbumsTemplate($oConfig, $oDb);
+
+        $sBrowse = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_TRANSCODER_BROWSE'])->getFileUrl($aMedia['file_id']);
+        $sPreview = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']);
+        foreach (['unit_media.html', 'unit_media_gallery.html', 'unit_showcase.html'] as $sName) {
+            $sHtml = $oTemplate->unitMedia($aMedia, true, $sName);
+            $this->assertStringContainsString($sBrowse, $sHtml, $sName);
+            $this->assertStringContainsString('object-contain', $sHtml, $sName);
+        }
+
+        $this->assertStringContainsString($sPreview, $oTemplate->unitMedia($aMedia, true, 'unit_media_live_search.html'));
+    }
 }
