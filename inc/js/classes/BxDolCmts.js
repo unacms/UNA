@@ -671,11 +671,9 @@ BxDolCmts.prototype.showLiveUpdate = function(oData)
     if(!oData.code)
         return;
 
-    var oButton = $(oData.code);
-    var sId = oButton.attr('id');
-    $('#' + sId).remove();
-
-    oButton.prependTo(this._sRootId).bxProcessHtml();
+    var oRoot = $(this._sRootId);
+    oRoot.children('.' + this._sSP + '-lu-button').not('.hidden').remove();
+    $(oData.code).prependTo(oRoot).bxProcessHtml();
 };
 
 BxDolCmts.prototype.showLiveUpdateForSocket = function(sData)
