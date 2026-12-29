@@ -7,8 +7,6 @@
 * @{
 */
 
-define('BX_DOL_MANAGE_TOOLS_ADMINISTRATION', 'administration');
-
 class BxDolCmtsGridAdministration extends BxTemplGrid
 {
     protected $_aCmts;

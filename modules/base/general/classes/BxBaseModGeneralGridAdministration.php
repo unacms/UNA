@@ -8,7 +8,6 @@
  * @{
  */
 
-define('BX_DOL_MANAGE_TOOLS_ADMINISTRATION', 'administration');
 define('BX_DOL_MANAGE_TOOLS_COMMON', 'common');
 
 class BxBaseModGeneralGridAdministration extends BxBaseModGeneralGrid
