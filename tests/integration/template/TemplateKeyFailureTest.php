@@ -10,7 +10,7 @@ class TemplateKeyFailureTest extends BxDolIntegrationTestCase
         $oTemplate = BxDolTemplate::getInstance();
         $oParse = new ReflectionMethod($oTemplate, '_parseContentKeys');
         // Only the first replacement has a deliberately low limit. Later ones would clear the error.
-        $this->expectException(RuntimeException::class);
+        $this->expectException(BxDolTemplatePatternException::class);
         $this->expectExceptionMessage('Backtrack limit exhausted');
         $oParse->invoke($oTemplate, '<bx_text:_all />', [
             '~(*NO_JIT)(*LIMIT_MATCH=1)<bx_text:([_a-z]+) />~' => 'get_text'

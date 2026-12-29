@@ -3653,12 +3653,17 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         for ($i = 0; $i < $iCountKeys; $i++) {
             $sKey = "'<" . $aKeysSrc[$i] . ">(.*?)<\/" . $aKeysSrc[$i] . ">'s";
 
-            if (strncmp($aKeysSrc[$i], $sKeyRepeat, 10) === 0) {
-                $aMatches = array();
-                if(preg_match($sKey, $sContent, $aMatches) === false)
-                    return $this->_failedTemplatePattern(false);
+            $bRepeat = str_starts_with($aKeysSrc[$i], $sKeyRepeat);
+            if(!$bRepeat && !str_starts_with($aKeysSrc[$i], $sKeyIf)) {
+                continue;
+            }
 
-                $sValue = '';
+            if(preg_match($sKey, $sContent, $aMatches) === false) {
+                return $this->failedTemplatePattern(false);
+            }
+
+            $sValue = '';
+            if($bRepeat) {
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
                     if(is_array($aValuesSrc[$i]))
                         foreach($aValuesSrc[$i] as $aValue)
@@ -3670,18 +3675,11 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                         $sValue = $aValuesSrc[$i];
                 }
             } 
-            else if (strncmp($aKeysSrc[$i], $sKeyIf, 6) === 0) {
-                $aMatches = array();
-                if(preg_match($sKey, $sContent, $aMatches) === false)
-                    return $this->_failedTemplatePattern(false);
-
-                $sValue = '';
+            else {
                 if(isset($aMatches[1]) && !empty($aMatches[1]))
                     if(is_array($aValuesSrc[$i]) && isset($aValuesSrc[$i]['content']) && isset($aValuesSrc[$i]['condition']) && $aValuesSrc[$i]['condition'])
                         $sValue .= $this->parseHtmlByContent($aMatches[1], $aValuesSrc[$i]['content'], $mixedKeyWrapperHtml);
-            } 
-            else 
-                continue;
+            }
 
             $aKeys[] = $sKey;
             $aValues[] = str_replace('$', '\\$', str_replace('\\', '\\\\', $sValue));
@@ -3690,10 +3688,12 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         try {
             $oTemplate = &$this;
 
-            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn)
+            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn) {
                 $sContent = preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $aVariables, $mixedKeyWrapperHtml, $sCheckIn) {
                     return $oTemplate->parseHtmlByName($aMatches[1], $aVariables, $mixedKeyWrapperHtml, $sCheckIn);
                 }, $sContent);
+                $this->checkPatternResult($sContent);
+            }
 
             $sContent = $this->_parseContentKeys($sContent, array(
                 "'<bx_menu:([^\s]+) \/>'s" => 'get_menu',
@@ -3719,13 +3719,15 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         ));
 
         //--- Parse Predefined Keys ---//
-        $sContent = preg_replace($aKeys, $aValues, $sContent);
-
-        //--- Parse System Keys ---//
         try {
+            $sContent = preg_replace($aKeys, $aValues, $sContent);
+            $this->checkPatternResult($sContent);
+
+            //--- Parse System Keys ---//
             $sContent = preg_replace_callback("'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", function($aMatches) use($oTemplate, $mixedKeyWrapperHtml) {
                 return $oTemplate->parseSystemKey($aMatches[1], $mixedKeyWrapperHtml);
             }, $sContent);
+            $this->checkPatternResult($sContent);
         }
         catch(Exception $oException) {
             bx_log('sys_template', "Error in _parseContent method. Cannot parse System Keys.\n" . 
@@ -3734,7 +3736,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 BX_LOG_ERR
             );
 
-            return '';
+            $sContent = '';
         }
 
         return $sContent;
@@ -3763,8 +3765,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
             if(strpos($aKeys[$i], 'bx_repeat:') === 0) {
                 $aMatches = array();
-                if(preg_match($sKey, $sContent, $aMatches) === false)
-                    return $this->_failedTemplatePattern(true);
+                if(preg_match($sKey, $sContent, $aMatches) === false) {
+                    return $this->failedTemplatePattern(true);
+                }
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
@@ -3782,8 +3785,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             } 
             else if(strpos($aKeys[$i], 'bx_if:') === 0) {
                 $aMatches = array();
-                if(preg_match($sKey, $sContent, $aMatches) === false)
-                    return $this->_failedTemplatePattern(true);
+                if(preg_match($sKey, $sContent, $aMatches) === false) {
+                    return $this->failedTemplatePattern(true);
+                }
 
                 $sValue = '';
                 if(isset($aMatches[1]) && !empty($aMatches[1])) {
@@ -3818,8 +3822,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
                     return $mixedResult;
                 }, $sContent);
-                if($sContent === null)
-                    return $this->_failedTemplatePattern(true);
+                if($sContent === null) {
+                    return $this->failedTemplatePattern(true);
+                }
             }
 
             $sContent = $this->_parseContentKeys($sContent);
@@ -3848,16 +3853,24 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse Predefined Keys ---//
         $sContent = preg_replace($aKeys, $aValues, $sContent);
-        if($sContent === null)
-            return $this->_failedTemplatePattern(true);
+        if($sContent === null) {
+            return $this->failedTemplatePattern(true);
+        }
 
         //--- Parse System Keys ---//
         $sContent = preg_replace( "'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", "<?php echo \$this->parseSystemKey('\\1', \$mixedKeyWrapperHtml);?>", $sContent);
 
-        return $sContent === null ? $this->_failedTemplatePattern(true) : $sContent;
+        return $sContent === null ? $this->failedTemplatePattern(true) : $sContent;
     }
 
-    private function _failedTemplatePattern($bCompiling)
+    private function checkPatternResult($sContent): void
+    {
+        if($sContent === null) {
+            throw new BxDolTemplatePatternException(preg_last_error_msg());
+        }
+    }
+
+    private function failedTemplatePattern($bCompiling)
     {
         $sStage = $bCompiling ? '_compileContent' : '_parseContent';
         bx_log('sys_template', $sStage . ' PCRE failure: ' . preg_last_error_msg(), BX_LOG_ERR);
@@ -3923,8 +3936,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             }, $sContent);
 
             // The next pattern would replace the PCRE error and coerce null to an empty string.
-            if($sContent === null)
-                throw new RuntimeException('PCRE parse failed: ' . preg_last_error_msg());
+            $this->checkPatternResult($sContent);
         }
 
         return $sContent;
