@@ -6,7 +6,7 @@
     overflow-wrap: anywhere;
 }
 .dark .bx-rep-home { --rep-accent: #5eead4; }
-.bx-rep-home small { display: block; opacity: .76; font-size: .875rem; }
+.bx-rep-home small { display: block; font-size: .875rem; }
 .bx-rep-home strong { font-size: 1.0625rem; }
 .bx-rep-head, .bx-rep-links, .bx-rep-person { display: flex; align-items: center; gap: .625rem; }
 .bx-rep-person b { margin-inline-start: auto; }
