@@ -94,7 +94,9 @@
     <string name="_bx_groups_form_price_input_sys_do_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_groups_form_price_input_do_cancel"><![CDATA[Cancel]]></string>
 
+    <string name="_bx_groups_acl_action_create_closed"><![CDATA[Create closed groups]]></string>
     <string name="_bx_groups_acl_action_create_profile"><![CDATA[Create Group]]></string>
+    <string name="_bx_groups_acl_action_create_secret"><![CDATA[Create secret groups]]></string>
     <string name="_bx_groups_acl_action_use_paid_join"><![CDATA[Use paid join]]></string>
     <string name="_bx_groups_acl_action_delete_profile"><![CDATA[Delete Group]]></string>
     <string name="_bx_groups_acl_action_view_profile"><![CDATA[View Group]]></string>

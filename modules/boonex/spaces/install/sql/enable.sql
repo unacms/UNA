@@ -471,6 +471,14 @@ INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`,
 SET @iIdActionProfileCreate = LAST_INSERT_ID();
 
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
+('bx_spaces', 'create closed entry', NULL, '_bx_spaces_acl_action_create_closed', '', 0, 1);
+SET @iIdActionProfileCreateClosed = LAST_INSERT_ID();
+
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
+('bx_spaces', 'create secret entry', NULL, '_bx_spaces_acl_action_create_secret', '', 0, 1);
+SET @iIdActionProfileCreateSecret = LAST_INSERT_ID();
+
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('bx_spaces', 'use paid join', NULL, '_bx_spaces_acl_action_use_paid_join', '', 1, 1);
 SET @iIdActionUsePaidJoin = LAST_INSERT_ID();
 
@@ -513,6 +521,20 @@ INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`) VALUES
 (@iModerator, @iIdActionProfileCreate),
 (@iAdministrator, @iIdActionProfileCreate),
 (@iPremium, @iIdActionProfileCreate),
+
+(@iStandard, @iIdActionProfileCreateClosed),
+(@iUnconfirmed, @iIdActionProfileCreateClosed),
+(@iPending, @iIdActionProfileCreateClosed),
+(@iModerator, @iIdActionProfileCreateClosed),
+(@iAdministrator, @iIdActionProfileCreateClosed),
+(@iPremium, @iIdActionProfileCreateClosed),
+
+(@iStandard, @iIdActionProfileCreateSecret),
+(@iUnconfirmed, @iIdActionProfileCreateSecret),
+(@iPending, @iIdActionProfileCreateSecret),
+(@iModerator, @iIdActionProfileCreateSecret),
+(@iAdministrator, @iIdActionProfileCreateSecret),
+(@iPremium, @iIdActionProfileCreateSecret),
 
 -- use paid join
 (@iStandard, @iIdActionUsePaidJoin),

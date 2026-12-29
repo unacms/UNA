@@ -99,7 +99,9 @@
     <string name="_bx_spaces_form_price_input_sys_do_cancel"><![CDATA[Отменить]]></string>
     <string name="_bx_spaces_form_price_input_do_cancel"><![CDATA[Отменить]]></string>
 
+    <string name="_bx_spaces_acl_action_create_closed"><![CDATA[Создавать закрытые пространства]]></string>
     <string name="_bx_spaces_acl_action_create_profile"><![CDATA[Создать пространство]]></string>
+    <string name="_bx_spaces_acl_action_create_secret"><![CDATA[Создавать секретные пространства]]></string>
     <string name="_bx_spaces_acl_action_use_paid_join"><![CDATA[Использовать платный вход в пространство]]></string>
     <string name="_bx_spaces_acl_action_delete_profile"><![CDATA[Удалить пространство]]></string>
     <string name="_bx_spaces_acl_action_view_profile"><![CDATA[Просмотреть пространство]]></string>

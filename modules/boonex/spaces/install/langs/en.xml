@@ -99,7 +99,9 @@
     <string name="_bx_spaces_form_price_input_sys_do_cancel"><![CDATA[Cancel]]></string>
     <string name="_bx_spaces_form_price_input_do_cancel"><![CDATA[Cancel]]></string>
 
+    <string name="_bx_spaces_acl_action_create_closed"><![CDATA[Create closed spaces]]></string>
     <string name="_bx_spaces_acl_action_create_profile"><![CDATA[Create Space]]></string>
+    <string name="_bx_spaces_acl_action_create_secret"><![CDATA[Create secret spaces]]></string>
     <string name="_bx_spaces_acl_action_use_paid_join"><![CDATA[Use paid join]]></string>
     <string name="_bx_spaces_acl_action_delete_profile"><![CDATA[Delete Space]]></string>
     <string name="_bx_spaces_acl_action_view_profile"><![CDATA[View Space]]></string>

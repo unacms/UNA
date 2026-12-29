@@ -96,11 +96,82 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
                 unset($this->aInputs[$CNF['FIELD_PUBLISHED']]);
 
         parent::initChecker ($aValues, $aSpecificValues);
+
+        $sField = $CNF['FIELD_ALLOW_VIEW_TO'] ?? '';
+        if(empty($CNF['ACL_CREATE_BY_VISIBILITY']) || !isset($this->aInputs[$sField]))
+            return;
+
+        $aInput = &$this->aInputs[$sField];
+        $sCurrent = $aContentInfo[$sField] ?? null;
+        $aDenied = [];
+        foreach(array_keys($CNF['ACL_CREATE_BY_VISIBILITY']) as $sVisibility)
+            if(($sError = $this->visibilityError($sVisibility, $sCurrent)) !== false)
+                $aDenied[$sVisibility] = $sError;
+
+        if($this->isSubmitted())
+            $this->checkVisibility([], $aContentInfo, $aDenied);
+
+        if(!$aDenied)
+            return;
+
+        $aOptions = &$aInput['values'];
+        foreach($aOptions as $i => $aOption) {
+            if(!isset($aDenied[$aOption['key']]))
+                continue;
+
+            // Remove the separator before Closed and Secret if both are unavailable.
+            if(count($aDenied) === count($CNF['ACL_CREATE_BY_VISIBILITY']) && !empty($aOptions[$i - 1]['attrs']['disabled']))
+                unset($aOptions[$i - 1]);
+            unset($aOptions[$i]);
+        }
+        $aOptions = array_values($aOptions);
+
+        // A restricted default must never silently select a more public audience.
+        if(is_scalar($aInput['value']) && isset($aDenied[$aInput['value']])) {
+            $aInput['value'] = '';
+            array_unshift($aOptions, ['key' => '', 'value' => _t('_sys_select')]);
+        }
+    }
+
+    protected function visibilityError($sValue, $sCurrent)
+    {
+        // A change in membership must not force an existing group to go public.
+        $sAction = $this->_oModule->_oConfig->CNF['ACL_CREATE_BY_VISIBILITY'][$sValue] ?? null;
+        if(!$sAction || $sValue === $sCurrent)
+            return false;
+
+        $aCheck = checkActionModule(bx_get_logged_profile_id(), $sAction, $this->_oModule->getName());
+        return $aCheck[CHECK_ACTION_RESULT] === CHECK_ACTION_RESULT_ALLOWED ? false : $aCheck[CHECK_ACTION_MESSAGE];
+    }
+
+    // Check the final value too, including programmatic overrides of submitted fields.
+    protected function checkVisibility($aValsToAdd, $aContentInfo = [], $aDenied = null)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(empty($CNF['ACL_CREATE_BY_VISIBILITY']))
+            return true;
+
+        $sField = $CNF['FIELD_ALLOW_VIEW_TO'];
+        $sValue = $aValsToAdd[$sField] ?? (isset($this->aInputs[$sField]) ? $this->getCleanValue($sField) : null);
+        if(is_array($sValue))
+            $sError = _t('_sys_ps_ferr_incorrect_select');
+        else
+            $sError = $aDenied === null ? $this->visibilityError($sValue, $aContentInfo[$sField] ?? null) : ($aDenied[$sValue] ?? false);
+        if($sError === false)
+            return true;
+
+        if(isset($this->aInputs[$sField]))
+            $this->aInputs[$sField]['error'] = $sError;
+        $this->setValid(false);
+        return false;
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
+
+        if(!$this->checkVisibility($aValsToAdd))
+            return false;
 
         if(isset($CNF['FIELD_ADDED']) && empty($aValsToAdd[$CNF['FIELD_ADDED']])) {
             $iAdded = 0;
@@ -145,6 +216,9 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         }
 
         $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
+
+        if(!$this->checkVisibility($aValsToAdd, $aContentInfo))
+            return false;
 
         $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
         if($mixedResult && ($iAuthorId = (int)$this->getCleanValue($CNF['FIELD_AUTHOR'])) && (int)$aContentInfo[$CNF['FIELD_AUTHOR']] != $iAuthorId) {
