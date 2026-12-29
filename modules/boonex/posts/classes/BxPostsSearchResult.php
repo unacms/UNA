@@ -23,6 +23,11 @@ class BxPostsSearchResult extends BxBaseModTextSearchResult
             'table' => 'bx_posts_posts',
             'ownFields' => array('id', 'title', 'abstract', 'text', 'thumb', 'thumb_data', 'author', 'added', 'labels', 'location'),
             'searchFields' => array(),
+            'keyword_filters' => [
+                'category' => ['cat', '='],
+                'created_from' => ['added', '>='],
+                'created_before' => ['added', '<'],
+            ],
             'restriction' => array(
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),
                 'featured' => array('value' => '', 'field' => 'featured', 'operator' => '<>'),

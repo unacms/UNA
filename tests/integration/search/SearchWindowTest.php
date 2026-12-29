@@ -453,6 +453,47 @@ class SearchWindowTest extends ApiV2TestCase
         }
     }
 
+    public function testAdditionalKeywordConditionsStayWithinTheSection(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'grow' . bin2hex(random_bytes(5));
+        $iFirst = $this->post($iOwner, $sWord . ' sunflowers');
+        $iSecond = $this->post($iOwner, $sWord . ' roses');
+        $this->post($iOwner, $sWord . ' hidden', BX_DOL_PG_MEONLY);
+        $this->post($iOwner, 'Other plants');
+
+        $this->asViewer(0);
+        $oService = new BxTemplServicesSearch();
+        $aEntry = BxDolDb::getInstance()->getRow('SELECT cat, added FROM bx_posts_posts WHERE id = :id', ['id' => $iFirst]);
+        BxDolDb::getInstance()->query('UPDATE bx_posts_posts SET added = :added WHERE id = :id',
+            ['added' => (int)$aEntry['added'] - 60, 'id' => $iSecond]);
+        $aFilters = ['category' => $aEntry['cat'], 'created_from' => (int)$aEntry['added'] - 60];
+        $sHtml = $oService->serviceKeywordSearchWithCondition('bx_posts', $sWord, $aFilters);
+        $this->assertStringContainsString('sunflowers', $sHtml);
+        $this->assertStringContainsString('roses', $sHtml);
+        $this->assertStringNotContainsString($sWord . ' hidden', $sHtml);
+        $this->assertStringNotContainsString('Other plants', $sHtml);
+        $aQuery = $_GET;
+        try {
+            $_GET['start'] = 80;
+            $_GET['per_page'] = 1;
+            $this->assertSame('', $oService->serviceKeywordSearchWithCondition('bx_posts', $sWord, ['created_before' => 0]));
+            $sPage = $oService->serviceKeywordSearchWithCondition('bx_posts', $sWord, $aFilters, 0, 10);
+            $this->assertStringContainsString('sunflowers', $sPage);
+            $this->assertStringContainsString('roses', $sPage);
+            $sOlder = $oService->serviceKeywordSearchWithCondition('bx_posts', $sWord, $aFilters + ['created_before' => $aEntry['added']], 0, 1);
+            $this->assertStringContainsString('roses', $sOlder);
+            $this->assertStringNotContainsString('sunflowers', $sOlder);
+        } finally {
+            $_GET = $aQuery;
+        }
+        foreach ([['created_before' => $aEntry['added'] - 60], ['category' => 999999], ['status' => 1],
+            ['category' => ['field' => 'id']], ['category' => -1], [], ['category' => '1.5']] as $aInvalid)
+            $this->assertSame('', $oService->serviceKeywordSearchWithCondition('bx_posts', $sWord, $aInvalid));
+        $this->assertSame('', $oService->serviceKeywordSearchWithCondition('unknown', $sWord, $aFilters));
+        $this->assertSame('', $oService->serviceKeywordSearchWithCondition('bx_posts', '', $aFilters));
+    }
+
     public function testExactKeywordForPublicPostOnly(): void
     {
         $iOwner = $this->seedPooledPerson();

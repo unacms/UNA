@@ -18,6 +18,52 @@ class BxBaseServicesSearch extends BxDol
     }
 
     /**
+     * Search one enabled section with additional, module-defined conditions.
+     * @code bx_srv('system', 'keyword_search_with_condition', ['bx_posts', 'garden', ['category' => 3]], 'TemplServicesSearch'); @endcode
+     *
+     * A search result declares keyword_filters as name => [column, comparison].
+     * Only opt in public integer fields. The caller supplies values, never SQL.
+     * All filters must match. Return the usual HTML units without a pager.
+     */
+    public function serviceKeywordSearchWithCondition($sSection, $sKeyword, $aFilters, $iStart = 0, $iPerPage = 0)
+    {
+        if (!is_string($sSection) || !is_string($sKeyword) || !trim($sKeyword) || !is_array($aFilters) || !$aFilters)
+            return '';
+
+        // The external search adapter does not apply database restrictions. Use the
+        // section's own result class for the entire query, including its visibility rules.
+        $aSection = BxDolSearch::getSections(true)[$sSection] ?? null;
+        if (!$aSection)
+            return '';
+
+        $oResult = (new BxTemplSearch([$sSection]))->getSearchResultObject($sSection);
+        if (!$oResult || empty($oResult->aCurrent['keyword_filters']))
+            return '';
+
+        foreach ($aFilters as $sName => $mixedValue) {
+            $aRule = $oResult->aCurrent['keyword_filters'][$sName] ?? null;
+            if (!is_array($aRule) || !isset($aRule[0], $aRule[1]) || (!is_int($mixedValue) && !is_string($mixedValue))
+                || filter_var($mixedValue, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false)
+                return '';
+
+            [$sColumn, $sOperator] = $aRule;
+            if (!BxDolDb::getInstance()->isValidFieldName($sColumn, true) || !in_array($sOperator, ['=', '>=', '<=', '>', '<'], true))
+                return '';
+
+            $oResult->aCurrent['restriction'][] = ['field' => $sColumn, 'operator' => $sOperator, 'value' => (int)$mixedValue];
+        }
+
+        $oResult->setId($aSection['id']);
+        $oResult->setSingleSearch(true);
+        $oResult->setCenterContentUnitSelector(false);
+        $oResult->setCustomSearchCondition(['keyword' => $sKeyword]);
+        $oResult->aCurrent['paginate']['forceStart'] = bx_api_get_start($iStart);
+        $iDefault = bx_api_get_per_page(getParam('sys_per_page_search_keyword_single'), BX_DOL_SEARCH_RESULTS_PER_PAGE_DEFAULT);
+        $oResult->aCurrent['paginate']['forcePerPage'] = bx_api_get_per_page($iPerPage, $iDefault);
+        return $oResult->processingRaw();
+    }
+
+    /**
      * @page service Service Calls
      * @section bx_system_general System Services 
      * @subsection bx_system_general-general General
