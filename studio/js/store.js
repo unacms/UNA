@@ -408,7 +408,7 @@ BxDolStudioStore.prototype.changePage = function(sType) {
 			$('#bx-std-pmi-' + sType).addClass('bx-std-pmi-active');
 
 			$('#' + $this.sIdPageContent).bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
-				$(this).html(oData.content).bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
+				$(this).html(oData.content).bxProcessHtml().bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
 			});
 		},
 		'json'
@@ -418,35 +418,38 @@ BxDolStudioStore.prototype.changePage = function(sType) {
 };
 
 BxDolStudioStore.prototype.changePagePaginate = function(oButton, sType, mixedValue, iStart, iPerPage) {
-    var oDate = new Date();
     var $this = this;
+    var oBlock = $(oButton).closest('.bx-std-block-content');
+    if(!oBlock.length || oBlock.data('bx-paging'))
+        return false;
 
+    function restorePager() {
+        oBlock.removeData('bx-paging');
+        bx_std_loading_btn(oButton, false);
+    }
+
+    oBlock.data('bx-paging', true);
     bx_std_loading_btn(oButton, true);
 
-    $.get(
-        this.sActionsUrl,
-        {
-            str_action: 'get-products-by-page',
-            str_type: sType,
-            str_value: mixedValue,
-            str_start: iStart,
-            str_per_page: iPerPage,
-            _t:oDate.getTime()
-        },
-        function(oData) {
-            bx_std_loading_btn(oButton, false);
+    $.get(this.sActionsUrl, {
+        str_action: 'get-products-by-page',
+        str_type: sType,
+        str_value: mixedValue,
+        str_start: iStart,
+        str_per_page: iPerPage,
+        _t: Date.now()
+    }, function(oData) {
+        if(!oData || oData.code != 0 || !oData.content) {
+            restorePager();
+            if(oData && oData.message)
+                $this.showNotification(oData.message);
+            return;
+        }
 
-                if(oData.code != 0) {
-                    $this.showNotification(oData.message);
-                    return;
-                }
-
-                $(oButton).parents('.bx-std-block-content:first').bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
-                    $(this).html(oData.content).bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
-                });
-        },
-        'json'
-    );
+        oBlock.bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
+            oBlock.removeData('bx-paging').html(oData.content).bxProcessHtml().bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
+        });
+    }, 'json').fail(restorePager);
 
     return true;
 };

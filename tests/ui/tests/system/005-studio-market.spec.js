@@ -47,3 +47,46 @@ test("Market distinguishes scheduled and completed installs and recovers on fail
         }
     }
 });
+
+test("Popular keeps its pager usable after loading a page and after a failed request", async ({ page }) => {
+    await page.goto("login");
+    await preLogin(page, process.env.userAdminEmail, process.env.userAdminPwd);
+    await page.waitForURL((url) => !url.pathname.endsWith("/login"));
+    await page.goto("studio/store.php?page=downloaded");
+
+    // Use the local Market shell so the test needs neither a Market account nor a live catalogue.
+    const block = page.locator(".bx-std-block-content:has(.bx-std-paginate)").first();
+    const markup = (start) => `<div class="bx-std-products">Page ` + (start / 2 + 1) + `</div>
+        <div class="bx-std-paginate"><div class="bx-paginate bx-paginate-simple">
+            <a class="bx-btn bx-paginate-btn-prev" href="#" onclick="oBxDolStudioStore.changePagePaginate(this, 'popular', null, 0, 2); return false"><i class="sys-icon chevron-left"></i></a>
+            <a class="bx-btn bx-paginate-btn-next" href="#" onclick="oBxDolStudioStore.changePagePaginate(this, 'popular', null, 2, 2); return false"><i class="sys-icon chevron-right"></i></a>
+        </div></div>`;
+    await block.evaluate((element, html) => { $(element).html(html).bxProcessHtml(); }, markup(0));
+    const next = block.locator(".bx-paginate-btn-next");
+    const prev = block.locator(".bx-paginate-btn-prev");
+    const starts = [];
+    await page.route("**/studio/store.php?*str_action=get-products-by-page*", (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const start = Number(params.get("str_start"));
+        starts.push(start);
+        if (starts.length === 2) return route.abort();
+        return route.fulfill({ json: { code: 0, content: markup(start) } });
+    });
+    await expect(next.locator("svg")).toBeVisible();
+    // Repeated activation while the request is pending must not fetch the page twice.
+    await next.evaluate((link) => {
+        link.click();
+        link.click();
+    });
+    await expect(block.locator(".bx-std-products")).toHaveText("Page 2");
+    await expect(prev.locator("svg")).toBeVisible();
+    await expect(next.locator("svg")).toBeVisible();
+    await prev.click();
+    await expect.poll(() => starts.length).toBe(2);
+    await expect(prev).not.toHaveAttribute("aria-disabled", "true");
+    await expect(prev.locator("svg")).toBeVisible();
+    await prev.click();
+    await expect(block.locator(".bx-std-products")).toHaveText("Page 1");
+    await expect(next.locator("svg")).toBeVisible();
+    expect(starts).toEqual([2, 0, 0]);
+});
