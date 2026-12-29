@@ -936,6 +936,19 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
             case 'gh_issue_url':
                 return infoIcon('GitBranch')
 
+            // a task's claim (who works on it now, until when) and the open tasks it waits for
+            case 'claimed_by':
+                return infoIcon('UserRoundCheck')
+
+            case 'lease_until':
+                return infoIcon('Timer')
+
+            case 'depends_on':
+                return infoIcon('Hourglass')
+
+            case 'question':
+                return infoIcon('MessageCircleQuestion')
+
             case 'views':
                 return infoIcon('Eye')
 
