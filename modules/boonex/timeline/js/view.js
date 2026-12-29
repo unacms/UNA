@@ -51,9 +51,6 @@ function BxTimelineView(oOptions) {
 
     this._oFiltersPopupOptions = {};
 
-    if(typeof window.glBxTimelineVapPlayers === 'undefined')
-        window.glBxTimelineVapPlayers = [];
-
     //--- Use Scroll for Attachments.
     this._bScrollForFiles = true;
 
@@ -85,22 +82,6 @@ BxTimelineView.prototype.init = function(bForceInit)
         //--- Init Video Autoplay
         if(this._sVideosAutoplay != 'off') {
             this.initVideosAutoplay(this.oView);
-
-            this.oView.on('hide')
-
-            $(window).on('scroll', function() {
-                if(!$this.oView.is(':visible'))
-                    return;
-
-                if(!window.requestAnimationFrame) 
-                    setTimeout(function() {
-                        $this.autoplayVideos($this.oView, $this._fVapOffsetStart, $this._fVapOffsetStop);
-                    }, 100);
-                else
-                    window.requestAnimationFrame(function() {
-                        $this.autoplayVideos($this.oView, $this._fVapOffsetStart, $this._fVapOffsetStop);
-                    });
-            });
         }
 
         //--- Blink (highlight) necessary items
@@ -286,96 +267,132 @@ BxTimelineView.prototype.initInfiniteScroll = function(oParent)
 
 BxTimelineView.prototype.initVideosAutoplay = function(oParent)
 {
-    var $this = this;
-
-    if(this._sVideosAutoplay == 'off')
+    if(this._sVideosAutoplay === 'off' || !oParent.length || !window.playerjs) {
         return;
+    }
 
+    if(!this._onVideoScroll) {
+        this._onVideoScroll = this.scheduleVideoPlayback.bind(this);
+        $(window).on('scroll', this._onVideoScroll);
+    }
     this.initVideos(oParent);
+    var oRoot = oParent[0];
+    if(!this._videoPlayers) {
+        this._videoPlayers = new WeakMap();
+    }
 
-    var sPrefix = oParent.hasClass(this.sClassView) ? oParent.attr('id') : oParent.parents('.' + this.sClassView + ':first').attr('id');
-
-    oParent.find('iframe').each(function() {
-        var sPlayer = sPrefix + '_' + $(this).attr('id');
-        if(window.glBxTimelineVapPlayers[sPlayer])
-            return;
-
-        var oPlayer = new playerjs.Player(this);
-        if($this._sVideosAutoplay == 'on_mute')
-            oPlayer.mute();
-
-        var fFixHeight = function () {
-            $('#' + sPlayer).height(($('#' + sPlayer).contents().find('video').height()) + 'px');
+    // Provider cards may replace their placeholder with an iframe after the feed renders.
+    if(this._videoRoot !== oRoot) {
+        if(this._videoRoot) {
+            this._videoRoot.removeEventListener('load', this._onVideoLoad, true);
+        }
+        this._videoRoot = oRoot;
+        this._onVideoLoad = (oEvent) => {
+            if(oEvent.target.tagName === 'IFRAME') {
+                this.initVideoPlayer(oEvent.target);
+            }
         };
-        oPlayer.on('ready', fFixHeight);
-        oPlayer.on('play', fFixHeight);
+        oRoot.addEventListener('load', this._onVideoLoad, true);
+    }
 
-        window.glBxTimelineVapPlayers[sPlayer] = oPlayer;
+    oParent.find('iframe[src]').each((i, oFrame) => this.initVideoPlayer(oFrame));
+};
+
+BxTimelineView.prototype.scheduleVideoPlayback = function()
+{
+    if(this._videoScrollPending || this._sVideosAutoplay === 'off') {
+        return;
+    }
+
+    this._videoScrollPending = true;
+    window.requestAnimationFrame(() => {
+        this._videoScrollPending = false;
+        if(this.oView.is(':visible')) {
+            this.autoplayVideos(this.oView, this._fVapOffsetStart, this._fVapOffsetStop);
+        }
+    });
+};
+
+BxTimelineView.prototype.initVideoPlayer = function(oFrame)
+{
+    if(!/^https?:/i.test(oFrame.src) || !oFrame.closest('.' + this.sClassItem)) {
+        return;
+    }
+
+    if(!oFrame.classList.contains(this.sSP + '-video-iframe') && !oFrame.closest('.' + this.sSP + '-il-embed-provider, .bx-embed-link')) {
+        return;
+    }
+
+    var oCurrent = this._videoPlayers.get(oFrame);
+    if(oCurrent && oCurrent.src === oFrame.src) {
+        return;
+    }
+
+    // Player.js assigns onload on frames that have not advertised readiness yet.
+    var fOnLoad = oFrame.onload;
+    var oPlayer = new playerjs.Player(oFrame);
+    if(fOnLoad && oFrame.onload !== fOnLoad) {
+        oFrame.addEventListener('load', oFrame.onload, {once: true});
+        oFrame.onload = fOnLoad;
+    }
+    var oEntry = {src: oFrame.src, player: oPlayer, ready: false};
+    this._videoPlayers.set(oFrame, oEntry);
+    oPlayer.on('ready', () => {
+        if(oFrame.src !== oEntry.src || !this._videoRoot.contains(oFrame) || this._videoPlayers.get(oFrame) !== oEntry || this._sVideosAutoplay === 'off') {
+            return;
+        }
+
+        var bMuted = this._sVideosAutoplay === 'on_mute';
+        if(!oPlayer.supports('method', bMuted ? ['play', 'pause', 'mute'] : ['play', 'pause'])) {
+            return;
+        }
+
+        if(bMuted) {
+            oPlayer.mute();
+        }
+        oEntry.ready = true;
+        this.updateVideoPlayback(oFrame, oPlayer, this._fVapOffsetStart, this._fVapOffsetStop);
+    });
+};
+
+BxTimelineView.prototype.updateVideoPlayback = function(oFrame, oPlayer, fOffsetStart, fOffsetStop)
+{
+    var oRect = oFrame.getBoundingClientRect();
+    var iHeight = $(window).height();
+    if(oRect.height && oRect.top <= iHeight * fOffsetStart && oRect.bottom >= iHeight * fOffsetStop) {
+        oPlayer.play();
+    } else {
+        oPlayer.pause();
+    }
+};
+
+BxTimelineView.prototype.forEachVideoPlayer = function(oView, fAction)
+{
+    if(!this._videoPlayers) {
+        return;
+    }
+
+    oView.find('.' + this.sClassItem + ' iframe').each((i, oFrame) => {
+        var oEntry = this._videoPlayers.get(oFrame);
+        if(oEntry && oEntry.ready && oEntry.src === oFrame.src) {
+            fAction(oFrame, oEntry.player);
+        }
     });
 };
 
 BxTimelineView.prototype.autoplayVideos = function(oView, fOffsetStart, fOffsetStop)
 {
-    var $this = this;
-
-    var oItems = oView.find('.' + this.sClassItem);
-    var sPrefix = oView.attr('id') + '_';
-
-    oItems.each(function() {
-        $(this).find('iframe').each(function() {
-            var oFrame = $(this);
-            var oPlayer = window.glBxTimelineVapPlayers[sPrefix + oFrame.attr('id')];
-            if(!oPlayer)
-                return;
-
-            var iFrameTop = oFrame.offset().top;
-            var iFrameBottom = iFrameTop + oFrame.height();
-            var iWindowTop = $(window).scrollTop();
-            var iWindowHeight = $(window).height();
-            if(iFrameTop <= iWindowTop + iWindowHeight * fOffsetStart && iFrameBottom >= iWindowTop + iWindowHeight * fOffsetStop)
-                oPlayer.play();
-            else
-                oPlayer.pause();
-        });
-    });
+    this.forEachVideoPlayer(oView, (oFrame, oPlayer) => this.updateVideoPlayback(oFrame, oPlayer, fOffsetStart, fOffsetStop));
 };
 
 BxTimelineView.prototype.playVideos = function(oView)
 {
-    var $this = this;
-
-    var oItems = oView.find('.' + this.sClassItem);
-    var sPrefix = oView.attr('id') + '_';
-
-    oItems.each(function() {
-        $(this).find('iframe').each(function() {
-            var oFrame = $(this);
-            var oPlayer = window.glBxTimelineVapPlayers[sPrefix + oFrame.attr('id')];
-            if(!oPlayer)
-                return;
-
-            oPlayer.play();
-        });
-    });
+    this.forEachVideoPlayer(oView, (oFrame, oPlayer) => oPlayer.play());
 };
 
 BxTimelineView.prototype.pauseVideos = function(oView)
 {
-    var $this = this;
-
-    var oItems = oView.find('.' + this.sClassItem);
-    var sPrefix = oView.attr('id') + '_';
-
-    oItems.each(function() {
-        $(this).find('iframe').each(function() {
-            var oFrame = $(this);
-            var oPlayer = window.glBxTimelineVapPlayers[sPrefix + oFrame.attr('id')];
-            if(!oPlayer)
-                return;
-
-            oPlayer.pause();
-        });
-    });
+    this.forEachVideoPlayer(oView, (oFrame, oPlayer) => oPlayer.pause());
 };
 
 BxTimelineView.prototype.reload = function(oSource, onLoad)
@@ -429,16 +446,22 @@ BxTimelineView.prototype.changeView = function(oLink, sType, oRequestParams)
     if(oViews.find(sView).length !== 0) {
         activate();
         oViewBefore.hide();
+        this.initView();
+        var fShowView = () => {
+            oViews.find(sView).show();
+            if(this.bViewTimeline && this._sVideosAutoplay !== 'off') {
+                this.initVideosAutoplay(this.oView);
+                this.scheduleVideoPlayback();
+            }
+        };
         if(bViewPlaceholder) {
             oViewPlaceholder.bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed, function() {
                 oViewPlaceholder.hide();
-                oViews.find(sView).show();
-            });            
+                fShowView();
+            });
+        } else {
+            fShowView();
         }
-        else
-            oViews.find(sView).show();
-
-        this.initView();
         return;
     }
 
