@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Payment">
+    <string_add name="_bx_payment_metric_orders_created_today"><![CDATA[Заказы, созданные сегодня]]></string_add>
+    <string_add name="_bx_payment_metric_payments_registered_today"><![CDATA[Платежи, зарегистрированные сегодня]]></string_add>
+</resources>

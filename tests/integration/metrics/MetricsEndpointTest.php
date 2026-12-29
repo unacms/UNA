@@ -171,6 +171,62 @@ class MetricsEndpointTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('una_cron_last_success', $s);
     }
 
+    public function testPaymentMetricsAreOptionalAndCountRegistrationsRatherThanLines(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_payment'))
+            $this->markTestSkipped('Payment is not enabled.');
+
+        $aNames = ['una_orders_created_today', 'una_payments_registered_today'];
+        $aOptions = $this->service()->serviceGetOptionsMetrics();
+        $this->select(['una_users']);
+        $sOff = $this->response()['body'];
+        $iFrom = strtotime('today');
+        $iUntil = strtotime('tomorrow', $iFrom);
+        $oDb = BxDolModule::getInstance('bx_payment')->_oDb;
+        $aBefore = [];
+        foreach ($aNames as $sName) {
+            $this->assertNotEmpty($aOptions[$sName]);
+            $this->assertStringNotContainsString($sName, $sOff);
+            $aBefore[$sName] = $oDb->getMetricCount($sName, $iFrom, $iUntil);
+            $this->assertIsInt($aBefore[$sName]);
+        }
+        $this->assertNull($oDb->getMetricCount('unknown', $iFrom, $iUntil));
+
+        $aOrders = [];
+        $aLines = [];
+        $sLicense = bin2hex(random_bytes(8));
+        try {
+            foreach ([$iFrom, $iUntil - 1, $iFrom - 1, $iUntil] as $iDate) {
+                $oDb->query("INSERT INTO `bx_payment_transactions_pending` (`date`, `items`, `customs`, `data`) VALUES (:date, '', '', '')", ['date' => $iDate]);
+                $aOrders[] = (int)$oDb->lastId();
+            }
+
+            // Two lines for one payment, another registration on the same order,
+            // a free line, a missing license and two payments outside the day.
+            foreach ([[$sLicense, 5, $iFrom], [$sLicense, 7, $iFrom], ['second', 1, $iUntil - 1],
+                ['free', 0, $iFrom], ['', 1, $iFrom], ['earlier', 1, $iFrom - 1], ['later', 1, $iUntil]] as [$sKey, $iAmount, $iDate]) {
+                $oDb->query("INSERT INTO `bx_payment_transactions` (`date`, `pending_id`, `license`, `amount`) VALUES (:date, :orderId, :license, :amount)",
+                    ['date' => $iDate, 'orderId' => $aOrders[0], 'license' => $sKey, 'amount' => $iAmount]);
+                $aLines[] = (int)$oDb->lastId();
+            }
+
+            $this->select($aNames);
+            $sText = $this->response()['body'];
+            foreach ($aNames as $sName) {
+                $this->assertStringContainsString("# TYPE $sName gauge\n", $sText);
+                $this->assertStringContainsString("\n$sName " . ($aBefore[$sName] + 2) . "\n", $sText);
+                $this->assertStringNotContainsString($sName . '{', $sText);
+            }
+            $this->assertStringNotContainsString($sLicense, $sText);
+        } finally {
+            foreach ($aLines as $iLine)
+                $oDb->query("DELETE FROM `bx_payment_transactions` WHERE `id` = :id", ['id' => $iLine]);
+            foreach ($aOrders as $iOrder) {
+                $oDb->query("DELETE FROM `bx_payment_transactions_pending` WHERE `id` = :id", ['id' => $iOrder]);
+            }
+        }
+    }
+
     public function testSystemMetricsValues()
     {
         $this->select(['una_users', 'una_users_new_today', 'una_users_online']);

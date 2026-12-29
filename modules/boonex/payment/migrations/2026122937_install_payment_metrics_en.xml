@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_payment_metric_orders_created_today"><![CDATA[Orders created today]]></string_add>
+    <string_add name="_bx_payment_metric_payments_registered_today"><![CDATA[Payments registered today]]></string_add>
+</resources>
