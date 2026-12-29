@@ -655,7 +655,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
                 $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']);
                 $aUploadingFilesNames = $aCompleteFilesNames = array();
 
-                if (bx_is_api()) {
+                // the apps, and API v2 (BxMessengerApiV2), send files that are uploaded already
+                if (bx_is_api() || bx_is_api_v2()) {
                     if (is_array($aFiles))
                         foreach ($aFiles as &$iFileId) {
                             if ($aFile = $oStorage->getFile($iFileId)) {

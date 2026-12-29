@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_shopify_form_entry_input_sys_code" old="Product handle"><![CDATA[Product ID or handle]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code" old="Product handle"><![CDATA[Product ID or handle]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code_inf" old="The Product handle can be found in 'Search engine listing preview' section when you are editing the product in Products section of your Shopify dashboard."><![CDATA[The Product ID is the number at the end of the product's URL in your Shopify dashboard. The Product handle can be found in 'Search engine listing preview' section when you are editing the product in Products section of your Shopify dashboard.]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code_err" old="Product ID is required. Please fill in this field."><![CDATA[Product ID or handle is required. Please fill in this field.]]></string_upd>
+    <string_upd name="_bx_shopify_err_load_product" old="Cannot load product. Please check your shop settings and product handle."><![CDATA[Cannot load product. Please check your shop settings and product ID or handle.]]></string_upd>
+</resources>
