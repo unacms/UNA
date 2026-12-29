@@ -121,8 +121,9 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     public function getLevelsMembersByDay()
     {
         $aResult = [];
-        foreach($this->getAll("SELECT `level`, FROM_UNIXTIME(`since`, '%Y-%m-%d') AS `day`, COUNT(*) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` GROUP BY `level`, `day` ORDER BY `level`, `day`") as $aRow)
+        foreach($this->getAll("SELECT `level`, FROM_UNIXTIME(`since`, '%Y-%m-%d') AS `day`, COUNT(*) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` GROUP BY `level`, `day` ORDER BY `level`, `day`") as $aRow) {
             $aResult[(int)$aRow['level']][(string)$aRow['day']] = (int)$aRow['count'];
+        }
 
         return $aResult;
     }
@@ -184,19 +185,22 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     public function getUsersStats($aProfileTables)
     {
         // the enabled apps are a part of the name: turning one on or off shows at once
-        $sCache = 'studio_dashboard_users_' . md5(json_encode([$aProfileTables, $this->getProfileApps()]));
+        $sCache = 'studio_dashboard_users_' . hash('sha256', json_encode([$aProfileTables, $this->getProfileApps()]));
         $aStats = $this->getCache($sCache, '', self::USERS_STATS_TTL);
-        if(is_array($aStats))
+        if(is_array($aStats)) {
             return $aStats;
+        }
 
         $aDays = [
             'accounts' => $this->getAccountsAddedByDay(),
             'active' => $this->getAccountsSeenByDay()
         ];
-        foreach($aProfileTables as $sModule => $aTable)
+        foreach($aProfileTables as $sModule => $aTable) {
             $aDays['profiles_' . $sModule] = $this->getEntriesAddedByDay($aTable['table'], $aTable['field']);
-        foreach($this->getLevelsMembersByDay() as $iLevel => $aLevelDays)
+        }
+        foreach($this->getLevelsMembersByDay() as $iLevel => $aLevelDays) {
             $aDays['level_' . $iLevel] = $aLevelDays;
+        }
 
         $aStats = [
             'accounts' => $this->getAccountsCount(),

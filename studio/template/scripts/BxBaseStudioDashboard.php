@@ -315,7 +315,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
 
         if(!$bDynamic) {
             $aTmplVarsPeriods = [];
-            foreach(['all', '7d', '30d', '1y'] as $sPeriod)
+            foreach(['all', '7d', '30d', '1y'] as $sPeriod) {
                 $aTmplVarsPeriods[] = [
                     'js_object' => $sJsObject,
                     'name' => $sPeriod,
@@ -323,6 +323,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
                     'selected' => $sPeriod == 'all' ? 'true' : 'false',
                     'tabindex' => $sPeriod == 'all' ? '0' : '-1'
                 ];
+            }
 
             // the period switcher sits in the block caption, like the Server block's tabs
             return [
@@ -347,8 +348,9 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
 
             $oModule = BxDolModule::getInstance($aModule['name']);
             $aCnf = $oModule && !empty($oModule->_oConfig->CNF) ? $oModule->_oConfig->CNF : [];
-            if(!empty($aCnf['TABLE_ENTRIES']) && !empty($aCnf['FIELD_ADDED']))
+            if(!empty($aCnf['TABLE_ENTRIES']) && !empty($aCnf['FIELD_ADDED'])) {
                 $aTables[$aModule['name']] = ['table' => $aCnf['TABLE_ENTRIES'], 'field' => $aCnf['FIELD_ADDED']];
+            }
         }
 
         $aStats = $this->oDb->getUsersStats($aTables);
@@ -366,12 +368,13 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         ];
 
         $aPeriods = [];
-        foreach($aAxes as $sPeriod => $aAxis)
+        foreach($aAxes as $sPeriod => $aAxis) {
             $aPeriods[$sPeriod] = [
                 'title' => _t('_adm_dbd_txt_us_' . $sPeriod),
                 'label' => _t('_adm_dbd_txt_us_' . $sPeriod . '_label'),
                 'type' => $sPeriod == 'all' ? 'line' : 'bars' // the Total tab charts the running total of the buckets instead of the buckets
             ];
+        }
 
         // the series, each with how many of it are online now
         $iOnline = $this->oDb->getAccountsOnlineCount();

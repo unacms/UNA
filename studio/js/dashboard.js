@@ -199,8 +199,7 @@ BxDolStudioDashboard.prototype.checkHostParams = function() {
 
     $('#bx-dbd-htools').html(this.getLoader());
     this.getBlockContent('htools', function(oData) {
-        if(oData.data)
-            $this.replaceHostTools(oData.data);
+        $this.replaceHostTools(oData.data);
     });
 };
 
@@ -266,10 +265,18 @@ BxDolStudioDashboard.prototype.auditToggle = function(oButton) {
     $('#' + $(oButton).attr('aria-controls')).prop('hidden', !bOpen);
 };
 
+/**
+ * Ask for a block's content. When none comes (the request fails or the server has nothing to show) the block is left without its loader and
+ * not busy, and onComplete is not called.
+ */
 BxDolStudioDashboard.prototype.getBlockContent = function(sType, onComplete) {
     var $this = this;
     var oDate = new Date();
     var sDivId = 'bx-dbd-' + sType;
+    var fNoContent = function() {
+        $this.loading(sDivId, false);
+        $('#' + sDivId + ' > .bx-dbd-loading').remove();
+    };
 
     $this.loading(sDivId, true);
 
@@ -281,18 +288,20 @@ BxDolStudioDashboard.prototype.getBlockContent = function(sType, onComplete) {
             _t: oDate.getTime()
         },
         function(oData) {
+            if(!oData || !oData.data) {
+                fNoContent();
+                return;
+            }
+
             $this.loading(sDivId, false);
 
             if(typeof onComplete == 'function')
                 return onComplete(oData);
 
-            if(!oData.data)
-                return;
-
             $('#' + sDivId).replaceWith(oData.data);
         },
         'json'
-    );
+    ).fail(fNoContent);
 };
 
 BxDolStudioDashboard.prototype.initChart = function(sType, oData) {
@@ -645,9 +654,6 @@ BxDolStudioDashboard.prototype.loadUsers = function() {
 
     $('#' + sDivId).html(this.getLoader());
     this.getBlockContent('users', function(oData) {
-        if(!oData.data)
-            return;
-
         $('#' + sDivId).replaceWith(oData.data);
         $('#' + sDivId).bxProcessHtml();
 
