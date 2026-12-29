@@ -84,6 +84,54 @@ class DashboardBlocksTest extends BxDolAccountTestCase
             $this->assertStringNotContainsString('://', $aData['action']['url'], 'The apps get a page of the site, relative.');
     }
 
+    public function testUpcomingMembershipsArePrivateAndOrdered(): void
+    {
+        $this->bxLoginAsUser();
+        $iProfile = (int)bx_get_logged_profile_id();
+        if(!$iProfile)
+            $this->markTestSkipped('The test user has no profile.');
+
+        $sReference = bin2hex(random_bytes(8));
+        $iStart = time() + 30 * 86400;
+        $iNext = $iStart + 86400;
+        $iLast = $iNext + 86400;
+        $oDb = BxDolAclQuery::getInstance();
+        $fBlock = static function () use ($iProfile) {
+            return BxDolService::call('system', 'profile_membership_stats', [$iProfile], 'TemplServiceProfiles', true);
+        };
+
+        try {
+            // Insert out of order, including a contiguous renewal and an open-ended final level.
+            $this->assertTrue((bool)$oDb->insertLevelByProfileId($iProfile, MEMBERSHIP_ID_ADMINISTRATOR, $iLast, ['period' => 0], $sReference));
+            $this->assertTrue((bool)$oDb->insertLevelByProfileId($iProfile, MEMBERSHIP_ID_MODERATOR, $iNext, ['period' => 0], $sReference, $iLast));
+            $this->assertTrue((bool)$oDb->insertLevelByProfileId($iProfile, MEMBERSHIP_ID_MODERATOR, $iStart, ['period' => 0], $sReference, $iNext));
+
+            $_GET['api'] = 1;
+            $aBlock = $fBlock();
+            $aItems = $aBlock[0]['data']['upcoming']['items'] ?? [];
+            $this->assertSame([$iStart, $iLast], array_column($aItems, 'date_starts'));
+            $this->assertSame([$iLast, 0], array_column($aItems, 'date_expires'));
+            $this->assertStringNotContainsString($sReference, json_encode($aBlock));
+
+            unset($_GET['api']);
+            $sHtml = $fBlock();
+            $this->assertStringContainsString(_t('_sys_membership_stats_upcoming'), $sHtml);
+            $this->assertStringContainsString($aItems[0]['name'], $sHtml);
+            $this->assertStringNotContainsString($sReference, $sHtml);
+
+            $this->bxLoginAsAdmin();
+            $_GET['api'] = 1;
+            $this->assertArrayNotHasKey('upcoming', $fBlock()[0]['data']);
+            $this->bxBecomeGuest();
+            $this->assertArrayNotHasKey('upcoming', $fBlock()[0]['data']);
+        } finally {
+            BxDolAcl::getInstance()->unsetQueuedMemberships($iProfile, $sReference);
+        }
+
+        $this->bxLoginAsUser();
+        $this->assertArrayNotHasKey('upcoming', $fBlock()[0]['data']);
+    }
+
     public function testMembershipOnTheSite(): void
     {
         $this->bxSignInMemberWithoutProfile();

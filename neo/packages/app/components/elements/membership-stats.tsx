@@ -1,9 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { View } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { NeoButtonLink } from 'app/design/controls';
 import { BlockWrapper } from 'app/components/block-wrapper';
 import { Icon } from 'app/ui/atoms/icon';
-import { cn, decodeTextNode } from 'app/lib/util';
+import { cn, decodeTextNode, formatDate, useDateLocaleTag } from 'app/lib/util';
 
 /** One row of usage: storage, number of files, the file size limit. */
 export interface MembershipUsage {
@@ -22,6 +23,11 @@ export interface MembershipUsage {
 
 export interface MembershipStatsData {
     level?: { id?: number; name?: string; icon?: string; info?: string; date_expires?: number };
+    upcoming?: {
+        title: string;
+        no_end: string;
+        items: { id: number; name: string; date_starts: number; date_expires: number }[];
+    };
     usage?: MembershipUsage[];
     /** "See memberships" when the Memberships app sells a level; `url` is a page of the site, relative. */
     action?: { title?: string; url?: string };
@@ -73,6 +79,26 @@ function UsageRow({ item }: Readonly<{ item: MembershipUsage }>) {
     );
 }
 
+function MembershipSchedule({ schedule }: Readonly<{ schedule: NonNullable<MembershipStatsData['upcoming']> }>) {
+    const { t } = useTranslation();
+    const locale = useDateLocaleTag();
+    const date = (seconds: number) => formatDate(seconds * 1000, t, { locale, yearPolicy: 'always' });
+
+    return (
+        <View className="gap-2">
+            <Text className="text-base font-semibold text-foreground">{decodeTextNode(schedule.title)}</Text>
+            {schedule.items.map(item => (
+                <View key={item.id + '-' + item.date_starts}>
+                    <Text className="text-sm font-medium text-foreground">{decodeTextNode(item.name)}</Text>
+                    <Text className="text-sm text-muted-foreground">
+                        {date(item.date_starts)} – {item.date_expires ? date(item.date_expires) : decodeTextNode(schedule.no_end)}
+                    </Text>
+                </View>
+            ))}
+        </View>
+    );
+}
+
 /**
  * UNA's "Your membership" block (system/profile_membership_stats): the level with its icon on a 44px circle, and the
  * storage the profile uses against the level's limits. No limit reads as an "Unlimited" badge, a limit as a bar that
@@ -101,6 +127,9 @@ export default function MembershipStats({ data, blockWrapperProps }: Readonly<{ 
                         <NeoButtonLink href={appHref(action.url || '')} controlSize="small" label={decodeTextNode(action.title || '')} />
                     ) : null}
                 </View>
+                {Array.isArray(data?.upcoming?.items) && data.upcoming.items.length > 0 ? (
+                    <MembershipSchedule schedule={data.upcoming} />
+                ) : null}
                 {usage.length ? (
                     <View className="gap-3">
                         {usage.map((item, index) => <UsageRow key={item.key || index} item={item} />)}

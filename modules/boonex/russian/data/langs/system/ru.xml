@@ -5747,6 +5747,7 @@
   <string name="_sys_membership_stats_see_plans"><![CDATA[Уровни членства]]></string>
   <string name="_sys_membership_stats_unlimited"><![CDATA[Без ограничений]]></string>
   <string name="_sys_membership_stats_until"><![CDATA[Действует до {0}]]></string>
+  <string name="_sys_membership_stats_upcoming"><![CDATA[Предстоящие уровни членства]]></string>
   <string name="_sys_membership_stats_used"><![CDATA[Занято {0}]]></string>
   <string name="_favorite_popup_title_do"><![CDATA[Добавить в избранное]]></string>
   <string name="_favorite_popup_title_edit_list"><![CDATA[Изменить список]]></string>

@@ -383,11 +383,26 @@ class BxBaseServiceProfiles extends BxDol
         }
 
         $aLevel = $aData['level'];
+        $aUpcoming = [];
+        foreach($aData['upcoming']['items'] ?? [] as $aPeriod)
+            $aUpcoming[] = [
+                'name' => htmlspecialchars($aPeriod['name']),
+                'start' => bx_time_js($aPeriod['date_starts'], BX_FORMAT_DATE, true),
+                'end' => $aPeriod['date_expires'] ? bx_time_js($aPeriod['date_expires'], BX_FORMAT_DATE, true) : $aData['upcoming']['no_end'],
+            ];
+
         $oTemplate->addCss(['acl.css']);
         return $oTemplate->parseHtmlByName('profile_membership_stats.html', [
             'icon' => $oTemplate->getImage($aLevel['icon'], ['class' => 'bx-pms-icon-image w-5 h-5']),
             'level' => $aLevel['name'],
             'level_info' => $aLevel['info'],
+            'bx_if:show_upcoming' => [
+                'condition' => !empty($aUpcoming),
+                'content' => [
+                    'title' => $aData['upcoming']['title'] ?? '',
+                    'bx_repeat:periods' => $aUpcoming,
+                ],
+            ],
             'bx_if:show_action' => [
                 'condition' => !empty($aData['action']),
                 'content' => !empty($aData['action']) ? [
@@ -520,7 +535,7 @@ class BxBaseServiceProfiles extends BxDol
                 'url' => BxDolPermalinks::getInstance()->permalink('page.php?i=acl-view'),
             ];
 
-        return [
+        $aStats = [
             'level' => [
                 'id' => (int)$aLevel['id'],
                 'name' => _t($aLevelInfo['name']),
@@ -531,6 +546,45 @@ class BxBaseServiceProfiles extends BxDol
             'usage' => $aUsage,
             'action' => $aAction,
         ];
+
+        if($iProfileId && (int)$iProfileId === (int)bx_get_logged_profile_id()) {
+            $aUpcoming = $this->_getUpcomingMemberships($iProfileId, $aLevel);
+            if($aUpcoming)
+                $aStats['upcoming'] = [
+                    'title' => _t('_sys_membership_stats_upcoming'),
+                    'no_end' => _t('_sys_membership_stats_no_end'),
+                    'items' => $aUpcoming,
+                ];
+        }
+
+        return $aStats;
+    }
+
+    protected function _getUpcomingMemberships($iProfileId, $aCurrent)
+    {
+        $aItems = [];
+        foreach(BxDolAclQuery::getInstance()->getUpcomingLevels($iProfileId) as $aRow) {
+            $iStart = (int)$aRow['date_starts'];
+            $iEnd = (int)$aRow['date_expires'];
+            // The current level's expiry already includes its continuous renewals.
+            if($aRow['id'] == $aCurrent['id'] && $iStart < (int)($aCurrent['date_expires'] ?? 0))
+                continue;
+
+            $iLast = count($aItems) - 1;
+            if($iLast >= 0 && $aItems[$iLast]['id'] == $aRow['id'] && $aItems[$iLast]['date_expires'] === $iStart) {
+                $aItems[$iLast]['date_expires'] = $iEnd;
+                continue;
+            }
+
+            $aItems[] = [
+                'id' => (int)$aRow['id'],
+                'name' => _t($aRow['name']),
+                'date_starts' => $iStart,
+                'date_expires' => $iEnd,
+            ];
+        }
+
+        return $aItems;
     }
 
     /**
