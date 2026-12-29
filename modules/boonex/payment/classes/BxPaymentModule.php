@@ -2268,6 +2268,20 @@ class BxPaymentModule extends BxBaseModPaymentModule
     	return true;
     }
 
+    /**
+     * Where a payment page opened by a mobile app sends the browser, @see actionAppReturn.
+     * Full addresses: `getUrl` gives relative ones in API mode, which a payment provider refuses.
+     */
+    public function getAppReturnUrls($sAppReturn)
+    {
+        $sUrl = $this->_oConfig->getKey('URL_APP_RETURN');
+
+        return [
+            'success_url' => bx_append_url_params($sUrl . 'success', ['return' => $sAppReturn]),
+            'cancel_url' => bx_append_url_params($sUrl . 'cancel', ['return' => $sAppReturn])
+        ];
+    }
+
     public function serviceStripeV3CreateSessionApi($mixedParams)
     {
         $aParams = is_array($mixedParams) ? $mixedParams : json_decode($mixedParams, true);
@@ -2307,11 +2321,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
             if($sAppReturn === false)
                 return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_wrong_data'))];
 
-            $sUrl = $this->_oConfig->getUrl('URL_APP_RETURN');
-            $mixedSession = $oProvider->createSessionPaymentHosted($sType, $iClientId, $iSellerId, $sItems, [
-                'success_url' => bx_append_url_params($sUrl . 'success', ['return' => $sAppReturn]),
-                'cancel_url' => bx_append_url_params($sUrl . 'cancel', ['return' => $sAppReturn])
-            ]);
+            $mixedSession = $oProvider->createSessionPaymentHosted($sType, $iClientId, $iSellerId, $sItems, $this->getAppReturnUrls($sAppReturn));
             if($mixedSession === false)
                 return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_cannot_perform'))];
 

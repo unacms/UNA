@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
-import { APP_ORIGIN } from 'app/config';
+import { APP_ORIGIN, APP_URL, UNA_URL } from 'app/config';
 import { fetcher } from 'app/lib/fetcher';
+import { unaAppPath } from 'app/lib/navigation/una-app-path';
 import { checkoutReturnUrl, finalizeQuery, isCheckoutPaid, type CheckoutOrder } from './checkout-params';
 import { isCheckoutRunning, setCheckoutRunning } from './checkout-state';
 
@@ -33,6 +34,11 @@ function messageOf(data: unknown): string {
     return typeof msg === 'string' ? msg : '';
 }
 
+/** UNA may name its page by the site's or the web app's full address; the app opens it by its path. */
+function pagePath(url: string): string {
+    return unaAppPath(url, UNA_URL) ?? (APP_URL ? unaAppPath(url, String(APP_URL)) : null) ?? url;
+}
+
 const remember = (pending: PendingCheckout) => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(pending)).catch(() => {});
 const forget = () => AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
 
@@ -45,7 +51,7 @@ async function finalize(pending: PendingCheckout): Promise<CheckoutResult> {
     const url = res?.data?.url;
     const message = messageOf(res?.data);
     if (url || message) await forget();
-    return url ? { status: 'paid', url: String(url) } : { status: 'error', message };
+    return url ? { status: 'paid', url: pagePath(String(url)) } : { status: 'error', message };
 }
 
 async function pay(order: CheckoutOrder): Promise<CheckoutResult> {
