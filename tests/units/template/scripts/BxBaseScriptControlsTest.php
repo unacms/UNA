@@ -105,6 +105,34 @@ class BxBaseScriptControlsTest extends BxDolTestCase
         $this->assertStringContainsString('bx-db-menu-tab', $oFunctions->designBoxMenu('Tabs', true));
     }
 
+    public function testBlockTabsKeepOneSetOfLinksAndSeparatePopupTargets(): void
+    {
+        $oFunctions = BxTemplFunctions::getInstance();
+        $aItems = [];
+        foreach(['first', 'second'] as $sName)
+            $aItems[] = [
+                'id' => $sName, 'name' => $sName, 'title' => $sName, 'link' => BX_DOL_URL_ROOT . $sName,
+                'active' => 1, 'visible_for_levels' => 2147483647, 'target' => '', 'onclick' => '',
+                'icon' => '', 'addon' => '', 'submenu_object' => '',
+            ];
+
+        $aIds = [];
+        foreach([1, 2] as $i) {
+            $sCode = $oFunctions->designBoxMenu($aItems, true);
+            $this->assertSame(1, substr_count($sCode, 'href="' . BX_DOL_URL_ROOT . 'first"'));
+            $this->assertSame(1, substr_count($sCode, 'href="' . BX_DOL_URL_ROOT . 'second"'));
+            $this->assertStringContainsString('bx-db-tabs-toggle', $sCode);
+            $this->assertStringContainsString('aria-expanded="false"', $sCode);
+            $this->assertSame(1, preg_match('/aria-controls="(bx-menu-db-[0-9]+)"/', $sCode, $aMatch));
+            $this->assertStringContainsString('id="' . $aMatch[1] . '"', $sCode);
+            $aIds[] = $aMatch[1];
+        }
+
+        $this->assertNotSame($aIds[0], $aIds[1]);
+        $this->assertStringNotContainsString('bx-db-tabs-toggle', $oFunctions->designBoxMenu($aItems, []));
+        $this->assertStringNotContainsString('bx-db-tabs-toggle', $oFunctions->designBoxMenu('Custom controls', true));
+    }
+
     public function testShowMoreLessToggleIsAButton(): void
     {
         $oMenu = new BxTemplMenu(['object' => 'bx_script_controls_test_menu', 'template' => 'menu_vertical.html', 'menu_items' => []], BxDolTemplate::getInstance());
