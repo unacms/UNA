@@ -63,8 +63,8 @@ class BxNtfsGridSettingsAdministration extends BxTemplGrid
     {
         if(!$this->_bGrouped && !isset($this->_aOptions['fields']['unit'], $this->_aOptions['fields']['type']))
             $this->_aOptions['fields'] = bx_array_insert_after(array(
-                'unit' => array('title' => _t('_bx_ntfs_grid_column_title_unit'), 'width' => '10%', 'translatable' => 0 ,'chars_limit' => 0),
-                'type' => array('title' => _t('_bx_ntfs_grid_column_title_type'), 'width' => '20%', 'translatable' => 0 ,'chars_limit' => 0),
+                'unit' => array('name' => 'unit', 'title' => _t('_bx_ntfs_grid_column_title_unit'), 'width' => '10%', 'translatable' => 0 ,'chars_limit' => 0),
+                'type' => array('name' => 'type', 'title' => _t('_bx_ntfs_grid_column_title_type'), 'width' => '20%', 'translatable' => 0 ,'chars_limit' => 0),
             ), $this->_aOptions['fields'], 'switcher');
     }
 

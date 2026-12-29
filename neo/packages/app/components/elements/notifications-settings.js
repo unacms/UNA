@@ -1,5 +1,6 @@
 import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
+import { notificationSettings } from 'app/lib/notification-settings';
 import { useState } from 'react';
 import Switch from 'app/ui/atoms/switcher'
 import { fetcher } from 'app/lib/fetcher';
@@ -9,31 +10,18 @@ import { useTranslation } from 'react-i18next';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import NotificationsDigest from 'app/components/elements/notifications-digest'
 
-export default function (props, blockWrapperProps) {
+export default function NotificationsSettings(props, blockWrapperProps) {
     const [activeIndex, setActiveIndex] = useState(0);
-    let aData = [];
     const { t } = useTranslation();
-    props.data.data.forEach((item, index) => {
-        let aItems = [];
-        item.items.forEach((item2, index) => {
-            if (typeof item2 === 'string') {
-                aItems.push({ type: 'header', title: item2 });
-            }
-            else {
-                aItems.push({ type: 'item', title: item2.title.value, value: item2.switcher.data, id: item2.checkbox.data });
-            }
-        });
-        aData.push({ title: item.delivery, items: aItems })
-    })
-    const [data, setData] = useState(aData);
+    const [data, setData] = useState(() => notificationSettings(props.data.data));
     // the member's frequencies, kept here so a tab that comes back shows what was saved
     const [digest, setDigest] = useState(props.digest);
     const [digestPush, setDigestPush] = useState(props.digest_push);
 
+    if (!data[activeIndex]) return null;
+
     const toggleSwitch = (id, value) => {
         fetcher(props.request_url + JSON.stringify({ id, value }));
-
-
 
         setData(prevData => prevData.map((item, index) => index === activeIndex ? {
             ...item,
