@@ -146,9 +146,26 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
                 $this->sBrowseUrl = 'page.php?i=persons-active';
                 break;
 
+            case 'online_friends':
             case 'online':
-                $this->aCurrent['rss']['link'] = 'modules/?r=persons/rss/' . $sMode;
-                $this->aCurrent['title'] = _t('_bx_persons_page_title_browse_online');
+                if ($sMode === 'online_friends') {
+                    // Resolve the viewer again on each page, never from the browse parameters.
+                    unset($this->aCurrent['rss']);
+                    if (!$this->oModule->serviceIsEnableFriends() || !$this->_setConnectionsConditions([
+                        'object' => 'sys_profiles_friends',
+                        'profile' => bx_get_logged_profile_id(),
+                        'profile2' => 0,
+                        'mutual' => true,
+                    ])) {
+                        $this->isError = true;
+                        break;
+                    }
+                    $this->aCurrent['title'] = _t('_bx_persons_page_block_title_online_friends');
+                } else {
+                    $this->aCurrent['rss']['link'] = 'modules/?r=persons/rss/' . $sMode;
+                    $this->aCurrent['title'] = _t('_bx_persons_page_title_browse_online');
+                    $this->sBrowseUrl = 'page.php?i=persons-online';
+                }
                 $this->aCurrent['restriction']['online']['value'] = time() - 60 * (int)getParam('sys_account_online_time');
                 $this->aCurrent['restriction_sql'] = ' AND `sys_accounts`.`profile_id`=`sys_profiles`.`id`';
                 $this->aCurrent['join']['session'] = array(
@@ -161,7 +178,6 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
                     'groupField' => 'id'
                 );
                 $this->aCurrent['sorting'] = 'online';
-                $this->sBrowseUrl = 'page.php?i=persons-online';
                 break;
 
             case '': // search results

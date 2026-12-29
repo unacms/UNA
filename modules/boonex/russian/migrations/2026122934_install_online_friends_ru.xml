@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Persons">
+    <string_add name="_bx_persons_page_block_title_online_friends"><![CDATA[Друзья в сети]]></string_add>
+</resources>
