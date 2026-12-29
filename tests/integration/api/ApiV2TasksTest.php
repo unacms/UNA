@@ -501,6 +501,34 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'Again', 'media_ids' => [$sUpload]]))));
     }
 
+    public function testARefusedChangeLeavesItsFilesForTheNextTry(): void
+    {
+        list($iGroup, $iOwner) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aFirst = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest first']);
+        $aTask = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest second']);
+        $a = $this->upload($this->auth($iOwner), 'log.txt', 'line', ['purpose' => 'task']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $sBody = json_encode(['depends_on_ids' => [$aFirst['id']], 'media_ids' => [$a['json']['id']]]);
+
+        // another change of the context's dependencies is being saved
+        $oDb = BxDolModule::getInstance('bx_tasks')->_oDb;
+        $this->assertTrue($oDb->lockDependencies($iGroup));
+        try {
+            $a = $this->http('PATCH', 'tasks/' . $aTask['id'], $aOwner, $sBody);
+        }
+        finally {
+            $oDb->unlockDependencies($iGroup);
+        }
+        $this->assertSame([409, 'busy'], [$a['status'], $a['json']['code'] ?? null], $a['body']);
+        $this->assertSame([], $this->http('GET', 'tasks/' . $aTask['id'], $aOwner)['json']['attachments']);
+
+        $a = $this->http('PATCH', 'tasks/' . $aTask['id'], $aOwner, $sBody);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSame([$aFirst['id']], $a['json']['depends_on_ids']);
+        $this->assertCount(1, $a['json']['attachments']);
+    }
+
     public function testAFileTasksDoNotTakeIsRefusedBeforeTheTaskIsAdded(): void
     {
         list($iGroup, $iOwner) = $this->groupWithMember();

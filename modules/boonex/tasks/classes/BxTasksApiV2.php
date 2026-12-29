@@ -622,8 +622,6 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             $this->_checkText($aContent, $aText);
         }
 
-        $this->_attach($iId, $aMedia);
-
         // what it waits for and its named values first: a done state or `completed` completes it,
         // which tells the tasks that waited for it, whose hooks read these
         if ($aDependsOn !== null) {
@@ -664,6 +662,9 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             if ($aText)
                 $this->_oModule->checkAllowedEdit($aContent, true);
         }
+
+        // files last: an upload is taken once, so a refusal above leaves them for the next try
+        $this->_attach($iId, $aMedia);
 
         BxDolDb::getInstance()->cleanMemoryAll();
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
