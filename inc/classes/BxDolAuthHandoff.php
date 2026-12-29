@@ -48,6 +48,16 @@ class BxDolAuthHandoff
      */
     public static function getReturnUrl($sUrl)
     {
+        return self::getAppUrl($sUrl, self::RETURN_PATH);
+    }
+
+    /**
+     * An address of an app the site may send the browser to: its path is $sPath, it has no user, query or
+     * fragment, and its origin (scheme://host[:port]) is listed in Studio > API > Origins.
+     * @return string|false
+     */
+    public static function getAppUrl($sUrl, $sPath)
+    {
         if (!is_string($sUrl) || $sUrl === '' || strlen($sUrl) > 512 || preg_match('/[\s\\\\]/', $sUrl)) {
             return false;
         }
@@ -65,13 +75,13 @@ class BxDolAuthHandoff
             return false;
         }
 
-        if (self::RETURN_PATH !== $a['path']) {
+        if ($sPath !== $a['path']) {
             return false;
         }
 
         $sOrigin = $a['scheme'] . '://' . $a['host'] . (isset($a['port']) ? ':' . (int)$a['port'] : '');
         // the same address put together again, so nothing parse_url skipped gets through
-        if ($sOrigin . self::RETURN_PATH !== $sUrl) {
+        if ($sOrigin . $sPath !== $sUrl) {
             return false;
         }
 

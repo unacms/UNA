@@ -111,6 +111,9 @@ define('BX_PAYMENT_POPT_EXT_RESET', 2);
  */
 class BxPaymentModule extends BxBaseModPaymentModule
 {
+    /** the path of a mobile app's page the payment page comes back to */
+    const APP_RETURN_PATH = '/payment/complete';
+
     protected $_iUserId;
 
     protected $_aOrderTypes;
@@ -932,6 +935,20 @@ class BxPaymentModule extends BxBaseModPaymentModule
         }
 
         return $this->_oTemplate->displayPageCodeResponse($mixedResult['message']);
+    }
+
+    /**
+     * The payment page opened by a mobile app sends the browser here, and it goes on to the app, which
+     * finishes the checkout with the member's session.
+     */
+    public function actionAppReturn($sStatus = '')
+    {
+        $sUrl = BxDolAuthHandoff::getAppUrl(bx_get('return'), self::APP_RETURN_PATH);
+        if($sUrl === false)
+            return $this->_oTemplate->displayPageCodeError($this->_sLangsPrefix . 'err_wrong_data');
+
+        header('Location: ' . $sUrl . '?status=' . ($sStatus == 'success' ? 'success' : 'cancel'));
+        exit;
     }
 
     public function actionInitializeCheckout($sType)
@@ -2279,6 +2296,28 @@ class BxPaymentModule extends BxBaseModPaymentModule
                 if($aChange !== null)
                     return [bx_api_get_msg($aChange['message'])];
             }
+        }
+
+        /*
+         * The mobile apps open Stripe's own page in a browser, which comes back to the app.
+         */
+        if(!empty($aParams['app_return'])) {
+            $sAppReturn = BxDolAuthHandoff::getAppUrl($aParams['app_return'], self::APP_RETURN_PATH);
+            if($sAppReturn === false)
+                return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_wrong_data'))];
+
+            $sUrl = $this->_oConfig->getUrl('URL_APP_RETURN');
+            $mixedSession = $oProvider->createSessionPaymentHosted($sType, $iClientId, $iSellerId, $sItems, [
+                'success_url' => bx_append_url_params($sUrl . 'success', ['return' => $sAppReturn]),
+                'cancel_url' => bx_append_url_params($sUrl . 'cancel', ['return' => $sAppReturn])
+            ]);
+            if($mixedSession === false)
+                return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_cannot_perform'))];
+
+            return [
+                'url' => $mixedSession['url'],
+                'sessionId' => $mixedSession['id']
+            ];
         }
 
         $aSessionParams = [];
