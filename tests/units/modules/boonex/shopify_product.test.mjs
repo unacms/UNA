@@ -56,3 +56,23 @@ for (const [title, code, result, expected] of [
         assert.deepEqual(state.alerts, [])
     })
 }
+
+test('store domains exclude the scheme and path, and absent connections are empty', () => {
+    const context = {}
+    vm.runInNewContext(script, context)
+    const shop = new context.BxShopifyShop({sDomain: ' HTTPS://shop.example/products/123 '})
+    assert.equal(shop._sDomain, 'shop.example')
+    const item = shop.normalizeProduct({})
+    assert.equal(item.images.length, 0)
+    assert.equal(item.variants.length, 0)
+})
+
+test('unavailable and rejected carts cannot proceed to checkout', () => {
+    const context = {}
+    vm.runInNewContext(script, context)
+    const shop = new context.BxShopifyShop({sDomain: 'shop.example'})
+    assert.throws(() => shop.checkCart(null), /cart was not returned/)
+    assert.throws(() => shop.checkCart({cart: {}, userErrors: [{message: 'Unavailable'}]}), /Unavailable/)
+    const cart = {id: '123'}
+    assert.equal(shop.checkCart({cart}), cart)
+})
