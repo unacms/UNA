@@ -1874,7 +1874,8 @@ CREATE TABLE IF NOT EXISTS `sys_profiles` (
   `status` enum('active','pending','suspended') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
   UNIQUE KEY `account_type_content` (`account_id`,`type`,`content_id`),
-  KEY `content_type` (`content_id`,`type`)
+  KEY `content_type` (`content_id`,`type`),
+  KEY `type_status_account` (`type`,`status`,`account_id`)
 );
 
 CREATE TABLE IF NOT EXISTS `sys_profiles_track` (

@@ -36,7 +36,7 @@ BxDolStudioDashboard.prototype.announce = function(sText) {
 
 /**
  * Block busy state while it fetches (aria-busy on .bx-std-block). The visible indicator is the pressed button's (loadingButton); a fetch
- * nothing was pressed for (the Server block's first load, a tab's first opening) shows the same wave inside the panel it fills (getLoader).
+ * nothing was pressed for (the Server and Users blocks' first load, a tab's first opening) shows the same wave inside the panel it fills (getLoader).
  */
 BxDolStudioDashboard.prototype.loading = function(sDivId, bShow, oButton) {
     $('#' + sDivId).closest('.bx-std-block').attr('aria-busy', bShow ? 'true' : 'false');
@@ -632,9 +632,28 @@ BxDolStudioDashboard.prototype.popup = function(sValue, fFocusBack) {
  */
 BxDolStudioDashboard.prototype.initUsersChart = function(oData) {
     this.oUsersData = oData;
-    this.sUsersPeriod = oData && oData.period ? oData.period : 'all';
     this.sUsersSeries = oData && oData.series_default ? oData.series_default : 'accounts';
-    this.usersDraw();
+    this.usersPeriod(this.sUsersPeriod || (oData && oData.period) || 'all'); // the tab may have been chosen while the block loaded
+};
+
+/**
+ * Users block: its figures come after the page, in a request of their own.
+ */
+BxDolStudioDashboard.prototype.loadUsers = function() {
+    var $this = this;
+    var sDivId = 'bx-dbd-users';
+
+    $('#' + sDivId).html(this.getLoader());
+    this.getBlockContent('users', function(oData) {
+        if(!oData.data)
+            return;
+
+        $('#' + sDivId).replaceWith(oData.data);
+        $('#' + sDivId).bxProcessHtml();
+
+        // the chart arrived silently: read it out
+        $this.announce($('#' + sDivId + ' .bx-dbd-users-bars').attr('aria-label'));
+    });
 };
 
 /**
@@ -642,7 +661,7 @@ BxDolStudioDashboard.prototype.initUsersChart = function(oData) {
  */
 BxDolStudioDashboard.prototype.usersPeriod = function(sPeriod, oTab) {
     var oData = this.oUsersData;
-    if(!oData || !oData.periods || !oData.periods[sPeriod])
+    if(oData && (!oData.periods || !oData.periods[sPeriod]))
         return;
 
     var oBlock = $('#bx-dbd-users').closest('.bx-std-block');

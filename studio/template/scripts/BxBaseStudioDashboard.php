@@ -304,14 +304,57 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
      * chosen period; the hero shows the charted one's figure and title on the left and, on the right, how many of it are online now (a session
      * within the online window: every online account is an active user, a profile type's are those whose account is online). dashboard.js
      * (initUsersChart) draws from the data of every series over every axis, which all come with the block.
+     *
+     * The page itself carries only the tabs and a loader: the figures are counted over all the accounts and profiles, so they come with a
+     * request of their own (dashboard.js loadUsers, $bDynamic) and are cached (BxDolStudioDashboardQuery::getUsersStats).
      */
-    public function serviceGetBlockUsers()
+    public function serviceGetBlockUsers($bDynamic = false)
     {
         $sJsObject = $this->getPageJsObject();
+        $oTemplate = BxDolStudioTemplate::getInstance();
+
+        if(!$bDynamic) {
+            $aTmplVarsPeriods = [];
+            foreach(['all', '7d', '30d', '1y'] as $sPeriod)
+                $aTmplVarsPeriods[] = [
+                    'js_object' => $sJsObject,
+                    'name' => $sPeriod,
+                    'title' => _t('_adm_dbd_txt_us_' . $sPeriod),
+                    'selected' => $sPeriod == 'all' ? 'true' : 'false',
+                    'tabindex' => $sPeriod == 'all' ? '0' : '-1'
+                ];
+
+            // the period switcher sits in the block caption, like the Server block's tabs
+            return [
+                'content' => $oTemplate->parseHtmlByName('dbd_users.html', [
+                    'bx_if:show_content' => ['condition' => false, 'content' => []],
+                    'bx_if:show_loader' => ['condition' => true, 'content' => ['js_object' => $sJsObject]]
+                ]),
+                'menu' => $oTemplate->parseHtmlByName('dbd_users_tabs.html', ['js_object' => $sJsObject, 'bx_repeat:periods' => $aTmplVarsPeriods])
+            ];
+        }
+
         $iNow = time();
 
+        // one row per enabled profile app (the modules flagged with the profile subtype); its series counts the app's content table by its
+        // added field, so an app without one gets a row that charts nothing
+        $aApps = $aTables = [];
+        foreach(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE]) as $aModule) {
+            if(empty($aModule['enabled']))
+                continue;
+
+            $aApps[] = $aModule;
+
+            $oModule = BxDolModule::getInstance($aModule['name']);
+            $aCnf = $oModule && !empty($oModule->_oConfig->CNF) ? $oModule->_oConfig->CNF : [];
+            if(!empty($aCnf['TABLE_ENTRIES']) && !empty($aCnf['FIELD_ADDED']))
+                $aTables[$aModule['name']] = ['table' => $aCnf['TABLE_ENTRIES'], 'field' => $aCnf['FIELD_ADDED']];
+        }
+
+        $aStats = $this->oDb->getUsersStats($aTables);
+
         // the axes: all time first (the default tab), a point per month since the first account, per year once that spans more than two years
-        $iFirst = $this->oDb->getAccountsFirstAdded();
+        $iFirst = (int)$aStats['first'];
         $iYears = $iFirst > 0 ? (int)date('Y', $iNow) - (int)date('Y', $iFirst) + 1 : 1;
         $iMonths = $iFirst > 0 ? ($iYears - 1) * 12 + (int)date('n', $iNow) - (int)date('n', $iFirst) + 1 : 1;
 
@@ -322,54 +365,29 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
             '1y' => ['month', 12, 'M', 'M Y'],
         ];
 
-        $aPeriods = $aTmplVarsPeriods = [];
-        foreach($aAxes as $sPeriod => $aAxis) {
+        $aPeriods = [];
+        foreach($aAxes as $sPeriod => $aAxis)
             $aPeriods[$sPeriod] = [
                 'title' => _t('_adm_dbd_txt_us_' . $sPeriod),
                 'label' => _t('_adm_dbd_txt_us_' . $sPeriod . '_label'),
                 'type' => $sPeriod == 'all' ? 'line' : 'bars' // the Total tab charts the running total of the buckets instead of the buckets
             ];
-            $aTmplVarsPeriods[] = [
-                'js_object' => $sJsObject,
-                'name' => $sPeriod,
-                'title' => $aPeriods[$sPeriod]['title'],
-                'selected' => $sPeriod == 'all' ? 'true' : 'false',
-                'tabindex' => $sPeriod == 'all' ? '0' : '-1'
-            ];
-        }
 
-        // the series and where each is counted from
-        $oDb = $this->oDb;
+        // the series, each with how many of it are online now
         $iOnline = $this->oDb->getAccountsOnlineCount();
         $aSeries = [
             'accounts' => ['title' => _t('_adm_dbd_txt_us_accounts'), 'online' => $iOnline],
             'active' => ['title' => _t('_adm_dbd_txt_us_active'), 'online' => $iOnline],
         ];
-        $aSources = [
-            'accounts' => function($sFormat, $iSince) use($oDb) { return $oDb->getAccountsAddedBy($sFormat, $iSince); },
-            'active' => function($sFormat, $iSince) use($oDb) { return $oDb->getAccountsSeenBy($sFormat, $iSince); },
-        ];
-
-        // one row per enabled profile app (the modules flagged with the profile subtype), at zero too, with its pending profiles as a note;
-        // its series counts the app's content table by its added field, so an app without one gets a row that charts nothing
-        $aCounts = [];
-        foreach($this->oDb->getProfilesByType() as $aRow)
-            $aCounts[$aRow['type']] = $aRow;
+        // a row per profile app, at zero too, with its pending profiles as a note
+        $aCounts = array_column($aStats['types'], null, 'type');
 
         $aTmplVarsProfiles = [];
-        foreach(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE]) as $aModule) {
-            if(empty($aModule['enabled']))
-                continue;
-
+        foreach($aApps as $aModule) {
             $sSeries = '';
-            $oModule = BxDolModule::getInstance($aModule['name']);
-            $aCnf = $oModule && !empty($oModule->_oConfig->CNF) ? $oModule->_oConfig->CNF : [];
-            if(!empty($aCnf['TABLE_ENTRIES']) && !empty($aCnf['FIELD_ADDED'])) {
+            if(isset($aTables[$aModule['name']])) {
                 $sSeries = 'profiles_' . $aModule['name'];
-                $sTable = $aCnf['TABLE_ENTRIES'];
-                $sField = $aCnf['FIELD_ADDED'];
                 $aSeries[$sSeries] = ['title' => $aModule['title'], 'online' => $this->oDb->getProfilesOnlineCount($aModule['name'])];
-                $aSources[$sSeries] = function($sFormat, $iSince) use($oDb, $sTable, $sField) { return $oDb->getEntriesAddedBy($sTable, $sField, $sFormat, $iSince); };
             }
 
             $aRow = $aCounts[$aModule['name']] ?? ['total' => 0, 'active' => 0];
@@ -386,14 +404,13 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
 
         // one row per permission level a profile can hold (BxDolStudioDashboardQuery::getLevels), with its current members; its series is when
         // they joined it, and its icon the level's own (a Lucide name), the shield when that is missing
-        $aLevelCounts = $this->oDb->getLevelsMembersCount();
+        $aLevelsOnline = $this->oDb->getLevelsOnlineCount();
         $aTmplVarsLevels = [];
         foreach($this->oDb->getLevels() as $aLevel) {
             $iLevel = (int)$aLevel['ID'];
             $sSeries = 'level_' . $iLevel;
             $sTitle = _t($aLevel['Name']);
-            $aSeries[$sSeries] = ['title' => $sTitle, 'online' => $this->oDb->getLevelOnlineCount($iLevel)];
-            $aSources[$sSeries] = function($sFormat, $iSince) use($oDb, $iLevel) { return $oDb->getLevelMembersSinceBy($iLevel, $sFormat, $iSince); };
+            $aSeries[$sSeries] = ['title' => $sTitle, 'online' => (int)($aLevelsOnline[$iLevel] ?? 0)];
 
             $sIcon = !empty($aLevel['Icon']) ? $this->getChartIcon($aLevel['Icon'])['svg'] : '';
             $aTmplVarsLevels[] = [
@@ -401,7 +418,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
                 'series' => $sSeries,
                 'icon' => $sIcon ?: $this->getChartIcon('shield')['svg'],
                 'name' => $sTitle,
-                'value' => number_format((int)($aLevelCounts[$iLevel] ?? 0))
+                'value' => number_format(array_sum($aStats['days'][$sSeries] ?? []))
             ];
         }
 
@@ -409,7 +426,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         foreach($aSeries as $sSeries => &$aOne) {
             $aOne['periods'] = [];
             foreach($aAxes as $sPeriod => $aAxis) {
-                $aItems = $this->getUsersChartBuckets($aAxis[0], $aAxis[1], $aAxis[2], $aAxis[3], $aSources[$sSeries]);
+                $aItems = $this->getUsersChartBuckets($aAxis[0], $aAxis[1], $aAxis[2], $aAxis[3], $aStats['days'][$sSeries] ?? []);
                 if($sPeriod == 'all') {
                     $iRunning = 0;
                     foreach($aItems as &$aItem) {
@@ -424,11 +441,11 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         }
         unset($aOne);
 
-        $sContent = BxDolStudioTemplate::getInstance()->parseHtmlByName('dbd_users.html', [
+        $aTmplVars = [
             'js_object' => $sJsObject,
             'icon_accounts' => $this->getChartIcon('at-sign')['svg'],
             'icon_active' => $this->getChartIcon('users')['svg'],
-            'accounts' => number_format($this->oDb->getAccountsCount()),
+            'accounts' => number_format($aStats['accounts']),
             'active' => number_format(array_sum(array_column($aSeries['active']['periods']['all'], 'count'))), // dashboard.js keeps every row's figure on the chosen period
             'bx_if:show_profiles' => ['condition' => !empty($aTmplVarsProfiles), 'content' => ['bx_repeat:profiles' => $aTmplVarsProfiles]],
             'bx_if:show_levels' => ['condition' => !empty($aTmplVarsLevels), 'content' => ['bx_repeat:levels' => $aTmplVarsLevels]],
@@ -439,23 +456,23 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
                 'series' => $aSeries,
                 'txt_peak' => _t('_adm_dbd_txt_us_peak', '{0}') // the chart's accessible name names the peak bucket's count
             ])
-        ]);
-
-        // the period switcher sits in the block caption, like the Server block's tabs
-        return [
-            'content' => $sContent,
-            'menu' => BxDolStudioTemplate::getInstance()->parseHtmlByName('dbd_users_tabs.html', ['js_object' => $sJsObject, 'bx_repeat:periods' => $aTmplVarsPeriods])
         ];
+
+        return ['content' => $oTemplate->parseHtmlByName('dbd_users.html', [
+            'bx_if:show_content' => ['condition' => true, 'content' => $aTmplVars],
+            'bx_if:show_loader' => ['condition' => false, 'content' => ['js_object' => $sJsObject]]
+        ])];
     }
 
     /**
      * A series' buckets over an axis: the last $iCount days, months or years up to now, each with the short label under its bar, its full
-     * name for the tooltip and what $fCounts (a MySQL date format and the axis start, giving bucket => count) counted in it.
+     * name for the tooltip and the sum of the days of $aDays (day as YYYY-MM-DD => count) that fall in it; days before the axis are left out.
      */
-    protected function getUsersChartBuckets($sUnit, $iCount, $sLabel, $sTitle, $fCounts)
+    protected function getUsersChartBuckets($sUnit, $iCount, $sLabel, $sTitle, $aDays)
     {
-        $aFormats = ['day' => ['%Y-%m-%d', 'Y-m-d'], 'month' => ['%Y-%m', 'Y-m'], 'year' => ['%Y', 'Y']];
-        list($sSqlFormat, $sPhpFormat) = $aFormats[$sUnit];
+        // a bucket's name is the start of its days' names
+        $aFormats = ['day' => ['Y-m-d', 10], 'month' => ['Y-m', 7], 'year' => ['Y', 4]];
+        list($sPhpFormat, $iLength) = $aFormats[$sUnit];
 
         $iNow = time();
         $aBuckets = [];
@@ -474,11 +491,11 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
             $aBuckets[date($sPhpFormat, $iTime)] = ['label' => date($sLabel, $iTime), 'title' => date($sTitle, $iTime), 'count' => 0];
         }
 
-        $sFirst = array_key_first($aBuckets);
-        $iSince = $sUnit == 'day' ? strtotime($sFirst . ' 00:00:00') : ($sUnit == 'month' ? strtotime($sFirst . '-01 00:00:00') : mktime(0, 0, 0, 1, 1, (int)$sFirst));
-        foreach($fCounts($sSqlFormat, $iSince) as $sBucket => $iAdded)
+        foreach($aDays as $sDay => $iAdded) {
+            $sBucket = get_mb_substr($sDay, 0, $iLength);
             if(isset($aBuckets[$sBucket]))
-                $aBuckets[$sBucket]['count'] = (int)$iAdded;
+                $aBuckets[$sBucket]['count'] += (int)$iAdded;
+        }
 
         return array_values($aBuckets);
     }

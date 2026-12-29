@@ -9,6 +9,8 @@
 
 class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
 {
+    const USERS_STATS_TTL = 600; // seconds the Users block's figures are cached, see getUsersStats
+
     function __construct()
     {
         parent::__construct();
@@ -70,6 +72,15 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     }
 
     /**
+     * The profile apps (people, organizations) by module name. Enabled ones only, like the Users block's rows: a disabled app's profiles
+     * stay active but are not shown.
+     */
+    protected function getProfileApps()
+    {
+        return array_column(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE, 'active' => 1]), 'name');
+    }
+
+    /**
      * Every active profile with the permission level it holds, the way BxDolAclQuery::getLevelCurrent resolves it: its latest membership
      * that has started and not expired, else Standard; and since when (the membership's start, else the account's creation). A pending or
      * suspended profile is on its status' pseudo level, so it is left out. Only the profiles of the profile apps (people, organizations) hold
@@ -80,8 +91,7 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     {
         bx_import('BxDolAcl');
 
-        // Enabled apps only, like the Users block above it: a disabled app's profiles stay active but are not shown.
-        $aTypes = array_column(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules_subtypes', 'value' => BX_DOL_MODULE_SUBTYPE_PROFILE, 'active' => 1]), 'name');
+        $aTypes = $this->getProfileApps();
         $sWhereType = !empty($aTypes) ? "`tp`.`type` IN (" . $this->implode_escape($aTypes) . ")" : "1 = 0";
 
         return "SELECT `tp`.`id`, `tp`.`account_id`, COALESCE(`tm`.`IDLevel`, " . (int)MEMBERSHIP_ID_STANDARD . ") AS `level`, COALESCE(UNIX_TIMESTAMP(`tm`.`DateStarts`), `ta`.`added`) AS `since`
@@ -104,29 +114,26 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     }
 
     /**
-     * Current members per level.
-     * @return array level id => count
+     * Every level's current members by the day they joined it. One query for all the levels and periods the block shows: the level of a
+     * profile is worked out over the whole table, which takes the same time for one level as for all of them.
+     * @return array level id => [day (YYYY-MM-DD) => count]
      */
-    public function getLevelsMembersCount()
+    public function getLevelsMembersByDay()
     {
-        return $this->getPairs("SELECT `level`, COUNT(*) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` GROUP BY `level`", 'level', 'count');
+        $aResult = [];
+        foreach($this->getAll("SELECT `level`, FROM_UNIXTIME(`since`, '%Y-%m-%d') AS `day`, COUNT(*) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` GROUP BY `level`, `day` ORDER BY `level`, `day`") as $aRow)
+            $aResult[(int)$aRow['level']][(string)$aRow['day']] = (int)$aRow['count'];
+
+        return $aResult;
     }
 
     /**
-     * A level's current members by when they joined it, counted per calendar bucket like getAccountsAddedBy.
-     * @return array bucket => count
+     * Current members per level whose account is online now, the way getAccountsOnlineCount counts an account.
+     * @return array level id => count, without the levels nobody of whom is online
      */
-    public function getLevelMembersSinceBy($iLevel, $sFormat, $iSince)
+    public function getLevelsOnlineCount()
     {
-        return $this->getPairs("SELECT FROM_UNIXTIME(`since`, :format) AS `bucket`, COUNT(*) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` WHERE `level` = :level AND `since` >= :since GROUP BY `bucket` ORDER BY `bucket`", 'bucket', 'count', ['format' => $sFormat, 'level' => (int)$iLevel, 'since' => (int)$iSince]);
-    }
-
-    /**
-     * A level's current members whose account is online now, the way getAccountsOnlineCount counts an account.
-     */
-    public function getLevelOnlineCount($iLevel)
-    {
-        return (int)$this->getOne("SELECT COUNT(DISTINCT `t`.`id`) FROM (" . $this->getLevelMembersSql() . ") AS `t` INNER JOIN `sys_sessions` AS `ts` ON `ts`.`user_id` = `t`.`account_id` WHERE `t`.`level` = :level AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * :minutes)", ['level' => (int)$iLevel, 'minutes' => (int)getParam('sys_account_online_time')]);
+        return $this->getPairs("SELECT `t`.`level`, COUNT(DISTINCT `t`.`id`) AS `count` FROM (" . $this->getLevelMembersSql() . ") AS `t` INNER JOIN `sys_sessions` AS `ts` ON `ts`.`user_id` = `t`.`account_id` WHERE `ts`.`date` > (UNIX_TIMESTAMP() - 60 * :minutes) GROUP BY `t`.`level`", 'level', 'count', ['minutes' => (int)getParam('sys_account_online_time')]);
     }
 
     /**
@@ -138,32 +145,68 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     }
 
     /**
-     * Accounts added since a moment, counted per calendar bucket named by a MySQL date format ('%Y-%m-%d' days, '%Y-%m' months, '%Y' years).
-     * @return array bucket => count
+     * Accounts by the day they were added.
+     * @return array day (YYYY-MM-DD) => count
      */
-    public function getAccountsAddedBy($sFormat, $iSince)
+    public function getAccountsAddedByDay()
     {
-        return $this->getPairs("SELECT FROM_UNIXTIME(`added`, :format) AS `bucket`, COUNT(*) AS `count` FROM `sys_accounts` WHERE `added` >= :since GROUP BY `bucket` ORDER BY `bucket`", 'bucket', 'count', ['format' => $sFormat, 'since' => (int)$iSince]);
+        return $this->getEntriesAddedByDay('sys_accounts', 'added');
     }
 
     /**
-     * Accounts last seen (their latest activity or login) since a moment, counted per calendar bucket like getAccountsAddedBy.
-     * @return array bucket => count
+     * Accounts by the day they were last seen (their latest activity or login).
+     * @return array day (YYYY-MM-DD) => count
      */
-    public function getAccountsSeenBy($sFormat, $iSince)
+    public function getAccountsSeenByDay()
     {
-        return $this->getPairs("SELECT FROM_UNIXTIME(GREATEST(`active`, `logged`), :format) AS `bucket`, COUNT(*) AS `count` FROM `sys_accounts` WHERE GREATEST(`active`, `logged`) >= :since GROUP BY `bucket` ORDER BY `bucket`", 'bucket', 'count', ['format' => $sFormat, 'since' => (int)$iSince]);
+        return $this->getPairs("SELECT FROM_UNIXTIME(GREATEST(`active`, `logged`), '%Y-%m-%d') AS `day`, COUNT(*) AS `count` FROM `sys_accounts` WHERE GREATEST(`active`, `logged`) > 0 GROUP BY `day` ORDER BY `day`", 'day', 'count');
     }
 
     /**
-     * Rows of a module's content table (a profile type's profiles) added since a moment, counted per calendar bucket like getAccountsAddedBy.
-     * @return array bucket => count
+     * Rows of a table (a module's content table: a profile type's profiles) by the day they were added.
+     * @return array day (YYYY-MM-DD) => count
      */
-    public function getEntriesAddedBy($sTable, $sField, $sFormat, $iSince)
+    public function getEntriesAddedByDay($sTable, $sField)
     {
         $sTable = preg_replace('/[^a-zA-Z0-9_]/', '', $sTable);
         $sField = preg_replace('/[^a-zA-Z0-9_]/', '', $sField);
-        return $this->getPairs("SELECT FROM_UNIXTIME(`" . $sField . "`, :format) AS `bucket`, COUNT(*) AS `count` FROM `" . $sTable . "` WHERE `" . $sField . "` >= :since GROUP BY `bucket` ORDER BY `bucket`", 'bucket', 'count', ['format' => $sFormat, 'since' => (int)$iSince]);
+        return $this->getPairs("SELECT FROM_UNIXTIME(`" . $sField . "`, '%Y-%m-%d') AS `day`, COUNT(*) AS `count` FROM `" . $sTable . "` WHERE `" . $sField . "` > 0 GROUP BY `day` ORDER BY `day`", 'day', 'count');
+    }
+
+    /**
+     * The Users block's figures, which scan the accounts and profiles tables: kept in the DB cache for USERS_STATS_TTL seconds (Studio >
+     * Dashboard > Cache clears them). Numbers only, no titles: every admin gets them, in any language. Who is online now is not here, it
+     * is counted live.
+     * @param array $aProfileTables the enabled profile apps with a content table: module name => ['table' => name, 'field' => its added field]
+     * @return array ['accounts' => count, 'first' => when the first account was added, 'types' => getProfilesByType(),
+     *         'days' => ['accounts' / 'active' / 'profiles_<module>' / 'level_<id>' => [day => count]]]
+     */
+    public function getUsersStats($aProfileTables)
+    {
+        // the enabled apps are a part of the name: turning one on or off shows at once
+        $sCache = 'studio_dashboard_users_' . md5(json_encode([$aProfileTables, $this->getProfileApps()]));
+        $aStats = $this->getCache($sCache, '', self::USERS_STATS_TTL);
+        if(is_array($aStats))
+            return $aStats;
+
+        $aDays = [
+            'accounts' => $this->getAccountsAddedByDay(),
+            'active' => $this->getAccountsSeenByDay()
+        ];
+        foreach($aProfileTables as $sModule => $aTable)
+            $aDays['profiles_' . $sModule] = $this->getEntriesAddedByDay($aTable['table'], $aTable['field']);
+        foreach($this->getLevelsMembersByDay() as $iLevel => $aLevelDays)
+            $aDays['level_' . $iLevel] = $aLevelDays;
+
+        $aStats = [
+            'accounts' => $this->getAccountsCount(),
+            'first' => $this->getAccountsFirstAdded(),
+            'types' => $this->getProfilesByType(),
+            'days' => $aDays
+        ];
+        $this->setCache($sCache, $aStats, self::USERS_STATS_TTL);
+
+        return $aStats;
     }
 
     /**
