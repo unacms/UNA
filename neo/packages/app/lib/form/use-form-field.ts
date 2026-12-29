@@ -222,7 +222,7 @@ const GOOGLE_AUTOCOMPLETE_OPTIONS = {
     debounce: 300,
     ...(Platform.OS === 'web'
         ? { proxyUrl: PLACES_LIST_PATH }
-        : { proxyUrl: apiPrefix() + PLACES_LIST_PATH, headers: { Origin: APP_ORIGIN } }),
+        : { proxyUrl: apiPrefix() + PLACES_LIST_PATH, ...(APP_ORIGIN ? { headers: { Origin: APP_ORIGIN } } : {}) }),
 };
 
 const EMPTY_LOCATION = {
