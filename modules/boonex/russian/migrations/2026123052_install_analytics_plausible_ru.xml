@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Analytics">
+    <string_add name="_bx_analytics_adm_stg_cpt_plausible"><![CDATA[Общая ссылка Plausible]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_plausible"><![CDATA[Вставьте общую ссылку с plausible.io без пароля. Любой, у кого есть ссылка, сможет просматривать статистику. Оставьте это поле пустым, чтобы скрыть статистику в Студии.]]></string_add>
+    <string_add name="_bx_analytics_lmi_cpt_plausible"><![CDATA[Plausible]]></string_add>
+    <string_add name="_bx_analytics_err_plausible_link"><![CDATA[Проверьте общую ссылку Plausible в настройках аналитики.]]></string_add>
+</resources>

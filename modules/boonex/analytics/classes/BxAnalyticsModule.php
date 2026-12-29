@@ -83,7 +83,7 @@ class BxAnalyticsModule extends BxDolModule
      * from analytics blocks, and the tracker setup. They show page objects, addresses and
      * settings, so they stay out of $_aReports, which get_report (any API client) can ask for.
      */
-    protected $_aStudioTools = ['api', 'dashboards', 'setup'];
+    protected $_aStudioTools = ['api', 'dashboards', 'setup', 'plausible'];
 
     /**
      * The page whose blocks a new analytics page starts with, and the cells copied: the
@@ -1146,6 +1146,27 @@ class BxAnalyticsModule extends BxDolModule
     {
         return $this->_oTemplate->getStudioDashboards([
             'pages' => $this->getDashboards(),
+        ]);
+    }
+
+    /**
+     * Only accept a Plausible Cloud shared link. The host, iframe attributes
+     * and display options are fixed here, never taken from pasted embed HTML.
+     */
+    protected function _getStudioPlausible()
+    {
+        $sLink = $this->isEnabled() ? trim((string)getParam('bx_analytics_plausible_link')) : '';
+        if ($sLink === '') {
+            return '';
+        }
+
+        if (!preg_match('~^https://plausible\.io/share/([a-zA-Z0-9.-]+)\?auth=([a-zA-Z0-9_-]+)$~D', $sLink, $aParts)
+            || !filter_var($aParts[1], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+            return MsgBox(_t('_bx_analytics_err_plausible_link'));
+        }
+
+        return $this->_oTemplate->parseHtmlByName('studio_plausible.html', [
+            'url' => bx_html_attribute($sLink . '&embed=true&theme=system&background=transparent'),
         ]);
     }
 

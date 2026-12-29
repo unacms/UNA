@@ -41,3 +41,10 @@ html.dark .bx-analytics-std-menu-title {
 div.bx-std-pmen-item svg.bx-analytics-std-menu-icon {
     color: inherit;
 }
+
+.bx-analytics-plausible {
+    display: block;
+    width: 100%;
+    height: 75vh;
+    border: 0;
+}

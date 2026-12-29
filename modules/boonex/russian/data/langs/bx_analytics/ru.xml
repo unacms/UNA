@@ -24,6 +24,7 @@
 	<string name="_bx_analytics_adm_stg_inf_link_members"><![CDATA[Записывать профиль вошедших участников для их сеансов и удержания. При удалении профиля его посещения отвязываются.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_online_window"><![CDATA[Посетители, активные в течение этого времени, считаются онлайн.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_platforms"><![CDATA[Клиенты, посещения с которых записываются.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_plausible"><![CDATA[Вставьте общую ссылку с plausible.io без пароля. Любой, у кого есть ссылка, сможет просматривать статистику. Оставьте это поле пустым, чтобы скрыть статистику в Студии.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_respect_dnt"><![CDATA[Не учитывать браузеры, отправляющие Do Not Track или Global Privacy Control.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_retention_days"><![CDATA[Более старые посещения и события удаляются каждый час.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_session_timeout"><![CDATA[Посещение заканчивается после такого времени без активности.]]></string>
@@ -87,6 +88,7 @@
 	<string name="_bx_analytics_dim_utm_medium"><![CDATA[UTM medium]]></string>
 	<string name="_bx_analytics_dim_utm_source"><![CDATA[UTM source]]></string>
 	<string name="_bx_analytics_dim_utm_term"><![CDATA[UTM term]]></string>
+	<string name="_bx_analytics_err_plausible_link"><![CDATA[Проверьте общую ссылку Plausible в настройках аналитики.]]></string>
 	<string name="_bx_analytics_error_kind_http"><![CDATA[Ошибка сервера]]></string>
 	<string name="_bx_analytics_error_kind_js"><![CDATA[Ошибка JavaScript]]></string>
 	<string name="_bx_analytics_error_kind_native"><![CDATA[Ошибка приложения]]></string>
@@ -174,6 +176,7 @@
 	<string name="_bx_analytics_adm_stg_cpt_modules_enabled"><![CDATA[Активна для модулей]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_online_window"><![CDATA[Окно «онлайн», минут]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_platforms"><![CDATA[Собирать с]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_plausible"><![CDATA[Общая ссылка Plausible]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_respect_dnt"><![CDATA[Учитывать Do Not Track]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_retention_days"><![CDATA[Хранить данные, дней]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_session_timeout"><![CDATA[Тайм-аут сеанса, минут]]></string>
@@ -266,6 +269,7 @@
 	<string name="_bx_analytics_lmi_cpt_overview"><![CDATA[Обзор]]></string>
 	<string name="_bx_analytics_lmi_cpt_pages"><![CDATA[Страницы]]></string>
 	<string name="_bx_analytics_lmi_cpt_performance"><![CDATA[Производительность]]></string>
+	<string name="_bx_analytics_lmi_cpt_plausible"><![CDATA[Plausible]]></string>
 	<string name="_bx_analytics_lmi_cpt_query"><![CDATA[Запрос]]></string>
 	<string name="_bx_analytics_lmi_cpt_realtime"><![CDATA[Сейчас на сайте]]></string>
 	<string name="_bx_analytics_lmi_cpt_retention"><![CDATA[Удержание]]></string>

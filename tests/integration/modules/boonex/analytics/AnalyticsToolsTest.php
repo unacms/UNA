@@ -57,8 +57,9 @@ class AnalyticsToolsTest extends BxDolIntegrationTestCase
 
     public function testToolsAreForAdminsOnly()
     {
+        $this->_setOption('bx_analytics_plausible_link', 'https://plausible.io/share/example.org?auth=test-only');
         // never reports: get_report and the blocks don't know them
-        foreach (['api', 'dashboards', 'setup'] as $sTool) {
+        foreach (['api', 'dashboards', 'setup', 'plausible'] as $sTool) {
             $this->assertFalse($this->_oModule->getReportData($sTool, []), $sTool);
             $this->assertSame(404, $this->_oModule->serviceGetReport($sTool)['code'], $sTool);
             $this->assertSame('', $this->_oModule->serviceGetBlockReport($sTool), $sTool);
@@ -78,7 +79,7 @@ class AnalyticsToolsTest extends BxDolIntegrationTestCase
         $_POST = ['csrf_token' => BxDolForm::getCsrfToken()];
         $this->bxBecomeGuest();
         $this->assertFalse($this->_oModule->isAdminRequest());
-        foreach (['api', 'dashboards', 'setup'] as $sTool)
+        foreach (['api', 'dashboards', 'setup', 'plausible'] as $sTool)
             $this->assertSame('', $this->_oModule->getStudioSection($sTool), $sTool . ' for a guest');
 
         // a member whose level may use analytics and see people, but who isn't an admin
@@ -89,8 +90,35 @@ class AnalyticsToolsTest extends BxDolIntegrationTestCase
         $this->assertTrue($this->_oModule->serviceIsAvaliable());
         $_POST = ['csrf_token' => BxDolForm::getCsrfToken()];
         $this->assertFalse($this->_oModule->isAdminRequest());
-        foreach (['api', 'dashboards', 'setup'] as $sTool)
+        foreach (['api', 'dashboards', 'setup', 'plausible'] as $sTool)
             $this->assertSame('', $this->_oModule->getStudioSection($sTool), $sTool . ' for a member');
+    }
+
+    public function testPlausibleRequiresAnExplicitSharedLink()
+    {
+        $sOption = 'bx_analytics_plausible_link';
+        $this->assertContains($sOption, BxDolStudioOptions::EXPORT_EXCLUDE);
+        $this->_setOption($sOption, '');
+        $this->assertStringNotContainsString('<iframe', $this->_oModule->getStudioSection('plausible'));
+
+        $sLink = 'https://plausible.io/share/example.org?auth=test-only';
+        foreach (['http://plausible.io/share/example.org?auth=test-only',
+            'https://analytics.example.org/share/example.org?auth=test-only',
+            'https://plausible.io/share/..?auth=test-only',
+            'https://plausible.io/share/example.org', $sLink . '&embed=other'] as $sInvalid) {
+            $this->_setOption($sOption, $sInvalid);
+            $sHtml = $this->_oModule->getStudioSection('plausible');
+            $this->assertStringNotContainsString('<iframe', $sHtml);
+            $this->assertStringNotContainsString($sInvalid, $sHtml);
+            $this->assertStringContainsString(_t('_bx_analytics_err_plausible_link'), $sHtml);
+        }
+
+        $this->_setOption($sOption, $sLink);
+        $sHtml = $this->_oModule->getStudioSection('plausible');
+        $this->assertStringContainsString('src="' . $sLink . '&embed=true&theme=system&background=transparent"', html_entity_decode($sHtml));
+        $this->assertStringContainsString('referrerpolicy="no-referrer"', $sHtml);
+        $this->assertStringContainsString('sandbox="allow-scripts allow-same-origin"', $sHtml);
+        $this->assertStringNotContainsString($sLink, $this->_oModule->getStudioSection('overview'));
     }
 
     public function testApiCatalogAndResponse()
