@@ -56,6 +56,10 @@ For a full reinstall, add the **`reset-db`** label to a PR before merging it, or
 - It is advisory: not a required check, it never approves or blocks a merge. Drafts, forks and Dependabot PRs are not reviewed.
 - The job runs the Claude Code CLI itself, not `anthropics/claude-code-action`: the API refuses the action's requests with "Credit balance is too low" on this organization's key. Claude's settings, hooks, MCP servers and `CLAUDE.md` / `AGENTS.md` come from master, never from the PR.
 
+## Greptile review
+
+Add the **`greptile-review`** label to the PR, once its checks have passed: unlike the Claude review, it does not wait for them. Greptile does not review a PR without the label (`.greptile/config.json`). To review a newer commit, comment `@greptileai`.
+
 ## Skipping deploys
 
 - Put **`[no deploy]`** in the PR title or in the commit message (any letter case). Tests still run; no preview or production deploy happens. A squash merge carries the PR title into the commit on master, so one marker covers both.
