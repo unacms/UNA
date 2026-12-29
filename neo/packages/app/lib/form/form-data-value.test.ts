@@ -6,6 +6,7 @@ test('a list, an empty value and a plain object become the strings a browser sen
     assert.equal(formDataValue(['1', '2']), '1,2');
     assert.equal(formDataValue([]), '');
     assert.equal(formDataValue(null), 'null');
+    assert.equal(formDataValue(undefined), 'undefined');
     assert.equal(formDataValue(1), '1');
     assert.equal(formDataValue('text'), 'text');
     assert.equal(formDataValue({ lat: false }), '[object Object]');

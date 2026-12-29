@@ -116,6 +116,7 @@ class ForgotPasswordReplyTest extends BxDolAccountMailTestCase
         $sReply = $this->bxSubmitReset($a['email'], 'UnaTest2b');
         $this->assertStringContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
         $this->assertStringNotContainsString('name="Password"', $sReply, 'A signed-in member gets no sign-in form.');
+        $this->assertStringNotContainsString('setTimeout', $sReply, 'The message stays: nothing is under it.');
         $this->bxAssertPasswordWorks($a['email'], 'UnaTest2b');
 
         $this->bxBecomeGuest();

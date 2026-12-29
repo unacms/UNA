@@ -1256,7 +1256,15 @@ class BxBaseServiceAccount extends BxDol
             $this->_oAccountQuery->unlockAccount($iAccountId);
             $oKey->removeKey($sKey);
 
-            return ($sMsg = _t('_sys_txt_reset_pasword_success')) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg, 3) . (isLogged() ? '' : bx_srv('system', 'login_form_only', array('', bx_get_reset_password_redirect($iAccountId)), 'TemplServiceLogin'));
+            $sMsg = _t('_sys_txt_reset_pasword_success');
+            if($bApi)
+                return [bx_api_get_msg($sMsg)];
+
+            // Nothing goes under the message for a signed-in member, so it stays; a guest signs in below it.
+            if(isLogged())
+                return MsgBox($sMsg);
+
+            return MsgBox($sMsg, 3) . bx_srv('system', 'login_form_only', array('', bx_get_reset_password_redirect($iAccountId)), 'TemplServiceLogin');
         }
 
         $sTitleReset = _t('_sys_page_title_forgot_password_reset');
