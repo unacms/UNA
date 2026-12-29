@@ -218,6 +218,7 @@
     <string name="_bx_albums_menu_item_title_delete_image"><![CDATA[Delete image]]></string>
     <string name="_bx_albums_menu_item_title_system_move_image"><![CDATA[Move image to]]></string>
     <string name="_bx_albums_menu_item_title_move_image"><![CDATA[Move image to]]></string>
+    <string name="_bx_albums_menu_item_title_set_profile_cover"><![CDATA[Use as profile cover]]></string>
     <string name="_bx_albums_menu_item_title_system_delete_entry"><![CDATA[Delete]]></string>
     <string name="_bx_albums_menu_item_title_delete_entry"><![CDATA[Delete]]></string>
     <string name="_bx_albums_menu_item_title_system_view_entry"><![CDATA[View album]]></string>

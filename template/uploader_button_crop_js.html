@@ -11,4 +11,5 @@ __uploader_instance_name__ = new BxDolUploaderCrop('__engine__', '__storage_obje
     'on_upload': __on_upload__,
     'on_restore_ghosts': __on_restore_ghosts__
 });
+<bx_if:cover_source>__uploader__.openCoverSource(__image__);</bx_if:cover_source>
 <bx_if:restore_ghosts>__uploader_instance_name__.restoreGhosts(__is_init_reordering__);</bx_if:restore_ghosts>

@@ -22,6 +22,20 @@ class BxAlbumsAlertsResponse extends BxBaseModTextAlertsResponse
         if ('bx_albums_files' == $oAlert->sUnit && 'file_deleted' == $oAlert->sAction)
             BxDolService::call($this->MODULE, 'delete_file_associations', array($oAlert->iObject));
 
+        if ($oAlert->sUnit === 'system' && $oAlert->sAction === 'cover_crop_source'
+            && $oAlert->aExtras['source'] === $this->MODULE && $oAlert->iSender === bx_get_logged_profile_id()) {
+            $aPhoto = $this->_oModule->getProfileCoverPhoto((int)$oAlert->iObject);
+            if ($aPhoto) {
+                $oImage = BxDolTranscoderImage::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_IMAGES_TRANSCODER_BIG']);
+                if ($oImage) {
+                    $oAlert->aExtras['image'] = [
+                        'url' => $oImage->getFileUrl($aPhoto['file_id']),
+                        'label' => _t('_bx_albums_menu_item_title_set_profile_cover'),
+                    ];
+                }
+            }
+        }
+
         parent::response($oAlert);
     }
 

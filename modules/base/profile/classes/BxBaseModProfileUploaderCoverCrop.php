@@ -27,6 +27,38 @@ class BxBaseModProfileUploaderCoverCrop extends BxBaseModProfileUploaderCrop
         if(!empty($CNF['FIELD_BADGE']))
             $this->_aOtherImages[] = $CNF['FIELD_BADGE'];
     }
+
+    /** Offer an existing image to the standard editor. Only confirming the crop uploads a new copy. */
+    public function getUploaderJs($mixedGhostTemplate, $isMultiple = true, $aParams = array(), $bDynamic = false)
+    {
+        $sSource = bx_get('cover_source');
+        $iItem = filter_var(bx_get('cover_item'), FILTER_VALIDATE_INT);
+        if (is_string($sSource) && $sSource !== '' && $iItem > 0 && !$isMultiple && !empty($aParams['latest'])
+            && $this->isOwnCover((int)($aParams['content_id'] ?? 0))) {
+            $aSource = [];
+            // The selected provider resolves its own item for the current viewer. Never accept a URL from the request.
+            bx_alert('system', 'cover_crop_source', $iItem, bx_get_logged_profile_id(), [
+                'source' => $sSource, 'image' => &$aSource,
+            ]);
+            if (!empty($aSource['url'])) {
+                $aParams['bx_if:cover_source'] = [
+                    'condition' => true,
+                    'content' => [
+                        'uploader' => $this->getNameJsInstanceUploader(),
+                        'image' => json_encode($aSource, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+                    ],
+                ];
+            }
+        }
+
+        return parent::getUploaderJs($mixedGhostTemplate, $isMultiple, $aParams, $bDynamic);
+    }
+
+    private function isOwnCover(int $iContentId): bool
+    {
+        $oProfile = BxDolProfile::getInstance();
+        return $oProfile && $oProfile->getModule() === $this->_oModule->getName() && (int)$oProfile->getContentId() === $iContentId;
+    }
 }
 
 /** @} */

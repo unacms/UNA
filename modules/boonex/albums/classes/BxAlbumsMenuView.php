@@ -32,6 +32,27 @@ class BxAlbumsMenuView extends BxBaseModTextMenuView
                 $this->addMarkers(array('content_id' => (int)$aMediaInfo['content_id']));
         }
     }
+
+    protected function _isVisible($a)
+    {
+        if (!parent::_isVisible($a)) {
+            return false;
+        }
+        if ($a['name'] !== 'set-profile-cover') {
+            return true;
+        }
+
+        $iMediaId = (int)($this->_aMarkers['media_id'] ?? 0);
+        $aPhoto = $this->_oModule->getProfileCoverPhoto($iMediaId);
+        if (!$aPhoto || !($sUrl = $aPhoto['profile']->getUrl())) {
+            return false;
+        }
+
+        $this->addMarkers(['cover_link' => bx_append_url_params($sUrl, [
+            'cover_source' => $this->MODULE, 'cover_item' => $iMediaId,
+        ])]);
+        return true;
+    }
 }
 
 /** @} */

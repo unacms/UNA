@@ -220,6 +220,55 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         $this->assertEquals(1, $aUnit['image']['height']);
     }
 
+    public function testProfileCoverRequiresOwnPhotoAndWebProfile(): void
+    {
+        $iAlbumId = $this->insertAlbum($this->_iProfileId, time());
+        $aMedia = $this->insertPicture($iAlbumId);
+        $oAlbums = BxDolModule::getInstance('bx_albums');
+
+        $this->assertSame([], $oAlbums->getProfileCoverPhoto($aMedia['id']), 'No web cropper in the API.');
+        unset($_GET['api']);
+        $this->assertSame([], $oAlbums->getProfileCoverPhoto(0));
+
+        $oProfile = BxDolProfile::getInstance($this->_iProfileId);
+        $aPhoto = $oAlbums->getProfileCoverPhoto($aMedia['id']);
+        if ($oProfile->getModule() === 'system') {
+            $this->assertSame([], $aPhoto, 'An account without a profile has no profile cover.');
+        } else {
+            $this->assertSame((int)$aMedia['file_id'], $aPhoto['file_id']);
+            $this->assertSame($this->_iProfileId, $aPhoto['profile']->id());
+            $this->assertNotEmpty($this->coverSource($aMedia['id'], 'bx_albums'));
+            $this->assertSame('', $this->coverSource($aMedia['id'], 'other'));
+        }
+
+        $this->bxBecomeGuest();
+        $this->assertSame([], $oAlbums->getProfileCoverPhoto($aMedia['id']));
+        $this->assertSame('', $this->coverSource($aMedia['id'], 'bx_albums'));
+    }
+
+    public function testModeratingAnAlbumDoesNotMakeItsPhotosYours(): void
+    {
+        unset($_GET['api']);
+        $iAlbumId = $this->insertAlbum($this->_iProfileId, time());
+        $aMedia = $this->insertPicture($iAlbumId);
+        $oAlbums = BxDolModule::getInstance('bx_albums');
+        $oAlbums->_oDb->deassociateFileWithContent($iAlbumId, $aMedia['file_id']);
+        $this->assertSame([], $oAlbums->getProfileCoverPhoto($aMedia['id']));
+
+        $oAlbums->_oDb->associateFileWithContent($iAlbumId, $aMedia['file_id'], $this->_iOtherProfileId, 'Another author');
+        $iOtherMediaId = (int)$oAlbums->_oDb->lastId();
+        $this->assertGreaterThan(0, $iOtherMediaId);
+        $this->assertSame([], $oAlbums->getProfileCoverPhoto($iOtherMediaId));
+        $this->assertSame('', $this->coverSource($iOtherMediaId, 'bx_albums'));
+    }
+
+    private function coverSource(int $iMediaId, string $sSource): string
+    {
+        $aSource = [];
+        bx_alert('system', 'cover_crop_source', $iMediaId, bx_get_logged_profile_id(), ['source' => $sSource, 'image' => &$aSource]);
+        return $aSource['url'] ?? '';
+    }
+
     public function testWebMediaCardsUseAlbumBrowsePictures(): void
     {
         unset($_GET['api']);
