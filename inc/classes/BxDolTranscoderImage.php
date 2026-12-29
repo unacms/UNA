@@ -78,9 +78,6 @@
  */
 class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObject
 {
-    private const MIN_EDGE = 16;
-    private const MAX_EDGE = 2048;
-
     protected function __construct($aObject, $oStorage)
     {
         parent::__construct($aObject, $oStorage);
@@ -250,7 +247,7 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         if (isAdmin() && false !== ($aParams = $this->getFilterParams('ResizeVar'))) { // only operators can apply new image size
             $mixedHandler = $this->processHandlerForRetinaDevice($mixedHandlerOrig); 
             $aTranscodedFileData = $this->_oDb->getTranscodedFileData ($mixedHandler);
-            if ($this->needsResize($aParams, $aTranscodedFileData)) {
+            if (BxDolImageResizeRange::needsResize($aParams, $this->getCustomResizeDimensions($aParams), $aTranscodedFileData)) {
                 if (!($iFileId = $this->_oDb->getFileIdByHandler($mixedHandler)))
                     return false;
 
@@ -274,52 +271,18 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
 
     protected function getCustomResizeDimension ($sName)
     {
-        $i = (int)bx_get($sName);
-        return $i ? max(self::MIN_EDGE, min(self::MAX_EDGE, $i)) : 0;
+        return BxDolImageResizeRange::limit((int)bx_get($sName));
     }
 
     protected function getCustomResizeDimensions($aParams = null)
     {
         $x = $this->getCustomResizeDimension('x');
         $y = $this->getCustomResizeDimension('y');
-        if (!$x && !$y)
+        if (!$x && !$y) {
             return [0, 0];
+        }
 
-        $aParams ??= $this->getFilterParams('ResizeVar');
-        if (!$this->hasResizeRange($aParams))
-            return [$x, $y];
-
-        $iMax = max(self::MIN_EDGE, min(self::MAX_EDGE, (int)($aParams['max'] ?? self::MAX_EDGE)));
-        $iMin = max(self::MIN_EDGE, min($iMax, (int)($aParams['min'] ?? self::MIN_EDGE)));
-        $iStep = max(1, min(self::MAX_EDGE, (int)($aParams['step'] ?? 1)));
-        if (!empty($aParams['square_resize']) && empty($aParams['crop_resize']))
-            $x = $y = max($x, $y);
-
-        // Round up from the minimum. The maximum is also a valid last size for an uneven range.
-        $fit = static function ($iEdge) use ($iMin, $iMax, $iStep) {
-            if (!$iEdge)
-                return 0;
-
-            $iSteps = intdiv(max(0, $iEdge - $iMin) + $iStep - 1, $iStep);
-            return min($iMax, $iMin + $iSteps * $iStep);
-        };
-        return [$fit($x), $fit($y)];
-    }
-
-    private function hasResizeRange($aParams)
-    {
-        return isset($aParams['min']) || isset($aParams['max']) || isset($aParams['step']);
-    }
-
-    private function needsResize($aParams, $aData)
-    {
-        [$x, $y] = $this->getCustomResizeDimensions($aParams);
-        if (!$x && !$y)
-            return false;
-
-        // A width-only request drops a previous height constraint. Legacy filters only compare supplied axes.
-        $bRange = $this->hasResizeRange($aParams);
-        return (($bRange || $x) && $x != ($aData['x'] ?? 0)) || (($bRange || $y) && $y != ($aData['y'] ?? 0));
+        return BxDolImageResizeRange::dimensions($x, $y, $aParams ?? $this->getFilterParams('ResizeVar'));
     }
 
     public function transcode ($mixedHandler, $iProfileId = 0)
