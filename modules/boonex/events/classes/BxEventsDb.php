@@ -14,6 +14,8 @@
  */
 class BxEventsDb extends BxBaseModGroupsDb
 {
+    public const CALENDAR_PAGE_DAYS = 62;
+
     public function __construct(&$oConfig)
     {
         parent::__construct($oConfig);
@@ -161,9 +163,9 @@ class BxEventsDb extends BxBaseModGroupsDb
         if ($oDateFrom > $oDateTo)
             return array();
 
-        // every day takes two queries: read 62 days at most, a calendar shows six weeks at a time
-        if ($oDateFrom->diff($oDateTo)->days > 62)
-            $oDateTo = (clone($oDateFrom))->add(new DateInterval("P62D"));
+        // Each day takes two queries. Longer views request several bounded pages.
+        if ($oDateFrom->diff($oDateTo)->days > self::CALENDAR_PAGE_DAYS)
+            $oDateTo = (clone($oDateFrom))->add(new DateInterval('P' . self::CALENDAR_PAGE_DAYS . 'D'));
 
         $sModule = $this->_oConfig->getName();
         $oMetatags = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);

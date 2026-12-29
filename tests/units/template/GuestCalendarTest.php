@@ -2,6 +2,20 @@
 
 class GuestCalendarTest extends BxDolTestCase
 {
+    public function testCalendarSourcePagingIsOptIn(): void
+    {
+        $sHtml = (new BxTemplCalendar(['eventSources' => ['/calendar'], 'eventPageDays' => 62]))->display();
+        self::assertStringContainsString('"eventPageDays":62', $sHtml);
+        self::assertStringNotContainsString('"eventPageDays":', (new BxTemplCalendar([]))->display());
+
+        $sNode = trim((string)shell_exec('command -v node 2>/dev/null'));
+        if ($sNode !== '') {
+            $sTest = __DIR__ . '/calendar_ranges.test.mjs';
+            exec(escapeshellarg($sNode) . ' --test ' . escapeshellarg($sTest) . ' 2>&1', $aOutput, $iCode);
+            self::assertSame(0, $iCode, implode("\n", $aOutput));
+        }
+    }
+
     public function testCalendarsLoadTheirScriptsBeforeRenderingEachBlock(): void
     {
         $oCalendar = new BxTemplCalendar(['initialDate' => '2026-12-03']);

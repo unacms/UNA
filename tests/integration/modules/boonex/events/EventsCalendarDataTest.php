@@ -7,6 +7,40 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 #[Group('integration')]
 class EventsCalendarDataTest extends BxDolIntegrationTestCase
 {
+    public function testFullCalendarRangesKeepTheSourceAndPageByWholePeriods(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_events'))
+            $this->markTestSkipped('Events module is not installed.');
+
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_events');
+        $aFull = $this->calendarOptions($oModule->serviceCalendar());
+        $aCompact = $this->calendarOptions($oModule->serviceCalendar([], 'calendar_compact.html'));
+        self::assertSame($aCompact['eventSources'], $aFull['eventSources']);
+        self::assertStringContainsString('type=browse', $aFull['eventSources'][0]);
+        self::assertSame(62, $aFull['eventPageDays']);
+        self::assertArrayNotHasKey('eventPageDays', $aCompact);
+        self::assertArrayNotHasKey('views', $aCompact);
+        self::assertArrayNotHasKey('headerToolbar', $aCompact);
+        self::assertSame('dayGridDay,dayGridWeek,twoWeeks dayGridMonth,threeMonths,sixMonths', $aFull['headerToolbar']['right']);
+
+        foreach (['twoWeeks' => ['weeks' => 2], 'threeMonths' => ['months' => 3], 'sixMonths' => ['months' => 6]] as $sView => $aDuration) {
+            $aView = $aFull['views'][$sView];
+            self::assertSame($aDuration, $aView['duration']);
+            self::assertSame($aDuration, $aView['dateIncrement']);
+            self::assertNotEmpty($aFull['buttons'][$sView]['text']);
+            self::assertStringNotContainsString('_bx_events_', $aFull['buttons'][$sView]['text']);
+            if (isset($aDuration['months']))
+                self::assertSame('auto', $aView['height']);
+        }
+    }
+
+    private function calendarOptions(string $sHtml): array
+    {
+        self::assertSame(1, preg_match('/var oOptions = (.+);/', $sHtml, $aMatch));
+        return json_decode($aMatch[1], true, 512, JSON_THROW_ON_ERROR);
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testCalendarBlockOnlyReturnsItsOwnEvent(): void

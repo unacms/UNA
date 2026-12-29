@@ -4,6 +4,23 @@
 }
 
 /*-- Event Calendar --*/
+[data-bx-calendar] .bx-events-calendar-section {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+}
+[data-bx-calendar] .bx-events-calendar-buttons {
+    max-inline-size: 100%;
+}
+[data-bx-calendar] .bx-events-calendar-buttons button {
+    padding-inline: var(--bx-control-pad-y);
+    min-inline-size: var(--bx-control-regular);
+    min-block-size: var(--bx-control-regular);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+html[data-density="compact"] [data-bx-calendar] .bx-events-calendar-buttons button {
+    min-block-size: var(--bx-control-large);
+}
 .bx-events-calendar-unit .bx-base-pofile-unit-with-cover {
     position: relative;
     width: 20rem;

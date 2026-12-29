@@ -601,15 +601,49 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         if(!isset($aData['type']))
             $aData['type'] = 'browse';
 
-        $oCalendar = new BxTemplCalendar([
+        if (bx_is_api())
+            return [bx_api_get_block('calendar', ['request_url' => $this->getName() . '/calendar_data&params[]=' . json_encode(['params' => $aData])])];
+
+        $aOptions = [
             'eventSources' => [
                 bx_append_url_params(BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'calendar_data', $aData),
             ],
-        ], $this->_oTemplate);
+        ];
 
-        if (bx_is_api())
-            return [bx_api_get_block('calendar', ['request_url' => $this->getName() . '/calendar_data&params[]=' . json_encode(['params' => $aData])])];
-        
+        // Compact event profiles and custom templates keep their own navigation.
+        if ($sTemplate === 'calendar.html') {
+            $aOptions['eventPageDays'] = $this->_oDb::CALENDAR_PAGE_DAYS;
+            $aOptions['headerToolbar'] = [
+                'left' => 'prev,next today',
+                'center' => 'title',
+                'right' => 'dayGridDay,dayGridWeek,twoWeeks dayGridMonth,threeMonths,sixMonths',
+            ];
+            $aOptions['toolbarSectionClass'] = 'bx-events-calendar-section';
+            $aOptions['buttonGroupClass'] = 'bx-events-calendar-buttons';
+            $aRanges = [
+                'twoWeeks' => ['dayGrid', 'week', 2, '_bx_events_calendar_two_weeks'],
+                'threeMonths' => ['multiMonth', 'month', 3, '_bx_events_calendar_three_months'],
+                'sixMonths' => ['multiMonth', 'month', 6, '_bx_events_calendar_six_months'],
+            ];
+            foreach ($aRanges as $sView => [$sType, $sUnit, $iCount, $sLabel]) {
+                // Without an explicit increment, Next advances by the alignment unit.
+                $aDuration = [$sUnit . 's' => $iCount];
+                $aOptions['views'][$sView] = [
+                    'type' => $sType,
+                    'duration' => $aDuration,
+                    'dateIncrement' => $aDuration,
+                    'dateAlignment' => $sUnit,
+                ];
+                if ($sType === 'multiMonth') {
+                    $aOptions['views'][$sView]['height'] = 'auto';
+                    // Seven columns, up to six weeks. Each day needs a date and an event below it.
+                    $aOptions['views'][$sView]['aspectRatio'] = 7 / (6 * 1.5);
+                }
+                $aOptions['buttons'][$sView] = ['text' => _t($sLabel)];
+            }
+        }
+
+        $oCalendar = new BxTemplCalendar($aOptions, $this->_oTemplate);
         $this->_oTemplate->addCss(['main.css']);
         return $oCalendar->display($sTemplate);
     }
