@@ -1509,6 +1509,17 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         if(!$aContentInfo || !$iFileId || !$this->isAllowEdit($aContentInfo))
             return $aError;
 
+        return $this->attachUpload($iContentId, $sField, $iFileId);
+    }
+
+    /**
+     * Attaches a file the viewer uploaded, as serviceAddAttachment, to a task the caller knows they may
+     * change: one they are adding (the add form takes files from who may add a task).
+     */
+    public function attachUpload($iContentId, $sField, $iFileId)
+    {
+        $aError = ['code' => 1, 'msg' => _t('_bx_tasks_txt_err_cannot_perform_action')];
+
         $aFields = $this->_getAttachmentsEditFields();
         if(!isset($aFields[$sField]) || !($oStorage = BxDolStorage::getObjectInstance($aFields[$sField]['storage'])))
             return $aError;
@@ -1536,6 +1547,12 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         $aResult = parent::serviceEntityAttachments($iContentId);
         return is_array($aResult) && isset($aResult[0]['data']) ? $aResult[0]['data'] : [];
+    }
+
+    /** The fields a task takes attachments in (_getAttachmentsEditFields), by name. */
+    public function getAttachmentsFields()
+    {
+        return array_keys($this->_getAttachmentsEditFields());
     }
 
     /**

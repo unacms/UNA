@@ -526,13 +526,17 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_oModule->onPublished($iId);
         $this->_oModule->checkAllowedAdd(true);
 
-        $this->_attach($iId, $aMedia);
-
         // the assignees the form takes only from moderators and administrators, as it would
         $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION']);
         $aNow = array_map('intval', (array)$oConnection->getConnectedInitiators($iId));
         if (array_diff($aNow, $aAssignees) || array_diff($aAssignees, $aNow))
             $this->_oModule->setAssignments($iId, $aAssignees);
+
+        // the task is there: a file that something else took meanwhile is missing in its `attachments`,
+        // and is no error, which would have the client add the task again
+        $aFields = $this->_mediaFields();
+        foreach ($aMedia as list($aStorage, $iFileId))
+            $this->_oModule->attachUpload($iId, $aFields[$aStorage['object']], $iFileId);
 
         return BxDolApiV2Response::created($this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId), '/tasks/' . $iId);
     }
@@ -761,9 +765,19 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         ];
     }
 
+    /** `media_ids` of a body: uploads of the viewer's, of kinds this site's tasks take. */
     protected function _mediaParam($mValue, $iViewerId)
     {
-        return $mValue ? (new BxBaseApiV2Uploads())->takeable($mValue, $iViewerId, function ($aStorage) { return $aStorage['purpose'] === self::UPLOAD_TASK; }) : [];
+        if (!$mValue)
+            return [];
+
+        $aMedia = (new BxBaseApiV2Uploads())->takeable($mValue, $iViewerId, function ($aStorage) { return $aStorage['purpose'] === self::UPLOAD_TASK; });
+        $aFields = $this->_mediaFields();
+        $aTaken = $this->_oModule->getAttachmentsFields();
+        foreach ($aMedia as $i => list($aStorage))
+            if (!in_array($aFields[$aStorage['object']], $aTaken, true))
+                throw BxDolApiV2Problem::validation([['field' => 'media_ids[' . $i . ']', 'code' => 'rejected', 'message' => 'Tasks take no files of this kind on this site']]);
+        return $aMedia;
     }
 
     /** Attaches uploads to a task, as its page does (add_attachment). */

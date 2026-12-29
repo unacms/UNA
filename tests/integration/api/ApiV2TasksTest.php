@@ -470,6 +470,36 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'Again', 'media_ids' => [$sUpload]]))));
     }
 
+    public function testAFileTasksDoNotTakeIsRefusedBeforeTheTaskIsAdded(): void
+    {
+        list($iGroup, $iOwner) = $this->groupWithMember();
+        $aOwner = $this->auth($iOwner);
+        $CNF = &BxDolModule::getInstance('bx_tasks')->_oConfig->CNF;
+        $a = $this->upload($aOwner, 'log.txt', 'line', ['purpose' => 'task']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $sBody = json_encode(['context_id' => (string)$iGroup, 'title' => 'ApiV2TasksTest refused file', 'media_ids' => [$a['json']['id']]]);
+
+        // the site's edit form without its files field
+        $oDb = BxDolDb::getInstance();
+        $aWhere = ['d' => $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT'], 'i' => $CNF['FIELD_FILE']];
+        $iActive = (int)$oDb->getOne("SELECT `active` FROM `sys_form_display_inputs` WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        $this->assertSame(1, $iActive);
+        $oDb->query("UPDATE `sys_form_display_inputs` SET `active` = 0 WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        try {
+            $a = $this->http('POST', 'tasks', $this->json($aOwner), $sBody);
+            $this->assertSame(['media_ids[0]', 422], $this->problemField($a), $a['body']);
+            $this->assertSame([], $this->http('GET', 'tasks?context_id=' . $iGroup, $aOwner)['json']['items'], 'no task was added');
+        }
+        finally {
+            $oDb->query("UPDATE `sys_form_display_inputs` SET `active` = 1 WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        }
+
+        // the upload is still there for a site that takes it
+        $a = $this->http('POST', 'tasks', $this->json($aOwner), $sBody);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertCount(1, $a['json']['attachments']);
+    }
+
     public function testWhoMayNotAddTasksUploadsNoFilesForThem(): void
     {
         list(, , $iMember) = $this->groupWithMember();
