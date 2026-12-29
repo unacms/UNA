@@ -293,6 +293,29 @@ class BxBaseModProfileFormEntry extends BxBaseModGeneralFormEntry
         return parent::delete($iContentId, $aContentInfo);
     }
 
+    /**
+     * Only module-registered image columns present on this display can be saved.
+     */
+    public function getProfileImageFields()
+    {
+        return array_keys(array_intersect_key($this->_aImageFields, $this->aInputs));
+    }
+
+    public function processProfileImages($iContentId, $bAdd, $bApi)
+    {
+        foreach ($this->getProfileImageFields() as $sField) {
+            $this->processFiles($sField, $iContentId, $bAdd);
+            if ($bAdd)
+                continue;
+
+            if ($bApi)
+                $this->processFilesFlagsApi($sField, $iContentId);
+
+            if (($aChanged = $this->isTrackFieldChanged($sField, true)) !== false)
+                $this->processFileDeletion($sField, $aChanged['old']);
+        }
+    }
+
     public function processFilesFlagsApi ($sFieldFile, $iContentId)
     {
         if(!isset($this->aInputs[$sFieldFile]) || ($this->aInputs[$sFieldFile]['multiple'] ?? true))

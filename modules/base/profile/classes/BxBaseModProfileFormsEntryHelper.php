@@ -106,9 +106,11 @@ class BxBaseModProfileFormsEntryHelper extends BxBaseModGeneralFormsEntryHelper
             $aTrackTextFieldsChanges = array ();
         }
 
-        foreach(['TITLE', 'BIRTHDAY', 'PICTURE', 'COVER', 'BADGE'] as $sIt)
+        foreach(['TITLE', 'BIRTHDAY'] as $sIt)
             if(($sField = 'FIELD_' . $sIt) && isset($CNF[$sField], $aContentInfo[$CNF[$sField]]))
                 $oForm->addTrackFields($CNF[$sField], $aContentInfo);
+
+        $oForm->addTrackFields($oForm->getProfileImageFields(), $aContentInfo);
     }
 
     public function onDataEditAfter ($iContentId, $aContentInfo, $aTrackTextFieldsChanges, $oProfile, $oForm)
@@ -130,20 +132,7 @@ class BxBaseModProfileFormsEntryHelper extends BxBaseModGeneralFormsEntryHelper
         if(!$this->isAutoApproval(BX_DOL_PROFILE_ACTIVATE_EDIT) && BX_PROFILE_STATUS_ACTIVE == $sStatus && !empty($aTrackTextFieldsChanges['changed_fields']))
             $oEditedProfile->disapprove(BX_PROFILE_ACTION_AUTO, 0, $this->_oModule->serviceActAsProfile());
 
-        // process uploaded files
-        foreach(['PICTURE', 'COVER', 'BADGE'] as $sIt) {
-            $sField = 'FIELD_' . $sIt;
-            if(!isset($CNF[$sField]))
-                continue;
-
-            $oForm->processFiles($CNF[$sField], $iContentId, false);
-
-            if($this->_bIsApi)
-                $oForm->processFilesFlagsApi($CNF[$sField], $iContentId);
-
-            if(($aChanged = $oForm->isTrackFieldChanged($CNF[$sField], true)) !== false)
-                $oForm->processFileDeletion($CNF[$sField], $aChanged['old']);
-        }
+        $oForm->processProfileImages($iContentId, false, $this->_bIsApi);
 
         if(isset($CNF['FIELD_ALLOW_POST_TO']) && !empty($aContentInfo[$CNF['FIELD_ALLOW_POST_TO']]) && ($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_POST'])) !== false)
             $oPrivacy->reassociateGroupCustomWithContent($oProfile->id(), $iContentId, (int)$aContentInfo[$CNF['FIELD_ALLOW_POST_TO']]);
@@ -216,14 +205,8 @@ class BxBaseModProfileFormsEntryHelper extends BxBaseModGeneralFormsEntryHelper
         // the level a new profile starts with is not a change, so no "level changed" email
         BxDolAcl::getInstance()->setMembership($iProfileId, $iAclLevel, 0, true, '', false);
         
-        // process uploaded files
         $oForm = $this->getObjectFormAdd();
-        if (isset($CNF['FIELD_PICTURE']))
-            $oForm->processFiles($CNF['FIELD_PICTURE'], $iContentId, true);
-        if (isset($CNF['FIELD_COVER']))
-            $oForm->processFiles($CNF['FIELD_COVER'], $iContentId, true);
-        if (isset($CNF['FIELD_BADGE']))
-            $oForm->processFiles($CNF['FIELD_BADGE'], $iContentId, true);
+        $oForm->processProfileImages($iContentId, true, $this->_bIsApi);
 
         if(isset($CNF['FIELD_ALLOW_POST_TO']) && !empty($aContentInfo[$CNF['FIELD_ALLOW_POST_TO']]) && ($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_POST'])) !== false)
             $oPrivacy->associateGroupCustomWithContent($oProfile->id(), $iContentId, (int)$aContentInfo[$CNF['FIELD_ALLOW_POST_TO']]);
