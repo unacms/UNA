@@ -1120,6 +1120,29 @@ what the site is and how to sign in.
   not contact are left out when it starts (422 when nobody is left). `POST /uploads` purposes
   of other modules come from endpoint classes that define `apiV2UploadStorages()` and
   `apiV2UploadAllowed($sPurpose)` (`BxDolApiV2Router::hooks`).
+- Chats (tag `chats`, `BxMessengerApiV2`, only while the Messenger module is enabled): the
+  viewer's Messenger chats, for the MCP server's tools first. Both Messenger and Conversations may be
+  on, so nothing here shares a name with Conversations: `Chat`, `ChatMessage`, purpose `chat_message`.
+  A chat exists only for those in it (404 for others). Everything goes through the module's own
+  functions, so notifications, socket events and permissions are the site's:
+  - `GET /chats` is the module's own list (`getMyLots`); `q` searches it by title and participants'
+    names. `kind` is `direct`, `group`, `community` (a page's or group's chat) or `broadcast`, which
+    takes no messages here. `participants` has 50 at most, `participants_count` counts all.
+  - `POST /chats` sends the first message (`sendMessage` with participants): without a `title` the
+    same people's chat is used again. Each recipient is checked (`onCheckContact`, and friends only
+    where the site says so); one who may not be written to is 422 on `recipient_ids[i]` and nothing is
+    sent, unlike Conversations, which leaves such people out.
+  - `GET /chats/{id}/messages` is newest first by a keyset cursor, replies among the others, whatever
+    the chat's "replies in threads" setting; `q` searches the text (`findInHistory`, by offset). It
+    marks nothing as read: `POST /chats/{id}/read` does.
+  - `POST /chats/{id}/messages`: `body` (plain text), `reply_to_id` (a message of the same chat, else
+    422), `media_ids` (uploads of `chat_message`, any type the storage takes, up to the module's
+    limit). The chat's settings and the contact check may refuse it (403).
+  - `PATCH` and `DELETE /chats/{id}/messages/{message_id}` are for one's own messages only
+    (`can_edit`, `can_delete`), where the module's setting lets people change them. Moderating others'
+    messages is left to the site. A deleted message goes for everyone, with its files.
+  - `PUT` and `DELETE .../reaction` use the reactions of the apps (`bx_messenger_jots_rvotes`), as NEO
+    does. The emoji of the site's own Messenger page are kept apart by the module and are not here.
 - Discussions (tag `discussions`, `BxForumApiV2`, only while the Discussions module, bx_forum,
   is enabled). A `Discussion` is an entry of the module: `title` (text as typed, a `<`
   included), `body` (plain text) and `body_html` (the site's HTML), `summary` (the start of the
@@ -1610,7 +1633,8 @@ signing in.
 
 The server's `instructions` tell an assistant how the tools work together. A module adds its own with
 `apiV2McpInstructions()` in its ApiV2 class (Tasks: how to claim, work on and finish a task; the guide
-for people is [tasks-board.md](tasks-board.md)).
+for people is [tasks-board.md](tasks-board.md); Messenger: confirm the recipient
+and the text before sending).
 
 **Files.** A message can't carry a file, so the `createUploadLink` tool (with the upload's `purpose`)
 answers a link to `api_mcp.php?_up=<key>` and a `curl` command: the file is POSTed there as
