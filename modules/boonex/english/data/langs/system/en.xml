@@ -2128,6 +2128,7 @@
     <string name="_adm_stg_cpt_option_value_sys_account_reset_password_redirect_profile_edit"><![CDATA[Edit profile page]]></string>
     <string name="_adm_stg_cpt_option_value_sys_account_reset_password_redirect_custom"><![CDATA[Custom page]]></string>
     <string name="_adm_stg_cpt_option_sys_account_reset_password_redirect_custom"><![CDATA[URL for 'Custom Page' redirect]]></string>
+    <string name="_adm_stg_cpt_option_sys_account_signup_honeypot"><![CDATA[Check for automated sign-ups]]></string>
     <string name="_adm_stg_cpt_option_sys_account_switch_to_profile_redirect"><![CDATA[Redirect after profile switch to]]></string>
     <string name="_adm_stg_cpt_option_sys_account_switch_to_profile_redirect_custom"><![CDATA[URL for 'Custom Page' redirect]]></string>
     <string name="_adm_stg_cpt_option_sys_account_remember_me"><![CDATA[Default value for 'Remember me' feature]]></string>
@@ -2145,6 +2146,7 @@
     <string name="_adm_stg_cpt_option_sys_audit_acl_levels"><![CDATA[Enable for levels]]></string>
     <string name="_adm_stg_cpt_option_sys_admin_log_days_before_expire"><![CDATA[Keep Studio log entries, days (0 = no limit)]]></string>
     <string name="_adm_stg_cpt_option_sys_admin_log_enable"><![CDATA[Keep the Studio log]]></string>
+    <string name="_adm_stg_inf_option_sys_account_signup_honeypot"><![CDATA[Add a hidden field to the web sign-up form. If a bot fills it in, UNA rejects the sign-up. Some autofill tools may also fill this field.]]></string>
     <string name="_adm_stg_inf_option_sys_admin_log_enable"><![CDATA[Changes that operators make in Studio and that agents make on the site, with values before and after.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate_force_modified_files"><![CDATA[Force automatic updates]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate_force_modified_files"><![CDATA[Update core system and modules even if modified files are detected.]]></string>

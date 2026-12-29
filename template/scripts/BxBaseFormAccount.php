@@ -168,12 +168,47 @@ class BxBaseFormAccount extends BxTemplFormView
         }
     }
 
-    function isValid ()
+    private function isSignupHoneypotEnabled(): bool
     {
-        if (!parent::isValid ())
-            return false;
+        return ($this->aParams['display'] ?? '') === 'sys_account_create' && !$this->_bIsApi && !bx_is_api_v2()
+            && !isLogged() && getParam('sys_account_signup_honeypot') === 'on';
+    }
 
-        if (isLogged() || !$this->isSubmitted()) return true; // exit in case it is an account edit or form has not been submitted yet
+    public function genRows()
+    {
+        $sRows = parent::genRows();
+        if(!$this->isViewMode() && $this->isSignupHoneypotEnabled()) {
+            // Keep the decoy out of the account fields, form API and saved data.
+            $this->_sCodeAdd .= $this->oTemplate->parseHtmlByName('form_signup_check.html', []);
+        }
+
+        return $sRows;
+    }
+
+    public function isValid()
+    {
+        if(!parent::isValid()) {
+            return false;
+        }
+
+        if(isLogged() || !$this->isSubmitted()) {
+            return true;
+        }
+
+        return $this->isJoinAllowed();
+    }
+
+    private function isJoinAllowed(): bool
+    {
+        if($this->isSignupHoneypotEnabled() && ($_POST['bx_signup_check'] ?? '') !== '') {
+            foreach((array)$this->aParams['db']['submit_name'] as $sSubmit) {
+                if(isset($this->aInputs[$sSubmit])) {
+                    $this->aInputs[$sSubmit]['error'] = _t('_sys_spam_detected');
+                    break;
+                }
+            }
+            return false;
+        }
 
         $sErrorMsg = '';
         

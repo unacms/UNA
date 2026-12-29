@@ -809,6 +809,8 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_account_switch_to_profile_redirect_custom', '_adm_stg_cpt_option_sys_account_switch_to_profile_redirect_custom', '', 'digit', '', '', '', 61),
 
 (@iCategoryId, 'sys_account_remember_me', '_adm_stg_cpt_option_sys_account_remember_me', 'on', 'checkbox', '', '', '', 70);
+
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_error`, `order`) SELECT `id`, 'sys_account_signup_honeypot', '_adm_stg_cpt_option_sys_account_signup_honeypot', '_adm_stg_inf_option_sys_account_signup_honeypot', '', 'checkbox', '', '', '', 71 FROM `sys_options_categories` WHERE `name` = 'account' AND NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_account_signup_honeypot');
 --
 -- CATEGORY: ACL
 --

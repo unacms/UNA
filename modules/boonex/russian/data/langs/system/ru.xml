@@ -2088,6 +2088,7 @@
     <string name="_adm_stg_cpt_option_value_sys_account_reset_password_redirect_profile_edit"><![CDATA[Страница редактирования профиля]]></string>
     <string name="_adm_stg_cpt_option_value_sys_account_reset_password_redirect_custom"><![CDATA[Пользовательская страница]]></string>
     <string name="_adm_stg_cpt_option_sys_account_reset_password_redirect_custom"><![CDATA[URL для перенаправления 'Пользовательская страница']]></string>
+    <string name="_adm_stg_cpt_option_sys_account_signup_honeypot"><![CDATA[Проверять автоматические регистрации]]></string>
     <string name="_adm_stg_cpt_option_sys_account_disable_login_form"><![CDATA[Скрыть форму авторизации]]></string>
     <string name="_adm_stg_cpt_option_sys_allow_plus_in_email"><![CDATA[Разрешить использование знака плюс ("+") в адресе электронной почты]]></string>
     <string name="_adm_stg_cpt_option_sys_accounts_pruning"><![CDATA[Удалять учетные записи]]></string>
@@ -2117,6 +2118,7 @@
     <string name="_adm_stg_cpt_option_sys_audit_acl_levels"><![CDATA[Активно для уровней]]></string>
     <string name="_adm_stg_cpt_option_sys_admin_log_days_before_expire"><![CDATA[Хранить записи журнала Студии, дней (0 = без ограничения)]]></string>
     <string name="_adm_stg_cpt_option_sys_admin_log_enable"><![CDATA[Вести журнал Студии]]></string>
+    <string name="_adm_stg_inf_option_sys_account_signup_honeypot"><![CDATA[Добавить скрытое поле в форму регистрации на сайте. Если бот заполнит его, регистрация будет отклонена. Некоторые средства автозаполнения тоже могут заполнить это поле.]]></string>
     <string name="_adm_stg_inf_option_sys_admin_log_enable"><![CDATA[Изменения, которые операторы вносят в Студии, а агенты — на сайте, со значениями до и после.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate_force_modified_files"><![CDATA[Принудительное автоматическое обновление]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate_force_modified_files"><![CDATA[Обновлять основную систему и модули, даже если обнаружены измененные файлы.]]></string>

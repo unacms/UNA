@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_sys_account_signup_honeypot"><![CDATA[Check for automated sign-ups]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_account_signup_honeypot"><![CDATA[Add a hidden field to the web sign-up form. If a bot fills it in, UNA rejects the sign-up. Some autofill tools may also fill this field.]]></string_add>
+</resources>
