@@ -2530,6 +2530,7 @@
     <string name="_adm_stg_txt_mix_system"><![CDATA[Системный]]></string>
     <string name="_adm_stg_txt_unsaved_changes"><![CDATA[Изменения здесь не сохранены. Уйти, не сохраняя их?]]></string>
     <string name="_adm_stg_err_remove_old_image"><![CDATA[Невозможно удалить текущее изображение.]]></string>
+    <string name="_adm_str_btn_update_details"><![CDATA[Подробнее о приложении]]></string>
     <string name="_adm_str_cpt_files_file"><![CDATA[Файл]]></string>
     <string name="_adm_str_cpt_files_version"><![CDATA[Версия]]></string>
     <string name="_adm_str_err_cannot_connect_to_ftp"><![CDATA[Невозможно соединиться с FTP-сервером. Проверьте детали доступа к FTP в Настройки -> Общие.]]></string>
@@ -2578,6 +2579,7 @@
 	<string name="_adm_str_txt_pv_version"><![CDATA[Версия]]></string>
 	<string name="_adm_str_txt_pv_version_mask"><![CDATA[{0} ({1} доступно)]]></string>
 	<string name="_adm_str_txt_update_from_to"><![CDATA[{0} - {1}]]></string>
+	<string name="_adm_str_txt_update_unavailable"><![CDATA[Загрузка недоступна]]></string>
 	<string name="_adm_strg_err_cannot_process_action"><![CDATA[Невозможно выполнить действие. Отсутствует связанный обработчик.]]></string>
 	<string name="_adm_strg_err_files_delete"><![CDATA[Не возможно удалить файл(ы).]]></string>
 	<string name="_adm_strg_msg_files_delete"><![CDATA[Файлы были добавлены в очередь на удаление. Они будут удалены немного позже.]]></string>

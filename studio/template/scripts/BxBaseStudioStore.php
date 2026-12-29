@@ -1082,8 +1082,8 @@ class BxBaseStudioStore extends BxDolStudioStore
 
         $sResult = '';
         foreach($mixedItems as $aItem) {
-            $bDownloadable = (int)$aItem['is_file'] == 1;
-            $bQueued = $this->oDb->isQueued('download', $aItem['name']);
+            $bDownloadable = in_array($aItem['is_file'] ?? null, [1, '1', true], true);
+            $bQueued = $bDownloadable && $this->oDb->isQueued('download', $aItem['name']);
 
             $sIcon = !empty($aItem['thumbnail']['big']) ? $aItem['thumbnail']['big'] : BxDolStudioUtils::getIconDefault(BX_DOL_MODULE_TYPE_MODULE);
             $bIcon = strpos($sIcon, '.') !== false;
@@ -1091,10 +1091,12 @@ class BxBaseStudioStore extends BxDolStudioStore
             $sImage = !empty($aItem['cover']['big']) ? $aItem['cover']['big'] : '';
             $bImage = strpos($sImage, '.') !== false;
 
-            $sResult .= $oTemplate->parseHtmlByName('str_update_v2.html', array(
+            $aAction = [
                 'js_object' => $sJsObject,
+                'name' => htmlspecialchars($aItem['name'], ENT_QUOTES)
+            ];
+            $sResult .= $oTemplate->parseHtmlByName('str_update_v2.html', $aAction + array(
                 'id' => $aItem['id'],
-            	'name' => $aItem['name'],
                 'url' => $aItem['url'],
             	'bx_if:no_icon' => array (
 	                'condition' => !$bIcon,
@@ -1125,12 +1127,13 @@ class BxBaseStudioStore extends BxDolStudioStore
                 'title' => $aItem['title'],
                 'vendor' => $aItem['author_name'],
                 'versions' => _t('_adm_str_txt_update_from_to', $aItem['file_version'], $aItem['file_version_to']),
+                'bx_if:show_unavailable' => [
+                    'condition' => !$bDownloadable,
+                    'content' => $aAction
+                ],
                 'bx_if:show_download' => array(
                     'condition' => $bDownloadable && !$bQueued,
-                    'content' => array(
-                        'caption' => _t('_adm_btn_install_submit'),
-                        'on_click' => $sJsObject . ".getUpdateAndInstall('" . $aItem['name'] . "', this)"
-                    )
+                    'content' => $aAction + ['caption' => _t('_adm_btn_install_submit')]
                 ),
                 'bx_if:show_queued_disabled' => array(
                     'condition' => $bDownloadable && $bQueued,

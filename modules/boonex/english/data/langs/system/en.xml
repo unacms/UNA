@@ -2558,6 +2558,7 @@
 	<string name="_adm_stg_txt_mix_system"><![CDATA[System]]></string>
 	<string name="_adm_stg_txt_unsaved_changes"><![CDATA[Your changes here are not saved. Leave without saving them?]]></string>
 	<string name="_adm_stg_err_remove_old_image"><![CDATA[Cannot remove current image.]]></string>
+	<string name="_adm_str_btn_update_details"><![CDATA[View app details]]></string>
 	<string name="_adm_str_cpt_files_file"><![CDATA[File]]></string>
 	<string name="_adm_str_cpt_files_version"><![CDATA[Version]]></string>
 	<string name="_adm_str_err_cannot_connect_to_ftp"><![CDATA[Cannot connect to FTP server. Please check FTP access details in Settings -> General.]]></string>
@@ -2606,6 +2607,7 @@
 	<string name="_adm_str_txt_pv_version"><![CDATA[Version]]></string>
 	<string name="_adm_str_txt_pv_version_mask"><![CDATA[{0} ({1} is available)]]></string>
 	<string name="_adm_str_txt_update_from_to"><![CDATA[{0} - {1}]]></string>
+	<string name="_adm_str_txt_update_unavailable"><![CDATA[Download unavailable]]></string>
 	<string name="_adm_strg_err_cannot_process_action"><![CDATA[Cannot process action. It does not have an associated handler.]]></string>
 	<string name="_adm_strg_err_files_delete"><![CDATA[Cannot delete file(s).]]></string>
 	<string name="_adm_strg_msg_files_delete"><![CDATA[Files were queued for deletion. They will be deleted a little bit later.]]></string>

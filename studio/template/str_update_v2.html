@@ -17,7 +17,7 @@
         <div class="bx-std-product-title bx-def-padding-sec">
             <div class="bx-std-pt-cnt">
                 <div class="bx-std-pt-icon">
-                    <button type="button" aria-hidden="true" tabindex="-1" onclick="javascript:__js_object__.info('__name__', this)">
+                    <button type="button" aria-hidden="true" tabindex="-1" data-module="__name__" onclick="__js_object__.info(this.dataset.module, this)">
                         <bx_if:no_icon>
                             <div class="bx-std-pt-icon-plate">
                                 <i class="sys-icon __icon__"></i>
@@ -31,7 +31,7 @@
                 <div class="bx-std-pt-content">
                     <div class="bx-std-pt-content-cnt">
                         <div class="bx-std-pt-title">
-                            <button type="button" class="bx-def-font-color text-left" onclick="javascript:__js_object__.info('__name__', this)">__title__</button>
+                            <button type="button" class="bx-def-font-color text-left" data-module="__name__" onclick="__js_object__.info(this.dataset.module, this)">__title__</button>
                         </div>
                         <div class="bx-std-pt-info">
                             <span class="bx-std-pt-versions">__versions__</span> 
@@ -46,8 +46,12 @@
         <!-- Actions section -->
         <div class="bx-std-product-actions bx-def-padding-sec-rightbottomleft">
             <div class="bx-std-pa-actions">
+                <bx_if:show_unavailable>
+                    <div class="bx-def-font-small bx-def-margin-sec-bottom"><bx_text:_adm_str_txt_update_unavailable /></div>
+                    <button type="button" class="bx-btn bx-std-pc-details" data-module="__name__" onclick="__js_object__.info(this.dataset.module, this)"><bx_text:_adm_str_btn_update_details /></button>
+                </bx_if:show_unavailable>
                 <bx_if:show_download>
-                    <button type="button" class="bx-btn bx-btn-primary bx-std-pc-download" onclick="javascript:__on_click__">__caption__</button>
+                    <button type="button" class="bx-btn bx-btn-primary bx-std-pc-download" data-module="__name__" onclick="__js_object__.getUpdateAndInstall(this.dataset.module, this)">__caption__</button>
                 </bx_if:show_download>
                 <bx_if:show_queued_disabled>
                     <button type="button" class="bx-btn bx-btn-disabled bx-std-pc-queued" disabled><bx_text:_adm_btn_queued_submit /></button>
