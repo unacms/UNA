@@ -806,7 +806,7 @@ class BxBaseServiceAccount extends BxDol
         }
 
         $sCurrent = $oAccount->getInfo()['phone'];
-        $oForm->initChecker(['phone' => $bBound ? $aCode['phone'] : $sCurrent]);
+        $oForm->initChecker(['phone' => $bBound ? ($aCode['next_phone'] ?? $aCode['phone']) : $sCurrent]);
         if ($oForm->isSubmittedAndValid()) {
             $sError = $this->_sendPhoneCode($oAccount, trim($oForm->getCleanValue('phone')), $bChange ? $sCurrent : null);
             if ($sError)
@@ -820,13 +820,30 @@ class BxBaseServiceAccount extends BxDol
         return $bChange ? $oForm->getCode() : $this->_phoneConfirmationForm($oForm, '_sys_txt_confirm_phone_set_phone_desc_set_phone');
     }
 
-    protected function _sendPhoneCode($oAccount, $sPhoneNumber, $sOldPhone)
+    // A password alone cannot replace the phone used to approve sign-ins.
+    protected function _isSignInPhone($oAccount)
+    {
+        $aAccount = $oAccount->getInfo();
+        $sMode = getParam('sys_account_activation_2fa_enable');
+        return !empty($aAccount['phone']) && ($sMode === 'on' || ($sMode === 'account' && !empty($aAccount['two_factor'])));
+    }
+
+    protected function _sendPhoneCode($oAccount, $sPhoneNumber, $sOldPhone, $bCurrentVerified = false)
     {
         $bChange = $sOldPhone !== null;
         if ($bChange) {
             $sPhoneNumber = str_replace(' ', '', $sPhoneNumber);
             if (!preg_match('/^\+[1-9][0-9]{6,14}$/D', $sPhoneNumber))
                 return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_format'));
+        }
+
+        $sNextPhone = null;
+        if (!$bCurrentVerified && $this->_isSignInPhone($oAccount)) {
+            if ($bChange) {
+                $sNextPhone = $sPhoneNumber;
+                $sPhoneNumber = $sOldPhone;
+            } elseif ($sPhoneNumber !== $oAccount->getInfo()['phone'])
+                return MsgBox(_t('_sys_txt_access_denied'));
         }
 
         if (!bx_sms_code_send_allowed($oAccount->id(), $sPhoneNumber))
@@ -868,6 +885,8 @@ class BxBaseServiceAccount extends BxDol
         BxDolSession::getInstance()->setValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE, [
             'account_id' => (int)$oAccount->id(),
             'old_phone' => $sOldPhone,
+            'next_phone' => $sNextPhone,
+            'current_verified' => $bCurrentVerified,
             'code' => $sActivationCode,
             'phone' => $sPhoneNumber,
             'expires' => time() + BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME,
@@ -885,9 +904,17 @@ class BxBaseServiceAccount extends BxDol
         $oForm->aInputs['code']['required'] = true;
         $oForm->initChecker();
         if (!$oForm->isSubmittedAndValid())
-            return $this->_phoneConfirmationForm($oForm, '_sys_txt_confirm_phone_set_phone_desc_phone_confirmation');
+            return $this->_phoneConfirmationForm($oForm, isset($aCode['next_phone'])
+                ? '_sys_phone_settings_current_code' : '_sys_txt_confirm_phone_set_phone_desc_phone_confirmation');
 
         BxDolSession::getInstance()->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE);
+        if (isset($aCode['next_phone']))
+            return $this->_sendReplacementCode($oAccount, $aCode);
+
+        // Studio or an administrator may have enabled two-factor sign-in after the code was sent.
+        if (empty($aCode['current_verified']) && $this->_isSignInPhone($oAccount) && $aCode['phone'] !== $oAccount->getInfo()['phone'])
+            return MsgBox(_t('_sys_txt_access_denied'));
+
         if (isset($aCode['old_phone'])) {
             if (!$oAccount->replaceVerifiedPhone($aCode['old_phone'], $aCode['phone']))
                 return MsgBox(_t('_sys_form_confirm_phone_input_phone_error_not_unique'));
@@ -902,6 +929,19 @@ class BxBaseServiceAccount extends BxDol
         }
 
         return MsgBox(_t('_sys_txt_confirm_phone_confirm_success'));
+    }
+
+    protected function _sendReplacementCode($oAccount, array $aCode)
+    {
+        if ($aCode['phone'] !== $oAccount->getInfo()['phone'] || $aCode['phone'] !== $aCode['old_phone'])
+            return MsgBox(_t('_sys_txt_access_denied'));
+
+        $sError = $this->_sendPhoneCode($oAccount, $aCode['next_phone'], $aCode['old_phone'], true);
+        if ($sError)
+            return $sError;
+
+        header('Location: ' . bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=account-settings-phone')));
+        return '';
     }
 
     protected function _phoneConfirmationForm($oForm, $sKey)

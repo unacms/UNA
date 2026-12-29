@@ -5853,4 +5853,5 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_phone_settings_current_code"><![CDATA[Enter the code sent to your current phone. We will then send a second code to the new number.]]></string>
 </resources>
