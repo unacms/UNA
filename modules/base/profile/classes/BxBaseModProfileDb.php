@@ -148,6 +148,18 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
         
         $sJoin = "INNER JOIN `sys_profiles` AS `p` ON (`p`.`content_id` = `c`.`id` AND `p`.`type` = :type) INNER JOIN `sys_accounts` AS `a` ON (`a`.`id` =  `p`.`account_id`)";
         
+        // Restrict before sorting and limiting so unrelated matches cannot take friends' slots.
+        if (!empty($mixedParams['search_params']['friends_only'])) {
+            $iViewer = bx_get_logged_profile_id();
+            $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+            if (!$iViewer || !$oFriends) {
+                return [];
+            }
+
+            $sJoin .= " INNER JOIN `" . $oFriends->getTable() . "` AS `f` ON (`f`.`content` = `p`.`id` AND `f`.`initiator` = :friend_viewer AND `f`.`mutual` = 1)";
+            $aBindings['friend_viewer'] = $iViewer;
+        }
+
         $sWhere = '';
         foreach ($this->_oConfig->CNF['FIELDS_QUICK_SEARCH'] as $sField) {
             $aBindings[$sField] = '%' . $sTerm . '%';

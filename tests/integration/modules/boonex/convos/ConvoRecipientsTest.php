@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
  * there is nobody to write to), its conversation and folder rows, and removes them.
  */
 #[Group('integration')]
-class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
+class ConvoRecipientsTest extends BxDolIntegrationTestCase
 {
     protected $_iAuthor = 0;
     protected $_iConvo = 0;
@@ -69,6 +69,54 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testRecipientSuggestionsCanBeLimitedToConfirmedFriends(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sTerm = 'Recipient' . bin2hex(random_bytes(6));
+        $iFriend = $this->addPerson($sTerm . ' Friend');
+        $iPending = $this->addPerson($sTerm . ' Pending');
+        $iOther = $this->addPerson($sTerm . ' Other');
+        $sOption = 'bx_convos_suggest_friends_only';
+        $sOriginal = getParam($sOption);
+
+        try {
+            $oDb->query("INSERT INTO `sys_profiles_conn_friends` (`initiator`, `content`, `mutual`, `added`)
+                VALUES (:author, :friend, 1, :now), (:author, :pending, 0, :now)", [
+                'author' => $this->_iAuthor, 'friend' => $iFriend, 'pending' => $iPending, 'now' => time(),
+            ]);
+            $oDb->cleanMemoryAll();
+
+            setParam($sOption, '');
+            $this->assertEqualsCanonicalizing([$iFriend, $iPending, $iOther], array_column($this->suggestions($sTerm), 'value'));
+            setParam($sOption, 'on');
+            $aMatches = $this->suggestions($sTerm);
+            $this->assertEquals([$iFriend], array_column($aMatches, 'value'));
+            $this->assertArrayHasKey('thumb', $aMatches[0]);
+            $this->assertSame([], $this->suggestions($sTerm . ' Other'));
+
+            // Other profile pickers still see the same results.
+            $aAll = bx_srv('system', 'profiles_search', [$sTerm], 'TemplServiceProfiles');
+            $this->assertEqualsCanonicalizing([$iFriend, $iPending, $iOther], array_column($aAll, 'value'));
+        } finally {
+            setParam($sOption, $sOriginal);
+            $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `initiator` = :author", ['author' => $this->_iAuthor]);
+        }
+    }
+
+    private function suggestions(string $sTerm): array
+    {
+        $aGet = $_GET;
+        $_GET['term'] = $sTerm;
+        ob_start();
+        try {
+            BxDolModule::getInstance('bx_convos')->actionAjaxGetRecipients();
+            return json_decode(ob_get_contents(), true, 512, JSON_THROW_ON_ERROR);
+        } finally {
+            ob_end_clean();
+            $_GET = $aGet;
+        }
+    }
+
     public function testAnEditLeavesARecipientsFolderAndReadCountAsTheyAre(): void
     {
         $oDb = BxDolDb::getInstance();
@@ -80,7 +128,7 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedContact($iProfile), 'the author may write to the test\'s own persons');
 
         $iNow = time();
-        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoEditKeepsFoldersTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
+        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoRecipientsTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
         $this->_iConvo = (int)$oDb->lastId();
         $this->assertGreaterThan(0, $this->_iConvo);
 
@@ -110,7 +158,7 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $oDb = BxDolDb::getInstance();
         $iNow = time();
         $oDb->query("INSERT INTO `bx_persons_data` SET `author` = 0, `added` = :now, `changed` = :now, `picture` = 0, `cover` = 0, `cover_data` = '', `fullname` = :name, `last_name` = '', `description` = '', `labels` = '', `location` = '', `settings` = ''", [
-            'now' => $iNow, 'name' => 'ConvoEditKeepsFoldersTest ' . $sName,
+            'now' => $iNow, 'name' => 'ConvoRecipientsTest ' . $sName,
         ]);
         $iPerson = (int)$oDb->lastId();
         $this->assertGreaterThan(0, $iPerson);

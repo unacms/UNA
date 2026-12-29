@@ -2037,6 +2037,24 @@ function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect)
 	
 	$('#' + iId + ' input[type=text]').autocomplete({
 		source: sUrl,
+		create: function () {
+			if (!bShowImg)
+				return;
+
+			var widget = $(this).autocomplete('instance');
+			var renderItem = widget._renderItem;
+			widget._renderItem = function (list, item) {
+				var row = renderItem.call(this, list, item);
+				if (item.thumb) {
+					$('<img>', {
+						src: item.thumb,
+						alt: '',
+						'class': 'bx-def-thumb bx-def-icon-size ltr:mr-1 rtl:ml-1 align-middle'
+					}).prependTo(row.children().first());
+				}
+				return row;
+			};
+		},
         focus: function(e, ui ) {
             $(this).val(ui.item.label); 
             e.preventDefault();
