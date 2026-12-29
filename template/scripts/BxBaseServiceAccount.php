@@ -993,6 +993,11 @@ class BxBaseServiceAccount extends BxDol
     {
         $bApi = bx_is_api();
 
+        // The link from the letter works for a signed-in member too: only the request form isn't for them.
+        $sResetKey = bx_get('key');
+        if (is_string($sResetKey) && trim($sResetKey) !== '')
+            return $this->resetPassword();
+
         if (isLogged() && 'forgot-password' == bx_get('i')) {
             if (!$bApi) {
                 header('Location: ' . BX_DOL_URL_ROOT);
@@ -1003,10 +1008,6 @@ class BxBaseServiceAccount extends BxDol
                     ['id' => 2, 'type' => 'redirect', 'data' => ['uri' => '/']],
                 ];
         }
-
-        $sResetKey = bx_get('key');
-        if (is_string($sResetKey) && trim($sResetKey) !== '')
-            return $this->resetPassword();
 
         $oForm = BxDolForm::getObjectInstance('sys_forgot_password', 'sys_forgot_password');
         if (!$oForm)
@@ -1255,7 +1256,7 @@ class BxBaseServiceAccount extends BxDol
             $this->_oAccountQuery->unlockAccount($iAccountId);
             $oKey->removeKey($sKey);
 
-            return ($sMsg = _t('_sys_txt_reset_pasword_success')) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg, 3) . bx_srv('system', 'login_form_only', array('', bx_get_reset_password_redirect($iAccountId)), 'TemplServiceLogin');
+            return ($sMsg = _t('_sys_txt_reset_pasword_success')) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg, 3) . (isLogged() ? '' : bx_srv('system', 'login_form_only', array('', bx_get_reset_password_redirect($iAccountId)), 'TemplServiceLogin'));
         }
 
         $sTitleReset = _t('_sys_page_title_forgot_password_reset');
