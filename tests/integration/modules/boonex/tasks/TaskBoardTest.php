@@ -355,7 +355,9 @@ class TaskBoardTest extends BxDolIntegrationTestCase
     {
         $aHooks = BxDolApiV2Router::hooks('apiV2McpInstructions', 'bx_tasks');
         $this->assertNotEmpty($aHooks);
-        $sText = implode("\n", array_map(function ($o) { return $o->apiV2McpInstructions(); }, array_values($aHooks)));
+        // the texts of all modules that have one, each on its own: their order in the answer is not fixed
+        $aTexts = array_map(function ($o) { return $o->apiV2McpInstructions(); }, array_values($aHooks));
+        $sText = implode("\n", $aTexts);
 
         // every tool the text names is an operation
         $aIds = array_map(function ($aOp) { return $aOp['attr']->id; }, (new BxDolApiV2Router())->getOperations());
@@ -365,7 +367,9 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         }
 
         $aAnswer = (new BxDolMcpServer(new BxDolApiV2Auth()))->handle(json_decode('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'));
-        $this->assertStringContainsString($sText, $aAnswer['result']['instructions']);
+        foreach ($aTexts as $s) {
+            $this->assertStringContainsString($s, $aAnswer['result']['instructions']);
+        }
     }
 
     protected function bxViewForm(int $iTask)
