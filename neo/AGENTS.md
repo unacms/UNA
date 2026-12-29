@@ -330,6 +330,10 @@ Which other sign-in methods there are is UNA's to say. Every page carries `auths
 - `footer`: the block's footer, a notice with links (the terms). `BlockWrapper` draws it in `BlockFooter` through `BlockNotice` (small, muted, centred).
 - A UNA that sends neither keeps the old layout: the login page layout and the splash draw the methods and the link under the block (`pageHasAuthPart`, `blockAuthPart` in `lib/util/page-data.ts`).
 
+### Payments (Stripe)
+
+Checkout is Stripe's own page on both sides: the site embeds it (`ui/molecules/integrations/stripe.web.js`), the apps open the same page in the in-app browser (`stripe.tsx`, `lib/payment/app-checkout.ts`). The apps ask UNA for it with `app_return` (`<APP_ORIGIN>/payment/complete`, whose origin must be in Studio > API > Origins); after the payment UNA sends the browser back there and the app finishes the checkout with `bx_payment/initialize_checkout_api`, as the site does. A checkout under way is kept on the device, so a payment made while Android closed the app is finished at the return (`apps/expo/app/app/payment/complete.tsx`). While the checkout waits in the app, `apps/expo/app/+native-intent.ts` keeps the return link from opening as a page, so a member who leaves the payment stays where they were.
+
 ### Sign up page
 
 UNA's Sign up page (`/create-account`) is drawn from its blocks in UNA's own layout, like any page: the centered split layout (`layout_2_columns_centered`, `components/page-layout/split-centered.tsx`, UNA layout id 22), with a wide flexible first column for the picture and words beside a thin (`max-w-md` / 28rem) second column for the form, vertically centred between the header and footer like the guest splash and stacked below `lg`. Nothing about the page is NEO's own.
