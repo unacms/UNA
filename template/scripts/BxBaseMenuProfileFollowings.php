@@ -230,7 +230,11 @@ class BxBaseMenuProfileFollowings extends BxTemplMenu
         $aSubmenu = array();
         foreach($aIds as $iId) {
             $oContext = BxDolProfile::getInstance($iId);
-            if(!$oContext)
+            if(!$oContext || !$oContext->isActive())
+                continue;
+
+            $iContextContentId = $oContext->getContentId();
+            if(($sMethod = 'is_active') && bx_is_srv($sContextModule, $sMethod) && !bx_srv($sContextModule, $sMethod, [$iContextContentId]))
                 continue;
 
             $aSubmenu[] = array(
