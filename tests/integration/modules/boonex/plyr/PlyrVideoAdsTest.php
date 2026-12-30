@@ -20,8 +20,12 @@ class PlyrVideoAdsTest extends BxDolIntegrationTestCase
         $aOption = BxDolDb::getInstance()->getRow('SELECT `type`, `check` FROM `sys_options` WHERE `name` = :name', ['name' => self::OPTION]);
         $this->assertSame('text', $aOption['type'], 'Studio must render an editable field.');
         $this->assertSame('AdTag', $aOption['check']);
+        // Studio creates the settings form before it asks a module for its checker.
+        new BxDolStudioForm(['form_attrs' => ['name' => 'plyr_settings']], BxDolTemplate::getInstance());
         $sHelper = bx_srv('bx_plyr', 'get_settings_checker_helper');
         $oChecker = new $sHelper();
+        $this->assertTrue($oChecker->checkSegment('2', 1, 3));
+        $this->assertFalse($oChecker->checkSegment('4', 1, 3));
         $this->assertTrue($oChecker->checkAdTag(''));
         $this->assertTrue($oChecker->checkAdTag(self::TAG));
         $this->assertFalse($oChecker->checkAdTag([self::TAG]));

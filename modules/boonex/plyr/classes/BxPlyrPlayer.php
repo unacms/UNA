@@ -176,8 +176,8 @@ class BxPlyrPlayer extends BxDolPlayer
         if($sInit === self::$CONF_STANDARD && $iViewMode == BX_PLAYER_STANDARD && !array_key_exists('ads', $aOptions)) {
             $sTag = getParam('bx_plyr_option_ad_tag');
             if($sTag) {
-                bx_import('FormCheckerHelper', $this->_sObject);
-                if(BxPlyrFormCheckerHelper::checkAdTag($sTag)) {
+                bx_import('AdTag', $this->_sObject);
+                if(BxPlyrAdTag::isValid($sTag)) {
                     $aOptions['ads'] = ['enabled' => true, 'tagUrl' => $sTag];
                 }
             }
