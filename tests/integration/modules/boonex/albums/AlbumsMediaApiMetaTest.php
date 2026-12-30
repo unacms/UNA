@@ -235,25 +235,26 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         foreach (['unit_media.html', 'unit_media_gallery.html', 'unit_showcase.html'] as $sName) {
             $iStart = time();
             $sHtml = $oTemplate->unitMedia($aMedia, true, $sName);
-            $this->assertTranscoderUrl($sBrowse, $sHtml, $sName, $iStart);
+            $this->assertMediaUrl($sBrowse, $sHtml, $iStart, $sName);
             $this->assertStringContainsString('object-contain', $sHtml, $sName);
         }
 
-        $iStart = time();
         $sName = 'unit_media_live_search.html';
-        $this->assertTranscoderUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $sName, $iStart);
+        $iStart = time();
+        $this->assertMediaUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $iStart, $sName);
     }
 
-    private function assertTranscoderUrl(string $sExpected, string $sHtml, string $sName, int $iStart): void
+    private function assertMediaUrl(string $sExpected, string $sHtml, int $iStart, string $sName): void
     {
-        // A pending image URL includes the time of rendering, which may cross a second boundary.
-        $aParts = preg_split('/(?<=&t=)[0-9]+(?=&s=)/', $sExpected, 2);
+        // A pending copy gets a fresh timestamp on every render. Match the entire
+        // URL, including the density and signature, and bound the time separately.
+        $aParts = preg_split('/&t=[0-9]+(?=&s=)/', $sExpected, 2);
         if (count($aParts) === 1) {
             $this->assertStringContainsString($sExpected, $sHtml, $sName);
             return;
         }
 
-        $sPattern = '~' . preg_quote($aParts[0], '~') . '([0-9]+)' . preg_quote($aParts[1], '~') . '~';
+        $sPattern = '~' . preg_quote($aParts[0], '~') . '&t=([0-9]+)' . preg_quote($aParts[1], '~') . '~';
         $this->assertSame(1, preg_match($sPattern, $sHtml, $aMatch), $sName);
         $this->assertGreaterThanOrEqual($iStart, (int)$aMatch[1], $sName);
         $this->assertLessThanOrEqual(time(), (int)$aMatch[1], $sName);

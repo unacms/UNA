@@ -42,6 +42,10 @@ These apply to UNA PHP (`inc/`, `modules/`, `studio/`, `template/`, and install 
 - Do not use transactions (`beginTransaction`, `commit`, `rollBack`, `START TRANSACTION`): on MyISAM and Aria they do nothing, and a rollback leaves every change in place. Make the change in one statement and check the affected rows (`UPDATE ... WHERE` the expected value, `INSERT IGNORE` on a unique key, `INSERT ... ON DUPLICATE KEY UPDATE`), or serialize with `GET_LOCK` as `BxDolApiV2Idempotency` does. `tests/units/inc/NoTransactionsTest.php` lists the code that still has one.
 - Requirements: PHP 8.3 and newer, MySQL 5.7.8/MariaDB 10.2.3 and newer
 
+## Tasks board
+
+People and AI assistants work through the tasks of a UNA site over MCP: claims with leases, dependencies, named values. How to connect and use it: [`docs/tasks-board.md`](docs/tasks-board.md). What assistants are told when they connect is `BxTasksApiV2::apiV2McpInstructions()`; change both together.
+
 ## Wording
 
 Before writing or changing an English string that members or admins see (titles, menus, option captions, errors, email subjects), read [`.agents/skills/una-vocabulary/SKILL.md`](.agents/skills/una-vocabulary/SKILL.md). It also lists the legacy `bx_`/`Dol` names that are never renamed.
