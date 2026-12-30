@@ -209,7 +209,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
      * Create an active bx_groups row + active sys_profiles row with the given privacy and timestamp.
      * @return array{content_id: int, profile_id: int, name: string}
      */
-    protected function createGroup(int $iAuthorProfileId, int $iAccountId, string $sName, string $sAllowViewTo, int $iAdded, bool $bApproval = false): array
+    protected function createGroup(int $iAuthorProfileId, int $iAccountId, string $sName, string $sAllowViewTo, int $iAdded, bool $bApproval = false, string $sStatus = 'active'): array
     {
         $oDb = BxDolDb::getInstance();
         $oDb->query(
@@ -224,7 +224,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
                 'group_cat' => 0,
                 'group_desc' => 'Description for ' . $sName,
                 'allow_view_to' => $sAllowViewTo,
-                'status' => 'active',
+                'status' => $sStatus,
                 'status_admin' => 'active',
             ])
         );
@@ -237,7 +237,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
                 'account_id' => $iAccountId,
                 'type' => 'bx_groups',
                 'content_id' => $iContentId,
-                'status' => 'active',
+                'status' => $sStatus,
             ])
         );
         $iProfileId = (int)$oDb->lastId();
@@ -548,6 +548,23 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $aConfig = BxDolModule::getInstance('bx_spaces')->_oConfig->CNF;
         $this->assertSame('page.php?i=space-manage', $aConfig['URL_ENTRY_MANAGE'] ?? null);
         $this->assertSame('page.php?i=space-fans', $aConfig['URL_ENTRY_FANS']);
+    }
+
+    public function testMemberStillSeesArchiveStatusWithoutManagerActions(): void
+    {
+        $iAdmin = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iAdmin, (int)$this->bxAccount('admin')->id(), 'Archived group', BX_DOL_PG_ALL, time(), true, BX_PROFILE_STATUS_HIDDEN);
+        $iGroup = $aGroup['profile_id'];
+        $this->addFan($this->bxSwitchToRegularUser(true)['profile_id'], $iGroup, 0);
+        $this->addFan($this->bxSwitchToRegularUser()['profile_id'], $iGroup);
+        try {
+            $sHtml = $this->groupNotices($aGroup);
+            $this->assertStringContainsString(_t('_bx_groups_txt_status_hidden'), $sHtml);
+            $this->assertStringNotContainsString(_t('_sys_btn_review_join_requests'), $sHtml);
+            $this->assertStringNotContainsString(_t('_sys_txt_pending_join_requests', 1), $sHtml);
+        } finally {
+            BxDolInformer::getInstance()->remove('bx-groups-status-not-active');
+        }
     }
 
     public function testOnlyManagersSeeIncomingJoinRequestsOnTheProfile(): void

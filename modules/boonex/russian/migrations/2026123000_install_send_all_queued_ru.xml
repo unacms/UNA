@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="MassMailer">
+    <string_add name="_bx_massmailer_txt_send_all_queued"><![CDATA[Кампания поставлена в очередь на отправку.]]></string_add>
+    <string_add name="_bx_massmailer_txt_send_all_error"><![CDATA[Не удалось поставить кампанию в очередь на отправку.]]></string_add>
+</resources>

@@ -22,7 +22,9 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
 
         $this->_sCoverClass = 'bx-base-group-cover-wrapper ' . $this->_oModule->getName() . '_cover';
 
-        $bLoggedOwner = isset($this->_aContentInfo[$CNF['FIELD_AUTHOR']]) && $this->_aContentInfo[$CNF['FIELD_AUTHOR']] == bx_get_logged_profile_id();
+        $iLoggedId = bx_get_logged_profile_id();
+        $bLoggedOwner = isset($this->_aContentInfo[$CNF['FIELD_AUTHOR']]) && $this->_aContentInfo[$CNF['FIELD_AUTHOR']] == $iLoggedId;
+        $bLoggedFan = $this->_oModule->isFan($this->_aContentInfo[$CNF['FIELD_ID']], $iLoggedId);
         $bLoggedModerator = $this->_oModule->checkAllowedEditAnyEntry() === CHECK_ACTION_RESULT_ALLOWED;
 
         if(!empty($CNF['FIELD_CF']) && isset($this->_aContentInfo[$CNF['FIELD_CF']])) {
@@ -33,19 +35,19 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
             }
         }
 
-        $aInformers = array ();
+        $aInformers = [];
         $oInformer = BxDolInformer::getInstance($this->_oTemplate);
-        if($oInformer && !$this->_bIsApi && $this->_oProfile && bx_get_logged_profile_id()
+        if($oInformer && !$this->_bIsApi && $this->_oProfile && $iLoggedId
             && $this->_aObject['uri'] === $CNF['URI_VIEW_ENTRY'] && !empty($CNF['FIELD_JOIN_CONFIRMATION'])
             && !empty($this->_aContentInfo[$CNF['FIELD_JOIN_CONFIRMATION']]))
             $this->_addJoinRequestNotice($oInformer);
 
-        if($oInformer && ($bLoggedOwner || $bLoggedModerator)) {
+        if($oInformer && ($bLoggedOwner || $bLoggedFan || $bLoggedModerator)) {
             $sStatus = isset($CNF['FIELD_STATUS']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS']] : '';
             $sStatusAdmin = isset($CNF['FIELD_STATUS_ADMIN']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']] : '';
 
             //--- Display message to context author if context isn't active
-            if ($bLoggedOwner && !empty($CNF['INFORMERS']['status'])) {
+            if (($bLoggedOwner || $bLoggedFan) && !empty($CNF['INFORMERS']['status'])) {
                 $aInformer = $CNF['INFORMERS']['status'];
                 if (isset($aInformer['map'][$sStatus]))
                     $aInformers[] = ['name' => $aInformer['name'], 'msg' => _t($aInformer['map'][$sStatus]), 'type' => BX_INFORMER_ALERT];
