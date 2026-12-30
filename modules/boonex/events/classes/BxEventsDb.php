@@ -90,11 +90,12 @@ class BxEventsDb extends BxBaseModGroupsDb
             WHERE fan_id = :fan AND last_start = :start", ['fan' => $iFan, 'start' => $iStart]);
     }
 
-    public function pruneReminderChoices()
+    public function pruneReminderChoices($iFan = 0)
     {
-        $this->query("DELETE FROM bx_events_personal_reminders WHERE NOT EXISTS
+        $sFilter = $iFan ? 'fan_id = :fan AND' : '';
+        return $this->query("DELETE FROM bx_events_personal_reminders WHERE $sFilter NOT EXISTS
             (SELECT 1 FROM bx_events_fans f WHERE f.id = bx_events_personal_reminders.fan_id AND f.mutual = 1)
-            LIMIT 500");
+            LIMIT 500", $iFan ? ['fan' => $iFan] : []);
     }
 
     public function getContentInfoByIntervalId ($iIntervalId)

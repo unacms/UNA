@@ -171,8 +171,10 @@ class ApiV2EventsTest extends ApiV2TestCase
             $this->assertSame(200, $this->http('PUT', $sUrl, $aAuth, '{"status":"going"}')['status']);
             $this->assertNull($oDb->getReminderChoice($iEvent, $iViewer)['hours']);
             $this->assertFalse($oDb->setReminderChoice($iEvent, $iViewer, $iFan, 1));
+            $this->assertSame(1, $oDb->pruneReminderChoices($iFan));
         } finally {
             $oDb->setReminderChoice($iEvent, $iViewer, $iFan, null);
+            $oDb->pruneReminderChoices($iFan);
         }
     }
 
