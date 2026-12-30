@@ -383,6 +383,10 @@ class BxDolMcpServer
             return self::_error($mId, self::JSONRPC_INVALID_PARAMS, 'Invalid params');
         $oParams = $mMessage->params ?? new stdClass();
 
+        // what a client opens with: it is listed among the person's assistants before it calls a tool
+        if (in_array($sMethod, ['initialize', 'server/discover', 'tools/list'], true))
+            BxDolAgentMark::connect($this->_oAuth);
+
         if ($sMethod === 'ping')
             return self::_result($mId, new stdClass());
 
