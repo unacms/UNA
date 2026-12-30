@@ -190,7 +190,7 @@ class BxDolCmtsQuery extends BxDolDb
                 `ti`.`rate`, `ti`.`votes`,
                 `ti`.`rrate`, `ti`.`rvotes`,
                 `ti`.`score`, `ti`.`sc_up`, `ti`.`sc_down`,
-                `ti`.`reports`,
+                `ti`.`reports`, `ti`.`content_deleted` AS `cmt_deleted`,
                 :system_name AS `system_name`
             FROM `" . $aData['cmt_table'] . "` AS `tc`
             LEFT JOIN `" . BxDolCmts::$sTableIds . "` AS `ti` ON `ti`.`system_id` = :cmt_system_id AND `tc`.`cmt_id` = `ti`.`cmt_id` 
@@ -498,6 +498,7 @@ class BxDolCmtsQuery extends BxDolDb
 
         $sSelect = $bIdsOnly ? "`{$this->_sTable}`.`cmt_id`" : "`{$this->_sTable}`.*,
                 `{$this->_sTableIds}`.`id` AS `cmt_unique_id`,
+                `{$this->_sTableIds}`.`content_deleted` AS `cmt_deleted`,
                 `{$this->_sTableIds}`.`status_admin` AS `cmt_status_admin`";
 
         $sQuery = "SELECT
@@ -550,8 +551,8 @@ class BxDolCmtsQuery extends BxDolDb
         if($this->_oMain->isModerator()) 
             return '';
 
-        //--- Check viewer as comment author.
-        $sWhereClause = $this->prepareAsString("`{$this->_sTable}`.`cmt_author_id`=?", $iAuthorId);
+        // A deleted author is not the guest. A pending or hidden thread stays restricted.
+        $sWhereClause = $this->prepareAsString("(`{$this->_sTable}`.`cmt_author_id`=? AND COALESCE(`{$this->_sTableIds}`.`content_deleted`, 0) = 0)", $iAuthorId);
 
         //--- Check viewer as an administrator/moderator of comment author.
         $aGroups = [];
@@ -716,6 +717,7 @@ class BxDolCmtsQuery extends BxDolDb
         $sQuery = $this->prepare("SELECT
                 `{$this->_sTable}`.*,
                 `{$this->_sTableIds}`.`id` AS `cmt_unique_id`,
+                `{$this->_sTableIds}`.`content_deleted` AS `cmt_deleted`,
                 `{$this->_sTableIds}`.`status_admin` AS `cmt_status_admin`
                 $sFields
             FROM `{$this->_sTable}`
@@ -732,7 +734,7 @@ class BxDolCmtsQuery extends BxDolDb
      */
     public function getCommentById ($iCmtId)
     {
-        $sQuery = $this->prepare("SELECT `c`.*, `i`.`id` AS `cmt_unique_id`
+        $sQuery = $this->prepare("SELECT `c`.*, `i`.`id` AS `cmt_unique_id`, `i`.`content_deleted` AS `cmt_deleted`
             FROM `{$this->_sTable}` AS `c`
             LEFT JOIN `{$this->_sTableIds}` AS `i` ON (`c`.`cmt_id` = `i`.`cmt_id` AND `i`.`system_id` = ?)
             WHERE `c`.`cmt_id` = ?
@@ -742,8 +744,23 @@ class BxDolCmtsQuery extends BxDolDb
 
     function getCommentSimple ($iId, $iCmtId)
     {
-        $sQuery = $this->prepare("SELECT * FROM {$this->_sTable} AS `c` WHERE `cmt_object_id` = ? AND `cmt_id` = ? LIMIT 1", $iId, $iCmtId);
+        $sQuery = $this->prepare("SELECT c.*, i.`content_deleted` AS `cmt_deleted` FROM `{$this->_sTable}` AS c
+            LEFT JOIN `{$this->_sTableIds}` AS i ON i.`system_id` = ? AND i.`cmt_id` = c.`cmt_id`
+            WHERE c.`cmt_object_id` = ? AND c.`cmt_id` = ? LIMIT 1", $this->_oMain->getSystemId(), $iId, $iCmtId);
         return $this->getRow($sQuery);
+    }
+
+    // Keep the unique ID and tree links. A concurrent deletion or a missing child must never
+    // turn this action into a thread deletion. Check the actual replies, not the cached count.
+    public function removeCommentContent($iId, $iCmtId, $iAuthorId)
+    {
+        $sQuery = $this->prepare("UPDATE `{$this->_sTable}` AS c
+            INNER JOIN `{$this->_sTableIds}` AS i ON i.`system_id` = ? AND i.`cmt_id` = c.`cmt_id`
+            INNER JOIN `{$this->_sTable}` AS r ON r.`cmt_object_id` = c.`cmt_object_id` AND r.`cmt_parent_id` = c.`cmt_id`
+            SET c.`cmt_text` = '', c.`cmt_author_id` = 0, c.`cmt_pinned` = 0, i.`author_id` = 0, i.`content_deleted` = 1
+            WHERE c.`cmt_object_id` = ? AND c.`cmt_id` = ? AND c.`cmt_author_id` = ? AND i.`content_deleted` = 0",
+            $this->_oMain->getSystemId(), $iId, $iCmtId, $iAuthorId);
+        return (bool)$this->query($sQuery);
     }
 
     function removeComment ($iId, $iCmtId, $iCmtParentId)

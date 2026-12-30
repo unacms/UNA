@@ -132,6 +132,24 @@ class BxBaseApiV2Comments
         return $this->_comment($oCmts, $oCmts->getQueryObject()->getComment($oCmts->getId(), $iCmtId), (int)$aItem['id']);
     }
 
+    #[BxDolApiV2Operation(method: 'DELETE', path: '/comments/{id}/content', id: 'deleteCommentContent', tag: 'comments', auth: 'required',
+        summary: 'Delete the author attribution, text and attachments of one comment and keep its replies',
+        description: 'Requires permission to delete this comment. Returns 409 for a leaf or an existing placeholder.',
+        responses: [204 => null, 403 => null, 409 => null])]
+    public function deleteCommentContent(BxDolApiV2Request $oReq)
+    {
+        $oReq->requireViewer();
+        list($oCmts, $aCmt) = $this->_commentById($oReq->id());
+        if (!$oCmts->isRemoveAllowed($aCmt))
+            throw BxDolApiV2Problem::forbidden('The viewer may not delete this comment');
+
+        $aResult = $oCmts->removeContent((int)$aCmt['cmt_id']);
+        if (empty($aResult['content_deleted']))
+            throw new BxDolApiV2Problem(409, 'not_deleted', BxDolApiV2Map::text($aResult['msg']));
+
+        return BxDolApiV2Response::noContent();
+    }
+
     #[BxDolApiV2Operation(method: 'DELETE', path: '/comments/{id}', id: 'deleteComment', tag: 'comments', auth: 'required',
         summary: 'Delete a comment: its author, the author of the item it is on, or a moderator',
         description: 'A comment with replies can be deleted only by a moderator, and its replies go with it; others get 409.',
@@ -277,7 +295,8 @@ class BxBaseApiV2Comments
     protected function _comment($oCmts, $aCmt, $iItemId, &$aUniqIds = [])
     {
         $iAuthorId = (int)$aCmt['cmt_author_id'];
-        $sHtml = (string)$aCmt['cmt_text'];
+        $bDeleted = !empty($aCmt['cmt_deleted']);
+        $sHtml = $bDeleted ? htmlspecialchars(_t('_sys_cmts_deleted')) : (string)$aCmt['cmt_text'];
         // what the site's robot wrote where the comments object shows text its own way (Tasks'
         // activity log keeps a language key and its markers) is given as the site shows it: a
         // line of activity ("Eric Novak completed the task") with no author, as the site shows
@@ -298,9 +317,10 @@ class BxBaseApiV2Comments
             'depth' => (int)$aCmt['cmt_level'],
             'author' => $iAuthorId > 0 && !$bAutomated ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
             'automated' => $bAutomated,
+            'content_deleted' => $bDeleted,
             'body' => $this->_commentText($oCmts, $sHtml),
             'body_html' => $sHtml,
-            'attachments' => !$bAutomated ? $this->_attachments($oCmts, (int)$aCmt['cmt_id']) : [],
+            'attachments' => !$bDeleted && !$bAutomated ? $this->_attachments($oCmts, (int)$aCmt['cmt_id']) : [],
             'replies' => (int)$aCmt['cmt_replies'],
             'pinned' => (int)$aCmt['cmt_pinned'] > 0,
             'created_at' => BxDolApiV2Map::date($aCmt['cmt_time']),
@@ -362,12 +382,13 @@ class BxBaseApiV2Comments
         return [
             'reaction' => $sReaction,
             'favorited' => false,
-            'can_react' => $oReactions !== false && (bool)$oReactions->isAllowedVote(),
+            'can_react' => empty($aCmt['cmt_deleted']) && $oReactions !== false && (bool)$oReactions->isAllowedVote(),
             'can_comment' => (bool)$oCmts->isReplyAllowed($aCmt),
             // PATCH with body_html: any comment the viewer may edit
             'can_edit' => $oCmts->isEditAllowed($aCmt),
             // the same conditions as deleteComment: one with replies goes only by a moderator
             'can_delete' => $oCmts->canRemoveComment($aCmt),
+            'can_delete_content' => $oCmts->canRemoveContent($aCmt),
         ];
     }
 
@@ -437,7 +458,8 @@ class BxBaseApiV2Comments
                     'target_id' => $aId + ['description' => 'The Item it is on (/content/{id})'],
                     'parent_id' => ['type' => ['string', 'null'], 'description' => 'The comment it answers; null for a top-level comment'],
                     'depth' => ['type' => 'integer', 'description' => '0 for a top-level comment, 1 for a reply, and so on'],
-                    'author' => $aProfileOrNull + ['description' => 'Who wrote it; null for an automated one'],
+                    'author' => $aProfileOrNull + ['description' => 'Who wrote it, or null for an automated or deleted comment'],
+                    'content_deleted' => ['type' => 'boolean', 'description' => 'The comment is a placeholder. Its replies and ID are retained.'],
                     'automated' => ['type' => 'boolean', 'description' => 'True for a line the site wrote itself, such as a task\'s activity ("Eric Novak completed the task"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise'],
                     'body' => ['type' => 'string', 'description' => 'Plain text: one line per paragraph or line break'],
                     'body_html' => ['type' => 'string', 'description' => 'The text as HTML, filtered by the site; sanitize it again before display'],
@@ -445,7 +467,7 @@ class BxBaseApiV2Comments
                     'replies' => ['type' => 'integer', 'description' => 'How many comments answer this one'],
                     'pinned' => ['type' => 'boolean'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time'],
-                    'viewer' => ['oneOf' => [['$ref' => '#/components/schemas/ItemViewer'], ['type' => 'null']], 'description' => 'What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). Null for guests'],
+                    'viewer' => ['oneOf' => [['$ref' => '#/components/schemas/ItemViewer'], ['type' => 'null']], 'description' => 'What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests'],
                 ],
             ],
             'Page_Comment' => BxDolApiV2Map::pageSchema('Comment'),

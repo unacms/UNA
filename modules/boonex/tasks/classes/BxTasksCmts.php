@@ -115,6 +115,9 @@ class BxTasksCmts extends BxTemplCmts
         if(empty($mixedItem) || !is_array($mixedItem))
             return '';
 
+        if (!empty($mixedItem['cmt_deleted']))
+            return _t('_sys_cmts_deleted');
+
         if($this->_isAutoComment($mixedItem) && isset($mixedItem['cmt_text']))
             $mixedItem['cmt_text'] = $this->_getAutoCommentText($mixedItem['cmt_text']);
 
@@ -241,6 +244,15 @@ class BxTasksCmts extends BxTemplCmts
     {
         $aResult = parent::remove($iCmtId);
         if(empty($aResult['msg']))
+            $this->_oModule->_oDb->clearQuestion((int)$this->getId(), (int)$iCmtId);
+
+        return $aResult;
+    }
+
+    public function removeContent($iCmtId)
+    {
+        $aResult = parent::removeContent($iCmtId);
+        if (!empty($aResult['id']))
             $this->_oModule->_oDb->clearQuestion((int)$this->getId(), (int)$iCmtId);
 
         return $aResult;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_cmts_deleted"><![CDATA[[Deleted]]]></string_add>
+    <string_add name="_sys_cmts_delete_thread"><![CDATA[Delete thread]]></string_add>
+    <string_add name="_sys_cmts_delete_content"><![CDATA[Delete comment and keep replies]]></string_add>
+</resources>

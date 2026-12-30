@@ -721,7 +721,7 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertSame($iEvents, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_timeline_events`"), 'reading writes no events');
     }
 
-    public function testModeratorCanRemoveAThreadWithoutRemovingItsSibling(): void
+    private function commentThread(): array
     {
         $this->requireModule('bx_timeline');
         [$iProfile, $sToken] = $this->userToken();
@@ -741,11 +741,89 @@ class ApiV2Test extends ApiV2TestCase
             $this->assertSame(201, $a['status'], $a['body']);
             return $a['json']['id'];
         };
-        $sRoot = $fnAdd($aUser, 'Root');
+        $sRoot = $fnAdd($aUser, 'Parent text to remove');
         $sChild = $fnAdd($aAdmin, 'Child', $sRoot);
         $sReply = $fnAdd($aUser, 'Grandchild', $sChild);
         $sOther = $fnAdd($aUser, 'Sibling');
 
+        return [$aUser, $aAdmin, $sPath, $sRoot, $sChild, $sReply, $sOther];
+    }
+
+    public function testCommentContentRemovalPreservesRepliesAndIdentityOfTheThread(): void
+    {
+        [$aUser, $aAdmin, $sPath, $sRoot, $sChild, $sReply, $sOther] = $this->commentThread();
+        $this->assertSame(403, $this->http('DELETE', 'comments/' . $sChild . '/content', $aUser)['status']);
+        $this->assertSame(409, $this->http('DELETE', 'comments/' . $sOther . '/content', $aUser)['status']);
+
+        $aInfo = BxDolCmtsQuery::getInfoByUniqId((int)$sRoot);
+        $oCmts = BxDolCmts::getObjectInstance($aInfo['system_name'], (int)$aInfo['cmt_object_id']);
+        $oStorage = BxDolStorage::getObjectInstance($oCmts->getStorageObjectName());
+        $sFile = BX_DIRECTORY_PATH_TMP . 'thread-' . bin2hex(random_bytes(8)) . '.png';
+        try {
+            file_put_contents($sFile, self::png(4, 3));
+            $iImageId = (int)$oStorage->storeFileFromPath($sFile, false, 0, (int)$aInfo['cmt_id']);
+        } finally {
+            @unlink($sFile);
+        }
+        $this->assertGreaterThan(0, $iImageId);
+        $this->assertTrue($oCmts->getQueryObject()->saveImages($oCmts->getSystemId(), (int)$aInfo['cmt_id'], $iImageId));
+        $aBefore = $this->http('GET', $sPath, $aUser);
+        $aParent = array_column($aBefore['json']['items'], null, 'id')[$sRoot];
+        $this->assertTrue($aParent['viewer']['can_delete_content']);
+        $this->assertCount(1, $aParent['attachments']);
+
+        $aDelete = $this->http('DELETE', 'comments/' . $sRoot . '/content', $aUser);
+        $this->assertSame(204, $aDelete['status'], $aDelete['body']);
+        $aResult = $this->http('GET', $sPath, $aAdmin);
+        $this->assertSame(200, $aResult['status'], $aResult['body']);
+        $this->assertSchema('Page_Comment', $aResult['json']);
+        $aItems = array_column($aResult['json']['items'], null, 'id');
+        $this->assertSame('Sibling', $aItems[$sOther]['body']);
+        $aRoot = $aItems[$sRoot];
+        $this->assertTrue($aRoot['content_deleted']);
+        $this->assertNull($aRoot['author']);
+        $this->assertSame(_t('_sys_cmts_deleted'), $aRoot['body']);
+        $this->assertSame([], $aRoot['attachments']);
+        $this->assertFalse($aRoot['viewer']['can_edit']);
+        $this->assertFalse($aRoot['viewer']['can_delete_content']);
+        $this->assertSame(1, $aRoot['replies']);
+        $this->assertSame(409, $this->http('DELETE', 'comments/' . $sRoot . '/content', $aAdmin)['status']);
+        $this->assertSame(403, $this->http('PATCH', 'comments/' . $sRoot, $aAdmin, json_encode(['body' => 'Edit']))['status']);
+
+        $aReplies = $this->http('GET', 'comments/' . $sRoot . '/replies', $aUser);
+        $this->assertSame([$sChild, $sReply], array_column($aReplies['json']['items'], 'id'));
+        $this->assertSame([$sRoot, $sChild], array_column($aReplies['json']['items'], 'parent_id'));
+        $this->assertSame(['Child', 'Grandchild'], array_column($aReplies['json']['items'], 'body'));
+
+        $this->assertEmpty($oCmts->getQueryObject()->getFiles($oCmts->getSystemId(), (int)$aInfo['cmt_id']));
+        $this->assertEmpty($oStorage->getFile($iImageId));
+        $aRow = $oCmts->getCommentRow((int)$aInfo['cmt_id']);
+        $this->assertSame(0, (int)$aRow['cmt_author_id']);
+        $this->assertSame('', $aRow['cmt_text']);
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne('SELECT author_id FROM sys_cmts_ids WHERE id = :id', ['id' => $sRoot]));
+        foreach ([$oCmts->getReactionObject((int)$sRoot), $oCmts->getVoteObject((int)$sRoot), $oCmts->getScoreObject((int)$sRoot)] as $oVote)
+            if ($oVote)
+                $this->assertSame(BX_DOL_OBJECT_ERR_ACCESS_DENIED, $oVote->vote()['code']);
+
+        $aData = $oCmts->getDataAPI($aRow);
+        $this->assertSame(_t('_sys_cmts_deleted'), $aData['author_data']['display_name']);
+        $this->assertSame(_t('_sys_cmts_deleted'), $aData['cmt_text']);
+        $aInfoApi = $oCmts->serviceGetInfoApi((int)$aInfo['cmt_id']);
+        $this->assertTrue($aInfoApi['cmt_deleted']);
+        $this->assertSame($aData['author_data'], $aInfoApi['author_data']);
+        $this->assertSame($aData['cmt_text'], $aInfoApi['cmt_text']);
+        $this->assertSame(_t('_sys_cmts_deleted'), $oCmts->getViewSnippet((int)$aInfo['cmt_id']));
+        $this->assertSame(1, (int)BxDolCmtsQuery::getCommentExtendedByUniqId((int)$sRoot)['cmt_deleted']);
+        $sHtml = $oCmts->getComment($aRow);
+        $this->assertStringNotContainsString('Parent text to remove', $sHtml);
+        $this->assertGreaterThanOrEqual(2, substr_count($sHtml, _t('_sys_cmts_deleted')));
+        $this->assertSame(204, $this->http('DELETE', 'comments/' . $sRoot, $aAdmin)['status']);
+        $this->assertEmpty(BxDolCmtsQuery::getInfoByUniqId((int)$sReply));
+    }
+
+    public function testModeratorCanRemoveAThreadWithoutRemovingItsSibling(): void
+    {
+        [$aUser, $aAdmin, $sPath, $sRoot, $sChild, $sReply, $sOther] = $this->commentThread();
         $this->assertSame(409, $this->http('DELETE', 'comments/' . $sRoot, $aUser)['status']);
         $aInfo = BxDolCmtsQuery::getInfoByUniqId((int)$sRoot);
         $oDb = BxDolDb::getInstance();
@@ -3270,6 +3348,7 @@ class ApiV2Test extends ApiV2TestCase
         'BxBaseApiV2Comments' => [
             'GET /content/{id}/comments' => 'listComments', 'POST /content/{id}/comments' => 'createComment', 'GET /comments/{id}/replies' => 'listReplies',
             'PATCH /comments/{id}' => 'editComment', 'DELETE /comments/{id}' => 'deleteComment',
+            'DELETE /comments/{id}/content' => 'deleteCommentContent',
         ],
         'BxBaseApiV2Reactions' => [
             'GET /reactions' => 'listReactionKinds', 'GET /reactions/details' => 'listReactionDetails',

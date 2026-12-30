@@ -3360,6 +3360,9 @@
     <string name="_sys_cmts_administration_grid_column_title_adm_cmt_time"><![CDATA[Добавлено]]></string>
     <string name="_sys_cmts_administration_grid_column_title_adm_cmt_author_id"><![CDATA[Автор]]></string>
     <string name="_sys_cmts_administration_grid_action_title_adm_delete"><![CDATA[Удалить]]></string>
+    <string name="_sys_cmts_delete_content"><![CDATA[Удалить комментарий и сохранить ответы]]></string>
+    <string name="_sys_cmts_delete_thread"><![CDATA[Удалить ветку]]></string>
+    <string name="_sys_cmts_deleted"><![CDATA[[Удалено]]]></string>
 
     <string name="_sys_chart_growth_object"><![CDATA[Вывести]]></string>
     <string name="_sys_chart_growth_date_from"><![CDATA[С]]></string>

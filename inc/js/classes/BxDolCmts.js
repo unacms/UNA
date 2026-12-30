@@ -396,14 +396,14 @@ BxDolCmts.prototype.cmtEdit = function(oLink, iCmtId, bHideMenu) {
     );
 };
 
-BxDolCmts.prototype.cmtRemove = function(e, iCmtId) {
+BxDolCmts.prototype.cmtRemove = function(e, iCmtId, bKeepReplies) {
 	var $this = this;
 
 	$(e).parents('.bx-popup-active:first').dolPopupHide();
 
 	bx_confirm('', function() {
 	    var oParams = $this._getDefaultActions();
-	    oParams['action'] = 'Remove';
+	    oParams['action'] = bKeepReplies ? 'RemoveContent' : 'Remove';
 	    oParams['Cmt'] = iCmtId;
 
 	    $this._loadingInContent(e, true);
@@ -415,6 +415,17 @@ BxDolCmts.prototype.cmtRemove = function(e, iCmtId) {
 	            var fContinue = function() {
 	            	if(oData && oData.id != undefined) {
                             $(e).parents('.bx-popup-applied:first:visible').dolPopupHide();
+
+                            if (bKeepReplies) {
+                                // Refresh this comment only. Keep loaded replies and unsent reply forms.
+                                if (oData.placeholder) {
+                                    var oRoot = $($this._sRootId);
+                                    var oNew = $(oData.placeholder).children('div').first();
+                                    oRoot.find('li[id="cmt' + iCmtId + '"]').children('div:first').replaceWith(oNew);
+                                    oRoot.find('[data-cmt-parent="' + iCmtId + '"]').replaceWith(oData.reply_to);
+                                }
+                                return;
+                            }
 
                             var fDelete = function() {
                                 var sCmtSel = '#cmt' + oData.id;

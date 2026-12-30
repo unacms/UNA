@@ -2372,6 +2372,7 @@ CREATE TABLE IF NOT EXISTS `sys_cmts_ids` (
   `sc_down` int(11) NOT NULL default '0',
   `reports` int(11) NOT NULL default '0',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
+  `content_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `system_cmt_id` (`system_id`,`cmt_id`)
 );
@@ -5711,6 +5712,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('sys_cmts_item_manage', 'system', 'item-unpin', '_sys_menu_item_title_system_cmts_item_unpin', '_sys_menu_item_title_cmts_item_unpin', 'javascript:void(0)', 'javascript:{js_object}.cmtPin(this, {content_id}, 0)', '_self', 'pin', '', 2147483647, 1, 0, 0),
 ('sys_cmts_item_manage', 'system', 'item-report', '_sys_menu_item_title_system_cmts_item_report', '', 'javascript:void(0)', '', '', '', '', 2147483647, 1, 0, 0),
 ('sys_cmts_item_manage', 'system', 'item-edit', '_sys_menu_item_title_system_cmts_item_edit', '_sys_menu_item_title_cmts_item_edit', 'javascript:void(0)', 'javascript:{js_object}.cmtEdit(this, {content_id})', '_self', 'pencil-line', '', 2147483647, 1, 0, 0),
+('sys_cmts_item_manage', 'system', 'item-delete-content', '_sys_cmts_delete_content', '_sys_cmts_delete_content', 'javascript:void(0)', 'javascript:{js_object}.cmtRemove(this, {content_id}, true)', '_self', 'eraser', '', 2147483647, 1, 0, 0),
 ('sys_cmts_item_manage', 'system', 'item-delete', '_sys_menu_item_title_system_cmts_item_delete', '_sys_menu_item_title_cmts_item_delete', 'javascript:void(0)', 'javascript:{js_object}.cmtRemove(this, {content_id})', '_self', 'x', '', 2147483647, 1, 0, 0);
 
 -- comment actions menu

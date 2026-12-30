@@ -78,7 +78,7 @@ class BxBaseCmtsServices extends BxDol
             $aCmt = $oCmts->getCommentRow($iCommentId);
 
             return [bx_api_get_block('entity_author', [
-                'author_data' => BxDolProfile::getData($aCmt['cmt_author_id']),
+                'author_data' => !empty($aCmt['cmt_deleted']) ? BxDolCmts::getDeletedAuthorData() : BxDolProfile::getData($aCmt['cmt_author_id']),
                 'entry_date' => $aCmt['cmt_time'],
                 'menu_manage' => [],
                 'text' => bx_process_output(strip_tags($oCmts->getObjectTitle($iObjectId))),
@@ -581,13 +581,13 @@ class BxBaseCmtsServices extends BxDol
         if(is_string($aParams))
             $aParams = json_decode($aParams, true);
         
-        if (isset($aParams['action']) && isset($aParams['id']) && $aParams['action'] == 'remove'){
+        if (isset($aParams['action']) && isset($aParams['id']) && in_array($aParams['action'], ['remove', 'remove_content'], true)){
             $iCmtId = $aParams['id'];
             $oCmts = BxDolCmts::getObjectInstance($aParams['module'], $aParams['object_id']);
             if (!$oCmts || !$oCmts->isEnabled())
                 return false;
 
-            $aResult = $oCmts->remove((int)$iCmtId);
+            $aResult = $aParams['action'] === 'remove_content' ? $oCmts->removeContent((int)$iCmtId) : $oCmts->remove((int)$iCmtId);
             return !empty($aResult['id']) ? 'Ok' : false;
         }
         
@@ -764,9 +764,11 @@ class BxBaseCmtsServices extends BxDol
             if(($aKeys = array_keys($aCmts)) && ($sKey = array_shift($aKeys)) && $aCmts[$sKey]['data']['cmt_parent_id'] > 0) {
                 $aParent = $oCmts->getCommentSimple((int)$aCmts[$sKey]['data']['cmt_parent_id']);
                 if(!empty($aParent) && is_array($aParent)) {
+                    if (!empty($aParent['cmt_deleted']))
+                        $aParent['cmt_text'] = _t('_sys_cmts_deleted');
                     $aCmts[$sKey]['data']['cmt_parent'] = [
                         'data' => $aParent,
-                        'author_data' => BxDolProfile::getData((int)($aParent['cmt_author_id'] ?? 0))
+                        'author_data' => !empty($aParent['cmt_deleted']) ? BxDolCmts::getDeletedAuthorData() : BxDolProfile::getData((int)($aParent['cmt_author_id'] ?? 0))
                     ];
                 }
             }
