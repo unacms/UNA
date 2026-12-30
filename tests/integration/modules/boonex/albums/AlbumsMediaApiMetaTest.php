@@ -243,6 +243,34 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         $this->assertMediaUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $iStart, $sName);
     }
 
+    public function testPhotoRepostMenuSuppliesThePhotoDescriptorToApps(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Timeline is not installed.');
+
+        $aPhoto = $this->insertPicture($this->insertAlbum($this->_iProfileId, time()));
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $oApi = new ReflectionProperty($oTimeline, '_bIsApi');
+        $bApi = $oApi->getValue($oTimeline);
+        $sMenu = 'bx_albums_view_actions_media';
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!' . $sMenu]);
+        try {
+            $oApi->setValue($oTimeline, true);
+            $oMenu = BxDolMenu::getObjectInstance($sMenu);
+            $oMenu->setContentId($aPhoto['id']);
+            $aItems = array_column($oMenu->getCodeAPI()['items'], null, 'name');
+            $this->assertArrayHasKey('repost', $aItems);
+            $aAction = $aItems['repost']['data']['action'];
+            $this->assertFalse($aAction['is_disabled']);
+            $this->assertSame('bx_albums', $aAction['data']['type']);
+            $this->assertSame('photo_repost', $aAction['data']['action']);
+            $this->assertEquals($aPhoto['id'], $aAction['data']['object_id']);
+        } finally {
+            $oApi->setValue($oTimeline, $bApi);
+            unset($GLOBALS['bxDolClasses']['BxDolMenu!' . $sMenu]);
+        }
+    }
+
     public function testPhotoRepostUsesOnlyTheSelectedPictureAndLiveAlbumPrivacy(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
@@ -288,7 +316,7 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
             $aWhere = ['id' => $iAlbum];
             foreach (["`status_admin` = 'hidden'", "`status` = 'awaiting'", "`allow_view_to` = " . BX_DOL_PG_MEONLY] as $sRestriction) {
                 $oDb->query("UPDATE `bx_albums_albums` SET " . $sRestriction . " WHERE `id` = :id", $aWhere);
-                $this->assertSame(1, $fnRepost()["code"], $sRestriction);
+                $this->assertSame(1, $fnRepost()['code'], $sRestriction);
                 $this->assertFalse($oTimeline->_oTemplate->getDataCached($aEvent));
                 $oDb->query("UPDATE `bx_albums_albums` SET `status_admin`='active', `status`='active', `allow_view_to`=:public WHERE `id`=:id", $aWhere + ['public' => BX_DOL_PG_ALL]);
             }
