@@ -140,7 +140,6 @@ class BxPostsSearchResultTest extends BxPostsTestCase
         try {
             $o = new BxPostsSearchResult('public');
             $oTemplate = new ReflectionProperty($o, 'sUnitTemplate');
-            $oTemplate->setAccessible(true);
             $this->assertSame('unit_gallery.html', $oTemplate->getValue($o));
         } finally {
             if ($sPrev === false)

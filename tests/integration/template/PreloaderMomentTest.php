@@ -23,7 +23,6 @@ class PreloaderMomentTest extends BxDolIntegrationTestCase
     protected function _files(string $sLangCode)
     {
         $oMethod = new ReflectionMethod('BxBaseServices', '_getPreloaderMoment');
-        $oMethod->setAccessible(true);
 
         return $oMethod->invoke(new BxBaseServices(), $sLangCode);
     }

@@ -92,7 +92,6 @@ class BxTasksTimeSummaryTest extends BxDolTestCase
     {
         $oTemplate = (new ReflectionClass('BxTasksTemplate'))->newInstanceWithoutConstructor();
         $oMethod = new ReflectionMethod('BxTasksTemplate', $sMethod);
-        $oMethod->setAccessible(true);
 
         return $oMethod->invokeArgs($oTemplate, $aArgs);
     }

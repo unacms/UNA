@@ -58,7 +58,6 @@ class BxDolAiAgentRetrievalTest extends \PHPUnit\Framework\TestCase
         $o = new BxDolAiAgent(['id' => 1, 'vector_store_id' => 0]);
 
         $oMethod = new ReflectionMethod($o, 'historyTrimRatio');
-        $oMethod->setAccessible(true);
 
         $this->assertSame(0.0, $oMethod->invoke($o));
     }

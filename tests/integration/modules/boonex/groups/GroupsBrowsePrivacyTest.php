@@ -86,7 +86,6 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
     protected function bxClearCaches(): void
     {
         $oProp = new ReflectionProperty(BxDolDb::class, '_aDbCacheData');
-        $oProp->setAccessible(true);
         $oProp->setValue(null, []);
 
         $oCache = BxDolCacheUtilities::getInstance();
@@ -575,7 +574,6 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
             $this->assertInstanceOf(BxBaseModGroupsPageEntry::class, $oPage);
 
             $oMethod = new ReflectionMethod($oPage, '_getInvitationAPI');
-            $oMethod->setAccessible(true);
 
             return $oMethod->invoke($oPage);
         } finally {

@@ -80,7 +80,6 @@ class EditEntityXssTest extends BxDolIntegrationTestCase
             $oReflection = $oReflection->getParentClass();
         $this->assertNotFalse($oReflection, 'Module should expose the _bIsApi flag.');
         $oProp = $oReflection->getProperty('_bIsApi');
-        $oProp->setAccessible(true);
         $oProp->setValue($oModule, true);
 
         $sResult = $oModule->serviceEditEntity($iPost, json_encode(['text' => self::HOSTILE]));
