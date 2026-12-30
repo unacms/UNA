@@ -44,3 +44,24 @@ test('360° is optional and preserves the flat image when WebGL is unavailable',
     await expect(wide.getByRole('status')).toBeVisible();
     await expect(wide.locator('button')).toBeHidden();
 });
+
+test('a separate storage domain keeps its flat image without a second request', async ({ page }) => {
+    const data = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        return canvas.toDataURL().split(',')[1];
+    });
+    const src = 'https://storage.example.test/photo.png';
+    let requests = 0;
+    await page.route(src, route => {
+        requests++;
+        return route.fulfill({ body: Buffer.from(data, 'base64'), contentType: 'image/png' });
+    });
+    await page.setContent(viewer.replace('__entry_photo__', src).replace(/<bx_text:([^ ]+) \/>/g, '$1'));
+    await page.addScriptTag({ path: path.join(photos, 'js/panorama.js') });
+    const image = page.locator('bx-photo-panorama img');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveJSProperty('naturalWidth', 300);
+    await expect(page.locator('bx-photo-panorama button')).toHaveAttribute('data-open', /.+/);
+    await expect(page.locator('bx-photo-panorama button')).toBeHidden();
+    expect(requests).toBe(1);
+});

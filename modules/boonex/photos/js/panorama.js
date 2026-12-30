@@ -102,7 +102,12 @@
             }
             function ready() {
                 // A 2:1 shape offers a choice. Never assume a wide photo is spherical.
-                button.parentElement.hidden = !image.naturalHeight || Math.abs(image.naturalWidth - 2 * image.naturalHeight) > 1;
+                // A cross-origin image loaded without CORS cannot be used as a texture.
+                // Leave it flat instead of fetching the image a second time.
+                const url = new URL(image.currentSrc || image.src, document.baseURI);
+                const foreign = url.origin !== location.origin && image.crossOrigin === null;
+                button.parentElement.hidden = foreign || !image.naturalHeight
+                    || Math.abs(image.naturalWidth - 2 * image.naturalHeight) > 1;
             }
             button.dataset.open = button.dataset.open || button.textContent;
             show(false);
@@ -154,6 +159,8 @@
             }, options);
             canvas.addEventListener('lostpointercapture', () => { drag = null; }, options);
             canvas.addEventListener('keydown', e => {
+                if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented)
+                    return;
                 const step = Math.PI / 18;
                 switch (e.key) {
                     case 'ArrowUp': draw(0, step); break;
