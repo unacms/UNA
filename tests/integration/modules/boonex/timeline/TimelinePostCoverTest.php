@@ -1,10 +1,15 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 #[Group('integration')]
 class TimelinePostCoverTest extends BxDolIntegrationTestCase
 {
+    // The module singleton remembers the request mode. Start with a fresh site request.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testPostCoverNavigatesAndAttachmentKeepsThePhotoPreview(): void
     {
         foreach (['bx_timeline', 'bx_posts'] as $sModule)
@@ -55,7 +60,16 @@ class TimelinePostCoverTest extends BxDolIntegrationTestCase
             $aApi = $this->bxCallProtected($oPosts, '_getImagesForTimelinePost', $aEvent,
                 [$aFields['FIELD_THUMB'] => $iId], $sUrl);
             $this->assertArrayNotHasKey('onclick', $aApi[0]);
+            $this->assertNotEmpty($aApi[0]['src_orig']);
+
+            bx_is_api_v2(false);
+            $this->bxSetProtected($oPosts, '_bIsApi', true, BxBaseModGeneralModule::class);
+            $aLegacy = $this->bxCallProtected($oPosts, '_getImagesForTimelinePost', $aEvent,
+                [$aFields['FIELD_THUMB'] => $iId], $sUrl);
+            $this->assertNotEmpty($aLegacy[0]['src']);
+            $this->assertArrayNotHasKey('onclick', $aLegacy[0]);
         } finally {
+            $this->bxSetProtected($oPosts, '_bIsApi', false, BxBaseModGeneralModule::class);
             bx_is_api_v2($bApiV2);
             @unlink($sPath);
             if ($iId)
