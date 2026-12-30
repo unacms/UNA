@@ -1797,6 +1797,8 @@ CREATE TABLE `sys_accounts` (
   `salt` varchar(10) NOT NULL,
   `role` tinyint(4) NOT NULL DEFAULT '1',
   `lang_id` int(10) unsigned NOT NULL DEFAULT '0',
+  `preferred_language` varchar(32) NOT NULL DEFAULT '',
+  `preferred_timezone` varchar(64) NOT NULL DEFAULT '',
   `added` int(11) NOT NULL DEFAULT '0',
   `changed` int(11) NOT NULL DEFAULT '0',
   `logged` int(11) NOT NULL DEFAULT '0',
@@ -4417,6 +4419,8 @@ INSERT INTO `sys_form_inputs` (`object`, `module`, `name`, `value`, `values`, `c
 ('sys_account', 'system', 'password_confirm', '', '', 0, 'password', '_sys_form_login_input_caption_system_password_confirm', '_sys_form_account_input_password_confirm', '', 1, 0, 0, '', '', '', 'PasswordConfirm', '', '_sys_form_account_input_password_confirm_error', '', '', 0, 0),
 ('sys_account', 'system', 'do_submit', '_sys_form_account_input_submit', '', 0, 'submit', '_sys_form_login_input_caption_system_do_submit', '', '', 0, 0, 0, '', '', '', '', '', '', '', '', 0, 0),
 ('sys_account', 'system', 'do_publish', '_sys_form_account_input_publish', '', 0, 'submit', '_sys_form_login_input_caption_system_do_publish', '', '', 0, 0, 0, '', '', '', '', '', '', '', '', 0, 0),
+('sys_account', 'system', 'preferred_language', '', '', 0, 'select', '_sys_form_account_input_preferred_language', '_sys_form_account_input_preferred_language', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
+('sys_account', 'system', 'preferred_timezone', '', '', 0, 'select', '_sys_form_account_input_preferred_timezone', '_sys_form_account_input_preferred_timezone', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('sys_account', 'system', 'name', '', '', 0, 'text', '_sys_form_login_input_caption_system_name', '_sys_form_account_input_name', '', 1, 0, 0, '', '', '', 'ProfileName', '', '_sys_form_account_input_name_error', 'Xss', '', 1, 0),
 ('sys_account', 'system', 'picture', 'a:1:{i:0;s:8:"sys_crop";}', 'a:1:{s:8:"sys_crop";s:24:"_sys_uploader_crop_title";}', 0, 'files', '_sys_form_account_input_caption_system_picture', '_sys_form_account_input_picture', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('sys_account', 'system', 'captcha', '', '', 0, 'captcha', '_sys_form_login_input_caption_system_captcha', '_sys_form_account_input_captcha', '', 1, 0, 0, '', '', '', 'Captcha', '', '_sys_form_account_input_captcha_error', '', '', 1, 0),
@@ -4612,7 +4616,9 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('sys_account_settings_del_account', 'do_submit', 2147483647, 1, 3),
 
 ('sys_account_settings_info', 'name', 2147483647, 1, 1),
-('sys_account_settings_info', 'do_submit', 2147483647, 1, 2),
+('sys_account_settings_info', 'preferred_language', 2147483647, 1, 2),
+('sys_account_settings_info', 'preferred_timezone', 2147483647, 1, 3),
+('sys_account_settings_info', 'do_submit', 2147483647, 1, 4),
 
 ('sys_profile_cf_set', 'cfw_value', 2147483647, 1, 1),
 ('sys_profile_cf_set', 'do_submit', 2147483647, 1, 2),

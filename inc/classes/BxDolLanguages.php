@@ -81,6 +81,22 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
             if(!$sLang && !empty($_POST['lang']))
                 $sLang = $this->tryToGetLang($_POST['lang'], $bSetCookie);
 
+            // An explicit API locale is per request. A browser switch overrides a saved
+            // account default only for the current signed-in session.
+            $sPreferred = $this->getAccountLanguage();
+            if ($sPreferred !== '') {
+                if (!bx_is_api()) {
+                    $oSession = BxDolSession::getInstance();
+                    $sKey = 'lang_override_' . getLoggedId();
+                    if ($sLang && $bSetCookie)
+                        $oSession->setValue($sKey, $sLang);
+                    if (!$sLang && ($sOverride = $oSession->getValue($sKey)))
+                        $sLang = $this->tryToGetLang($sOverride);
+                }
+                if (!$sLang)
+                    $sLang = $sPreferred;
+            }
+
             if(!$sLang && !empty($_COOKIE['lang']))
                 $sLang = $this->tryToGetLang($_COOKIE['lang']);
         }
@@ -459,8 +475,18 @@ class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
         return false;
     }
 
+    private function getAccountLanguage()
+    {
+        $oAccount = isLogged() ? BxDolAccount::getInstance() : false;
+        $sLang = $oAccount ? ($oAccount->getInfo()['preferred_language'] ?? '') : '';
+        return $sLang !== '' && $this->getLangId($sLang) ? $sLang : '';
+    }
+
     protected function setLangCookie( $sLang )
     {
+        if ($this->getAccountLanguage() !== '')
+            return;
+
         $sLang = bx_process_input($sLang);
 
         if(isLogged()) {

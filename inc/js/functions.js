@@ -1625,6 +1625,31 @@ function validateLoginForm(eForm) {
     return true;
 }
 
+// Resolve the offset at the timestamp itself so summer and winter dates can
+// share a page. Keep Moment's existing site formats and translated names.
+function bx_local_time(oTime, sTime) {
+    if (typeof sBxAccountTimezone === 'undefined' || !sBxAccountTimezone || !oTime.isValid()
+        || !/[T ]\d\d:\d\d/.test(sTime) || typeof Intl === 'undefined')
+        return oTime;
+
+    try {
+        if (bx_local_time.zone !== sBxAccountTimezone) {
+            bx_local_time.formatter = new Intl.DateTimeFormat('en', {
+                timeZone: sBxAccountTimezone, timeZoneName: 'longOffset'
+            });
+            bx_local_time.zone = sBxAccountTimezone;
+        }
+        var oPart = bx_local_time.formatter.formatToParts(oTime.toDate()).find(function (oPart) {
+            return oPart.type === 'timeZoneName';
+        });
+        if (oPart && /^GMT(?:[+-]\d\d:\d\d)?$/.test(oPart.value))
+            return oTime.utcOffset(oPart.value === 'GMT' ? 0 : oPart.value.slice(3));
+    } catch (e) {
+        // A browser may have an older time zone database than the server.
+    }
+    return oTime;
+}
+
 /**
  * convert <time> tags to human readable format
  * @param sLang - use sLang localization
@@ -1650,16 +1675,17 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
     $(sRootSel).find(sSel).each(function () {
         var s;
         var sTime = $(this).attr('datetime');
-        var iSecondsDiff = moment(sTime).unix() - moment().unix();
+        var oTime = moment(sTime).locale(sLang);
+        var iSecondsDiff = oTime.unix() - moment().unix();
         if (iSecondsDiff < 0)
             iSecondsDiff = -iSecondsDiff;
 
         if (iSecondsDiff < $(this).attr('data-bx-autoformat'))
-            s = moment(sTime).locale(sLang).fromNow(); // 'time ago' format
+            s = oTime.fromNow(); // 'time ago' format
         else if (1 == $(this).attr('data-bx-utc'))
             s = moment.utc(sTime).locale(sLang).format($(this).attr('data-bx-format')); 
         else
-            s = moment(sTime).locale(sLang).format($(this).attr('data-bx-format'));
+            s = bx_local_time(oTime, sTime).format($(this).attr('data-bx-format'));
 
         if (iSecondsDiff < iAutoupdate)
             $(this).addClass('bx-time-autoupdate');

@@ -2388,6 +2388,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             case 'lang_country':
                 $sRet = bx_lang_country();
                 break;
+            case 'account_timezone':
+                $sRet = BxDolAccount::getPreferredTimezone();
+                break;
             case 'lang_with_country':
                 $sRet = bx_lang_code_with_country();
                 break;
