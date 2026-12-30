@@ -23,13 +23,13 @@ BxEventsEntry.prototype = Object.create(BxBaseModGroupsEntry.prototype);
 BxEventsEntry.prototype.constructor = BxEventsEntry;
 
 BxEventsEntry.prototype.init = function() {
-    $('select[data-bx-device-zone]').each(function () {
-        this.removeAttribute('data-bx-device-zone');
-        if (this.value !== 'UTC')
+    document.querySelectorAll('select[data-bx-device-zone]').forEach(function (oSelect) {
+        delete oSelect.dataset.bxDeviceZone;
+        if (oSelect.value !== 'UTC')
             return;
         var sZone = moment.tz.guess();
-        if (Array.from(this.options).some(function (oOption) { return oOption.value === sZone; }))
-            this.value = sZone;
+        if (Array.from(oSelect.options).some(function (oOption) { return oOption.value === sZone; }))
+            oSelect.value = sZone;
     });
 };
 
