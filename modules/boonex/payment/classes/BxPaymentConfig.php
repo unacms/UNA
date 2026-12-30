@@ -173,6 +173,13 @@ class BxPaymentConfig extends BxBaseModPaymentConfig
 
         $this->_bExtendedMode = $this->_oDb->getParam($sPrefix . 'extended_mode') == 'on';
         $this->_bCreditsOnly = $this->_oDb->getParam($sPrefix . 'credits_only') == 'on';
+
+        // Keep the nav Checkout menu item pointed at the right cart page.
+        // In single seller mode the multi-cart page only shows a notice, which
+        // made the Checkout tab loop; sync the stored link whenever config loads.
+        $sCartLink = $this->isSingleSeller() ? 'page.php?i=payment-cart' : 'page.php?i=payment-carts';
+        $sQuery = $oDb->prepare("UPDATE `sys_menu_items` SET `link` = ? WHERE `module` = 'bx_payment' AND `name` = 'cart' AND `link` != ?", $sCartLink, $sCartLink);
+        $oDb->query($sQuery);
     }
 
     public function isExtendedMode()
