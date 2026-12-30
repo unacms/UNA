@@ -3302,22 +3302,24 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(!$this->_oDb->isHandler($sType, $sAction))
             return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
 
-        if(!$this->_oConfig->isRepostOnly($sType, $sAction))
-            return $this->_publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
+        if(!$this->_oConfig->isRepostOnly($sType, $sAction)) {
+            return $this->publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
+        }
 
         // Concurrent first shares must agree on the same source and counter.
         $sLock = $this->_oDb->lockRepostSource($sType, $sAction, $iObjectId);
-        if(!$sLock)
+        if(!$sLock) {
             return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
+        }
 
         try {
-            return $this->_publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
+            return $this->publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
         } finally {
             $this->_oDb->unlockRepostSource($sLock);
         }
     }
 
-    protected function _publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce)
+    protected function publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce)
     {
         $aReposted = $this->_oDb->getReposted($sType, $sAction, $iObjectId);
         if(empty($aReposted) || !is_array($aReposted))
@@ -3331,8 +3333,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(!$aReposted['id']) {
             unset($aReposted['id']);
             $aReposted['id'] = $this->_oDb->insertEvent($aReposted);
-            if(!$aReposted['id'])
+            if(!$aReposted['id']) {
                 return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
+            }
         }
 
         $bReposted = $this->_oDb->isReposted($aReposted['id'], $iOwnerId, $iAuthorId);

@@ -558,10 +558,10 @@ class BxBaseModGeneralMenuViewActions extends BxTemplMenuCustom
         if(!empty($CNF['FIELD_STATUS_ADMIN']) && isset($aContentInfo[$CNF['FIELD_STATUS_ADMIN']]) && $aContentInfo[$CNF['FIELD_STATUS_ADMIN']] != $sStatus)
             return '';
 
-        return $this->_getRepostElement($aItem, $aParams, $sAction, $iId);
+        return $this->getRepostElement($aItem, $aParams, $sAction, $iId);
     }
 
-    protected function _getRepostElement($aItem, $aParams, $sAction, $iId)
+    protected function getRepostElement($aItem, $aParams, $sAction, $iId)
     {
         $sRepostDo = !empty($aParams['do']) ? $aParams['do'] : 'repost';
         $aRepostParams = [

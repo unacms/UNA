@@ -1953,11 +1953,13 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 $sContent = $this->_getContent($aData['content_type'] ?? BX_TIMELINE_PARSE_TYPE_DEFAULT, $aReposted, $aBrowseParams);
             }
         }
-        else if($this->getPost($aReposted, $aBrowseParams))
+        elseif($this->getPost($aReposted, $aBrowseParams)) {
             $sContent = $this->_getContent($aReposted['content_type'], $aReposted, $aBrowseParams);
+        }
 
-        if(empty($sContent))
+        if(empty($sContent)) {
             $sContent = MsgBox(_t('_Empty'));
+        }
 
         return $this->parseHtmlByName('repost_with_reposted.html', array(
             'style_prefix' => $sStylePrefix,
@@ -3998,8 +4000,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 if(empty($aReposted) || !is_array($aReposted))
                     return [];
 
-                if(isset($aReposted['_cache']) && !$aReposted['_cache'])
+                if(isset($aReposted['_cache']) && !$aReposted['_cache']) {
                     $aResult['_cache'] = false;
+                }
 
                 $aEventReposted['content'] = $aReposted['content'];
 

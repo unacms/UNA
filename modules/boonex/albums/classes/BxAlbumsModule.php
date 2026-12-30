@@ -579,28 +579,32 @@ class BxAlbumsModule extends BxBaseModTextModule
 
     public function serviceGetTimelinePostAllowedView($aEvent)
     {
-        if(($aEvent['action'] ?? '') != 'photo_repost')
+        if(($aEvent['action'] ?? '') != 'photo_repost') {
             return parent::serviceGetTimelinePostAllowedView($aEvent);
+        }
 
-        return $this->_getRepostPhoto($aEvent['object_id']) ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
+        return $this->getRepostPhoto($aEvent['object_id']) ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
     }
 
-    protected function _getRepostPhoto($iMediaId)
+    protected function getRepostPhoto($iMediaId)
     {
         $aMedia = $this->_oDb->getMediaInfoById((int)$iMediaId);
-        if(empty($aMedia['author']) || !BxDolContentFilter::getInstance()->isAllowed($aMedia['cf']))
+        if(empty($aMedia['author']) || !BxDolContentFilter::getInstance()->isAllowed($aMedia['cf'])) {
             return false;
+        }
 
         $aAlbum = $this->_oDb->getContentInfoById($aMedia['content_id'], true);
         if(!$aAlbum || $aAlbum['status'] != 'active' || $aAlbum['status_admin'] != 'active'
             || ($aAlbum['allow_view_to'] != BX_DOL_PG_ALL && ($aAlbum['allow_view_to'] != BX_DOL_PG_MEMBERS || !isLogged()))
             || !BxDolContentFilter::getInstance()->isAllowed($aAlbum['cf'])
-            || $this->serviceCheckAllowedViewForProfile($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED)
+            || $this->serviceCheckAllowedViewForProfile($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED) {
             return false;
+            }
 
         $aFile = BxDolStorage::getObjectInstance($this->_oConfig->CNF['OBJECT_STORAGE'])->getFile($aMedia['file_id']);
-        if(empty($aFile['mime_type']) || !str_starts_with($aFile['mime_type'], 'image/'))
+        if(empty($aFile['mime_type']) || !str_starts_with($aFile['mime_type'], 'image/')) {
             return false;
+        }
 
         $aMedia['allow_view_to'] = $aAlbum['allow_view_to'];
         return $aMedia;
@@ -608,9 +612,10 @@ class BxAlbumsModule extends BxBaseModTextModule
 
     public function serviceGetTimelinePhoto($aEvent, $aBrowseParams = [])
     {
-        $aMedia = $this->_getRepostPhoto($aEvent['object_id']);
-        if(!$aMedia)
+        $aMedia = $this->getRepostPhoto($aEvent['object_id']);
+        if(!$aMedia) {
             return false;
+        }
 
         $aResult = [
             '_cache' => false,
@@ -620,16 +625,17 @@ class BxAlbumsModule extends BxBaseModTextModule
             'date' => $aMedia['added']
         ];
         // Looking up a button or counter needs permissions, but no transcoding.
-        if(!isset($aEvent['id']))
+        if(!isset($aEvent['id'])) {
             return $aResult;
+        }
 
-        $CNF = &$this->_oConfig->CNF;
-        $sUrl = $this->_oTemplate->getViewMediaUrl($CNF, $aMedia['id']);
+        $aConfig = &$this->_oConfig->CNF;
+        $sUrl = $this->_oTemplate->getViewMediaUrl($aConfig, $aMedia['id']);
         return $aResult + [
-            'icon' => $CNF['ICON'],
+            'icon' => $aConfig['ICON'],
             'sample' => '_bx_albums_txt_media_single',
             'sample_wo_article' => '_bx_albums_txt_media_single',
-            'sample_action' => $CNF['T']['txt_sample_action_changed'],
+            'sample_action' => $aConfig['T']['txt_sample_action_changed'],
             'url' => $sUrl,
             'title' => $aMedia['title'],
             'description' => '',
@@ -640,8 +646,8 @@ class BxAlbumsModule extends BxBaseModTextModule
                 'images_attach' => [$aMedia['id'] => [
                     'id' => $aMedia['id'],
                     'url' => $sUrl,
-                    'src' => BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']),
-                    'src_orig' => BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_TRANSCODER_COVER'])->getFileUrl($aMedia['file_id'])
+                    'src' => BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']),
+                    'src_orig' => BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_TRANSCODER_COVER'])->getFileUrl($aMedia['file_id'])
                 ]]
             ]
         ];

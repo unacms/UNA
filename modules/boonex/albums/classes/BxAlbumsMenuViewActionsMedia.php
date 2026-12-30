@@ -229,10 +229,11 @@ class BxAlbumsMenuViewActionsMedia extends BxAlbumsMenuViewActions
 
     protected function _getMenuItemRepost($aItem, $aParams = array())
     {
-        if(empty($this->_aMediaInfo) || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+        if(empty($this->_aMediaInfo) || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline')) {
             return '';
+        }
 
-        return $this->_getRepostElement($aItem, $aParams, 'photo_repost', $this->_iMediaId);
+        return $this->getRepostElement($aItem, $aParams, 'photo_repost', $this->_iMediaId);
     }
 
     protected function _getMenuItemReport($aItem, $aParams = array())

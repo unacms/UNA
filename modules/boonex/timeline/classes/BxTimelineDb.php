@@ -179,8 +179,9 @@ class BxTimelineDb extends BxBaseModNotificationsDb
             'browse' => 'id', 'value' => $iObjectId
         ]);
 
-        if($bSystem && $this->_oConfig->isRepostOnly($sType, $sAction))
+        if($bSystem && $this->_oConfig->isRepostOnly($sType, $sAction)) {
             return $this->getRepostSource($sType, $sAction, $iObjectId, $aReposted);
+        }
 
         if($bSystem && (empty($aReposted) || !is_array($aReposted))) {
             $iOwnerId = 0;
@@ -221,11 +222,13 @@ class BxTimelineDb extends BxBaseModNotificationsDb
     protected function getRepostSource($sType, $sAction, $iObjectId, $aReposted)
     {
         $aSource = $this->_oConfig->getSystemDataByDescriptor($sType, $sAction, $iObjectId);
-        if(empty($aSource['owner_id']) || empty($aSource['object_privacy_view']))
+        if(empty($aSource['owner_id']) || empty($aSource['object_privacy_view'])) {
             return [];
+        }
 
-        if($aReposted)
+        if($aReposted) {
             return $aReposted;
+        }
 
         return [
             'id' => 0, 'reposts' => 0, 'system' => 1,
@@ -240,7 +243,7 @@ class BxTimelineDb extends BxBaseModNotificationsDb
 
     public function lockRepostSource($sType, $sAction, $iObjectId)
     {
-        $sKey = 'una_repost_' . sha1(serialize([$sType, $sAction, (int)$iObjectId]));
+        $sKey = hash('sha256', serialize(['una_repost', $sType, $sAction, (int)$iObjectId]));
         return (int)$this->getOne("SELECT GET_LOCK(:key, 2)", ['key' => $sKey]) === 1 ? $sKey : false;
     }
 
