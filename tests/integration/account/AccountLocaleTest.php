@@ -5,6 +5,15 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class AccountLocaleTest extends BxDolAccountTestCase
 {
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        // Profile 0 resolves to the current account during form checks. The next
+        // simulated guest request must not inherit that request's membership.
+        if (!isLogged())
+            BxDolAcl::getInstance()->getMemberMembershipInfo(0, 0, true);
+    }
+
     private function submitLocale(array $aAccount, array $aValues): BxTemplFormAccount
     {
         $oForm = $this->bxAccountForm('sys_account_settings_info');
