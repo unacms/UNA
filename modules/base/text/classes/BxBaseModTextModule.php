@@ -29,6 +29,12 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
     }
 
 
+    /** A text module must opt in after checking any additional visibility rules. */
+    public function supportsPublicModeration(array $aEntry): bool
+    {
+        return false;
+    }
+
     // ====== ACTIONS METHODS
     public function actionFileEmbedVideo($iFileId)
     {

@@ -26,6 +26,56 @@ class BxAntispamOpenAiModerationTest extends BxDolTestCase
         return new BxAntispamOpenAiModeration(new Client(['handler' => $oStack]));
     }
 
+    private function entry(): array
+    {
+        return [
+            'title' => 'Title', 'text' => '<p>Body</p>', 'abstract' => 'Not submitted',
+            'author' => 1, 'published' => time(), 'cf' => 1, 'allow_view_to' => '3',
+            'status' => 'active', 'status_admin' => 'active', 'cat' => 0,
+        ];
+    }
+
+    public static function exclusions(): iterable
+    {
+        yield 'private' => [['allow_view_to' => '2']];
+        yield 'context' => [['allow_view_to' => '-23']];
+        yield 'unknown' => [['allow_view_to' => null]];
+        yield 'pending' => [['status_admin' => 'pending']];
+        yield 'hidden' => [['status' => 'hidden']];
+        yield 'scheduled' => [['published' => PHP_INT_MAX]];
+        yield 'unpublished' => [['published' => 0]];
+        yield 'context author' => [['author' => -1]];
+        yield 'empty' => [['title' => '', 'text' => '<img src="https://example.invalid/">']];
+    }
+
+    #[DataProvider('exclusions')]
+    public function testSkipsRestrictedOrEmptyPosts(array $aChanges): void
+    {
+        $oPosts = $this->bxRequirePosts();
+        $oProvider = $this->provider([]);
+        $this->assertSame('', $oProvider->publicText($oPosts, $aChanges + $this->entry()));
+    }
+
+    public function testDiscussionCategoryCannotInheritTheAuthorsAccess(): void
+    {
+        $sModule = 'bx_forum';
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule)) {
+            $this->markTestSkipped('Discussions is not installed.');
+        }
+
+        $oForum = BxDolModule::getInstance($sModule);
+        $oFixture = new class($oForum->_aModule) extends BxForumModule {
+            public function getCategories()
+            {
+                return [1 => ['visible_for_levels' => 0], 2 => ['visible_for_levels' => 4]];
+            }
+        };
+        $oProvider = $this->provider([]);
+        $this->assertSame("Title\nBody", $oProvider->publicText($oFixture, ['cat' => 1] + $this->entry()));
+        $this->assertSame('', $oProvider->publicText($oFixture, ['cat' => 2] + $this->entry()));
+        $this->assertSame('', $oProvider->publicText($oFixture, ['cat' => 3] + $this->entry()));
+    }
+
     public function testSendsOnlyTextAndModel(): void
     {
         $oProvider = $this->provider([
