@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_massmailer_txt_send_all_queued"><![CDATA[The campaign is queued for sending.]]></string_add>
+    <string_add name="_bx_massmailer_txt_send_all_error"><![CDATA[The campaign could not be queued for sending.]]></string_add>
+</resources>

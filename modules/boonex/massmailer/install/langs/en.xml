@@ -152,6 +152,8 @@
   <string name="_bx_massmailer_txt_subscribed"><![CDATA[Subscribed]]></string>
   <string name="_bx_massmailer_txt_unsubscribed"><![CDATA[Unsubscribed]]></string>
   <string name="_bx_massmailer_txt_send_test_error"><![CDATA[Error occurred]]></string>
+  <string name="_bx_massmailer_txt_send_all_queued"><![CDATA[The campaign is queued for sending.]]></string>
+  <string name="_bx_massmailer_txt_send_all_error"><![CDATA[The campaign could not be queued for sending.]]></string>
   <string name="_bx_massmailer_segments_all"><![CDATA[All subscribers]]></string>
   <string name="_bx_massmailer_email_name"><![CDATA[Email campaign message]]></string>
   <string name="_bx_massmailer_email_subject"><![CDATA[Email campaign message]]></string>
