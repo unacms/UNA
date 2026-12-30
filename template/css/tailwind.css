@@ -3285,17 +3285,21 @@
     .bx-artificer .bx-def-icon-size,
     .bx-artificer .bx-profile-avatar .bx-def-thumb-size,
     .bx-artificer .bx-profile-stats .bx-ps-user .bx-def-thumb-size {
-        @apply h-8 w-8;
+        width: var(--bx-size-icon, theme('spacing.8'));
+        height: var(--bx-size-icon, theme('spacing.8'));
     }
     /* The default avatar is as high as a regular button (44px), as in NEO. */
     .bx-artificer .bx-def-thumb-size {
-        @apply h-11 w-11;
+        width: var(--bx-size-thumb, theme('spacing.11'));
+        height: var(--bx-size-thumb, theme('spacing.11'));
     }
     .bx-artificer .bx-def-ava-size {
-        @apply h-24 w-24;
+        width: var(--bx-size-avatar, theme('spacing.24'));
+        height: var(--bx-size-avatar, theme('spacing.24'));
     }
     .bx-artificer .bx-def-ava-big-size {
-        @apply w-48 h-48;
+        width: var(--bx-size-avatar-big, theme('spacing.48'));
+        height: var(--bx-size-avatar-big, theme('spacing.48'));
     }
 
     .bx-base-text-unit-title a,
