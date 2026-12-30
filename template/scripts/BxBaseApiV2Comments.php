@@ -22,6 +22,13 @@
  */
 class BxBaseApiV2Comments
 {
+    /** Files a comment takes at once, and the images a small copy is made of. */
+    const MAX_MEDIA = 10;
+    const PREVIEW_EXTS = ['jpg', 'jpeg', 'png', 'gif'];
+
+    /** Files of an item's comments: comments object and item => comment id => file ids. */
+    protected $_aAttachments = [];
+
     /** "comments object:unique id" => the viewer's reaction or null, for the comments of a page. */
     protected $_aCommentReactions = [];
 
@@ -44,11 +51,11 @@ class BxBaseApiV2Comments
 
     #[BxDolApiV2Operation(method: 'POST', path: '/content/{id}/comments', id: 'createComment', tag: 'comments', auth: 'required',
         summary: 'Comment on an item, or reply to a comment of it',
-        description: 'Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site\'s comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. 409 comments_disabled when the item takes no comments.',
+        description: 'Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site\'s comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. `media_ids` attaches uploads (POST /uploads) of the purpose the item\'s comments take: `task_comment` on a task; 422 where they take none. 409 comments_disabled when the item takes no comments.',
         body: 'NewComment', responses: [201 => 'Comment', 403 => null, 409 => null])]
     public function createComment(BxDolApiV2Request $oReq)
     {
-        $oReq->requireViewer();
+        $iViewerId = (int)$oReq->requireViewer();
         $aItem = BxDolApiV2Targets::item($oReq->id());
         $oCmts = self::objectOf($aItem);
         $aBody = $oReq->body();
@@ -66,7 +73,14 @@ class BxBaseApiV2Comments
             throw BxDolApiV2Problem::forbidden(BxDolApiV2Map::text($iParentId ? $oCmts->msgErrReplyAllowed() : $oCmts->msgErrPostAllowed()));
 
         list($sText, $sField) = $this->_commentBody($oCmts, $aBody);
-        $mResult = $oCmts->add(['cmt_text' => $sText, 'cmt_parent_id' => $iParentId]);
+        $aValues = ['cmt_text' => $sText, 'cmt_parent_id' => $iParentId];
+        if (!empty($aBody['media_ids'])) {
+            // the storage of these comments' own form, so an upload for anything else is refused
+            $sStorage = (string)$oCmts->getStorageObjectName();
+            $aMedia = (new BxBaseApiV2Uploads())->takeable($aBody['media_ids'], $iViewerId, function ($aStorage) use ($sStorage) { return $aStorage['object'] === $sStorage; });
+            $aValues['cmt_image'] = array_column($aMedia, 1);
+        }
+        $mResult = $oCmts->add($aValues);
         if (empty($mResult['id']))
             throw BxDolApiV2Problem::validation([['field' => $sField, 'code' => 'rejected', 'message' => isset($mResult['message']) ? BxDolApiV2Map::text(_t($mResult['message'])) : 'The comment was not saved']]);
 
@@ -286,11 +300,34 @@ class BxBaseApiV2Comments
             'automated' => $bAutomated,
             'body' => $this->_commentText($oCmts, $sHtml),
             'body_html' => $sHtml,
+            'attachments' => !$bAutomated ? $this->_attachments($oCmts, (int)$aCmt['cmt_id']) : [],
             'replies' => (int)$aCmt['cmt_replies'],
             'pinned' => (int)$aCmt['cmt_pinned'] > 0,
             'created_at' => BxDolApiV2Map::date($aCmt['cmt_time']),
             'viewer' => $this->_commentViewer($oCmts, $aCmt, $iUniqId, $bAutomated),
         ];
+    }
+
+    /** The files attached to a comment, as Media: those of the whole item are read at once. */
+    protected function _attachments($oCmts, $iCmtId)
+    {
+        if (!$oCmts->isAttachImageEnabled())
+            return [];
+
+        $sKey = $oCmts->getSystemName() . ':' . (int)$oCmts->getId();
+        if (!isset($this->_aAttachments[$sKey])) {
+            $this->_aAttachments[$sKey] = [];
+            foreach ((array)$oCmts->getQueryObject()->getFiles($oCmts->getSystemInfo()['system_id'], false, (int)$oCmts->getId()) as $aFile)
+                $this->_aAttachments[$sKey][(int)$aFile['cmt_id']][] = (int)$aFile['image_id'];
+        }
+        if (empty($this->_aAttachments[$sKey][$iCmtId]))
+            return [];
+
+        $sStorage = (string)$oCmts->getStorageObjectName();
+        $sPreview = (string)$oCmts->getTranscoderPreviewName();
+        return array_values(array_filter(array_map(function ($iFileId) use ($sStorage, $sPreview) {
+            return BxDolApiV2Map::fileMedia($sStorage, $iFileId, ['thumb' => $sPreview], self::PREVIEW_EXTS);
+        }, $this->_aAttachments[$sKey][$iCmtId])));
     }
 
     /** Whether the comments object's class shows comments' text its own way (getViewText). */
@@ -404,6 +441,7 @@ class BxBaseApiV2Comments
                     'automated' => ['type' => 'boolean', 'description' => 'True for a line the site wrote itself, such as a task\'s activity ("Eric Novak completed the task"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise'],
                     'body' => ['type' => 'string', 'description' => 'Plain text: one line per paragraph or line break'],
                     'body_html' => ['type' => 'string', 'description' => 'The text as HTML, filtered by the site; sanitize it again before display'],
+                    'attachments' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Media'], 'description' => 'The files attached to it'],
                     'replies' => ['type' => 'integer', 'description' => 'How many comments answer this one'],
                     'pinned' => ['type' => 'boolean'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time'],
@@ -419,6 +457,7 @@ class BxBaseApiV2Comments
                     'body' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 10000, 'description' => 'Plain text, kept as written (a literal `<` stays text); each line is a paragraph'],
                     'body_html' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 20000, 'description' => 'HTML as the site\'s comment editor writes it (paragraphs, line breaks, links, mentions as `<a class="bx-mention-link" data-profile-id>`, hashtags); the site filters it as its comment form does'],
                     'parent_id' => ['oneOf' => [$aId, ['type' => 'null']], 'description' => 'Reply to this comment of the item (a Comment id)'],
+                    'media_ids' => ['type' => 'array', 'maxItems' => self::MAX_MEDIA, 'items' => $aId, 'description' => 'Uploads to attach, of the purpose the item\'s comments take (`task_comment` on a task)'],
                 ],
             ],
             'EditComment' => [

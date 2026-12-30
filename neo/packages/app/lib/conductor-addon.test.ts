@@ -1,7 +1,7 @@
 // Run with `node --test packages/app/lib/conductor-addon.test.ts` from the NEO root (Node 24 strips the types).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildConductorRouteAddon, resolveConductorAddon, type ConductorAddonInput } from './conductor-addon.ts';
+import { buildConductorRouteAddon, resolveConductorAddon, withFreshAddons, type ConductorAddonInput } from './conductor-addon.ts';
 
 test('friend-requests route keeps its primary badge when count is positive', () => {
     const fromNumber = buildConductorRouteAddon(2, 'friend-requests');
@@ -80,4 +80,19 @@ test('non-positive and non-numeric values produce null', () => {
         assert.equal(resolveConductorAddon(invalid, true), null);
         assert.equal(resolveConductorAddon(invalid, 'primary'), null);
     }
+});
+
+test('newer menu items update the counters of the tabs, and only those', () => {
+    const route = (name: string, link: string, addon: ConductorAddonInput) =>
+        ({ link, item: { name, addon }, addon: buildConductorRouteAddon(addon, link), data: [name] });
+    const routes = [route('friends', 'friends', 98), route('friend-requests', 'friend-requests', 1), route('own', 'own', 3)];
+
+    const next = withFreshAddons(routes, [{ name: 'friends', addon: 99 }, { name: 'friend-requests', addon: 0 }]);
+    assert.equal(next[0]?.addon, 99);
+    assert.equal(resolveConductorAddon(next[1]?.addon, true), null);
+    assert.deepEqual(next[1]?.data, ['friend-requests']);
+    assert.equal(next[2], routes[2]);
+
+    assert.equal(withFreshAddons(routes, [{ name: 'friends', addon: 98 }]), routes);
+    assert.equal(withFreshAddons(routes, undefined), routes);
 });

@@ -29,6 +29,12 @@
  */
 class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 {
+    /**
+     * Cursor's own redirect. It registers this one with a loopback and an https:// one, all at once, so refusing it
+     * refused Cursor. Only this address, not any app's scheme; PKCE keeps the code useless to another app.
+     */
+    const CURSOR_REDIRECT_URI = 'cursor://anysphere.cursor-mcp/oauth/callback';
+
     protected $_bNativeApp = false;
     protected $_bMcpClient = false;
     protected $_sCodeChallenge = null;
@@ -75,7 +81,7 @@ class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 
         // RFC 8707: a token for another resource than the MCP server is not one this site gives
         $sResource = $oRequest->query('resource', $oRequest->request('resource'));
-        if ($this->_bMcpClient && is_string($sResource) && $sResource !== '' && !in_array(rtrim($sResource, '/'), array(rtrim(BxDolMcpServer::getResourceUrl(), '/'), rtrim(BX_DOL_URL_ROOT, '/')), true)) {
+        if ($this->_bMcpClient && is_string($sResource) && $sResource !== '' && !in_array(rtrim($sResource, '/'), array_merge(BxDolMcpServer::getResourceUrls(), array(rtrim(BX_DOL_URL_ROOT, '/'))), true)) {
             $oResponse->setRedirect($this->config['redirect_status_code'], $sRedirectUri, $this->getState(), 'invalid_target', 'The resource is not the MCP server of this site', null);
             return false;
         }
@@ -198,12 +204,14 @@ class BxOAuthAuthorizeController extends OAuth2\Controller\AuthorizeController
 
     /**
      * A redirect an MCP client may register (BxOAuthModule::actionRegister): https:// with a host and no user info or
-     * fragment, or a loopback one.
+     * fragment, a loopback one, or Cursor's.
      */
     public static function isMcpRedirectUri($sUri)
     {
         if (!is_string($sUri) || strlen($sUri) > 255 || preg_match('/\s/', $sUri))
             return false;
+        if ($sUri === self::CURSOR_REDIRECT_URI)
+            return true;
 
         $a = parse_url($sUri);
         if (!is_array($a) || empty($a['host']) || isset($a['user']) || isset($a['pass']) || isset($a['fragment']))

@@ -183,7 +183,7 @@ export default function MenuItemCallback(oProps) {
     const stripeModal = showModal ? (
         <Modal onVisible={!!showModal} onClose={() => { setShowModal(false); }} transparent={false}>
             <ScrollView className="h-[400px]">
-                <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} />
+                <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} onClose={() => { setShowModal(false); }} />
             </ScrollView>
         </Modal>
     ) : null;

@@ -399,26 +399,32 @@ class BxDolPageQuery extends BxDolDb
         ]);
     }
 
+    /**
+     * Data of a block: of the entry its page shows, or the block's own when the page shows none. The block's own data
+     * is never taken from an entry's: that belongs to the one who may edit the entry.
+     */
     public function getPageBlockData($iBlockId, $iContentId = 0, $sContentModule = '')
     {
-        $aBindings = [
-            'block_id' => $iBlockId
-        ];
-
-        $sWhereClause = '';
-        if(!empty($iContentId) && !empty($sContentModule)) {
-            $aBindings = array_merge($aBindings, [
-                'content_id' => $iContentId,
-                'content_module' => $sContentModule
+        // The block's own data has no module now, but could be saved with the page's one before.
+        if((int)$iContentId <= 0 || empty($sContentModule))
+            return $this->getOne("SELECT `data` FROM `sys_pages_blocks_data` WHERE `block_id` = :block_id AND `content_id` = 0 ORDER BY `content_module` LIMIT 1", [
+                'block_id' => (int)$iBlockId
             ]);
-            $sWhereClause .= " AND `content_id` = :content_id AND `content_module` = :content_module";
-        }
 
-        return $this->getOne("SELECT `data` FROM `sys_pages_blocks_data` WHERE `block_id` = :block_id" . $sWhereClause, $aBindings);
+        return $this->getOne("SELECT `data` FROM `sys_pages_blocks_data` WHERE `block_id` = :block_id AND `content_id` = :content_id AND `content_module` = :content_module", [
+            'block_id' => (int)$iBlockId,
+            'content_id' => (int)$iContentId,
+            'content_module' => $sContentModule
+        ]);
     }
 
     public function setPageBlockData($iBlockId, $iContentId = 0, $sContentModule = '', $mixedData = '')
     {
+        if((int)$iContentId <= 0 || empty($sContentModule)) {
+            $iContentId = 0;
+            $sContentModule = '';
+        }
+
         return $this->query("INSERT INTO `sys_pages_blocks_data` (`block_id`, `content_id`, `content_module`, `data`) VALUES (:block_id, :content_id, :content_module, :data) ON DUPLICATE KEY UPDATE `data` = :data", [
             'block_id' => $iBlockId,
             'content_id' => $iContentId,
