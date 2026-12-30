@@ -19,6 +19,25 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
         parent::__construct($oConfig);
     }
 
+    /** Apply the entry status checks from serviceIsActive before the menu takes its page and lookahead row. */
+    public function getActiveContextIds($oConnection, $iProfile, $bMembers, $iStart, $iLimit)
+    {
+        $CNF = $this->_oConfig->CNF;
+        $sWhere = $bMembers ? ' AND c.mutual = 1' : '';
+        foreach (['FIELD_STATUS', 'FIELD_STATUS_ADMIN'] as $sField)
+            if (!empty($CNF[$sField]))
+                $sWhere .= " AND e.`{$CNF[$sField]}` = 'active'";
+
+        return $this->getColumn("SELECT c.content FROM `{$oConnection->getTable()}` c
+            INNER JOIN sys_profiles p ON p.id = c.content AND p.type = :type AND p.status = 'active'
+            INNER JOIN `{$CNF['TABLE_ENTRIES']}` e ON e.`{$CNF['FIELD_ID']}` = p.content_id
+            WHERE c.initiator = :profile $sWhere
+            ORDER BY c.added DESC, c.id DESC LIMIT :start, :limit", [
+            'type' => $this->_oConfig->getName(), 'profile' => (int)$iProfile,
+            'start' => max(0, (int)$iStart), 'limit' => max(0, (int)$iLimit)
+        ]);
+    }
+
     public function getContentInfoById ($iContentId, $bForceGet = false)
     {
         $sQuery = "SELECT `c`.*, `p`.`account_id`, `p`.`id` AS `profile_id`, `a`.`email` AS `profile_email`, `a`.`active` AS `profile_last_active`, `a`.`ip` AS `profile_ip`, `p`.`status` AS `profile_status` FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` AS `c` INNER JOIN `sys_profiles` AS `p` ON (`p`.`content_id` = `c`.`id` AND `p`.`type` = :type) INNER JOIN `sys_accounts` AS `a` ON (`p`.`account_id` = `a`.`id`) WHERE `c`.`id` = :id";

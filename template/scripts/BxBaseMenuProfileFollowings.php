@@ -207,10 +207,20 @@ class BxBaseMenuProfileFollowings extends BxTemplMenu
      */
     protected function _getContextIds($iProfile, $sContextModule, $iStart, $iLimit)
     {
-        if (!$this->_oConnection)
+        return $this->_getConnectedContextIds($this->_oConnection, $iProfile, $sContextModule, false, $iStart, $iLimit);
+    }
+
+    protected function _getConnectedContextIds($oConnection, $iProfile, $sContextModule, $bMembers, $iStart, $iLimit)
+    {
+        if (!$oConnection || !BxDolModuleQuery::getInstance()->isEnabledByName($sContextModule))
             return [];
 
-        $aIds = $this->_oConnection->getConnectedContentByType($iProfile, [$sContextModule], false, $iStart, $iLimit, BX_CONNECTIONS_ORDER_ADDED_DESC);
+        $oModule = BxDolModule::getInstance($sContextModule);
+        if ($oModule && $oModule->_oDb instanceof BxBaseModProfileDb
+            && (!empty($oModule->_oConfig->CNF['FIELD_STATUS']) || !empty($oModule->_oConfig->CNF['FIELD_STATUS_ADMIN'])))
+            return $oModule->_oDb->getActiveContextIds($oConnection, $iProfile, $bMembers, $iStart, $iLimit);
+
+        $aIds = $oConnection->getConnectedContentByType($iProfile, [$sContextModule], $bMembers, $iStart, $iLimit, BX_CONNECTIONS_ORDER_ADDED_DESC);
         return is_array($aIds) ? $aIds : [];
     }
 

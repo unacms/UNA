@@ -24,7 +24,6 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
 
         $iLoggedId = bx_get_logged_profile_id();
         $bLoggedOwner = isset($this->_aContentInfo[$CNF['FIELD_AUTHOR']]) && $this->_aContentInfo[$CNF['FIELD_AUTHOR']] == $iLoggedId;
-        $bLoggedFan = $this->_oModule->isFan($this->_aContentInfo[$CNF['FIELD_ID']], $iLoggedId);
         $bLoggedModerator = $this->_oModule->checkAllowedEditAnyEntry() === CHECK_ACTION_RESULT_ALLOWED;
 
         if(!empty($CNF['FIELD_CF']) && isset($this->_aContentInfo[$CNF['FIELD_CF']])) {
@@ -37,16 +36,18 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
 
         $aInformers = [];
         $oInformer = BxDolInformer::getInstance($this->_oTemplate);
-        if($oInformer && ($bLoggedOwner || $bLoggedFan || $bLoggedModerator)) {
-            $sStatus = isset($CNF['FIELD_STATUS']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS']] : '';
-            $sStatusAdmin = isset($CNF['FIELD_STATUS_ADMIN']) && isset($this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']]) ? $this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']] : '';
-
-            //--- Display message to context author if context isn't active
-            if (($bLoggedOwner || $bLoggedFan) && !empty($CNF['INFORMERS']['status'])) {
+        $sStatus = isset($CNF['FIELD_STATUS']) ? ($this->_aContentInfo[$CNF['FIELD_STATUS']] ?? '') : '';
+        if ($oInformer && isset($CNF['INFORMERS']['status']['map'][$sStatus])) {
+            // Members see the archive notice only. Approval and scheduling stay with the owner and moderators.
+            if ($bLoggedOwner || ($sStatus === BX_PROFILE_STATUS_HIDDEN && $iLoggedId && $this->_oProfile
+                && $this->_oModule->isFanByGroupProfileId($this->_oProfile->id(), $iLoggedId))) {
                 $aInformer = $CNF['INFORMERS']['status'];
-                if (isset($aInformer['map'][$sStatus]))
-                    $aInformers[] = ['name' => $aInformer['name'], 'msg' => _t($aInformer['map'][$sStatus]), 'type' => BX_INFORMER_ALERT];
+                $aInformers[] = ['name' => $aInformer['name'], 'msg' => _t($aInformer['map'][$sStatus]), 'type' => BX_INFORMER_ALERT];
             }
+        }
+
+        if ($oInformer && ($bLoggedOwner || $bLoggedModerator)) {
+            $sStatusAdmin = isset($CNF['FIELD_STATUS_ADMIN']) ? ($this->_aContentInfo[$CNF['FIELD_STATUS_ADMIN']] ?? '') : '';
 
             //--- Display 'approving' informer.
             if(!empty($sStatusAdmin) && $sStatusAdmin != BX_BASE_MOD_GENERAL_STATUS_ACTIVE) {
@@ -67,11 +68,10 @@ class BxBaseModGroupsPageEntry extends BxBaseModProfilePageEntry
                     $aInformers[] = array ('name' => $aInformer['name'], 'msg' => _t($aInformer['map'][$sStatus]['msg']), 'type' => $aInformer['map'][$sStatus]['type']);
                 }
             }
-
-            if($aInformers)
-                foreach($aInformers as $aInformer)
-                    $oInformer->add($aInformer['name'], $this->_replaceMarkers($aInformer['msg']), $aInformer['type']);
         }
+
+        foreach ($aInformers as $aInformer)
+            $oInformer->add($aInformer['name'], $this->_replaceMarkers($aInformer['msg']), $aInformer['type']);
     }
 
     protected function _getInvitationCode($aParams = [])
