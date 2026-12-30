@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_api_tokens_txt_info" old_md5="003359b6a9f1cdc5f93856781065cbe4"><![CDATA[Let an AI assistant read this site and post here for you. It can do only what you can do yourself.]]></string_upd>
+    <string_upd name="_sys_api_tokens_txt_info_operator" old_md5="76b50de3558d0b99e14d64b968cb72f2"><![CDATA[Let an AI assistant read this site and post here for you. You are an operator, so it also gets the operator tools switched on in Studio > Agents > Tools, which can change anything on the site.]]></string_upd>
+    <string_upd name="_sys_api_mcp_clients_txt_web" old_md5="67fc974c665418301b6129a3492d4b10"><![CDATA[In the assistant's settings, add a custom connector with this address, then sign in.]]></string_upd>
+    <string_upd name="_sys_api_mcp_clients_txt_any" old_md5="501f0a8eb80e81eade662ff1d97059e3"><![CDATA[Send this message to the assistant. It connects itself, then you sign in.]]></string_upd>
+    <string_upd name="_sys_agents_clients" old_md5="58ceb670f1f64faa58a1a94d55f7cbc5"><![CDATA[Connected assistants]]></string_upd>
+    <string_upd name="_sys_agents_clients_txt_info" old_md5="2f6d1798eee2d962d7b8eb65f477f451"><![CDATA[What an assistant posts here is published under your name. Only you see which assistant did it. To let everyone see it, turn on "Show to others".]]></string_upd>
+    <string_add name="_sys_api_mcp_clients_txt_web_title"><![CDATA[Web version]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_web_for"><![CDATA[Claude, ChatGPT and other AI chats that take connectors]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_app_title"><![CDATA[App on your computer]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_app_for"><![CDATA[Claude Code, Codex, Cursor and other coding assistants]]></string_add>
+    <string_add name="_sys_connectors_txt_advanced"><![CDATA[Access tokens and connected sites]]></string_add>
+    <string_add name="_sys_connectors_txt_tokens"><![CDATA[Access tokens]]></string_add>
+    <string_add name="_sys_connectors_txt_tokens_info"><![CDATA[For developer tools that can't sign in. Most assistants don't need one.]]></string_add>
+    <string_add name="_sys_agents_clients_btn_disconnect"><![CDATA[Disconnect]]></string_add>
+    <string_del name="_sys_api_mcp_clients_txt_title"></string_del>
+    <string_del name="_sys_api_mcp_clients_txt_command"></string_del>
+    <string_del name="_sys_api_mcp_clients_btn_add_to"></string_del>
+</resources>

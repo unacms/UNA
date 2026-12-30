@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="OAuth2 Server">
+    <string_upd name="_bx_oauth_connected_apps" old_md5="42f8233014c53225d18fbfee7d8c058d"><![CDATA[Подключённые сайты и приложения]]></string_upd>
+    <string_upd name="_bx_oauth_connected_apps_info" old_md5="c392c52e2f80551f400fefab2d9c708d"><![CDATA[Сайты и приложения, в которые вы вошли с этим аккаунтом. Отключите лишние, чтобы забрать у них доступ.]]></string_upd>
+</resources>

@@ -76,8 +76,9 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         BxDolAgentMark::leave();
 
         $sBlock = BxDolAgentMark::getBlockCode();
-        $this->assertStringContainsString('Claude', $sBlock);
         $this->assertStringContainsString('sys_grid_agents_clients', $sBlock);
+        // the grid loads its rows with a request of its own
+        $this->assertSame(['Claude'], array_column(BxDolAgentMark::getBlockDataAPI()['items'], 'name'));
 
         $aClient = $this->client();
         $fSwitch = new ReflectionMethod('BxDolGridAgentsClients', '_enable');
@@ -194,6 +195,64 @@ class AgentMarksTest extends BxDolIntegrationTestCase
             (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_agents_clients` WHERE `account_id` = :a", ['a' => $this->_iAccountId]),
             (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_agents_marks` WHERE `object` = :o", ['o' => self::OBJECT]),
         ]);
+    }
+
+    public function testAnAssistantIsDisconnectedFromItsOwnListByItsAccountOnly(): void
+    {
+        $oAuth = $this->connect('Claude');
+        BxDolAgentMark::enter($oAuth);
+        BxDolAgentMark::leave();
+        $iClient = (int)$this->client()['id'];
+        $iToken = (int)$oAuth->getTokenRef()['personal_id'];
+
+        $this->assertFalse(BxDolAgentMark::disconnectClient($iClient, $this->_iAccountId + 1), 'another account\'s');
+        $this->assertNotEmpty(BxDolApiQuery::getInstance()->getTokenById($iToken));
+
+        $fDelete = new ReflectionMethod('BxDolGridAgentsClients', '_delete');
+        $this->assertTrue($fDelete->invoke(BxDolGrid::getObjectInstance('sys_grid_agents_clients'), $iClient));
+        $this->assertEmpty(BxDolApiQuery::getInstance()->getTokenById($iToken));
+        $this->assertSame('', BxDolAgentMark::getBlockCode());
+        $this->assertFalse(BxDolAgentMark::disconnectClient($iClient, $this->_iAccountId), 'It is gone.');
+    }
+
+    public function testAnAssistantThatSignedInIsNotAmongTheSitesAndLosesItsTokens(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth'))
+            $this->markTestSkipped('bx_oauth is not installed.');
+
+        $oDb = BxDolDb::getInstance();
+        $oModule = BxDolModule::getInstance('bx_oauth');
+        $aClients = [];
+        foreach (['Assistant' => 600, 'Site' => 600, 'Expired' => -600] as $sTitle => $iLeft) {
+            $aClients[$sTitle] = 'agent_marks_test_' . bin2hex(random_bytes(4));
+            $oDb->query("INSERT INTO `bx_oauth_clients` SET `title` = :n, `client_id` = :c, `redirect_uri` = 'http://localhost/'", ['n' => 'Test ' . $sTitle, 'c' => $aClients[$sTitle]]);
+            $oDb->query("INSERT INTO `bx_oauth_refresh_tokens` (`refresh_token`, `client_id`, `user_id`, `expires`, `scope`) VALUES (:t, :c, :u, :e, 'api')", ['t' => bin2hex(random_bytes(20)), 'c' => $aClients[$sTitle], 'u' => $this->_iProfileId, 'e' => date('Y-m-d H:i:s', time() + $iLeft)]);
+        }
+
+        try {
+            $oAuth = $this->createStub(BxDolApiV2Auth::class);
+            $oAuth->method('getTokenRef')->willReturn(['client_id' => $aClients['Assistant']]);
+            $oAuth->method('getProfileId')->willReturn($this->_iProfileId);
+            BxDolAgentMark::enter($oAuth);
+            BxDolAgentMark::leave();
+
+            $this->assertSame([$aClients['Assistant']], BxDolAgentMark::getClientApps($this->_iAccountId));
+            $sApps = $oModule->serviceConnectedApps();
+            $this->assertStringContainsString('Test Site', $sApps);
+            $this->assertStringNotContainsString('Test Assistant', $sApps);
+            $this->assertStringNotContainsString('Test Expired', $sApps);
+
+            $this->assertTrue(BxDolAgentMark::disconnectClient($this->client()['id'], $this->_iAccountId));
+            $this->assertSame([], BxDolAgentMark::getClientApps($this->_iAccountId));
+            $this->assertFalse($oModule->_oDb->isAppConnected($aClients['Assistant'], $this->_iProfileId));
+            $this->assertTrue($oModule->_oDb->isAppConnected($aClients['Site'], $this->_iProfileId));
+        }
+        finally {
+            foreach ($aClients as $sClient) {
+                $oDb->query("DELETE FROM `bx_oauth_refresh_tokens` WHERE `client_id` = :c", ['c' => $sClient]);
+                $oDb->query("DELETE FROM `bx_oauth_clients` WHERE `client_id` = :c", ['c' => $sClient]);
+            }
+        }
     }
 
     public function testConnectedAppsAreShownByName(): void

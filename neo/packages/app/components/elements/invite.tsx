@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next'
 import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
-import { NeoButton, Input, Modal } from 'app/design/controls';
+import { NeoButton, Modal } from 'app/design/controls';
 import { fetcher } from 'app/lib/fetcher';
-import { setClipboard } from 'app/lib/util'
 import { APP_URL } from 'app/config';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import Form from 'app/components/form';
+import CopyRow from './copy-row';
 
 // The invite block of bx_invites, as on the UNA site: invite by email, get an invitation link and,
 // for admins and context admins, an invitation code. Each opens a modal instead of its own page.
@@ -59,27 +59,6 @@ function responseMessage(data: unknown): string {
     const items: any[] = Array.isArray(data) ? data : [data];
     const msg = items.find((item) => item?.type === 'msg');
     return typeof msg?.data === 'string' ? msg.data : '';
-}
-
-function CopyRow({ value, label }: { value: string; label: string }) {
-    const [copied, setCopied] = useState(false);
-    const handleCopy = async () => {
-        try {
-            await setClipboard(value);
-        } catch {
-            // The value stays selectable in the field: copying by hand still works.
-            return;
-        }
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-    }
-
-    return (
-        <Row className='items-center gap-x-2'>
-            <Input value={value} readOnly className="flex-1 min-w-0" />
-            <NeoButton style="bordered" image={copied ? 'Check' : 'Copy'} accessibilityLabel={label} onPress={handleCopy} />
-        </Row>
-    );
 }
 
 function ModalContent({ modal }: { modal: InviteModal | null }) {
