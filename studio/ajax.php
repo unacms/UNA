@@ -8,20 +8,14 @@
  * @{
  */
 
-require_once('./../inc/header.inc.php');
-require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-
-bx_import('BxDolLanguages');
+require_once __DIR__ . '/../inc/header.inc.php';
+require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
 
 check_logged();
-if (!isAdmin())
+if (!isAdmin()) {
     exit;
-
-$aResult = array();
-switch(bx_get('action')) {
-    
 }
 
-echoJson($aResult);
+echoJson([]);
 
 /** @} */
