@@ -118,7 +118,7 @@ class MessengerJotFilesApiTest extends BxDolIntegrationTestCase
 
         $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']);
         $iFileId = (int)$oStorage->storeFileFromPath($sPath, false, $iProfileId, $iJotId);
-        $this->assertGreaterThan(0, $iFileId, 'Stored ' . $sName . ($iFileId > 0 ? '' : ': ' . $oStorage->getErrorString()));
+        $this->assertGreaterThan(0, $iFileId, $iFileId > 0 ? '' : 'Could not store ' . $sName . ': ' . $oStorage->getErrorString());
         $this->aFileIds[] = $iFileId;
 
         $oStorage->afterUploadCleanup($iFileId, $iProfileId);
