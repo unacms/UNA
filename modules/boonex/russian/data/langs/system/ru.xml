@@ -805,6 +805,10 @@
         <string name="_adm_dbd_txt_us_pending"><![CDATA[{0} в ожидании]]></string>
         <string name="_adm_dbd_err_c_clean_failed"><![CDATA[Очистка кэша не поддерживается]]></string>
         <string name="_adm_dbd_err_c_clean_unsupported"><![CDATA[Clean cache unsupported]]></string>
+        <string name="_adm_dbd_logs_empty"><![CDATA[В этом журнале нет доступных недавних записей.]]></string>
+        <string name="_adm_dbd_logs_external"><![CDATA[Ни один активный журнал не использует локальные файлы.]]></string>
+        <string name="_adm_dbd_logs_hint"><![CDATA[Выберите локальный журнал, чтобы увидеть время и уровень последних записей. Тексты сообщений и личные данные остаются на сервере.]]></string>
+        <string name="_adm_dbd_logs_source"><![CDATA[Источник журнала]]></string>
         <string name="_adm_dbd_msg_c_clean_success"><![CDATA[Кэш был удачно очищен]]></string>
         <string name="_adm_dbd_msg_c_all_disabled"><![CDATA[Весь кэш был отключён]]></string>
         <string name="_adm_dsn_cnf_uninstall"><![CDATA[<h3>Удалить тему "{0}"?</h3><p>Удаление темы "{0}" также удалит все связанные с ней данные. Вы хотите продолжить?</p>]]></string>
@@ -4879,6 +4883,7 @@
 	<string name="_sys_page_block_title_std_dash_version"><![CDATA[Обновления]]></string>
 	<string name="_sys_page_block_title_std_dash_space"><![CDATA[Место]]></string>
 	<string name="_sys_page_block_title_std_dash_host_tools"><![CDATA[Сервер]]></string>
+	<string name="_sys_page_block_title_std_dash_logs"><![CDATA[Журналы работы сайта]]></string>
 	<string name="_sys_page_block_title_std_dash_cache"><![CDATA[Кэш]]></string>
         <string name="_sys_page_block_title_std_dash_queues"><![CDATA[Очереди]]></string>
 	<string name="_sys_page_block_title_terms"><![CDATA[Правила пользования]]></string>

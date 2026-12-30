@@ -90,6 +90,55 @@ class BxDolLogsStorageFolder extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * Metadata only. Never return the profile, request URI, message or continuation lines.
+     * Read a bounded tail even if a single entry is very large. A partial record at either
+     * edge is ignored. A log may rotate between checking it and opening it.
+     */
+    public function getRecentHeaders($sObject)
+    {
+        if (!is_string($sObject) || !preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $sObject))
+            return [];
+
+        $sFile = BX_DIRECTORY_PATH_LOGS . $sObject . '.log';
+        if (is_link($sFile) || !is_file($sFile) || !($rFile = @fopen($sFile, 'rb')))
+            return [];
+
+        try {
+            $aStat = fstat($rFile);
+            if (!$aStat || !$aStat['size'])
+                return [];
+
+            $iLimit = 65536;
+            $iOffset = max(0, $aStat['size'] - $iLimit);
+            if (fseek($rFile, $iOffset) !== 0)
+                return [];
+
+            $sTail = fread($rFile, $iLimit);
+        } finally {
+            fclose($rFile);
+        }
+
+        if (empty($sTail))
+            return [];
+
+        $aLines = explode("\n", $sTail);
+        array_pop($aLines);
+        if ($iOffset)
+            array_shift($aLines);
+
+        $aHeaders = [];
+        $aLevels = BxDolLogs::getLevel2NameMap();
+        while ($aLines && count($aHeaders) < 20) {
+            if (!preg_match('/^([A-Z][a-z]{2} [0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) \[([A-Z]+)\] \[[0-9]+\] /', array_pop($aLines), $aMatch))
+                continue;
+
+            if (in_array($aMatch[2], $aLevels, true))
+                $aHeaders[] = ['time' => $aMatch[1], 'level' => $aMatch[2]];
+        }
+        return $aHeaders;
+    }
+
+    /**
      * Get logs
      * @param $oObject logs object
      * @param $iLines number of lines from the tail

@@ -1,0 +1,23 @@
+<div id="bx-dbd-logs" class="bx-dbd-block-content">
+    <bx_if:external><bx_text:_adm_dbd_logs_external /></bx_if:external>
+    <bx_if:local>
+        <p class="bx-def-margin-sec-bottom"><bx_text:_adm_dbd_logs_hint /></p>
+        <form method="get" action="dashboard.php#bx-dbd-logs" class="flex items-center gap-2">
+            <label class="sr-only" for="bx-dbd-log-source"><bx_text:_adm_dbd_logs_source /></label>
+            <select id="bx-dbd-log-source" class="bx-def-font-inputs bx-form-input-select min-w-0 flex-1" name="dbd_log">
+                <bx_repeat:sources>
+                    <option value="__value__" <bx_if:selected>selected</bx_if:selected>>__title__</option>
+                </bx_repeat:sources>
+            </select>
+            <button class="bx-btn" type="submit"><bx_text:_Show /></button>
+        </form>
+    </bx_if:local>
+    <bx_if:empty><p class="bx-def-margin-sec-top"><bx_text:_adm_dbd_logs_empty /></p></bx_if:empty>
+    <bx_if:entries>
+        <ol class="bx-def-margin-sec-top p-0 mb-0">
+            <bx_repeat:headers>
+                <li class="flex justify-between gap-2"><span>__time__</span><strong>__level__</strong></li>
+            </bx_repeat:headers>
+        </ol>
+    </bx_if:entries>
+</div>

@@ -784,6 +784,39 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         ];
     }
 
+    public function serviceGetBlockLogs()
+    {
+        if (!getLoggedId() || !isAdmin())
+            return false;
+
+        $oRoles = BxDolStudioRolesUtils::getInstance();
+        if (!$oRoles->isPageAllowed('dashboard') || !$oRoles->isPageAllowed('settings'))
+            return false;
+
+        $sSelected = bx_get('dbd_log', 'get');
+        $aSources = $aHeaders = [];
+        $bSelected = false;
+        foreach ($this->oDb->getLocalLogSources() as $sObject => $sTitle) {
+            $bCurrent = $sSelected === (string)$sObject;
+            $aSources[] = [
+                'value' => bx_html_attribute($sObject),
+                'title' => htmlspecialchars_adv(_t($sTitle)),
+                'bx_if:selected' => ['condition' => $bCurrent, 'content' => []],
+            ];
+            if ($bCurrent) {
+                $bSelected = true;
+                $aHeaders = BxDolLogsStorageFolder::getInstance()->getRecentHeaders($sObject);
+            }
+        }
+
+        return ['content' => BxDolStudioTemplate::getInstance()->parseHtmlByName('dbd_logs.html', [
+            'bx_if:external' => ['condition' => !$aSources, 'content' => []],
+            'bx_if:local' => ['condition' => (bool)$aSources, 'content' => ['bx_repeat:sources' => $aSources]],
+            'bx_if:empty' => ['condition' => $bSelected && !$aHeaders, 'content' => []],
+            'bx_if:entries' => ['condition' => (bool)$aHeaders, 'content' => ['bx_repeat:headers' => $aHeaders]],
+        ])];
+    }
+
     public function serviceGetBlockCache()
     {
         $sJsObject = $this->getPageJsObject();
