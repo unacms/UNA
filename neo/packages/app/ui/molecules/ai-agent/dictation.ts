@@ -43,10 +43,13 @@ export function getRecognition(): RecognitionConstructor | undefined {
     return scope.SpeechRecognition || scope.webkitSpeechRecognition;
 }
 
-/** `text` after `base`, with one space between them. */
+// Written without spaces between words.
+const UNSPACED_END = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]$/u;
+
+/** `text` after `base`, with one space between them where the script uses spaces. */
 export function appendDictated(base: string, text: string): string {
     const added = text.trimStart();
-    return base && added && !/\s$/.test(base) ? `${base} ${added}` : base + added;
+    return base && added && !/\s$/.test(base) && !UNSPACED_END.test(base) ? `${base} ${added}` : base + added;
 }
 
 export function startDictation(RecognitionClass: RecognitionConstructor, { onText, onError, onEnd }: DictationHandlers & { onEnd: () => void }): DictationSession {
@@ -68,7 +71,8 @@ export function startDictation(RecognitionClass: RecognitionConstructor, { onTex
     recognition.continuous = !/Android/i.test(navigator.userAgent);
     recognition.onresult = (event) => {
         if (!over)
-            onText(Array.from(event.results, (result) => result[0]?.transcript ?? '').join(''));
+            // Chrome starts the next phrase with a space, Safari may not.
+            onText(Array.from(event.results, (result) => result[0]?.transcript ?? '').reduce(appendDictated, ''));
     };
     recognition.onerror = ({ error }) => {
         // Silence and our own abort() are not errors for the person.

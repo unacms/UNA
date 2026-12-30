@@ -348,6 +348,8 @@ function ChatView({
         if (!text || isLoading)
             return;
 
+        dictation.cancel();
+        setDictationError(null);
         void sendMessage(text);
     }
 

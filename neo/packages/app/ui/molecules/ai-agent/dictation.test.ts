@@ -34,6 +34,7 @@ test('dictated text goes after the draft with one space', () => {
     assert.equal(appendDictated('Hi', 'there'), 'Hi there');
     assert.equal(appendDictated('Hi ', ' there'), 'Hi there');
     assert.equal(appendDictated('Hi', ''), 'Hi');
+    assert.equal(appendDictated('\u4f60\u597d', '\u4e16\u754c'), '\u4f60\u597d\u4e16\u754c');
 });
 
 test('all phrases since the start arrive as one text', async () => {
@@ -43,6 +44,13 @@ test('all phrases since the start arrive as one text', async () => {
     recognition.onresult(results('one', ' two'));
     recognition.onend();
     assert.deepEqual(log, ['text:one two', 'end']);
+});
+
+test('phrases without spaces of their own are not glued together', async () => {
+    const { recognition, log } = begin();
+    await tick();
+    recognition.onresult(results('one', 'two', ' three'));
+    assert.deepEqual(log, ['text:one two three']);
 });
 
 test('cancel drops late words and ends once', async () => {

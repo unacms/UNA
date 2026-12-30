@@ -746,6 +746,13 @@ function AiAgentChat({
         return dispatch(text);
     }, [maxChars, isLoading, sessionEnded, dispatch]);
 
+    /** A pressed quick reply or hint stops dictation, as Send does. Messages from outside code (below) don't. */
+    const pressReply = useCallback((raw) => {
+        cancelDictation();
+        setDictationError(null);
+        return sendReply(raw);
+    }, [sendReply, cancelDictation]);
+
     /**
      * Outside code asks this chat to send a message (`EVENTS.agentChat`, action `send`),
      * e.g. a worker which noticed that something the agent started is over. Only an open
@@ -1047,7 +1054,7 @@ function AiAgentChat({
             />
             {showHintsRow ? (
                 <View className={cn('pb-2', wash.solid)}>
-                    <ChatHints hints={hints} onSend={sendReply} disabled={isLoading || uploading} />
+                    <ChatHints hints={hints} onSend={pressReply} disabled={isLoading || uploading} />
                 </View>
             ) : null}
             <Row className="items-center justify-center gap-2 w-full">
@@ -1142,7 +1149,7 @@ function AiAgentChat({
                             user={currentUser}
                             assistant={assistant}
                             isStreaming={!!streamingId && messageIds(message).includes(streamingId)}
-                            onReply={sendReply}
+                            onReply={pressReply}
                             // Only the newest bubble can be answered, and only between turns.
                             repliesEnabled={!isLoading && !sessionEnded && message.id === lastVisibleId}
                             streamedActions={streamActionsForMessage(message, streamActions)}
