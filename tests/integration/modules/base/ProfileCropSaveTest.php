@@ -5,7 +5,25 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class ProfileCropSaveTest extends BxDolIntegrationTestCase
 {
+    use ApiV2Seeds;
+
     private string $sTokenSetting;
+
+    protected function requireModule(string $sName): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName))
+            $this->markTestSkipped($sName . ' is not installed.');
+    }
+
+    protected function bxAccount(string $sKind = 'admin'): BxDolAccount
+    {
+        if ($sKind !== 'crop')
+            return parent::bxAccount($sKind);
+
+        // Never replace an existing test user's images, even under UNA_TEST_SITE_DATA.
+        $iProfile = $this->seedPerson('crop');
+        return BxDolAccount::getInstance(BxDolProfile::getInstance($iProfile)->getAccountId(), true);
+    }
 
     protected function setUp(): void
     {
@@ -28,8 +46,7 @@ class ProfileCropSaveTest extends BxDolIntegrationTestCase
 
     public function testOnlyOwnSinglePictureAndCoverEditCanRequestImmediateSave(): void
     {
-        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
-            $this->markTestSkipped('Persons is not installed.');
+        $this->requireModule('bx_persons');
 
         $this->bxLoginAsUser();
         $iViewer = (int)bx_get_logged_profile_id();
@@ -63,10 +80,52 @@ class ProfileCropSaveTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('save_crop', $oUploader->getUploaderJs('', false, $aParams, true));
     }
 
+    public function testConfirmedCropUpdatesOnlyTheSelectedImage(): void
+    {
+        $this->requireModule('bx_persons');
+        $aPost = $_POST;
+        $aTokens = [];
+        $sFile = BX_DIRECTORY_PATH_TMP . 'test_crop_' . bin2hex(random_bytes(8)) . '.png';
+        try {
+            $this->bxLoginAs('crop');
+            $iViewer = (int)bx_get_logged_profile_id();
+            $iContent = (int)BxDolProfile::getInstance($iViewer)->getContentId();
+            $oModule = BxDolModule::getInstance('bx_persons');
+            $CNF = $oModule->_oConfig->CNF;
+            $this->assertTrue(imagepng(imagecreatetruecolor(32, 32), $sFile));
+            foreach (['PICTURE', 'COVER'] as $sKind) {
+                $sOther = $sKind === 'PICTURE' ? 'COVER' : 'PICTURE';
+                $sStorage = $CNF[$sKind === 'COVER' ? 'OBJECT_STORAGE_COVER' : 'OBJECT_STORAGE'];
+                $sEngine = $CNF['OBJECT_UPLOADERS_' . $sKind][0];
+                $oUploader = BxDolUploader::getObjectInstance($sEngine, $sStorage, 'test_crop_saved_' . $sKind, $oModule->_oTemplate);
+                $oStore = BxDolStorage::getObjectInstance($sStorage);
+                $aBefore = $oModule->_oDb->getContentInfoById($iContent, true);
+                $iFile = (int)$oStore->storeFileFromPath($sFile, false, $iViewer, $iContent);
+                $this->assertGreaterThan(0, $iFile);
+                $_POST[$CNF['FIELD_NAME']] = 'Unsaved edit';
+                $_POST['save_crop'] = $aTokens[] = BxDolUploader::getUploadToken('save_crop_' . $iContent, $sStorage, $sEngine);
+                (new ReflectionMethod($oUploader, '_onSingleWebUpload'))->invoke($oUploader, $oStore, $iFile, $iViewer, $iContent);
+                $aSaved = $oModule->_oDb->getContentInfoById($iContent, true);
+                $this->assertSame($iFile, (int)$aSaved[$CNF['FIELD_' . $sKind]]);
+                $this->assertNotEmpty($oStore->getFile($iFile));
+                $this->assertEmpty($oUploader->getUploadErrorMessages());
+                foreach ([$CNF['FIELD_NAME'], $CNF['FIELD_' . $sOther]] as $sKeep)
+                    $this->assertSame($aBefore[$sKeep], $aSaved[$sKeep]);
+            }
+        } finally {
+            $_POST = $aPost;
+            if (is_file($sFile))
+                unlink($sFile);
+            foreach ($aTokens as $sToken)
+                BxDolKey::getInstance()->removeKey($sToken);
+            $this->bxBecomeGuest();
+            self::seedRemovePeople();
+        }
+    }
+
     public function testInvalidCropDoesNotReplaceAnImageOrDeleteUnrelatedUploads(): void
     {
-        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
-            $this->markTestSkipped('Persons is not installed.');
+        $this->requireModule('bx_persons');
 
         $this->bxLoginAsUser();
         $iViewer = (int)bx_get_logged_profile_id();
