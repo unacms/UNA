@@ -202,7 +202,7 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
             return;
         const items = agents.items.map((item) => (item.id === agent.id ? { ...item, public: value } : item));
         setLoaded({ source: data, data: { ...block, agents: { ...agents, items } } });
-        void change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)), () => setLoaded(loaded));
+        void change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)), () => setLoaded({ source: data, data: block }));
     };
 
     const askDelete = (object: string, id: number, name: string, ok: string) => setQuestion({
