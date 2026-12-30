@@ -419,6 +419,7 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
             return $oForm;
         }
 
+        $bSubmitted = $oForm->isSubmitted();
         $oEdit = null;
         foreach ($oForm->aInputs as $sKey => $aInput) {
             if (!$this->isEmptyRequiredField($sKey, $aInput, $aEntry)) {
@@ -429,7 +430,7 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
             $oEdit ??= clone $oForm;
             $aInput['required'] = false;
             $mixedValue = BxDolForm::getSubmittedValue($sKey, BX_DOL_FORM_METHOD_POST);
-            if ($mixedValue === '' || $mixedValue === false) {
+            if ($bSubmitted && ($mixedValue === '' || $mixedValue === false)) {
                 unset($aInput['checker'], $aInput['db']);
             }
             $oEdit->aInputs[$sKey] = $aInput;

@@ -100,6 +100,8 @@ class IncompleteEntryEditTest extends BxDolIntegrationTestCase
         $oEdit = $oMethod->invoke($oHelper, $oForm, $aEntry);
         $this->assertNotSame($oForm, $oEdit);
         $this->assertEmpty($oEdit->aInputs['title']['required']);
+        $this->assertSame($oForm->aInputs['title']['checker'], $oEdit->aInputs['title']['checker']);
+        $this->assertSame($oForm->aInputs['title']['db'], $oEdit->aInputs['title']['db']);
         $this->assertNotEmpty($oForm->aInputs['title']['required']);
         $this->assertNotEmpty($oForm->aInputs['title']['checker']);
         $this->assertNotEmpty($oForm->aInputs['title']['db']);
