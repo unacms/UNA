@@ -9,7 +9,7 @@
  * @{
  */
 
-class BxPersonsGridAdministration extends BxBaseModProfileGridAdministration
+class BxPersonsGridAdministration extends BxBaseModProfileGridExport
 {
     public function __construct ($aOptions, $oTemplate = false)
     {
