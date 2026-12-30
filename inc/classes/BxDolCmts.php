@@ -1701,6 +1701,89 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         return $this->removeCommentOrContent($iCmtId, true);
     }
 
+    private function notifyCommentRemoval($aCmt, $iPerformerId)
+    {
+        $iObjId = (int)$aCmt['cmt_object_id'];
+        $iCmtId = (int)$aCmt['cmt_id'];
+        $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
+        $aAuditParams = $this->_prepareAuditParams($iCmtId, array('comment_author_id' => $aCmt['cmt_author_id'], 'comment_text' => $aCmt['cmt_text']));
+        bx_audit($iObjId, $this->_aSystem['module'], '_sys_audit_action_delete_comment', $aAuditParams);
+
+        $aAlertParams = $this->_prepareAlertParams($aCmt);
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_dol_comment-commentRemoved '{object_name}', 'commentRemoved' - hook after a comment was removed
+         * - $unit_name - comment object name
+         * - $action - equals `commentRemoved`
+         * - $object_id - commented object id
+         * - $sender_id - profile id who performed the action
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `source` - [string] unique comment source string
+         *      - `object_system` - [string] comment object name
+         *      - `object_id` - [int] commented object id
+         *      - `object_author_id` - [int] commented object author profile id
+         *      - `comment_id` - [int] comment id unique in the comment object scope
+         *      - `comment_uniq_id` - [int] system wide unique comment id
+         *      - `comment_author_id` - [int] comment author profile id
+         *      - `comment_text` - [string] comment text
+         *      - `privacy_view` - [int] or [string] privacy for view comment action, @see BxDolPrivacy
+         *      - `cf` - [int] comment's audience filter value
+         * @hook @ref hook-bx_dol_comment-commentRemoved
+         */
+        $this->_callAlert($this->_sSystem, 'commentRemoved', $iObjId, $iPerformerId, $aAlertParams);
+
+        /**
+         * @hooks
+         * @hookdef hook-comment-deleted 'comment', 'deleted' - hook after a comment was removed
+         * It's equivalent to @ref hook-bx_dol_comment-commentRemoved
+         * except 'comment id' is provided in $object_id
+         * @hook @ref hook-comment-deleted
+         */
+        $this->_callAlert('comment', 'deleted', $iCmtId, $iPerformerId, $aAlertParams);
+
+        if(!empty($iCmtPrntId)) {
+            $aCmtPrnt = $this->_oQuery->getCommentSimple($iObjId, $iCmtPrntId);
+            if(!empty($aCmtPrnt) && is_array($aCmtPrnt)) {
+                $aAlertParamsReply = $this->_prepareAlertParamsReply($aCmt, $aCmtPrnt);
+
+                /**
+                 * @hooks
+                 * @hookdef hook-bx_dol_comment-replyRemoved '{object_name}', 'replyRemoved' - hook after a reply was removed
+                 * - $unit_name - comment object name
+                 * - $action - equals `replyRemoved`
+                 * - $object_id - commented object id
+                 * - $sender_id - profile id who performed the action
+                 * - $extra_params - array of additional params with the following array keys:
+                 *      - `source` - [string] unique comment source string
+                 *      - `object_system` - [string] comment object name
+                 *      - `object_id` - [int] commented object id
+                 *      - `object_author_id` - [int] commented object author profile id
+                 *      - `object_author_id` - [int] commented object author profile id
+                 *      - `parent_id` - [int] parent comment id unique in the comment object scope
+                 *      - `parent_uniq_id` - [int] system wide unique parent comment id
+                 *      - `parent_author_id` - [int] parent comment author profile id
+                 *      - `comment_id` - [int] comment id unique in the comment object scope
+                 *      - `comment_uniq_id` - [int] system wide unique comment id
+                 *      - `comment_author_id` - [int] comment author profile id
+                 *      - `comment_text` - [string] comment text
+                 *      - `privacy_view` - [int] or [string] privacy for view comment action, @see BxDolPrivacy
+                 * @hook @ref hook-bx_dol_comment-replyRemoved
+                 */
+                $this->_callAlert($this->_sSystem, 'replyRemoved', $iCmtPrntId, $iPerformerId, $aAlertParamsReply);
+
+                /**
+                 * @hooks
+                 * @hookdef hook-reply-deleted 'reply', 'deleted' - hook after a reply was removed
+                 * It's equivalent to @ref hook-bx_dol_comment-replyRemoved
+                 * except 'comment id' is provided in $object_id
+                 * @hook @ref hook-reply-deleted
+                 */
+                $this->_callAlert('reply', 'deleted', $iCmtId, $iPerformerId, $aAlertParamsReply);
+            }
+        }
+    }
+
     private function removeCommentOrContent($iCmtId, $bKeepReplies)
     {
         if ($bKeepReplies && (!$this->supportsContentRemoval() || !$this->getId() || !$this->_getAuthorId() || $this->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED))
@@ -1812,89 +1895,6 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         }
 
         return $aResult;
-    }
-
-    private function notifyCommentRemoval($aCmt, $iPerformerId)
-    {
-        $iObjId = (int)$aCmt['cmt_object_id'];
-        $iCmtId = (int)$aCmt['cmt_id'];
-        $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
-        $aAuditParams = $this->_prepareAuditParams($iCmtId, array('comment_author_id' => $aCmt['cmt_author_id'], 'comment_text' => $aCmt['cmt_text']));
-        bx_audit($iObjId, $this->_aSystem['module'], '_sys_audit_action_delete_comment', $aAuditParams);
-
-        $aAlertParams = $this->_prepareAlertParams($aCmt);
-
-        /**
-         * @hooks
-         * @hookdef hook-bx_dol_comment-commentRemoved '{object_name}', 'commentRemoved' - hook after a comment was removed
-         * - $unit_name - comment object name
-         * - $action - equals `commentRemoved`
-         * - $object_id - commented object id
-         * - $sender_id - profile id who performed the action
-         * - $extra_params - array of additional params with the following array keys:
-         *      - `source` - [string] unique comment source string
-         *      - `object_system` - [string] comment object name
-         *      - `object_id` - [int] commented object id
-         *      - `object_author_id` - [int] commented object author profile id
-         *      - `comment_id` - [int] comment id unique in the comment object scope
-         *      - `comment_uniq_id` - [int] system wide unique comment id
-         *      - `comment_author_id` - [int] comment author profile id
-         *      - `comment_text` - [string] comment text
-         *      - `privacy_view` - [int] or [string] privacy for view comment action, @see BxDolPrivacy
-         *      - `cf` - [int] comment's audience filter value
-         * @hook @ref hook-bx_dol_comment-commentRemoved
-         */
-        $this->_callAlert($this->_sSystem, 'commentRemoved', $iObjId, $iPerformerId, $aAlertParams);
-        
-        /**
-         * @hooks
-         * @hookdef hook-comment-deleted 'comment', 'deleted' - hook after a comment was removed
-         * It's equivalent to @ref hook-bx_dol_comment-commentRemoved
-         * except 'comment id' is provided in $object_id
-         * @hook @ref hook-comment-deleted
-         */
-        $this->_callAlert('comment', 'deleted', $iCmtId, $iPerformerId, $aAlertParams);
-
-        if(!empty($iCmtPrntId)) {
-            $aCmtPrnt = $this->_oQuery->getCommentSimple($iObjId, $iCmtPrntId);
-            if(!empty($aCmtPrnt) && is_array($aCmtPrnt)) {
-                $aAlertParamsReply = $this->_prepareAlertParamsReply($aCmt, $aCmtPrnt);
-
-                /**
-                 * @hooks
-                 * @hookdef hook-bx_dol_comment-replyRemoved '{object_name}', 'replyRemoved' - hook after a reply was removed
-                 * - $unit_name - comment object name
-                 * - $action - equals `replyRemoved`
-                 * - $object_id - commented object id
-                 * - $sender_id - profile id who performed the action
-                 * - $extra_params - array of additional params with the following array keys:
-                 *      - `source` - [string] unique comment source string
-                 *      - `object_system` - [string] comment object name
-                 *      - `object_id` - [int] commented object id
-                 *      - `object_author_id` - [int] commented object author profile id
-                 *      - `object_author_id` - [int] commented object author profile id
-                 *      - `parent_id` - [int] parent comment id unique in the comment object scope
-                 *      - `parent_uniq_id` - [int] system wide unique parent comment id
-                 *      - `parent_author_id` - [int] parent comment author profile id
-                 *      - `comment_id` - [int] comment id unique in the comment object scope
-                 *      - `comment_uniq_id` - [int] system wide unique comment id
-                 *      - `comment_author_id` - [int] comment author profile id
-                 *      - `comment_text` - [string] comment text
-                 *      - `privacy_view` - [int] or [string] privacy for view comment action, @see BxDolPrivacy
-                 * @hook @ref hook-bx_dol_comment-replyRemoved
-                 */
-                $this->_callAlert($this->_sSystem, 'replyRemoved', $iCmtPrntId, $iPerformerId, $aAlertParamsReply);
-                
-                /**
-                 * @hooks
-                 * @hookdef hook-reply-deleted 'reply', 'deleted' - hook after a reply was removed
-                 * It's equivalent to @ref hook-bx_dol_comment-replyRemoved
-                 * except 'comment id' is provided in $object_id
-                 * @hook @ref hook-reply-deleted
-                 */
-                $this->_callAlert('reply', 'deleted', $iCmtId, $iPerformerId, $aAlertParamsReply);
-            }
-        }
     }
 
     public function add($aValues)
