@@ -992,17 +992,17 @@ BxDolCmts.prototype._cmtsBlink = function(oParent)
 BxDolCmts.prototype._cmtsInitGallery = function(oParent) 
 {
     // File downloads also have thumbnails. Only image links supply a lightbox source.
-    const images = 'a[data-pswp-src]';
-    oParent.find('.pswp-gallery').addBack('.pswp-gallery').each(function () {
+    const options = {
+        gallery: '.pswp-gallery',
+        children: 'a[data-pswp-src]',
+        pswpModule: PhotoSwipe,
+    };
+    oParent.find(options.gallery).addBack(options.gallery).each(function () {
         const gallery = $(this);
-        if (gallery.data('bxCmtsGallery') || !this.querySelector(images))
+        if (gallery.data('bxCmtsGallery') || !this.querySelector(options.children))
             return;
 
-        const lightbox = new PhotoSwipeLightbox({
-            gallery: this,
-            children: images,
-            pswpModule: PhotoSwipe,
-        });
+        const lightbox = new PhotoSwipeLightbox({ ...options, gallery: this });
         lightbox.init();
         gallery.data('bxCmtsGallery', true);
     });
