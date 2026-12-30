@@ -717,6 +717,16 @@
 
                 ePopup.find('img').attr('src', sUrl);
 
+                // Link only to the same rendition that was just loaded, including a preview or signed URL.
+                const action = ePopup.find('[data-image-action]');
+                const link = action.find('a');
+                const available = /^https?:/i.test(eImg.src);
+                if (available)
+                    link.attr('href', eImg.src);
+                else
+                    link.removeAttr('href');
+                action.prop('hidden', !available);
+
                 if ('undefined' != typeof(window.matchMedia) && window.matchMedia("(max-width:720px)").matches)
                     k = 1.0;
 

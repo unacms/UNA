@@ -750,7 +750,10 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
                     'attr_file_name' => bx_html_attribute($a['file_name']),
                     'popup_id' => $sImgPopupId,
                     'url_preview' => $isImage ? $oTranscoder->getFileUrl($a['id']) : '',
-                    'popup' =>  BxTemplFunctions::getInstance()->transBox($sImgPopupId, '<img src="' . $sUrlOriginal . '" />', true, true),
+                    'popup' => $isImage && !bx_is_api() ? BxTemplFunctions::getInstance()->transBox($sImgPopupId, $this->parseHtmlByName('popup_attachment_image.html', [
+                        'image_class' => '',
+                        'title_attr' => bx_html_attribute($a['file_name']),
+                    ]), true, true) : '',
                 ),
             );
 
