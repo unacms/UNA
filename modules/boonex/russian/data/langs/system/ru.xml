@@ -2797,6 +2797,7 @@
 	<string name="_adm_wgt_cpt_store"><![CDATA[Магазин приложений]]></string>
         <string name="_cmt_err_not_enabled"><![CDATA[Действие не доступно в данный момент. Пожалуйста, попробуйте позднее.]]></string>
 	<string name="_cmt_block_comments_title"><![CDATA[Комментарии ({0})]]></string>
+  <string name="_cmt_badge_new"><![CDATA[Новый]]></string>
 	<string name="_cmt_browse_all"><![CDATA[Все]]></string>
 	<string name="_cmt_browse_friends"><![CDATA[Друзья]]></string>
 	<string name="_cmt_browse_head"><![CDATA[Старейшие]]></string>
@@ -5758,5 +5759,4 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
-  <string name="_cmt_badge_new"><![CDATA[Новый]]></string>
 </resources>
