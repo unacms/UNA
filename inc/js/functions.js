@@ -504,11 +504,12 @@ function bx_loading_orb_add(oCanvas, oModule)
 var BX_A11Y_PREFS = {
     contrast: {key: 'bx-contrast', attr: 'data-contrast', values: ['more', 'less']},
     motion: {key: 'bx-motion', attr: 'data-motion', values: ['reduce', 'full']},
+    text: {key: 'bx-text-size', attr: 'data-text-size', values: ['large', 'default']},
     density: {key: 'bx-density', attr: 'data-density', values: ['compact', 'default']}
 };
 
 /**
- * The visitor's choice for a preference ('contrast' or 'motion'): one of its values, or 'system'.
+ * The visitor's choice for a preference is one of its values or 'system'.
  */
 function bx_a11y_pref(sName)
 {
@@ -563,6 +564,10 @@ function bx_a11y_set(sName, sValue)
     }
 
     bx_a11y_changed();
+
+    // A rem change resizes the open menu without resizing the browser window.
+    if ((sName === 'text' || sName === 'density') && typeof jQuery !== 'undefined')
+        $(window).triggerHandler('resize.popupPointer');
 }
 
 function bx_a11y_changed()
@@ -615,6 +620,8 @@ function bx_a11y_effective(sName)
         return sPref == 'system' ? !!window.matchMedia?.('(prefers-contrast: more)').matches : sPref == 'more';
     if(sName == 'density')
         return sPref == 'compact';
+    if(sName == 'text')
+        return sPref == 'large';
 
     return bx_prefers_reduced_motion();
 }
@@ -628,6 +635,8 @@ function bx_a11y_toggle(sName)
     var bOn = !bx_a11y_effective(sName);
     if(sName == 'contrast')
         bx_a11y_set(sName, bOn ? 'more' : 'less');
+    else if(sName == 'text')
+        bx_a11y_set(sName, bOn ? 'large' : 'default');
     else if(sName == 'density')
         bx_a11y_set(sName, bOn ? 'compact' : 'default');
     else

@@ -25,6 +25,11 @@ a > img {
 html {
     height:100%;
 }
+/* Scale rem-based type and its controls together, relative to the browser default. */
+html[data-text-size="large"]:has(> body:not(.bx-std)) {
+    font-size: var(--bx-accessibility-text-size, 125%);
+    overflow-wrap: anywhere;
+}
 /*-- Tailwind overwrite --*/
 html.hidden {
     display: block !important;
