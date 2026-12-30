@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_api_mcp_clients_txt_any"><![CDATA[For any assistant: copy this and send it to yours. It then tells you how to sign in.]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_prompt"><![CDATA[Read {0} and connect to this site.]]></string_add>
+</resources>

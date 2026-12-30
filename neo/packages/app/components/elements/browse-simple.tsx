@@ -17,10 +17,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Unit from 'app/components/unit'
 import GuestPaging from './guest-paging'
+import BrowseRow from './browse-row'
 import { SuggestionPreview } from 'app/components/units/suggestion-preview'
 import Galery from 'app/ui/molecules/content/gallery'
 import EmptyState from 'app/ui/molecules/misc/empty-state'
-import { View, Row } from 'app/design/view'
+import { View } from 'app/design/view'
 import { layoutForList } from 'app/customization/functions'
 import { UNIFIED_CARD_LIST_SURFACE_CLASS } from 'app/lib/list-layout'
 import { BlockWrapper } from 'app/components/block-wrapper'
@@ -107,7 +108,7 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
 
     const isSuggestionPreview = unitType === 'general-profile-list' &&
         limitedData.some(item => item?.suggestion_count !== undefined);
-    const items = limitedData.map((item, index) => {
+    const cards = limitedData.map((item, index) => {
         const unitProps = {
             unit: unitType,
             mode: unitMode,
@@ -123,12 +124,10 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
         const itemKey = getItemKey?.(item) ?? (isSuggestionPreview && item?.id != null ? `${item.module}:${item.id}` : index);
         const unitElement = <Unit key={`item${itemKey}`} {...unitProps} />;
 
-        return effectiveView === BrowseSimpleView.Row ? (
-            <View key={`wrapper${itemKey}`} className={isForumRow ? 'w-72 sm:w-80 shrink-0 p-2' : (layout || 'w-full')}>
-                {unitElement}
-            </View>
-        ) : unitElement;
+        return { key: String(itemKey), card: unitElement };
     });
+
+    const items = cards.map(({ card }) => card);
 
     let content;
     if (hasTabs && !sourceItems.length) {
@@ -142,7 +141,13 @@ export default function Browse({ unitMode, data, limit_by, view, autoscroll, blo
     } else if (effectiveView === BrowseSimpleView.Galery || effectiveView === BrowseSimpleView.Gallery) {
         content = <Galery autoscroll={autoscroll} items={items} />;
     } else if (effectiveView === BrowseSimpleView.Row) {
-        content = <Row className="@container/list -mx-2 -my-2 overflow-x-scroll">{items}</Row>;
+        content = (
+            <BrowseRow
+                items={cards}
+                itemClassName={isForumRow ? 'w-72 sm:w-80 shrink-0 p-2' : (layout || 'w-full')}
+                fixedWidth={isForumRow}
+            />
+        );
     } else if (isSuggestionPreview) {
         content = <SuggestionPreview layout={layout}>{items}</SuggestionPreview>;
     } else if (isForumList) {

@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_tasks` (
   `number_context_id` int(11) NOT NULL default '0',
   `claimed_by` int(11) NOT NULL default '0',
   `lease_until` int(11) NOT NULL default '0',
+  `question` int(11) NOT NULL default '0',
   `completed` tinyint(4) NOT NULL DEFAULT '0',
   `expired` tinyint(4) NOT NULL DEFAULT '0', 
   `cf` int(11) NOT NULL default '1',

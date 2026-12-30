@@ -32,17 +32,19 @@ class DashboardLevelCountsTest extends BxDolIntegrationTestCase
 
         $oQuery = new BxDolStudioDashboardQuery();
         $iStandard = MEMBERSHIP_ID_STANDARD;
-        $iBefore = (int)($oQuery->getLevelsMembersCount()[$iStandard] ?? 0);
+        $iBefore = $this->_getMembersCount($oQuery, $iStandard);
 
         // A profile of a type no profile app has, like a group's.
         $this->_addProfile($iAccount, 'bx_dashboard_test_context');
-        $this->assertSame($iBefore, (int)($oQuery->getLevelsMembersCount()[$iStandard] ?? 0), 'A context is not counted as Standard.');
+        $this->assertSame($iBefore, $this->_getMembersCount($oQuery, $iStandard), 'A context is not counted as Standard.');
 
         $this->_addProfile($iAccount, $aApps[0]);
-        $this->assertSame($iBefore + 1, (int)($oQuery->getLevelsMembersCount()[$iStandard] ?? 0), 'A profile of a profile app is counted.');
+        $this->assertSame($iBefore + 1, $this->_getMembersCount($oQuery, $iStandard), 'A profile of a profile app is counted.');
+    }
 
-        $aSince = $oQuery->getLevelMembersSinceBy($iStandard, '%Y', 0);
-        $this->assertSame($iBefore + 1, (int)array_sum($aSince), 'The chart counts the same profiles.');
+    private function _getMembersCount(BxDolStudioDashboardQuery $oQuery, int $iLevel): int
+    {
+        return array_sum($oQuery->getLevelsMembersByDay()[$iLevel] ?? []);
     }
 
     private function _addProfile(int $iAccount, string $sType): void

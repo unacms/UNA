@@ -216,6 +216,7 @@
     "payment_init_error": "Fehler bei der Initialisierung von PaymentSheet:",
     "payment_error": "Zahlungsfehler:",
     "payment_success_message": "Zahlung erfolgreich abgeschlossen!",
+    "payment_failed": "Die Zahlung konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
     "media_permission_camera_title": "Kamerazugriff",
     "media_permission_library_title": "Zugriff auf Fotos",
     "media_permission_denied": "Berechtigung verweigert. Du kannst sie in den Einstellungen aktivieren.",

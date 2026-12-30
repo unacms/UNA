@@ -222,10 +222,11 @@ class BxDolApiV2Router
      * @param array $aPathParams path param => value
      * @param array $aQuery query param => string value
      * @param mixed $mBody the JSON body, decoded; null for an operation that takes none
+     * @param array|null $aFiles the files ($_FILES) of an operation that takes an upload, whose form fields are $mBody
      * @return BxDolApiV2Response
      * @throws BxDolApiV2Problem
      */
-    public function dispatch(array $aOp, array $aPathParams, array $aQuery, $mBody, BxDolApiV2Auth $oAuth)
+    public function dispatch(array $aOp, array $aPathParams, array $aQuery, $mBody, BxDolApiV2Auth $oAuth, $aFiles = null)
     {
         $oOp = $aOp['attr'];
 
@@ -242,10 +243,13 @@ class BxDolApiV2Router
         if (($aQueryErrors = self::checkQuery($aOp['query'] ?? [], $aQuery)))
             throw BxDolApiV2Problem::validation($aQueryErrors);
 
-        if ($oOp->body !== null && str_starts_with($oOp->body, 'multipart:'))
+        $bUpload = $oOp->body !== null && str_starts_with($oOp->body, 'multipart:');
+        if ($bUpload && $aFiles === null)
             throw new BxDolApiV2Problem(415, 'unsupported_media_type', 'This operation takes an upload, which only an HTTP request to it can send');
 
-        if ($oOp->body !== null && in_array($oOp->method, ['POST', 'PUT', 'PATCH'], true)) {
+        if ($bUpload)
+            $mBody = (array)$mBody;
+        elseif ($oOp->body !== null && in_array($oOp->method, ['POST', 'PUT', 'PATCH'], true)) {
             if ($mBody === null)
                 $mBody = [];
             $aErrors = (new BxDolApiV2Validator($this->getSchemas()))->validate($mBody, ['$ref' => '#/components/schemas/' . $oOp->body]);
@@ -255,7 +259,7 @@ class BxDolApiV2Router
         else
             $mBody = null;
 
-        $oRequest = new BxDolApiV2Request($oOp->method, $aPathParams, $aQuery, $mBody, [], $oAuth);
+        $oRequest = new BxDolApiV2Request($oOp->method, $aPathParams, $aQuery, $mBody, $bUpload ? $aFiles : [], $oAuth);
         self::_load($aOp['class'], $this->_table()['classes'][$aOp['class']] ?? '');
         $oEndpoint = new $aOp['class']();
         $mResult = $oEndpoint->{$aOp['method']}($oRequest);

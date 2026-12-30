@@ -198,7 +198,7 @@ class BxDolApiTokens
         // the apps (NEO): what it is for and where to connect, then the grid
         if (bx_is_api())
             return array_merge([
-                bx_api_get_block('msg', BxDolMcpServer::isEnabled() ? self::getInfoText() . ' ' . _t('_sys_api_tokens_txt_mcp_url') . ': ' . self::getMcpUrl() : self::getInfoText()),
+                bx_api_get_block('msg', BxDolMcpServer::isEnabled() ? self::getInfoText() . ' ' . _t('_sys_api_tokens_txt_mcp_url') . ': ' . self::getMcpUrl() . '. ' . _t('_sys_api_mcp_clients_txt_any') . ' ' . self::getMcpPrompt() : self::getInfoText()),
                 bx_api_get_block('grid', $oGrid->getCodeAPI()),
             ], is_array($mixedApps) ? $mixedApps : []);
 
@@ -297,6 +297,14 @@ class BxDolApiTokens
     }
 
     /**
+     * What a person tells any assistant, so that it connects itself (BxDolMcpServer::serveGuide).
+     */
+    public static function getMcpPrompt()
+    {
+        return _t('_sys_api_mcp_clients_txt_prompt', BxDolMcpServer::getGuideUrl());
+    }
+
+    /**
      * The "Connect an assistant" part of Connectors: getMcpClients() as fields to copy and buttons.
      * @param BxDolTemplate|null $oTemplate the site's or Studio's
      */
@@ -326,6 +334,9 @@ class BxDolApiTokens
 
         return $oTemplate->parseHtmlByName('api_mcp_clients.html', [
             'txt_title' => _t('_sys_api_mcp_clients_txt_title'),
+            'txt_any' => _t('_sys_api_mcp_clients_txt_any'),
+            'txt_copy' => _t('_sys_api_tokens_btn_copy'),
+            'prompt' => bx_html_attribute(self::getMcpPrompt()),
             'txt_command' => _t('_sys_api_mcp_clients_txt_command'),
             'txt_web' => _t('_sys_api_mcp_clients_txt_web'),
             'bx_repeat:commands' => $aCommands,

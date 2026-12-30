@@ -2461,8 +2461,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
             'content_info_object' =>  isset($CNF['OBJECT_CMTS_CONTENT_INFO']) ? $CNF['OBJECT_CMTS_CONTENT_INFO'] : '',
             'data' => array_merge(array('comment_id' => $iId), $aData)
         );
-        if ($iContextId > 0)
-            $AuditParams['context_profile_title'] = BxDolProfile::getInstance($iContextId)->getDisplayName();
+        if ($iContextId > 0 && ($oContext = BxDolProfile::getInstance($iContextId)) !== false)
+            $AuditParams['context_profile_title'] = $oContext->getDisplayName();
         
         return $AuditParams;
     }

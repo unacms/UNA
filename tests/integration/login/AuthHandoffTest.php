@@ -106,6 +106,14 @@ class AuthHandoffTest extends BxDolIntegrationTestCase
         $this->assertSame($bAllowed, BxDolAuthHandoff::start($sUrl, BxDolAuthHandoff::getChallenge($this->bxVerifier()), 'bx_facebook'));
     }
 
+    public function testAnAppUrlHasItsOwnPathOnly(): void
+    {
+        $this->assertSame(self::APP . '/payment/complete', BxDolAuthHandoff::getAppUrl(self::APP . '/payment/complete', '/payment/complete'));
+        $this->assertFalse(BxDolAuthHandoff::getAppUrl(self::APP . '/auth/complete', '/payment/complete'));
+        $this->assertFalse(BxDolAuthHandoff::getAppUrl('evil-app://handoff/payment/complete', '/payment/complete'), 'an origin not listed');
+        $this->assertFalse(BxDolAuthHandoff::getReturnUrl(self::APP . '/payment/complete'), 'no sign-in codes there');
+    }
+
     public function testStartNeedsAPkceChallenge(): void
     {
         foreach (['', 'plain-verifier', str_repeat('a', 42), str_repeat('a', 44), str_repeat('+', 43)] as $sChallenge)
