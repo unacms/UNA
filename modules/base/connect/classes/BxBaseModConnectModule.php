@@ -450,7 +450,8 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
             $aInput = $oFormAccount->aInputs['receive_news'] ?? [];
             if (!array_key_exists('receive_news', $aFieldsAccount) && isset(BxDolForm::$TYPES_CHECKBOX[$aInput['type'] ?? ''])
                 && empty($aInput['attrs']['disabled']) && empty($aInput['attrs']['readonly'])
-                && in_array($this->getName(), explode(',', (string)getParam('sys_account_connect_news')), true)) {
+                && in_array($this->getName(), explode(',', (string)getParam('sys_account_connect_news')), true)
+                && BxDolForm::isVisible($aInput)) {
                 $aFieldsAccount['receive_news'] = 1;
             }
 

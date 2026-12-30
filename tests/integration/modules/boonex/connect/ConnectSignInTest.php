@@ -175,6 +175,15 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
             $oForm->aInputs['receive_news'] = ['type' => 'switcher', 'name' => 'receive_news', 'value' => '1', 'attrs' => ['disabled' => true]];
             $this->assertArrayNotHasKey('receive_news', $o->_createProfileRaw($aRemote)['profile_fields']);
             unset($oForm->aInputs['receive_news']['attrs']['disabled']);
+            $oForm->aInputs['receive_news']['attrs']['readonly'] = true;
+            $this->assertArrayNotHasKey('receive_news', $o->_createProfileRaw($aRemote)['profile_fields']);
+            unset($oForm->aInputs['receive_news']['attrs']['readonly']);
+
+            // An active field can still be hidden from the current viewer in Forms.
+            $oForm->aInputs['receive_news']['visible_for_levels'] = 0;
+            $this->assertFalse(BxDolForm::isVisible($oForm->aInputs['receive_news']));
+            $this->assertArrayNotHasKey('receive_news', $o->_createProfileRaw($aRemote)['profile_fields']);
+            unset($oForm->aInputs['receive_news']['visible_for_levels']);
             $aJoin = $o->_createProfileRaw($aRemote);
             $this->assertSame(1, $aJoin['profile_fields']['receive_news']);
             $oForm->initChecker($aJoin['profile_fields']);
