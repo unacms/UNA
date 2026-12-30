@@ -221,6 +221,11 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
         return BxDolTemplate::getInstance()->parseHtmlByName('wiki_contents.html', $aVars);
     }
 
+    public static function isReportLanguageCode($sLang): bool
+    {
+        return (bool)preg_match('/^[a-z]+$/', $sLang);
+    }
+
     /**
      * Generate list of wiki blocks with missing translations for the given language
      */
@@ -229,7 +234,7 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
         if (!$sLang)
             $sLang = bx_lang_name();
 
-        if (!$this->isAllowed('edit') && !$this->isAllowed('translate') || !preg_match("/^[a-z]+$/", $sLang))
+        if (!$this->isAllowed('edit') && !$this->isAllowed('translate') || !self::isReportLanguageCode($sLang))
             return _t('_sys_txt_access_denied');
 
         if (!BxDolLanguages::getInstance()->getLangId($sLang))
@@ -274,7 +279,7 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
         if (!$sLang)
             $sLang = bx_lang_name();
 
-        if (!$this->isAllowed('edit') && !$this->isAllowed('translate') || !preg_match("/^[a-z]+$/", $sLang))
+        if (!$this->isAllowed('edit') && !$this->isAllowed('translate') || !self::isReportLanguageCode($sLang))
             return _t('_sys_txt_access_denied');
 
         if (!BxDolLanguages::getInstance()->getLangId($sLang))
@@ -474,6 +479,7 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
                 'block_id' => $iBlockId,
                 'wiki_action_uri' => $this->getUri(),
                 'action' => 'delete-version',
+                'bx_if:macros' => ['condition' => false, 'content' => []],
                 'txt_open_editor' => bx_js_string(_t('_sys_wiki_open_in_editor')),
             ));
         }
@@ -670,6 +676,23 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
         return BxDolTemplate::getInstance()->parseHtmlByName('wiki_history.html', $aVars);
     }
 
+    /** Rendering a picker must not consume a use of the form's macro permission. */
+    protected function getMacroPicker(): array
+    {
+        $sModule = $this->getModule();
+        $aOptions = [];
+        if (BxDolModuleQuery::getInstance()->isEnabledByName($sModule) && bx_is_srv($sModule, 'get_wiki_macro_options')
+            && (isAdmin() || checkActionModule(bx_get_logged_profile_id(), 'use macros', 'system')[CHECK_ACTION_RESULT] === CHECK_ACTION_RESULT_ALLOWED)) {
+            foreach (bx_srv($sModule, 'get_wiki_macro_options') as $sValue => $sTitle)
+                $aOptions[] = [
+                    'macro_value' => htmlspecialchars($sValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                    'macro_title' => htmlspecialchars($sTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                ];
+        }
+
+        return ['condition' => !empty($aOptions), 'content' => ['bx_repeat:options' => $aOptions]];
+    }
+
     public function actionTranslate ($iBlockId = 0)
     {
         return $this->actionEdit($iBlockId, true);
@@ -776,6 +799,7 @@ class BxDolWiki extends BxDolFactory implements iBxDolFactoryObject
                 'block_id' => $iBlockId,
                 'wiki_action_uri' => $this->getUri(),
                 'action' => $bTranslate ? 'translate' : 'edit',
+                'bx_if:macros' => $this->getMacroPicker(),
                 'txt_open_editor' => bx_js_string(_t('_sys_wiki_open_in_editor')),
             ]);
         } 

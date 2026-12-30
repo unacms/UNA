@@ -5675,6 +5675,7 @@
     <string name="_sys_wiki_copy"><![CDATA[Копировать в буфер обмена]]></string>
     <string name="_sys_wiki_open_in_editor"><![CDATA[Открыть в редакторе]]></string>
     <string name="_sys_wiki_external_editor_references_comment"><![CDATA[ВНИМАНИЕ: не меняйте это сообщение и строки ниже]]></string>
+	<string name="_sys_wiki_insert_macro"><![CDATA[Вставить макрос]]></string>
 
 	<string name="_adm_lmi_cpt_groups_roles"><![CDATA[Роли]]></string>
 	<string name="_adm_form_txt_groups_roles_add_popup"><![CDATA[Создать роль]]></string>
