@@ -538,7 +538,7 @@ function sendMailTemplateSystem($sTemplateName, $aReplaceVars = array(), $iEmail
  * @param $iRecipientID - ID of recipient profile
  * @param $aPlus - Array of additional information
  * @param $iEmailType - email message type: BX_EMAIL_SYSTEM, BX_EMAIL_NOTIFY or BX_EMAIL_MASS
- * @param $sEmailFlag - use 'html' for HTML email message
+ * @param $sEmailFlag - 'html' or 'text' for templates, 'literal_text' for plain, untemplated subject and body
  * @param $isDisableAlert - disable alert
  * @param $aCustomHeaders - custom email headers
  * @param $bAddToQueue - add message to email queue
@@ -584,8 +584,10 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
     if ($aAccountInfo && BX_EMAIL_NOTIFY == $iEmailType && (!$aAccountInfo['email_confirmed'] || !$aAccountInfo['receive_updates']))
         return false;
 
-    // decode HTML entities in the subj
-    $sMailSubject = html_entity_decode($sMailSubject, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
+    // User-authored literal text must reach the transport without template expansion or HTML conversion.
+    $bLiteral = $sEmailFlag === 'literal_text';
+    if (!$bLiteral)
+        $sMailSubject = html_entity_decode($sMailSubject, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401, 'UTF-8');
 
     if($bAddToQueue && BxDolQueueEmail::getInstance()->add($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders))
         return true;
@@ -603,14 +605,14 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
     $sSiteTitle = !$isDisableAlert ? getParam('site_title') : 'UNA ' . BX_DOL_VERSION;
 
     // add unsubscribe link
-    if (!$isDisableAlert && empty($aPlus['unsubscribe'])) {
+    if (!$bLiteral && !$isDisableAlert && empty($aPlus['unsubscribe'])) {
         $aPlus['unsubscribe'] = '';
         if ($oAccount && (BX_EMAIL_MASS == $iEmailType || BX_EMAIL_NOTIFY == $iEmailType))
             $aPlus['unsubscribe'] = ($sLink = $oAccount->getUnsubscribeLink($iEmailType)) ? '<a href="' . BX_DOL_URL_ROOT . $sLink . '">' . _t('_sys_et_txt_unsubscribe') . '</a>' : '';
     }
 
     // parse template
-    if ($aPlus || $iRecipientID || $oAccount) {
+    if (!$bLiteral && ($aPlus || $iRecipientID || $oAccount)) {
         if(!is_array($aPlus))
             $aPlus = [];
 
@@ -716,7 +718,8 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
         $sMailHeader = "Content-type: text/html; charset=UTF-8\r\n" . $sMailHeader;
     else {
         $sMailHeader = "Content-type: text/plain; charset=UTF-8\r\n" . $sMailHeader;
-        $sMailBody = bx_html_to_plain_text($sMailBody);
+        if (!$bLiteral)
+            $sMailBody = bx_html_to_plain_text($sMailBody);
     }
 
     // encode subject

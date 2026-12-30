@@ -95,9 +95,6 @@ class BxBaseFormShareEmail extends BxTemplFormView
 
     protected function deliverShare(string $sEmail, string $sSubject, string $sBody): void
     {
-        // Substitute the note after UNA processes email template markers.
-        sendMail($sEmail, '{share_subject}', '{share_body}', 0, [
-            'share_subject' => $sSubject, 'share_body' => htmlspecialchars($sBody, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-        ], BX_EMAIL_NOTIFY, 'text');
+        sendMail($sEmail, $sSubject, $sBody, 0, [], BX_EMAIL_NOTIFY, 'literal_text');
     }
 }

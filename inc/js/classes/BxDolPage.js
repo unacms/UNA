@@ -218,10 +218,15 @@ BxDolPage.prototype.submitShareEmail = function(oForm)
     if ($button.prop('disabled'))
         return;
 
+    var $content = $form.closest('#sys-share-email-content');
+    $content.find('.bx-share-email-error').addClass('hidden');
     $button.prop('disabled', true);
     $.post(oForm.action, $form.serialize() + '&share_send=1', function(sHtml) {
-        $form.closest('#sys-share-email-content').html(sHtml).bxProcessHtml();
-    }, 'html').always(function() {
+        $form.replaceWith(sHtml);
+        $content.bxProcessHtml();
+    }, 'html').fail(function() {
+        $content.find('.bx-share-email-error').removeClass('hidden');
+    }).always(function() {
         $button.prop('disabled', false);
     });
 };

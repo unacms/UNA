@@ -2,6 +2,18 @@
 
 use PHPUnit\Framework\Attributes\Group;
 
+class ShareEmailCapture extends BxDolAlertsResponse
+{
+    public static array $message = [];
+
+    public function response($oAlert)
+    {
+        $a = $oAlert->aExtras;
+        self::$message = [$a['subject'], $a['body'], $a['html']];
+        $oAlert->aExtras['override_result'] = true;
+    }
+}
+
 #[Group('integration')]
 class ShareEmailTest extends BxDolIntegrationTestCase
 {
@@ -49,6 +61,7 @@ class ShareEmailTest extends BxDolIntegrationTestCase
 
         $this->bxLoginAsUser();
         $this->assertContains('social-sharing-email', $oMenu->getMenuItemsNames());
+        $this->assertStringContainsString('share_recipient', $this->popup($sUrl . '#team'));
         $sHtml = $this->popup($sUrl . '&token=drop-me');
         $this->assertStringContainsString('share_recipient', $sHtml);
         $this->assertStringContainsString(_t('_sys_share_email_intro'), $sHtml);
@@ -56,6 +69,32 @@ class ShareEmailTest extends BxDolIntegrationTestCase
         foreach (['https://example.test/page.php?i=about', BX_DOL_URL_ROOT . 'page.php?i=no-such-page-uri',
             $sUrl . '&id[]=1', $sUrl . '&id=1', BX_DOL_URL_ROOT . 'login.php?i=about'] as $sInvalid)
             $this->assertStringNotContainsString('share_recipient', $this->popup($sInvalid));
+    }
+
+    public function testMailTransportReceivesLiteralText(): void
+    {
+        new BxDolAlerts('system', 'phpunit_init', 0, 0);
+        $oCache = new ReflectionProperty(BxDolAlerts::class, '_aCacheData');
+        $aCache = $aBackup = $oCache->getValue();
+        $sId = 'phpunit_share_mail';
+        $aCache['handlers'][$sId] = [
+            'name' => $sId, 'class' => ShareEmailCapture::class, 'active' => 1,
+            'file' => 'tests/integration/meta/ShareEmailTest.php', 'service_call' => '',
+        ];
+        $aCache['alerts']['system']['check_send_mail'] = [];
+        $aCache['alerts']['system']['before_send_mail'] = [$sId];
+        $oCache->setValue(null, $aCache);
+        try {
+            $sSubject = 'Testing {share_body} <bx_url_root /> &amp; "quotes"';
+            $sBody = "I'm testing \"A & B\" <tag> {site_title} {dol_options}\npage.php?i=view-post&id=5";
+            $oForm = new BxBaseFormShareEmail('sys_home', BX_DOL_URL_ROOT . 'about');
+            $oSend = new ReflectionMethod($oForm, 'deliverShare');
+            $oSend->invoke($oForm, 'share-test@example.test', $sSubject, $sBody);
+            $this->assertSame([$sSubject, $sBody, false], ShareEmailCapture::$message);
+        } finally {
+            ShareEmailCapture::$message = [];
+            $oCache->setValue(null, $aBackup);
+        }
     }
 
     public function testOnlyValidSubmissionsConsumeTheHourlyAllowance(): void

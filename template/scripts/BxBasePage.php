@@ -108,7 +108,7 @@ class BxBasePage extends BxDolPage
         if (!str_starts_with($sUrl, BX_DOL_URL_ROOT))
             return '';
 
-        [$sPath, $aParams] = bx_get_base_url($sUrl);
+        [$sPath, $aParams] = bx_get_base_url(explode('#', $sUrl, 2)[0]);
         $sUri = $aParams['i'] ?? '';
         if (!in_array($sPath, ['page.php', BX_DOL_URL_ROOT . 'page.php'], true)
             || !is_string($sUri) || !BxDolPageQuery::getPageObjectNameByURI($sUri))
