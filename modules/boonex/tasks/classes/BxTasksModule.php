@@ -2781,6 +2781,8 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         if(!$this->_oDb->claimTask($iContentId, $iProfileId, $iNow + (int)$iLease))
             return false;
 
+        BxDolAgentMark::replace($CNF['MARK_CLAIM'], $iContentId, $iProfileId);
+
         $this->_logState($iContentId, BX_TASKS_STATE_IN_PROGRESS);
 
         if(($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION'])) !== false) {

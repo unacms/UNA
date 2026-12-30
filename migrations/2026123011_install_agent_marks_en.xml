@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_agents_mark_via"><![CDATA[via {0}]]></string_add>
+    <string_add name="_sys_agents_mark_private"><![CDATA[Only you see this mark]]></string_add>
+    <string_add name="_sys_agents_clients"><![CDATA[AI assistants]]></string_add>
+    <string_add name="_sys_agents_clients_txt_info"><![CDATA[Messages, tasks and comments an assistant adds are yours, as if you wrote them, with a mark such as "via Claude". Only you see the mark. Turn on "Show to others" and everyone sees it on what the assistant adds from then on.]]></string_add>
+    <string_add name="_sys_agents_clients_txt_name"><![CDATA[Name]]></string_add>
+    <string_add name="_sys_agents_clients_txt_name_info"><![CDATA[How the assistant is called in its marks, such as Claude or Cursor]]></string_add>
+    <string_add name="_sys_agents_clients_txt_public"><![CDATA[Show to others]]></string_add>
+    <string_add name="_sys_agents_clients_btn_edit"><![CDATA[Rename]]></string_add>
+    <string_add name="_sys_agents_clients_btn_save"><![CDATA[Save]]></string_add>
+    <string_add name="_sys_agents_clients_popup_edit"><![CDATA[Rename assistant]]></string_add>
+    <string_add name="_sys_agents_clients_err_name"><![CDATA[The name must be 1 to {0} characters long]]></string_add>
+</resources>

@@ -541,6 +541,9 @@ class BxDolMcpServer
         // what the tool changes is written to the Studio log under the MCP protocol
         BxDolAdminLog::setProtocol('mcp');
         try {
+            // and what it adds is marked as this assistant's
+            BxDolAgentMark::enter($this->_oAuth);
+
             if ($aTool['kind'] === 'upload')
                 return $this->_callUploadTool($aArgs);
             return $aTool['kind'] === 'api' ? $this->_callApiTool($aTool, $aArgs) : $this->_callAgentTool($aTool, $aArgs);
@@ -554,6 +557,7 @@ class BxDolMcpServer
             return self::toolError($aTool['kind'] === 'api' ? 'Something went wrong on the server' : $e->getMessage());
         }
         finally {
+            BxDolAgentMark::leave();
             BxDolAdminLog::setProtocol('');
         }
     }

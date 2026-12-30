@@ -786,6 +786,8 @@ class BxMessengerServices extends BxDol
             // Messages of the page saved by the viewer, one query for the page.
             $aSavedJots = array_map('intval', $this->_oModule->_oDb->getSavedJotsByIds($this->_iProfileId, array_column($aJots, $CNF['FIELD_MESSAGE_ID'])));
 
+            BxDolAgentMark::prime($CNF['TABLE_MESSAGES'], array_column($aJots, $CNF['FIELD_MESSAGE_ID']));
+
             // The message each reply's thread starts with, one query per level for the whole page.
             $aThreadRoots = $this->_oModule->_oDb->getReplyThreadRoots(array_column(array_filter($aJots, function($aJot) use ($CNF) {
                 return (int)$aJot[$CNF['FIELD_MESSAGE_REPLY']];
@@ -856,7 +858,9 @@ class BxMessengerServices extends BxDol
                     'reply_message' => $sReplyMessage,
                     'replies' => $aRepliesCounts[(int)$iJotId] ?? 0,
                     'thread' => $iThread && $iThread != $iJotId ? $iThread : 0,
-                    'saved' => in_array((int)$iJotId, $aSavedJots) ? 1 : 0
+                    'saved' => in_array((int)$iJotId, $aSavedJots) ? 1 : 0,
+                    // a socket event, which anyone may listen to, says only what everyone may see
+                    'agent' => BxDolAgentMark::get($CNF['TABLE_MESSAGES'], (int)$iJotId, $bBroadcast)
                 ]);
             }
         }

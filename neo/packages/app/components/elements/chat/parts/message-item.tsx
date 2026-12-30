@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View, Row } from 'app/design/view';
 import Profile from 'app/ui/molecules/profile/profile';
 import Time from 'app/ui/atoms/time';
+import AgentMark, { type AgentMarkData } from 'app/ui/atoms/agent-mark';
 
 type MessageItemProps = {
     /** Profile props (`display_name`, `url_avatar`, …). */
@@ -14,6 +15,8 @@ type MessageItemProps = {
     footer?: ReactNode;
     /** Small marks before the time in the card header (e.g. saved). */
     badges?: ReactNode;
+    /** The AI assistant that sent it in the author's name. */
+    agent?: AgentMarkData | null;
 };
 
 /**
@@ -22,7 +25,7 @@ type MessageItemProps = {
  * (Reply / reactions). Shared by the messenger and the agent chat so both
  * transcripts look the same.
  */
-export default function MessageItem({ author, time, children, footer, badges }: MessageItemProps) {
+export default function MessageItem({ author, time, children, footer, badges, agent }: MessageItemProps) {
     return (
         <View className="w-full px-4 mt-3">
             <Row className="gap-2">
@@ -30,7 +33,10 @@ export default function MessageItem({ author, time, children, footer, badges }: 
                 <View className="flex-auto min-w-0">
                     <View className="bg-card/60 shadow-card-outline dark:shadow-card-outline-deep rounded-xl px-3">
                         <Row className="items-center w-full justify-between gap-1 mb-0.5 pt-2">
-                            <Profile {...author} displayType="unit_wo_image" />
+                            <Row className="items-center gap-1.5 shrink min-w-0">
+                                <Profile {...author} displayType="unit_wo_image" />
+                                <AgentMark agent={agent} />
+                            </Row>
                             {badges || time ? (
                                 <Row className="items-center gap-1.5">
                                     {badges}

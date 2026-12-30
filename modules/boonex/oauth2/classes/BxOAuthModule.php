@@ -982,10 +982,9 @@ class BxOAuthModule extends BxDolModule
 
         $aApps = array();
         foreach ($this->_oDb->getConnectedApps($aProfileIds) as $aRow) {
-            $aNative = BxOAuthUserCredentialsStorage::getNativeAppClient($aRow['client_id']);
             $aApps[] = array(
                 'client_id' => $aRow['client_id'],
-                'title' => $aNative ? $aNative['title'] : ($aRow['title'] !== null && $aRow['title'] !== '' ? $aRow['title'] : $aRow['client_id']),
+                'title' => $this->_getAppTitle($aRow['client_id'], $aRow['title']),
             );
         }
 
@@ -998,7 +997,7 @@ class BxOAuthModule extends BxDolModule
         $aRows = array();
         foreach ($aApps as $aApp)
             $aRows[] = array(
-                'app_title' => $this->_escapeAttribute($aApp['app_title']),
+                'app_title' => $this->_escapeAttribute($aApp['title']),
                 'client_id' => $this->_escapeAttribute($aApp['client_id']),
                 'url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'disconnect',
                 'csrf_token' => $this->_escapeAttribute($this->getAccountToken('disconnect')),
@@ -1014,6 +1013,26 @@ class BxOAuthModule extends BxDolModule
     }
 
     /**
+     * What an app calls itself: the name it registered with, or the site's own app's.
+     * @return string its client id when it has no name, an empty string for no such app
+     */
+    public function serviceGetAppTitle($sClientId)
+    {
+        $aClient = $this->_oDb->getClientsBy(array('type' => 'client_id', 'client_id' => (string)$sClientId));
+
+        return $aClient || BxOAuthUserCredentialsStorage::getNativeAppClient($sClientId) ? $this->_getAppTitle($sClientId, $aClient['title'] ?? '') : '';
+    }
+
+    protected function _getAppTitle($sClientId, $sTitle)
+    {
+        $aNative = BxOAuthUserCredentialsStorage::getNativeAppClient($sClientId);
+        if ($aNative)
+            return $aNative['title'];
+
+        return (string)$sTitle !== '' ? $sTitle : $sClientId;
+    }
+
+    /**
      * Disconnect an app from the signed-in account (POST from serviceConnectedApps): its codes and tokens for the
      * account's profiles are deleted, so it has to be connected again.
      */
@@ -1024,7 +1043,10 @@ class BxOAuthModule extends BxDolModule
         $sClientId = bx_get('client_id');
         $aProfileIds = $this->_getAccountProfileIds();
         if ('POST' == ($_SERVER['REQUEST_METHOD'] ?? '') && is_string($sClientId) && $sClientId !== '' && $aProfileIds && $this->isAccountTokenValid('disconnect', bx_get('csrf_token')))
+        {
             $this->_oDb->disconnectApp($sClientId, $aProfileIds);
+            BxDolAgentMark::onDisconnect(getLoggedId(), array('client_id' => $sClientId));
+        }
 
         header('Location: ' . $sBack, true, 303);
         exit;

@@ -3082,6 +3082,13 @@ export interface components {
             /** @description The agent a new chat goes to; null: no agent for this viewer */
             default_id: components["schemas"]["Id"] | null;
         };
+        /** @description The AI assistant connected over MCP that added something in its person's name (Claude, Cursor ...), as the person named it in account settings > Connectors. */
+        AgentMark: {
+            /** @example Claude */
+            name: string;
+            /** @description Whether everyone sees this mark; false: only the assistant's person does */
+            public: boolean;
+        };
         /** @description A message of a chat with an agent */
         AgentMessage: {
             id: string;
@@ -3315,6 +3322,8 @@ export interface components {
         ChatMessage: {
             id: components["schemas"]["Id"];
             author: components["schemas"]["Profile"] | null;
+            /** @description The AI assistant that added it for its author; null when none did, or when the viewer may not know of it */
+            agent?: components["schemas"]["AgentMark"] | null;
             /** @description Sent by the viewer */
             mine: boolean;
             /** @description PATCH of it would be accepted */
@@ -3362,6 +3371,8 @@ export interface components {
             depth: number;
             /** @description Who wrote it; null for an automated one */
             author?: components["schemas"]["Profile"] | null;
+            /** @description The AI assistant that added it for its author; null when none did, or when the viewer may not know of it */
+            agent?: components["schemas"]["AgentMark"] | null;
             /** @description True for a line the site wrote itself, such as a task's activity ("Eric Novak completed the task"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise */
             automated?: boolean;
             /** @description Plain text: one line per paragraph or line break */
@@ -5546,6 +5557,8 @@ export interface components {
             /** @description Its list's title, the Inbox's as the site names it; null for one in no context */
             list_title: string | null;
             author: components["schemas"]["Profile"] | null;
+            /** @description The AI assistant that added it for its author; null when none did, or when the viewer may not know of it */
+            agent?: components["schemas"]["AgentMark"] | null;
             /** @description Who it is assigned to, the first assigned first */
             assignees: components["schemas"]["Profile"][];
             /**
@@ -5688,6 +5701,8 @@ export interface components {
         /** @description Who holds a task, and until when: then it goes back to Todo, unless the claim is renewed. */
         TaskClaim: {
             holder: components["schemas"]["Profile"];
+            /** @description The AI assistant that added it for its author; null when none did, or when the viewer may not know of it */
+            agent?: components["schemas"]["AgentMark"] | null;
             /**
              * Format: date-time
              * @description When the lease ends, unless it is renewed
