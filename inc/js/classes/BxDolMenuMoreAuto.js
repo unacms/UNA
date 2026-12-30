@@ -225,7 +225,8 @@ BxDolMenuMoreAuto.prototype.more = function(oElement)
 
     oElement.parents('li:first').find('#' + this._aHtmlIds['more_auto_popup']).dolPopup({
         pointer: {
-            el: oElement
+            el: oElement,
+            flip: oElement.closest('[data-bx-popup-flip="true"]').length > 0
         },
         moveToDocRoot: false,
         cssClass: 'bx-popup-menu',

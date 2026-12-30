@@ -21,7 +21,8 @@ function bx_media_gallery_actions(lightbox, e) {
     };
 
     lightbox.on('keydown', event => {
-        if ($(event.originalEvent.target).closest('.bx-popup-applied').length)
+        // A dialog can be visible before it receives focus.
+        if ($(event.originalEvent.target).closest('.bx-popup-applied').length || $('.bx-popup-applied:visible').length)
             event.preventDefault();
     });
     lightbox.on('uiRegister', () => {
@@ -31,6 +32,7 @@ function bx_media_gallery_actions(lightbox, e) {
             isButton: false,
             onInit: element => {
                 panel = element;
+                panel.dataset.bxPopupFlip = 'true';
                 panel.classList.add('bx-popup-width', 'bx-popup-color-bg', 'bx-def-border-radius-block');
                 element.addEventListener('click', event => event.stopPropagation());
             }
