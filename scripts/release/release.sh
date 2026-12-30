@@ -210,7 +210,7 @@ package)
     container=una-release-patch-$$
     trap 'docker rm -f "$container" > /dev/null 2>&1 || true' EXIT
     patch="UNA-Patch-v.$(dotted "$from")-to-v.$(dotted "$version").zip"
-    git archive HEAD build.xml upgrade | docker run -i --name "$container" -w /build "$image" bash -euc '
+    git archive HEAD build.xml scripts/release/patch-path.php upgrade | docker run -i --name "$container" -w /build "$image" bash -euc '
         tar -x -C /build
         phing -Dversion_from="'"$(dotted "$from")"'" -Dversion_to="'"$(dotted "$version")"'" package_upgrade
         test -f "packages/'"$patch"'"'

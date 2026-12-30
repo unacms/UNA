@@ -238,6 +238,11 @@
              (propertyprompt, used here before, is not in Phing 3) -->
         <input propertyName="version_from" message="Enter version to upgrade from" />
         <input propertyName="version_to" message="Enter version to upgrade to" />
+        <exec executable="${php}" dir="${project.basedir}" checkreturn="true" outputProperty="upgrade_steps">
+            <arg value="scripts/release/patch-path.php" />
+            <arg value="${version_from}" />
+            <arg value="${version_to}" />
+        </exec>
         <property name="package_name" value="UNA-Patch-v.${version_from}-to-v.${version_to}" override="yes" />
         <property name="package_file" value="${package_name}.zip" />
         <echo msg="Packaging ${package_file} file..." />
@@ -247,11 +252,9 @@
         <delete file="${project.basedir}/packages/${package_file}" quiet="true" />
 
         <copy todir="${project.basedir}/packages/tmp/${package_name}">
-            <fileset dir="${project.basedir}/upgrade" defaultexcludes="true">
+            <fileset dir="${project.basedir}/upgrade" defaultexcludes="true" includes="${upgrade_steps}">
                 <include name="classes/**/*" />
                 <include name="BxDolUpgradeCron.php" />
-                <include name="files/${version_from}-*/**/*" />
-                <include name="files/*-${version_to}/**/*" />
             </fileset>
         </copy>
 
