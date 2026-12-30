@@ -116,7 +116,7 @@ function bx_form_textarea_init(e) {
                 if (oUrl.origin !== location.origin)
                     break;
                 return $.post(oUrl.href, {a: 'check_email_format', email: sValue}, function(oData) {
-                    if (oData && oData.valid === false)
+                    if (oData?.valid === false)
                         showError();
                 }, 'json');
         }
@@ -128,7 +128,7 @@ function bx_form_textarea_init(e) {
         var eField = eRow.find('input[type=text], input[type=email], textarea').first();
         var eWarn = eRow.children('.bx-form-warn');
         var oRule = eRow.data('bx-field-check');
-        if (!eField.length || !eWarn.length || !oRule || !oRule.error || eRow.data('bx-check-bound') || eWarn.text().trim())
+        if (!eField.length || !eWarn.length || !oRule?.error || eRow.data('bx-check-bound') || eWarn.text().trim())
             return;
 
         eRow.data('bx-check-bound', true);

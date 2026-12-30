@@ -1293,33 +1293,40 @@ BLAH;
     // fields, change state or return its own message at submission time.
     protected function getFieldFeedbackRule($aInput)
     {
-        if ($this->_bGenFormApi || $this->_bViewMode || !$this->bEnableErrorIcon ||
-            !($this->aParams['live_validation'] ?? true) || !($aInput['live_validation'] ?? true) ||
-            $this->_sChecker !== 'BxDolFormChecker' || !empty($this->_sCheckerHelper))
-            return [];
-
         $aCheck = $aInput['checker'] ?? [];
-        if (empty($aCheck['error']) || !is_string($aCheck['error']) || !empty($aInput['error']) ||
-            empty($aInput['name']) || str_contains($aInput['name'], '[') || !empty($aInput['secret']) ||
-            !empty($aInput['html']) || !empty($aInput['code']) || !in_array($aInput['type'] ?? '', ['text', 'textarea'], true))
+        if (!$this->supportsFieldFeedback($aInput) || empty($aCheck['error']) || !is_string($aCheck['error'])) {
             return [];
+        }
 
         $aRule = ['func' => $aCheck['func'] ?? ''];
-        if ($aInput['type'] !== 'text' && in_array($aRule['func'], ['Email', 'EmailOrEmpty'], true))
-            return [];
-
         if ($aRule['func'] === 'Length') {
             $aBounds = is_array($aCheck['params'] ?? null) ? array_values($aCheck['params']) : [];
-            if (count($aBounds) !== 2 || !is_numeric($aBounds[0]) || !is_numeric($aBounds[1]))
+            if (count($aBounds) !== 2 || !is_numeric($aBounds[0]) || !is_numeric($aBounds[1])) {
                 return [];
-
+            }
             $aRule['bounds'] = array_map('intval', $aBounds);
         }
-        elseif (!in_array($aRule['func'], ['Avail', 'Email', 'EmailOrEmpty'], true) || !empty($aCheck['params']))
+        elseif (!empty($aCheck['params']) || !$this->supportsSimpleFeedback($aInput['type'], $aRule['func'])) {
             return [];
+        }
 
         $aRule['error'] = trim(strip_tags($aCheck['error']));
         return $aRule['error'] === '' ? [] : $aRule;
+    }
+
+    private function supportsFieldFeedback($aInput)
+    {
+        return !$this->_bGenFormApi && !$this->_bViewMode && $this->bEnableErrorIcon &&
+            ($this->aParams['live_validation'] ?? true) && ($aInput['live_validation'] ?? true) &&
+            $this->_sChecker === 'BxDolFormChecker' && empty($this->_sCheckerHelper) &&
+            empty($aInput['error']) && !empty($aInput['name']) && !str_contains($aInput['name'], '[') &&
+            empty($aInput['secret']) && empty($aInput['html']) && empty($aInput['code']) &&
+            in_array($aInput['type'] ?? '', ['text', 'textarea'], true);
+    }
+
+    private function supportsSimpleFeedback($sType, $sFunc)
+    {
+        return $sFunc === 'Avail' || ($sType === 'text' && in_array($sFunc, ['Email', 'EmailOrEmpty'], true));
     }
 
     /**
@@ -1355,8 +1362,9 @@ BLAH;
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
             $this->_addInplaceTextAttr($aInput, $sCaption);
             $aRule = $this->getFieldFeedbackRule($aInput);
-            if ($aRule)
+            if ($aRule) {
                 $aInput['tr_attrs']['data-bx-field-check'] = json_encode($aRule, JSON_HEX_AMP);
+            }
         }
 
         /*
