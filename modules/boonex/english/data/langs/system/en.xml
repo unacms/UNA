@@ -3069,6 +3069,17 @@
     <string name="_sys_api_tokens_err_expires"><![CDATA[Choose when the token expires]]></string>
     <string name="_sys_api_tokens_err_profile"><![CDATA[Choose one of your profiles]]></string>
     <string name="_sys_api_tokens_err_too_many"><![CDATA[You can have at most {0} tokens. Revoke one you no longer use first.]]></string>
+    <string name="_sys_agents_mark_via"><![CDATA[via {0}]]></string>
+    <string name="_sys_agents_mark_private"><![CDATA[Only you see this mark]]></string>
+    <string name="_sys_agents_clients"><![CDATA[AI assistants]]></string>
+    <string name="_sys_agents_clients_txt_info"><![CDATA[Messages, tasks and comments an assistant adds are yours, as if you wrote them, with a mark such as "via Claude". Only you see the mark. Turn on "Show to others" and everyone sees it on what the assistant adds from then on.]]></string>
+    <string name="_sys_agents_clients_txt_name"><![CDATA[Name]]></string>
+    <string name="_sys_agents_clients_txt_name_info"><![CDATA[How the assistant is called in its marks, such as Claude or Cursor]]></string>
+    <string name="_sys_agents_clients_txt_public"><![CDATA[Show to others]]></string>
+    <string name="_sys_agents_clients_btn_edit"><![CDATA[Rename]]></string>
+    <string name="_sys_agents_clients_btn_save"><![CDATA[Save]]></string>
+    <string name="_sys_agents_clients_popup_edit"><![CDATA[Rename assistant]]></string>
+    <string name="_sys_agents_clients_err_name"><![CDATA[The name must be 1 to {0} characters long]]></string>
     <string name="_sys_agents_agent_not_found"><![CDATA[Agent was not found or is inactive.]]></string>
     <string name="_sys_agents_agents_txt_name"><![CDATA[Name]]></string>
     <string name="_sys_agents_agents_txt_model"><![CDATA[Model]]></string>

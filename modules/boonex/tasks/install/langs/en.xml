@@ -675,6 +675,7 @@
     <string name="_bx_tasks_txt_estimate"><![CDATA[Estimate: {0}]]></string>
     <string name="_bx_tasks_txt_set"><![CDATA[set...]]></string>
     <string name="_bx_tasks_form_entry_input_claimed_by"><![CDATA[Working on it]]></string>
+    <string name="_bx_tasks_form_entry_input_agent"><![CDATA[Added via]]></string>
     <string name="_bx_tasks_form_entry_input_lease_until"><![CDATA[Until]]></string>
     <string name="_bx_tasks_form_entry_input_depends_on"><![CDATA[Waits for]]></string>
     <string name="_bx_tasks_form_entry_input_question"><![CDATA[Needs an answer]]></string>

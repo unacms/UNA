@@ -166,7 +166,11 @@ class BxDolApiTokens
      */
     public static function revoke($iId, $iAccountId)
     {
-        return BxDolApiQuery::getInstance()->deleteToken($iId, $iAccountId);
+        if (!BxDolApiQuery::getInstance()->deleteToken($iId, $iAccountId))
+            return false;
+
+        BxDolAgentMark::onDisconnect($iAccountId, ['personal_id' => $iId]);
+        return true;
     }
 
     public static function revokeAll($iAccountId)
@@ -194,13 +198,15 @@ class BxDolApiTokens
         // the apps the account connected with OAuth (an AI assistant that signed in, the desktop app)
         $bOAuth = BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth');
         $mixedApps = $bOAuth ? bx_srv('bx_oauth', 'connected_apps') : '';
+        // the assistants among them, and those with a token: their names, and who sees them on what they add
+        $mixedAgents = BxDolAgentMark::getBlockCode($oTemplate);
 
         // the apps (NEO): what it is for and where to connect, then the grid
         if (bx_is_api())
             return array_merge([
                 bx_api_get_block('msg', BxDolMcpServer::isEnabled() ? self::getInfoText() . ' ' . _t('_sys_api_tokens_txt_mcp_url') . ': ' . self::getMcpUrl() . '. ' . _t('_sys_api_mcp_clients_txt_any') . ' ' . self::getMcpPrompt() : self::getInfoText()),
                 bx_api_get_block('grid', $oGrid->getCodeAPI()),
-            ], is_array($mixedApps) ? $mixedApps : []);
+            ], $mixedAgents, is_array($mixedApps) ? $mixedApps : []);
 
         if (!$oTemplate)
             $oTemplate = BxDolTemplate::getInstance();
@@ -212,6 +218,7 @@ class BxDolApiTokens
             'mcp_url' => bx_html_attribute(self::getMcpUrl()),
             'clients' => BxDolMcpServer::isEnabled() ? self::getMcpClientsCode($oTemplate) : '',
             'grid' => $oGrid->getCode(),
+            'agents' => $mixedAgents,
             'apps' => is_string($mixedApps) ? $mixedApps : '',
         ]);
     }

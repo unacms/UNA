@@ -674,6 +674,27 @@ class BxDolApiV2Map
     }
 
     /**
+     * The AI assistant's mark on what it added (BxDolAgentMark).
+     */
+    public static function agentMarkSchema()
+    {
+        return [
+            'type' => 'object',
+            'description' => 'The AI assistant connected over MCP that added something in its person\'s name (Claude, Cursor ...), as the person named it in account settings > Connectors.',
+            'required' => ['name', 'public'],
+            'properties' => [
+                'name' => ['type' => 'string', 'example' => 'Claude'],
+                'public' => ['type' => 'boolean', 'description' => 'Whether everyone sees this mark; false: only the assistant\'s person does'],
+            ],
+        ];
+    }
+
+    public static function agentMarkOrNullSchema()
+    {
+        return ['oneOf' => [['$ref' => '#/components/schemas/AgentMark'], ['type' => 'null']], 'description' => 'The AI assistant that added it for its author; null when none did, or when the viewer may not know of it'];
+    }
+
+    /**
      * An embedded Profile or null, for properties of other schemas.
      */
     public static function profileOrNullSchema()

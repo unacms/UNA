@@ -32,6 +32,12 @@ own you can make a separate profile and approve it with "Act only as this profil
 what it did and what you did. It is not needed to run several at once: they never get the same task,
 with one profile either. The profile has to be a member of the group or project whose tasks it works on.
 
+**Which assistant did it.** With one profile, tasks, comments and messages an assistant adds, and the
+task it works on now, are marked with its name ("via Claude", "Working on it: Eric Novak · Claude").
+Only you see that. In Connectors, under "AI assistants", you can rename each assistant and turn on
+"Show to others" for the marks it leaves from then on. An assistant is listed there once it has used
+the site.
+
 ## What to ask
 
 | You want | Say |
@@ -119,7 +125,7 @@ comment on or complete it.
 | `tasks claim --ready`, `renew`, `release`, `complete` | `claimNextTask`, `renewTaskClaim`, `releaseTaskClaim`, `updateTask` with a done state |
 | `--needs` | `depends_on_ids` |
 | Labels to route work | Task lists, types and labels; `claimNextTask` takes a list and a type |
-| `--as claude` | A separate profile, when you want one |
+| `--as claude` | Marks with the assistant's name; a separate profile, when you want one |
 | `tasks block` (ask a person) | `askTaskQuestion` |
 | `tasks fail` | A comment, then Cancelled or release |
 | `inbox --wait` | Not here: an assistant checks on a schedule |

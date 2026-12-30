@@ -20206,6 +20206,24 @@
           }
         }
       },
+      "AgentMark": {
+        "type": "object",
+        "description": "The AI assistant connected over MCP that added something in its person's name (Claude, Cursor ...), as the person named it in account settings > Connectors.",
+        "required": [
+          "name",
+          "public"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Claude"
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Whether everyone sees this mark; false: only the assistant's person does"
+          }
+        }
+      },
       "AgentMessage": {
         "type": "object",
         "description": "A message of a chat with an agent",
@@ -20978,6 +20996,17 @@
               }
             ]
           },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
+          },
           "mine": {
             "type": "boolean",
             "description": "Sent by the viewer"
@@ -21144,6 +21173,17 @@
               }
             ],
             "description": "Who wrote it; null for an automated one"
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
           },
           "automated": {
             "type": "boolean",
@@ -27752,6 +27792,17 @@
               }
             ]
           },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
+          },
           "assignees": {
             "type": "array",
             "items": {
@@ -28303,6 +28354,17 @@
         "properties": {
           "holder": {
             "$ref": "#/components/schemas/Profile"
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
           },
           "until": {
             "type": "string",

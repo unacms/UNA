@@ -1239,6 +1239,8 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
 
         BxDolApiTokens::revokeAll($this->_iAccountID);
 
+        BxDolAgentMark::onAccountDelete($this->_iAccountID);
+
         // unset class instance to prevent creating the instance again
         $sClass = __CLASS__ . '_' . $this->_iAccountID;
         unset($GLOBALS['bxDolClasses'][$sClass]);

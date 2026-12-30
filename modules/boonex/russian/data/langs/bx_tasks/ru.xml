@@ -659,6 +659,7 @@
     <string name="_bx_tasks_txt_estimate"><![CDATA[Выделено времени: {0}]]></string>
     <string name="_bx_tasks_txt_set"><![CDATA[set...]]></string>
     <string name="_bx_tasks_form_entry_input_claimed_by"><![CDATA[Сейчас работает]]></string>
+    <string name="_bx_tasks_form_entry_input_agent"><![CDATA[Добавлено через]]></string>
     <string name="_bx_tasks_form_entry_input_lease_until"><![CDATA[До]]></string>
     <string name="_bx_tasks_form_entry_input_depends_on"><![CDATA[Ждёт]]></string>
     <string name="_bx_tasks_form_entry_input_question"><![CDATA[Нужен ответ]]></string>

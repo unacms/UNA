@@ -151,6 +151,7 @@ export default function JotItem({ item, handleReply, onOpenThread, inThread = fa
         <MessageItem
             author={item.author_data || {}}
             time={item.created}
+            agent={item.agent}
             badges={isSaved ? (
                 <View accessibilityLabel={t('Saved')}>
                     <Icon icon="Bookmark" size={14} className="text-primary" />

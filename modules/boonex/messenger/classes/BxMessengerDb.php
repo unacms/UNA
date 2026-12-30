@@ -166,6 +166,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         $this->removeFilesByJotId($iJotId);
         $this->deleteJotReactions($iJotId);
         $this->deleteSavedJotItems($iJotId);
+        BxDolAgentMark::remove($this->CNF['TABLE_MESSAGES'], $iJotId);
 
         if (!$iLotId)
             $iLotId = $this->getLotByJotId($iJotId, true);
@@ -618,6 +619,8 @@ class BxMessengerDb extends BxBaseModGeneralDb
             return false;
 
         $iJotId = $this->lastId();
+        BxDolAgentMark::add($this->CNF['TABLE_MESSAGES'], $iJotId, $iProfileId);
+
         $aParticipants = $this->getParticipantsList($iLotId, true, $iProfileId);
         $this->markAsNewJot($aParticipants, $iLotId, $iJotId);
         return $iJotId;
