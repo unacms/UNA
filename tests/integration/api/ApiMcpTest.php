@@ -185,12 +185,14 @@ class ApiMcpTest extends ApiV2TestCase
     {
         $a = $this->mcpRequest('GET', ['Accept' => 'text/event-stream']);
         $this->assertSame(405, $a['status']);
+        $this->assertSame('POST', BxDolTestPhpServer::header($a, 'allow'));
     }
 
     public function testTheAddressOpenedAsAPageIsTheGuide()
     {
         $a = $this->mcpRequest('GET');
         $this->assertSame(200, $a['status']);
+        $this->assertStringStartsWith('text/markdown', (string)BxDolTestPhpServer::header($a, 'content-type'));
         $this->assertStringContainsString(BxDolApiTokens::getMcpUrl(), $a['body']);
     }
 
