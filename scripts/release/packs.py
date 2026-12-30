@@ -856,6 +856,18 @@ RC5_LEGACY_LAST = '2026120199'
 BASELINE_ID = re.compile(r'\d{10}_[a-z]+_baseline_\d+_\d+_\d+(?:_(?:rc|beta|b|alpha|a)\d+)?(?:_[a-z0-9_]+)?')
 
 
+def migration_meta(content, key):
+    """Match BxDolMigrations::parseMeta(), including a closing PHP or XML comment."""
+    match = re.search(re.escape(key) + r':([^\r\n]*)', content)
+    if not match:
+        return None
+    value = match.group(1).strip(' \t')
+    for closer in ('*/', '-->'):
+        if value.endswith(closer):
+            return value[:-len(closer)].rstrip(' \t')
+    return value
+
+
 def unfolded(root='.'):
     """Return migration files a source release must not ship, grouped by folder."""
     # As BxDolMigrations::validateTree(): migrations/ and modules/<vendor>/<module>/migrations/.
@@ -881,11 +893,11 @@ def unfolded(root='.'):
             stem = os.path.splitext(name)[0]
             baseline = BASELINE_ID.fullmatch(stem)
             if baseline:
-                match = re.search(r'UNA-Migration-Baseline-Covers:[ \t]*([^\r\n]+)', content)
-                if match:
-                    covered.update(match.group(1).split())
-            scoped = re.search(r'UNA-Migration-Scope:[ \t]*(install|enable|app)\b', content)
-            files.append((name, stem, bool(baseline), bool(scoped)))
+                ids = migration_meta(content, 'UNA-Migration-Baseline-Covers')
+                if ids:
+                    covered.update(re.split(r'[\s,]+', ids, flags=re.ASCII))
+            scoped = migration_meta(content, 'UNA-Migration-Scope') in ('install', 'enable', 'app')
+            files.append((name, stem, bool(baseline), scoped))
 
         for name, stem, baseline, scoped in files:
             if not scoped or (not baseline and (name[:10] <= RC5_LEGACY_LAST or stem in covered)):

@@ -6,6 +6,35 @@ from tempfile import TemporaryDirectory
 
 
 class FoldCheckTest(unittest.TestCase):
+    def test_fold_reads_the_first_complete_metadata_value_like_the_runner(self):
+        with TemporaryDirectory() as work:
+            root = Path(work)
+            common = root / 'migrations'
+            common.mkdir()
+            (root / 'modules').mkdir()
+            command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'packs.py'), 'folded']
+
+            baseline = common / '2026121400_install_baseline_15_0_0_rc5.xml'
+            baseline.write_text(
+                '<!-- UNA-Migration-Scope: install-->\n'
+                '<!-- UNA-Migration-Baseline-Covers: 2026120700_install_one,2026120800_install_two-->\n')
+            self.assertEqual(0, subprocess.run(command, cwd=root, capture_output=True).returncode)
+
+            for name, scope in [
+                ('2026120700_install_one', 'install'),
+                ('2026120800_install_two', 'install'),
+                ('2026122300_install_bad', 'install-extra'),
+                ('2026122301_install_bad', 'install extra'),
+                ('2026122302_install_bad', 'invalid\nUNA-Migration-Scope: install'),
+            ]:
+                with self.subTest(name=name):
+                    path = common / (name + '.php')
+                    path.write_text('/* UNA-Migration-Scope: ' + scope + '*/\n')
+                    result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+                    self.assertEqual(1, result.returncode)
+                    self.assertIn(path.name, result.stderr)
+                    path.unlink()
+
     def test_prepare_rejects_leftovers_without_reading_the_runtime_cutoff(self):
         with TemporaryDirectory() as work:
             root = Path(work)
