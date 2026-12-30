@@ -221,14 +221,8 @@ class BxMassMailerModuleTest extends BxDolTestCase
         $sCode = $oDb->addLetter($iCampaignId, $aFirst['email']);
         $this->addQueuedLetter($aFirst['email'], $sCode);
 
-        $oConfig = $this->_oModule->_oConfig;
-        $oTwoProfiles = $this->getMockBuilder(get_class($oDb))
-            ->setConstructorArgs([&$oConfig])
-            ->onlyMethods(['getAccountsByTerms'])->getMock();
-        $oTwoProfiles->expects($this->exactly(2))->method('getAccountsByTerms')->willReturn([$aFirst, $aSecond]);
-        $oWorker = clone $this->_oModule;
-        $oInstances = new ReflectionProperty(BxDolModule::class, '_aInstancesStorage');
-        $oInstances->setValue($oWorker, array_replace($oInstances->getValue($oWorker), ['_oDb' => $oTwoProfiles]));
+        $aProfiles = [$aFirst, $aSecond];
+        $oWorker = $this->workerForRecipients($aProfiles, $aProfiles);
         $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
         $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
 
@@ -237,6 +231,45 @@ class BxMassMailerModuleTest extends BxDolTestCase
         $this->assertCount(2, $aLetters);
         foreach ($aLetters as $aLetter)
             $this->assertSame(1, (int)$aLetter['count']);
+    }
+
+    public function testRejectedLetterDoesNotMarkCampaignSentOrRepeatSuccessfulCopies(): void
+    {
+        $aEmails = $this->recipientEmails();
+        if (!$aEmails)
+            $this->markTestSkipped('No subscribed account with a confirmed email and a profile is installed.');
+
+        $sSegment = 'cst:' . $this->addSegment($aEmails[0]);
+        $iCampaignId = $this->addCampaign($sSegment);
+        $aValid = $this->accounts($sSegment)[0];
+        // sendMail rejects a recipient ending in (2) before delivery.
+        $aRejected = array_replace($aValid, ['email' => $aValid['email'] . '(2)']);
+        $oWorker = $this->workerForRecipients([$aRejected, $aValid], [$aValid]);
+        try {
+            $oWorker->serviceQueueCampaign($iCampaignId);
+            $this->fail('The worker must signal a rejected letter.');
+        }
+        catch (BxMassMailerQueueException $e) {
+            $this->assertSame(0, (int)$this->_oModule->_oDb->getCampaignInfoById($iCampaignId)['date_sent']);
+        }
+        $this->assertSame([$aValid['email']], $this->letterEmails($iCampaignId));
+        $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
+        $this->assertSame([$aValid['email']], $this->letterEmails($iCampaignId));
+        $this->assertCount(1, $this->queuedLetters($iCampaignId));
+    }
+
+    private function workerForRecipients(array $aBefore, array $aAfter)
+    {
+        $oDb = $this->_oModule->_oDb;
+        $oConfig = $this->_oModule->_oConfig;
+        $oRecipients = $this->getMockBuilder(get_class($oDb))
+            ->setConstructorArgs([&$oConfig])
+            ->onlyMethods(['getAccountsByTerms'])->getMock();
+        $oRecipients->expects($this->exactly(2))->method('getAccountsByTerms')->willReturnOnConsecutiveCalls($aBefore, $aAfter);
+        $oWorker = clone $this->_oModule;
+        $oInstances = new ReflectionProperty(BxDolModule::class, '_aInstancesStorage');
+        $oInstances->setValue($oWorker, array_replace($oInstances->getValue($oWorker), ['_oDb' => $oRecipients]));
+        return $oWorker;
     }
 
     /**

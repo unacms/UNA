@@ -9,6 +9,10 @@
 * @{
 */
 
+class BxMassMailerQueueException extends RuntimeException
+{
+}
+
 class BxMassMailerModule extends BxBaseModGeneralModule
 {
     private $aSegments = array();
@@ -628,7 +632,7 @@ class BxMassMailerModule extends BxBaseModGeneralModule
             }
 
             if ($bFailed) {
-                throw new RuntimeException('Some campaign letters could not be queued.');
+                throw new BxMassMailerQueueException('Some campaign letters could not be queued.');
             }
 
             $this->_oDb->sendCampaign($iCampaignId);
@@ -651,7 +655,6 @@ class BxMassMailerModule extends BxBaseModGeneralModule
         $bAccepted = false;
         try {
             $bAccepted = $this->prepareAndSendLetter($sLetterCode, $aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, $bAddToQueue, $bTrackLinks);
-            return $bAccepted;
         }
         finally {
             // A failed attempt must not count as a success when the worker resumes.
@@ -659,6 +662,7 @@ class BxMassMailerModule extends BxBaseModGeneralModule
                 $this->_oDb->discardUnqueuedLetter($iCampaignId, $sLetterCode);
             }
         }
+        return $bAccepted;
     }
 
     private function prepareAndSendLetter($sLetterCode, $aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, $bAddToQueue, $bTrackLinks)

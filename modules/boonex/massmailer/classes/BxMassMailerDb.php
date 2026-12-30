@@ -226,10 +226,11 @@ class BxMassMailerDb extends BxBaseModGeneralDb
 
     public function discardUnqueuedLetter($iCampaignId, $sCode)
     {
-        $CNF = &$this->_oConfig->CNF;
+        $aConfig = $this->_oConfig->CNF;
         $aParams = ['campaign_id' => $iCampaignId, 'code' => $sCode];
-        $this->query("DELETE FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id AND `" . $CNF['FIELD_HASH'] . "` = :code", $aParams);
-        $this->query("DELETE FROM `" . $CNF['TABLE_LINKS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id AND `" . $CNF['FIELD_LETTER_HASH'] . "` = :code", $aParams);
+        $sWhere = " WHERE `" . $aConfig['FIELD_CAMPAIGN_ID'] . "` = :campaign_id AND ";
+        $this->query("DELETE FROM `" . $aConfig['TABLE_LETTERS'] . "`" . $sWhere . "`" . $aConfig['FIELD_HASH'] . "` = :code", $aParams);
+        $this->query("DELETE FROM `" . $aConfig['TABLE_LINKS'] . "`" . $sWhere . "`" . $aConfig['FIELD_LETTER_HASH'] . "` = :code", $aParams);
     }
 
     public function isCampaignExists($iCampaignId)
