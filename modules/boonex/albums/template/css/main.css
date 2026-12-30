@@ -240,6 +240,18 @@
     z-index: 15000;
 }
 
+.pswp__album-actions {
+    position: absolute;
+    inset-inline: 0;
+    bottom: env(safe-area-inset-bottom, 0);
+    margin: auto;
+    max-width: 100%;
+    pointer-events: auto;
+}
+.pswp__album-actions:empty {
+    display: none;
+}
+
 .pswp__caption .pswp__caption__center {
     text-align: center;
 }

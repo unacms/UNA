@@ -341,13 +341,22 @@ class BxAlbumsModule extends BxBaseModTextModule
 
         $CNF = &$this->_oConfig->CNF;
 
-        return parent::serviceEntityAllActions ([$iMediaId, $aMediaInfo], array_merge([
+        $mixedActions = parent::serviceEntityAllActions ([$iMediaId, $aMediaInfo], array_merge([
             'object_menu' => $CNF['OBJECT_MENU_ACTIONS_VIEW_MEDIA_ALL'],
             'object_transcoder' => $CNF['OBJECT_IMAGES_TRANSCODER_BIG'],
             'entry_url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_MEDIA'] . '&id=' . $iMediaId)),
             'entry_title' => $aMediaInfo['title'],
             'entry_thumb' => $aMediaInfo['file_id']
         ], $aParams));
+
+        // Only the media page owns a gallery. Leave app payloads and browse card menus unchanged.
+        if (!$mixedActions || bx_is_api() || isset($aParams['object_menu']))
+            return $mixedActions;
+
+        return $this->_oTemplate->parseHtmlByName('media-gallery-actions.html', [
+            'media_id' => (int)$iMediaId,
+            'actions' => $mixedActions,
+        ]);
     }
 
     /**
