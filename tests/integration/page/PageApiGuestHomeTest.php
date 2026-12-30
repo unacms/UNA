@@ -56,6 +56,7 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
             $_SERVER['HTTP_X_NEO_PLATFORM'] = $this->_mPlatformBackup;
 
         $oDb->cleanMemoryAll();
+        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
         $GLOBALS['glMemCache'] = [];
         parent::tearDown();
     }
@@ -75,7 +76,8 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
 
         if (($sObject = BxDolPageQuery::getPageObjectNameByURI('home')))
             unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
-        // Both renderers remember whether the request that created them served HTML or the API.
+        // The profiles service and its renderers must agree on HTML versus API output.
+        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
         foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
             if (str_starts_with($sKey, 'BxDolMenu!') || str_starts_with($sKey, 'BxDolRecommendation!'))
                 unset($GLOBALS['bxDolClasses'][$sKey]);
@@ -139,8 +141,13 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
         $aData = $this->requestHome();
         $this->assertNotContains('system:block_' . $iMenuBlock, array_merge($this->sources($aData), $this->sources($aData, true)), 'a menu that is off stays out');
 
+        // Another test in the same PHP process can have rendered the HTML home page.
+        $_GET = [];
+        $oHtml = new BxTemplServiceProfiles();
+        $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] = $oHtml;
         $this->bxLoginAsAdmin();
         $this->assertSame([], $this->sources($this->requestHome(), true), 'a member gets none');
+        $this->assertNotSame($oHtml, $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] ?? null);
     }
 
     public function testTheHomeMenuIsForGuests(): void
