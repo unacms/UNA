@@ -353,6 +353,26 @@ export interface paths {
         patch: operations["editComment"];
         trace?: never;
     };
+    "/comments/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete the author attribution, text and attachments of one comment and keep its replies
+         * @description Requires permission to delete this comment. Returns 409 for a leaf or an existing placeholder.
+         */
+        delete: operations["deleteCommentContent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/comments/{id}/replies": {
         parameters: {
             query?: never;
@@ -3360,8 +3380,10 @@ export interface components {
             parent_id?: string | null;
             /** @description 0 for a top-level comment, 1 for a reply, and so on */
             depth: number;
-            /** @description Who wrote it; null for an automated one */
+            /** @description Who wrote it, or null for an automated or deleted comment */
             author?: components["schemas"]["Profile"] | null;
+            /** @description The comment is a placeholder. Its replies and ID are retained. */
+            content_deleted?: boolean;
             /** @description True for a line the site wrote itself, such as a task's activity ("Eric Novak completed the task"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise */
             automated?: boolean;
             /** @description Plain text: one line per paragraph or line break */
@@ -3375,7 +3397,7 @@ export interface components {
             pinned: boolean;
             /** Format: date-time */
             created_at: string;
-            /** @description What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). Null for guests */
+            /** @description What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests */
             viewer: components["schemas"]["ItemViewer"] | null;
         };
         /** @description A connected profile and when the connection was made. */
@@ -7854,6 +7876,84 @@ export interface operations {
             };
             /** @description Invalid fields */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteCommentContent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflicts with the current state */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

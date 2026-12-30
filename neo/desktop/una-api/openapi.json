@@ -2940,6 +2940,109 @@
         }
       }
     },
+    "/comments/{id}/content": {
+      "delete": {
+        "operationId": "deleteCommentContent",
+        "summary": "Delete the author attribution, text and attachments of one comment and keep its replies",
+        "tags": [
+          "comments"
+        ],
+        "description": "Requires permission to delete this comment. Returns 409 for a leaf or an existing placeholder.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/comments/{id}/replies": {
       "get": {
         "operationId": "listReplies",
@@ -21143,7 +21246,11 @@
                 "type": "null"
               }
             ],
-            "description": "Who wrote it; null for an automated one"
+            "description": "Who wrote it, or null for an automated or deleted comment"
+          },
+          "content_deleted": {
+            "type": "boolean",
+            "description": "The comment is a placeholder. Its replies and ID are retained."
           },
           "automated": {
             "type": "boolean",
@@ -21184,7 +21291,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). Null for guests"
+            "description": "What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests"
           }
         }
       },
