@@ -95,7 +95,8 @@ class BxDolStudioPermissionsQuery extends BxDolAclQuery
                 	'action_id' => $aParams['action_id']
                 );
 
-                $sSelectClause = ", `taa`.`Title` AS `action_title`, `taa`.`Countable` AS `action_countable`";
+                $sSelectClause = ", `taa`.`Title` AS `action_title`, `taa`.`Countable` AS `action_countable`,
+                    `taa`.`Name` AS `action_name`, `taa`.`Module` AS `action_module`, `taa`.`AdditionalParamName` AS `action_parameter`";
                 $sJoinClause = "LEFT JOIN `sys_acl_actions` AS `taa` ON `tam`.`IDAction`=`taa`.`ID` ";
                 $sWhereClause = " AND `tam`.`IDLevel`=:level_id AND `tam`.`IDAction`=:action_id ";
                 break;

@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `bx_groups_data` (
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   `stg_tabs` text NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `search_fields` (`group_name`, `group_desc`)
 );
 

@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `bx_classes_classes` (
   `status` enum('active','awaiting','failed','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `title_text` (`title`,`text`)
 );
 

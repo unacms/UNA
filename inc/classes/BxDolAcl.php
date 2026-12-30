@@ -81,6 +81,23 @@ define('MEMBERSHIP_PERIOD_UNIT_YEAR', 'year');
 
 class BxDolAcl extends BxDolFactory implements iBxDolSingleton
 {
+    const ENTRY_LIMIT_PREFIX = 'entries:';
+
+    /**
+     * The extra action parameter can belong to a module. Leave an unrecognized
+     * value untouched. Empty means this level has no current-entry limit.
+     */
+    public static function currentEntryLimit($mixedValue): ?int
+    {
+        if ($mixedValue === null || $mixedValue === '')
+            return 0;
+
+        if (!is_string($mixedValue) || !preg_match('/^' . self::ENTRY_LIMIT_PREFIX . '([1-9][0-9]{0,8})$/D', $mixedValue, $aMatch))
+            return null;
+
+        return (int)$aMatch[1];
+    }
+
     protected static $_aCacheData = array();
 
     protected $_bIsApi;

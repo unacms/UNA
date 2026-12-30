@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `bx_files_main` (
   `type` enum('file', 'folder') NOT NULL DEFAULT 'file',
   `parent_folder_id` int(10) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `search_fields` (`title`,`desc`,`data`)
 );
 

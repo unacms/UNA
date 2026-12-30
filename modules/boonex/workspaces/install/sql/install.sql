@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS `bx_workspaces_data` (
   `allow_post_to` varchar(16) NOT NULL DEFAULT '5',
   `allow_contact_to` varchar(16) NOT NULL DEFAULT '3',
   `settings` text NOT NULL,
+  KEY `author` (`author`),
   PRIMARY KEY (`id`)
 );
 

@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS `bx_tasks_tasks` (
   `status` enum('active','awaiting','failed','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   KEY `number` (`number_context_id`,`number`),
   KEY `claimed_by` (`claimed_by`),
   FULLTEXT KEY `title_text` (`title`,`text`)

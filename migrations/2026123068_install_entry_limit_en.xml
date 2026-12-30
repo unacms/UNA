@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_acl_max_entries"><![CDATA[Maximum number of current entries]]></string_add>
+    <string_add name="_sys_acl_max_entries_help"><![CDATA[Deleting an entry frees a slot. This limit is separate from the number of actions allowed per period. 0 = no limit.]]></string_add>
+    <string_add name="_sys_acl_max_entries_error"><![CDATA[Enter a whole number from 0 to 999,999,999.]]></string_add>
+    <string_add name="_sys_acl_max_entries_reached"><![CDATA[You’ve reached the entry limit for your membership. Delete an entry to add another one.]]></string_add>
+</resources>

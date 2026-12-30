@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_acl_max_entries"><![CDATA[Максимальное количество существующих записей]]></string_add>
+    <string_add name="_sys_acl_max_entries_help"><![CDATA[Удаление записи освобождает место. Этот лимит не зависит от числа действий за период. 0 = без ограничений.]]></string_add>
+    <string_add name="_sys_acl_max_entries_error"><![CDATA[Введите целое число от 0 до 999 999 999.]]></string_add>
+    <string_add name="_sys_acl_max_entries_reached"><![CDATA[Вы достигли лимита записей для вашего уровня членства. Удалите запись, чтобы добавить новую.]]></string_add>
+</resources>

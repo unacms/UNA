@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS `bx_organizations_data` (
   `status` enum('active','awaiting','hidden') NOT NULL DEFAULT 'active',
   `settings` text NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `search_fields` (`org_name`,`org_desc`)
 );
 
