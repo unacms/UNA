@@ -76,8 +76,9 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         BxDolAgentMark::leave();
 
         $sBlock = BxDolAgentMark::getBlockCode();
-        $this->assertStringContainsString('Claude', $sBlock);
         $this->assertStringContainsString('sys_grid_agents_clients', $sBlock);
+        // the grid loads its rows with a request of its own
+        $this->assertSame(['Claude'], array_column(BxDolAgentMark::getBlockDataAPI()['items'], 'name'));
 
         $aClient = $this->client();
         $fSwitch = new ReflectionMethod('BxDolGridAgentsClients', '_enable');

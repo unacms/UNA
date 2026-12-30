@@ -181,10 +181,17 @@ class ApiMcpTest extends ApiV2TestCase
         $this->assertEmpty($a['json']['result']['isError'] ?? false, $a['body']);
     }
 
-    public function testGetIs405()
+    public function testGetOfAStreamIs405()
+    {
+        $a = $this->mcpRequest('GET', ['Accept' => 'text/event-stream']);
+        $this->assertSame(405, $a['status']);
+    }
+
+    public function testTheAddressOpenedAsAPageIsTheGuide()
     {
         $a = $this->mcpRequest('GET');
-        $this->assertSame(405, $a['status']);
+        $this->assertSame(200, $a['status']);
+        $this->assertStringContainsString(BxDolApiTokens::getMcpUrl(), $a['body']);
     }
 
     public function testPersonalTokenSignsInToApiV2()

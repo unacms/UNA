@@ -198,7 +198,7 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
             return;
         const items = agents.items.map((item) => (item.id === agent.id ? { ...item, public: value } : item));
         setLoaded({ source: data, data: { ...block, agents: { ...agents, items } } });
-        change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)));
+        void change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)));
     };
 
     const askDelete = (object: string, id: number, name: string, ok: string) => setQuestion({
@@ -222,7 +222,7 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
         if (!question)
             return;
         setQuestion(null);
-        change('question', question.run);
+        void change('question', question.run);
     };
 
     const dialogTitle = dialog ? decodeTextNode('created' in dialog ? dialog.created.title : dialog.form.title || '') : '';
