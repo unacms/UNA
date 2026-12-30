@@ -697,7 +697,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $bUseIn = $this->_oConfig->isInternalNotifications();
         $sModule = $this->getName();
 
-        $aEntries = $this->_oDb->getEntriesByDate('@' . $iNow, '@' . ($iNow + 3600 * getParam('bx_events_reminder_interval')));
+        $aEntries = $this->getReminderEntries($iNow);
 
         $this->_oDb->pruneReminderChoices();
         $aLeads = $this->_oDb->personalReminderLeads(array_column($aEntries, $CNF['FIELD_ID']));
@@ -739,6 +739,13 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 ));
             }
         }
+    }
+
+    protected function getReminderEntries($iNow)
+    {
+        $iHours = (int)getParam('bx_events_reminder_interval');
+        // A reminder due before the next hourly tick can start beyond midnight on the last day.
+        return $this->_oDb->getEntriesByDate('@' . $iNow, '@' . ($iNow + 3600 * ($iHours + 1)));
     }
 
     /**

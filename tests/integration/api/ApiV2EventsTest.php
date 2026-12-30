@@ -105,6 +105,28 @@ class ApiV2EventsTest extends ApiV2TestCase
         }
     }
 
+    public function testReminderLookaheadCrossesUtcMidnight(): void
+    {
+        $this->requireModule('bx_events');
+        [$iOwner] = $this->userToken();
+        $oModule = BxDolModule::getInstance('bx_events');
+        $iNow = gmmktime(23, 55, 0, 3, 30, 2037);
+        $iStart = $iNow + 24 * 3600 + 1800;
+        $iEvent = $this->makeEvent($iOwner, BX_DOL_PG_ALL, false, $iStart, $iStart + 3600);
+        $iId = (int)BxDolProfile::getInstance($iEvent)->getContentId();
+        $oLookup = new ReflectionMethod($oModule, 'getReminderEntries');
+        $aEvents = array_column($oLookup->invoke($oModule, $iNow), null, 'id');
+        $this->assertArrayHasKey($iId, $aEvents);
+        $aEvent = $aEvents[$iId];
+        $this->assertSame($iStart, (int)$aEvent['start_utc']);
+        $aEvent['reminder'] = 24;
+        $oDue = new ReflectionMethod($oModule, 'dueReminders');
+        foreach ([true, false] as $bInternal) {
+            $this->assertSame([24], $oDue->invoke($oModule, $aEvent, $bInternal, $iNow));
+            $this->assertSame([], $oDue->invoke($oModule, $aEvent, $bInternal, $iNow + 3600));
+        }
+    }
+
     public function testReminderChoiceBelongsOnlyToTheConfirmedRsvp(): void
     {
         $this->requireModule('bx_events');
