@@ -101,7 +101,8 @@ export function startDictation(RecognitionClass: RecognitionConstructor, { onTex
         RecognitionClass.available({ langs: [lang], processLocally: true })
             .then((status) => { recognition.processLocally = status === 'available'; })
             .catch(() => {})
-            .then(begin);
+            .then(begin)
+            .catch(finish);
     }
     else {
         // Safari wants start() in the click itself. The microtask is still in it, and lets the caller store the session.

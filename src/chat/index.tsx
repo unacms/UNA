@@ -405,7 +405,7 @@ function ChatView({
                     ? (
                         <button
                             type="button"
-                            className={`${CLASSES.dictate}${dictation.listening ? ` ${CLASSES.dictateOn}` : ''}`}
+                            className={dictation.listening ? `${CLASSES.dictate} ${CLASSES.dictateOn}` : CLASSES.dictate}
                             title="Dictate"
                             aria-label="Dictate"
                             aria-pressed={dictation.listening}
