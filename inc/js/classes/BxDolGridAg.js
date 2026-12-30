@@ -2258,7 +2258,7 @@ BxDolGridAgCell.prototype._actionButton = function (oAction, oAttr, sId) {
         eBtn.appendChild(eLabel);
     }
 
-    for (const sKeep of ['bx_grid_action_single', 'bx_grid_action_data', 'bx_grid_action_confirm', 'bx_grid_action_reset_paginate', 'bx_grid_permanent_state', 'bx-popup-id']) {
+    for (const sKeep of ['bx_grid_action_single', 'bx_grid_action_data', 'bx_grid_action_append', 'bx_grid_action_confirm', 'bx_grid_action_reset_paginate', 'bx_grid_permanent_state', 'bx-popup-id']) {
         if (oAttr[sKeep] != null && oAttr[sKeep] !== '')
             eBtn.setAttribute(sKeep, oAttr[sKeep]);
     }

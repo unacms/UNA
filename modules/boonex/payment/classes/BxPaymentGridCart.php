@@ -299,6 +299,12 @@ class BxPaymentGridCart extends BxBaseModPaymentGridCarts
                 'icon' => '',
                 'icon_only' => 0,
                 'confirm' => 0,
+                'attr' => array(
+                    'bx_grid_action_bulk' => 'checkout',
+                    'bx_grid_action_append' => json_encode(array('provider' => $aProvider['name'])),
+                    'bx_grid_action_confirm' => 0,
+                    'bx_grid_action_reset_paginate' => 0,
+                ),
             ];
         }
         return $aActions;

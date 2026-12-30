@@ -2217,8 +2217,17 @@ class BxBaseGrid extends BxDolGrid
     {
         $aItems = [];
         $aItemsLast = [];
-        foreach ($this->_aOptions['actions_bulk'] as $sKey => $a) {
-            if (empty($a) || !is_array($a) || empty($a['active']) || (empty($a['title']) && empty($a['icon']))) {
+        // The API action configs carry each action's own attributes (bx_grid_action_append
+        // with the payment provider) and translated titles; the raw options do not.
+        $bWasApi = $this->_bIsApi;
+        $this->_bIsApi = true;
+        try {
+            $aActions = $this->_getActionsAPI('bulk');
+        } finally {
+            $this->_bIsApi = $bWasApi;
+        }
+        foreach ($aActions as $sKey => $a) {
+            if (empty($a) || !is_array($a) || (isset($a['active']) && empty($a['active'])) || (empty($a['title']) && empty($a['icon']))) {
                 continue;
             }
 
@@ -2227,6 +2236,11 @@ class BxBaseGrid extends BxDolGrid
                 'bx_grid_action_confirm' => !empty($a['confirm']) ? 1 : 0,
                 'bx_grid_action_reset_paginate' => false === strpos($sKey, 'delete') ? 0 : 1,
             ];
+            // Custom action attributes (e.g. bx_grid_action_append carrying the payment
+            // provider) must reach the menu item, or the classic script's _checkAppend()
+            // has nothing to append and the action request goes out without them.
+            if (!empty($a['attr']) && is_array($a['attr']))
+                $aAttrs = array_merge($aAttrs, $a['attr']);
             $sAttrs = '';
             foreach ($aAttrs as $sName => $mixedValue) {
                 $sAttrs .= ' ' . $sName . '="' . bx_html_attribute($mixedValue) . '"';
