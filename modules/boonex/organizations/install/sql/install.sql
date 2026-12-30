@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `bx_organizations_data` (
   `join_confirmation` tinyint(4) NOT NULL DEFAULT '1',
   `allow_view_to` varchar(16) NOT NULL DEFAULT '3',
   `allow_post_to` varchar(16) NOT NULL DEFAULT '5',
+  `posting_rules` text NULL,
   `allow_contact_to` varchar(16) NOT NULL DEFAULT '3',
   `status` enum('active','awaiting','hidden') NOT NULL DEFAULT 'active',
   `settings` text NOT NULL,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_posting_role_invalid"><![CDATA[Choose either No content or the types members can post.]]></string_add>
+    <string_add name="_sys_posting_role_types"><![CDATA[Allowed content for {0}]]></string_add>
+    <string_add name="_sys_posting_role_help"><![CDATA[Choose the types members can post. Leave empty to use the site permissions.]]></string_add>
+    <string_add name="_sys_posting_role_none"><![CDATA[No content]]></string_add>
+</resources>

@@ -53,6 +53,8 @@ class BxBaseModGroupsFormChecker extends BxDolFormChecker
 class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
 {
     protected $_bDisplayInvite;
+    protected $_aPostingInputs = [];
+    protected $_aPostingRules;
 
     public function __construct($aInfo, $oTemplate = false)
     {
@@ -95,7 +97,119 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
             if($bValues && in_array($aValues[$CNF['FIELD_STATUS']], array('active', 'hidden')))
                 unset($this->aInputs[$CNF['FIELD_PUBLISHED']]);
 
+        $this->initPostingRules($aContentInfo);
         parent::initChecker ($aValues, $aSpecificValues);
+        if($this->_aPostingInputs)
+            $this->readPostingRules($aContentInfo);
+    }
+
+    protected function initPostingRules($aContentInfo)
+    {
+        // Form instances can be reused in the same request for another entry.
+        $this->aInputs = array_diff_key($this->aInputs, $this->_aPostingInputs);
+        $this->_aPostingInputs = [];
+        $this->_aPostingRules = null;
+
+        $oConfig = $this->_oModule->_oConfig;
+        $CNF = $oConfig->CNF;
+        $sField = $CNF['FIELD_POSTING_RULES'] ?? null;
+        $sAfter = $CNF['FIELD_ALLOW_POST_TO'] ?? null;
+        if(!$sField || !$sAfter || !isset($this->aInputs[$sAfter]) || !BxDolForm::isVisible($this->aInputs[$sAfter]))
+            return;
+
+        $sDisplay = $this->aParams['display'];
+        if($sDisplay === $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT']) {
+            if(!$aContentInfo || !array_key_exists($sField, $aContentInfo) || $this->_oModule->checkAllowedChangeSettings($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
+                return;
+        }
+        elseif($sDisplay !== $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'])
+            return;
+
+        $aRules = json_decode(($aContentInfo[$sField] ?? '') ?: '{}', true);
+        if(!is_array($aRules) || !$oConfig->isRoles())
+            return;
+
+        $aTypes = ['-' => _t('_sys_posting_role_none')];
+        $aCreators = array_flip($this->_oModule->_oDb->getPostingModules());
+        foreach(BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules', 'active' => 1]) as $aModule)
+            if(isset($aCreators[$aModule['name']]))
+                $aTypes[$aModule['name']] = $aModule['title'];
+
+        $aInputs = [];
+        foreach($oConfig->getRoles() as $iRole => $sTitle) {
+            $sName = 'post_modules_' . $iRole;
+            $aInputs[$sName . '_header'] = [
+                'type' => 'block_header',
+                'name' => $sName . '_header',
+                'caption' => _t('_sys_posting_role_types', $sTitle),
+                'collapsed' => !isset($aRules[$iRole]),
+            ];
+            $aInputs[$sName] = [
+                'type' => 'checkbox_set',
+                'name' => $sName,
+                'caption' => _t('_sys_posting_role_help'),
+                'values' => $aTypes,
+                'value' => isset($aRules[$iRole]) ? ($aRules[$iRole] ?: ['-']) : [],
+            ];
+            $aInputs[$sName . '_end'] = ['type' => 'block_end', 'name' => $sName . '_end'];
+        }
+
+        // Browsers omit unchecked sets. Other clients can omit this whole section.
+        $aInputs['post_modules_present'] = ['type' => 'hidden', 'name' => 'post_modules_present', 'value' => 1];
+        $this->_aPostingInputs = array_fill_keys(array_keys($aInputs), true);
+        $iOffset = array_search($sAfter, array_keys($this->aInputs), true) + 1;
+        $this->aInputs = array_slice($this->aInputs, 0, $iOffset, true) + $aInputs + array_slice($this->aInputs, $iOffset, null, true);
+    }
+
+    protected function readPostingRules($aContentInfo)
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        $sField = $oConfig->CNF['FIELD_POSTING_RULES'];
+        $aRules = json_decode($aContentInfo[$sField] ?? '', true) ?: [];
+        $bComplete = $this->getCleanValue('post_modules_present') == 1;
+        foreach(array_keys($oConfig->getRoles()) as $iRole) {
+            $sName = 'post_modules_' . $iRole;
+            $aSelected = $this->getCleanValue($sName);
+            if(!$aSelected && !is_array($aSelected)) {
+                if(!$bComplete)
+                    continue;
+                $aSelected = [];
+            }
+
+            $aTypes = $this->aInputs[$sName]['values'];
+            if(!is_array($aSelected) || array_filter($aSelected, static fn($sType) => !is_string($sType) || !isset($aTypes[$sType]))
+                || (in_array('-', $aSelected, true) && count($aSelected) > 1)) {
+                $this->aInputs[$sName]['error'] = _t('_sys_posting_role_invalid');
+                $this->aInputs[$sName . '_header']['collapsed'] = false;
+                $this->setValid(false);
+                return;
+            }
+
+            // A disabled module should recover its old rule when re-enabled.
+            $aUnavailable = array_diff($aRules[$iRole] ?? [], array_keys($aTypes));
+            if(in_array('-', $aSelected, true))
+                $aRules[$iRole] = [];
+            elseif($aSelected || $aUnavailable)
+                $aRules[$iRole] = array_merge(array_unique($aSelected), $aUnavailable);
+            else
+                unset($aRules[$iRole]);
+        }
+
+        $this->_aPostingRules = $aRules;
+    }
+
+    protected function savePostingRules(&$aValues, $aContentInfo = false)
+    {
+        $sField = $this->_oModule->_oConfig->CNF['FIELD_POSTING_RULES'] ?? null;
+        if(!$sField)
+            return;
+
+        unset($aValues[$sField]);
+        if($this->_aPostingRules === null || ($aContentInfo && $this->_oModule->checkAllowedChangeSettings($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED))
+            return;
+
+        if($this->_aPostingRules || !empty($aContentInfo[$sField]))
+            $aValues[$sField] = $this->_aPostingRules ? json_encode($this->_aPostingRules) : '';
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
@@ -127,6 +241,7 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         if(!empty($CNF['FIELD_STATUS']) && empty($aValsToAdd[$CNF['FIELD_STATUS']]))
             $aValsToAdd[$CNF['FIELD_STATUS']] = (isset($CNF['FIELD_PUBLISHED']) && ($aValsToAdd[$CNF['FIELD_PUBLISHED']] > $aValsToAdd[$CNF['FIELD_ADDED']])) ? 'awaiting' : 'active';
 
+        $this->savePostingRules($aValsToAdd);
         return parent::insert ($aValsToAdd, $isIgnore);
     }
 
@@ -146,6 +261,7 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
 
         $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
 
+        $this->savePostingRules($aValsToAdd, $aContentInfo);
         $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
         if($mixedResult && ($iAuthorId = (int)$this->getCleanValue($CNF['FIELD_AUTHOR'])) && (int)$aContentInfo[$CNF['FIELD_AUTHOR']] != $iAuthorId) {
             $oProfileAuthor = BxDolProfile::getInstance($iAuthorId);

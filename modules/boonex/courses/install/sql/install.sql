@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `bx_courses_data` (
   `join_confirmation` tinyint(4) NOT NULL DEFAULT '0',
   `allow_view_to` varchar(16) NOT NULL DEFAULT '3',
   `allow_post_to` varchar(16) NOT NULL DEFAULT 'p',
+  `posting_rules` text NULL,
   `allow_pass_to` varchar(16) NOT NULL DEFAULT 'p',
   `status` enum('active','awaiting','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',

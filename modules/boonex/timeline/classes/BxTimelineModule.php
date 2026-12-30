@@ -1203,7 +1203,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $bContext = $aParams['context_id'] !== false;
         if($bContext && ($oContextProfile = BxDolProfile::getInstance(abs($aParams['context_id']))) !== false)
-            if($oContextProfile->checkAllowedPostInProfile() !== CHECK_ACTION_RESULT_ALLOWED)
+            if($oContextProfile->checkAllowedPostInProfile($oContextProfile->id(), $this->getName()) !== CHECK_ACTION_RESULT_ALLOWED)
                 return false;
 
         $aParams['type'] = BX_BASE_MOD_NTFS_TYPE_PUBLIC;

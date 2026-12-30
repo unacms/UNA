@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `bx_groups_data` (
   `join_confirmation` tinyint(4) NOT NULL DEFAULT '0',
   `allow_view_to` varchar(16) NOT NULL DEFAULT '3',
   `allow_post_to` varchar(16) NOT NULL DEFAULT '3',
+  `posting_rules` text NULL,
   `status` enum('active','awaiting','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   `stg_tabs` text NOT NULL,

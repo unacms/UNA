@@ -5862,4 +5862,8 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_posting_role_help"><![CDATA[Choose the types members can post. Leave empty to use the site permissions.]]></string>
+    <string name="_sys_posting_role_invalid"><![CDATA[Choose either No content or the types members can post.]]></string>
+    <string name="_sys_posting_role_none"><![CDATA[No content]]></string>
+    <string name="_sys_posting_role_types"><![CDATA[Allowed content for {0}]]></string>
 </resources>

@@ -19,6 +19,13 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         parent::__construct($oConfig);
     }
 
+    /** Registered creators, including actions hidden from the current viewer. */
+    public function getPostingModules()
+    {
+        return $this->getColumn("SELECT DISTINCT `module` FROM `sys_menu_items`
+            WHERE `set_name` IN ('sys_add_content_links', 'sys_create_post')");
+    }
+
     /** The archive switch changes the group entry, independently of the account profile status. */
     public function getArchivedProfileIds(array $aProfiles): array
     {
