@@ -58,6 +58,7 @@
   <string name="_bx_massmailer_grid_action_title_adm_view"><![CDATA[View]]></string>
   <string name="_bx_massmailer_grid_action_title_adm_send_test"><![CDATA[Send test]]></string>
   <string name="_bx_massmailer_grid_action_title_adm_send_all"><![CDATA[Send All]]></string>
+  <string name="_bx_massmailer_grid_action_title_adm_template"><![CDATA[Use as template]]></string>
   <string name="_bx_massmailer_grid_action_title_adm_add"><![CDATA[Add new campaign]]></string>
   <string name="_bx_massmailer_grid_column_title_adm_segment"><![CDATA[Segment]]></string>
   <string name="_bx_massmailer_grid_column_title_adm_is_one_per_account"><![CDATA[One per account]]></string>
