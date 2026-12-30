@@ -120,6 +120,23 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         $this->assertSame([$aClient['id'], 'Cursor at work', 1], [$this->client()['id'], $this->client()['name'], (int)$this->client()['public']]);
     }
 
+    public function testAClientWhoseRequestIsRefusedIsNotListed(): void
+    {
+        $oServer = new BxDolMcpServer($this->connect('Cursor'));
+        foreach (['server/discover', 'tools/list'] as $sMethod) {
+            $oMessage = (object)['jsonrpc' => '2.0', 'id' => 1, 'method' => $sMethod, 'params' => (object)['_meta' => (object)[
+                'io.modelcontextprotocol/protocolVersion' => '1999-01-01',
+                'io.modelcontextprotocol/clientCapabilities' => new stdClass(),
+            ]]];
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage), 'A version the server does not speak.');
+
+            $oMessage->params = new stdClass();
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage, BxDolMcpServer::PROTOCOL_VERSION), 'No _meta.');
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage, '1999-01-01'), 'The same in the header.');
+        }
+        $this->assertSame('', BxDolAgentMark::getBlockCode());
+    }
+
     public static function openingRequests(): array
     {
         return [['initialize'], ['server/discover'], ['tools/list']];

@@ -383,17 +383,15 @@ class BxDolMcpServer
             return self::_error($mId, self::JSONRPC_INVALID_PARAMS, 'Invalid params');
         $oParams = $mMessage->params ?? new stdClass();
 
-        // what a client opens with: it is listed among the person's assistants before it calls a tool
-        if (in_array($sMethod, ['initialize', 'server/discover', 'tools/list'], true))
-            BxDolAgentMark::connect($this->_oAuth);
-
         if ($sMethod === 'ping')
             return self::_result($mId, new stdClass());
 
         // a client of an earlier version: `initialize`, then requests that name no version in `_meta`
         $bInitialize = !self::_isCurrentVersion($oParams, $sHeaderVersion);
-        if ($sMethod === 'initialize')
+        if ($sMethod === 'initialize') {
+            BxDolAgentMark::connect($this->_oAuth);
             return self::_result($mId, $this->_initializeResult($oParams));
+        }
 
         if ($bInitialize) {
             if ($sHeaderVersion !== null && $sHeaderVersion !== '' && !in_array($sHeaderVersion, self::INITIALIZE_VERSIONS, true))
@@ -404,6 +402,11 @@ class BxDolMcpServer
         }
         elseif (($aProtocolError = self::protocolError($oParams)) !== null)
             return self::_error($mId, $aProtocolError[0], $aProtocolError[1], $aProtocolError[2]);
+
+        // what a client of the current version opens with: it is listed among the person's assistants before it calls
+        // a tool, and not when its request was refused above
+        if ($sMethod === 'server/discover' || $sMethod === 'tools/list')
+            BxDolAgentMark::connect($this->_oAuth);
 
         // how long a client may keep a list: a field of the current version only
         $aCache = $bInitialize ? [] : ['ttlMs' => 3600000, 'cacheScope' => 'private'];
