@@ -125,12 +125,19 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
         }
         $sUrl = $this->sSubpageUrl . 'pgt_suggestions';
         $sToken = BxDolForm::getCsrfToken();
-        $aRows = (new BxDolTranslationSuggestionsQuery())->pending(0, max(0, (int)($_GET['after'] ?? 0)));
+        $oQuery = new BxDolTranslationSuggestionsQuery();
+        $iAfter = max(0, (int)($_GET['after'] ?? 0));
+        $aRows = $oQuery->pending(0, $iAfter);
+        if (!$aRows && $iAfter) {
+            $iAfter = 0;
+            $aRows = $oQuery->pending();
+        }
+        $sAction = $sUrl . ($iAfter ? '&amp;after=' . $iAfter : '');
         $aItems = [];
         foreach (array_slice($aRows, 0, BxDolTranslationSuggestions::PAGE_SIZE) as $aRow) {
             $bCurrent = BxDolTranslationSuggestions::current($aRow);
             $aItems[] = [
-                'action' => $sUrl, 'token' => $sToken, 'id' => (int)$aRow['id'],
+                'action' => $sAction, 'token' => $sToken, 'id' => (int)$aRow['id'],
                 'language' => BxDolTranslationSuggestions::literal($aRow['language_title']),
                 'name' => BxDolTranslationSuggestions::literal($aRow['name']),
                 'original' => BxDolTranslationSuggestions::literal($aRow['original']),
@@ -146,6 +153,8 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
                 'bx_if:message' => ['condition' => $sMessage !== '', 'content' => ['message' => $sMessage ? _t($sMessage) : '']],
                 'bx_if:empty' => ['condition' => !$aItems, 'content' => []],
                 'bx_repeat:suggestions' => $aItems,
+                'bx_if:prev' => ['condition' => $iAfter > 0,
+                    'content' => ['url' => $iAfter ? $sUrl . '&amp;after=' . $oQuery->previousCursor($iAfter) : '']],
                 'bx_if:next' => ['condition' => count($aRows) > count($aItems),
                     'content' => ['url' => $sUrl . '&amp;after=' . (end($aItems)['id'] ?? 0)]],
             ]),

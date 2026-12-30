@@ -61,6 +61,13 @@ class BxDolTranslationSuggestionsQuery extends BxDolDb
             ['id' => $iId, 'profile' => $iProfile]);
     }
 
+    public function previousCursor(int $iAfter): int
+    {
+        $iSize = BxDolTranslationSuggestions::PAGE_SIZE;
+        return (int)$this->getOne("SELECT id FROM sys_translation_suggestions
+            WHERE id <= :after ORDER BY id DESC LIMIT $iSize, 1", ['after' => $iAfter]);
+    }
+
     public function pending(int $iId = 0, int $iAfter = 0): array
     {
         $iLimit = BxDolTranslationSuggestions::PAGE_SIZE + 1;

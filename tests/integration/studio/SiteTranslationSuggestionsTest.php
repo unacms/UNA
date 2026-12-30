@@ -150,6 +150,27 @@ class SiteTranslationSuggestionsTest extends BxDolIntegrationTestCase
         $this->assertSame('_sys_translation_changed', $this->oService->review($iId, 'publish'));
     }
 
+    public function testTextareaLineEndingsAreNormalizedBeforeComparingAndSaving(): void
+    {
+        BxDolStudioLanguagesUtils::getInstance()->updateLanguageStringById($this->iKey, "Welcome\n{0}", $this->iLanguage, false);
+        $this->assertSame('_sys_translation_invalid', $this->oService->submit($this->payload("Welcome\r\n{0}")));
+        $this->assertSame('_sys_translation_sent', $this->oService->submit($this->payload("Hello\r\n{0}")));
+        $this->assertSame("Hello\n{0}", $this->label()['proposed']);
+    }
+
+    public function testReviewCursorMovesBackOnePage(): void
+    {
+        $aIds = [];
+        $iSize = BxDolTranslationSuggestions::PAGE_SIZE;
+        for ($i = 1; $i <= 2 * $iSize; $i++) {
+            $this->assertTrue($this->oQuery->submit($this->iViewer + $i, $this->iKey, $this->iLanguage,
+                BxDolTranslationSuggestions::revision($this->label()), 'Hello {0}'));
+            $aIds[$i] = (int)$this->oQuery->lastId();
+        }
+        $this->assertSame($aIds[$iSize], $this->oQuery->previousCursor($aIds[2 * $iSize]));
+        $this->assertSame($aIds[$iSize + 1], (int)$this->oQuery->pending(0, $aIds[$iSize])[0]['id']);
+    }
+
     public function testOwnerCanWithdrawButCannotSubmitMarkupOrDropPlaceholders(): void
     {
         foreach (['', 'Welcome {0}', 'Hello', 'Text {1}', 'Hello {0} {0}', '<b>{0}</b>', 'Hello {0} __token__', "Hello {0}\xFF"] as $sText) {

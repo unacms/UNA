@@ -16,5 +16,8 @@
             </div>
         </form>
     </bx_repeat:suggestions>
-    <bx_if:next><a class="bx-btn self-start" rel="next" href="__url__"><bx_text:_sys_paginate_next /></a></bx_if:next>
+    <div class="flex flex-wrap gap-2">
+        <bx_if:prev><a class="bx-btn" href="__url__" rel="prev"><bx_text:_sys_paginate_prev /></a></bx_if:prev>
+        <bx_if:next><a class="bx-btn" href="__url__" rel="next"><bx_text:_sys_paginate_next /></a></bx_if:next>
+    </div>
 </div>

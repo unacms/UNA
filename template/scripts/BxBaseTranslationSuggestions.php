@@ -12,6 +12,9 @@ class BxBaseTranslationSuggestions
         if (!isset($aLanguages[$iLanguage])) {
             $iLanguage = BxDolLanguages::getInstance()->getCurrentLangId();
         }
+        if (!isset($aLanguages[$iLanguage])) {
+            $iLanguage = (int)array_key_first($aLanguages);
+        }
         $sSearch = is_string($_GET['phrase'] ?? null) ? get_mb_substr(trim($_GET['phrase']), 0, 128) : '';
         $bMissing = !empty($_GET['missing']);
         $iPage = max(1, min(1000000, (int)($_GET['translation_page'] ?? 1)));

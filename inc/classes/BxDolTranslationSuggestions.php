@@ -39,9 +39,14 @@ class BxDolTranslationSuggestions
         return $aMatch[0];
     }
 
+    private static function normalize(string $sText): string
+    {
+        return trim(str_replace(["\r\n", "\r"], "\n", $sText));
+    }
+
     private static function valid(array $aRow, string $sText): bool
     {
-        return $sText !== '' && $sText !== $aRow['current_text']
+        return $sText !== '' && $sText !== self::normalize($aRow['current_text'] ?? '')
             && mb_check_encoding($sText, 'UTF-8') && get_mb_len($sText) <= 4000
             && !preg_match('/[<>\x00-\x08\x0B\x0C\x0E-\x1F]/', $sText)
             && self::placeholders($sText) === self::placeholders($aRow['original']);
@@ -70,7 +75,7 @@ class BxDolTranslationSuggestions
         if (!$aRow || $aRow['pending'] || self::revision($aRow) !== ($aPost['revision'] ?? null)) {
             return '_sys_translation_changed';
         }
-        $sText = trim($aPost['translation']);
+        $sText = self::normalize($aPost['translation']);
         if (!self::valid($aRow, $sText)) {
             return '_sys_translation_invalid';
         }
