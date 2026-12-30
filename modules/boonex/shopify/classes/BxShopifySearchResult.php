@@ -21,7 +21,7 @@ class BxShopifySearchResult extends BxBaseModTextSearchResult
             'object_metatags' => 'bx_shopify',
             'title' => _t('_bx_shopify_page_title_browse'),
             'table' => 'bx_shopify_entries',
-            'ownFields' => array('id', 'code', 'title', 'author', 'added'),
+            'ownFields' => array('id', 'code', 'title', 'author', 'added', 'status', 'status_admin'),
             'searchFields' => array(),
             'restriction' => array(
                 'author' => array('value' => '', 'field' => 'author', 'operator' => '='),
