@@ -72,7 +72,7 @@ export function startDictation(RecognitionClass: RecognitionConstructor, { onTex
     recognition.onresult = (event) => {
         if (!over)
             // Chrome starts the next phrase with a space, Safari may not.
-            onText(Array.from(event.results, (result) => result[0]?.transcript ?? '').reduce(appendDictated, ''));
+            onText(Array.from(event.results, (result) => result[0]?.transcript ?? '').reduce((said, phrase) => appendDictated(said, phrase), ''));
     };
     recognition.onerror = ({ error }) => {
         // Silence and our own abort() are not errors for the person.
