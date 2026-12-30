@@ -11,7 +11,7 @@
     <string name="_bx_spaces_option_num_connections_quick"><![CDATA[Количество элементов в блоке друзей]]></string>
     <string name="_bx_spaces_option_per_page_browse"><![CDATA[Количество элементов на странице]]></string>
     <string name="_bx_spaces_option_num_rss"><![CDATA[Количество элементов в ленте RSS]]></string>
-    <string name="_bx_spaces_option_parent_moderation"><![CDATA[Разрешить модераторам родительского пространства модерировать контент в подпространствах, в которые они вступили]]></string>
+    <string name="_bx_spaces_option_parent_moderation"><![CDATA[Разрешить модераторам родительского пространства модерировать доступный им контент в подпространствах]]></string>
     <string name="_bx_spaces_option_searchable_fields"><![CDATA[Поля для поиска]]></string>
     <string name="_bx_spaces_option_members_mode"><![CDATA[Спец. режим для членов пространства]]></string>
     <string name="_bx_spaces_option_members_mode_multi_roles"><![CDATA[Множественные роли]]></string>

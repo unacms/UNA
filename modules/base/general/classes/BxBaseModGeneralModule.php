@@ -3800,7 +3800,9 @@ class BxBaseModGeneralModule extends BxDolModule
 
                 // check for context's extra roles with rights
                 if (method_exists($oModule, 'isAllowedModuleActionByProfile')) {
-                    $bResult = $oModule->isAllowedModuleActionByProfile($oProfile->getContentId(), $this->getName(), 'edit_any');
+                    $bResult = method_exists($oModule, 'isAllowedModuleActionOnEntry')
+                        ? $oModule->isAllowedModuleActionOnEntry($oProfile->getContentId(), $this, 'edit_any', $aDataEntry)
+                        : $oModule->isAllowedModuleActionByProfile($oProfile->getContentId(), $this->getName(), 'edit_any');
                     if ($bResult !== NULL) return $bResult;
                 }
 
@@ -3839,7 +3841,9 @@ class BxBaseModGeneralModule extends BxDolModule
 
                 // check for context's extra roles with rights
                 if (method_exists($oModule, 'isAllowedModuleActionByProfile')) {
-                    $bResult = $oModule->isAllowedModuleActionByProfile($oProfile->getContentId(), $this->getName(), 'delete_any');
+                    $bResult = method_exists($oModule, 'isAllowedModuleActionOnEntry')
+                        ? $oModule->isAllowedModuleActionOnEntry($oProfile->getContentId(), $this, 'delete_any', $aDataEntry)
+                        : $oModule->isAllowedModuleActionByProfile($oProfile->getContentId(), $this->getName(), 'delete_any');
                     if ($bResult !== NULL) return $bResult;
                 }
 

@@ -2136,15 +2136,11 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
                     case BX_BASE_MOD_GROUPS_ACTION_MANAGE_FANS:
                     case BX_BASE_MOD_GROUPS_ACTION_INVITE:
-                        $bResult = $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR) || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR);
-                        break;
-
                     case BX_BASE_MOD_GROUPS_ACTION_EDIT_CONTENT:
                     case BX_BASE_MOD_GROUPS_ACTION_DELETE_CONTENT:
                     case BX_BASE_MOD_GROUPS_ACTION_TIMELINE_POST_PIN:
-                        $bResult = $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR)
-                            || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR)
-                            || $this->canModerateAsParentMember($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId);
+                        if($this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR) || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR)) 
+                            $bResult = true;
                         break;
 
                     default:
@@ -2172,6 +2168,11 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             }
         }
 
+        return $this->_applyRoleHook($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId, $iProfileRole, $bResult);
+    }
+
+    protected function _applyRoleHook($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId, $iProfileRole, $bResult)
+    {
         /**
          * @hooks
          * @hookdef hook-system-check_allowed_action_by_role 'system', 'check_allowed_action_by_role' - hook to override the result of checking whether an action is allowed or not to context member by his role in the context
@@ -2204,12 +2205,6 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         ]);
 
         return $bResult;
-    }
-
-    // Only reached for confirmed members with no explicit local permission for this module.
-    protected function canModerateAsParentMember($sModule, $sAction, $aEntry, $iGroupProfileId, $iProfileId)
-    {
-        return false;
     }
 
     public function isAllowedModuleActionByRole($sModule, $sAction, $iProfileRole)

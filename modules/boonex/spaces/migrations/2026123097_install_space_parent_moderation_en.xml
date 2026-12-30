@@ -2,5 +2,5 @@
 <!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
 <!-- UNA-Migration-Scope: install -->
 <resources name="en" flag="gb" title="English">
-    <string_add name="_bx_spaces_option_parent_moderation"><![CDATA[Let parent space moderators moderate content in subspaces they have joined]]></string_add>
+    <string_add name="_bx_spaces_option_parent_moderation"><![CDATA[Let parent space moderators moderate content they can see in subspaces]]></string_add>
 </resources>

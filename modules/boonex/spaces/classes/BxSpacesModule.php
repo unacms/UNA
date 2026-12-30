@@ -124,31 +124,77 @@ class BxSpacesModule extends BxBaseModGroupsModule
         return $this->getListSpacesForParent($aParams['term'], $iContentId, 10);
     }
 
-    protected function canModerateAsParentMember($sModule, $sAction, $aEntry, $iGroupProfileId, $iProfileId)
+    /**
+     * Internal entry check. Never infer access from a generic module permission
+     * request, which does not include the entry or its audience.
+     */
+    public function isAllowedModuleActionOnEntry($iContentId, $oSource, $sAction, $aItem)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if ($iViewer && getParam($this->_oConfig->CNF['PARAM_PARENT_MODERATION']) === 'on') {
+            $mDecision = $this->_canModerateSubspaceItem($iContentId, $iViewer, $oSource, $sAction, $aItem);
+            if ($mDecision !== null)
+                return $mDecision === true ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
+        }
+
+        return $this->isAllowedModuleActionByProfile($iContentId, $oSource->getName(), $sAction, $iViewer);
+    }
+
+    // Null leaves the standard local role and site checks in charge.
+    protected function _canModerateSubspaceItem($iContentId, $iViewer, $oSource, $sAction, $aItem)
     {
         $CNF = &$this->_oConfig->CNF;
-        if (!$iProfileId || empty($aEntry[$CNF['FIELD_PARENT']]) || getParam($CNF['PARAM_PARENT_MODERATION']) !== 'on')
-            return false;
+        $aSpace = $this->_oDb->getContentInfoById($iContentId);
+        if (empty($aSpace[$CNF['FIELD_PARENT']]) || !in_array($sAction, [BX_BASE_MOD_GROUPS_ACTION_EDIT_CONTENT, BX_BASE_MOD_GROUPS_ACTION_DELETE_CONTENT, BX_BASE_MOD_GROUPS_ACTION_TIMELINE_POST_PIN], true))
+            return null;
 
-        // A nested context can ask its parent about edit_any/delete_any for the context itself.
+        $sModule = $oSource->getName();
         $oModules = BxDolModuleQuery::getInstance();
-        if (!$oModules->isEnabledByName($sModule) || $oModules->isModuleContext($sModule) || $oModules->isModuleProfile($sModule))
-            return false;
+        if ($oModules->isModuleContext($sModule) || $oModules->isModuleProfile($sModule))
+            return null;
 
+        $oSpace = BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName());
+        if (!$oSpace || !$this->_oConfig->isRoles())
+            return null;
+
+        $iSpace = (int)$oSpace->id();
+        $aFields = $oSource->_oConfig->CNF;
+        $iTarget = isset($aFields['FIELD_ALLOW_VIEW_TO'])
+            ? -(int)($aItem[$aFields['FIELD_ALLOW_VIEW_TO']] ?? 0)
+            : (int)($aItem[$aFields['FIELD_OWNER_ID'] ?? ''] ?? 0);
+        if ($iTarget !== $iSpace || empty($aItem[$aFields['FIELD_ID']]))
+            return null;
+
+        foreach (['FIELD_STATUS', 'FIELD_STATUS_ADMIN'] as $sKey)
+            if (isset($aFields[$sKey]) && ($aItem[$aFields[$sKey]] ?? '') !== 'active')
+                return null;
+
+        $iLocalRole = $this->_oDb->getRole($iSpace, $iViewer);
         $iModerator = BX_BASE_MOD_GROUPS_ROLE_MODERATOR;
         $iRole = $this->_oConfig->isMultiRoles() ? 1 << ($iModerator - 1) : $iModerator;
-        if ($this->isAllowedModuleActionByRole($sModule, $sAction, $iRole) === false)
-            return false;
+        if ($this->isAllowedModuleActionByRole($sModule, $sAction, $iLocalRole) !== null || $this->isAllowedModuleActionByRole($sModule, $sAction, $iRole) === false)
+            return null;
 
         $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
         if (!$oConnection)
-            return false;
+            return null;
 
-        foreach ($this->_oDb->getParentSpaceRoles($iGroupProfileId, $iProfileId, $oConnection->getTable()) as $iParentRole)
-            if ($this->isRole($iParentRole, $iModerator) && $this->isAllowedModuleActionByRole($sModule, $sAction, $iParentRole) !== false)
-                return true;
+        foreach ($this->_oDb->getParentSpaceRoles($iSpace, $iViewer, $oConnection->getTable()) as $iParentRole) {
+            if (!$this->isRole($iParentRole, $iModerator) || $this->isAllowedModuleActionByRole($sModule, $sAction, $iParentRole) === false)
+                continue;
 
-        return false;
+            // An invitation or a partial view of a closed space is insufficient.
+            if (!BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']))
+                return null;
+            if (in_array($aSpace[$CNF['FIELD_ALLOW_VIEW_TO']], [BX_BASE_MOD_GROUPS_PG_CLOSED, BX_BASE_MOD_GROUPS_PG_SECRET], true)
+                && !$this->isFanByGroupProfileId($iSpace, $iViewer))
+                return null;
+            if ($this->checkAllowedView($aSpace) !== CHECK_ACTION_RESULT_ALLOWED || $oSource->checkAllowedView($aItem) !== CHECK_ACTION_RESULT_ALLOWED)
+                return null;
+
+            return $this->_applyRoleHook($sModule, $sAction, $aSpace, $iSpace, $iViewer, $iLocalRole, true);
+        }
+        return null;
     }
 
     public function getListSpacesForParent ($sTerm, $iContentId, $iLimit)

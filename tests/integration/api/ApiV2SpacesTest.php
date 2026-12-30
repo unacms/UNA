@@ -171,10 +171,10 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $this->assertContains((string)$iSecret, array_column($this->http('GET', 'me/spaces', $aOwner)['json'], 'id'), 'its owner finds it');
     }
 
-    public function testParentModerationOnlyAppliesToContentForConfirmedMembers(): void
+    public function testParentModerationOnlyAppliesToVisibleEntries(): void
     {
         $this->requireModule('bx_spaces');
-        $this->requireModule('bx_posts');
+        $this->requireModule('bx_timeline');
         [$iMember, $sToken] = $this->userToken();
         $iOwner = $this->ordinaryProfileIdOtherThan([$iMember]);
         $iRoot = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
@@ -184,8 +184,26 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $oSpaces = BxDolModule::getInstance('bx_spaces');
         $oDb = $oSpaces->_oDb;
         $aAuth = ['Authorization' => 'Bearer ' . $sToken];
-        $check = static fn($iSpace, $sAction, $sModule = 'bx_posts') => $oSpaces->isAllowedModuleActionByProfile(
-            BxDolProfile::getInstance($iSpace)->getContentId(), $sModule, $sAction, $iMember
+        $iClosed = $this->makeSpace($iOwner, 'c', true, $iRoot);
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $aOwner = ['Authorization' => 'Bearer ' . $this->profileToken($iOwner), 'Content-Type' => 'application/json'];
+        $aItems = [];
+        foreach ([$iChild, $iLeaf, $iOther, $iClosed] as $iSpace) {
+            $a = $this->http('POST', 'feed-posts', $aOwner, json_encode(['body_html' => 'Space moderation', 'context_id' => (string)$iSpace]));
+            $this->assertSame(201, $a['status'], $a['body']);
+            $this->_aEvents[] = $iEvent = (int)$a['json']['id'];
+            $aItems[$iSpace] = $oTimeline->_oDb->getEvents(['browse' => 'id', 'value' => $iEvent]);
+        }
+        $a = $this->http('POST', 'feed-posts', $aOwner, json_encode(['body_html' => 'Private item', 'context_id' => (string)$iLeaf]));
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->_aEvents[] = $iPrivate = (int)$a['json']['id'];
+        $oTimeline->_oDb->updateEvent(['object_privacy_view' => BX_DOL_PG_MEONLY], ['id' => $iPrivate]);
+        $aPrivate = $oTimeline->_oDb->getEvents(['browse' => 'id', 'value' => $iPrivate]);
+        $this->bxLoginAsUser();
+        $this->assertSame((int)$iMember, (int)bx_get_logged_profile_id());
+        $iLeafId = BxDolProfile::getInstance($iLeaf)->getContentId();
+        $check = static fn($iSpace, $sAction) => $oSpaces->isAllowedModuleActionOnEntry(
+            BxDolProfile::getInstance($iSpace)->getContentId(), $oTimeline, $sAction, $aItems[$iSpace]
         );
         $sOption = 'bx_spaces_parent_moderation';
         $sBefore = getParam($sOption);
@@ -200,22 +218,29 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iChild, 'edit_any'));
             setParam($sOption, 'on');
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $check($iChild, 'edit_any'));
-            $this->assertNull($check($iLeaf, 'delete_any'), 'a moderator still needs to join the subspace');
-            $aJoin = $this->http('POST', 'spaces/' . $iLeaf . '/membership', $aAuth);
-            $this->assertSame('active', $aJoin['json']['status'] ?? null, $aJoin['body']);
-            BxDolDb::getInstance()->cleanMemoryAll();
+            $this->assertFalse($oSpaces->isFanByGroupProfileId($iLeaf, $iMember));
+            $this->assertFalse($oTimeline->isAllowedView($aPrivate));
+            $this->assertNotSame(true, $oTimeline->isAllowedEdit($aPrivate));
+            $this->assertNotSame(true, $oTimeline->isAllowedDelete($aPrivate));
+            $this->assertTrue($oTimeline->isAllowedView($aItems[$iLeaf]));
+            $this->assertTrue($oTimeline->isAllowedEdit($aItems[$iLeaf]));
+            $this->assertTrue($oTimeline->isAllowedDelete($aItems[$iLeaf]));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iClosed, 'edit_any'));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iLeafId, 'bx_timeline', 'edit_any', $iMember));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionOnEntry($iLeafId, $oTimeline, 'edit_any', $aItems[$iOther]));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'pin'));
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'delete_any'));
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iOther, 'edit_any'));
             $this->assertSame(0, $oDb->getRole($iLeaf, $iMember));
             foreach (['manage_fans', 'manage_roles', 'invite', 'edit', 'delete', 'change_settings', 'change_cover', 'edit_any', 'delete_any'] as $sAction)
-                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, $sAction, 'bx_spaces'), $sAction);
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iLeafId, 'bx_spaces', $sAction, $iMember), $sAction);
 
             $aRoles = $oSpaces->_oConfig->getRolesData();
             $oRoles = new ReflectionProperty($oSpaces->_oConfig, '_aRolesData');
             try {
                 foreach ([BX_BASE_MOD_GROUPS_ROLE_COMMON, BX_BASE_MOD_GROUPS_ROLE_MODERATOR] as $iRole) {
                     $aRestricted = $aRoles;
-                    $aRestricted[$iRole]['Data'] = serialize(['bx_posts' => ['edit_any' => true]]);
+                    $aRestricted[$iRole]['Data'] = serialize(['bx_timeline' => ['edit_any' => true]]);
                     $oRoles->setValue($oSpaces->_oConfig, $aRestricted);
                     $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'delete_any'));
                 }
@@ -247,6 +272,44 @@ class ApiV2SpacesTest extends ApiV2TestCase
         } finally {
             setParam('bx_spaces_members_mode', $sMode);
             setParam($sOption, $sBefore);
+        }
+    }
+
+    public function testVisiblePostModerationWithoutJoiningSubspace(): void
+    {
+        $this->requireModule('bx_posts');
+        [$iViewer, $sToken] = $this->userToken();
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iViewer]);
+        $iRoot = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
+        $iChild = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, $iRoot);
+        $a = $this->http('POST', 'spaces/' . $iRoot . '/membership', ['Authorization' => 'Bearer ' . $sToken]);
+        $this->assertSame('active', $a['json']['status'] ?? null);
+        $aBody = ['title' => 'A visible post', 'body_html' => 'A public child space', 'context_id' => (string)$iChild];
+        $aCategories = $this->http('GET', 'posts/categories')['json'];
+        if ($aCategories)
+            $aBody['category_id'] = $aCategories[0]['id'];
+        $a = $this->http('POST', 'posts', ['Authorization' => 'Bearer ' . $this->profileToken($iOwner), 'Content-Type' => 'application/json'], json_encode($aBody));
+        $this->assertSame(201, $a['status'], $a['body']);
+        $iPost = (int)$a['json']['id'];
+        $oPosts = BxDolModule::getInstance('bx_posts');
+        $oSpaces = BxDolModule::getInstance('bx_spaces');
+        $sBefore = getParam('bx_spaces_parent_moderation');
+        try {
+            $this->bxLoginAsUser();
+            $this->assertTrue($oSpaces->_oDb->setRole($iRoot, $iViewer, BX_BASE_MOD_GROUPS_ROLE_MODERATOR));
+            $aPost = $oPosts->_oDb->getContentInfoById($iPost);
+            $this->assertFalse($oSpaces->isFanByGroupProfileId($iChild, $iViewer));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedView($aPost));
+            setParam('bx_spaces_parent_moderation', '');
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
+            setParam('bx_spaces_parent_moderation', 'on');
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedDelete($aPost));
+            $aPost['status_admin'] = 'hidden';
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
+        } finally {
+            setParam('bx_spaces_parent_moderation', $sBefore);
+            $oPosts->serviceDeleteEntity($iPost);
         }
     }
 
