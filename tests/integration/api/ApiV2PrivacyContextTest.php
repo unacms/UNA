@@ -48,6 +48,27 @@ class ApiV2PrivacyContextTest extends ApiV2TestCase
             } while ($aPage['more']);
             rsort($aExpected, SORT_NUMERIC);
             $this->assertSame($aExpected, array_values(array_intersect($aSeen, $aExpected)));
+            // A submission with the selected ID must not expand other groups again.
+            $aConfig = BxDolModule::getInstance('bx_posts')->_oConfig->CNF;
+            $sForm = $aConfig['OBJECT_FORM_ENTRY'];
+            $sDisplay = $aParams['display'];
+            $sField = $aConfig['FIELD_ALLOW_VIEW_TO'];
+            $aPost = $_POST;
+            BxDolForm::unSetObjectInstance($sForm, $sDisplay);
+            try {
+                $iChoice = end($aExpected);
+                $_POST[$sField] = (string)$iChoice;
+                $oForm = BxTemplFormView::getObjectInstance($sForm, $sDisplay);
+                $this->assertStringContainsString('data-module="bx_groups"', $oForm->aInputs[$sField]['content']);
+                $oForm->initChecker([$sField => $iChoice]);
+                $this->assertSame($iChoice, (int)$oForm->getCleanValue($sField));
+                $aKeys = array_column($oForm->aInputs[$sField]['values'], 'key');
+                $this->assertSame([$iChoice], array_values(array_intersect($aExpected, $aKeys)));
+            } finally {
+                BxDolForm::unSetObjectInstance($sForm, $sDisplay);
+                $_POST = $aPost;
+            }
+
             $this->assertSame([], $oPrivacy->getContextPage('bx_groups', $aParams['display'], -1)['items']);
             setParam('sys_hide_post_to_context_for_privacy', 'bx_groups');
             $this->assertSame([], $oPrivacy->getContextPage('bx_groups', $aParams['display'], 0)['items']);

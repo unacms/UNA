@@ -188,7 +188,7 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
         $aValues = $oPrivacy->addDynamicGroups($aValues, $iOwnerId, $aParams);
 
         $aPickers = [];
-        if (!empty($aParams['context_picker']) && $iOwnerId == bx_get_logged_profile_id() && $sValue >= 0) {
+        if (!empty($aParams['context_picker']) && $iOwnerId == bx_get_logged_profile_id() && (int)$sValue >= 0) {
             $aParams['pickers'] = &$aPickers;
         }
         if (empty($aParams['exclude_contexts']) && getParam('sys_enable_post_to_context_for_privacy') == 'on') {
@@ -637,6 +637,10 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
             if ($aModule['name'] == 'bx_organizations' && $oProfile->getModule() == 'bx_organizations')
                 $a[] = $oProfile->id();
 
+            if (isset($aParams['pickers']) || isset($aParams['context_module'])) {
+                $a = array_unique($a);
+            }
+
             if (isset($aParams['pickers']) && count($a) > self::CONTEXT_PAGE_SIZE) {
                 $aParams['pickers'][$aModule['name']] = BxDolService::call($aModule['name'], 'get_space_title');
                 continue;
@@ -644,7 +648,6 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 
             if (isset($aParams['context_module'])) {
                 // Participation queries can return unordered IDs. Keep page boundaries stable.
-                $a = array_unique($a);
                 sort($a, SORT_NUMERIC);
                 $aParams['more'] = count($a) > $aParams['offset'] + self::CONTEXT_PAGE_SIZE;
                 $a = array_slice($a, $aParams['offset'], self::CONTEXT_PAGE_SIZE);

@@ -125,7 +125,8 @@ BxDolPrivacy.prototype.chooseContext = function(trigger)
         }
 
         more.hidden = !hasMore && matches <= limit;
-        status.textContent = matches || hasMore ? '' : status.dataset.empty;
+        if (!request)
+            status.textContent = matches || hasMore ? '' : status.dataset.empty;
         // One page per interaction even if every candidate was filtered out.
         if (fetchPage && hasMore && matches < limit && !request)
             load();
