@@ -714,6 +714,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             $iProfileId = ($aData['profile_id'] ?? '') === '{profile_id}' ? $iViewer : (int)($aData['profile_id'] ?? 0);
             if (!$iProfileId || ($iProfileId !== $iViewer && !$this->serviceCanShareProfileCalendar($iProfileId)))
                 return $this->_bIsApi ? [] : '';
+            $aData['profile_id'] = $iProfileId;
         }
 
         $oCalendar = new BxTemplCalendar([

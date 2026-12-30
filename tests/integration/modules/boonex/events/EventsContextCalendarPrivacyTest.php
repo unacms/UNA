@@ -186,6 +186,31 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
         return array_map('intval', array_column($aResult['data'] ?? [], 'id'));
     }
 
+    public function testJoinedCalendarResolvesViewerInBothDataUrls(): void
+    {
+        $this->bxLoginAsUser();
+        $iViewer = (int)bx_get_logged_profile_id();
+        $aParams = ['profile_id' => '{profile_id}'];
+        $aGet = $_GET;
+        try {
+            unset($_GET['api']);
+            $sHtml = $this->_oEvents->serviceCalendar($aParams);
+            $this->assertStringContainsString('profile_id=' . $iViewer, $sHtml);
+
+            $_GET['api'] = 1;
+            $aResult = $this->_oEvents->serviceCalendar($aParams);
+            $sUrl = $aResult[0]['data']['request_url'];
+            $aData = json_decode(explode('&params[]=', $sUrl, 2)[1], true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame($iViewer, $aData['params']['profile_id']);
+
+            unset($_GET['api']);
+            $this->bxBecomeGuest();
+            $this->assertSame('', $this->_oEvents->serviceCalendar($aParams));
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
     public function testProfileCalendarSharingAndConfirmedMemberships(): void
     {
         $this->bxLoginAsAdmin();
