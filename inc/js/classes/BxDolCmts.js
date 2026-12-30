@@ -988,7 +988,7 @@ BxDolCmts.prototype._cmtsInitGallery = function(oParent)
     // init gallery
     const lightbox = new PhotoSwipeLightbox({
         gallery: '.pswp-gallery',
-        children: 'a',
+        children: 'a[data-pswp-src]',
         pswpModule: PhotoSwipe,
     });
     lightbox.init();
