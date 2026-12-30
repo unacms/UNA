@@ -26,7 +26,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testLikesApiHasTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1);
         $this->assertInstanceOf(BxDolVote::class, $oVote);
 
         $fBefore = microtime(true);
@@ -36,10 +36,20 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
         $this->assertGreaterThanOrEqual($fBefore, $aResult['api']['ts']);
     }
 
-    public function testReactionsApiHasTs(): void
+    private function reactions(): BxDolVoteReactions
     {
+        // The instance cache can hold a query-only object. Build the display list
+        // before rendering the reaction in both the HTTP and socket payloads.
         $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
         $this->assertInstanceOf(BxDolVoteReactions::class, $oVote);
+        $oVote->init(1);
+        $this->assertNotEmpty($oVote->getReaction($oVote->getDefault()));
+        return $oVote;
+    }
+
+    public function testReactionsApiHasTs(): void
+    {
+        $oVote = $this->reactions();
 
         $fBefore = microtime(true);
         $aResult = $this->bxCallProtected($oVote, '_returnVoteData', 1, 0, '', ['value' => 1, 'reaction' => $oVote->getDefault()], false);
@@ -50,7 +60,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testVoteSocketPayloadKeepsTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
+        $oVote = $this->reactions();
         $aResult = $this->bxCallProtected($oVote, '_returnVoteData', 1, 0, '', ['value' => 1, 'reaction' => $oVote->getDefault()], false);
         $aSocket = $this->bxCallProtected($oVote, '_returnVoteDataForSocket', $aResult);
 
@@ -76,6 +86,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
         $oVote = BxDolVote::getObjectInstance('sys_cmts', 1);
         $this->assertInstanceOf(BxDolVote::class, $oVote);
+        $oVote->init(1);
 
         $fBefore = microtime(true);
         $aElement = $oVote->getElementAPI();
