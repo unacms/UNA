@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_upd name="_bx_payment_options_category_currency"><![CDATA[Currency]]></string_upd>
+	<string_upd name="_bx_payment_page_title_carts"><![CDATA[Shopping cart]]></string_upd>
+	<string_upd name="_bx_payment_page_title_cart"><![CDATA[Shopping cart]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_carts"><![CDATA[Shopping cart]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_cart"><![CDATA[{0}'s shopping cart]]></string_upd>
+	<string_upd name="_bx_payment_page_block_content_cart_thank_you"><![CDATA[Thank you! Your payment went through and will be processed shortly.]]></string_upd>
+	<string_upd name="_bx_payment_page_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_page_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_page_title_sbs_history"><![CDATA[My payments]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_sbs_history"><![CDATA[My payments]]></string_upd>
+	<string_upd name="_bx_payment_page_title_history"><![CDATA[Shopping history]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_history"><![CDATA[Shopping history]]></string_upd>
+	<string_upd name="_bx_payment_page_title_details"><![CDATA[Payments details]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_details"><![CDATA[Payments details]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_orders_processed"><![CDATA[Processed orders]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_orders_pending"><![CDATA[Pending orders]]></string_upd>
+	<string_upd name="_bx_payment_page_title_response"><![CDATA[Payment response]]></string_upd>
+	<string_upd name="_bx_payment_page_title_error"><![CDATA[Payment error]]></string_upd>
+	<string_upd name="_bx_payment_page_title_sys_join"><![CDATA[Sign up]]></string_upd>
+	<string_upd name="_bx_payment_page_title_join"><![CDATA[Sign up]]></string_upd>
+	<string_upd name="_bx_payment_page_block_title_join"><![CDATA[Sign up]]></string_upd>
+	<string_upd name="_bx_payment_page_title_checkout_offline"><![CDATA[Offline checkout]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_cart_history"><![CDATA[Payment history]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_sbs_list_my"><![CDATA[My subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_sbs_list_all"><![CDATA[All subscriptions]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_sbs_history"><![CDATA[My payments]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_sbs_request_cancelation"><![CDATA[Request cancellation]]></string_upd>
+	<string_upd name="_bx_payment_menu_item_title_sbs_cancel"><![CDATA[Cancel subscription]]></string_upd>
+	<string_upd name="_bx_payment_grid_column_title_pdrs_for_single"><![CDATA[One time]]></string_upd>
+	<string_upd name="_bx_payment_grid_column_title_pdrs_single_seller"><![CDATA[Single seller]]></string_upd>
+	<string_upd name="_bx_payment_grid_column_title_pdrs_time_tracker"><![CDATA[Time tracker]]></string_upd>
+	<string_upd name="_bx_payment_grid_column_title_sbs_date_next"><![CDATA[Next payment]]></string_upd>
+	<string_upd name="_bx_payment_grid_action_title_ods_add"><![CDATA[Manual order]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_subscription_get_details"><![CDATA[Subscription details]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_subscription_change_details"><![CDATA[Change subscription details]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_subscription_get_billing"><![CDATA[Billing information]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_subscription_change_billing"><![CDATA[Change billing information]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_pending_view"><![CDATA[Pending order]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_pending_process"><![CDATA[Process pending order]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_processed_view"><![CDATA[Processed order]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_ods_order_processed_add"><![CDATA[Manual order]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_crd_providers_select"><![CDATA[Select payment method]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_cms_add"><![CDATA[Add monthly commission]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_cms_edit"><![CDATA[Edit monthly commission]]></string_upd>
+	<string_upd name="_bx_payment_popup_title_inv_edit"><![CDATA[Edit invoice]]></string_upd>
+	<string_upd name="_bx_payment_form_commissions_input_caption_err"><![CDATA[This field is required. Please fill it in.]]></string_upd>
+	<string_upd name="_bx_payment_form_commissions_input_acl_id"><![CDATA[Membership level]]></string_upd>
+	<string_upd name="_bx_payment_form_invoices_input_amount_err"><![CDATA[This field is required. Please fill it in.]]></string_upd>
+	<string_upd name="_bx_payment_form_invoices_input_date_due_err"><![CDATA[This field is required. Please fill it in.]]></string_upd>
+	<string_upd name="_bx_payment_form_input_err"><![CDATA[This field is required. Please fill it in.]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_paid_need_join"><![CDATA[{email_header}
+<h1 class="bx-email-title" style="margin:0 0 20px 0; font:600 28px/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.084px; color:#14171e; text-align:center;">Hello, {RealName}</h1>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your payment was processed. If you did not fill in the join form yet, then you may do it using the following link.</p>
+<table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:16px auto 0 auto;">
+<tbody><tr><td align="center" bgcolor="#14171e" style="background-color:#14171e; border-radius:8px;">
+<a href="{JoinLink}" target="_blank" class="bx-email-btn" style="display:inline-block; background-color:#14171e; color:#ffffff; text-decoration:none; font:400 16px/24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; border-radius:8px; padding:16px 28px;">Join Now</a>
+</td></tr></tbody>
+</table>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_cancelation_request"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">A user with {profile_name} profile name requested cancellation for a subscription.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Customer: {subscription_customer}<br />Date: {subscription_date}</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_expiration_notification_seller"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">A subscription purchased by '{profile_name}' expired.</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Customer: {subscription_customer}<br />Date: {subscription_date}</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><b>Note</b>. An associated data will be removed shortly.</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_expiration_notification_client"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your subscription purchased from '{profile_name}' expired.</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Customer: {subscription_customer}<br />Date: {subscription_date}</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;"><b>Note</b>. An associated data will be removed shortly.</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_expiring_notification_committent"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your invoice '{invoice}' is expiring in '{days}' day(s).</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Invoice info:<br />Period start: {period_start}<br />Period end: {period_end}<br />Issue date: {date_issue}<br />Due date: {date_due}</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_overdue_notification_committent"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your invoice '{invoice}' is overdue '{date_due}'.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Invoice info:<br />Period start: {period_start}<br />Period end: {period_end}<br />Issue date: {date_issue}<br />Due date: {date_due}</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_checkout_offline"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">A site member <a href="{profile_link}">{profile_name}</a> wanted to pay you with cash for:</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">{items}</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Amount: {amount}<br />Date: {date}</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Go to the <a href="{pending_orders_link}">pending orders page</a> to process the order once the payment is received.</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_et_txt_body_wrong_balance"><![CDATA[{email_header}
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Hello,</p>
+<p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">You have insufficient funds to write off for paying a subscription.</p>
+<p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Subscription info:<br />ID: {subscription_id}<br />Customer: {subscription_customer}<br />Payment provider: {subscription_provider}<br />Date: {subscription_date}</p>
+{email_footer}]]></string_upd>
+	<string_upd name="_bx_payment_msg_item_added"><![CDATA[Added to your cart.]]></string_upd>
+	<string_upd name="_bx_payment_msg_item_deleted"><![CDATA[Removed from your cart.]]></string_upd>
+	<string_upd name="_bx_payment_msg_successfully_performed"><![CDATA[Done.]]></string_upd>
+	<string_upd name="_bx_payment_msg_successfully_processed_free"><![CDATA[Free item processed.]]></string_upd>
+	<string_upd name="_bx_payment_err_required_login"><![CDATA[You need to sign in.]]></string_upd>
+	<string_add name="_bx_payment_err_not_allowed"><![CDATA[There is no pending payment to complete your sign-up.]]></string_add>
+	<string_add name="_bx_payment_err_not_processed"><![CDATA[The payment for your sign-up has not been completed.]]></string_add>
+	<string_upd name="_bx_payment_err_cannot_perform"><![CDATA[The action could not be completed. Please try again.]]></string_upd>
+	<string_upd name="_bx_payment_txt_add_to_cart"><![CDATA[Add to cart]]></string_upd>
+	<string_upd name="_bx_payment_txt_price_sold"><![CDATA[Sold price]]></string_upd>
+	<string_upd name="_bx_payment_txt_all_authors"><![CDATA[All authors]]></string_upd>
+	<string_upd name="_bx_payment_txt_all_clients"><![CDATA[All clients]]></string_upd>
+	<string_upd name="_bx_payment_txt_all_modules"><![CDATA[All modules]]></string_upd>
+	<string_upd name="_bx_payment_txt_all_items"><![CDATA[All items]]></string_upd>
+	<string_upd name="_bx_payment_cdt_msg_charged"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_cdt_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string_upd>
+	<string_upd name="_bx_payment_pp_msg_verified"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_pp_api_err_wrong_item"><![CDATA[PayPal has wrong details for this product, so you cannot subscribe to it yet. Please contact us.]]></string_upd>
+	<string_upd name="_bx_payment_pp_api_msg_authorized"><![CDATA[Order authorized.]]></string_upd>
+	<string_upd name="_bx_payment_pp_api_msg_captured"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_pp_api_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string_upd>
+	<string_upd name="_bx_payment_cbee_live_api_key_cpt"><![CDATA[API key (live)]]></string_upd>
+	<string_upd name="_bx_payment_cbee_test_api_key_cpt"><![CDATA[API key (test)]]></string_upd>
+	<string_upd name="_bx_payment_cbee_check_amount_dsc"><![CDATA[Enable amount checking for Chargebee Webhooks (recommended). However checking should be disabled when discounts and coupons are used.]]></string_upd>
+	<string_upd name="_bx_payment_cbee_cancellation_email_cpt"><![CDATA[Cancellation email]]></string_upd>
+	<string_upd name="_bx_payment_cbee_expiration_email_cpt"><![CDATA[Expiration email]]></string_upd>
+	<string_upd name="_bx_payment_cbee_msg_charged"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_cbee_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string_upd>
+	<string_upd name="_bx_payment_cbee_menu_item_title_manager"><![CDATA[Self-serve portal]]></string_upd>
+	<string_upd name="_bx_payment_strp_live_pub_key_cpt"><![CDATA[Public key (live)]]></string_upd>
+	<string_upd name="_bx_payment_strp_live_sec_key_cpt"><![CDATA[Secret key (live)]]></string_upd>
+	<string_upd name="_bx_payment_strp_test_pub_key_cpt"><![CDATA[Public key (test)]]></string_upd>
+	<string_upd name="_bx_payment_strp_test_sec_key_cpt"><![CDATA[Secret key (test)]]></string_upd>
+	<string_upd name="_bx_payment_strp_check_amount_dsc"><![CDATA[Enable amount checking for Stripe Webhooks (recommended). However checking should be disabled when discounts and coupons are used.]]></string_upd>
+	<string_upd name="_bx_payment_strp_cancellation_email_cpt"><![CDATA[Cancellation email]]></string_upd>
+	<string_upd name="_bx_payment_strp_expiration_email_cpt"><![CDATA[Expiration email]]></string_upd>
+	<string_upd name="_bx_payment_strp_msg_authorized"><![CDATA[Order authorized.]]></string_upd>
+	<string_upd name="_bx_payment_strp_msg_charged"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_strp_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string_upd>
+	<string_upd name="_bx_payment_strp_menu_item_title_details_change"><![CDATA[Change details]]></string_upd>
+	<string_upd name="_bx_payment_strp_menu_item_title_billing"><![CDATA[Billing info]]></string_upd>
+	<string_upd name="_bx_payment_strp_menu_item_title_billing_change"><![CDATA[Change billing info]]></string_upd>
+	<string_upd name="_bx_payment_form_strp_card_input_card_number"><![CDATA[Card number]]></string_upd>
+	<string_upd name="_bx_payment_form_strp_card_input_card_expire"><![CDATA[Expiry date]]></string_upd>
+	<string_upd name="_bx_payment_aina_secret_cpt"><![CDATA[Shared secret]]></string_upd>
+	<string_upd name="_bx_payment_aina_notify_url_cpt"><![CDATA[URL for App Store server notifications]]></string_upd>
+	<string_upd name="_bx_payment_aina_msg_charged"><![CDATA[Payment received.]]></string_upd>
+	<string_upd name="_bx_payment_aina_msg_subscribed"><![CDATA[Thank you! Subscription created. Please check your email for further instructions.]]></string_upd>
+</resources>

@@ -6,6 +6,13 @@
  */
 class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
 {
+    /** The modules with instructions of their own open their database object, which sets an exception handler: before a test counts them. */
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        BxDolApiV2Router::hooks('apiV2McpInstructions');
+    }
+
     protected function server(): BxDolMcpServer
     {
         return new BxDolMcpServer(new BxDolApiV2Auth());
@@ -72,6 +79,21 @@ class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
         // with one it speaks, the request goes on: a call with no name is refused as a call
         $a = $this->server()->handle(self::message('tools/call', [], 6, false), '2025-11-25');
         $this->assertSame(BxDolMcpServer::JSONRPC_INVALID_PARAMS, $a['error']['code']);
+    }
+
+    public function testMetaOfAnEarlierVersionNamesNoVersion()
+    {
+        // the progress token of a client that opened with initialize (Cursor sends one with each call)
+        foreach (['2025-11-25', null] as $sHeader) {
+            $a = $this->server()->handle(self::message('tools/call', ['_meta' => ['progressToken' => 1]], 7, false), $sHeader);
+            $this->assertSame('Invalid params: tool name is required', $a['error']['message']);
+        }
+
+        // the current version, by its header or by what only it has in `_meta`, must name itself there
+        $a = $this->server()->handle(self::message('tools/list', ['_meta' => ['progressToken' => 1]], 8, false), BxDolMcpServer::PROTOCOL_VERSION);
+        $this->assertSame('Invalid params: protocol version is required', $a['error']['message']);
+        $a = $this->server()->handle(self::message('tools/list', ['_meta' => ['io.modelcontextprotocol/clientCapabilities' => new stdClass()]], 9, false));
+        $this->assertSame('Invalid params: protocol version is required', $a['error']['message']);
     }
 
     public function testDiscoveryDocuments()
@@ -200,5 +222,11 @@ class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse(BxDolApiTokens::isToken(BxDolApiTokens::PREFIX . str_repeat('a1', 20) . "\n"));
         $this->assertFalse(BxDolApiTokens::isToken(null));
         $this->assertSame(64, strlen(BxDolApiTokens::hash('x')));
+    }
+
+    public function testUploadLinksShareNoKeyScopeWithSignInCodes()
+    {
+        bx_import('BxDolKey');
+        $this->assertNotContains(BX_KEY_SCOPE_MCP_UPLOAD, [BX_KEY_SCOPE_GENERAL, BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM, BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET, BxDolAuthHandoff::KEY_SCOPE]);
     }
 }

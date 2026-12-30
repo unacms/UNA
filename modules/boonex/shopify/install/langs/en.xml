@@ -21,10 +21,10 @@
     <string name="_bx_shopify_form_entry_input_do_submit"><![CDATA[Submit]]></string>
     <string name="_bx_shopify_form_entry_input_sys_do_publish"><![CDATA[Publish]]></string>
     <string name="_bx_shopify_form_entry_input_do_publish"><![CDATA[Publish]]></string>
-    <string name="_bx_shopify_form_entry_input_sys_code"><![CDATA[Product handle]]></string>
-    <string name="_bx_shopify_form_entry_input_code"><![CDATA[Product handle]]></string>
-    <string name="_bx_shopify_form_entry_input_code_inf"><![CDATA[The Product handle can be found in 'Search engine listing preview' section when you are editing the product in Products section of your Shopify dashboard.]]></string>
-    <string name="_bx_shopify_form_entry_input_code_err"><![CDATA[Product ID is required. Please fill in this field.]]></string>
+    <string name="_bx_shopify_form_entry_input_sys_code"><![CDATA[Product ID or handle]]></string>
+    <string name="_bx_shopify_form_entry_input_code"><![CDATA[Product ID or handle]]></string>
+    <string name="_bx_shopify_form_entry_input_code_inf"><![CDATA[The Product ID is the number at the end of the product's URL in your Shopify dashboard. The Product handle can be found in 'Search engine listing preview' section when you are editing the product in Products section of your Shopify dashboard.]]></string>
+    <string name="_bx_shopify_form_entry_input_code_err"><![CDATA[Product ID or handle is required. Please fill in this field.]]></string>
     <string name="_bx_shopify_form_entry_input_sys_title"><![CDATA[Title]]></string>
     <string name="_bx_shopify_form_entry_input_title"><![CDATA[Title]]></string>
     <string name="_bx_shopify_form_entry_input_title_err"><![CDATA[Title is required. Please fill in this field]]></string>
@@ -237,7 +237,7 @@
     <string name="_bx_shopify_msg_save_settings"><![CDATA[Settings saved.]]></string>
     <string name="_bx_shopify_err_save_settings"><![CDATA[Cannot save settings.]]></string>
     <string name="_bx_shopify_err_not_configured"><![CDATA[You need to configure shop settings first. <a href="{0}">Click here</a>.]]></string>
-    <string name="_bx_shopify_err_load_product"><![CDATA[Cannot load product. Please check your shop settings and product handle.]]></string>
+    <string name="_bx_shopify_err_load_product"><![CDATA[Cannot load product. Please check your shop settings and product ID or handle.]]></string>
     <string name="_bx_shopify_err_load_collection"><![CDATA[Cannot load collection. Please check your shop settings.]]></string>
     <string name="_bx_shopify_err_purchase_product"><![CDATA[Cannot purchase the product.]]></string>
 

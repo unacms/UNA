@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_add name="_sys_module_help_tours"><![CDATA[Обучающие туры]]></string_add>
+	<string_upd name="_bx_help_tours"><![CDATA[Обучающие туры]]></string_upd>
+	<string_upd name="_bx_help_tours_page_tours"><![CDATA[Обучающие туры]]></string_upd>
+</resources>

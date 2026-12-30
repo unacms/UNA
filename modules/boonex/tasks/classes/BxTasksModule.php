@@ -19,6 +19,11 @@ define('BX_TASKS_STATE_CANCELLED', 5);
 define('BX_TASKS_STATE_DUPLICATE', 6);
 define('BX_TASKS_STATE_DONE', 7);
 
+/**
+ * In a task's `question` while the comment with the question is being posted
+ */
+define('BX_TASKS_QUESTION_POSTING', -1);
+
 class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 {
     /** The longest prefix of task numbers: UNA-12 has the prefix UNA. */
@@ -567,8 +572,15 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
     public function serviceSetCompleted($iContentId, $iCompleted)
     {
-        if(!$this->isAllowManage($iContentId) || !$this->complete($iContentId, $iCompleted))
+        if(!$this->isAllowManage($iContentId))
             return ['code' => 1];
+
+        // reopened without a new state, it is there to be taken again
+        $bToTodo = !$iCompleted && $this->_oDb->moveCompletedToTodo($iContentId);
+        if(!$this->complete($iContentId, $iCompleted))
+            return ['code' => 1];
+        if($bToTodo)
+            $this->_logState($iContentId, BX_TASKS_STATE_TODO);
 
         return $this->_bIsApi ? [
             'title' => _t('_bx_tasks_menu_item_title_system_set_' . ($iCompleted ? 'un' : '') . 'completed'),
@@ -868,6 +880,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
     public function serviceGetBlockMenuBrowse()
     {
+        if(!$this->_iProfileId)
+            return $this->_bIsApi ? [] : '';
+
         $mixedResult = $this->_oTemplate->getBlockMenuBrowse();
 
         return $this->_bIsApi ? [
@@ -985,6 +1000,9 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     public function serviceGetBlockManageTime($sType = 'common', $iContextPid = 0)
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if(!$this->_iProfileId)
+            return $this->_bIsApi ? [] : '';
 
         $bContextPid = !empty($iContextPid);
 
@@ -1504,6 +1522,17 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         if(!$aContentInfo || !$iFileId || !$this->isAllowEdit($aContentInfo))
             return $aError;
 
+        return $this->attachUpload($iContentId, $sField, $iFileId);
+    }
+
+    /**
+     * Attaches a file the viewer uploaded, as serviceAddAttachment, to a task the caller knows they may
+     * change: one they are adding (the add form takes files from who may add a task).
+     */
+    public function attachUpload($iContentId, $sField, $iFileId)
+    {
+        $aError = ['code' => 1, 'msg' => _t('_bx_tasks_txt_err_cannot_perform_action')];
+
         $aFields = $this->_getAttachmentsEditFields();
         if(!isset($aFields[$sField]) || !($oStorage = BxDolStorage::getObjectInstance($aFields[$sField]['storage'])))
             return $aError;
@@ -1531,6 +1560,12 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         $aResult = parent::serviceEntityAttachments($iContentId);
         return is_array($aResult) && isset($aResult[0]['data']) ? $aResult[0]['data'] : [];
+    }
+
+    /** The fields a task takes attachments in (_getAttachmentsEditFields), by name. */
+    public function getAttachmentsFields()
+    {
+        return array_keys($this->_getAttachmentsEditFields());
     }
 
     /**
@@ -2623,8 +2658,10 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         $iCompleted = (int)$iCompleted;
         $this->_oDb->updateEntriesBy([$CNF['FIELD_COMPLETED'] => $iCompleted], [$CNF['FIELD_ID'] => (int)$iContentId]);
         // a completed task is held by nobody: its claim ends with the work
-        if($iCompleted)
+        if($iCompleted) {
             $this->_oDb->releaseClaim($iContentId);
+            $this->_oDb->clearQuestion($iContentId);
+        }
 
         $sModule = $this->getName();
         $sAction = !$iCompleted ? 'reopened' : 'completed';
@@ -2693,18 +2730,21 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     }
 
     /**
-     * Claims a task for a profile for a number of seconds: it holds the task until then, and no
-     * one else may claim it. The profile becomes one of its assignees, so it may change and
-     * complete it. Only an open task that nobody else holds and that waits for no open task.
-     * @return bool whether the profile holds it now
+     * Claims a task for a profile for a number of seconds and moves it to In Progress, so no one else
+     * may claim it. The profile becomes one of its assignees, so it may change and complete it. Only
+     * an open task in Backlog or Todo that waits for no open task. When the lease ends before the
+     * work does, the cron puts it back in Todo (returnExpiredClaims).
+     * @return bool whether this call claimed it
      */
     public function claimTask($iContentId, $iProfileId, $iLease)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $iNow = time();
-        if(!$this->_oDb->claimTask($iContentId, $iProfileId, $iNow + (int)$iLease, $iNow))
+        if(!$this->_oDb->claimTask($iContentId, $iProfileId, $iNow + (int)$iLease))
             return false;
+
+        $this->_logState($iContentId, BX_TASKS_STATE_IN_PROGRESS);
 
         if(($oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION'])) !== false) {
             $aAssignees = array_map('intval', (array)$oConnection->getConnectedInitiators($iContentId));
@@ -2739,26 +2779,159 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         return $this->_oDb->renewClaim($iContentId, $iProfileId, $iNow + (int)$iLease, $iNow);
     }
 
-    /** Nobody holds the task any more: it may be claimed again. */
-    public function releaseTaskClaim($iContentId)
+    /** The profile that holds the task gives it back, or it is taken from them: it is in Todo again. */
+    public function releaseTaskClaim($iContentId, $iHolderId)
     {
-        if(!$this->_oDb->releaseClaim($iContentId))
+        if(!$this->_oDb->returnClaim($iContentId, $iHolderId))
             return false;
+
+        $this->_logState($iContentId, BX_TASKS_STATE_TODO);
 
         /**
          * @hooks
-         * @hookdef hook-bx_tasks-released 'bx_tasks', 'released' - hook on a task's claim released before its lease ended
+         * @hookdef hook-bx_tasks-released 'bx_tasks', 'released' - hook on a task given back to Todo before the work was done
          * - $unit_name - equals `bx_tasks`
          * - $action - equals `released`
          * - $object_id - task id
-         * - $sender_id - profile id of who released it
+         * - $sender_id - profile id of who released it; the holder when their lease ended
          * - $extra_params - array of additional params with the following array keys:
          *      - `object_author_id` - [int] profile_id for task's author
          *      - `privacy_view` - [string] privacy view value
+         *      - `lease_ended` - [bool] set when the lease ended, so the cron gave it back
          * @hook @ref hook-bx_tasks-released
          */
         $this->_alertBoard('released', $iContentId, (int)bx_get_logged_profile_id());
         return true;
+    }
+
+    /**
+     * A task whose holder let the lease end (an assistant that hung or was closed) goes back to Todo:
+     * by cron, and before a claim, so a claim waits for no cron. One that a person moved to In
+     * Progress has no lease and stays.
+     * @param $iContextId only the tasks of this context; 0 for any
+     * @param $iTaskId only this task; 0 for any
+     */
+    public function returnExpiredClaims($iContextId = 0, $iTaskId = 0)
+    {
+        $iNow = time();
+        foreach($this->_oDb->getExpiredClaims($iNow, 100, $iContextId, $iTaskId) as $iContentId => $iHolderId) {
+            // renewed or finished meanwhile: it stays
+            if(!$this->_oDb->returnClaim($iContentId, $iHolderId, $iNow))
+                continue;
+
+            $oHolder = BxDolProfile::getInstanceMagic($iHolderId);
+            $this->logActivity($iContentId, ['key' => '_bx_tasks_txt_msg_lease_ended', 'markers' => [
+                'holder_link' => $oHolder->getUrl(),
+                'holder_name' => $oHolder->getDisplayName(),
+                'value' => $this->_oConfig->getStateTitle(BX_TASKS_STATE_TODO),
+            ]]);
+
+            $this->_alertBoard('released', $iContentId, $iHolderId, ['lease_ended' => true]);
+        }
+    }
+
+    protected function _logState($iContentId, $iState)
+    {
+        $this->logActivity($iContentId, ['key' => '_bx_tasks_txt_msg_edit_state', 'markers' => ['value' => $this->_oConfig->getStateTitle($iState)]]);
+    }
+
+    /**
+     * Posts a question as a comment on the task, which then waits for a person's answer: nobody holds
+     * it, and the queue leaves it out until someone comments on it (answerQuestion). The task is taken
+     * out first, so a question that comes too late posts nothing.
+     * @param $sText the comment's text, as the comments keep it
+     * @return true, false when someone else holds the task or it is completed, or the comments' message
+     *         when they refused the text ('' for none): the task is then as it was
+     */
+    public function askQuestion($iContentId, $iProfileId, $sText)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $this->_oDb->cleanMemoryAll();
+        $aBefore = $this->_oDb->getContentInfoById($iContentId);
+        $iState = (int)($aBefore[$CNF['FIELD_STATE']] ?? 0);
+        if(!$this->_oDb->askQuestion($iContentId, $iProfileId, BX_TASKS_QUESTION_POSTING, time()))
+            return false;
+
+        $aResult = [];
+        try {
+            $aResult = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iContentId)->addQuestion($sText);
+        }
+        finally {
+            if(empty($aResult['id']))
+                $this->_oDb->undoQuestion($iContentId, $aBefore);
+        }
+
+        $this->_oDb->cleanMemoryAll();
+        if(empty($aResult['id']))
+            return isset($aResult['message']) ? _t($aResult['message']) : '';
+
+        $iCmtId = (int)$aResult['id'];
+        // claimed by name while it was posted: whoever did goes on without an answer
+        if(!$this->_oDb->setQuestion($iContentId, $iCmtId))
+            return true;
+
+        $this->_oDb->cleanMemoryAll();
+        $iStateNow = (int)($this->_oDb->getContentInfoById($iContentId)[$CNF['FIELD_STATE']] ?? 0);
+        if($iStateNow != $iState)
+            $this->_logState($iContentId, $iStateNow);
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_tasks-asked 'bx_tasks', 'asked' - hook on a task that waits for a person's answer
+         * - $unit_name - equals `bx_tasks`
+         * - $action - equals `asked`
+         * - $object_id - task id
+         * - $sender_id - profile id of who asked
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `object_author_id` - [int] profile_id for task's author
+         *      - `privacy_view` - [string] privacy view value
+         *      - `comment_id` - [int] the comment with the question
+         * @hook @ref hook-bx_tasks-asked
+         */
+        $this->_alertBoard('asked', $iContentId, (int)$iProfileId, ['comment_id' => (int)$iCmtId]);
+        return true;
+    }
+
+    /** A comment came to a task that waits for an answer: it may be claimed again. */
+    public function answerQuestion($iContentId, $iProfileId, $iCmtId)
+    {
+        if(!$this->_oDb->clearQuestion($iContentId))
+            return false;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_tasks-answered 'bx_tasks', 'answered' - hook on a task whose question got an answer
+         * - $unit_name - equals `bx_tasks`
+         * - $action - equals `answered`
+         * - $object_id - task id
+         * - $sender_id - profile id of who answered
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `object_author_id` - [int] profile_id for task's author
+         *      - `privacy_view` - [string] privacy view value
+         *      - `comment_id` - [int] the comment with the answer
+         * @hook @ref hook-bx_tasks-answered
+         */
+        $this->_alertBoard('answered', $iContentId, (int)$iProfileId, ['comment_id' => (int)$iCmtId]);
+        return true;
+    }
+
+    /**
+     * The question a task waits for an answer to: its comment's row, or false.
+     */
+    public function getQuestion($aContentInfo)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $iCmtId = (int)($aContentInfo[$CNF['FIELD_QUESTION']] ?? 0);
+        if(!$iCmtId || (int)$aContentInfo[$CNF['FIELD_COMPLETED']])
+            return false;
+
+        $iContentId = (int)$aContentInfo[$CNF['FIELD_ID']];
+        $oCmts = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iContentId);
+        $aCmt = $oCmts ? $oCmts->getQueryObject()->getComment($iContentId, $iCmtId) : false;
+
+        return !empty($aCmt) && is_array($aCmt) ? $aCmt : false;
     }
 
     /**
@@ -3064,7 +3237,11 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         $iContentId = (int)$aContentInfo[$CNF['FIELD_ID']];
 
-        $this->logActivity($iContentId, ['key' => '_bx_tasks_txt_msg_edit_state', 'markers' => ['value' => $this->_oConfig->getStateTitle($iState)]]);
+        $this->_logState($iContentId, $iState);
+
+        // a claim lasts while the task is in progress
+        if((int)$iState != BX_TASKS_STATE_IN_PROGRESS)
+            $this->_oDb->releaseClaim($iContentId);
 
         $iCompleted = (int)$this->_oConfig->isCompleted($iState);
         if($iCompleted != (int)$this->_oConfig->isCompleted($aContentInfo[$CNF['FIELD_STATE']]) || $iCompleted != (int)$aContentInfo[$CNF['FIELD_COMPLETED']])

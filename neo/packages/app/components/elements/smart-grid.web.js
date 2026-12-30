@@ -1,20 +1,27 @@
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import Image from 'app/ui/atoms/image';
 import { View, Pressable, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
 import { useState, useMemo, memo } from 'react';
 import { NeoButton, Modal } from "app/design/controls";
 import { fetcher } from 'app/lib/fetcher';
 import Form from 'app/components/elements/form';
-import { appSetting } from 'app/lib/util'
+import { appSetting, getYouTubeVideoId } from 'app/lib/util'
 import { WidthProvider, Responsive } from "react-grid-layout";
 import { components } from 'app/components/registry';
 import { BlockWrapper } from 'app/components/block-wrapper'
 import { useTranslation } from 'react-i18next'
-import { bentoImageSrc, lastFileId, toSavedBento } from 'app/lib/bento-image'
+import { bentoImageSrc, bentoImageView, lastFileId, nextPlace, toSavedBento } from 'app/lib/bento-image'
+import { normalizeLink } from 'app/lib/bento-link'
+import { BENTO_TEXT_COLORS, BENTO_TEXT_SIZES, bentoTextLook } from 'app/lib/bento-text'
+import { BENTO_MOODS, BENTO_TOPICS, bentoCaption, bentoMood, bentoTopic, topicTileContent } from 'app/lib/bento-topics'
+import BentoTopicPicker from './bento-topic-picker'
+import { BentoImageTile, BentoLinkTile, BentoTextTile } from './bento-tile'
+import BentoImageAdjust from './bento-image-adjust'
 
 const ResponsiveReactGridLayout = WidthProvider(Responsive);
+
+const GRID_COLS = { lg: 4, sm: 1 };
 
 const ResponsiveReactGridLayoutM = memo(({ data, bAllowEdit, rowHeight, breakpoint, onBreakpointChange, onResize, onDrag, getCell }) => (
     <View className={bAllowEdit ? 'grid-editable' : 'grid-readonly'}><ResponsiveReactGridLayout
@@ -24,7 +31,7 @@ const ResponsiveReactGridLayoutM = memo(({ data, bAllowEdit, rowHeight, breakpoi
         isDraggable={bAllowEdit}
 
         breakpoints={{ lg: 700, sm: 0 }}
-        cols={{ lg: 4, sm: 1 }}
+        cols={GRID_COLS}
         rowHeight={rowHeight}
         onBreakpointChange={onBreakpointChange}
         onResizeStop={onResize}
@@ -36,6 +43,27 @@ const ResponsiveReactGridLayoutM = memo(({ data, bAllowEdit, rowHeight, breakpoi
         })}
     </ResponsiveReactGridLayout></View>
 ));
+
+function tileKind(tile) {
+    if (!tile) return '';
+    if (bentoTopic(tile)) return 'topic';
+    if (bentoMood(tile)) return 'mood';
+    if (tile.type === 'link' && getYouTubeVideoId(String(tile.content ?? ''))) return 'video';
+    return tile.type;
+}
+
+function getFormTitle(t, kind, tile) {
+    if (kind === 'topic') return t(BENTO_TOPICS[tile.topic].title);
+    if (tile.i > 0) return t('Edit');
+    switch (kind) {
+        case 'text': return t('Add text');
+        case 'link': return t('Add link');
+        case 'image': return t('Add image');
+        case 'video': return t('Add video');
+        case 'mood': return t('Add mood');
+        default: return t('Edit');
+    }
+}
 
 export default function ({ is_allowed_edit, block_id, content_id, content_module, data: inited_data, blockWrapperProps }) {
     const Map = components['element']['map'];
@@ -70,9 +98,15 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
     const [formKey, setFormKey] = useState(0);
     const openForm = (tile) => {
         setFormKey((key) => key + 1);
+        setFormError('');
         setAddType(tile);
     }
     const [breakpoint, setBreakpoint] = useState('lg')
+    // The picture being moved in its tile: {tile, aspect}.
+    const [adjusting, setAdjusting] = useState(null);
+    const [saveFailed, setSaveFailed] = useState(false);
+    const [formError, setFormError] = useState('');
+    const [topicPicker, setTopicPicker] = useState(false);
 
 
     const onDrag = (layout) => {
@@ -118,25 +152,71 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         openForm(a)
     }
 
-    const onAdd = (type) => {
-        openForm({ i: 0, x: 0, y: 0, w: 2, h: 1, type: type })
+    const onAdd = (type, extra = {}) => {
+        openForm({ i: 0, x: 0, y: 0, w: 2, h: 1, type: type, ...extra })
     }
 
+    const onPickTopic = (topic) => {
+        setTopicPicker(false);
+        onAdd('text', { topic });
+    }
+
+    // The form a tile is edited with: a topic, a mood and a video are kept as picture, link or text tiles.
+    const formKind = tileKind(addType);
+
     const saveData = (data) => fetcher(['/api.php?r=' + appSetting('urls', 'page_block_data_save') + blockId + '&params[]=' + contentId + '&params[]=' + contentModule, null, JSON.stringify(toSavedBento(data))])
-        .then(() => true)
+        // UNA answers `false` when the viewer may not change the grid.
+        .then((answer) => answer?.data !== false)
         .catch((error) => {
             console.warn('[bento] the grid was not saved', error);
             return false;
         });
 
-    const updateData = (data) => {
+    const updateData = async (data) => {
         setData(data);
-        return saveData(data);
+        const saved = await saveData(data);
+        setSaveFailed(!saved);
+        return saved;
+    }
+
+    const onAdjust = (e, key) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const tile = data[breakpoint].find(item => item.i.toString() === key.toString());
+        const box = e.currentTarget.closest('.react-grid-item')?.getBoundingClientRect();
+        setAdjusting({ tile, aspect: box?.height ? box.width / box.height : 1 });
+    }
+
+    const onAdjusted = (view) => {
+        const { i } = adjusting.tile;
+        const withView = (item) => item.i === i ? { ...item, content_data: { ...item.content_data, ...view } } : item;
+        setAdjusting(null);
+        void updateData({ lg: data.lg.map(withView), sm: data.sm.map(withView) });
     }
 
 
     let control
-    switch (addType.type) {
+    switch (formKind) {
+        case 'video':
+            control = {
+                name: 'content',
+                type: 'text',
+                required: true,
+                value: addType.content,
+                caption: t('YouTube link'),
+                placeholder: 'https://www.youtube.com/watch?v=',
+            };
+            break;
+        case 'mood':
+            control = {
+                name: 'mood',
+                type: 'select',
+                mode: 'buttons',
+                caption: t('My mood is'),
+                value: bentoMood(addType) || BENTO_MOODS[0],
+                values: BENTO_MOODS.map((mood) => ({ key: mood, value: mood })),
+            };
+            break;
         case 'text':
             control = {
                 name: 'content',
@@ -157,11 +237,12 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 placeholder: 'Content',
             };
             break;
+        case 'topic':
         case 'image':
             control = {
                 name: 'content',
                 type: 'files',
-                required: true,
+                required: formKind === 'image',
                 value: bentoImageSrc(addType),
                 storage_object: 'sys_images_editor',
                 images_transcoder: 'sys_images_editor',
@@ -180,6 +261,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 placeholder: 'Content',
             };
             break;
+        // No button adds a map any more; a map saved before can still be edited.
         case 'map':
             control = {
                 name: 'content',
@@ -191,11 +273,39 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             };
             break;
     }
+
+    const textLabels = {
+        regular: t('Regular'),
+        large: t('Large'),
+        xlarge: t('Extra large'),
+        plain: t('Plain'),
+        accent: t('Accent'),
+        bright: t('Bright'),
+        contrast: t('Contrast'),
+    };
+    const textLook = bentoTextLook(addType?.content_data);
+    const toOptions = (values) => values.map((value) => ({ key: value, value: textLabels[value] }));
+    const lookControls = formKind === 'text' ? [
+        { name: 'size', type: 'select', mode: 'buttons', caption: t('Text size'), value: textLook.size, values: toOptions(BENTO_TEXT_SIZES) },
+        { name: 'color', type: 'select', mode: 'buttons', caption: t('Tile color'), value: textLook.color, values: toOptions(BENTO_TEXT_COLORS) },
+    ] : [];
+
+    const topicControls = formKind === 'topic' ? [
+        { name: 'caption', type: 'text', caption: t('Caption'), value: bentoCaption(addType) },
+        { name: 'url', type: 'text', caption: t('Link'), value: addType.url ?? '', placeholder: 'https://' },
+    ] : [];
+    const moodControls = formKind === 'mood' ? [
+        { name: 'content', type: 'text', caption: t('A few words'), value: addType.content ?? '' },
+    ] : [];
+
     let form = {
         data:
         {
             inputs: [
                 control,
+                ...lookControls,
+                ...topicControls,
+                ...moodControls,
                 {
                     name: 'submit',
                     type: 'submit',
@@ -211,14 +321,52 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         setBreakpoint(breakpoint);
     }
 
+    const getLinkData = async (url) => {
+        const a = await fetcher('/api.php?r=' + appSetting("urls", "embeds_new") + encodeURIComponent(url));
+        return a?.data;
+    }
+
     const onFormSubmit = async (formData, d) => {
         let updatedData = {};
         let content_data = '';
         let content = d.content;
-        if (addType.type === 'map') {
+        // Keys of the tile besides its content, and its type where the form decides it.
+        let extra = {};
+        if (formKind === 'topic') {
+            const url = normalizeLink(d.url);
+            const pictureId = lastFileId(d.content);
+            const tile = topicTileContent({
+                topic: addType.topic,
+                caption: (d.caption ?? '').trim(),
+                url,
+                pictureId,
+                // A tile with a picture shows no link card.
+                linkData: url && !pictureId && !bentoImageSrc(addType) ? await getLinkData(url) : null,
+                previous: addType,
+            });
+            if (!tile) {
+                setFormError(t('Add a picture, a caption or a link.'));
+                return;
+            }
+            ({ content, content_data, ...extra } = tile);
+        }
+        if (formKind === 'mood') {
+            content = (d.content ?? '').trim();
+            extra = { mood: d.mood || BENTO_MOODS[0] };
+        }
+        if (formKind === 'video') {
+            content = normalizeLink(d.content);
+            if (!getYouTubeVideoId(content)) {
+                setFormError(t('Enter a link to a YouTube video.'));
+                return;
+            }
+            extra = { type: 'link' };
+            content_data = { url: content };
+        }
+        if (formKind === 'map') {
             content = d;
         }
-        if (addType.type === 'image') {
+        if (formKind === 'image') {
             content = lastFileId(d.content);
             // Saved without a new picture: the tile stays as it was.
             if (!content) {
@@ -227,9 +375,12 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             }
             content_data = { id: content };
         }
-        if (addType.type === 'link') {
-            const a = await fetcher('/api.php?r=' + appSetting("urls", "embeds_new") + d.content);
-            content_data = a.data;
+        if (formKind === 'text') {
+            content_data = bentoTextLook(d);
+        }
+        if (formKind === 'link') {
+            content = normalizeLink(d.content);
+            content_data = await getLinkData(content);
         }
         if (addType.i > 0) {
             const layout = [addType];
@@ -238,7 +389,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                 updatedData[iter] = data[iter].map(item => {
                     const layoutItem = layout.find(l => l.i === item.i);
                     if (layoutItem) {
-                        return { ...item, content: content, content_data: content_data };
+                        return { ...item, ...extra, content: content, content_data: content_data };
                     }
                     return item;
                 });
@@ -247,15 +398,18 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         else {
 
             Object.keys(data).forEach(iter => {
-                const maxI = data[iter].length > 0 ? data[iter].reduce((max, item) => (parseInt(item.i) > max ? parseInt(item.i) : max), data[iter][0].i) : 0;
-                updatedData[iter] = [...data[iter], addSettings({ i: (maxI + 1).toString(), x: Infinity, y: Infinity, w: 1, h: 1, type: addType.type, content: content, content_data: content_data })];
+                // A video is wide: a player of one column is too small.
+                const w = formKind === 'video' ? Math.min(2, GRID_COLS[iter]) : 1;
+                const maxI = data[iter].reduce((max, item) => Math.max(max, parseInt(item.i) || 0), 0);
+                updatedData[iter] = [...data[iter], addSettings({ i: (maxI + 1).toString(), ...nextPlace(data[iter], GRID_COLS[iter], w), w, h: 1, type: addType.type, ...extra, content: content, content_data: content_data })];
             })
         }
         setAddType(false);
         const saved = await updateData(updatedData);
 
         // UNA gives a picture's address only once the saved grid holds it.
-        if (saved && addType.type === 'image') {
+        const newPicture = formKind === 'image' || (formKind === 'topic' && lastFileId(d.content) > 0);
+        if (saved && newPicture) {
             const a = await fetcher('/api.php?r=' + appSetting('urls', 'page_block_image_data') + content);
             if (a?.data?.src) {
                 const withImage = (item) => item.type === 'image' && item.content === content ? { ...item, content_data: { ...a.data, id: content } } : item;
@@ -275,33 +429,13 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
         let blockContent;
         switch (block.type) {
             case "image":
-                blockContent = <Image view='cover' className=" u-cover " alt='' src={bentoImageSrc(block)} />
+                blockContent = <BentoImageTile tile={block} pressable={!bAllowEdit} />;
                 break;
             case "text":
-                blockContent = <View className="py-2 px-4 items-start justify-start h-full"><Text className='text-lg'>{block.content}</Text></View>;
+                blockContent = <BentoTextTile tile={block} />;
                 break;
             case "link":
-                const ImageComponent = ({ className, src }) => (
-                    <Image view='cover' className={className} alt='' src={src} />
-                );
-
-                blockContent = block.content_data && (
-                    <View className={`items-left justify-between h-full p-4 ${block.h == 1 && block.w == 2 ? 'flex-row' : ''}`}>
-                        <View className={block.h == 1 && block.w == 2 ? 'w-1/2' : ''}>
-                            <View className="h-8 w-8 rounded-full">
-                                <ImageComponent className="u-cover rounded-full" src={block.content_data.logo} />
-                            </View>
-                            <Text className=' text-base mt-2 font-semibold tracking-tight' numberOfLines={1}>{block.content_data.title}</Text>
-                            {(block.h > 1 || block.w > 1) && <Text className=' text-base my-2' numberOfLines={block.h == 1 && block.w == 2 ? 3 : 4}>{block.content_data.description}</Text>}
-                            <Text className='text-sm'>{block.content_data.domain}</Text>
-                        </View>
-                        <View className={`${block.h == 1 && block.w == 2 ? 'w-1/2 items-center justify-center pl-4' : 'w-full aspect-video rounded-2xl'}`}>
-                            <View className="aspect-video rounded-2xl w-full">
-                                <ImageComponent className="u-cover rounded-lg" src={block.content_data.image} />
-                            </View>
-                        </View>
-                    </View>
-                );
+                blockContent = <BentoLinkTile tile={block} pressable={!bAllowEdit} />;
                 break;
             case "map":
                 blockContent = <Map height={rowHeight * block.h} data={{ caption: block.content.content_state + ', ' + block.content.content_city + ', ' + block.content.content_street, location: { lat: block.content.content_lat, lng: block.content.content_lng } }} />
@@ -336,6 +470,17 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                     >
                         <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Pencil" interactive />
                     </Pressable>
+                    {block.type === 'image' && !!bentoImageSrc(block) && <Pressable
+                        className="u-neo-btn-link hit-area-8"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('Adjust photo')}
+                        onMouseDown={(event) => onAdjust(event, block.i)}
+                        onTouchStart={(event) => onAdjust(event, block.i)}
+                        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onAdjust(event, block.i) }}
+                    >
+                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Move" interactive />
+                    </Pressable>}
                 </View>}
 
             </View>
@@ -363,18 +508,30 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                     }}
                     transparent={true}
                     headerBorder={true}
-                    title={(addType.i > 0 ? "Edit " : "Add new ") + addType.type}
+                    title={getFormTitle(t, formKind, addType)}
                 >
                     <View className="p-4 sm:p-0">
                         <Form {...form} key={formKey} name={'bento_tile_' + formKey} resetOnSubmit={true} onFormSubmit={onFormSubmit} />
+                        {!!formError && <Text role="alert" className="pt-2 text-sm text-destructive">{formError}</Text>}
                     </View>
                 </Modal>}
                 {bAllowEdit && <Row className="gap-x-4 items-center justify-center pt-1.5">
                     <NeoButton style="borderless" borderShape="circle" image="NotepadText" accessibilityLabel={t('Add text')} onPress={() => { onAdd('text') }} />
                     <NeoButton style="borderless" borderShape="circle" image="Link" accessibilityLabel={t('Add link')} onPress={() => { onAdd('link') }} />
                     <NeoButton style="borderless" borderShape="circle" image="Image" accessibilityLabel={t('Add image')} onPress={() => { onAdd('image') }} />
-                    <NeoButton style="borderless" borderShape="circle" image="MapPin" accessibilityLabel={t('Add map')} onPress={() => { onAdd('map') }} />
+                    <NeoButton style="borderless" borderShape="circle" image="Video" accessibilityLabel={t('Add video')} onPress={() => { onAdd('video') }} />
+                    <NeoButton style="borderless" borderShape="circle" image="Smile" accessibilityLabel={t('Add mood')} onPress={() => { onAdd('text', { mood: BENTO_MOODS[0] }) }} />
+                    <NeoButton style="borderless" borderShape="circle" image="Shapes" accessibilityLabel={t('Add topic')} onPress={() => { setTopicPicker(true) }} />
                 </Row>}
+                {topicPicker && <BentoTopicPicker onClose={() => setTopicPicker(false)} onPick={onPickTopic} />}
+                {adjusting && <BentoImageAdjust
+                    src={bentoImageSrc(adjusting.tile)}
+                    view={bentoImageView(adjusting.tile)}
+                    aspect={adjusting.aspect}
+                    onClose={() => setAdjusting(null)}
+                    onSave={onAdjusted}
+                />}
+                {saveFailed && <Text role="alert" className="py-2 text-center text-sm text-destructive">{t('Could not save the changes. Try again.')}</Text>}
                 <View className="-ml-2 -mr-2">
                     <ResponsiveReactGridLayoutM
                         rowHeight={rowHeight}

@@ -60,26 +60,36 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         $iTask = $this->bxTask();
         $iNow = time();
 
-        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600, $iNow));
-        $this->assertFalse($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 600, $iNow), 'Someone else holds it.');
-        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 900, $iNow), 'Its holder claims it again.');
-        $this->assertSame([$this->_iProfileA, $iNow + 900], $this->bxClaim($iTask));
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600));
+        $this->assertFalse($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 600), 'Someone else holds it.');
+        $this->assertFalse($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600), 'Its profile neither: another assistant may share it.');
+        $this->assertSame([$this->_iProfileA, $iNow + 600], $this->bxClaim($iTask));
+        $this->assertSame(BX_TASKS_STATE_IN_PROGRESS, $this->bxState($iTask));
 
         // a lease is renewed by its holder only, while it lasts
         $this->assertTrue($oDb->renewClaim($iTask, $this->_iProfileA, $iNow + 1200, $iNow));
         $this->assertFalse($oDb->renewClaim($iTask, $this->_iProfileB, $iNow + 1200, $iNow));
         $this->assertFalse($oDb->renewClaim($iTask, $this->_iProfileA, $iNow + 3000, $iNow + 2000), 'A lease that has ended is not renewed.');
 
-        // once it ends, anyone claims it
-        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 3000, $iNow + 2000));
-        $this->assertSame([$this->_iProfileB, $iNow + 3000], $this->bxClaim($iTask));
-
-        $this->assertTrue($oDb->releaseClaim($iTask));
+        // given back by its holder it is free again; one renewed meanwhile is not taken from them
+        $this->assertFalse($oDb->returnClaim($iTask, $this->_iProfileA, $iNow), 'Its lease lasts.');
+        $this->assertFalse($oDb->returnClaim($iTask, $this->_iProfileB));
+        $this->assertTrue($oDb->returnClaim($iTask, $this->_iProfileA));
         $this->assertSame([0, 0], $this->bxClaim($iTask));
+        $this->assertSame(BX_TASKS_STATE_TODO, $this->bxState($iTask));
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 3000));
+        $this->assertTrue($oDb->returnClaim($iTask, $this->_iProfileB));
+
+        // the state decides: Backlog and Todo are free, one a person moved on is not
+        foreach ([BX_TASKS_STATE_BACBLOG => true, BX_TASKS_STATE_TODO => true, BX_TASKS_STATE_IN_PROGRESS => false, BX_TASKS_STATE_IN_REVIEW => false] as $iState => $bFree) {
+            $oDb->updateEntriesBy(['state' => $iState, 'claimed_by' => 0, 'lease_until' => 0], ['id' => $iTask]);
+            $this->assertSame($bFree ? [$iTask] : [], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10), 'State ' . $iState);
+            $this->assertSame($bFree, $oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600), 'State ' . $iState);
+        }
 
         // a completed task is claimed by nobody
-        $oDb->updateEntriesBy(['completed' => 1], ['id' => $iTask]);
-        $this->assertFalse($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600, $iNow));
+        $oDb->updateEntriesBy(['completed' => 1, 'state' => BX_TASKS_STATE_TODO], ['id' => $iTask]);
+        $this->assertFalse($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600));
     }
 
     public function testClaimingMakesTheHolderAnAssignee()
@@ -101,9 +111,65 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         }
 
         $this->assertSame([$iTask => [$this->_iProfileA]], $this->_oModule->_oDb->getAssigneesByTasks([$iTask]));
-        $this->assertTrue($this->_oModule->releaseTaskClaim($iTask));
+        $this->assertTrue($this->_oModule->releaseTaskClaim($iTask, $this->_iProfileA));
         $this->assertSame([0, 0], $this->bxClaim($iTask));
         $this->assertSame([$iTask => [$this->_iProfileA]], $this->_oModule->_oDb->getAssigneesByTasks([$iTask]), 'Its assignees stay.');
+    }
+
+    public function testATaskOfAHungHolderGoesBackToTodo()
+    {
+        $iHolder = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_profiles` WHERE `type` = 'bx_persons' AND `status` = 'active' ORDER BY `id` LIMIT 1");
+        if (!$iHolder)
+            $this->markTestSkipped('The site has no people.');
+
+        $oDb = $this->_oModule->_oDb;
+        $iNow = time();
+        $iHung = $this->bxTask();
+        $iWorking = $this->bxTask();
+        $iPersons = $this->bxTask();
+        $this->assertTrue($oDb->claimTask($iHung, $iHolder, $iNow - 5));
+        $this->assertTrue($oDb->claimTask($iWorking, $iHolder, $iNow + 600));
+        $oDb->updateEntriesBy(['state' => BX_TASKS_STATE_IN_PROGRESS], ['id' => $iPersons]);
+
+        $this->_oModule->returnExpiredClaims();
+
+        $this->assertSame([BX_TASKS_STATE_TODO, [0, 0]], [$this->bxState($iHung), $this->bxClaim($iHung)]);
+        $this->assertSame([BX_TASKS_STATE_IN_PROGRESS, [$iHolder, $iNow + 600]], [$this->bxState($iWorking), $this->bxClaim($iWorking)]);
+        $this->assertSame(BX_TASKS_STATE_IN_PROGRESS, $this->bxState($iPersons), 'A person has no lease.');
+
+        // its activity says why
+        $sTable = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], $iHung)->getSystemInfo()['table'];
+        $aText = BxDolDb::getInstance()->getColumn("SELECT `cmt_text` FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iHung]);
+        BxDolDb::getInstance()->query("DELETE FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iHung]);
+        $this->assertCount(1, $aText);
+        $this->assertStringContainsString('_bx_tasks_txt_msg_lease_ended', $aText[0]);
+    }
+
+    public function testTheModulesOwnMessageMayLinkWithNobodySignedIn()
+    {
+        $iTask = $this->bxTask();
+        $oCmts = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], $iTask);
+        $sTable = $oCmts->getSystemInfo()['table'];
+        $fCount = fn() => (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]);
+        $sLink = 'https://example.com/view-persons-profile/someone';
+
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = 0;
+        try {
+            if (checkActionModule(0, 'post links', 'system')[CHECK_ACTION_RESULT] === CHECK_ACTION_RESULT_ALLOWED)
+                $this->markTestSkipped('Guests may post links on this site.');
+
+            $this->_oModule->logActivity($iTask, ['key' => '_bx_tasks_txt_msg_lease_ended', 'markers' => ['holder_link' => $sLink]]);
+            $this->assertSame(1, $fCount());
+
+            // a guest's own comment is still refused
+            $oCmts->add(['cmt_text' => $sLink, 'cmt_parent_id' => 0]);
+            $this->assertSame(1, $fCount());
+        }
+        finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+            BxDolDb::getInstance()->query("DELETE FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]);
+        }
     }
 
     public function testReadyTasksWaitForWhatTheyDependOn()
@@ -119,23 +185,25 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         $this->assertSame([$iReview], $oDb->getBlockedTaskIds([$iFix, $iReview, $iOther]));
 
         // the review waits; the others are ready, the oldest first; a list takes its own
-        $this->assertSame([$iFix, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, $iNow, 10));
-        $this->assertSame([$iOther], $oDb->getReadyTaskIds($this->_iContext, 7, 0, $iNow, 10));
-        $this->assertSame([$iFix], $oDb->getReadyTaskIds($this->_iContext, 0, 0, $iNow, 10));
-        $this->assertFalse($oDb->claimTask($iReview, $this->_iProfileA, $iNow + 600, $iNow), 'It waits for an open task.');
+        $this->assertSame([$iFix, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        $this->assertSame([$iOther], $oDb->getReadyTaskIds($this->_iContext, 7, 0, 10));
+        $this->assertSame([$iFix], $oDb->getReadyTaskIds($this->_iContext, 0, 0, 10));
+        $this->assertFalse($oDb->claimTask($iReview, $this->_iProfileA, $iNow + 600), 'It waits for an open task.');
 
-        // a claimed task is not ready until its lease ends
-        $this->assertTrue($oDb->claimTask($iFix, $this->_iProfileA, $iNow + 600, $iNow));
-        $this->assertSame([$iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, $iNow, 10));
-        $this->assertSame([$iFix, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, $iNow + 601, 10));
+        // a claimed task is not ready until it is given back
+        $this->assertTrue($oDb->claimTask($iFix, $this->_iProfileA, $iNow + 600));
+        $this->assertSame([$iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        $this->assertSame([$iFix => $this->_iProfileA], array_intersect_key($oDb->getExpiredClaims($iNow + 601), [$iFix => 1]));
+        $this->assertTrue($oDb->returnClaim($iFix, $this->_iProfileA, $iNow + 601));
+        $this->assertSame([$iFix, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
 
         // the fix done, the review is ready (the module asks once it is completed)
         $this->assertSame([], $oDb->getUnblockedDependents($iFix), 'The fix is open still.');
         $oDb->updateEntriesBy(['completed' => 1], ['id' => $iFix]);
         $this->assertSame([$iReview], $oDb->getUnblockedDependents($iFix));
         $this->assertSame([], $oDb->getBlockedTaskIds([$iReview]));
-        $this->assertSame([$iReview, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, $iNow, 10));
-        $this->assertTrue($oDb->claimTask($iReview, $this->_iProfileB, $iNow + 600, $iNow));
+        $this->assertSame([$iReview, $iOther], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        $this->assertTrue($oDb->claimTask($iReview, $this->_iProfileB, $iNow + 600));
 
         // replacing and clearing what it depends on
         $this->assertTrue($oDb->setDependencies($iReview, [$iOther]));
@@ -185,10 +253,151 @@ class TaskBoardTest extends BxDolIntegrationTestCase
         $this->assertSame([], $oDb->getMetaByTasks([$iTask]));
     }
 
+    public function testTheTaskShowsItsHolderAndWhatItWaitsFor()
+    {
+        $iHolder = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_profiles` WHERE `type` = 'bx_persons' AND `status` = 'active' ORDER BY `id` LIMIT 1");
+        if (!$iHolder)
+            $this->markTestSkipped('The site has no people.');
+
+        $oDb = $this->_oModule->_oDb;
+        $iFix = $this->bxTask();
+        $iReview = $this->bxTask();
+        $iNow = time();
+
+        $this->assertSame([], array_intersect(['claimed_by', 'lease_until', 'depends_on'], array_keys($this->bxViewInputs($iFix))), 'Nothing to show.');
+
+        $this->assertTrue($oDb->claimTask($iFix, $iHolder, $iNow + 600));
+        $this->assertTrue($oDb->setDependencies($iReview, [$iFix]));
+
+        $aInputs = $this->bxViewInputs($iFix);
+        $this->assertSame(BxDolProfile::getInstance($iHolder)->getDisplayName(), $aInputs['claimed_by']['value']);
+        $this->assertSame($iNow + 600, $aInputs['lease_until']['value']);
+        $this->assertArrayNotHasKey('depends_on', $aInputs);
+
+        $aInputs = $this->bxViewInputs($iReview);
+        $this->assertSame([$iFix], array_keys($aInputs['depends_on']['tasks']));
+        $this->assertArrayNotHasKey('claimed_by', $aInputs);
+
+        // the site's rows: the holder and the task are links
+        $sCode = $this->bxViewForm($iFix)->getCode() . $this->bxViewForm($iReview)->getCode();
+        $this->assertStringContainsString(BxDolProfile::getInstance($iHolder)->getUrl(), $sCode);
+        $this->assertStringContainsString($aInputs['depends_on']['value'] . '</a>', $sCode);
+
+        // a lease that has ended and a completed task hold nobody
+        $oDb->updateEntriesBy(['lease_until' => $iNow - 10], ['id' => $iFix]);
+        $this->assertArrayNotHasKey('claimed_by', $this->bxViewInputs($iFix));
+        $oDb->updateEntriesBy(['completed' => 1], ['id' => $iFix]);
+        $this->assertArrayNotHasKey('depends_on', $this->bxViewInputs($iReview));
+    }
+
+    public function testTheTaskShowsTheQuestionItWaitsWith()
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iTask = $this->bxTask();
+        $iNow = time();
+        $this->assertArrayNotHasKey('question', $this->bxViewInputs($iTask));
+
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sTable = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iTask)->getSystemInfo()['table'];
+        BxDolDb::getInstance()->query("INSERT INTO `" . $sTable . "` SET `cmt_object_id` = :task, `cmt_author_id` = :author, `cmt_text` = '<p>Red &amp; blue?</p><p>&lt;i&gt;</p>', `cmt_time` = :now", ['task' => $iTask, 'author' => $this->_iProfileA, 'now' => $iNow]);
+        $iCmt = (int)BxDolDb::getInstance()->lastId();
+        try {
+            // it takes the claim off the task and the task out of the queue
+            $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600));
+            $this->assertFalse($oDb->askQuestion($iTask, $this->_iProfileB, $iCmt, $iNow), 'Someone else holds it.');
+            $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, $iCmt, $iNow));
+            $this->assertSame([0, 0], $this->bxClaim($iTask));
+            $this->assertSame([], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+            $aSystem = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iTask)->getSystemInfo();
+            $this->assertSame([$iTask], array_keys($oDb->getQuestionsByTasks([$iTask], $aSystem['system_id'], $sTable)));
+
+            $this->assertSame('Red & blue? <i>', preg_replace('/\s+/', ' ', $this->bxViewInputs($iTask)['question']['value']));
+            $this->assertMatchesRegularExpression('/Red &amp; blue\?\s+&lt;i&gt;/', $this->bxViewForm($iTask)->getCode());
+
+            $this->assertFalse($oDb->clearQuestion($iTask, $iCmt + 1), 'Another comment is not its question.');
+            $this->assertTrue($oDb->clearQuestion($iTask));
+            $this->assertArrayNotHasKey('question', $this->bxViewInputs($iTask));
+            $this->assertSame([$iTask], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        }
+        finally {
+            BxDolDb::getInstance()->query("DELETE FROM `" . $sTable . "` WHERE `cmt_id` = :id", ['id' => $iCmt]);
+        }
+    }
+
+    public function testAQuestionThatIsNotPostedLeavesTheTaskAsItWas()
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iTask = $this->bxTask();
+        $iNow = time();
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileA, $iNow + 600));
+        $aBefore = $oDb->getContentInfoById($iTask);
+
+        // someone else holds it: nothing is posted
+        $sTable = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], $iTask)->getSystemInfo()['table'];
+        $this->assertFalse($this->_oModule->askQuestion($iTask, $this->_iProfileB, 'Which?'));
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `cmt_object_id` = :id", ['id' => $iTask]));
+
+        // the comments refuse it: its holder still has it
+        $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, BX_TASKS_QUESTION_POSTING, $iNow));
+        $this->assertSame([], $oDb->getReadyTaskIds($this->_iContext, null, 0, 10));
+        $this->assertTrue($oDb->undoQuestion($iTask, $aBefore));
+        $this->assertSame([BX_TASKS_STATE_IN_PROGRESS, [$this->_iProfileA, $iNow + 600]], [$this->bxState($iTask), $this->bxClaim($iTask)]);
+
+        // claimed by name while it is posted: whoever did keeps it
+        $this->assertTrue($oDb->askQuestion($iTask, $this->_iProfileA, BX_TASKS_QUESTION_POSTING, $iNow));
+        $this->assertTrue($oDb->claimTask($iTask, $this->_iProfileB, $iNow + 600));
+        $this->assertFalse($oDb->setQuestion($iTask, 5));
+        $this->assertFalse($oDb->undoQuestion($iTask, $aBefore));
+        $this->assertSame([$this->_iProfileB, $iNow + 600], $this->bxClaim($iTask));
+    }
+
+    public function testAssistantsAreToldHowToUseTheBoard()
+    {
+        $aHooks = BxDolApiV2Router::hooks('apiV2McpInstructions', 'bx_tasks');
+        $this->assertNotEmpty($aHooks);
+        // the texts of all modules that have one, each on its own: their order in the answer is not fixed
+        $aTexts = array_map(function ($o) { return $o->apiV2McpInstructions(); }, array_values($aHooks));
+        $sText = implode("\n", $aTexts);
+
+        // every tool the text names is an operation
+        $aIds = array_map(function ($aOp) { return $aOp['attr']->id; }, (new BxDolApiV2Router())->getOperations());
+        foreach (['getTask', 'listComments', 'claimTask', 'claimNextTask', 'updateTask', 'getTaskChoices', 'renewTaskClaim', 'releaseTaskClaim', 'askTaskQuestion'] as $sId) {
+            $this->assertStringContainsString($sId, $sText);
+            $this->assertContains($sId, $aIds);
+        }
+
+        $aAnswer = (new BxDolMcpServer(new BxDolApiV2Auth()))->handle(json_decode('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'));
+        foreach ($aTexts as $s) {
+            $this->assertStringContainsString($s, $aAnswer['result']['instructions']);
+        }
+
+        // clients cut a long text (Claude Code did at about 4000 characters): what a tool does belongs in its description
+        $this->assertLessThan(3000, strlen($aAnswer['result']['instructions']));
+    }
+
+    protected function bxViewForm(int $iTask)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_VIEW'], $this->_oModule->_oTemplate);
+        $oForm->initChecker($this->_oModule->_oDb->getContentInfoById($iTask));
+
+        return $oForm;
+    }
+
+    protected function bxViewInputs(int $iTask): array
+    {
+        return $this->bxViewForm($iTask)->aInputs;
+    }
+
     protected function bxClaim(int $iTask): array
     {
         $aRow = BxDolDb::getInstance()->getRow("SELECT `claimed_by`, `lease_until` FROM `bx_tasks_tasks` WHERE `id` = :id", ['id' => $iTask]);
         return [(int)$aRow['claimed_by'], (int)$aRow['lease_until']];
+    }
+
+    protected function bxState(int $iTask): int
+    {
+        return (int)BxDolDb::getInstance()->getOne("SELECT `state` FROM `bx_tasks_tasks` WHERE `id` = :id", ['id' => $iTask]);
     }
 
     protected function bxTask(int $iList = 0): int

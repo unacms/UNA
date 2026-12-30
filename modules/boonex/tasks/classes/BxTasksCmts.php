@@ -14,6 +14,8 @@ class BxTasksCmts extends BxTemplCmts
     protected $_oModule;
 
     protected $_iAuthorAuto;
+    protected $_bQuestion = false;
+    protected $_bAuto = false;
 
     public function __construct($sSystem, $iId, $iInit = 1)
     {
@@ -39,9 +41,43 @@ class BxTasksCmts extends BxTemplCmts
             'cmt_text' => json_encode($aText)
         ];
 
-        return $this->add($aValues);
+        $this->_bAuto = true;
+        try {
+            return $this->add($aValues);
+        }
+        finally {
+            $this->_bAuto = false;
+        }
     }
-    
+
+    /**
+     * The module's own message links profiles, whoever is signed in: nobody is when the cron writes
+     * one, and a guest may not post links on most sites, which refused the message.
+     */
+    protected function _getForm($sAction, $iId, $aDp = [])
+    {
+        $oForm = parent::_getForm($sAction, $iId, $aDp);
+        // the form is shared by the request's comments: set each time
+        if(isset($oForm->aInputs['cmt_text']))
+            $oForm->aInputs['cmt_text']['skip_domain_check'] = $this->_bAuto;
+
+        return $oForm;
+    }
+
+    /**
+     * Posts the viewer's question about the task (BxTasksModule::askQuestion): it answers none itself.
+     */
+    public function addQuestion($sText)
+    {
+        $this->_bQuestion = true;
+        try {
+            return $this->add(['cmt_text' => $sText, 'cmt_parent_id' => 0]);
+        }
+        finally {
+            $this->_bQuestion = false;
+        }
+    }
+
     /**
      * The task's activity on logged time ("X reported that 1:20 was spent") holds Logged time:
      * only the one who logged it and those who see everybody's Logged time get it, clients and other members don't.
@@ -183,6 +219,31 @@ class BxTasksCmts extends BxTemplCmts
             $aTmplVarsText['text'] = $this->_getAutoCommentText($aTmplVarsText['text'], $aCmt['cmt_time']);
 
         return $aTmplVarsText;
+    }
+
+    /**
+     * Any comment but the site's own lines answers the question a task waits for.
+     */
+    public function onPostAfter($iCmtId, $aDp = [])
+    {
+        $mixedResult = parent::onPostAfter($iCmtId, $aDp);
+
+        if($mixedResult !== false && !$this->_bQuestion && ($aCmt = $this->_oQuery->getCommentSimple((int)$this->getId(), $iCmtId)) && !$this->_isAutoComment($aCmt))
+            $this->_oModule->answerQuestion((int)$this->getId(), abs((int)$aCmt['cmt_author_id']), $iCmtId);
+
+        return $mixedResult;
+    }
+
+    /**
+     * A deleted question waits for no answer.
+     */
+    public function remove($iCmtId)
+    {
+        $aResult = parent::remove($iCmtId);
+        if(empty($aResult['msg']))
+            $this->_oModule->_oDb->clearQuestion((int)$this->getId(), (int)$iCmtId);
+
+        return $aResult;
     }
 
     protected function _callAlert($sUnit, $sAction, $iObjectId, $iSender = false, $aExtras = [])

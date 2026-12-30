@@ -83,6 +83,11 @@ class BxBaseEmbedSystem extends BxDolEmbed
         ]);
     }
 
+    public function getDataApi ($sUrl, $sTheme = '')
+    {
+        return $this->_getDataApi($this->getData($sUrl, $sTheme));
+    }
+
     public function getDataFromApi ($sUrl, $sTheme)
     {
         $a  = bx_get_site_info($sUrl, [
