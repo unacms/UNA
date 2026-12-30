@@ -179,7 +179,14 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $iOwner = $this->ordinaryProfileIdOtherThan([$iMember]);
         $iRoot = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
         $iChild = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, $iRoot);
-        $iLeaf = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, $iChild);
+        $sHierarchy = 'bx_spaces_enable_multilevel_hierarchy';
+        $sBeforeHierarchy = getParam($sHierarchy);
+        try {
+            setParam($sHierarchy, 'on');
+            $iLeaf = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, $iChild);
+        } finally {
+            setParam($sHierarchy, $sBeforeHierarchy);
+        }
         $iOther = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
         $oSpaces = BxDolModule::getInstance('bx_spaces');
         $oDb = $oSpaces->_oDb;
