@@ -35,7 +35,7 @@ class BxDolStorageQuery extends BxDolDb
             return $aTmp;
         
         $aRow = $oDb->getRow($sQuery);
-        if (isset($aRow['params'])){
+        if (isset($aRow['params']) && $aRow['params'] !== ''){
             $mParams = unserialize($aRow['params']);
             if ($oDb->isFieldExists($aRow['table_files'], 'dimensions')){
                 $aDim =  ['fields' => ['dimensions' => 'getFileDimensions']];
