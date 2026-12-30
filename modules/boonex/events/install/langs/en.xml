@@ -325,6 +325,12 @@
     <string name="_bx_events_page_block_title_categories"><![CDATA[Event categories]]></string>
     <string name="_bx_events_page_block_title_calendar"><![CDATA[Events calendar]]></string>
     <string name="_bx_events_page_block_title_profile_calendar"><![CDATA[Calendar]]></string>
+    <string name="_bx_events_calendar_failed"><![CDATA[Could not save the calendar settings. Check the colors and try again.]]></string>
+    <string name="_bx_events_calendar_group_color"><![CDATA[Color for events from my groups and spaces]]></string>
+    <string name="_bx_events_calendar_joined_color"><![CDATA[Color for events I joined]]></string>
+    <string name="_bx_events_calendar_saved"><![CDATA[Calendar settings saved.]]></string>
+    <string name="_bx_events_calendar_share"><![CDATA[Show public events on my profile]]></string>
+    <string name="_bx_events_calendar_share_info"><![CDATA[Visitors can see public events you joined and events from your public groups and spaces. Your tasks stay private.]]></string>
     <string name="_bx_events_page_block_title_profile_sessions"><![CDATA[Sessions]]></string>
     <string name="_bx_events_page_block_title_sys_entry_context"><![CDATA[Posted in]]></string>
     <string name="_bx_events_page_block_title_entry_context"><![CDATA[Posted in]]></string>
@@ -583,12 +589,6 @@
     <string name="_bx_events_alert_action_reminder"><![CDATA[reminder]]></string>
     <string name="_bx_events_alert_action_reminder_follow_context"><![CDATA[New reminders]]></string>
     <string name="_bx_events_alert_action_info_reminder_follow_context"><![CDATA[New reminders were posted in a space you follow.]]></string>
-    <string name="_bx_events_calendar_failed"><![CDATA[Could not save the calendar settings. Check the colors and try again.]]></string>
-    <string name="_bx_events_calendar_group_color"><![CDATA[Color for events from my groups and spaces]]></string>
-    <string name="_bx_events_calendar_joined_color"><![CDATA[Color for events I joined]]></string>
-    <string name="_bx_events_calendar_saved"><![CDATA[Calendar settings saved.]]></string>
-    <string name="_bx_events_calendar_share"><![CDATA[Show public events on my profile]]></string>
-    <string name="_bx_events_calendar_share_info"><![CDATA[Visitors can see public events you joined and events from your public groups and spaces. Your tasks stay private.]]></string>
     <string name="_bx_events_txt_ntfs_join_invitation"><![CDATA[<b class="bx-ntfs-content-profile">{owner_name}</b> event's representative invites <b class="bx-ntfs-content-entry">{subentry_sample}</b> to join event]]></string>
     <string name="_bx_events_txt_ntfs_join_request"><![CDATA[Event <b class="bx-ntfs-content-profile">{owner_name}</b> has a join request from <b class="bx-ntfs-content-entry">{subentry_sample}</b>]]></string>
     <string name="_bx_events_txt_ntfs_reminder_1"><![CDATA[Event <b class="bx-ntfs-content-profile">{owner_name}</b> starts in an hour]]></string>
