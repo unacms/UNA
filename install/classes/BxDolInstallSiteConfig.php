@@ -486,6 +486,10 @@ EOF;
 
     public function processConfigDataDb ($a)
     {
+        $aFiles = glob($this->_sSqlDb);
+        if (!$aFiles)
+            return [BX_INSTALL_ERR_GENERAL => _t('_sys_inst_msg_file_read_failed', 'install/sql/system/*.sql')];
+
         $aDbConf = array ('error_checking' => false);
         foreach ($this->_aConfig as $sKey => $r)
             if (isset($this->_aConfig[$sKey]['db_conf']))
@@ -523,9 +527,6 @@ EOF;
             $oDb->query("SET default_storage_engine = MYISAM");
         }
 
-        $aFiles = glob($this->_sSqlDb);
-        if (!$aFiles)
-            throw new RuntimeException('Missing system SQL files');
         // Three-digit prefixes keep the order independent of the server locale.
         sort($aFiles, SORT_STRING);
         foreach ($aFiles as $sFile) {
