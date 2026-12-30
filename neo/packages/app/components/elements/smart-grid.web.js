@@ -46,7 +46,6 @@ function TileAction({ label, image, onAction }) {
             tabIndex={0}
             aria-label={label}
             onPress={onAction}
-            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onAction(event) }}
         >
             <NeoButton style="glass" controlSize="mini" borderShape="circle" image={image} interactive />
         </Pressable>
