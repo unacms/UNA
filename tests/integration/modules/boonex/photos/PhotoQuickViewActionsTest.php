@@ -13,6 +13,7 @@ class PhotoQuickViewActionsTest extends BxDolIntegrationTestCase
         return [
             'guest' => [false, false],
             'owner' => [true, false],
+            'prohibited content as a guest' => [false, false, true],
             'private photo as a guest' => [false, true],
         ];
     }
@@ -20,10 +21,17 @@ class PhotoQuickViewActionsTest extends BxDolIntegrationTestCase
     #[DataProvider('viewers')]
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function testQuickViewUsesThePhotoMenuAndItsPermissions(bool $bOwner, bool $bPrivate): void
+    public function testQuickViewUsesThePhotoMenuAndItsPermissions(bool $bOwner, bool $bPrivate, bool $bFiltered = false): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_photos'))
             $this->markTestSkipped('Photos is not installed.');
+
+        if ($bFiltered) {
+            // Override only the isolated process. Do not change the site's filter.
+            getParam('sys_cf_enable');
+            $oParams = new ReflectionProperty(BxDolDb::class, '_aParams');
+            $oParams->setValue(null, array_replace($oParams->getValue(), ['sys_cf_enable' => 'on', 'sys_cf_prohibited' => '1']));
+        }
 
         $this->bxLoginAsAdmin();
         $iAuthor = (int)bx_get_logged_profile_id();
@@ -41,7 +49,7 @@ class PhotoQuickViewActionsTest extends BxDolIntegrationTestCase
             $this->assertGreaterThan(0, $iFile);
             $this->assertNotFalse($oDb->query("INSERT INTO bx_photos_entries SET " . $oDb->arrayToSQL([
                 'author' => $iAuthor, 'thumb' => $iFile, 'added' => time(), 'changed' => time(),
-                'title' => 'Quick view test', 'text' => '', 'labels' => '', 'location' => '', 'cat' => 1,
+                'title' => 'Quick view test', 'text' => '', 'labels' => '', 'location' => '', 'cat' => 1, 'cf' => 1,
                 'status' => 'active', 'status_admin' => 'active', 'exif' => '',
                 'allow_view_to' => $bPrivate ? BX_DOL_PG_MEONLY : BX_DOL_PG_ALL,
             ])));
@@ -49,7 +57,12 @@ class PhotoQuickViewActionsTest extends BxDolIntegrationTestCase
             $this->assertGreaterThan(0, $iPhoto);
 
             $_GET['id'] = $_REQUEST['id'] = $iPhoto;
-            $sHtml = BxDolPage::getObjectInstance('bx_photos_view_entry_brief', $oModule->_oTemplate)->getCodeDynamic();
+            $oPage = BxDolPage::getObjectInstance('bx_photos_view_entry_brief', $oModule->_oTemplate);
+            $this->assertSame(!$bFiltered, $oPage->isAvailablePage());
+            if ($bFiltered)
+                return;
+
+            $sHtml = $oPage->getCodeDynamic();
             if ($bPrivate) {
                 $this->assertStringNotContainsString('bx-menu-object-bx_photos_view_actions', $sHtml);
                 $this->assertStringNotContainsString('Quick view test', $sHtml);
@@ -57,10 +70,15 @@ class PhotoQuickViewActionsTest extends BxDolIntegrationTestCase
             }
 
             $this->assertStringContainsString('bx-menu-object-bx_photos_view_actions', $sHtml);
+            // The outgoing and incoming popups coexist during the closing animation.
+            $this->assertStringContainsString('id="bx-photos-view-actions-' . $iPhoto . '"', $sHtml);
+            $this->assertStringContainsString('id="bx-photos-view-actions-ma-popup-' . $iPhoto . '"', $sHtml);
+            $this->assertStringContainsString('oMenuMoreAutoBxPhotosViewActions' . $iPhoto . '.more(', $sHtml);
             $this->assertSame($bOwner, str_contains($sHtml, 'bx-menu-item-edit-photo'));
             $this->assertSame($bOwner, str_contains($sHtml, 'bx-menu-item-delete-photo'));
             $sCard = $oModule->_oTemplate->unit($oDb->getContentInfoById($iPhoto), true, 'unit_gallery.html', ['context' => 'public']);
             $this->assertStringNotContainsString('__content_onclick__', $sCard);
+            $this->assertSame(2, substr_count($sCard, 'if (window.oBxPhotosMain)'));
             $this->assertSame(2, substr_count($sCard, '.viewEntry(' . $iPhoto . ','));
         } finally {
             unset($_GET['id'], $_REQUEST['id']);
