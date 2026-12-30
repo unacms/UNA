@@ -414,6 +414,11 @@ INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `templat
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES 
 ('bx_jobs_snippet_meta', 'bx_jobs', '_sys_menu_set_title_snippet_meta', 0);
 
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `icon`, `visible_for_levels`, `active`, `copyable`, `editable`, `order`) VALUES
+('bx_jobs_snippet_meta', 'bx_jobs', 'country', '_sys_menu_item_title_system_sm_country', '_sys_menu_item_title_sm_country', '', 2147483647, 0, 0, 1, 33),
+('bx_jobs_snippet_meta', 'bx_jobs', 'country-city', '_sys_menu_item_title_system_sm_country_city', '_sys_menu_item_title_sm_country_city', '', 2147483647, 0, 0, 1, 34),
+('bx_jobs_snippet_meta', 'bx_jobs', 'message', '_sys_menu_item_title_sm_message', '_sys_menu_item_title_sm_message', 'messages-square', 2147483646, 0, 0, 1, 36);
+
 INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `visibility_custom`, `hidden_on_cxt`, `active`, `copyable`, `editable`, `order`) VALUES
 ('bx_jobs_snippet_meta', 'bx_jobs', 'privacy', '_bx_jobs_menu_item_title_system_sm_privacy', '_bx_jobs_menu_item_title_sm_privacy', '', '', '', '', '', 2147483647, '', '', 1, 0, 1, 0),
 ('bx_jobs_snippet_meta', 'bx_jobs', 'date', '_sys_menu_item_title_system_sm_date', '_sys_menu_item_title_sm_date', '', '', '', '', '', 2147483647, '', '', 0, 0, 1, 1),

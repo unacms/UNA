@@ -411,6 +411,11 @@ INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `templat
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES 
 ('bx_courses_snippet_meta', 'bx_courses', '_sys_menu_set_title_snippet_meta', 0);
 
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `icon`, `visible_for_levels`, `active`, `copyable`, `editable`, `order`) VALUES
+('bx_courses_snippet_meta', 'bx_courses', 'country', '_sys_menu_item_title_system_sm_country', '_sys_menu_item_title_sm_country', '', 2147483647, 0, 0, 1, 33),
+('bx_courses_snippet_meta', 'bx_courses', 'country-city', '_sys_menu_item_title_system_sm_country_city', '_sys_menu_item_title_sm_country_city', '', 2147483647, 0, 0, 1, 34),
+('bx_courses_snippet_meta', 'bx_courses', 'message', '_sys_menu_item_title_sm_message', '_sys_menu_item_title_sm_message', 'messages-square', 2147483646, 0, 0, 1, 36);
+
 INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `title`, `link`, `onclick`, `target`, `icon`, `submenu_object`, `visible_for_levels`, `visibility_custom`, `active`, `copyable`, `editable`, `order`) VALUES
 ('bx_courses_snippet_meta', 'bx_courses', 'privacy', '_bx_courses_menu_item_title_system_sm_privacy', '_bx_courses_menu_item_title_sm_privacy', '', '', '', '', '', 2147483647, '', 1, 0, 1, 0),
 ('bx_courses_snippet_meta', 'bx_courses', 'date', '_sys_menu_item_title_system_sm_date', '_sys_menu_item_title_sm_date', '', '', '', '', '', 2147483647, '', 0, 0, 1, 1),

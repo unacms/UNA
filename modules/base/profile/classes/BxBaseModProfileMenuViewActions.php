@@ -31,6 +31,41 @@ class BxBaseModProfileMenuViewActions extends BxBaseModGeneralMenuView
             $this->setContentId($iContentId);
     }
 
+    /** Resolve only a direct action. Never expand a group's full list of recipients on a card. */
+    public function getDirectMessageAction(BxDolProfile $oProfile, array $aContent): array
+    {
+        $this->_aObject['menu_items'] ??= $this->getMenuItemsRaw();
+        // The module consults the registered menu's markers for contact checks. Scope
+        // them to this recipient even if the surrounding page displays another profile.
+        $aPrevious = [$this->_aMarkers, $this->_oProfile, $this->_aProfileInfo, $this->_iContentId, $this->_aContentInfo];
+        try {
+            $this->_oProfile = $oProfile;
+            $this->_aProfileInfo = $oProfile->getInfo();
+            $this->_iContentId = $oProfile->getContentId();
+            $this->_aContentInfo = $aContent;
+            $this->addMarkers($this->_aProfileInfo);
+            $this->addMarkers(['profile_id' => $oProfile->id()]);
+            foreach ($this->_aObject['menu_items'] as $aItem) {
+                if (!in_array($aItem['name'], ['messenger', 'convos-compose'], true)
+                    || !str_contains($aItem['link'], '{profile_id}') || str_contains($aItem['link'], '{recipients}')
+                    || !empty($aItem['onclick']) || !$this->_isActive($aItem)
+                    || !BxDolModuleQuery::getInstance()->isEnabledByName($aItem['module'])
+                    || !$this->_isVisible($aItem)) {
+                    continue;
+                }
+
+                $aResolved = $this->_replaceMarkers($aItem);
+                return [
+                    'link' => $this->_oPermalinks->permalink($aResolved['link']),
+                    'visibility' => $this->_getVisibilityClass($aItem),
+                ];
+            }
+        } finally {
+            [$this->_aMarkers, $this->_oProfile, $this->_aProfileInfo, $this->_iContentId, $this->_aContentInfo] = $aPrevious;
+        }
+        return [];
+    }
+
     public function setContentId($iContentId)
     {
         $this->_iContentId = (int)$iContentId;
