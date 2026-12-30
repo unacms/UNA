@@ -33,6 +33,7 @@ class BxBaseModConnectConfig extends BxBaseModGeneralConfig
         parent::__construct($aModule);
 
         $this->sDefaultRedirectUrl = BX_DOL_URL_ROOT;
+        $this->sSessionUid ??= ($this->getName() ?: $this->getClassPrefix()) . '_connect_session_uid';
     }
 }
 
