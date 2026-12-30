@@ -28,6 +28,11 @@ class BxBaseMenuSocialSharing extends BxTemplMenu
         ));
     }
 
+    protected function _isVisible($a)
+    {
+        return parent::_isVisible($a) && ($a['name'] !== 'social-sharing-email' || BxBaseFormShareEmail::canShare());
+    }
+
     public function addMarkers($a)
     {
         if(!empty($this->_aNeedEncode) && is_array($this->_aNeedEncode))

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_share_email"><![CDATA[Поделиться по электронной почте]]></string_add>
+    <string_add name="_sys_share_email_message"><![CDATA[Сообщение]]></string_add>
+    <string_add name="_sys_share_email_subject"><![CDATA[Ссылка с сайта {0}]]></string_add>
+    <string_add name="_sys_share_email_intro"><![CDATA[Думаю, вам будет интересно.]]></string_add>
+    <string_add name="_sys_share_email_sender"><![CDATA[{0} делится с вами ссылкой.]]></string_add>
+    <string_add name="_sys_share_email_invalid"><![CDATA[Укажите один адрес электронной почты, тему и текст сообщения.]]></string_add>
+    <string_add name="_sys_share_email_submitted"><![CDATA[Ваш запрос обработан.]]></string_add>
+    <string_add name="_sys_share_email_failed"><![CDATA[Не удалось отправить ссылку. Повторите попытку позже.]]></string_add>
+</resources>

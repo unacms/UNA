@@ -5757,4 +5757,12 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_share_email"><![CDATA[Поделиться по электронной почте]]></string>
+  <string name="_sys_share_email_failed"><![CDATA[Не удалось отправить ссылку. Повторите попытку позже.]]></string>
+  <string name="_sys_share_email_intro"><![CDATA[Думаю, вам будет интересно.]]></string>
+  <string name="_sys_share_email_invalid"><![CDATA[Укажите один адрес электронной почты, тему и текст сообщения.]]></string>
+  <string name="_sys_share_email_message"><![CDATA[Сообщение]]></string>
+  <string name="_sys_share_email_sender"><![CDATA[{0} делится с вами ссылкой.]]></string>
+  <string name="_sys_share_email_submitted"><![CDATA[Ваш запрос обработан.]]></string>
+  <string name="_sys_share_email_subject"><![CDATA[Ссылка с сайта {0}]]></string>
 </resources>

@@ -196,6 +196,36 @@ BxDolPage.prototype.sharePopup = function(oLink, sUrl)
     });
 }
 
+BxDolPage.prototype.shareEmail = function(oLink, sUrl)
+{
+    var oData = this._getDefaultParams();
+    oData.a = 'share_email';
+    oData.url = sUrl;
+    $(".bx-popup-applied:visible").dolPopupHide();
+
+    $(window).dolPopupAjax({
+        url: bx_append_url_params(this._sActionsUri, oData),
+        displayMode: 'box',
+        closeOnOuterClick: false,
+        removeOnClose: true,
+        id: {value: 'sys_share_email_popup', force: true}
+    });
+};
+
+BxDolPage.prototype.submitShareEmail = function(oForm)
+{
+    var $form = $(oForm), $button = $form.find('[name=share_send]');
+    if ($button.prop('disabled'))
+        return;
+
+    $button.prop('disabled', true);
+    $.post(oForm.action, $form.serialize() + '&share_send=1', function(sHtml) {
+        $form.closest('#sys-share-email-content').html(sHtml).bxProcessHtml();
+    }, 'html').always(function() {
+        $button.prop('disabled', false);
+    });
+};
+
 BxDolPage.prototype.showHelp = function(oLink, iBlockId)
 {
     var oData = this._getDefaultParams();
