@@ -118,7 +118,7 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
             return '';
         }
 
-        return $this->getUnitMetaItemText(bx_html_attribute(_t($aItem['title'])), ['class' => $this->_sStylePrefix . '-unread font-semibold']);
+        return $this->getUnitMetaItemText(htmlspecialchars(_t($aItem['title']), ENT_QUOTES | ENT_HTML5, 'UTF-8'), ['class' => $this->_sStylePrefix . '-unread font-semibold']);
     }
 
     protected function _getMenuItemMembership($aItem)

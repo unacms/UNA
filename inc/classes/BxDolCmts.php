@@ -1813,7 +1813,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         $aResult = [
             'id' => $iCmtId,
             'count' => $iCount,
-            'countf' => $iCount > 0 ? $this->getCounter() : ''
+            'countf' => $iCount > 0 ? $this->getCounter(['show_script' => false]) : ''
         ];
 
         if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()) {

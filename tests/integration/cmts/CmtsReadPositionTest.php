@@ -96,6 +96,25 @@ class CmtsReadPositionTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testSharedCountersDoNotIncludeSessionScript(): void
+    {
+        $aParams = ['show_counter_empty' => true, 'show_counter_number_only' => true];
+        $sCounter = $this->oComments->getCounter($aParams + ['show_script' => false]);
+        $this->assertNotSame('', $sCounter);
+        $this->assertStringNotContainsString('sReadToken', $sCounter);
+        $this->assertStringNotContainsString('.cmtInit()', $sCounter);
+        $this->assertStringContainsString('sReadToken', $this->oComments->getCounter($aParams + ['show_script' => true]));
+    }
+
+    public function testReadTokenIsReusedForTheSessionDuringOneRequest(): void
+    {
+        $sScript = $this->oComments->getJsScript();
+        $this->assertSame(1, preg_match('/"sReadToken":"([^"]+)"/', $sScript, $aMatch));
+        $this->assertTrue(BxDolForm::isCsrfTokenValid($aMatch[1], false));
+        $this->assertTrue(str_contains($this->oComments->getJsScript(), $aMatch[0]));
+        $this->assertTrue(str_contains($this->oComments->getCounter(['show_script' => true]), $aMatch[0]));
+    }
+
     public function testGuestsNeverTrackComments(): void
     {
         $this->bxBecomeGuest();

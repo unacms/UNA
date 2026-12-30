@@ -151,7 +151,10 @@ class BxBaseCmts extends BxDolCmts
             $aParams['aParams'] = $this->_aParams;
 
         if ($this->tracksUnreadComments()) {
-            $aParams['sReadToken'] = (string)BxDolForm::getCsrfToken();
+            // Read receipts validate without consuming the token. Share it across this session's blocks.
+            static $aReadTokens = [];
+            $sSession = BxDolSession::getInstance()->getId();
+            $aParams['sReadToken'] = $aReadTokens[$sSession] ??= (string)BxDolForm::getCsrfToken();
         }
 
         $sIncludes = $this->addCssJs($aBp, $aDp);
@@ -945,7 +948,7 @@ class BxBaseCmts extends BxDolCmts
                     'icon' => !empty($aParams['custom_icon']) ? $aParams['custom_icon'] : $this->_oTemplate->getImageAuto('comment|' . $this->_sStylePrefix . '-counter-icon')
                 ]
             ],
-            'script' => $this->getJsScript()
+            'script' => $bShowScript ? $this->getJsScript() : ''
         ]);
     }
 
