@@ -777,8 +777,10 @@ html.dark .bx-grid-ag .bx-grid-ag-items2,
 }
 
 /* The row's buttons: in the card's top right corner, outside the lines, which keep clear of them. */
-.bx-grid-ag-card-actions {
+.bx-grid-ag .bx-grid-ag-card-actions {
     position: absolute;
+    /* Shrink to the buttons so the strip does not cover the first checkbox. */
+    width: auto;
     top: 10px;
     right: 16px;
     display: flex;
