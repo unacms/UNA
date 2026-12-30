@@ -1635,7 +1635,8 @@ rewrites for `/api/mcp` and the two `/.well-known/` documents. On a server witho
 gets every path that is no file, answers them too. The file itself (`/api_mcp.php`) is an address as
 well; its metadata names that address, since a client refuses metadata for another one.
 
-**The guide.** `api_mcp.php?_guide=1` (`template/api_mcp_guide.html`, Markdown) tells an assistant how to
+**The guide.** `/api/mcp` opened with GET (`template/api_mcp_guide.html`, Markdown; a GET that accepts
+`text/event-stream` gets 405, and `api_mcp.php?_guide=1` answers too) tells an assistant how to
 connect to this site, with its address, by signing in or with a token, and how the modules' tools work.
 Connectors gives people the line to send to theirs. The starter set of the installer has `bx_oauth`, for
 signing in.

@@ -11,7 +11,7 @@
  * What the grids of the signed-in account's personal access tokens (BxDolApiTokens) share: the site's
  * (account settings > Connectors, BxDolGridApiTokens) and Studio's (Agents > Connectors,
  * BxDolStudioAgentsConnectors). Only the account's own rows are listed and revoked; a new token is
- * shown once, in the popup that follows the form (in a message in the apps).
+ * shown once, in the popup that follows the form (in the block 'api_token_created' in the apps).
  *
  * A grid that uses it calls _initApiTokens() in its constructor, and may draw its form and popups
  * its own way (_getApiTokensFormView(), _getApiTokensPopup(), $_sApiTokensFormTemplate).
@@ -54,9 +54,18 @@ trait BxDolApiTokensGrid
             if (!is_array($mixedResult))
                 return $this->_bIsApi ? [bx_api_get_block('msg', $mixedResult)] : $this->_getActionResult(['msg' => $mixedResult]);
 
-            // the apps show the token in a message: it is shown once, here
+            // it is shown once, here
             if ($this->_bIsApi)
-                return [bx_api_get_block('msg', _t('_sys_api_tokens_txt_created', $mixedResult['token'], BxDolApiTokens::getMcpUrl()))];
+                return [bx_api_get_block('api_token_created', [
+                    'title' => _t('_sys_api_tokens_popup_created'),
+                    'txt_once' => _t('_sys_api_tokens_txt_once'),
+                    'txt_token' => _t('_sys_api_tokens_txt_token'),
+                    'token' => $mixedResult['token'],
+                    'txt_header' => _t('_sys_api_tokens_txt_header'),
+                    'txt_mcp_url' => _t('_sys_api_tokens_txt_mcp_url'),
+                    'mcp_url' => BxDolApiTokens::getMcpUrl(),
+                    'txt_copy' => _t('_sys_api_tokens_btn_copy'),
+                ])];
 
             $sContent = $this->_getApiTokensPopup('sys-api-token-created', _t('_sys_api_tokens_popup_created'), $this->_oTemplate->parseHtmlByName('api_token_created.html', [
                 'token' => bx_html_attribute($mixedResult['token']),

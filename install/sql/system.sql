@@ -6311,7 +6311,8 @@ INSERT INTO `sys_grid_fields` (`object`, `name`, `title`, `width`, `params`, `hi
 ('sys_grid_agents_clients', 'actions', '', '15%', '', '', 4);
 
 INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `icon_only`, `confirm`, `order`) VALUES
-('sys_grid_agents_clients', 'single', 'edit', '_sys_agents_clients_btn_edit', 'pencil', 1, 0, 1);
+('sys_grid_agents_clients', 'single', 'edit', '_sys_agents_clients_btn_edit', 'pencil', 1, 0, 1),
+('sys_grid_agents_clients', 'single', 'delete', '_sys_agents_clients_btn_disconnect', 'x', 1, 1, 2);
 
 -- GRID: API Origins
 
