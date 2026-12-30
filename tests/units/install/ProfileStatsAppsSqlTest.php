@@ -88,7 +88,7 @@ class ProfileStatsAppsSqlTest extends \PHPUnit\Framework\TestCase
     public function testTheProfileItemIsOffBecauseTheRowAboveTheMenuLinksToTheProfile(): void
     {
         // the row above the menu (picture, name, membership) opens the member's profile, so a Profile item repeats it
-        $sSystem = self::read(self::ROOT . 'install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
         $this->assertMatchesRegularExpression("/\\('sys_profile_stats', 'system', 'profile-stats-profile', .*, 2147483646, 0, 0, 0\\),/", $sSystem, 'off on the site, kept for Studio');
         $sApp = self::read(self::ROOT . 'modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringNotContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='profile-stats-profile'", $sApp, 'off in the apps');

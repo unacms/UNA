@@ -21,7 +21,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
     /** A new site gives visitors Site menu (a few links) and members Main menu (the sections). */
     public function testANewSiteGivesVisitorsSiteMenuAndMembersMainMenu(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         foreach (['visitor' => 'site', 'member' => 'main'] as $sWho => $sMenu)
             $this->assertStringContainsString("'sys_header_menu_standard_" . $sWho . "', '_adm_stg_cpt_option_sys_header_menu_standard_" . $sWho . "', '" . $sMenu . "', 'select', 'main,site,none'", $sSystem);
@@ -38,7 +38,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testSiteMenuIsInstalledWithItsListAndTextLinks(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         $this->assertStringContainsString("('sys_site_visitor', '_sys_menu_title_site_visitor', '', 'sys_site_visitor', 'system', 28, 0, 1, 'BxTemplMenuSite', '')", $sSystem);
         $this->assertStringContainsString("('sys_site_visitor_in_panel', '_sys_menu_title_site_visitor_in_panel', '', 'sys_site_visitor', 'system', 31, 0, 1, 'BxTemplMenuSite', '')", $sSystem);
@@ -65,7 +65,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_site_visitor' AND `module`='system' AND `name`='" . $sName . "';", $sApp);
 
         // install SQL sets neither
-        $this->assertStringNotContainsString("active_api", implode("\n", preg_grep("/sys_site_visitor/", explode("\n", self::read('install/sql/system.sql')))));
+        $this->assertStringNotContainsString("active_api", implode("\n", preg_grep("/sys_site_visitor/", explode("\n", BxTestSystemSql::read()))));
     }
 
     public function testTheHeadersDrawTheChosenMenu(): void
@@ -115,7 +115,7 @@ class HeaderMenuSqlTest extends \PHPUnit\Framework\TestCase
         foreach (['template/scripts/BxBaseMenuSite.php', 'modules/boonex/artificer/data/template/system/scripts/BxTemplMenuSite.php'] as $sPath)
             $this->assertStringContainsString("($" . "this->_sObject == 'sys_site_visitor' ? 'sys_site' : $" . "this->_sObject)", self::read($sPath), $sPath);
 
-        $this->assertStringContainsString("bx_menu_slide_inline(\\'#bx-sliding-menu-sys_site\\', this, \\'site\\');", self::read('install/sql/system.sql'));
+        $this->assertStringContainsString("bx_menu_slide_inline(\\'#bx-sliding-menu-sys_site\\', this, \\'site\\');", BxTestSystemSql::read());
         $this->assertStringContainsString('#bx-sliding-menu-sys_site ul.bx-menu-object-sys_site_visitor li.bx-menu-item-more-auto', self::read('template/css/menu.css'));
     }
 

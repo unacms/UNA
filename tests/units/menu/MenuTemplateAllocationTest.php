@@ -6,7 +6,7 @@ class MenuTemplateAllocationTest extends BxDolTestCase
     public function testModuleMenusUseTheAllocatedIdOutsideTheFixedRange(): void
     {
         $oDb = BxDolDb::getInstance();
-        $sSystem = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
         self::assertSame(1, preg_match('/CREATE TABLE IF NOT EXISTS `sys_menu_templates`[^;]+;/', $sSystem, $aCreate));
 
         $sTable = '`test_menu_template_ids`';

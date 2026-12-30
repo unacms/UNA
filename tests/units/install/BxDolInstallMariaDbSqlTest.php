@@ -4,7 +4,7 @@ class BxDolInstallMariaDbSqlTest extends \PHPUnit\Framework\TestCase
 {
     public function testVectorTablesLiveInMariaDbSql(): void
     {
-        $sSystem = file_get_contents(__DIR__ . '/../../../install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
         $sMaria = file_get_contents(__DIR__ . '/../../../install/sql/mariadb.sql');
 
         $this->assertIsString($sSystem);

@@ -264,7 +264,7 @@ class BxBaseInterfaceSoundsTest extends BxDolTestCase
 
     public function testFreshInstallDeclaresTheSoundsSection(): void
     {
-        $sSql = file_get_contents(__DIR__ . '/../../../../install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertNotFalse($sSql);
 
         $this->assertStringContainsString("(@iTypeId, 'sounds', '_adm_stg_cpt_category_sounds', 0, 24)", $sSql);

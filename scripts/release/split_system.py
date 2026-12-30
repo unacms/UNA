@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Rehearse a split of UNA's system.sql into a new directory without changing the installer.
+"""Regenerate the numbered installer files from a pre-split revision.
 
-    python3 scripts/release/split_system.py install/sql/system.sql /tmp/una-system
+    git show <revision>:install/sql/system.sql > /tmp/system.sql
+    python3 scripts/release/split_system.py /tmp/system.sql /tmp/una-system
 
 This targets the installer's SQL conventions. Check the resulting database against
 an unsplit install before adopting a split, especially after adding new tables.
@@ -120,7 +121,8 @@ GROUPS = {
 }
 OWNERS = {table: group for group, tables in GROUPS.items() for table in tables}
 TARGET = re.compile(r'^(CREATE TABLE(?: IF NOT EXISTS)?|INSERT(?: IGNORE)? INTO|UPDATE)\s+`?(sys_\w+)`?(?=[\s(])', re.I)
-LITERAL = re.compile(r"'(?:''|\\.|[^'\\])*'", re.S)
+LITERAL = re.compile(r"--(?=\s)|'(?:''|\\.|[^'\\])*'", re.S)
+READ = re.compile(r'\b(?:FROM|JOIN)\s+`?(sys_\w+)\b', re.I)
 VARIABLE = re.compile(r'@(\w+)')
 ASSIGN = re.compile(r'^SET\s+@(\w+)\s*=', re.I)
 LAST_ID = re.compile(r'\bLAST_INSERT_ID\s*\(', re.I)
@@ -149,7 +151,10 @@ def statements(text):
             first = index + 1
         code.append(line)
         if stripped.endswith(';'):
+            # The installer concatenates lines. A trailing SQL comment can swallow the next clause.
             sql = LITERAL.sub("''", ''.join(code).strip())
+            if any(m[0] == '--' for m in LITERAL.finditer(''.join(code))):
+                raise ValueError(f'Inline SQL comment on statement starting on line {first}')
             if ';' in sql[:-1]:
                 raise ValueError(f'Multiple statements ending on line {index + 1}')
             items.append(Statement(first, ''.join(lines[start:index + 1]), sql))
@@ -200,8 +205,9 @@ def assign_groups(items):
 
 
 def bindings(items):
-    """Identify the source line supplying each variable or generated ID."""
+    """Track the source of each variable, generated ID and table read."""
     sources = {}
+    latest_write = {}
     used = {}
     previous = None
     for item in items:
@@ -209,13 +215,25 @@ def bindings(items):
             if previous is None:
                 raise ValueError(f'Missing preceding statement on line {item.line}')
             used[item.line, 'LAST_INSERT_ID()'] = previous
+        # Statements within a table retain their source order. The last preceding
+        # write identifies exactly which rows a SELECT could see before the move.
+        for table in READ.findall(item.sql):
+            if table not in latest_write:
+                raise ValueError(f'Read before creation of {table} on line {item.line}')
+            used[item.line, table, 'read'] = latest_write[table]
+        target = TARGET.match(item.sql)
+        if target:
+            if not target[1].upper().startswith('CREATE') and target[2] not in latest_write:
+                raise ValueError(f'Write before creation of {target[2]} on line {item.line}')
+            latest_write[target[2]] = item.line
         assignment = ASSIGN.match(item.sql)
         for var in VARIABLE.findall(item.sql[assignment.end() if assignment else 0:]):
+            var = var.lower()
             if var not in sources:
                 raise ValueError(f'Unbound variable {var} on line {item.line}')
             used[item.line, var] = sources[var]
         if assignment:
-            sources[assignment[1]] = item.line
+            sources[assignment[1].lower()] = item.line
         previous = item.line
     return used
 
@@ -225,7 +243,7 @@ def split(text):
     assign_groups(items)
     ordered = sorted(items, key=lambda item: item.group)
     if bindings(items) != bindings(ordered):
-        raise ValueError('Splitting changed variable or LAST_INSERT_ID dependencies')
+        raise ValueError('Splitting changed table, variable or LAST_INSERT_ID dependencies')
 
     groups = {name: [] for name in GROUPS}
     for item in ordered:

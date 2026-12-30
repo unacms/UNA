@@ -51,7 +51,7 @@ class MenuNamesAndInfoSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testInstallSqlHasTheColumnAndEachMenusDescription(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         $this->assertSame(1, preg_match("/CREATE TABLE IF NOT EXISTS `sys_objects_menu` \\([^;]*`info` varchar\\(255\\) NOT NULL DEFAULT ''/", $sSystem), 'sys_objects_menu has no `info` column.');
 

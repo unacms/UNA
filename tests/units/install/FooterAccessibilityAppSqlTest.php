@@ -23,7 +23,7 @@ class FooterAccessibilityAppSqlTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertStringContainsString("UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='accessibility';", self::read('modules/system/install/sql/enable-app-menus.sql'));
 
-        $aLines = preg_grep("/'sys_footer', 'system', 'accessibility'/", explode("\n", self::read('install/sql/system.sql')));
+        $aLines = preg_grep("/'sys_footer', 'system', 'accessibility'/", explode("\n", BxTestSystemSql::read()));
         $this->assertNotEmpty($aLines);
         foreach ($aLines as $sLine)
             $this->assertStringNotContainsString('active_api', $sLine);

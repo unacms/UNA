@@ -64,7 +64,7 @@ class SplashSiteShellTest extends BxDolTestCase
 
     private static function defaultCode(): string
     {
-        if (!preg_match("/\\(@iCategoryId, 'sys_site_splash_code', '', '(.*)', 'text', '', '', '', \\d+\\),/", self::read('install/sql/system.sql'), $aMatch))
+        if (!preg_match("/\\(@iCategoryId, 'sys_site_splash_code', '', '(.*)', 'text', '', '', '', \\d+\\),/", BxTestSystemSql::read(), $aMatch))
             self::fail('The default splash code is not in install SQL.');
 
         return str_replace(['\r\n', "\\'"], ["\n", "'"], $aMatch[1]);

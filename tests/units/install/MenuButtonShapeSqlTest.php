@@ -19,7 +19,7 @@ class MenuButtonShapeSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testInstallSqlHasTheColumnAndSiteMenusLook(): void
     {
-        $s = self::read('install/sql/system.sql');
+        $s = BxTestSystemSql::read();
 
         $this->assertSame(1, preg_match("/CREATE TABLE IF NOT EXISTS `sys_objects_menu` \\([^;]*`button_size` varchar\\(16\\) NOT NULL DEFAULT '',\\n  `button_shape` varchar\\(16\\) NOT NULL DEFAULT ''/", $s));
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `button_size` = 'small', `button_shape` = 'capsule' WHERE `object` = 'sys_site_visitor';", $s);

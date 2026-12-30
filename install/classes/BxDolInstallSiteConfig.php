@@ -86,7 +86,7 @@ class BxDolInstallSiteConfig
 
         $this->_isAutologin = $isAutologin;
 
-        $this->_sSqlDb = BX_INSTALL_DIR . 'sql/system.sql';
+        $this->_sSqlDb = BX_INSTALL_DIR . 'sql/system/*.sql';
         $this->_sSqlMariaDb = BX_INSTALL_DIR . 'sql/mariadb.sql';
         $this->_sSqlAddon = BX_INSTALL_DIR . 'sql/addon.sql';
         $this->_sPatternHeader = BX_INSTALL_DIR . 'patterns/header.inc.php';
@@ -523,9 +523,16 @@ EOF;
             $oDb->query("SET default_storage_engine = MYISAM");
         }
 
-        $mixedRes = $oDb->executeSQL($this->_sSqlDb);
-        if (true !== $mixedRes)
-            return $this->dbErrors2ErrorFields($mixedRes);
+        $aFiles = glob($this->_sSqlDb);
+        if (!$aFiles)
+            throw new RuntimeException('Missing system SQL files');
+        // Three-digit prefixes keep the order independent of the server locale.
+        sort($aFiles, SORT_STRING);
+        foreach ($aFiles as $sFile) {
+            $mixedRes = $oDb->executeSQL($sFile);
+            if (true !== $mixedRes)
+                return $this->dbErrors2ErrorFields($mixedRes);
+        }
 
         // UUID and VECTOR. MariaDB 11.7 and newer only. MySQL and older MariaDB cannot create these tables.
         if ($this->shouldRunMariaDbSql($oDb)) {

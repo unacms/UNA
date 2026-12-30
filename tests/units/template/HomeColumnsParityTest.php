@@ -18,7 +18,7 @@ class HomeColumnsParityTest extends BxDolTestCase
 
     public function testNewSitesGetTheEqualColumnsLayout(): void
     {
-        $s = self::read('install/sql/system.sql');
+        $s = BxTestSystemSql::read();
 
         $this->assertMatchesRegularExpression("/\n\(15, 'top_area_bar_content_bar', [^\n]*, 4\),/", $s);
         $this->assertStringContainsString("(15, 1, 'top', '1'), (15, 2, 'left', '1/4'), (15, 3, 'center', '1/2'), (15, 4, 'right', '1/4')", $s);

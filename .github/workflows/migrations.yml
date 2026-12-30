@@ -77,7 +77,7 @@ jobs:
         changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
         # disable.sql and uninstall.sql run only when a module is removed.
         sql=$(printf '%s\n' "$changed" \
-          | grep -E '^(install/sql|modules/system/install/sql|modules/[^/]+/[^/]+/install/sql)/[^/]+\.sql$|^modules/boonex/english/data/langs/system/[^/]+\.xml$|^modules/[^/]+/[^/]+/install/langs/[^/]+\.xml$' \
+          | grep -E '^(install/sql(/system)?|modules/system/install/sql|modules/[^/]+/[^/]+/install/sql)/[^/]+\.sql$|^modules/boonex/english/data/langs/system/[^/]+\.xml$|^modules/[^/]+/[^/]+/install/langs/[^/]+\.xml$' \
           | grep -vE '/(disable|uninstall)\.sql$' || true)
         if [ -z "$sql" ]; then
           echo "No install SQL or language file changed."

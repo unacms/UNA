@@ -103,7 +103,7 @@ class AccessibilityPrefsTest extends BxDolTestCase
         $this->assertStringContainsString('aria-haspopup="menu"', $aItems['accessibility']['attrs'], 'Styled and announced as the other switchers.');
         $this->assertStringContainsString('id="' . BxBaseMenuFooter::POPUP_ACCESSIBILITY . '"', BxDolMenu::getObjectInstance('sys_footer')->getSwitcherPopups());
 
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertStringContainsString("('sys_account_preferences', 'system', 'accessibility', '_sys_menu_item_title_system_accessibility', '_sys_menu_item_title_accessibility', 'javascript:void(0);', 'bx_menu_popup_inline(''#" . BxBaseMenuAccountPreferences::POPUP_ACCESSIBILITY . "'', this, {pointer: {flip: true}});',", $sSql);
     }
 }

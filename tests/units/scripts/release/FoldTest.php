@@ -587,6 +587,57 @@ class FoldTest extends TestCase
         rmdir($sTree);
     }
 
+    public function testSplitSystemKeepsTheLegacyLabelAndInstallerOrder(): void
+    {
+        $sDir = "$this->_sDir/install/sql";
+        mkdir("$sDir/system", 0777, true);
+        try {
+            file_put_contents("$sDir/addon.sql", '');
+            file_put_contents("$sDir/system/020-options.sql", "INSERT INTO t VALUES (1);");
+            file_put_contents("$sDir/system/010-init.sql", "CREATE TABLE t (id int);");
+            $aFiles = Fold::files($this->_sDir);
+            $this->assertSame(['system/system.sql', 'system/addon.sql'], array_keys($aFiles));
+            $this->assertSame(["$sDir/system", 'migrations', 'install'], $aFiles['system/system.sql']);
+            $this->assertSame(['CREATE TABLE t (id int);', 'INSERT INTO t VALUES (1);'], Fold::statements("$sDir/system"));
+
+            file_put_contents("$sDir/system.sql", '');
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Two system SQL sources');
+            Fold::files($this->_sDir);
+        } finally {
+            array_map('unlink', glob("$sDir/system/*.sql"));
+            array_map('unlink', glob("$sDir/*.sql"));
+            rmdir("$sDir/system");
+            rmdir($sDir);
+            rmdir("$this->_sDir/install");
+        }
+    }
+
+    public function testEachSystemTableAndItsRowsBelongToOneFile(): void
+    {
+        $aTables = $aPrefixes = [];
+        foreach (BxTestSystemSql::files() as $sPath) {
+            $sName = basename($sPath);
+            $this->assertMatchesRegularExpression('/^[0-9]{3}-[a-z0-9-]+\.sql$/D', $sName);
+            $sPrefix = explode('-', $sName)[0];
+            $this->assertArrayNotHasKey($sPrefix, $aPrefixes, $sName);
+            $aPrefixes[$sPrefix] = true;
+            $aStatements = Fold::statements($sPath);
+            $this->assertNotEmpty($aStatements, $sName);
+            foreach ($aStatements as $sStatement) {
+                if (preg_match('/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)/i', $sStatement, $aMatch)) {
+                    $this->assertArrayNotHasKey($aMatch[1], $aTables, $sName);
+                    $aTables[$aMatch[1]] = $sName;
+                    // ON UPDATE in a column definition does not write rows.
+                    continue;
+                }
+                foreach (Fold::writes($sStatement) as $sTable)
+                    $this->assertSame($sName, $aTables[$sTable] ?? null, "Write to $sTable in $sName");
+            }
+        }
+        $this->assertNotEmpty($aTables);
+    }
+
     public function testRowsWithASitesOwnValueAreLeftOut(): void
     {
         $this->assertTrue(Fold::hasPlaceholder([['name' => 'x', 'email' => Fold::PLACEHOLDER]]));

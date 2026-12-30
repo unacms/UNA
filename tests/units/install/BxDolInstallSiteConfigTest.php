@@ -22,7 +22,7 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
     {
         self::load();
         $this->assertContains('oauth2', BxDolInstallSiteConfig::$aStarterModules, 'they sign in with it');
-        $sSql = (string)file_get_contents(dirname(__DIR__, 3) . '/install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertMatchesRegularExpression("/'sys_mcp_enable', '[^']+', '[^']+', 'on',/", $sSql, 'the MCP server is on');
     }
 

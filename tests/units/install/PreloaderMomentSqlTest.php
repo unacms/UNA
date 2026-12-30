@@ -26,7 +26,7 @@ class PreloaderMomentSqlTest extends BxDolTestCase
 
     public function testInstallSqlHasTheServiceRowInMomentsPlace(): void
     {
-        $s = self::read('install/sql/system.sql');
+        $s = BxTestSystemSql::read();
 
         $this->assertStringContainsString("('system', 'js_system', '" . self::SERVICE . "', 1, 8),", $s);
         $this->assertStringNotContainsString("'js_system', 'moment-with-locales.min.js'", $s);

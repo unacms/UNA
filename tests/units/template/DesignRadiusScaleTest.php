@@ -102,7 +102,7 @@ class DesignRadiusScaleTest extends BxDolTestCase
 
     public function testOptionsAreInstalledAndMigrated(): void
     {
-        $sInstall = self::read('install/sql/system.sql');
+        $sInstall = BxTestSystemSql::read();
         $sMigration = self::read('tests/fixtures/rc5/migrations/2026111900_design_radius.php');
 
         foreach (["'sys_design_radius'" => "'large'", "'sys_design_radius_smooth'" => "''", "'sys_design_radius_smooth_factor'" => "'1.75'"] as $sName => $sValue) {

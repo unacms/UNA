@@ -6,13 +6,22 @@ import unittest
 import split_system as splitter
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / 'install/sql/system.sql'
+DIRECTORY = ROOT / 'install/sql/system'
 
 
 class SplitSystemTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = SOURCE.read_bytes().decode()
+        cls.files = {p.name: p.read_bytes().decode() for p in sorted(DIRECTORY.glob('*.sql'))}
+        cls.source = ''.join(cls.files.values())
+
+    def test_committed_files_match_their_table_assignments(self):
+        parts = splitter.split(self.source)
+        # Parsing the joined files can attach a trailing blank line to the next statement.
+        self.assertEqual(self.source, ''.join(parts.values()))
+        self.assertEqual(self.files.keys(), parts.keys())
+        for name, text in parts.items():
+            self.assertEqual(self.files[name].strip('\r\n'), text.strip('\r\n'), name)
 
     def test_every_table_and_its_rows_stay_together_in_order(self):
         parts = splitter.split(self.source)
@@ -66,12 +75,30 @@ INSERT INTO sys_keys (data) VALUES (%s);
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'dependencies|Unbound variable'):
                 splitter.split(self.source + extra)
 
+    def test_reads_see_the_same_writes_after_splitting(self):
+        for extra in [
+            "SET @x = (SELECT id FROM `sys_std_widgets`);\nINSERT INTO sys_keys VALUES (@x);",
+            "INSERT INTO sys_keys SELECT id FROM sys_std_widgets;",
+            "UPDATE sys_keys SET data = (SELECT t.id FROM sys_keys k JOIN sys_std_widgets t ON k.id=t.id);",
+            "INSERT INTO sys_options SELECT id FROM sys_keys;\nINSERT INTO sys_keys VALUES (1);",
+        ]:
+            with self.subTest(sql=extra), self.assertRaisesRegex(ValueError, 'Read before creation|dependencies'):
+                splitter.split(self.source + '\n' + extra)
+
+    def test_user_variables_ignore_case_and_comments_cannot_hide_dependencies(self):
+        extra = "SET @myOption = 1;\nINSERT INTO sys_options VALUES (@MYOPTION, '-- text');"
+        splitter.split(self.source + '\n' + extra)
+        with self.assertRaisesRegex(ValueError, 'Inline SQL comment'):
+            splitter.split(self.source + "\nINSERT INTO sys_keys -- don't lose this\nVALUES (1);")
+
     def test_does_not_overwrite_a_previous_run(self):
         with TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'system.sql'
+            source.write_bytes(self.source.encode())
             path = Path(tmp) / 'system'
-            splitter.write_parts(SOURCE, path)
+            splitter.write_parts(source, path)
             original = {p.name: p.read_bytes() for p in path.iterdir()}
             self.assertEqual(30, len(original))
             with self.assertRaises(FileExistsError):
-                splitter.write_parts(SOURCE, path)
+                splitter.write_parts(source, path)
             self.assertEqual(original, {p.name: p.read_bytes() for p in path.iterdir()})

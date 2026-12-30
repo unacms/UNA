@@ -88,7 +88,7 @@ class ApplicationShellHeaderTest extends BxDolTestCase
     public function testHeaderMenuIconsTakeTheTabsColour(): void
     {
         // the Application menu's items carry icon colours that are unreadable on the dark header
-        $this->assertStringContainsString("'house col-gray-dark'", self::read('install/sql/system.sql'));
+        $this->assertStringContainsString("'house col-gray-dark'", BxTestSystemSql::read());
 
         $this->assertMatchesRegularExpression('/\n#bx-toolbar \.bx-menu-main \.bx-stl-mii \.sys-icon \{\n    color: inherit;\n\}/', self::read('modules/boonex/artificer/data/template/system/css/menu.css'));
     }

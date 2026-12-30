@@ -1,27 +1,18 @@
 <?php
 
 /**
- * Defaults a fresh install gets from install/sql/system.sql. Read from the SQL itself, so a site whose admin
+ * Defaults a fresh install gets from install/sql/system/. Read from the SQL itself, so a site whose admin
  * changed a setting in Studio does not fail the suite.
  */
 class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 {
-    private static function systemSql(): string
-    {
-        $sSql = file_get_contents(__DIR__ . '/../../../install/sql/system.sql');
-        if ($sSql === false)
-            self::fail('install/sql/system.sql is not readable.');
-
-        return $sSql;
-    }
-
     public function testProfileIsAskedForAfterSignInByDefault(): void
     {
         // "Accounts without a profile": '' only the "create a profile" informer, 'prompt' also the "Create your profile"
         // window on the first page after sign-in, 'on' sends the account to profile creation (site and apps).
-        $bFound = preg_match("/\\(@iCategoryId, 'sys_account_require_profile', '_adm_stg_cpt_option_sys_account_require_profile', '([^']*)', 'select', '([^']*)',/", self::systemSql(), $aMatch);
+        $bFound = preg_match("/\\(@iCategoryId, 'sys_account_require_profile', '_adm_stg_cpt_option_sys_account_require_profile', '([^']*)', 'select', '([^']*)',/", BxTestSystemSql::read(), $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql adds the "Accounts without a profile" option to the Account settings.');
+        $this->assertSame(1, $bFound, 'System SQL adds the "Accounts without a profile" option to the Account settings.');
         $this->assertSame('prompt', $aMatch[1], 'A fresh install asks after sign-in.');
         $this->assertSame(['module' => 'system', 'method' => 'get_profile_requirement_modes', 'class' => 'BaseServiceAccount'], unserialize($aMatch[2]), 'The choices come from the account service.');
     }
@@ -29,8 +20,8 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testProfileTypesAreCardsWithDescriptions(): void
     {
         // "Create your profile" lists the profile types as cards: icon, title, the menu item's Info and a chevron.
-        $this->assertSame(1, preg_match("/\\(36, 'menu_list_desc_cards\\.html', '_sys_menu_template_title_list_desc_cards', 1\\)/", self::systemSql()), 'system.sql adds the "Cards with descriptions" menu template.');
-        $this->assertSame(1, preg_match("/\\('sys_add_profile', '_sys_menu_title_add_profile', '', 'sys_add_profile_links', 'system', 36,/", self::systemSql()), 'The add-profile menu uses it.');
+        $this->assertSame(1, preg_match("/\\(36, 'menu_list_desc_cards\\.html', '_sys_menu_template_title_list_desc_cards', 1\\)/", BxTestSystemSql::read()), 'System SQL adds the "Cards with descriptions" menu template.');
+        $this->assertSame(1, preg_match("/\\('sys_add_profile', '_sys_menu_title_add_profile', '', 'sys_add_profile_links', 'system', 36,/", BxTestSystemSql::read()), 'The add-profile menu uses it.');
 
         $sApp = file_get_contents(__DIR__ . '/../../../modules/system/install/sql/enable-app-menus.sql');
         $this->assertStringContainsString("SET `config_api`='{\"view\":\"cards\"}' WHERE `object`='sys_add_profile'", $sApp, 'The apps draw it as cards too.');
@@ -44,9 +35,9 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testHomeCreatePostBlockIsACardWithTitle(): void
     {
         // The home page's create-post block: designbox_id follows object, cell, module, title_system and title.
-        $bFound = preg_match("/\\('sys_home', \\d+, 'system', '_sys_page_block_title_sys_create_post', '_sys_page_block_title_create_post', (\\d+),/", self::systemSql(), $aMatch);
+        $bFound = preg_match("/\\('sys_home', \\d+, 'system', '_sys_page_block_title_sys_create_post', '_sys_page_block_title_create_post', (\\d+),/", BxTestSystemSql::read(), $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql adds the create-post block to the home page.');
+        $this->assertSame(1, $bFound, 'System SQL adds the create-post block to the home page.');
         $this->assertSame(11, (int)$aMatch[1], 'On the site it is the "Add new..." card: content, title, background and padding (BX_DB_PADDING_DEF).');
     }
 
@@ -77,11 +68,11 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testProfileIsTheLastMemberTab(): void
     {
         // The member tab bar ends with the profile, drawn as the viewer's avatar in NEO; the dashboard comes before it.
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $aOrder = [];
         foreach (['home', 'friends', 'profile', 'dashboard'] as $sName) {
             $bFound = preg_match("/\\('sys_tabbar', 'system', '" . $sName . "', [^\\n]*?, (\\d+)\\)[,;]/", $sSql, $aMatch);
-            $this->assertSame(1, $bFound, "system.sql adds the {$sName} tab.");
+            $this->assertSame(1, $bFound, "System SQL adds the {$sName} tab.");
             $aOrder[$sName] = (int)$aMatch[1];
         }
 
@@ -95,9 +86,9 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         // the Theme item only where the template has a colour scheme, the Sounds item where sounds play on the site,
         // and the Accessibility item (Increase contrast, Reduce motion) everywhere.
         foreach (['color_scheme' => 'eclipse', 'sounds' => 'volume-2', 'accessibility' => 'circle-person-arms-spread'] as $sName => $sIcon) {
-            $bFound = preg_match("/\\('sys_footer', 'system', '" . $sName . "', '_sys_menu_item_title_system_" . $sName . "', '', 'javascript:void\\(0\\);', '([^']|'')*', '', '([a-z0-9-]+)',/", self::systemSql(), $aMatch);
+            $bFound = preg_match("/\\('sys_footer', 'system', '" . $sName . "', '_sys_menu_item_title_system_" . $sName . "', '', 'javascript:void\\(0\\);', '([^']|'')*', '', '([a-z0-9-]+)',/", BxTestSystemSql::read(), $aMatch);
 
-            $this->assertSame(1, $bFound, "system.sql adds the footer's " . $sName . ' item.');
+            $this->assertSame(1, $bFound, "System SQL adds the footer's " . $sName . ' item.');
             $this->assertStringContainsString("bx_menu_popup_inline(''#bx-menu-footer-" . str_replace('_', '-', $sName) . "'', this, {pointer: {flip: true}});", $aMatch[0]);
             $this->assertSame($sIcon, $aMatch[2]);
         }
@@ -105,18 +96,18 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testFooterDesignUsesThePaletteIconOnlyByDefault(): void
     {
-        $this->assertMatchesRegularExpression("/\('sys_footer', 'system', 'switch_template', '[^']*', '_sys_menu_item_title_switch_template', [^\n]+, '', 'palette', '',/", self::systemSql());
-        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `icon_only`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='switch_template';", self::systemSql());
+        $this->assertMatchesRegularExpression("/\('sys_footer', 'system', 'switch_template', '[^']*', '_sys_menu_item_title_switch_template', [^\n]+, '', 'palette', '',/", BxTestSystemSql::read());
+        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `icon_only`=1 WHERE `set_name`='sys_footer' AND `module`='system' AND `name`='switch_template';", BxTestSystemSql::read());
     }
 
     public function testFooterCopyrightIsTextAfterTheLinks(): void
     {
         // No link and no script: BxBaseMenuFooter shows it as text ("(c) 2026 Site. All rights reserved."), after
         // About, Terms and Privacy and before the tools. The apps get it too, as a text item.
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $aOrder = [];
         foreach (['copyright', 'switch_language', 'switch_template', 'color_scheme', 'sounds', 'accessibility'] as $sName) {
-            $this->assertSame(1, preg_match("/\\('sys_footer', 'system', '" . $sName . "', '[^']*', '[^']*', '((?:[^']|'')*)', '((?:[^']|'')*)', [^\\n]*, (\\d+)\\),?\\r?\\n/", $sSql, $aMatch), 'system.sql adds the footer\'s ' . $sName . ' item.');
+            $this->assertSame(1, preg_match("/\\('sys_footer', 'system', '" . $sName . "', '[^']*', '[^']*', '((?:[^']|'')*)', '((?:[^']|'')*)', [^\\n]*, (\\d+)\\),?\\r?\\n/", $sSql, $aMatch), 'System SQL adds the footer\'s ' . $sName . ' item.');
             $aOrder[$sName] = (int)$aMatch[3];
 
             if ($sName == 'switch_language')
@@ -155,29 +146,29 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testPoweredByBadgeFollowsTheFooterColour(): void
     {
-        $bFound = preg_match("/\\('sys_footer', 'system', 'powered_by', [^\\n]*?'_blank', '(<svg.*?<\\/svg>)'/", self::systemSql(), $aMatch);
+        $bFound = preg_match("/\\('sys_footer', 'system', 'powered_by', [^\\n]*?'_blank', '(<svg.*?<\\/svg>)'/", BxTestSystemSql::read(), $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql adds the powered-by badge to the footer menu.');
+        $this->assertSame(1, $bFound, 'System SQL adds the powered-by badge to the footer menu.');
         $this->assertStringContainsString('fill="currentColor"', $aMatch[1], 'The badge draws in the footer link colour, so it reads in light and dark.');
         $this->assertDoesNotMatchRegularExpression('/(fill|stroke)="#/', $aMatch[1], 'No fixed colour that would vanish on one of the two schemes.');
     }
 
     public function testPoweredByBadgeIsTheLogoAlone(): void
     {
-        $bFound = preg_match("/\\('sys_footer', 'system', 'powered_by', [^\\n]*?'_blank', '(<svg.*?<\\/svg>)'/", self::systemSql(), $aMatch);
+        $bFound = preg_match("/\\('sys_footer', 'system', 'powered_by', [^\\n]*?'_blank', '(<svg.*?<\\/svg>)'/", BxTestSystemSql::read(), $aMatch);
 
         $this->assertSame(1, $bFound);
         $this->assertStringContainsString('viewBox="91 0 67 28"', $aMatch[1], 'The UNA mark and wordmark, at the size they had in the old badge.');
         $this->assertStringNotContainsString('<rect', $aMatch[1], 'No outline around it.');
         $this->assertStringNotContainsString('M9.54 18.5', $aMatch[1], 'No "Powered by" lettering, which no language could translate: the name is a language string (_sys_txt_powered_by_una).');
-        $this->assertStringContainsString("('sys_footer', 'system', 'powered_by', '_sys_menu_item_title_system_powered_by', '', 'https://unacms.com', ", self::systemSql(), 'It links to unacms.com.');
+        $this->assertStringContainsString("('sys_footer', 'system', 'powered_by', '_sys_menu_item_title_system_powered_by', '', 'https://unacms.com', ", BxTestSystemSql::read(), 'It links to unacms.com.');
     }
 
     public function testHomeRecommendedFriendsShowsAnEmptyState(): void
     {
-        $bFound = preg_match("/\\('sys_home', 4, 'system', '_sys_page_block_title_sys_recom_friends', [^\\n]*?'service', '([^\\n]*?)', /", self::systemSql(), $aMatch);
+        $bFound = preg_match("/\\('sys_home', 4, 'system', '_sys_page_block_title_sys_recom_friends', [^\\n]*?'service', '([^\\n]*?)', /", BxTestSystemSql::read(), $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql adds Recommended friends to the right column of the home page.');
+        $this->assertSame(1, $bFound, 'System SQL adds Recommended friends to the right column of the home page.');
         $aContent = unserialize(stripslashes($aMatch[1]));
         $this->assertSame('browse_recommendations_friends', $aContent['method']);
         $this->assertTrue($aContent['params'][1]['empty_state'] ?? false, 'With nothing to suggest, the block explains why instead of leaving the column blank.');
@@ -185,12 +176,12 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testSearchIsAnActiveMemberToolbarItem(): void
     {
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
 
         // Member toolbar columns: ... icon, addon, submenu_object, submenu_popup, visible_for_levels, hidden_on_pt, active, copyable, order.
         $bFound = preg_match("/\\('sys_toolbar_member', 'system', 'search', '_sys_menu_item_title_system_search', [^\\n]*?, '([^']*)', '', '', 0, (\\d+), (\\d+), (\\d+), \\d+, (\\d+)\\)/", $sSql, $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql adds the search button to the member toolbar, where it can be edited in Studio like its neighbours.');
+        $this->assertSame(1, $bFound, 'System SQL adds the search button to the member toolbar, where it can be edited in Studio like its neighbours.');
         $this->assertSame('search', $aMatch[1], 'It is drawn with the Lucide search icon.');
         $this->assertSame(2147483647, (int)$aMatch[2], 'Guests and members both see it.');
         $this->assertSame(0, (int)$aMatch[3], 'It is not hidden on any page type.');
@@ -210,7 +201,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testNewsletterIsOptIn(): void
     {
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
 
         $this->assertStringContainsString("  `receive_news` tinyint(4) NOT NULL DEFAULT '0',", $sSql, 'An account created without the field is not subscribed.');
 
@@ -224,17 +215,17 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testForgotPasswordPageIsNarrowWithATitledBlock(): void
     {
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
 
         // layout_id follows object, uri, title_system, title, module and cover.
         $bPage = preg_match("/\\('sys_forgot_password', 'forgot-password', '[^']*', '[^']*', 'system', \\d+, (\\d+),/", $sSql, $aPage);
         $bLogin = preg_match("/\\('sys_login', 'login', '[^']*', '[^']*', 'system', \\d+, (\\d+),/", $sSql, $aLogin);
-        $this->assertSame(1, $bPage, 'system.sql adds the forgot-password page.');
-        $this->assertSame(1, $bLogin, 'system.sql adds the login page.');
+        $this->assertSame(1, $bPage, 'System SQL adds the forgot-password page.');
+        $this->assertSame(1, $bLogin, 'System SQL adds the login page.');
         $this->assertSame((int)$aLogin[1], (int)$aPage[1], 'Forgot password uses the same narrow layout as Log in.');
 
         $bBlock = preg_match("/\\('sys_forgot_password', 1, 'system', '', '_sys_page_block_title_forgot_password', (\\d+),/", $sSql, $aBlock);
-        $this->assertSame(1, $bBlock, 'system.sql adds the forgot-password form block.');
+        $this->assertSame(1, $bBlock, 'System SQL adds the forgot-password form block.');
         $this->assertSame(11, (int)$aBlock[1], 'The block shows its title (content, title, background and padding).');
     }
 
@@ -251,9 +242,9 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testMenuItemsAreKeyedBySet(): void
     {
-        $bFound = preg_match('/CREATE TABLE IF NOT EXISTS `sys_menu_items` \((.*?)\n\);/s', self::systemSql(), $aMatch);
+        $bFound = preg_match('/CREATE TABLE IF NOT EXISTS `sys_menu_items` \((.*?)\n\);/s', BxTestSystemSql::read(), $aMatch);
 
-        $this->assertSame(1, $bFound, 'system.sql creates sys_menu_items.');
+        $this->assertSame(1, $bFound, 'System SQL creates sys_menu_items.');
         // Every menu reads its items by set; without the key each read scans the whole table.
         // The key is on the set alone: items that share an `order` keep the order they had.
         $this->assertStringContainsString('KEY `set_name` (`set_name`)', $aMatch[1]);
@@ -288,7 +279,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         // The site menu (the phone menu and the desktop navbar, on the site and in the apps): for guests on phones Log in
         // and Sign up come first, as buttons; then the modules' items, then About, and More last. Home is the logo on phones.
         // Every system row of the site menu: name, then from the icon and submenu on (levels, ..., [primary,] order).
-        preg_match_all("/\\('sys_site', 'system', '([^']+)', .*, '[a-z-]*', '[a-z_]*', (\\d+), (?:'([^']*)', )?\\d, (?:(\\d), )?(\\d+)\\)[,;]$/m", self::systemSql(), $aRows, PREG_SET_ORDER);
+        preg_match_all("/\\('sys_site', 'system', '([^']+)', .*, '[a-z-]*', '[a-z_]*', (\\d+), (?:'([^']*)', )?\\d, (?:(\\d), )?(\\d+)\\)[,;]$/m", BxTestSystemSql::read(), $aRows, PREG_SET_ORDER);
         $aItems = [];
         foreach ($aRows as $aRow)
             $aItems[$aRow[1]] = ['levels' => (int)$aRow[2], 'hidden_on' => $aRow[3], 'flag' => $aRow[4], 'order' => (int)$aRow[5]];
@@ -296,11 +287,11 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         foreach (['home', 'about', 'login', 'create-account', 'more-auto'] as $sName)
             $this->assertArrayHasKey($sName, $aItems, $sName);
 
-        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `hidden_on` = '1' WHERE `set_name` = 'sys_site' AND `name` = 'home';", self::systemSql(), 'Home is hidden on phones (BX_DB_HIDDEN_PHONE).');
+        $this->assertStringContainsString("UPDATE `sys_menu_items` SET `hidden_on` = '1' WHERE `set_name` = 'sys_site' AND `name` = 'home';", BxTestSystemSql::read(), 'Home is hidden on phones (BX_DB_HIDDEN_PHONE).');
 
         // About and More get their places after the rows are in (the rows keep their form).
         foreach (['more-auto' => 10010, 'about' => 9999] as $sName => $iOrder)
-            if (preg_match("/UPDATE `sys_menu_items` SET `order` = (\\d+) WHERE `set_name` = 'sys_site' AND `name` = '" . $sName . "';/", self::systemSql(), $aMatch))
+            if (preg_match("/UPDATE `sys_menu_items` SET `order` = (\\d+) WHERE `set_name` = 'sys_site' AND `name` = '" . $sName . "';/", BxTestSystemSql::read(), $aMatch))
                 $aItems[$sName]['order'] = (int)$aMatch[1];
         $this->assertSame(10010, $aItems['more-auto']['order']);
 
@@ -318,7 +309,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
             if (!in_array($sName, ['home', 'login', 'create-account']))
                 $this->assertGreaterThan($aItems['create-account']['order'], $aItem['order'], $sName . ' comes after Log in and Sign up.');
         $this->assertSame(['0', '1'], [$aItems['login']['flag'], $aItems['create-account']['flag']], 'Sign up is the primary button, Log in is not.');
-        $this->assertStringContainsString("`hidden_on`, `copyable`, `primary`, `order`) VALUES\n('sys_site', 'system', 'login'", str_replace("\r", '', self::systemSql()), 'The last numbers of the Log in and Sign up rows are copyable, primary and order.');
+        $this->assertStringContainsString("`hidden_on`, `copyable`, `primary`, `order`) VALUES\n('sys_site', 'system', 'login'", str_replace("\r", '', BxTestSystemSql::read()), 'The last numbers of the Log in and Sign up rows are copyable, primary and order.');
         $this->assertGreaterThan($aItems['about']['order'], $aItems['more-auto']['order'], 'More is last.');
 
         $sApp = (string)file_get_contents(__DIR__ . '/../../../modules/system/install/sql/enable-app-menus.sql');
@@ -331,7 +322,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     {
         // Log in and Forgot password share the thin one-column layout (id 18), one card width on the site and in the
         // apps. Sign up uses the centered split layout (id 22): wide flexible intro beside a thin (max-w-md) form.
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         foreach (['sys_create_account' => 22, 'sys_login' => 18, 'sys_forgot_password' => 18] as $sObject => $iLayout) {
             $bFound = preg_match("/\\('" . $sObject . "', '[^']+', '[^']+', '[^']+', 'system', \\d+, (\\d+),/", $sSql, $aMatch);
             $this->assertSame(1, $bFound, $sObject);
@@ -347,7 +338,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testSignUpPageHasItsIntroBesideTheForm(): void
     {
-        $sSql = str_replace('\\"', '"', self::systemSql());
+        $sSql = str_replace('\\"', '"', BxTestSystemSql::read());
 
         // The picture and the words in the first column (cell 1), in a design box without a title, background or
         // padding; the form in the second (cell 2).
@@ -364,14 +355,14 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testAuthBlocksHaveLargePadding(): void
     {
         // The sign-in and sign-up blocks, on their pages and on the home page (the guest splash draws those rows).
-        $this->assertStringContainsString("UPDATE `sys_pages_blocks` SET `padding_size`='large' WHERE `object` IN ('sys_login', 'sys_create_account', 'sys_home') AND `module`='system' AND `title` IN ('_sys_page_block_title_login', '_sys_page_block_title_create_account');", self::systemSql());
+        $this->assertStringContainsString("UPDATE `sys_pages_blocks` SET `padding_size`='large' WHERE `object` IN ('sys_login', 'sys_create_account', 'sys_home') AND `module`='system' AND `title` IN ('_sys_page_block_title_login', '_sys_page_block_title_create_account');", BxTestSystemSql::read());
     }
 
     public function testScreenSizeColumns(): void
     {
         // Studio's per-screen-size switches, empty (shown everywhere) on a fresh install. A page's cover ones are NULL, "Same
         // as section": a page outside any section is then shown everywhere too (BxDolPage::SECTION_DEFAULTS).
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $this->assertMatchesRegularExpression("/CREATE TABLE IF NOT EXISTS `sys_objects_page` \\([^;]*`cover_hidden_on` varchar\\(255\\) DEFAULT NULL/s", $sSql);
         $this->assertMatchesRegularExpression("/CREATE TABLE IF NOT EXISTS `sys_pages_sections` \\([^;]*`cover_hidden_on` varchar\\(255\\) NOT NULL DEFAULT ''/s", $sSql);
         foreach (['title_hidden_on', 'bg_hidden_on', 'padding_hidden_on'] as $sColumn)
@@ -384,12 +375,12 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     public function testTheHomeMenuIsForGuests(): void
     {
         // The home page's menu block (the grid of sections) shows to guests only (level 1, MEMBERSHIP_ID_NON_MEMBER).
-        $this->assertMatchesRegularExpression("/\\('sys_home', 1, 'system', '', '_sys_page_block_title_homepage_menu', 13, 0, 0, 1, 'menu', 'sys_homepage',/", self::systemSql());
+        $this->assertMatchesRegularExpression("/\\('sys_home', 1, 'system', '', '_sys_page_block_title_homepage_menu', 13, 0, 0, 1, 'menu', 'sys_homepage',/", BxTestSystemSql::read());
     }
 
     public function testOperationalDefaultsSuitANewSite(): void
     {
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $fValue = function (string $sName) use ($sSql): ?string {
             return preg_match("/\\(@iCategoryId, '" . $sName . "', '[^']*', '([^']*)',/", $sSql, $aMatch) ? $aMatch[1] : null;
         };
@@ -406,7 +397,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
     {
         // moment.js locale formats: "Nov 21, 2026", "2:30 PM", "Nov 21, 2026 2:30 PM" in English, 24-hour where the
         // language uses it.
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $this->assertStringContainsString("'sys_format_date', '_adm_stg_cpt_option_sys_format_date', 'll',", $sSql);
         $this->assertStringContainsString("'sys_format_time', '_adm_stg_cpt_option_sys_format_time', 'LT',", $sSql);
         $this->assertStringContainsString("'sys_format_datetime', '_adm_stg_cpt_option_sys_format_datetime', 'lll',", $sSql);
@@ -414,7 +405,7 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testStudioHelpFeedIsGone(): void
     {
-        $sSql = self::systemSql();
+        $sSql = BxTestSystemSql::read();
         $this->assertStringNotContainsString('sys_studio_page_help', $sSql);
         $this->assertStringNotContainsString('sys_studio_module_help', $sSql);
         $this->assertFileDoesNotExist(__DIR__ . '/../../../studio/classes/BxDolStudioRssPageHelp.php');

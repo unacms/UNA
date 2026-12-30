@@ -174,7 +174,7 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-foot">\s*__sys_app_tools__\s*__sys_app_account__/', $sApp, 'Notifications and Messenger over the account.');
         $this->assertStringContainsString(".bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item {\n    width: 2.75rem;\n    height: 2.75rem;", self::read('modules/boonex/artificer/data/template/system/css/common.css'), 'Search and Add are 44px, as the header toolbar\'s buttons and NEO\'s.');
 
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         foreach (['search', 'add-content'] as $sName)
             $this->assertStringContainsString("('sys_toolbar_application', 'system', '" . $sName . "',", $sSql);
         $this->assertStringContainsString("('sys_site_panel', 'system', 'member-avatar', '_sys_menu_item_title_system_member_avatar', '', '', '', '', '', '', 2147483646, 0, 0, 1),", $sSql, 'The account is at the foot.');

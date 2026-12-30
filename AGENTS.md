@@ -112,11 +112,15 @@ Read [`docs/ci.md`](docs/ci.md) before changing `.github/workflows/`, `.github/s
 - PR previews are opt-in with the `preview` label. Don't add it unless the person asks for a preview. Put `[no deploy]` in the PR title only when nothing the site serves changes (CI, docs, tests) and the PR doesn't need a rebuild. Product fixes and features go without it, so merging them rebuilds production; add it to one only when the person asks.
 - Don't put `[skip ci]` in commits or PR titles. It skips the tests too.
 
+## Installer SQL
+
+The installer reads `install/sql/system/*.sql` by three-digit prefix before applying MariaDB-specific SQL and site values. Keep each table's definition and initial rows in the same file. Group by table type, so core settings go in `020-options.sql` and core grids in `250-grids.sql`. Use an unused prefix for a new group. Keep dependent statements in execution order and update the table assignments in `scripts/release/split_system.py` when adding a core table. PHPUnit reads the combined source with `BxTestSystemSql::read()`.
+
 ## Database migrations
 
 Install SQL and language files reach only new installs. A PR that changes what an installed site has in its database also adds a migration, which `periodic/migration.php` (`BxDolMigrations`) applies once per database and records in `sys_migrations`. Read [`migrations/README.md`](migrations/README.md) before writing one.
 
-- Needed for changes to `install/sql/*.sql`, `modules/system/install/sql/*.sql`, a module's `install.sql`, `enable.sql` or `enable-app.sql`, and language strings (`modules/boonex/english/data/langs/system/en.xml`, a module's `install/langs/*.xml`). Not for `disable.sql` or `uninstall.sql`.
+- Needed for changes to `install/sql/*.sql`, `install/sql/system/*.sql`, `modules/system/install/sql/*.sql`, a module's `install.sql`, `enable.sql` or `enable-app.sql`, and language strings (`modules/boonex/english/data/langs/system/en.xml`, a module's `install/langs/*.xml`). Not for `disable.sql` or `uninstall.sql`.
 - Common migrations go in `migrations/` (every change of the system module is one: there is no `modules/system/migrations/`), a module's in `modules/<vendor>/<module>/migrations/`. One file per change: `YYYYMMDDNN_<scope>_short_desc.sql`, `.php` when SQL is not enough, `.xml` for language strings (`string_add`, `string_upd`, `string_del`), named `..._<language>.xml`.
 - Every file declares `UNA-Migration-Scope: install | enable | app`, the install SQL file its change belongs to (`install.sql` and language strings, `enable.sql`, `enable-app.sql`), and its name starts with that word after the date. An `enable` migration is skipped while the module is disabled, an `app` one also while its `sync_app` is off, so neither changes tables. See "Scope" in `migrations/README.md`.
 - Language strings include their translations in language modules (`modules/boonex/russian/data/langs/<module>/ru.xml`) and the email templates, which are language strings too (`_<module>_et_*_subject` / `_body`). A translation's migration goes in that language module's `migrations/`, with `category="..."` on `<resources>` set to the module's `language_category` (its `install/config.php`).
