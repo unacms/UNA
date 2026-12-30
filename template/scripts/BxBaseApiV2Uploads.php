@@ -79,7 +79,6 @@ class BxBaseApiV2Uploads
         // (a photo or video; other files are what their storage takes)
         if ($sKind !== '' && function_exists('finfo_open') && ($oInfo = finfo_open(FILEINFO_MIME_TYPE))) {
             $sSniffed = (string)finfo_file($oInfo, $aFile['tmp_name']);
-            finfo_close($oInfo);
             if (!str_starts_with($sSniffed, $sKind . '/'))
                 throw new BxDolApiV2Problem(415, 'unsupported_media_type', 'The file is not ' . ($sKind === 'image' ? 'an image' : 'a video') . ', as its name says');
         }

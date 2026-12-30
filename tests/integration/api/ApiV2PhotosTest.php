@@ -115,6 +115,10 @@ class ApiV2PhotosTest extends ApiV2TestCase
         $this->assertSame(['image', 'ready'], [$a['json']['kind'], $a['json']['state']]);
         $sFirst = $a['json']['id'];
         $sSecond = $this->uploadPhoto($aAuth, 'Lighthouse.png');
+        // Validate the contents even when the extension matches a photo.
+        $a = $this->upload($aAuth, 'notes.png', 'plain text', ['purpose' => 'photo']);
+        $this->assertSame(415, $a['status'], $a['body']);
+        $this->assertSchema('Problem', $a['json']);
         // a video is not a photo
         $a = $this->upload($aAuth, 'clip.mp4', "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" . str_repeat("\x00", 64), ['purpose' => 'photo']);
         $this->assertSame(415, $a['status'], $a['body']);

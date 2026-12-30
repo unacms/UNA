@@ -121,7 +121,6 @@ class BxBaseApiV2Editor
         $sSniffed = '';
         if (function_exists('finfo_open') && ($oInfo = finfo_open(FILEINFO_MIME_TYPE))) {
             $sSniffed = (string)finfo_file($oInfo, $aFile['tmp_name']);
-            finfo_close($oInfo);
         }
         if (!$aSize || ($sSniffed !== '' && !str_starts_with($sSniffed, 'image/')))
             throw new BxDolApiV2Problem(415, 'unsupported_media_type', 'The file is not a picture, as its name says');
