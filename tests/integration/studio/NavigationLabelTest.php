@@ -52,11 +52,11 @@ class NavigationLabelTest extends BxDolIntegrationTestCase
         $oGrid = BxDolGrid::getObjectInstance('sys_studio_nav_items', BxDolStudioTemplate::getInstance());
         $aItem = $this->getItem($iId);
         $oForm = (new ReflectionMethod($oGrid, '_getFormObject'))->invoke($oGrid, 'edit', $aItem);
-        $oForm->aInputs = array_intersect_key($oForm->aInputs, array_flip(['title', 'title_system', 'title_attr', 'link']));
+        $oForm->aInputs = array_intersect_key($oForm->aInputs, array_flip(['title', 'title_system', 'title_attr', 'info', 'area_label', 'link']));
         $_POST = $aValues + ['link' => 'page.php?i=home', 'title' => '_test_nav_forged'];
         $mixedResult = $oForm->updateBuilderItem($aItem);
         $aSaved = $this->getItem($iId);
-        array_push($this->aKeys, $aSaved['title'], $aSaved['title_system'], $aSaved['title_attr']);
+        array_push($this->aKeys, $aSaved['title'], $aSaved['title_system'], $aSaved['title_attr'], $aSaved['info'], $aSaved['area_label']);
         $this->assertNotFalse($mixedResult);
         return $aSaved;
     }
@@ -93,6 +93,28 @@ class NavigationLabelTest extends BxDolIntegrationTestCase
         $this->assertTrue($oGrid->deleteById($iCopy));
         $this->assertEmpty($oLang->getLanguageString($aSaved['title']));
         $this->assertSame($aOriginal, $oLang->getLanguageString($sKey));
+    }
+
+    public function testInfoAndAccessibleNameCanShareOneKeyOnTheSameItem(): void
+    {
+        $oLang = BxDolStudioLanguagesUtils::getInstance();
+        $iEnglish = (int)$oLang->getLanguageInfo('en')['id'];
+        $iItem = $this->item('');
+        $sKey = $this->save($iItem, ['info-en' => 'Description'])['info'];
+        $this->assertNotEmpty($sKey);
+        BxDolDb::getInstance()->query("UPDATE `sys_menu_items` SET `area_label`=:label WHERE `id`=:id", [
+            'label' => $sKey, 'id' => $iItem,
+        ]);
+
+        $aSaved = $this->save($iItem, ['area_label-en' => 'Accessible name']);
+        $this->assertSame($sKey, $aSaved['info']);
+        $this->assertNotSame($sKey, $aSaved['area_label']);
+        $this->assertSame('Description', $oLang->getLanguageString($sKey)[$iEnglish]['string']);
+        $this->assertSame('Accessible name', $oLang->getLanguageString($aSaved['area_label'])[$iEnglish]['string']);
+        $oGrid = BxDolGrid::getObjectInstance('sys_studio_nav_items', BxDolStudioTemplate::getInstance());
+        $this->assertTrue($oGrid->deleteById($iItem));
+        $this->assertEmpty($oLang->getLanguageString($sKey));
+        $this->assertEmpty($oLang->getLanguageString($aSaved['area_label']));
     }
 
     public function testFailedSaveDoesNotLeaveALabelBehind(): void
