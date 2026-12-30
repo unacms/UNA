@@ -112,6 +112,12 @@ class BxBaseStudioLanguagePacks
                 $aRows[] = ['title' => htmlspecialchars($aItem['title']), 'code' => htmlspecialchars($aItem['code']), 'url' => $this->url(['pack' => $aItem['id']])];
             }
             $aVars['bx_repeat:drafts'] = $aRows;
+            $aVars += [
+                'language' => htmlspecialchars(_t('_adm_pgt_txt_language')),
+                'language_code' => htmlspecialchars(_t('_adm_pgt_pack_code')),
+                'flag' => htmlspecialchars(_t('_adm_pgt_pack_flag')),
+                'rtl' => htmlspecialchars(_t('_adm_pgt_pack_rtl')),
+            ];
         } else {
             $aVars += $this->editor($aDraft);
         }
@@ -156,6 +162,7 @@ class BxBaseStudioLanguagePacks
         return [
             'id' => $this->iId, 'title' => htmlspecialchars($aDraft['title']), 'query' => htmlspecialchars($this->sSearch, ENT_QUOTES),
             'bx_repeat:modules' => $aOptions, 'bx_repeat:strings' => $aRows,
+            'find' => htmlspecialchars(_t('_adm_pgt_pack_find')),
             'bx_if:saved' => ['condition' => !empty($_GET['saved']), 'content' => []],
             'bx_if:save' => ['condition' => !empty($aRows), 'content' => []],
             'bx_if:empty' => ['condition' => !$aRows, 'content' => []],

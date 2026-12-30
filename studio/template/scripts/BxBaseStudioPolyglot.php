@@ -85,8 +85,9 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
      */
     protected function getPgtLanguages()
     {
-        if (isset($_GET['packs']))
+        if (isset($_GET['packs'])) {
             return (new BxBaseStudioLanguagePacks())->page($this->sPackError);
+        }
 
         return [
             'caption' => '_adm_lmi_cpt_pgt_languages',

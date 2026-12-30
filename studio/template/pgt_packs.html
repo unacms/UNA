@@ -6,16 +6,16 @@
     </bx_repeat:drafts>
     <form method="post" class="flex flex-col gap-4">
         <input type="hidden" name="csrf_token" value="__token__" />
-        <label for="pgt-pack-title"><bx_text:_adm_pgt_txt_language />
+        <label for="pgt-pack-title">__language__
             <input class="bx-def-font-inputs bx-form-input-text" id="pgt-pack-title" name="title" maxlength="100" required />
         </label>
-        <label for="pgt-pack-code"><bx_text:_adm_pgt_pack_code />
+        <label for="pgt-pack-code">__language_code__
             <input class="bx-def-font-inputs bx-form-input-text" id="pgt-pack-code" name="code" pattern="[a-z]{2}(_[A-Z]{2})?" maxlength="5" required />
         </label>
-        <label for="pgt-pack-flag"><bx_text:_adm_pgt_pack_flag />
+        <label for="pgt-pack-flag">__flag__
             <input class="bx-def-font-inputs bx-form-input-text" id="pgt-pack-flag" name="flag" pattern="[a-z]{2}" maxlength="2" required />
         </label>
-        <label for="pgt-pack-rtl"><input type="checkbox" id="pgt-pack-rtl" name="rtl" /> <bx_text:_adm_pgt_pack_rtl /></label>
+        <label for="pgt-pack-rtl"><input type="checkbox" id="pgt-pack-rtl" name="rtl" /> __rtl__</label>
         <button class="bx-btn bx-btn-primary self-start" name="pack_action" value="create" type="submit"><bx_text:_adm_pgt_pack_create /></button>
     </form>
 </div>
