@@ -99,8 +99,9 @@ class BxTemplMenuSidebarSite extends BxTemplMenu
                 $oSubmenu->setHtmx(false);
 
             $aTmplVarsSubmenu['bx_repeat:submenu_items'] = $oSubmenu->getMenuItems();
-            if (is_array($aTmplVarsSubmenu['bx_repeat:submenu_items']))
+            if (is_array($aTmplVarsSubmenu['bx_repeat:submenu_items'])) {
                 $this->_prepareMenuDividers($aTmplVarsSubmenu['bx_repeat:submenu_items']);
+            }
         }
 
         $aResult['bx_if:show_arrow'] = [

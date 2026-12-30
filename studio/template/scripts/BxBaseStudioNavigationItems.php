@@ -89,22 +89,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
                 BxDolForm::setSubmittedValue('icon', $mixedIcon, $oForm->aFormAttrs['method']);
             }
 
-            $oPermalinks = BxDolPermalinks::getInstance();
-
-            $sLink = $oForm->getCleanValue('link');
-            $sLink = $oPermalinks->unpermalink($sLink);
-            BxDolForm::setSubmittedValue('link', $sLink, $oForm->aFormAttrs['method']);
-
-            $sName = $oPermalinks->getPageNameFromLink($sLink);
-            if($sName == '') {
-                $sLanguage = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
-
-                $sName = BxDolForm::getSubmittedValue('title-' . $sLanguage, $oForm->aFormAttrs['method']);
-                if(empty($sName))
-                    $sName = BxDolForm::getSubmittedValue('title_system-' . $sLanguage, $oForm->aFormAttrs['method']);
-
-                $sName = uriGenerate($sName, 'sys_menu_items', 'name', ['empty' => 'item']);
-            }
+            $sName = $this->prepareItemName($oForm);
 
             bx_import('BxDolStudioUtils');
             $iId = (int)$oForm->insert(array('module' => BX_DOL_STUDIO_MODULE_CUSTOM, 'name' => $sName, 'active' => 1, 'order' => $this->oDb->getItemOrderMax($this->sSet) + 1));
@@ -467,8 +452,9 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellSwitcher ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow)) {
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
+        }
 
         return parent::_getCellSwitcher($mixedValue, $sKey, $aField, $aRow);
     }
@@ -560,8 +546,9 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellVisibleForLevels ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow)) {
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
+        }
 
         $mixedValue = $this->_oTemplate->parseLink('javascript:void(0)', BxDolStudioUtils::getVisibilityTitle($aRow['visible_for_levels']), array(
             'title' => _t('_adm_nav_txt_manage_visibility'),
@@ -582,10 +569,33 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getActionAddDivider($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
     {
-        if (!$this->supportsDividers())
+        if (!$this->supportsDividers()) {
             return '';
+        }
 
         return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+    }
+
+    private function prepareItemName($oForm)
+    {
+        $oPermalinks = BxDolPermalinks::getInstance();
+
+        $sLink = $oForm->getCleanValue('link');
+        $sLink = $oPermalinks->unpermalink($sLink);
+        BxDolForm::setSubmittedValue('link', $sLink, $oForm->aFormAttrs['method']);
+
+        $sName = $oPermalinks->getPageNameFromLink($sLink);
+        if($sName == '') {
+            $sLanguage = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+
+            $sName = BxDolForm::getSubmittedValue('title-' . $sLanguage, $oForm->aFormAttrs['method']);
+            if(empty($sName))
+                $sName = BxDolForm::getSubmittedValue('title_system-' . $sLanguage, $oForm->aFormAttrs['method']);
+
+            $sName = uriGenerate($sName, 'sys_menu_items', 'name', ['empty' => 'item']);
+        }
+
+        return $sName;
     }
 
     private function isMenuParent($oForm, $iParentId)

@@ -22,10 +22,11 @@ class MenuDividerTest extends BxDolTestCase
 
     public function testOnlyBetweenVisibleLinks(): void
     {
-        // A cached include is shared across lists. Its visibility must use the current row.
-        BxDolTemplate::getInstance()->parseHtmlByName('menu_divider_vertical.html', ['name' => 'first']);
         $aDivider = ['is_divider' => 1, 'link' => '', 'title' => 'Divider'];
         foreach (['menu_vertical.html' => 'horizontal', 'menu_horizontal.html' => 'vertical'] as $sTemplate => $sAxis) {
+            // Warm the same list template without a divider before rendering it with one.
+            $sPlain = $this->menu(['first' => [], 'last' => []], $sTemplate)->getCode();
+            $this->assertStringNotContainsString('role="separator"', $sPlain);
             $oMenu = $this->menu([
                 'start' => $aDivider, 'first' => [], 'middle' => $aDivider,
                 'hidden' => ['active' => 0], 'again' => $aDivider,
@@ -37,6 +38,10 @@ class MenuDividerTest extends BxDolTestCase
             $sHtml = $oMenu->getCode();
             $this->assertSame(1, substr_count($sHtml, 'role="separator"'), $sTemplate);
             $this->assertStringContainsString('aria-orientation="' . $sAxis . '"', $sHtml);
+            $oDocument = new DOMDocument();
+            $this->assertTrue($oDocument->loadHTML($sHtml, LIBXML_NOERROR | LIBXML_NOWARNING));
+            $oPath = new DOMXPath($oDocument);
+            $this->assertSame(1, $oPath->query('//ul/li[@role="separator" and not(@tabindex) and not(*)]')->length);
             $this->assertSame(2, substr_count($sHtml, '<a '));
             $this->assertStringNotContainsString('Divider', $sHtml);
             $this->assertMatchesRegularExpression('/first.*role="separator".*last/s', $sHtml);

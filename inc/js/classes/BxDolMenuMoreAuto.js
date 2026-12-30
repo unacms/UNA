@@ -126,7 +126,7 @@ BxDolMenuMoreAuto.prototype.init = function()
     // A separator belongs to the link after it and never gets its own layout slot.
     this._aDividers = this._aItems.map(function(eItem) {
         var ePrev = eItem.previousElementSibling;
-        return ePrev && ePrev.classList.contains('bx-menu-divider') ? {node: ePrev, rowClass: ePrev.className} : null;
+        return ePrev?.classList.contains('bx-menu-divider') ? {node: ePrev, rowClass: ePrev.className} : null;
     });
 
     // The first N items are persistent: they never move into 'more'.

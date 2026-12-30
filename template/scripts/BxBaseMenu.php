@@ -495,8 +495,9 @@ class BxBaseMenu extends BxDolMenu
     protected function _getTemplateVars ()
     {
         $aMenuItems = $this->getMenuItems();
-        if (!$this->_bIsApi && !$this->_bInApiCall && is_array($aMenuItems))
+        if (!$this->_bIsApi && !$this->_bInApiCall && is_array($aMenuItems)) {
             $this->_prepareMenuDividers($aMenuItems);
+        }
 
         $sMenuItemSelected = _t($aMenuItems && $this->_aSelected && !empty($this->_aSelected['title']) ? $this->_aSelected['title'] : '_Contents');
 
@@ -520,8 +521,9 @@ class BxBaseMenu extends BxDolMenu
     protected function _prepareMenuDividers(&$aItems)
     {
         foreach ($aItems as $i => $aItem) {
-            if (is_array($aItem) && !isset($aItem['bx_if:divider_before']))
+            if (is_array($aItem) && !isset($aItem['bx_if:divider_before'])) {
                 $aItems[$i]['bx_if:divider_before'] = ['condition' => false, 'content' => [true]];
+            }
         }
     }
 
@@ -611,11 +613,13 @@ class BxBaseMenu extends BxDolMenu
             }
 
             $aItem = $this->_getMenuItem($aRow);
-            if ($aItem === false)
+            if ($aItem === false) {
                 continue;
+            }
 
-            if ($bDivider && is_array($aItem) && ($aRow['name'] ?? '') !== BX_DEF_MENU_ITEM_MORE_AUTO)
+            if ($bDivider && is_array($aItem) && ($aRow['name'] ?? '') !== BX_DEF_MENU_ITEM_MORE_AUTO) {
                 $aItem['bx_if:divider_before'] = ['condition' => true, 'content' => [true]];
+            }
             $bDivider = false;
             $aItems[] = $aItem;
         }
@@ -698,8 +702,9 @@ class BxBaseMenu extends BxDolMenu
         if (!isset($this->_aObject['menu_items']))
             $this->_aObject['menu_items'] = $this->getMenuItemsRaw ();
 
-        if (!empty($this->_aObject['menu_items'][$sName]['is_divider']))
+        if (!empty($this->_aObject['menu_items'][$sName]['is_divider'])) {
             return false;
+        }
 
         if(!empty($sName))
             return $this->_getMenuItem($this->_aObject['menu_items'][$sName]);
@@ -716,8 +721,9 @@ class BxBaseMenu extends BxDolMenu
 
         $aNames = [];
         foreach ($this->_aObject['menu_items'] as $a)
-            if (empty($a['is_divider']) && $this->_isActive($a) && $this->_isVisible($a))
+            if (empty($a['is_divider']) && $this->_isActive($a) && $this->_isVisible($a)) {
                 $aNames[] = $a['name'];
+            }
 
         return $aNames;
     }

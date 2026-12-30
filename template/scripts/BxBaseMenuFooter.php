@@ -158,8 +158,9 @@ class BxBaseMenuFooter extends BxTemplMenu
 
         foreach($aGroups as $sGroup => $aItems) {
             // Each group is a separate list, with its own first row.
-            if ($aItems)
+            if ($aItems) {
                 $aItems[0]['bx_if:divider_before']['condition'] = false;
+            }
 
             $aVars['bx_if:' . $sGroup] = [
                 'condition' => !empty($aItems),
