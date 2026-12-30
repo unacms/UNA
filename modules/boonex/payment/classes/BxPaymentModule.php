@@ -1996,6 +1996,21 @@ class BxPaymentModule extends BxBaseModPaymentModule
         ]);
     }
 
+    /** A custom Studio destination takes precedence in either seller mode. */
+    public function getCartMenuLink($sLink, $bCachedWebMenu = false)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if ($sLink !== $CNF['URL_CARTS'])
+            return $sLink;
+
+        // The web account menu can outlive a seller mode change. Its normal
+        // cart dispatcher asks the active payment module at click time.
+        if ($bCachedWebMenu)
+            return 'cart.php';
+
+        return $this->isSingleSeller() ? $CNF['URL_CART'] : $sLink;
+    }
+
     public function setSiteSubmenu($sSubmenu, $sSelModule, $sSelName)
     {
         $oSiteSubmenu = BxDolMenu::getObjectInstance('sys_site_submenu');
