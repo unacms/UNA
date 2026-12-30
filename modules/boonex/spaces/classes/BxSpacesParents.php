@@ -8,11 +8,58 @@ class BxSpacesParents
 {
     private $_oModule;
     private $_oDb;
+    private $_aSelections = [];
+
+    // The form inserts the content row first. The profile gets its ID later.
+    public function rememberSelection($iChild, $iParentPid)
+    {
+        $this->_aSelections[$iChild] = $iParentPid;
+    }
+
+    public function afterCreation($iChild)
+    {
+        $iParentPid = $this->_aSelections[$iChild] ?? 0;
+        unset($this->_aSelections[$iChild]);
+        return !$iParentPid || $this->select($iChild, $iParentPid);
+    }
 
     public function __construct($oModule)
     {
         $this->_oModule = $oModule;
         $this->_oDb = $oModule->_oDb;
+    }
+
+    public function token()
+    {
+        $sSession = BxDolSession::getInstance()->getId();
+        if (!$sSession || !bx_get_logged_profile_id())
+            return '';
+        return BxDolKey::getInstance()->getNewKey([(int)bx_get_logged_profile_id()], (int)getParam('sys_security_form_token_lifetime'), 'space-link-' . $sSession);
+    }
+
+    public function validToken($sToken)
+    {
+        $sSession = BxDolSession::getInstance()->getId();
+        if (!is_string($sToken) || !$sToken || !$sSession || !bx_get_logged_profile_id())
+            return false;
+        $oKeys = BxDolKey::getInstance();
+        if ($oKeys->getKeyData($sToken, 'space-link-' . $sSession) !== [(int)bx_get_logged_profile_id()])
+            return false;
+        $oKeys->removeKey($sToken);
+        return true;
+    }
+
+    public function canReview($aSpace)
+    {
+        if (!$aSpace || $aSpace['status'] !== 'active' || $aSpace['status_admin'] !== 'active'
+            || $aSpace['profile_status'] !== 'active' || $this->_oModule->checkAllowedView($aSpace) !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+        // Preview access through an invitation does not qualify for approval.
+        $iViewer = (int)bx_get_logged_profile_id();
+        if ($iViewer && $this->_oModule->isFanByGroupProfileId($aSpace['profile_id'], $iViewer))
+            return true;
+        $oPrivacy = BxDolPrivacy::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_PRIVACY_VIEW']);
+        return $oPrivacy && $oPrivacy->check($aSpace['id'], $iViewer);
     }
 
     public function canManage($aSpace, $iViewer)
@@ -40,9 +87,26 @@ class BxSpacesParents
         if (!$iDepth)
             return false;
         if (getParam($this->_oModule->_oConfig->CNF['PARAM_MULTILEVEL_HIERARCHY']) !== 'on'
-            && ($iDepth > BX_SPS_LEVELS_LIMIT || $this->_oDb->getCountEntriesByParent($aChild['id'])))
+            && ($iDepth > BX_SPS_LEVELS_LIMIT || ($aChild['id'] && $this->_oDb->getCountEntriesByParent($aChild['id']))))
             return false;
         return $iDepth;
+    }
+
+    public function validSelection($iChild, $iParentPid)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        $aChild = $iChild ? $this->_oDb->getContentInfoById($iChild) : ['id' => 0, 'profile_id' => 0, 'parent_space' => 0];
+        if (!$aChild || !$iViewer)
+            return false;
+        if ((int)$aChild['parent_space'] === $iParentPid)
+            return true;
+        if ($iChild && !$this->canManage($aChild, $iViewer))
+            return false;
+        if (!$iParentPid)
+            return true;
+        $aParent = $this->_oDb->getContentInfoByProfileId($iParentPid);
+        return $this->depth($aChild, $aParent) && ($this->canManage($aParent, $iViewer)
+            || ((string)$aParent['allow_view_to'] === (string)BX_DOL_PG_ALL && $this->canReview($aParent)));
     }
 
     public function select($iChild, $iParentPid)
@@ -66,8 +130,7 @@ class BxSpacesParents
                 return $this->_oDb->moveSpace($aChild, $iParentPid, $iDepth);
 
             // Match the picker. Do not send requests to private spaces by ID.
-            if ((int)$aParent['allow_view_to'] !== (int)BX_DOL_PG_ALL
-                || $this->_oModule->checkAllowedView($aParent) !== CHECK_ACTION_RESULT_ALLOWED)
+            if ((string)$aParent['allow_view_to'] !== (string)BX_DOL_PG_ALL || !$this->canReview($aParent))
                 return false;
             $aOld = $this->_oDb->getParentRequest($iChild);
             if ($aOld && (int)$aOld['parent_pid'] === $iParentPid)
@@ -88,7 +151,7 @@ class BxSpacesParents
     public function decide($sAction, $iChild, $iParentPid, $iRequest)
     {
         $iViewer = (int)bx_get_logged_profile_id();
-        if (!$iViewer || !$iChild || !$iParentPid)
+        if (!$iViewer || !$iChild || !$iParentPid || !in_array($sAction, ['approve', 'decline', 'cancel', 'detach'], true))
             return false;
 
         return $this->_oDb->withHierarchyLock(function () use ($sAction, $iChild, $iParentPid, $iRequest, $iViewer) {
@@ -111,8 +174,7 @@ class BxSpacesParents
 
             if ($sAction !== 'approve' || (int)$aRequest['previous_pid'] !== (int)$aChild['parent_space']
                 || !$this->canManage($aChild, (int)$aRequest['sender_pid'])
-                || $aChild['status'] !== 'active' || $aChild['status_admin'] !== 'active' || $aChild['profile_status'] !== 'active'
-                || $this->_oModule->checkAllowedView($aChild) !== CHECK_ACTION_RESULT_ALLOWED)
+                || !$this->canReview($aChild))
                 return false;
 
             $iDepth = $this->depth($aChild, $aParent);

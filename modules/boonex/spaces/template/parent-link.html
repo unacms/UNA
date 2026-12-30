@@ -1,0 +1,11 @@
+<form method="post" action="__endpoint__" class="flex flex-wrap items-center gap-2 bx-def-margin-sec-topbottom">
+    <input type="hidden" name="link_token" value="__token__" />
+    <input type="hidden" name="child" value="__child__" />
+    <input type="hidden" name="parent" value="__parent__" />
+    <input type="hidden" name="request_id" value="__request__" />
+    <bx_if:child><a href="__url__">__name__</a></bx_if:child>
+    __label__
+    <bx_repeat:buttons>
+        <button type="submit" class="bx-btn bx-btn-small" name="decision" value="__action__">__title__</button>
+    </bx_repeat:buttons>
+</form>

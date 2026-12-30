@@ -18,6 +18,21 @@ class BxSpacesFormsEntryHelper extends BxBaseModGroupsFormsEntryHelper
     {
         parent::__construct($oModule);
     }
+
+    public function onDataAddAfter($iAccountId, $iContentId)
+    {
+        $sError = parent::onDataAddAfter($iAccountId, $iContentId);
+        if (!$sError)
+            $this->_oModule->parentLinks()->afterCreation($iContentId);
+        return $sError;
+    }
+
+    public function onDataDeleteAfter($iContentId, $aContentInfo, $oProfile)
+    {
+        if (!empty($aContentInfo['profile_id']))
+            $this->_oModule->_oDb->removeSpaceRequests($iContentId, $aContentInfo['profile_id']);
+        return parent::onDataDeleteAfter($iContentId, $aContentInfo, $oProfile);
+    }
 }
 
 /** @} */

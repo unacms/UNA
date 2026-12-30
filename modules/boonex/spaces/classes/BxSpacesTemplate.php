@@ -27,35 +27,71 @@ class BxSpacesTemplate extends BxBaseModGroupsTemplate
     
     public function entryChilds($aData, $aParams = [])
     {
-        $aChild = $this->_oModule->_oDb->getChildEntriesIdByProfileId($aData['profile_id']);
-        if(count($aChild) == 0)
+        $oLinks = $this->_oModule->parentLinks();
+        $iParent = (int)$aData['profile_id'];
+        $bManage = !$this->_bIsApi && $oLinks->canManage($aData, (int)bx_get_logged_profile_id());
+        $aChild = $this->_oModule->_oDb->getChildEntriesIdByProfileId($iParent);
+        $aRequests = $bManage ? $this->_oModule->_oDb->getParentRequests($iParent) : [];
+        if (!$aChild && !$aRequests)
             return false;
 
-        if(!isset($aParams['template']))
-            $aParams['template'] = 'unit_wo_cover';
+        $sToken = $bManage ? $oLinks->token() : '';
+        $sPending = '';
+        if ($aRequests) {
+            $this->_oModule->_oDb->primeContentInfos(array_column($aRequests, 'child_id'));
+            foreach ($aRequests as $aRequest) {
+                $aChildData = $this->_oModule->_oDb->getContentInfoById($aRequest['child_id']);
+                $bVisible = $oLinks->canReview($aChildData);
+                $sPending .= $this->linkForm($sToken, $aRequest, $bVisible ? ['approve', 'decline'] : ['decline'],
+                    $bVisible ? $aChildData : []);
+            }
+        }
 
         return $this->parseHtmlByName('entry-childs.html', [
-            'content' => $this->getBrowseQuick($aChild, $aParams['template'])
+            'bx_if:requests' => ['condition' => $sPending !== '', 'content' => ['requests' => $sPending]],
+            'content' => $this->getBrowseQuick($aChild, $aParams['template'] ?? 'unit_wo_cover', $sToken, $iParent)
+        ]);
+    }
+
+    private function linkForm($sToken, $aRequest, $aActions, $aChild = [], $sLabel = '')
+    {
+        if (!$sToken)
+            return '';
+        $aButtons = [];
+        foreach ($aActions as $sAction)
+            $aButtons[] = ['action' => $sAction, 'title' => _t('_bx_spaces_parent_' . $sAction)];
+        return $this->parseHtmlByName('parent-link.html', [
+            'endpoint' => bx_html_attribute(BX_DOL_URL_ROOT . 'modules/?r=' . $this->_oModule->_oConfig->getUri() . '/parent_link'),
+            'token' => bx_html_attribute($sToken),
+            'child' => (int)$aRequest['child_id'],
+            'parent' => (int)$aRequest['parent_pid'],
+            'request' => (int)$aRequest['id'],
+            'bx_if:child' => ['condition' => !empty($aChild), 'content' => [
+                'url' => $aChild ? bx_html_attribute($this->_oModule->_oConfig->getViewEntryUrl($aChild)) : '',
+                'name' => $aChild ? bx_process_output($aChild['space_name']) : ''
+            ]],
+            'label' => $sLabel ?: (!$aChild && $aActions === ['decline'] ? _t('_bx_spaces_parent_unknown') : ''),
+            'bx_repeat:buttons' => $aButtons,
         ]);
     }
 
     public function entryParent($aData, $aParams = [])
     {
-        $CNF = $this->_oConfig->CNF;
-
-        $iParentPid = (int)$aData[$CNF['FIELD_PARENT']];
-        if($iParentPid == 0)
+        $iParent = (int)$aData['parent_space'];
+        $sPending = '';
+        $oLinks = $this->_oModule->parentLinks();
+        if (!$this->_bIsApi && $oLinks->canManage($aData, (int)bx_get_logged_profile_id())
+            && ($aRequest = $this->_oModule->_oDb->getParentRequest($aData['id']))) {
+            $aTarget = $this->_oModule->_oDb->getContentInfoByProfileId($aRequest['parent_pid']);
+            $sName = $oLinks->canReview($aTarget) ? bx_process_output($aTarget['space_name']) : _t('_bx_spaces_parent_unknown');
+            $sPending = $this->linkForm($oLinks->token(), $aRequest, ['cancel'], [], _t('_bx_spaces_parent_requested', $sName));
+        }
+        $sParent = '';
+        if ($iParent && $oLinks->canReview($this->_oModule->_oDb->getContentInfoByProfileId($iParent)))
+            $sParent = $this->getBrowseQuick([$iParent], $aParams['template'] ?? 'unit_wo_info');
+        if (!$sParent && !$sPending)
             return false;
-        
-        $aParent = $this->_oDb->getContentInfoByProfileId($iParentPid);
-        if(empty($aParent) || !is_array($aParent) || $aParent[$CNF['FIELD_STATUS']] != 'active' || $aParent[$CNF['FIELD_STATUS_ADMIN']] != 'active')
-            return false;
-
-        if(!isset($aParams['template']))
-            $aParams['template'] = 'unit_wo_cover';
-        return $this->parseHtmlByName('entry-parent.html', [
-            'content' => $this->getBrowseQuick([$aData[$CNF['FIELD_PARENT']]], $aParams['template'])
-        ]);
+        return $this->parseHtmlByName('entry-parent.html', ['content' => $sPending . $sParent]);
     }
 
     public function entryRating($aData)
@@ -137,14 +173,17 @@ class BxSpacesTemplate extends BxBaseModGroupsTemplate
         return $sIncludes . $oForm->getCode(true);
     }
 
-    private function getBrowseQuick($aProfiles, $sTemplate = 'unit_wo_cover')
+    private function getBrowseQuick($aProfiles, $sTemplate = 'unit_wo_cover', $sToken = '', $iParent = 0)
     {
         $sRv = '';
         foreach ($aProfiles as $iProfileId) {
             $oProfile = BxDolProfile::getInstance($iProfileId);
             if(!$oProfile)
                 continue;
-            $sRv .= $oProfile->getUnit(false, array('template' => $sTemplate));
+            $sUnit = $oProfile->getUnit(false, array('template' => $sTemplate));
+            $sRv .= $sUnit;
+            if ($sUnit && $sToken)
+                $sRv .= $this->linkForm($sToken, ['child_id' => $oProfile->getContentId(), 'parent_pid' => $iParent, 'id' => 0], ['detach']);
         }
         return $sRv;
     }

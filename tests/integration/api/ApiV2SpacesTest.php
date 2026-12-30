@@ -275,6 +275,146 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $this->assertSame(['profile', BxDolProfile::getInstance($iViewer)->getModule()], [$a['json']['kind'] ?? null, $a['json']['module'] ?? null], $a['body']);
     }
 
+    public function testParentLinkRequiresApprovalAndCanBeRemoved(): void
+    {
+        $this->requireModule('bx_spaces');
+        [$iOwner, $sToken] = $this->userToken();
+        $iSender = $this->ordinaryProfileIdOtherThan([$iOwner]);
+        $iParent = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
+        $iChild = $this->makeSpace($iSender, BX_DOL_PG_ALL, false, $iParent, '', 0);
+        $oModule = BxDolModule::getInstance('bx_spaces');
+        $oDb = $oModule->_oDb;
+        $oLinks = $oModule->parentLinks();
+        $aParent = $oDb->getContentInfoByProfileId($iParent);
+        $iChildId = (int)BxDolProfile::getInstance($iChild)->getContentId();
+        $aRequest = $oDb->getParentRequest($iChildId);
+        $this->assertSame($iParent, (int)($aRequest['parent_pid'] ?? 0));
+        $this->assertSame($iSender, (int)$aRequest['sender_pid']);
+        $this->assertEmpty($oDb->getChildEntriesIdByProfileId($iParent));
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $a = $this->http('GET', 'spaces/' . $iParent, $aAuth);
+        $this->assertSame(0, $a['json']['child_count']);
+        $iRequest = (int)$aRequest['id'];
+
+        $this->bxLoginAsUser();
+        $this->assertSame($iOwner, (int)bx_get_logged_profile_id());
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        try {
+            $GLOBALS['glForceCurrentProfileId'] = $iSender;
+            $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iRequest));
+            $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $this->assertSame($iRequest, (int)$oDb->getParentRequest($iChildId)['id']);
+            $this->assertEmpty($oModule->_oTemplate->entryChilds($aParent));
+            $this->assertStringContainsString('value="cancel"', $oModule->_oTemplate->entryParent($oDb->getContentInfoById($iChildId, true)));
+        } finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+        }
+
+        $sHtml = $oModule->_oTemplate->entryChilds($aParent);
+        $this->assertStringContainsString('value="approve"', $sHtml);
+        $this->assertStringContainsString('value="decline"', $sHtml);
+        $this->assertSame(1, preg_match('/name="link_token" value="([^"]+)"/', $sHtml, $aMatch));
+        $this->assertFalse($oLinks->validToken(''));
+        $this->assertTrue($oLinks->validToken($aMatch[1]));
+        $this->assertFalse($oLinks->validToken($aMatch[1]));
+        $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iRequest + 1));
+        $this->assertTrue($oLinks->decide('approve', $iChildId, $iParent, $iRequest));
+        $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iRequest));
+        $this->assertEmpty($oDb->getParentRequest($iChildId));
+        $a = $this->http('GET', 'spaces/' . $iParent, $aAuth);
+        $this->assertSame(1, $a['json']['child_count']);
+        $this->assertSame(1, (int)$oDb->getContentInfoById($iChildId, true)['level']);
+        $this->assertStringContainsString('value="detach"', $oModule->_oTemplate->entryChilds($aParent));
+        $this->assertTrue($oLinks->decide('detach', $iChildId, $iParent, 0));
+        $this->assertFalse($oLinks->decide('detach', $iChildId, $iParent, 0));
+        $aChild = $oDb->getContentInfoById($iChildId, true);
+        $this->assertSame([0, 0], [(int)$aChild['parent_space'], (int)$aChild['level']]);
+    }
+
+    public function testChangingParentPreservesExistingLinkUntilApproval(): void
+    {
+        $this->requireModule('bx_spaces');
+        [$iOwner, $sToken] = $this->userToken();
+        $iSender = $this->ordinaryProfileIdOtherThan([$iOwner]);
+        $iPrevious = $this->makeSpace($iSender, BX_DOL_PG_ALL, false);
+        $iParent = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
+        $iOther = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
+        $iSecret = $this->makeSpace($iOwner, 's', true);
+        $iChild = $this->makeSpace($iSender, BX_DOL_PG_ALL, false, $iPrevious);
+        $iChildId = (int)BxDolProfile::getInstance($iChild)->getContentId();
+        $oModule = BxDolModule::getInstance('bx_spaces');
+        $oDb = $oModule->_oDb;
+        $oLinks = $oModule->parentLinks();
+        $this->bxLoginAsUser();
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $sOption = $oModule->_oConfig->CNF['PARAM_MULTILEVEL_HIERARCHY'];
+        $sMode = getParam($sOption);
+        try {
+            setParam($sOption, 'on');
+            $GLOBALS['glForceCurrentProfileId'] = $iSender;
+            $this->assertFalse($oLinks->select($iChildId, $iSecret));
+            $this->assertFalse($oLinks->select($iChildId, $iOwner));
+            $this->assertFalse($oLinks->select($iChildId, $iChild));
+            $this->assertFalse($oLinks->select((int)BxDolProfile::getInstance($iPrevious)->getContentId(), $iChild));
+            $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $iFirst = (int)$oDb->getParentRequest($iChildId)['id'];
+            $this->assertTrue($oLinks->decide('cancel', $iChildId, $iParent, $iFirst));
+            $this->assertEmpty($oDb->getParentRequest($iChildId));
+            $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $this->assertTrue($oLinks->select($iChildId, $iOther));
+            $this->assertSame($iPrevious, (int)$oDb->getContentInfoById($iChildId, true)['parent_space']);
+
+            $GLOBALS['glForceCurrentProfileId'] = $iOwner;
+            $iRequest = (int)$oDb->getParentRequest($iChildId)['id'];
+            $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iFirst));
+            $this->assertFalse($oLinks->decide('cancel', $iChildId, $iOther, $iRequest));
+            $this->assertTrue($oLinks->decide('decline', $iChildId, $iOther, $iRequest));
+            $this->assertSame($iPrevious, (int)$oDb->getContentInfoById($iChildId, true)['parent_space']);
+
+            $GLOBALS['glForceCurrentProfileId'] = $iSender;
+            $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $iCurrent = (int)$oDb->getParentRequest($iChildId)['id'];
+            $GLOBALS['glForceCurrentProfileId'] = $iOwner;
+            $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iFirst));
+            $this->assertTrue($oLinks->decide('approve', $iChildId, $iParent, $iCurrent));
+            $this->assertEmpty($oDb->getChildEntriesIdByProfileId($iPrevious));
+            $this->assertSame($iParent, (int)$oDb->getContentInfoById($iChildId, true)['parent_space']);
+
+            $iParentId = (int)BxDolProfile::getInstance($iParent)->getContentId();
+            $this->assertTrue($oLinks->select($iParentId, $iOther));
+            $this->assertSame(2, (int)$oDb->getContentInfoById($iChildId, true)['level']);
+            $this->assertTrue($oLinks->select($iParentId, 0));
+            $this->assertSame(1, (int)$oDb->getContentInfoById($iChildId, true)['level']);
+        } finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+            setParam($sOption, $sMode);
+        }
+    }
+
+    public function testParentLinkRequiresAnActiveAdministratorOrOwner(): void
+    {
+        $this->requireModule('bx_spaces');
+        [$iViewer, $sToken] = $this->userToken();
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iViewer]);
+        $iParent = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false);
+        $oModule = BxDolModule::getInstance('bx_spaces');
+        $oDb = $oModule->_oDb;
+        $oLinks = $oModule->parentLinks();
+        $aParent = $oDb->getContentInfoByProfileId($iParent);
+        $this->assertTrue($oLinks->canManage($aParent, $iOwner));
+        $this->assertFalse($oLinks->canManage($aParent, $iViewer));
+        $aJoin = $this->http('POST', 'spaces/' . $iParent . '/membership', ['Authorization' => 'Bearer ' . $sToken]);
+        $this->assertSame('active', $aJoin['json']['status'] ?? null);
+        // The HTTP request changed the membership in a separate PHP process.
+        $oDb->cleanMemoryAll();
+        $this->assertTrue($oDb->setRole($iParent, $iViewer, BX_BASE_MOD_GROUPS_ROLE_MODERATOR));
+        $this->assertFalse($oLinks->canManage($aParent, $iViewer));
+        $this->assertTrue($oDb->setRole($iParent, $iViewer, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR));
+        $this->assertTrue($oLinks->canManage($aParent, $iViewer));
+        $this->assertTrue($oDb->updateRoles(['expired' => time() - 1], ['group_profile_id' => $iParent, 'fan_id' => $iViewer]));
+        $this->assertFalse($oLinks->canManage($aParent, $iViewer));
+    }
+
     public function testSearchSpaces(): void
     {
         list($iViewer, $sToken) = $this->userToken();
@@ -299,7 +439,7 @@ class ApiV2SpacesTest extends ApiV2TestCase
      * A space made through the module's add service as its owner, deleted after the test.
      * @param int $iParent the profile id of the space it is in, or 0
      */
-    private function makeSpace(int $iOwner, string $sView, bool $bApproval, int $iParent = 0, string $sName = ''): int
+    private function makeSpace(int $iOwner, string $sView, bool $bApproval, int $iParent = 0, string $sName = '', ?int $iExpectedParent = null): int
     {
         $this->requireModule('bx_spaces');
         if ($this->_iNotificationsFrom === null)
@@ -330,7 +470,7 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $this->_aSpaces[] = (int)$oProfile->id();
         BxDolDb::getInstance()->cleanMemoryAll();
         $aContent = BxDolModule::getInstance('bx_spaces')->_oDb->getContentInfoById((int)$a['content']['id']);
-        $this->assertSame($iParent, (int)($aContent['parent_space'] ?? -1), 'its parent');
+        $this->assertSame($iExpectedParent ?? $iParent, (int)($aContent['parent_space'] ?? -1), 'its parent');
         $sStatus = BxDolProfileQuery::getInstance()->getInfoById((int)$oProfile->id())['status'] ?? '';
         if ($sStatus !== BX_PROFILE_STATUS_ACTIVE)
             $this->markTestSkipped('New spaces wait for approval on this site (' . $sStatus . ').');
