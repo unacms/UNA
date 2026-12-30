@@ -4,6 +4,7 @@ import { fetchServerSentEvents, useChat, type UIMessage } from '@tanstack/ai-rea
 import Markdown, { type Components } from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { appendDictated, useDictation, type DictationError } from './dictation';
 
 export interface ChatOptions {
     agentId: number | string;
@@ -36,6 +37,8 @@ const CLASSES = {
     form: 'bx-ai-chat-form flex items-center gap-2',
     inputWrapper: 'bx-form-input-wrapper bx-form-input-wrapper-text flex-1 min-w-0',
     input: 'bx-ai-chat-input bx-def-font-inputs bx-form-input-text',
+    dictate: 'bx-ai-chat-dictate bx-btn shrink-0',
+    dictateOn: 'text-red-600 dark:text-red-400 animate-pulse',
     send: 'bx-ai-chat-send bx-btn bx-btn-primary shrink-0',
     messageUser: 'bx-ai-chat-message bx-ai-chat-message-user flex justify-end',
     messageAssistant: 'bx-ai-chat-message bx-ai-chat-message-assistant flex justify-start',
@@ -234,6 +237,23 @@ function MessageActions({
     );
 }
 
+const DICTATION_ERRORS: Record<DictationError, string> = {
+    denied: 'Allow microphone access in your browser to dictate',
+    failed: 'Voice typing failed. Try again.',
+};
+
+/** Lucide "mic", inline: the site's icon set may be another one. */
+function MicIcon()
+{
+    return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19v3" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <rect x="9" y="2" width="6" height="13" rx="3" />
+        </svg>
+    );
+}
+
 function ChatView({
     agentId,
     endpoint,
@@ -246,6 +266,9 @@ function ChatView({
 {
     const [input, setInput] = useState('');
     const [streamedActions, setStreamedActions] = useState<Record<string, ChatAction[]>>({});
+    const [dictationError, setDictationError] = useState<DictationError | null>(null);
+    const dictation = useDictation();
+    const inputRef = useRef<HTMLInputElement>(null);
     const messagesRef = useRef<HTMLDivElement>(null);
     const messagesSnapshotRef = useRef<UIMessage[]>([]);
     const chatThreadId = getChatThreadId(agentId, threadId);
@@ -295,8 +318,28 @@ function ChatView({
         if (!text || isLoading)
             return;
 
+        dictation.cancel();
+        setDictationError(null);
         setInput('');
         void sendMessage(text);
+    }
+
+    function handleDictate()
+    {
+        if (dictation.listening) {
+            dictation.stop();
+            return;
+        }
+
+        setDictationError(null);
+        dictation.start({
+            onText: (text) => setInput(appendDictated(input, text)),
+            onError: setDictationError,
+        });
+
+        // Enter sends right after dictating. Not on touch, where focus opens the keyboard.
+        if (window.matchMedia('(pointer: fine)').matches)
+            inputRef.current?.focus();
     }
 
     function handleReply(label: string)
@@ -340,18 +383,39 @@ function ChatView({
                 })}
                 {error ? <div className={CLASSES.error}>{error.message}</div> : null}
             </div>
+            {dictationError ? <div className={CLASSES.error} role="alert">{DICTATION_ERRORS[dictationError]}</div> : null}
             <form className={CLASSES.form} onSubmit={handleSubmit}>
                 <div className={CLASSES.inputWrapper}>
                     <input
+                        ref={inputRef}
                         type="text"
                         className={CLASSES.input}
                         placeholder={placeholder}
                         autoComplete="off"
                         disabled={isLoading}
                         value={input}
-                        onChange={(event) => setInput(event.target.value)}
+                        onChange={(event) => {
+                            // Typing takes over: the next recognized words would overwrite the edit.
+                            dictation.cancel();
+                            setInput(event.target.value);
+                        }}
                     />
                 </div>
+                {dictation.supported
+                    ? (
+                        <button
+                            type="button"
+                            className={`${CLASSES.dictate}${dictation.listening ? ` ${CLASSES.dictateOn}` : ''}`}
+                            title="Dictate"
+                            aria-label="Dictate"
+                            aria-pressed={dictation.listening}
+                            disabled={isLoading && !dictation.listening}
+                            onClick={handleDictate}
+                        >
+                            <MicIcon />
+                        </button>
+                    )
+                    : null}
                 <button
                     type="submit"
                     className={`${CLASSES.send}${isLoading ? ' bx-btn-disabled opacity-70 cursor-wait' : ''}`}
