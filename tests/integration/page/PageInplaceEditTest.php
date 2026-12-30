@@ -947,6 +947,7 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
     public function testLanguageBlockRequiresARowChangeOnlyForNewBindings(bool $bDeleted): void
     {
         $this->bxLoginAsAdmin();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
         $sBody = $this->_addKey('Original body');
         $iBlock = $this->_addBlock('lang', $sBody);
         $aBlock = ['id' => $iBlock, 'title' => '', 'content' => $sBody];
@@ -965,7 +966,7 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
 
         $aPost = $_POST;
         try {
-            $_POST = ['title-en' => $bDeleted ? 'Deleted title' : '', 'content' => $sBody, 'content-en' => 'New body'];
+            $_POST = ['title-' . $sLang => $bDeleted ? 'Deleted title' : '', 'content' => $sBody, 'content-' . $sLang => 'New body'];
             $mResult = $oForm->updateBuilderItem($aBlock);
             $aLabels = BxDolDb::getInstance()->getColumn("SELECT `Key` FROM sys_localization_keys WHERE `Key` LIKE :pattern", [
                 'pattern' => '_sys_builder_label_' . $iBlock . '_%',
