@@ -136,18 +136,22 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
             setLoaded({ source: data, data: fresh });
     };
 
-    /** Runs a change and shows the list as UNA has it then, also when the change was refused. */
-    const change = async (key: string, run: () => Promise<any>) => {
+    /** Runs a change and shows the list as UNA has it then; `undo` takes back what was shown ahead of a change that failed. */
+    const change = async (key: string, run: () => Promise<any>, undo?: () => void) => {
         if (busy)
             return;
         setBusy(key);
         try {
             const response = await run();
             const refused = refusal(response) || (response?.data?.disconnected === false ? failed : '');
-            if (refused)
+            if (refused) {
+                undo?.();
                 setMessage(refused);
-            await reload();
+            }
+            // The answer is known: a failed refresh only leaves the list as it is.
+            await reload().catch(() => undefined);
         } catch {
+            undo?.();
             setMessage(failed);
         } finally {
             setBusy('');
@@ -198,7 +202,7 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
             return;
         const items = agents.items.map((item) => (item.id === agent.id ? { ...item, public: value } : item));
         setLoaded({ source: data, data: { ...block, agents: { ...agents, items } } });
-        void change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)));
+        void change(`public${agent.id}`, () => fetcher(gridUrl(agents.object, 'enable', agent.id, `&checked=${value ? 1 : 0}`)), () => setLoaded(loaded));
     };
 
     const askDelete = (object: string, id: number, name: string, ok: string) => setQuestion({
@@ -257,7 +261,7 @@ export default function Connectors({ data, blockWrapperProps }: Readonly<{ data?
                 ) : null}
             </Modal>
             <Confirm {...confirmProps} />
-            <Msg onVisible={!!message} title={message} text={message} handleOk={() => setMessage('')} />
+            <Msg onVisible={!!message} title={message} handleOk={() => setMessage('')} />
 
             <View className="gap-6">
                 <View className="gap-4">
