@@ -66,7 +66,15 @@ class CmtsEditorTest extends BxDolIntegrationTestCase
             foreach([$o->getFormPost(), $o->getFormPost(2), $o->getFormEdit(2)] as $aResult) {
                 $aText = $aResult['form']->aInputs['cmt_text'];
                 $this->assertSame($iExpected, $aText['html']);
-                $this->assertSame($iExpected ? 'XssHtml' : 'XssMultiline', $aText['db']['pass']);
+                // Comment forms can wrap the standard filters. Verify the submitted text for each display.
+                $oForm = clone $aResult['form'];
+                $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
+                $sInput = "First line\n<strong>Second line</strong>";
+                $oForm->initChecker([], ['cmt_text' => $sInput]);
+                $sPlain = BxDolFormCheckerHelper::passXssMultiline($sInput);
+                $sRich = BxDolFormCheckerHelper::passXssHtml($sInput);
+                $this->assertNotSame($sPlain, $sRich);
+                $this->assertSame($iExpected ? $sRich : $sPlain, $oForm->getCleanValue('cmt_text'));
             }
         }
     }
