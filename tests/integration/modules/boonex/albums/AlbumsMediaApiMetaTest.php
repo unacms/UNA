@@ -344,6 +344,11 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
             $this->assertFalse($oTimeline->_oTemplate->getDataCached($aEvent));
             $oTimeline->onDelete($aEvent);
             $this->assertEquals(0, $oEvents->getEvents($aFind)['reposts']);
+
+            // The source row can also disappear before the deletion hook runs.
+            $oEvents->deleteEvent($aDescriptor);
+            $this->assertEmpty($oEvents->getEvents($aFind));
+            $this->assertDeletionBroadcast($oTimeline, $aEvent);
         } finally {
             if (is_int($iRepost) && $iRepost) {
                 $oEvents->deleteEventFlags($iRepost);
@@ -351,6 +356,23 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
                 $oEvents->deleteEvent(['id' => $iRepost]);
             }
             $oEvents->deleteEvent($aDescriptor);
+        }
+    }
+
+    private function assertDeletionBroadcast($oTimeline, array $aEvent): void
+    {
+        $oOriginal = BxDolSockets::getInstance();
+        $oSockets = $this->createMock(BxDolSockets::class);
+        $oSockets->method('isEnabled')->willReturn(true);
+        $oSockets->expects($this->once())->method('sendEvent')->with(
+            $oTimeline->_oConfig->getSocketName(), 0, 'deleted',
+            $this->callback(static fn($sMessage) => (int)json_decode($sMessage, true)['id'] === (int)$aEvent['id'])
+        );
+        $GLOBALS['bxDolClasses']['BxDolSockets'] = $oSockets;
+        try {
+            $oTimeline->onDelete($aEvent);
+        } finally {
+            $GLOBALS['bxDolClasses']['BxDolSockets'] = $oOriginal;
         }
     }
 

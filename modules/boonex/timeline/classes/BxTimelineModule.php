@@ -5849,11 +5849,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         //--- Rebuild cache table.
         $this->rebuildSlice();
 
-        if ($bRepost && empty($aReposted[$CNF['FIELD_ID']])) {
-            return;
-        }
-
-        if($bRepost)
+        if ($bRepost && !empty($aReposted[$CNF['FIELD_ID']]))
             /**
              * @hooks
              * @hookdef hook-bx_timeline-delete_repost 'bx_timeline', 'delete_repost' - hook after repost was deleted
@@ -5863,7 +5859,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($this->_oConfig->getObject('alert'), 'delete_repost', $aReposted[$CNF['FIELD_ID']], $iUserId, [
                 'repost_id' => $aEvent[$CNF['FIELD_ID']],
             ]);
-        else if(!$bIsSystem)
+        else if(!$bRepost && !$bIsSystem)
             /**
              * @hooks
              * @hookdef hook-bx_timeline-delete 'bx_timeline', 'delete' - hook after 'common' post (event) was deleted
