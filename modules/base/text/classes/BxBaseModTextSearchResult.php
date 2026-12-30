@@ -161,7 +161,9 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
         if(!empty($aParams['per_page']))
         	$this->aCurrent['paginate']['perPage'] = is_numeric($aParams['per_page']) ? (int)$aParams['per_page'] : (int)getParam($aParams['per_page']);
 
-        $this->sBrowseUrl = 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id={profile_id}';
+        $this->sBrowseUrl = !empty($CNF['URI_AUTHOR_ENTRIES'])
+            ? 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id={profile_id}'
+            : '';
         $this->aCurrent['title'] = _t($CNF['T']['txt_all_entries_by_author']);
         $this->aCurrent['rss']['link'] = 'modules/?r=' . $this->oModule->_oConfig->getUri() . '/rss/' . $sMode . '/' . $iProfileAuthor;
 
@@ -233,7 +235,9 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
             $this->aCurrent['join'] = array_merge($this->aCurrent['join'], $aConditions['join']);
         }
         
-        $this->sBrowseUrl = 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id={profile_id}';
+        $this->sBrowseUrl = !empty($CNF['URI_AUTHOR_ENTRIES'])
+            ? 'page.php?i=' . $CNF['URI_AUTHOR_ENTRIES'] . '&profile_id={profile_id}'
+            : '';
         $this->aCurrent['title'] = _t($CNF['T']['txt_all_entries_by_author']);
         $this->aCurrent['rss']['link'] = 'modules/?r=' . $this->oModule->_oConfig->getUri() . '/rss/' . $sMode . '/' . $iProfileAuthor;
 

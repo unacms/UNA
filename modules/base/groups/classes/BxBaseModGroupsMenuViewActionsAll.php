@@ -27,7 +27,8 @@ class BxBaseModGroupsMenuViewActionsAll extends BxBaseModProfileMenuViewActionsA
                 'remove' => 'checkAllowedFanRemove'
             ];
 
-        if(($iContextPid = $this->_aContentInfo['profile_id']) && $this->_oModule->isPaidJoinByProfile($iContextPid)) {
+        $iContextPid = $this->_aContentInfo['profile_id'] ?? 0;
+        if($iContextPid && $this->_oModule->isPaidJoinByProfile($iContextPid)) {
             $aDefault = $this->_oModule->_oDb->getPrices(['type' => 'by_profile_id', 'profile_id' => $iContextPid, 'default' => true]);
             if(empty($aDefault) || !is_array($aDefault)) {
                 $aPrices = $this->_oModule->_oDb->getPrices(['type' => 'by_profile_id', 'profile_id' => $iContextPid]);
