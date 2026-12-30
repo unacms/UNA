@@ -92,17 +92,12 @@ class BxDolStudioPermissionsQuery extends BxDolAclQuery
     public function saveActionLevels($iAction, $aSelected, $sRevision)
     {
         $aLevels = $this->getActionLevels($iAction);
-        if(!$aLevels || !is_array($aSelected) || !array_is_list($aSelected) || !$aSelected ||
-            $sRevision !== $this->getActionLevelsRevision($iAction, $aLevels))
+        if(!$aLevels || $sRevision !== $this->getActionLevelsRevision($iAction, $aLevels)
+            || !$this->validActionLevels($aSelected, $aLevels)) {
             return false;
-
-        $aWanted = [];
-        foreach($aSelected as $iLevel) {
-            if((!is_string($iLevel) && !is_int($iLevel)) || !isset($aLevels[$iLevel]))
-                return false;
-            $aWanted[$iLevel] = true;
         }
 
+        $aWanted = array_fill_keys($aSelected, true);
         $aCurrent = array_filter($aLevels, fn($aLevel) => $aLevel['IDLevel'] !== null);
         $aRemove = array_keys(array_diff_key($aCurrent, $aWanted));
         $aAdd = array_keys(array_diff_key($aWanted, $aCurrent));
@@ -110,15 +105,27 @@ class BxDolStudioPermissionsQuery extends BxDolAclQuery
 
         // Keep unchanged matrix rows, including their custom limits and time windows.
         if($aRemove && $this->query("DELETE FROM `sys_acl_matrix` WHERE `IDAction` = :action AND `IDLevel` IN (" .
-            $this->implode_escape($aRemove) . ")", $aBindings) !== count($aRemove))
+            $this->implode_escape($aRemove) . ")", $aBindings) !== count($aRemove)) {
             return false;
+        }
 
-        if($aAdd && $this->query("INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+        return !$aAdd || $this->query("INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
             SELECT l.`ID`, a.`ID` FROM `sys_acl_levels` AS l
             INNER JOIN `sys_acl_actions` AS a ON (a.`DisabledForLevels` & (1 << (l.`ID` - 1))) = 0
-            WHERE a.`ID` = :action AND l.`ID` IN (" . $this->implode_escape($aAdd) . ")", $aBindings) !== count($aAdd))
-            return false;
+            WHERE a.`ID` = :action AND l.`ID` IN (" . $this->implode_escape($aAdd) . ")", $aBindings) === count($aAdd);
+    }
 
+    private function validActionLevels($aSelected, $aLevels)
+    {
+        if(!is_array($aSelected) || !array_is_list($aSelected) || !$aSelected) {
+            return false;
+        }
+
+        foreach($aSelected as $iLevel) {
+            if((!is_string($iLevel) && !is_int($iLevel)) || !isset($aLevels[$iLevel])) {
+                return false;
+            }
+        }
         return true;
     }
 

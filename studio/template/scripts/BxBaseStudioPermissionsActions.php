@@ -44,35 +44,38 @@ class BxBaseStudioPermissionsActions extends BxDolStudioPermissionsActions
 
     public function performActionLevels()
     {
-        if(!$this->_isVisibleGrid(['object' => $this->_sObject]))
-            return echoJson([]);
-
         $aIds = bx_get('ids');
         $iAction = is_array($aIds) ? reset($aIds) : ($_POST['action_id'] ?? null);
-        if(!is_scalar($iAction) || !ctype_digit((string)$iAction) || !($aLevels = $this->oDb->getActionLevels((int)$iAction)))
-            return echoJson([]);
+        if(!$this->_isVisibleGrid(['object' => $this->_sObject]) || !is_scalar($iAction)
+            || !ctype_digit((string)$iAction) || !($aLevels = $this->oDb->getActionLevels((int)$iAction))) {
+            echoJson([]);
+            return;
+        }
 
         $aValues = $aSelected = [];
         foreach($aLevels as $iId => $aLevel) {
             $aValues[$iId] = _t($aLevel['name']);
-            if($aLevel['IDLevel'] !== null)
+            if($aLevel['IDLevel'] !== null) {
                 $aSelected[] = $iId;
+            }
         }
 
         $aParams = ['o' => $this->_sObject, 'a' => 'levels', 'level' => (int)$this->iLevel];
-        if($this->sModule)
+        if($this->sModule) {
             $aParams['module'] = $this->sModule;
+        }
 
         $sId = 'adm-prm-action-levels';
         $aInputs = [
             'action_id' => ['type' => 'hidden', 'name' => 'action_id', 'value' => (int)$iAction],
             'revision' => ['type' => 'hidden', 'name' => 'revision', 'value' => $this->oDb->getActionLevelsRevision($iAction, $aLevels)],
         ];
-        if(isset($aValues[MEMBERSHIP_ID_ADMINISTRATOR]))
+        if(isset($aValues[MEMBERSHIP_ID_ADMINISTRATOR])) {
             $aInputs['admin_only'] = [
                 'type' => 'button', 'name' => 'admin_only', 'value' => _t('_adm_prm_btn_actions_level_only', $aValues[MEMBERSHIP_ID_ADMINISTRATOR]),
                 'attrs' => ['onclick' => $this->getJsObject() . '.selectLevel(this.form, ' . MEMBERSHIP_ID_ADMINISTRATOR . ')'],
             ];
+        }
         $aInputs['levels'] = [
             'type' => 'checkbox_set', 'name' => 'levels', 'caption' => _t('_adm_prm_txt_actions_levels'),
             'info' => _t('_adm_prm_dsc_actions_levels'), 'values' => $aValues, 'value' => $aSelected,
@@ -86,9 +89,9 @@ class BxBaseStudioPermissionsActions extends BxDolStudioPermissionsActions
         ]);
         $oForm->initChecker();
         if($oForm->isSubmittedAndValid()) {
-            if(!$this->oDb->saveActionLevels($iAction, $_POST['levels'] ?? [], $_POST['revision'] ?? null))
-                return echoJson(['msg' => _t('_adm_prm_err_actions_levels')]);
-            return echoJson(['grid' => $this->getCode(false), 'blink' => (int)$iAction]);
+            $bSaved = $this->oDb->saveActionLevels($iAction, $_POST['levels'] ?? [], $_POST['revision'] ?? null);
+            echoJson($bSaved ? ['grid' => $this->getCode(false), 'blink' => (int)$iAction] : ['msg' => _t('_adm_prm_err_actions_levels')]);
+            return;
         }
 
         $sContent = BxTemplStudioFunctions::getInstance()->popupBox($sId . '-popup',
@@ -102,18 +105,24 @@ class BxBaseStudioPermissionsActions extends BxDolStudioPermissionsActions
     protected function _agActions($aActions, $aRow)
     {
         $aActions = parent::_agActions($aActions, $aRow);
-        foreach($aActions as $i => $aAction)
-            if(($aAction['name'] ?? '') === 'levels')
+        foreach($aActions as $i => $aAction) {
+            if(($aAction['name'] ?? '') === 'levels') {
                 $aActions[$i]['disabled'] = 0;
+            }
+        }
 
         return $aActions;
     }
 
-    protected function _getActionLevels($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
+    protected function _getActionDefault($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
     {
-        $a['attr']['title'] = $a['attr']['aria-label'] = _t('_adm_prm_btn_actions_levels');
-        $a['attr']['bx_grid_permanent_state'] = 1;
-        return parent::_getActionDefault($sType, $sKey, $a, $isSmall, false, $aRow);
+        // This action edits every eligible level even when the current level is off.
+        if($sKey === 'levels') {
+            $a['attr']['title'] = $a['attr']['aria-label'] = _t('_adm_prm_btn_actions_levels');
+            $a['attr']['bx_grid_permanent_state'] = 1;
+            $isDisabled = false;
+        }
+        return parent::_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
     }
 
     public function performActionOptions()
