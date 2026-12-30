@@ -540,8 +540,12 @@ class BxBaseCmts extends BxDolCmts
 
     public function getCommentStructure($iCmtId, $aBp = array(), $aDp = array())
     {
-        $aRoot = $this->getCommentRow((int)$iCmtId);
+        return $this->_getCommentStructureFromRow($this->getCommentRow((int)$iCmtId), $aBp, $aDp);
+    }
 
+    /** A module can check visibility and render the same root row. */
+    protected function _getCommentStructureFromRow($aRoot, $aBp, $aDp)
+    {
         $aBps = $aBp;
         if(!empty($aRoot))
             $aBps['parent_id'] = $aRoot['cmt_id'];
