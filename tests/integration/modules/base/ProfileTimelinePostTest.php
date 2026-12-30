@@ -121,15 +121,22 @@ class ProfileTimelinePostTest extends BxDolIntegrationTestCase
                 continue;
 
             $aConfig = $oModule->_oConfig->CNF;
+            $aErrors = [];
+            set_error_handler(function ($iErrno, $sError) use (&$aErrors) {
+                $aErrors[] = $sError;
+                return true;
+            }, E_DEPRECATED | E_WARNING);
             try {
                 unset($oModule->_oConfig->CNF['OBJECT_CONNECTIONS']);
                 $aCard = $oModule->serviceGetTimelinePost($aEvent)['content'];
+                $this->assertSame([], $aErrors, $sModule);
                 $this->assertTrue($aCard['context_card']);
                 $this->assertSame($aPost['content']['url'], $aCard['url']);
                 $this->assertSame($aPost['content']['title'], $aCard['title']);
                 $this->assertArrayNotHasKey('members', $aCard);
                 $this->assertArrayNotHasKey('members_label', $aCard);
             } finally {
+                restore_error_handler();
                 $oModule->_oConfig->CNF = $aConfig;
             }
             return;
