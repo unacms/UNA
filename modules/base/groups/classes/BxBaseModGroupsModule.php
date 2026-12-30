@@ -2256,8 +2256,19 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         elseif($sAction === 'post' && $sPostModule && ($sField = $this->_oConfig->CNF['FIELD_POSTING_RULES'] ?? null)) {
             // When posting is public, leaving the group must not bypass its regular list.
             $aEntry = $this->_oDb->getContentInfoById($iContentId);
-            if(!empty($aEntry[$sField]) && !$this->isPostingTypeAllowed($aEntry[$sField], 0, $sPostModule))
-                return _t('_sys_txt_access_denied');
+            if(empty($aEntry[$sField]) || $this->isPostingTypeAllowed($aEntry[$sField], 0, $sPostModule))
+                return NULL;
+
+            // Leave the final privacy check to the profile for its owner and site moderators.
+            if($iProfileId) {
+                $oGroupProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName());
+                if(($oGroupProfile && $oGroupProfile->id() == $iProfileId)
+                    || ($aEntry[$this->_oConfig->CNF['FIELD_AUTHOR']] ?? 0) == $iProfileId
+                    || $this->_isModeratorForProfile(false, $iProfileId))
+                    return NULL;
+            }
+
+            return _t('_sys_txt_access_denied');
         }
 
         return NULL; // Fall back to the site's permissions.

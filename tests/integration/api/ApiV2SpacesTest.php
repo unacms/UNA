@@ -302,14 +302,19 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $oForm = $oSpaces->getFormsHelper()->getObjectFormEdit();
             $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
             foreach([['unknown_module'], ['-', 'bx_posts']] as $aInvalid) {
-                $oForm->initChecker($aEntry, ['post_modules_0' => $aInvalid] + $aEntry);
+                $oForm->initChecker($aEntry, ['do_submit' => 1, 'post_modules_0' => $aInvalid, 'post_modules_1' => $aInvalid] + $aEntry);
+                $this->assertTrue($oForm->isSubmitted());
+                $this->assertFalse($oForm->isValid());
+                $this->assertNotEmpty($oForm->aInputs['post_modules_1']['error']);
+                $this->assertFalse($oForm->aInputs['post_modules_1_header']['collapsed']);
                 $this->assertNotEmpty($oForm->aInputs['post_modules_0']['error']);
             }
             $oForm->initChecker($aEntry, $aEntry);
+            $this->assertSame(['bx_posts'], $oForm->aInputs['post_modules_0']['value']);
             $oForm->update($iId, ['posting_rules' => '']);
             $this->assertSame($aEntry['posting_rules'], $oSpaces->_oDb->getContentInfoById($iId, true)['posting_rules'], 'raw fields and omitted selections cannot clear a rule');
-            $oForm->initChecker($aEntry, ['post_modules_present' => 1] + $aEntry);
-            $this->assertSame(['bx_posts'], $oForm->aInputs['post_modules_0']['value']);
+            $oForm->initChecker($aEntry, ['do_submit' => 1, 'post_modules_present' => 1] + $aEntry);
+            $this->assertGreaterThan(count($oForm->aInputs['post_modules_0']['values']), $oForm->aInputs['post_modules_0']['bulk_actions_min_options']);
             $this->assertArrayHasKey('bx_timeline', $oForm->aInputs['post_modules_0']['values']);
             $this->assertTrue((bool)$oForm->update($iId));
         }
@@ -335,6 +340,11 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $iId = BxDolProfile::getInstance($iSpace)->getContentId();
         $aEntry = $oSpaces->_oDb->getContentInfoById($iId);
         $this->assertSame([[], ['bx_posts'], ['bx_timeline']], json_decode($aEntry['posting_rules'], true));
+        $iAdmin = $this->adminProfileIdOtherThan([$iOwner, $iMember]);
+        foreach([$iSpace, $iAdmin] as $iProfile) {
+            $this->assertFalse($oSpaces->isFan($iId, $iProfile));
+            $this->assertNull($oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iProfile));
+        }
         $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iMember));
         $this->assertSame('active', $this->http('POST', 'spaces/' . $iSpace . '/membership', ['Authorization' => 'Bearer ' . $sToken])['json']['status'] ?? null);
         BxDolDb::getInstance()->cleanMemoryAll();

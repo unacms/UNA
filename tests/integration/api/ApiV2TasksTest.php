@@ -72,6 +72,18 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame('task', (new BxTasksApiV2())->apiV2ItemKind('bx_tasks'));
     }
 
+    public function testPostingRulesAlsoLimitTaskLists(): void
+    {
+        [$iGroup, $iOwner, $iMember] = $this->groupWithMember(BX_DOL_PG_ALL, 0, true, ['post_modules_0' => ['-']]);
+        $aMember = $this->auth($iMember);
+        $sList = $this->makeList($this->auth($iOwner), $iGroup, 'ApiV2TasksTest owner list');
+        $a = $this->http('GET', 'task-lists?context_id=' . $iGroup, $aMember);
+        $this->assertFalse($a['json']['can_add_lists']);
+        $sBody = json_encode(['context_id' => (string)$iGroup, 'title' => 'ApiV2TasksTest restricted']);
+        $this->assertSame(403, $this->http('POST', 'task-lists', $this->json($aMember), $sBody)['status']);
+        $this->assertSame(403, $this->http('PATCH', 'task-lists/' . $sList, $this->json($aMember), json_encode(['title' => 'Restricted']))['status']);
+    }
+
     public function testListsTasksAndAddingInAContext(): void
     {
         list($iGroup, $iOwner, $iMember, $iOutsider) = $this->groupWithMember();
@@ -1167,7 +1179,7 @@ class ApiV2TasksTest extends ApiV2TestCase
      * A group of an ordinary owner, with another ordinary person who joined it, and a third one
      * outside it: [group, owner, member, outsider]; without $bMember nobody but its owner is in it.
      */
-    protected function groupWithMember(string $sView = BX_DOL_PG_ALL, int $iOwner = 0, bool $bMember = true): array
+    protected function groupWithMember(string $sView = BX_DOL_PG_ALL, int $iOwner = 0, bool $bMember = true, array $aPosting = []): array
     {
         $this->requireModule('bx_tasks');
         $this->requireModule('bx_groups');
@@ -1189,7 +1201,7 @@ class ApiV2TasksTest extends ApiV2TestCase
                 'allow_view_to' => $sView,
                 'allow_post_to' => 'p',
                 'join_confirmation' => 0,
-            ]);
+            ] + $aPosting);
         }
         finally {
             $GLOBALS['glForceCurrentProfileId'] = $mBefore;

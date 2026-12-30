@@ -99,7 +99,7 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
 
         $this->initPostingRules($aContentInfo);
         parent::initChecker ($aValues, $aSpecificValues);
-        if($this->_aPostingInputs)
+        if($this->_aPostingInputs && $this->isSubmitted())
             $this->readPostingRules($aContentInfo);
     }
 
@@ -149,6 +149,7 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
                 'name' => $sName,
                 'caption' => _t('_sys_posting_role_help'),
                 'values' => $aTypes,
+                'bulk_actions_min_options' => PHP_INT_MAX, // Select all would include the exclusive deny option.
                 'value' => isset($aRules[$iRole]) ? ($aRules[$iRole] ?: ['-']) : [],
             ];
             $aInputs[$sName . '_end'] = ['type' => 'block_end', 'name' => $sName . '_end'];
@@ -166,6 +167,7 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         $oConfig = $this->_oModule->_oConfig;
         $sField = $oConfig->CNF['FIELD_POSTING_RULES'];
         $aRules = json_decode($aContentInfo[$sField] ?? '', true) ?: [];
+        $bInvalid = false;
         $bComplete = $this->getCleanValue('post_modules_present') == 1;
         foreach(array_keys($oConfig->getRoles()) as $iRole) {
             $sName = 'post_modules_' . $iRole;
@@ -181,8 +183,8 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
                 || (in_array('-', $aSelected, true) && count($aSelected) > 1)) {
                 $this->aInputs[$sName]['error'] = _t('_sys_posting_role_invalid');
                 $this->aInputs[$sName . '_header']['collapsed'] = false;
-                $this->setValid(false);
-                return;
+                $bInvalid = true;
+                continue;
             }
 
             // A disabled module should recover its old rule when re-enabled.
@@ -195,7 +197,10 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
                 unset($aRules[$iRole]);
         }
 
-        $this->_aPostingRules = $aRules;
+        if($bInvalid)
+            $this->setValid(false);
+        else
+            $this->_aPostingRules = $aRules;
     }
 
     protected function savePostingRules(&$aValues, $aContentInfo = false)

@@ -2408,7 +2408,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
     public function isAllowAdd($iContextId)
     {
-        if(!($oContext = BxDolProfile::getInstance($iContextId)) || $oContext->checkAllowedPostInProfile($iContextId) !== CHECK_ACTION_RESULT_ALLOWED)
+        if(!($oContext = BxDolProfile::getInstance($iContextId)) || $oContext->checkAllowedPostInProfile($iContextId, $this->getName()) !== CHECK_ACTION_RESULT_ALLOWED)
             return false;
 
         return true;
