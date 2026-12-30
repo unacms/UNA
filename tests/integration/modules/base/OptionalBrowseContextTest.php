@@ -17,6 +17,11 @@ class OptionalBrowseContextTest extends BxDolIntegrationTestCase
 
         $oConfigured = new BxPostsSearchResult('author', ['author' => $iAuthor]);
         $this->assertStringContainsString($sUri, $oUrl->getValue($oConfigured));
+
+        $oContext = new BxPostsSearchResult('context', ['context' => $iAuthor]);
+        $this->assertStringContainsString($aConfig['URI_ENTRIES_BY_CONTEXT'], $oUrl->getValue($oContext));
+        $this->assertSame(-$iAuthor, $oContext->aCurrent['restriction']['context']['value']);
+
         try {
             unset($aConfig['URI_AUTHOR_ENTRIES']);
             $oEmbedded = new BxPostsSearchResult('author', ['author' => $iAuthor]);
