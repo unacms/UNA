@@ -5616,6 +5616,14 @@
         <string name="_sys_txt_user_n"><![CDATA[User #{0}]]></string>
         <string name="_sys_txt_reports_title"><![CDATA[Reports]]></string>
         <string name="_sys_txt_reports_grid_view_notes"><![CDATA[View notes]]></string>
+        <string name="_sys_share_email"><![CDATA[Share by email]]></string>
+        <string name="_sys_share_email_failed"><![CDATA[We couldn’t send your link. Try again later.]]></string>
+        <string name="_sys_share_email_intro"><![CDATA[I thought you might like this.]]></string>
+        <string name="_sys_share_email_invalid"><![CDATA[Enter one email address, a subject and a message.]]></string>
+        <string name="_sys_share_email_message"><![CDATA[Message]]></string>
+        <string name="_sys_share_email_sender"><![CDATA[{0} shared a link with you.]]></string>
+        <string name="_sys_share_email_submitted"><![CDATA[Your request has been processed.]]></string>
+        <string name="_sys_share_email_subject"><![CDATA[A link from {0}]]></string>
         <string name="_sys_txt_share_popup_header"><![CDATA[Share]]></string>
         <string name="_sys_txt_share_popup_url"><![CDATA[URL]]></string>
         <string name="_sys_txt_share_popup_copy_to_clipboard_text"><![CDATA[Click for copy to the clipboard]]></string>
@@ -5846,12 +5854,4 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
-    <string name="_sys_share_email"><![CDATA[Share by email]]></string>
-    <string name="_sys_share_email_failed"><![CDATA[We couldn’t send your link. Try again later.]]></string>
-    <string name="_sys_share_email_intro"><![CDATA[I thought you might like this.]]></string>
-    <string name="_sys_share_email_invalid"><![CDATA[Enter one email address, a subject and a message.]]></string>
-    <string name="_sys_share_email_message"><![CDATA[Message]]></string>
-    <string name="_sys_share_email_sender"><![CDATA[{0} shared a link with you.]]></string>
-    <string name="_sys_share_email_submitted"><![CDATA[Your request has been processed.]]></string>
-    <string name="_sys_share_email_subject"><![CDATA[A link from {0}]]></string>
 </resources>
