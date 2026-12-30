@@ -233,6 +233,7 @@ class BxAlbumsMenuViewActionsMedia extends BxAlbumsMenuViewActions
             return '';
         }
 
+        $aParams['ignore_cache'] = true;
         return $this->getRepostElement($aItem, $aParams, 'photo_repost', $this->_iMediaId);
     }
 

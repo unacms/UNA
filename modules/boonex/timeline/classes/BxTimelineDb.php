@@ -166,6 +166,20 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         return (int)$this->updateEvent(array('reposts' => (int)$iCounter + $iIncrement), array('id' => $iId)) > 0;
     }
 
+    // Lifecycle hooks maintain an existing counter even when the viewer can no
+    // longer open the source. Never render or create a share through this path.
+    public function getRepostParent($aContent)
+    {
+        if ($this->_oConfig->isRepostOnly($aContent['type'], $aContent['action'])) {
+            return $this->getEvents([
+                'browse' => 'descriptor', 'type' => $aContent['type'],
+                'action' => $aContent['action'], 'object_id' => $aContent['object_id']
+            ]);
+        }
+
+        return $this->getReposted($aContent['type'], $aContent['action'], $aContent['object_id']);
+    }
+
     public function getReposted($sType, $sAction, $iObjectId)
     {
         if(!$this->isHandler($sType, $sAction))

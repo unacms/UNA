@@ -48,6 +48,13 @@ BxTimelineRepost.prototype.repostItem = function(oLink, iOwnerId, sType, sAction
             var bCounter = oCounter && oCounter.length > 0;
             var fContinue = function() {
                 if(oData && oData.count != undefined && bCounter) {
+                    // The first share can allocate its source id. Keep the original
+                    // button sizing and use the returned counter's popup target.
+                    if (oData.counter) {
+                        var oTarget = $($.parseHTML(oData.counter)).filter('a').first();
+                        if (oTarget.length)
+                            oCounter.attr({id: oTarget.attr('id'), onclick: oTarget.attr('onclick')});
+                    }
                     oCounter.html(oData.countf);
 
                     oCounter.parents('.' + $this.sSP + '-repost-counter-holder:first').bx_anim(oData.count > 0 ? 'show' : 'hide');
