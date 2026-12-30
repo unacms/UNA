@@ -163,11 +163,14 @@ class BxTasksImportLinear extends BxDol
         $iAdded = strtotime($aData['createdAt'] ?? 0);
         $iChanged = strtotime($aData['updatedAt'] ?? 0);
 
+        $sIdentifier = (string)($aData['identifier'] ?? '');
+        $sTitle = (string)($aData['title'] ?? '');
+
         $aEntry = [
             $CNF['FIELD_ADDED'] => $iAdded,
             $CNF['FIELD_CHANGED'] => $iChanged,
             $CNF['FIELD_PUBLISHED'] => $iAdded,
-            $CNF['FIELD_TITLE'] => (($sIdentifier = $aData['identifier'] ?? false) ? $sIdentifier . ': ' : '') . $aData['title'] ?? '',
+            $CNF['FIELD_TITLE'] => ($sIdentifier !== '' ? $sIdentifier . ': ' : '') . $sTitle,
             $CNF['FIELD_TEXT'] => $aData['description'] ?? '',
             $CNF['FIELD_PRIORITY'] => $aData['priority'] ?? 0,
             $CNF['FIELD_STICKERS'] => $aStikers,
@@ -179,11 +182,21 @@ class BxTasksImportLinear extends BxDol
             'do_submit' => 'submit'
         ];
 
-        $aResult = $this->_oModule->serviceEntityAddForcedly($iProfileAuthor, $aEntry);
+        $this->_oModule->setImportedIdentifier($sIdentifier);
+        try {
+            $aResult = $this->_oModule->serviceEntityAddForcedly($iProfileAuthor, $aEntry);
+        }
+        finally {
+            $this->_oModule->setImportedIdentifier('');
+        }
         $bResult = ($aResult['code'] ?? 1) == 0;
 
         if($bResult && ($aContentInfo = $aResult['content'] ?? false) && is_array($aContentInfo)) {
             $iContentId = (int)$aContentInfo[$CNF['FIELD_ID']];
+
+            // the title keeps the number the task had in Linear only when the task has another one here
+            if($sTitle !== '' && $sIdentifier !== '' && $this->_oModule->getIdentifier($iContentId) === $sIdentifier)
+                $this->_oModule->_oDb->updateEntriesBy([$CNF['FIELD_TITLE'] => $sTitle], [$CNF['FIELD_ID'] => $iContentId]);
 
             //--- Process comments
             if($iContentId && ($aComments = $aData['comments']['nodes'] ?? false) && is_array($aComments)) {
