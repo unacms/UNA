@@ -30,6 +30,7 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
             BX_DOL_STUDIO_PGT_TYPE_LANGUAGES => ['icon' => 'mi-pgt-languages.svg'],
             BX_DOL_STUDIO_PGT_TYPE_SETTINGS => ['icon' => 'mi-pgt-settings.svg'],
             BX_DOL_STUDIO_PGT_TYPE_KEYS => ['icon' => 'mi-pgt-keys.svg'],
+            'pgt_suggestions' => ['icon' => 'mi-pgt-keys.svg'],
             BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_TEXT => ['icon' => 'mi-pgt-etemplates-text.svg'],
             BX_DOL_STUDIO_PGT_TYPE_ETEMPLATES_HTML => ['icon' => 'mi-pgt-etemplates-html.svg']
         ];
@@ -109,6 +110,46 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
     protected function getPgtKeys()
     {
         return $this->getGrid($this->aGridObjects['keys']);
+    }
+
+    protected function getPgtSuggestions()
+    {
+        if (!isAdmin() || !BxDolStudioRolesUtils::getInstance()->isPageAllowed('polyglot')) {
+            return '';
+        }
+        $sMessage = '';
+        if (isset($_POST['decision'])) {
+            $iId = filter_var($_POST['suggestion_id'] ?? null, FILTER_VALIDATE_INT);
+            $sMessage = (new BxDolTranslationSuggestions())->review((int)$iId,
+                is_string($_POST['decision']) ? $_POST['decision'] : '');
+        }
+        $sUrl = $this->sSubpageUrl . 'pgt_suggestions';
+        $sToken = BxDolForm::getCsrfToken();
+        $aRows = (new BxDolTranslationSuggestionsQuery())->pending(0, max(0, (int)($_GET['after'] ?? 0)));
+        $aItems = [];
+        foreach (array_slice($aRows, 0, BxDolTranslationSuggestions::PAGE_SIZE) as $aRow) {
+            $bCurrent = BxDolTranslationSuggestions::current($aRow);
+            $aItems[] = [
+                'action' => $sUrl, 'token' => $sToken, 'id' => (int)$aRow['id'],
+                'language' => BxDolTranslationSuggestions::literal($aRow['language_title']),
+                'name' => BxDolTranslationSuggestions::literal($aRow['name']),
+                'original' => BxDolTranslationSuggestions::literal($aRow['original']),
+                'current' => BxDolTranslationSuggestions::literal($aRow['current_text']),
+                'proposed' => BxDolTranslationSuggestions::literal($aRow['translation']),
+                'bx_if:stale' => ['condition' => !$bCurrent, 'content' => []],
+                'bx_if:publish' => ['condition' => $bCurrent, 'content' => []],
+            ];
+        }
+        return [
+            'caption' => '_adm_lmi_cpt_pgt_suggestions',
+            'content' => BxDolStudioTemplate::getInstance()->parseHtmlByName('pgt_suggestions.html', [
+                'bx_if:message' => ['condition' => $sMessage !== '', 'content' => ['message' => $sMessage ? _t($sMessage) : '']],
+                'bx_if:empty' => ['condition' => !$aItems, 'content' => []],
+                'bx_repeat:suggestions' => $aItems,
+                'bx_if:next' => ['condition' => count($aRows) > count($aItems),
+                    'content' => ['url' => $sUrl . '&amp;after=' . (end($aItems)['id'] ?? 0)]],
+            ]),
+        ];
     }
 
     protected function getEtemplatesText()

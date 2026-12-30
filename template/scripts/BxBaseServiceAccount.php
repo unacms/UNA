@@ -485,6 +485,19 @@ class BxBaseServiceAccount extends BxDol
         return BxDolApiTokens::isAvailable();
     }
 
+    public function serviceCanSuggestTranslations()
+    {
+        return !bx_is_api() && BxDolTranslationSuggestions::allowed();
+    }
+
+    public function serviceAccountTranslations()
+    {
+        if (!$this->serviceCanSuggestTranslations()) {
+            return bx_is_api() ? [] : MsgBox(_t('_sys_txt_access_denied'));
+        }
+        return (new BxBaseTranslationSuggestions())->display();
+    }
+
     public function serviceAccountSettingsDelAccount ($iAccountId = false)
     {
         if (!$iAccountId)

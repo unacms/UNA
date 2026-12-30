@@ -1,0 +1,46 @@
+<div class="flex flex-col gap-4 min-w-0">
+    <p><bx_text:_sys_translation_info /></p>
+    <form action="__action__" method="get" class="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="i" value="account-translations" />
+        <label class="flex flex-col gap-1">
+            <bx_text:_sys_menu_item_title_switch_language />
+            <select name="language_id" class="bx-form-input-select bx-def-font-inputs">
+                <bx_repeat:languages><option value="__id__" __selected__>__title__</option></bx_repeat:languages>
+            </select>
+        </label>
+        <label class="flex flex-auto flex-col gap-1 min-w-0">
+            <bx_text:_sys_translation_search />
+            <input class="bx-form-input-text bx-def-font-inputs" name="phrase" maxlength="128" value="__search__" />
+        </label>
+        <button type="submit" class="bx-btn bx-btn-primary"><bx_text:_Search /></button>
+        <label class="flex w-full items-center gap-2"><input type="checkbox" name="missing" value="1" __checked__ /><bx_text:_sys_translation_missing /></label>
+    </form>
+    <bx_if:message><p role="status">__message__</p></bx_if:message>
+    <bx_if:empty><p><bx_text:_sys_txt_empty_search_title /></p></bx_if:empty>
+    <bx_repeat:labels>
+        <form method="post" class="flex flex-col gap-2 min-w-0 break-words bx-def-border-top bx-def-padding-top">
+            <input type="hidden" name="suggest_translation" value="1" />
+            <input type="hidden" name="key_id" value="__id__" />
+            <input type="hidden" name="language_id" value="__language__" />
+            <input type="hidden" name="csrf_token" value="__token__" />
+            <input type="hidden" name="revision" value="__revision__" />
+            <strong dir="auto">__name__</strong>
+            <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_original /></span> <bdi class="whitespace-pre-wrap">__original__</bdi></div>
+            <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_current /></span> <bdi class="whitespace-pre-wrap">__current__</bdi></div>
+            <bx_if:edit>
+                <label class="flex flex-col gap-1"><bx_text:_sys_translation_proposed />
+                    <textarea name="translation" class="bx-form-input-textarea bx-def-font-inputs w-full" required maxlength="4000" dir="auto" rows="2">__value__</textarea>
+                </label>
+                <button class="bx-btn bx-btn-primary self-start" type="submit"><bx_text:_sys_translation_submit /></button>
+            </bx_if:edit>
+            <bx_if:pending>
+                <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_pending /></span> <bdi class="whitespace-pre-wrap">__proposal__</bdi></div>
+                <button class="bx-btn self-start" type="submit" name="withdraw" value="__pending_id__"><bx_text:_sys_translation_withdraw /></button>
+            </bx_if:pending>
+        </form>
+    </bx_repeat:labels>
+    <div class="flex flex-wrap gap-2">
+        <bx_if:prev><a class="bx-btn" href="__url__" rel="prev"><bx_text:_sys_paginate_prev /></a></bx_if:prev>
+        <bx_if:next><a class="bx-btn" href="__url__" rel="next"><bx_text:_sys_paginate_next /></a></bx_if:next>
+    </div>
+</div>

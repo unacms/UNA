@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_acl_action_translate_site"><![CDATA[Предлагать переводы сайта]]></string_add>
+    <string_add name="_sys_translation_title"><![CDATA[Переводы сайта]]></string_add>
+    <string_add name="_sys_translation_info"><![CDATA[Выберите язык и найдите фразу или ключ. Оператор проверит предложенные переводы перед публикацией. Сохраните все подстановочные знаки.]]></string_add>
+    <string_add name="_sys_translation_search"><![CDATA[Фраза или ключ]]></string_add>
+    <string_add name="_sys_translation_original"><![CDATA[Исходный текст]]></string_add>
+    <string_add name="_sys_translation_current"><![CDATA[Текущий перевод]]></string_add>
+    <string_add name="_sys_translation_proposed"><![CDATA[Предложенный перевод]]></string_add>
+    <string_add name="_sys_translation_submit"><![CDATA[Отправить на проверку]]></string_add>
+    <string_add name="_sys_translation_sent"><![CDATA[Перевод отправлен на проверку.]]></string_add>
+    <string_add name="_sys_translation_invalid"><![CDATA[Введите другой перевод без разметки и сохраните исходные подстановочные знаки.]]></string_add>
+    <string_add name="_sys_translation_changed"><![CDATA[Текст или предложение изменились. Обновите страницу и повторите попытку.]]></string_add>
+    <string_add name="_sys_translation_pending"><![CDATA[На проверке]]></string_add>
+    <string_add name="_sys_translation_withdraw"><![CDATA[Отозвать предложение]]></string_add>
+    <string_add name="_sys_translation_missing"><![CDATA[Только без перевода]]></string_add>
+    <string_add name="_adm_lmi_cpt_pgt_suggestions"><![CDATA[Предложенные переводы]]></string_add>
+    <string_add name="_adm_pgt_suggestions_empty"><![CDATA[Нет переводов для проверки.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_stale"><![CDATA[Оригинал или текущий перевод изменился. Отклоните это предложение.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_approve"><![CDATA[Одобрить и опубликовать]]></string_add>
+    <string_add name="_adm_pgt_suggestions_saved"><![CDATA[Перевод опубликован.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_error"><![CDATA[Перевод сохранён. Перекомпилируйте язык в Полиглоте для публикации.]]></string_add>
+</resources>
