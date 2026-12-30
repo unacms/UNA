@@ -124,6 +124,33 @@ class BxSpacesModule extends BxBaseModGroupsModule
         return $this->getListSpacesForParent($aParams['term'], $iContentId, 10);
     }
 
+    protected function canModerateAsParentMember($sModule, $sAction, $aEntry, $iGroupProfileId, $iProfileId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if (!$iProfileId || empty($aEntry[$CNF['FIELD_PARENT']]) || getParam($CNF['PARAM_PARENT_MODERATION']) !== 'on')
+            return false;
+
+        // A nested context can ask its parent about edit_any/delete_any for the context itself.
+        $oModules = BxDolModuleQuery::getInstance();
+        if (!$oModules->isEnabledByName($sModule) || $oModules->isModuleContext($sModule) || $oModules->isModuleProfile($sModule))
+            return false;
+
+        $iModerator = BX_BASE_MOD_GROUPS_ROLE_MODERATOR;
+        $iRole = $this->_oConfig->isMultiRoles() ? 1 << ($iModerator - 1) : $iModerator;
+        if ($this->isAllowedModuleActionByRole($sModule, $sAction, $iRole) === false)
+            return false;
+
+        $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
+        if (!$oConnection)
+            return false;
+
+        foreach ($this->_oDb->getParentSpaceRoles($iGroupProfileId, $iProfileId, $oConnection->getTable()) as $iParentRole)
+            if ($this->isRole($iParentRole, $iModerator) && $this->isAllowedModuleActionByRole($sModule, $sAction, $iParentRole) !== false)
+                return true;
+
+        return false;
+    }
+
     public function getListSpacesForParent ($sTerm, $iContentId, $iLimit)
     {
         $CNF = &$this->_oConfig->CNF;

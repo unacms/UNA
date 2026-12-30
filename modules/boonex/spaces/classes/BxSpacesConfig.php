@@ -94,6 +94,7 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
             'URL_MULTI_CATEGORY' => 'page.php?i=spaces-mcategory',
 
             'PARAM_AUTO_APPROVE' => 'bx_spaces_enable_auto_approve',
+            'PARAM_PARENT_MODERATION' => 'bx_spaces_parent_moderation',
             'PARAM_MULTILEVEL_HIERARCHY' => 'bx_spaces_enable_multilevel_hierarchy',
             'PARAM_USE_COVER_AS_THUMB' => 'bx_spaces_use_cover_as_thumb',
             'PARAM_NUM_RSS' => 'bx_spaces_num_rss',

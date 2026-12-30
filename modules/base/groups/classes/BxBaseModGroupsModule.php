@@ -2136,11 +2136,15 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
                     case BX_BASE_MOD_GROUPS_ACTION_MANAGE_FANS:
                     case BX_BASE_MOD_GROUPS_ACTION_INVITE:
+                        $bResult = $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR) || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR);
+                        break;
+
                     case BX_BASE_MOD_GROUPS_ACTION_EDIT_CONTENT:
                     case BX_BASE_MOD_GROUPS_ACTION_DELETE_CONTENT:
                     case BX_BASE_MOD_GROUPS_ACTION_TIMELINE_POST_PIN:
-                        if($this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR) || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR)) 
-                            $bResult = true;
+                        $bResult = $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR)
+                            || $this->isRole($iProfileRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR)
+                            || $this->canModerateAsParentMember($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId);
                         break;
 
                     default:
@@ -2200,6 +2204,12 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         ]);
 
         return $bResult;
+    }
+
+    // Only reached for confirmed members with no explicit local permission for this module.
+    protected function canModerateAsParentMember($sModule, $sAction, $aEntry, $iGroupProfileId, $iProfileId)
+    {
+        return false;
     }
 
     public function isAllowedModuleActionByRole($sModule, $sAction, $iProfileRole)
