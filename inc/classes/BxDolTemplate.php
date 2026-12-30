@@ -3688,12 +3688,13 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         try {
             $oTemplate = &$this;
 
-            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn)
-                $sContent = self::checkPregResult(preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $aVariables, $mixedKeyWrapperHtml, $sCheckIn) {
+            foreach($this->_aTemplatePatterns as $sPattern => $sCheckIn) {
+                $sContent = $this->checkPatternResult(preg_replace_callback($sPattern, function($aMatches) use($oTemplate, $aVariables, $mixedKeyWrapperHtml, $sCheckIn) {
                     return $oTemplate->parseHtmlByName($aMatches[1], $aVariables, $mixedKeyWrapperHtml, $sCheckIn);
                 }, $sContent));
+            }
 
-            $sContent = self::checkPregResult($this->_parseContentKeys($sContent, array(
+            $sContent = $this->checkPatternResult($this->_parseContentKeys($sContent, array(
                 "'<bx_menu:([^\s]+) \/>'s" => 'get_menu',
             )));
         }
@@ -3718,14 +3719,14 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
 
         //--- Parse Predefined and System Keys ---//
         try {
-            $sContent = self::checkPregResult(preg_replace($aKeys, $aValues, $sContent));
+            $sContent = $this->checkPatternResult(preg_replace($aKeys, $aValues, $sContent));
 
-            $sContent = self::checkPregResult(preg_replace_callback("'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", function($aMatches) use($oTemplate, $mixedKeyWrapperHtml) {
+            $sContent = $this->checkPatternResult(preg_replace_callback("'" . $aKeyWrappers['left'] . "([a-zA-Z0-9_-]+)" . $aKeyWrappers['right'] . "'", function($aMatches) use($oTemplate, $mixedKeyWrapperHtml) {
                 return $oTemplate->parseSystemKey($aMatches[1], $mixedKeyWrapperHtml);
             }, $sContent));
         }
         catch(Exception $oException) {
-            bx_log('sys_template', "Error in _parseContent method. Cannot parse Predefined and System Keys.\n" . 
+            bx_log('sys_template', "Error in _parseContent method. Cannot parse Predefined and System Keys.\n" .
                 "  Error ({$oException->getCode()}): {$oException->getMessage()}\n" . 
                 (getLoggedId() ? "  Account ID: " . getLoggedId() . "\n" : ""),
                 BX_LOG_ERR
@@ -3735,18 +3736,6 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         }
 
         return $sContent;
-    }
-
-    /**
-     * PCRE returns null without throwing when a limit is exceeded; the null then cascades
-     * through the rest of the parsing and silently blanks the content. Convert such a
-     * failure into an exception so the existing error handlers can log what failed.
-     */
-    protected static function checkPregResult($sResult)
-    {
-        if (null === $sResult)
-            throw new Exception('PCRE parse failed: ' . preg_last_error_msg());
-        return $sResult;
     }
 
     /**
@@ -3870,11 +3859,13 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
         return $sContent === null ? $this->failedTemplatePattern(true) : $sContent;
     }
 
-    private function checkPatternResult($sContent): void
+    // Check each replacement immediately, before the next one overwrites preg_last_error().
+    private function checkPatternResult($sContent)
     {
         if($sContent === null) {
             throw new BxDolTemplatePatternException(preg_last_error_msg());
         }
+        return $sContent;
     }
 
     private function failedTemplatePattern($bCompiling)
