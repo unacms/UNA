@@ -173,6 +173,52 @@ class ApiV2EventsTest extends ApiV2TestCase
         $this->assertSame(404, $this->http('GET', 'events/' . $iViewer, $aAuth)['status'], 'a person is no event');
     }
 
+    public function testPostAttachmentUsesVisibleEventsAndDiscardsStalePreviews(): void
+    {
+        $this->requireModule('bx_posts');
+        $this->requireModule('bx_events');
+        [$iViewer] = $this->userToken();
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iViewer]);
+        $iStart = gmmktime(9, 0, 0, 5, 1, 2037);
+        $iPublic = $this->makeEvent($iOwner, BX_DOL_PG_ALL, false, $iStart, $iStart + 3600);
+        $iSecret = $this->makeEvent($iOwner, 's', true, $iStart, $iStart + 3600);
+        $oPosts = BxDolModule::getInstance('bx_posts');
+        $oEvents = BxDolModule::getInstance('bx_events');
+        $iId = (int)BxDolProfile::getInstance($iPublic)->getContentId();
+        $aEvent = $oEvents->_oDb->getContentInfoById($iId);
+        $sDirect = 'page.php?i=' . $oEvents->_oConfig->CNF['URI_VIEW_ENTRY'] . '&id=';
+        $aOld = ['title' => 'Outdated title', 'text' => 'Outdated description', 'thumbnail' => 'old.png'];
+        $aExternal = ['url' => 'https://external.example.invalid/' . $sDirect . $iId] + $aOld;
+        $aPublic = ['url' => $oEvents->_oConfig->getViewEntryUrl($aEvent)] + $aOld;
+        $aHidden = ['url' => BX_DOL_URL_ROOT . $sDirect . BxDolProfile::getInstance($iSecret)->getContentId()] + $aOld;
+        $aDuplicate = ['url' => BX_DOL_URL_ROOT . $sDirect . $iId] + $aOld;
+        $aMissing = ['url' => BX_DOL_URL_ROOT . $sDirect . '99999999999999999'] + $aOld;
+        $this->bxBecomeGuest();
+        $aLinks = $oPosts->visibleAttachmentLinks([$aHidden, $aPublic, $aExternal, $aDuplicate, $aMissing]);
+        $this->assertSame([1, 2], array_keys($aLinks));
+        $this->assertSame($aExternal, $aLinks[2]);
+        $this->assertSame($iId, $aLinks[1]['event_id']);
+        $this->assertSame($aEvent['event_name'], $aLinks[1]['title']);
+        $this->assertSame('', $aLinks[1]['text']);
+        $this->assertSame('', $aLinks[1]['thumbnail']);
+        $this->assertSame([], $oPosts->_oTemplate->getTmplVarsAttachedLinks([$aHidden]));
+        $this->bxLoginAsUser();
+        $this->assertArrayHasKey('message', $oPosts->addAttachLink(['url' => $aHidden['url']]));
+        $aAdded = $oPosts->addAttachLink(['url' => $aDuplicate['url'] . '&from=editor']);
+        $this->assertNotEmpty($aAdded['id']);
+        try {
+            $this->assertSame($aPublic['url'], $aAdded['url']);
+            $this->assertNotEmpty($aAdded['item']);
+        } finally {
+            $oPosts->_oDb->deleteLink($aAdded['id']);
+        }
+
+        $aCards = $oPosts->_oTemplate->getTmplVarsAttachedLinks([$aHidden, $aPublic, $aDuplicate]);
+        $this->assertCount(1, $aCards);
+        $this->assertStringContainsString('bx-menu-item-join', $aCards[0]['link']);
+        $this->assertStringNotContainsString('Outdated', $aCards[0]['link']);
+    }
+
     public function testSecretAndClosedEvents(): void
     {
         list($iViewer, $sToken) = $this->userToken();
