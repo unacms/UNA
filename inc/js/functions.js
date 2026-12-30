@@ -1683,6 +1683,39 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
         return this;
     };
 
+    // Prism normally scans these selectors on startup. Share one request across
+    // the initial document, HTMX navigation and asynchronously inserted fragments.
+    function highlightCode(oRoot) {
+        if (!oRoot || !oRoot.querySelector)
+            return;
+
+        if (window.Prism && typeof Prism.highlightAllUnder === 'function') {
+            Prism.highlightAllUnder(oRoot);
+            return;
+        }
+
+        const sUrl = window.aDolOptions && aDolOptions.prism_url;
+        if (typeof sUrl !== 'string' || !sUrl || !oRoot.querySelector('code[class*="language-"], [class*="language-"] code, code[class*="lang-"], [class*="lang-"] code'))
+            return;
+
+        bx_load_scripts_in_order([sUrl], function() {
+            if (window.Prism && typeof Prism.highlightAllUnder === 'function')
+                Prism.highlightAllUnder(oRoot);
+        }, function(oScript) {
+            oScript.setAttribute('data-manual', '');
+        });
+    }
+
+    $(function() {
+        if (!window.aDolOptions || !aDolOptions.prism_url)
+            return;
+
+        highlightCode(document);
+        $(document).on('htmx:afterSwap', function(oEvent) {
+            highlightCode(oEvent.target);
+        });
+    });
+
     /**
      * process HTML which was added dynamicly on the page
      */ 
@@ -1700,9 +1733,7 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
             // process animating icons
         	bx_activate_anim_icons();
 
-            // process syntax hightlighing
-            if ('undefined' !== typeof(Prism) && eElement[0] && eElement[0].querySelectorAll)
-                Prism.highlightAllUnder(eElement[0]);
+            highlightCode(eElement[0]);
 
             // process links
             bx_redirect_for_external_links(eElement);
@@ -3140,8 +3171,9 @@ function bx_html_async (oElement, sHtml, fCallback)
  * request for it waits for the first one.
  * @param aUrls - script URLs
  * @param fCallback - called when all of them have run or failed
+ * @param fPrepare - optional callback to configure a new script before insertion
  */
-function bx_load_scripts_in_order (aUrls, fCallback)
+function bx_load_scripts_in_order (aUrls, fCallback, fPrepare)
 {
     if (!window.glBxScriptElements)
         window.glBxScriptElements = {};
@@ -3170,6 +3202,8 @@ function bx_load_scripts_in_order (aUrls, fCallback)
             oScript.remove();
             oDeferred.resolve();
         };
+        if (fPrepare)
+            fPrepare(oScript);
         oLoading[sKey] = oDeferred.promise();
         aWait.push(oLoading[sKey]);
         document.head.appendChild(oScript);

@@ -4197,6 +4197,19 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
      */
     function _processJsOptions()
     {
+        // Only pages emitting the site options can supply the loader with a URL.
+        // Check the resolved files after add_files hooks, keeping Studio and custom bundles intact.
+        if ($this->getCodeKey() === BX_DOL_TEMPLATE_CODE_KEY && !empty($this->aPage['js_system'])) {
+            $aFiles = $this->aPage['js_system'];
+            $aPrism = ['url' => BX_DOL_URL_PLUGINS_PUBLIC . 'prism/prism.js', 'path' => BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'prism/prism.js'];
+            $aLoader = ['url' => BX_DOL_URL_ROOT . 'inc/js/functions.js', 'path' => BX_DIRECTORY_PATH_ROOT . 'inc/js/functions.js'];
+            $iKey = array_search($aPrism, $aFiles, true);
+            if ($iKey !== false && in_array($aLoader, $aFiles, true)) {
+                $this->aPage['js_options']['prism_url'] = $this->addRevision($aPrism['url']);
+                unset($this->aPage['js_system'][$iKey]);
+            }
+        }
+
         $sReturn = '';
         if(isset($this->aPage['js_options']) && is_array($this->aPage['js_options'])) {
             foreach($this->aPage['js_options'] as $sName => $mixedValue)
