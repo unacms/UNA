@@ -1002,7 +1002,7 @@ BxDolCmts.prototype._cmtsInitGallery = function(oParent)
             const visible = src && element?.title && ['https:', 'http:'].includes(link.protocol);
             if (!visible)
                 link.removeAttribute('href');
-            link.hidden = !visible;
+            link.classList.toggle('pswp__hidden', !visible);
             label.textContent = visible ? element.title : '';
             link.title = label.textContent;
         });
@@ -1023,7 +1023,7 @@ BxDolCmts.prototype._cmtsInitGallery = function(oParent)
             lightbox.pswp.ui.registerElement({
                 name: 'view-image',
                 tagName: 'a',
-                className: 'bx-btn bx-btn-primary bx-btn-icon-mobile self-center',
+                className: 'bx-btn bx-btn-primary bx-btn-small bx-btn-icon-mobile self-center',
                 order: 8,
                 onInit: viewImage,
             });

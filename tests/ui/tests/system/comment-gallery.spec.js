@@ -10,6 +10,7 @@ test('Comment galleries leave downloads alone and open only the displayed image'
                 <a href="one.png" data-pswp-src="one.png" data-pswp-width="30" data-pswp-height="30" title="View image">One</a>
                 <a href="notes.pdf">Notes</a>
                 <a href="two.png?size=big&v=2" data-pswp-src="two.png?size=big&v=2" data-pswp-width="30" data-pswp-height="30" title="Second image">Two</a>
+                <a href="untitled.png" data-pswp-src="untitled.png" data-pswp-width="30" data-pswp-height="30">Untitled</a>
             </div>
         </div>
         <div class="pswp-gallery" id="other"><a href="three.png" data-pswp-src="three.png">Three</a></div>
@@ -18,6 +19,7 @@ test('Comment galleries leave downloads alone and open only the displayed image'
         contentType: 'image/png',
         body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
     }));
+    await page.addStyleTag({ path: path.join(root, 'plugins_public/tailwind/css/tailwind.min.css') });
     await page.addStyleTag({ path: path.join(root, 'plugins_public/photo-swipe/photoswipe.css') });
     for (const file of ['plugins_public/jquery/jquery.min.js', 'plugins_public/photo-swipe/photoswipe.umd.min.js',
         'plugins_public/photo-swipe/photoswipe-lightbox.umd.min.js', 'inc/js/classes/BxDolCmts.js'])
@@ -44,7 +46,7 @@ test('Comment galleries leave downloads alone and open only the displayed image'
     await expect(action).toHaveText('View image');
     await expect(action).toHaveJSProperty('href', 'https://gallery.example.invalid/one.png');
     await expect(action).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(page.locator('.pswp__counter')).toHaveText('1 / 2');
+    await expect(page.locator('.pswp__counter')).toHaveText('1 / 3');
     await page.waitForFunction(() => window.pswp?.opener.isOpen);
     await page.keyboard.press('ArrowRight');
     await expect(action).toHaveText('Second image');
@@ -54,6 +56,13 @@ test('Comment galleries leave downloads alone and open only the displayed image'
     const tab = await opened;
     await tab.waitForURL('https://gallery.example.invalid/two.png?size=big&v=2');
     await tab.close();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.pswp__counter')).toHaveText('3 / 3');
+    await expect(action).not.toHaveAttribute('href');
+    await expect(action).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(action).toBeVisible();
+    await expect(action).toHaveText('View image');
     await page.keyboard.press('Escape');
     await expect(page.locator('.pswp')).toHaveCount(0);
 });
