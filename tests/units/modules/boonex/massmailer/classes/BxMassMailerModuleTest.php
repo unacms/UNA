@@ -181,7 +181,7 @@ class BxMassMailerModuleTest extends BxDolTestCase
             $this->markTestSkipped('No subscribed account with a confirmed email and a profile is installed.');
 
         $iSegmentId = $this->addSegment($aEmails[0]);
-        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId, true);
         $oQueue = BxDolQueueEmail::getInstance();
         $oFailing = $this->createMock(BxDolQueueEmail::class);
         $oFailing->expects($this->once())->method('add')->willThrowException(new RuntimeException('Interrupted before enqueue'));
@@ -198,11 +198,13 @@ class BxMassMailerModuleTest extends BxDolTestCase
         }
 
         $this->assertSame([], $this->letterEmails($iCampaignId));
+        $this->assertSame(0, $this->trackedLinkCount($iCampaignId));
         $this->assertSame(0, (int)$this->_oModule->_oDb->getCampaignInfoById($iCampaignId)['date_sent']);
         $this->assertTrue($this->_oModule->serviceQueueCampaign($iCampaignId));
         $aExpected = array_column($this->accounts('cst:' . $iSegmentId), 'email');
         $this->assertEqualsCanonicalizing($aExpected, $this->letterEmails($iCampaignId));
         $this->assertCount(count($aExpected), $this->queuedLetters($iCampaignId));
+        $this->assertSame(count($aExpected), $this->trackedLinkCount($iCampaignId));
         foreach ($this->queuedLetters($iCampaignId) as $aLetter)
             $this->assertSame(1, (int)$aLetter['count']);
     }
@@ -240,7 +242,7 @@ class BxMassMailerModuleTest extends BxDolTestCase
             $this->markTestSkipped('No subscribed account with a confirmed email and a profile is installed.');
 
         $sSegment = 'cst:' . $this->addSegment($aEmails[0]);
-        $iCampaignId = $this->addCampaign($sSegment);
+        $iCampaignId = $this->addCampaign($sSegment, true);
         $aValid = $this->accounts($sSegment)[0];
         // sendMail rejects a recipient ending in (2) before delivery.
         $aRejected = array_replace($aValid, ['email' => $aValid['email'] . '(2)']);
@@ -253,9 +255,17 @@ class BxMassMailerModuleTest extends BxDolTestCase
             $this->assertSame(0, (int)$this->_oModule->_oDb->getCampaignInfoById($iCampaignId)['date_sent']);
         }
         $this->assertSame([$aValid['email']], $this->letterEmails($iCampaignId));
+        $this->assertSame(1, $this->trackedLinkCount($iCampaignId));
         $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
         $this->assertSame([$aValid['email']], $this->letterEmails($iCampaignId));
+        $this->assertSame(1, $this->trackedLinkCount($iCampaignId));
         $this->assertCount(1, $this->queuedLetters($iCampaignId));
+    }
+
+    private function trackedLinkCount(int $iCampaignId): int
+    {
+        $sTable = $this->_oModule->_oConfig->CNF['TABLE_LINKS'];
+        return (int)$this->_oModule->_oDb->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `campaign_id` = :id", ['id' => $iCampaignId]);
     }
 
     private function workerForRecipients(array $aBefore, array $aAfter)
@@ -321,11 +331,11 @@ class BxMassMailerModuleTest extends BxDolTestCase
         return $this->_aSegmentIds[] = (int)$this->_oModule->_oDb->lastId();
     }
 
-    private function addCampaign(string $sSegment): int
+    private function addCampaign(string $sSegment, bool $bLink = false): int
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
         $this->_oModule->_oDb->query("INSERT INTO `" . $CNF['TABLE_CAMPAIGNS'] . "` (`title`, `subject`, `from_name`, `reply_to`, `body`, `segments`, `author`, `added`, `changed`, `date_sent`, `is_one_per_account`, `is_track_links`) VALUES ('Test campaign', 'Test subject', '', '', :body, :segments, 0, :added, 0, 0, 0, 1)", [
-            'body' => 'Hello {account_name}. <a href="{unsubscribe_url}">Unsubscribe</a>', 
+            'body' => 'Hello {account_name}. <a href="{unsubscribe_url}">Unsubscribe</a>' . ($bLink ? ' <a href="https://example.org/news">News</a>' : ''),
             'segments' => $sSegment,
             'added' => time(),
         ]);
