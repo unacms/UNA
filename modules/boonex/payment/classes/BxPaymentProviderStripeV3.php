@@ -1334,8 +1334,14 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         $sCurrency = ($sKey = 'vendor_currency_code') && !empty($aParams[$sKey]) ? $aParams[$sKey] : $this->_oModule->_oConfig->getDefaultCurrencyCode();
 
         $aItems = [$aItem];
-        if(!empty($aItem['addons']) && is_array($aItem['addons']))
-            $aItems = array_merge($aItems, array_values($aItem['addons']));
+        if (!empty($aItem['addons']) && is_array($aItem['addons'])) {
+            foreach ($aItem['addons'] as $aAddon) {
+                // The cart records add-on quantities per unit of the parent subscription.
+                if ($bRecurring)
+                    $aAddon['quantity'] *= $aItem['quantity'];
+                $aItems[] = $aAddon;
+            }
+        }
 
         foreach($aItems as $aItemInfo) {
             $aProductData = [
