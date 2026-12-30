@@ -10,6 +10,7 @@ class BxShopifyListingImage
     private const FRESH = 86400;
     private const RETRY = 900;
     private const SIZE = 640;
+    private const GUARD = "<?php exit; ?>\n";
 
     public function __construct(private $oModule)
     {
@@ -18,6 +19,13 @@ class BxShopifyListingImage
     private function key(int $iId, string $sPart = 'info'): string
     {
         return $this->oModule->_oDb->genDbCacheKey('bx_shopify_listing_' . $iId . '_' . $sPart);
+    }
+
+    // Only the small metadata belongs in the regular DB cache. Never compile thumbnails into OPcache.
+    private function imageCache()
+    {
+        $oCache = $this->oModule->_oDb->getDbCacheObject();
+        return $oCache instanceof BxDolCacheFile ? bx_instance('BxDolCacheFileHtml') : $oCache;
     }
 
     private function source(array $aEntry, array $aSettings): string
@@ -59,7 +67,7 @@ class BxShopifyListingImage
     {
         $oCache = $this->oModule->_oDb->getDbCacheObject();
         $oCache->delData($this->key($iId));
-        $oCache->delData($this->key($iId, 'image'));
+        $this->imageCache()->delData($this->key($iId, 'image'));
         BxDolBackgroundJobs::getInstance()->delete('bx_shopify_listing_' . $iId);
     }
 
@@ -80,7 +88,10 @@ class BxShopifyListingImage
         if (!$sVersion || ($aInfo['version'] ?? '') !== $sVersion)
             return '';
 
-        $sData = $this->oModule->_oDb->getDbCacheObject()->getData($this->key($iId, 'image'), self::FRESH);
+        $oCache = $this->imageCache();
+        $sData = $oCache->getData($this->key($iId, 'image'), self::FRESH);
+        if ($oCache instanceof BxDolCacheFileHtml && $sData && str_starts_with($sData, self::GUARD))
+            $sData = get_mb_substr($sData, get_mb_len(self::GUARD), null);
         return $sData && hash('sha256', $sData) === $sVersion ? base64_decode($sData, true) : '';
     }
 
@@ -104,16 +115,17 @@ class BxShopifyListingImage
             || $this->source($aLatest, $aLatestSettings) !== $sSource)
             return;
 
-        $oCache = $oDb->getDbCacheObject();
+        $oCache = $this->imageCache();
         $sImageKey = $this->key($iId, 'image');
         $sVersion = '';
-        if ($sImage && $oCache->setData($sImageKey, $sImage, self::FRESH))
+        $sGuard = $oCache instanceof BxDolCacheFileHtml ? self::GUARD : '';
+        if ($sImage && $oCache->setData($sImageKey, $sGuard . $sImage, self::FRESH))
             $sVersion = hash('sha256', $sImage);
         else
             $oCache->delData($sImageKey);
 
         $iTtl = $sVersion ? self::FRESH : self::RETRY;
-        $oCache->setData($this->key($iId), ['source' => $sSource, 'version' => $sVersion, 'until' => time() + $iTtl], $iTtl);
+        $oDb->getDbCacheObject()->setData($this->key($iId), ['source' => $sSource, 'version' => $sVersion, 'until' => time() + $iTtl], $iTtl);
     }
 
     private function download(string $sCode, array $aSettings): string
@@ -154,8 +166,17 @@ class BxShopifyListingImage
 
         // Keep only decoded pixels. Never serve the remote response or its metadata.
         $oImage = @imagecreatefromstring($sData);
-        if (!$oImage || (!imageistruecolor($oImage) && !imagepalettetotruecolor($oImage)))
+        if (!$oImage)
             return '';
+
+        if ($aSize[2] !== IMAGETYPE_JPEG) {
+            // JPEG has no alpha channel. Composite transparent product cutouts onto white.
+            $oCanvas = imagecreatetruecolor($aSize[0], $aSize[1]);
+            if (!$oCanvas || !imagefill($oCanvas, 0, 0, imagecolorallocate($oCanvas, 255, 255, 255))
+                || !imagecopy($oCanvas, $oImage, 0, 0, 0, 0, $aSize[0], $aSize[1]))
+                return '';
+            $oImage = $oCanvas;
+        }
 
         ob_start();
         try {

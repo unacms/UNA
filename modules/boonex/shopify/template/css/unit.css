@@ -15,6 +15,11 @@
     object-fit: contain;
 }
 
+.bx-base-text-unit-ext > .bx-spf-listing-image {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+
 .bx-spf-unit-thumb {
     position: relative;
 }

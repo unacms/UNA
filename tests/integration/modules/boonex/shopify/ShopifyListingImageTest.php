@@ -112,6 +112,34 @@ class ShopifyListingImageTest extends BxDolIntegrationTestCase
         $this->assertSame('', $this->oImage->read($this->iId, $sVersion));
     }
 
+    public function testTransparentThumbnailIsFlattenedAndStoredOutsideOpcache(): void
+    {
+        $oPng = imagecreatetruecolor(8, 8);
+        imagealphablending($oPng, false);
+        imagesavealpha($oPng, true);
+        imagefill($oPng, 0, 0, imagecolorallocatealpha($oPng, 0, 0, 0, 127));
+        ob_start();
+        imagepng($oPng);
+        $this->oImage->sData = ob_get_clean();
+        $this->oImage->refresh($this->iId);
+        $sVersion = basename($this->url());
+        $sData = $this->oImage->read($this->iId, $sVersion);
+        $this->assertNotEmpty($sData);
+        $this->assertSame(0xffffff, imagecolorat(imagecreatefromstring($sData), 0, 0));
+
+        $oDb = $this->oShop->_oDb;
+        $sKey = $oDb->genDbCacheKey('bx_shopify_listing_' . $this->iId . '_image');
+        $oCache = $oDb->getDbCacheObject();
+        if ($oCache instanceof BxDolCacheFile) {
+            $oCache = bx_instance('BxDolCacheFileHtml');
+            $this->assertSame("<?php exit; ?>\n" . base64_encode($sData), $oCache->getData($sKey));
+        } else
+            $this->assertSame(base64_encode($sData), $oCache->getData($sKey));
+
+        $this->oImage->remove($this->iId);
+        $this->assertEmpty($oCache->getData($sKey));
+    }
+
     public function testVisibilityEditsAndStoreChangesInvalidateExistingUrls(): void
     {
         $this->oImage->refresh($this->iId);
