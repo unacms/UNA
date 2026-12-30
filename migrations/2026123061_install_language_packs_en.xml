@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_pgt_pack_packs"><![CDATA[Language packs]]></string_add>
+    <string_add name="_adm_pgt_pack_create"><![CDATA[Create draft]]></string_add>
+    <string_add name="_adm_pgt_pack_intro"><![CDATA[Start with the English files for UNA and its installed apps. Only you can see your drafts. Saving a translation here leaves the site and its files unchanged.]]></string_add>
+    <string_add name="_adm_pgt_pack_code"><![CDATA[Language code, for example fr or pt_BR]]></string_add>
+    <string_add name="_adm_pgt_pack_flag"><![CDATA[Country code for the flag, for example fr]]></string_add>
+    <string_add name="_adm_pgt_pack_rtl"><![CDATA[Right to left]]></string_add>
+    <string_add name="_adm_pgt_pack_download"><![CDATA[Download language pack]]></string_add>
+    <string_add name="_adm_pgt_pack_help"><![CDATA[Save each translation before downloading. Leave a translation blank to use English. The ZIP contains your saved translations and the remaining English strings. Site overrides are excluded.]]></string_add>
+    <string_add name="_adm_pgt_pack_error"><![CDATA[Check the language name and codes. Use a new code for each draft.]]></string_add>
+    <string_add name="_adm_pgt_pack_translation"><![CDATA[Translation]]></string_add>
+    <string_add name="_adm_pgt_pack_find"><![CDATA[Search this app by key or English text]]></string_add>
+    <string_add name="_adm_pgt_pack_saved"><![CDATA[Translation saved]]></string_add>
+</resources>

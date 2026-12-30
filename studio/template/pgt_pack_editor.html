@@ -1,0 +1,46 @@
+<div class="bx-def-padding flex flex-col gap-4 min-w-0">
+    <bx_if:error><div role="alert">__message__</div></bx_if:error>
+    <bx_if:saved><div role="status"><bx_text:_adm_pgt_pack_saved /></div></bx_if:saved>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="bx-def-font-h2">__title__</h2>
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="__token__" />
+            <button type="submit" class="bx-btn" name="pack_action" value="download"><bx_text:_adm_pgt_pack_download /></button>
+        </form>
+    </div>
+    <p><bx_text:_adm_pgt_pack_help /></p>
+    <form method="get" class="flex flex-wrap items-end gap-2">
+        <input type="hidden" name="packs" value="1" />
+        <input type="hidden" name="pack" value="__id__" />
+        <label class="min-w-0"><bx_text:_adm_pgt_txt_module />
+            <select class="bx-def-font-inputs bx-form-input-select" name="app">
+                <bx_repeat:modules><option value="__value__" <bx_if:selected>selected</bx_if:selected>>__title__</option></bx_repeat:modules>
+            </select>
+        </label>
+        <label class="flex-auto min-w-0"><bx_text:_adm_pgt_pack_find />
+            <input class="bx-def-font-inputs bx-form-input-text" name="q" value="__query__" type="search" />
+        </label>
+        <button type="submit" class="bx-btn"><bx_text:_Search /></button>
+    </form>
+    <bx_if:empty><p role="status"><bx_text:_sys_txt_empty_search_title /></p></bx_if:empty>
+    <form method="post" class="flex flex-col gap-4">
+        <input type="hidden" name="csrf_token" value="__token__" />
+        <bx_repeat:strings>
+            <div class="bx-def-border-top bx-def-padding-top flex flex-col gap-2 min-w-0">
+                <input type="hidden" name="key[]" value="__key__" />
+                <label class="flex flex-col gap-2">
+                    <span class="bx-def-font-small break-all">__key__</span>
+                    <span class="whitespace-pre-wrap break-words" lang="en" dir="ltr">__source__</span>
+                    <span><bx_text:_adm_pgt_pack_translation /></span>
+                    <textarea class="bx-def-font-inputs bx-form-input-textarea" name="translation[]" dir="__direction__" rows="3">__translation__</textarea>
+                </label>
+            </div>
+        </bx_repeat:strings>
+        <bx_if:save><button type="submit" class="bx-btn bx-btn-primary self-start" name="pack_action" value="save"><bx_text:_adm_pgt_btn_nkp_save /></button></bx_if:save>
+    </form>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        <bx_if:prev><a class="bx-btn" rel="prev" href="__url__"><bx_text:_sys_paginate_prev /></a></bx_if:prev>
+        <span>__page__ / __pages__</span>
+        <bx_if:next><a class="bx-btn" rel="next" href="__url__"><bx_text:_sys_paginate_next /></a></bx_if:next>
+    </div>
+</div>

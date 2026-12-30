@@ -19,6 +19,7 @@ define('BX_DOL_STUDIO_PGT_TYPE_DEFAULT', BX_DOL_STUDIO_PGT_TYPE_LANGUAGES);
 class BxDolStudioPolyglot extends BxTemplStudioWidget
 {
     protected $sPage;
+    protected string $sPackError = '';
 
     protected $sEtSettingEditor;
     protected $sEtcContent;
@@ -39,6 +40,14 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
 
     public function checkAction()
     {
+        if (isset($_GET['packs'], $_POST['pack_action'])) {
+            if (!self::isWriteRequest() || !getLoggedId())
+                return self::getWriteRequestError();
+
+            $this->sPackError = (new BxBaseStudioLanguagePacks())->submit();
+            return false;
+        }
+
         $sAction = bx_get('pgt_action');
     	if($sAction === false)
             return false;

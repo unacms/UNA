@@ -1,0 +1,21 @@
+<div class="bx-def-padding flex flex-col gap-4">
+    <bx_if:error><div role="alert">__message__</div></bx_if:error>
+    <p><bx_text:_adm_pgt_pack_intro /></p>
+    <bx_repeat:drafts>
+        <a class="bx-btn w-fit" href="__url__">__title__ (__code__)</a>
+    </bx_repeat:drafts>
+    <form method="post" class="flex flex-col gap-4">
+        <input type="hidden" name="csrf_token" value="__token__" />
+        <label><bx_text:_adm_pgt_txt_language />
+            <input class="bx-def-font-inputs bx-form-input-text" name="title" maxlength="100" required />
+        </label>
+        <label><bx_text:_adm_pgt_pack_code />
+            <input class="bx-def-font-inputs bx-form-input-text" name="code" pattern="[a-z]{2}(_[A-Z]{2})?" maxlength="5" required />
+        </label>
+        <label><bx_text:_adm_pgt_pack_flag />
+            <input class="bx-def-font-inputs bx-form-input-text" name="flag" pattern="[a-z]{2}" maxlength="2" required />
+        </label>
+        <label><input type="checkbox" name="rtl" /> <bx_text:_adm_pgt_pack_rtl /></label>
+        <button class="bx-btn bx-btn-primary self-start" name="pack_action" value="create" type="submit"><bx_text:_adm_pgt_pack_create /></button>
+    </form>
+</div>
