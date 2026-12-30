@@ -32,8 +32,8 @@ class MarketSubscriptionRefundTest extends BxDolIntegrationTestCase
         }
         if ($this->product) {
             foreach (['bx_market_licenses', 'bx_market_licenses_deleted'] as $table)
-                $this->market->_oDb->query("DELETE FROM $table WHERE product_id = :product AND `order` IN (:original, :other)", [
-                    'product' => $this->product, 'original' => $this->order, 'other' => $this->order . 'b'
+                $this->market->_oDb->query("DELETE FROM $table WHERE product_id IN (:product, :changed) AND `order` IN (:original, :other)", [
+                    'product' => $this->product, 'changed' => $this->product + 1, 'original' => $this->order, 'other' => $this->order . 'b'
                 ]);
         }
         parent::tearDown();
@@ -49,8 +49,8 @@ class MarketSubscriptionRefundTest extends BxDolIntegrationTestCase
 
     private function remaining(): int
     {
-        return (int)$this->market->_oDb->getOne('SELECT COUNT(*) FROM bx_market_licenses WHERE product_id = :product AND `order` IN (:original, :other)', [
-            'product' => $this->product, 'original' => $this->order, 'other' => $this->order . 'b'
+        return (int)$this->market->_oDb->getOne('SELECT COUNT(*) FROM bx_market_licenses WHERE product_id IN (:product, :changed) AND `order` IN (:original, :other)', [
+            'product' => $this->product, 'changed' => $this->product + 1, 'original' => $this->order, 'other' => $this->order . 'b'
         ]);
     }
 
@@ -62,6 +62,13 @@ class MarketSubscriptionRefundTest extends BxDolIntegrationTestCase
         $this->assertTrue($db->registerLicense(10, $this->product, 1, $this->order . 'b', 'other-order', 'recurring', 'month'));
         $this->assertTrue($db->registerLicense(10, $this->product, 1, $this->order, 'one-time', 'single'));
 
+        $this->refundOrder($this->product);
+        $this->assertSame(3, $this->remaining());
+        $this->assertSame(3, (int)$db->getOne("SELECT COUNT(*) FROM bx_market_licenses_deleted WHERE `order` = :ref AND profile_id = 10 AND type = 'recurring' AND reason = 'refund'", ['ref' => $this->order]));
+    }
+
+    private function refundOrder(int $renewalProduct): void
+    {
         $paymentDb = $this->payment->_oDb;
         $paymentDb->query("INSERT INTO bx_payment_transactions_pending SET client_id = 10, seller_id = 12, type = 'recurring', `order` = :ref, processed = 1", ['ref' => $this->order]);
         $this->pending = (int)$paymentDb->lastId();
@@ -69,12 +76,35 @@ class MarketSubscriptionRefundTest extends BxDolIntegrationTestCase
         foreach (['original', 'renewal'] as $key)
             $this->assertSame(1, $paymentDb->insertOrderProcessed([
                 'client_id' => 10, 'seller_id' => 12, 'module_id' => $this->market->_oConfig->getId(),
-                'item_id' => $this->product, 'item_count' => 3, 'pending_id' => $this->pending, 'license' => $key
+                'item_id' => $key === 'original' ? $this->product : $renewalProduct,
+                'item_count' => 3, 'pending_id' => $this->pending, 'license' => $key
             ]));
 
         $this->assertTrue($this->payment->refundPayment($this->pending));
+    }
+
+    public function testRefundAfterManualRemovalOfTheOriginalKey(): void
+    {
+        $this->issueLicenses();
+        $db = $this->market->_oDb;
+        $where = ['ref' => $this->order];
+        $id = $db->getOne("SELECT id FROM bx_market_licenses WHERE `order` = :ref AND license = 'original'", $where);
+        $this->assertTrue($db->unregisterLicenseById($id, 'manual'));
+        $this->assertSame(2, $this->remaining());
+        $this->refundOrder($this->product);
+        $this->assertSame(0, $this->remaining());
+        $this->assertSame('manual', $db->getOne('SELECT reason FROM bx_market_licenses_deleted WHERE id = :id', ['id' => $id]));
+    }
+
+    public function testRefundAfterMovingLicensesToAnotherPlan(): void
+    {
+        $this->issueLicenses();
+        $db = $this->market->_oDb;
+        $newProduct = $this->product + 1;
+        $db->updateLicense(['product_id' => $newProduct], ['profile_id' => 10, 'product_id' => $this->product, 'order' => $this->order]);
         $this->assertSame(3, $this->remaining());
-        $this->assertSame(3, (int)$db->getOne("SELECT COUNT(*) FROM bx_market_licenses_deleted WHERE `order` = :ref AND profile_id = 10 AND type = 'recurring' AND reason = 'refund'", ['ref' => $this->order]));
+        $this->refundOrder($newProduct);
+        $this->assertSame(0, $this->remaining());
     }
 
     public function testMismatchedQuantityOrKeyCannotRevokeExistingLicenses(): void
