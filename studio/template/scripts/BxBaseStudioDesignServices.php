@@ -20,7 +20,7 @@ class BxBaseStudioDesignServices extends BxDol
 
 	public function serviceAlertResponseSettingsSave($oAlert)
     {
-        if($oAlert->aExtras['category']['type_group'] != 'templates' || ($oAlert->aExtras['changed'] ?? true) === false) {
+        if($oAlert->aExtras['category']['type_group'] != 'templates') {
             return;
         }
 

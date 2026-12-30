@@ -5,6 +5,50 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class AssetRevisionTest extends BxDolIntegrationTestCase
 {
+    public function testDesignerRefreshesOnlyAfterAnEffectiveChange(): void
+    {
+        $this->bxLoginAsAdmin();
+        $aBackup = [];
+        foreach (['sys_revision', 'sys_template_cache_css_enable', 'sys_pwa_manifest_name', 'sys_pwa_manifest_short_name',
+            'sys_pwa_manifest_description', 'sys_pwa_manifest_background_color', 'sys_pwa_manifest_theme_color',
+            'sys_pwa_sw_enable', 'sys_pwa_sw_offline', 'sys_pwa_sw_cache'] as $sOption)
+            $aBackup[$sOption] = getParam($sOption);
+
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            $oDesigner = new BxTemplStudioDesigner();
+            $this->bxCallProtected($oDesigner, 'saveSettingValues', ['template' => getParam('template')]);
+            $this->assertSame((string)$aBackup['sys_revision'], (string)getParam('sys_revision', false));
+
+            $oForm = new class {
+                public function getCleanValue($sKey)
+                {
+                    return match ($sKey) {
+                        'sys_pwa_sw_offline' => ' /offline-test ',
+                        'sys_pwa_sw_cache' => ' cache-test ',
+                        default => getParam($sKey),
+                    };
+                }
+            };
+            setParam('sys_pwa_sw_offline', 'offline-before');
+            $oDesigner->submitPwa($oForm);
+            $this->assertSame('offline-test', getParam('sys_pwa_sw_offline'));
+            $this->assertSame('cache-test', getParam('sys_pwa_sw_cache'));
+            $this->assertSame((int)$aBackup['sys_revision'] + 1, (int)getParam('sys_revision', false));
+
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            $oDesigner->submitPwa($oForm);
+            $this->assertSame((int)$aBackup['sys_revision'] + 1, (int)getParam('sys_revision', false));
+        } finally {
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            foreach ($aBackup as $sOption => $sValue)
+                setParam($sOption, $sValue);
+            BxDolDb::getInstance()->cacheParams(true, true);
+        }
+    }
+
     public function testAutomaticAssetCleanupKeepsPublicUrls(): void
     {
         $sRevision = (string)getParam('sys_revision');

@@ -54,11 +54,14 @@ class AdminLogTest extends BxDolIntegrationTestCase
             foreach ($aValues as $sName => $sValue) {
                 $oDb->query("INSERT INTO `sys_options_mixes2options` SET `option` = :name, `value` = :value, `mix_id` = :mix", ['name' => $sName, 'value' => $sValue, 'mix' => $iMix]);
             }
+            $sRows = "SELECT id FROM sys_options_mixes2options WHERE mix_id = :mix ORDER BY id";
+            $aIds = $oDb->getColumn($sRows, ['mix' => $iMix]);
             $aValues['categories'] = 'audit';
             $aValues['mix_id'] = $iMix;
             $oForm = $this->form($aValues);
             $oOptions = new BxTemplStudioOptions(BX_DOL_STUDIO_STG_TYPE_SYSTEM, BX_DOL_STUDIO_STG_CATEGORY_AUDIT);
             $oOptions->saveChanges($oForm);
+            $this->assertSame($aIds, $oDb->getColumn($sRows, ['mix' => $iMix]));
             $this->assertSame($sRevision, (string)getParam('sys_revision', false));
             $this->assertSame($sActive, (string)getParam($this->_sOption));
         } finally {

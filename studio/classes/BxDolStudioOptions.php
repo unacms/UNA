@@ -471,11 +471,14 @@ class BxDolStudioOptions extends BxDol
                     $aData[$aOption['name']] = $this->getEmptyValue($aOption);
 
                 $mixedValue = $this->oDb->getParam($aOption['name']);
+                // Avoid replacing an unchanged override or notifying every save_setting listener.
+                // A missing override still needs to be written even if the active mix has the same value.
+                $mixedBefore = (int)$iMixId > 0 ? ($aMixValues[$aOption['name']] ?? null) : $mixedValue;
+                if((int)$iMixId > 0 && $mixedBefore !== null && (string)$mixedBefore === (string)$aData[$aOption['name']])
+                    continue;
+
                 if($this->oDb->setParam($aOption['name'], $aData[$aOption['name']], $iMixId)) {
-                    $mixedBefore = (int)$iMixId > 0 ? ($aMixValues[$aOption['name']] ?? null) : $mixedValue;
-                    // A mix uses REPLACE, which can succeed even when the value is unchanged.
-                    $bOptionChanged = !(int)$iMixId || $mixedBefore === null || (string)$mixedBefore !== (string)$aData[$aOption['name']];
-                    $bChanged = $bChanged || $bOptionChanged;
+                    $bChanged = true;
                     if($bAdminLog && (string)$mixedBefore !== (string)$aData[$aOption['name']]) {
                         $aLogMix = (int)$iMixId > 0 ? ['mix_id' => (int)$iMixId] : [];
                         BxDolAdminLog::record([
@@ -495,19 +498,15 @@ class BxDolStudioOptions extends BxDol
                         'category' => $aCategoryInfo, 
                         'option' => $aOption['name'], 
                         'value' => $aData[$aOption['name']],
-                        'value_prior' => $mixedValue,
-                        'changed' => $bOptionChanged
+                        'value_prior' => $mixedValue
                     ]);
                 }
             }
         }
 
-        if($bChanged) {
+        if($bChanged)
             $this->clearCache();
-        } else {
-            // setParam updates the request cache even for an inactive mix.
-            BxDolDb::getInstance()->cacheParams();
-        }
+
         // The interface sound of the reply (see processJsonData): saved, subtly.
         return bx_get_js_result([
             'code' => 0,
