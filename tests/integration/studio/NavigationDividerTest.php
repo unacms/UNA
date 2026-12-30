@@ -39,6 +39,15 @@ class NavigationDividerTest extends BxDolIntegrationTestCase
                 $aNames[] = $aItem['name'];
             }
             $this->assertNotSame($aNames[0], $aNames[1]);
+            $oForm = $this->bxCallProtected($oGrid, '_getFormObject', 'add');
+            $aOptions = $oForm->aInputs['parent_id']['values'];
+            $this->assertArrayHasKey(0, $aOptions);
+            $this->assertGreaterThan(1, count($aOptions));
+            foreach ($aIds as $iId) {
+                $this->assertArrayNotHasKey($iId, $aOptions);
+                $this->assertFalse($this->bxCallProtected($oGrid, 'isMenuParent', $oForm, $iId));
+            }
+            $this->assertTrue($this->bxCallProtected($oGrid, 'isMenuParent', $oForm, 0));
             $this->assertTrue($oGrid->deleteById($aIds[0]));
             $this->assertSame(1, (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_localization_keys` WHERE `key`=:key", ['key' => $sKey]));
             $this->assertSame($sLabel, _t($sKey));

@@ -614,7 +614,7 @@ class BxBaseMenu extends BxDolMenu
             if ($aItem === false)
                 continue;
 
-            if ($bDivider && is_array($aItem))
+            if ($bDivider && is_array($aItem) && ($aRow['name'] ?? '') !== BX_DEF_MENU_ITEM_MORE_AUTO)
                 $aItem['bx_if:divider_before'] = ['condition' => true, 'content' => [true]];
             $bDivider = false;
             $aItems[] = $aItem;

@@ -123,6 +123,12 @@ BxDolMenuMoreAuto.prototype.init = function()
     this._eSubmenuFirst = this._oSubmenu.children(this._sClassItem).get(0) || null;
     this._aItems = oMenu.children(this._sClassItem).not(this._sClassItemMore).toArray();
 
+    // A separator belongs to the link after it and never gets its own layout slot.
+    this._aDividers = this._aItems.map(function(eItem) {
+        var ePrev = eItem.previousElementSibling;
+        return ePrev && ePrev.classList.contains('bx-menu-divider') ? {node: ePrev, rowClass: ePrev.className} : null;
+    });
+
     // The first N items are persistent: they never move into 'more'.
     var iStatic = 0;
     $.each(this._aItems, function(i, eItem) {
@@ -377,7 +383,13 @@ BxDolMenuMoreAuto.prototype._measure = function()
     eProbe.setAttribute('aria-hidden', 'true');
     eProbe.style.cssText = 'position:absolute;top:0;left:0;width:max-content;max-width:none;overflow:visible;visibility:hidden;pointer-events:none;';
 
-    var aClones = $.map(this._aItems, function(eItem) {
+    var aClones = $.map(this._aItems, function(eItem, i) {
+        var oDivider = $this._aDividers[i];
+        if(oDivider) {
+            var eDivider = oDivider.node.cloneNode(false);
+            $this._styleDivider(eDivider, oDivider.rowClass, true);
+            eProbe.appendChild(eDivider);
+        }
         var eClone = eItem.cloneNode(true);
         $this._styleForRow($(eClone));
         eProbe.appendChild(eClone);
@@ -459,6 +471,26 @@ BxDolMenuMoreAuto.prototype._compute = function(oSizes, fAvailable)
     return aResult.join('');
 };
 
+BxDolMenuMoreAuto.prototype._styleDivider = function(eDivider, sRowClass, bRow)
+{
+    eDivider.className = bRow ? sRowClass : 'bx-menu-divider bx-def-hr';
+    eDivider.setAttribute('aria-orientation', bRow ? 'vertical' : 'horizontal');
+};
+
+BxDolMenuMoreAuto.prototype._placeDivider = function(i, eItem, bRow)
+{
+    var oDivider = this._aDividers[i];
+    if(!oDivider)
+        return eItem;
+
+    var eDivider = oDivider.node;
+    if(eItem.previousElementSibling !== eDivider) {
+        this._styleDivider(eDivider, oDivider.rowClass, bRow);
+        eItem.parentNode.insertBefore(eDivider, eItem);
+    }
+    return eDivider;
+};
+
 /**
  * Put each item in the row or in 'more', keeping their order, and touch only the ones that change place.
  */
@@ -471,6 +503,7 @@ BxDolMenuMoreAuto.prototype._apply = function(sLayout)
     var eSubmenu = this._oSubmenu.get(0);
     var eRowNext = this._oItemMore.get(0) || null;
     var eSubmenuNext = this._eSubmenuFirst;
+    var iFirstInMore = sLayout.indexOf('0');
 
     for(var i = this._aItems.length - 1; i >= 0; i--) {
         var eItem = this._aItems[i];
@@ -480,16 +513,21 @@ BxDolMenuMoreAuto.prototype._apply = function(sLayout)
                 this._styleForRow($(eItem));
                 eMenu.insertBefore(eItem, eRowNext); // eRowNext may be null (no 'more' item): append.
             }
-            eRowNext = eItem;
+            eRowNext = this._placeDivider(i, eItem, true);
         }
         else {
             if(eItem.parentNode !== eSubmenu) {
                 this._styleForSubmenu($(eItem));
                 eSubmenu.insertBefore(eItem, eSubmenuNext);
             }
-            eSubmenuNext = eItem;
+            eSubmenuNext = this._placeDivider(i, eItem, false);
         }
     }
+
+    // A group boundary at the split has no links on both sides in either list.
+    // Keep its node for the next layout, outside the popup and its flex gaps.
+    if(eSubmenu && this._aDividers[iFirstInMore])
+        this._aDividers[iFirstInMore].node.remove();
 
     // Shown and hidden at once: a jQuery show() animation would grow the item while the others move.
     if(sLayout.includes('0'))
@@ -596,8 +634,9 @@ BxDolMenuMoreAuto.prototype._styleForSubmenu = function(oItem)
  */
 BxDolMenuMoreAuto.prototype._getSignature = function()
 {
-    return $.map(this._aItems, function(eItem) {
-        return (eItem.className.match(/bx-menu-item-([\w-]+)/) || ['', ''])[1] + ':' + $(eItem).text().trim().length;
+    var aDividers = this._aDividers;
+    return $.map(this._aItems, function(eItem, i) {
+        return (aDividers[i] ? '|' : '') + (eItem.className.match(/bx-menu-item-([\w-]+)/) || ['', ''])[1] + ':' + $(eItem).text().trim().length;
     }).join(',');
 };
 

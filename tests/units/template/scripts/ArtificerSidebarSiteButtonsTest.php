@@ -62,6 +62,29 @@ class ArtificerSidebarSiteButtonsTest extends BxDolTestCase
         $this->assertContains('bx-def-media-desktop-hide', $aRowClasses);
     }
 
+    public function testButtonsDoNotLeaveALeadingDividerInTheList(): void
+    {
+        $oMenu = clone $this->getSidebar();
+        $aObject = $this->bxGetProtected($oMenu, '_aObject');
+        $aObject['menu_items'] = [];
+        foreach (['button', 'separator', 'first', 'middle', 'last'] as $i => $sName) {
+            $aObject['menu_items'][$sName] = [
+                'id' => $i + 1, 'name' => $sName, 'title' => $sName, 'link' => '#',
+                'active' => 1, 'module' => 'custom', 'submenu_object' => '',
+                'icon' => '', 'onclick' => '', 'addon' => '', 'target' => '',
+                'is_divider' => in_array($sName, ['separator', 'middle'], true),
+                'config_api' => $sName === 'button' ? '{"button":true}' : '',
+            ];
+        }
+        $this->bxSetProtected($oMenu, '_aObject', $aObject);
+        $aVars = $this->callProtected($oMenu, '_getTemplateVars');
+        $this->assertTrue($aVars['bx_if:show_buttons']['condition']);
+        $aLinks = $aVars['bx_repeat:menu_items'];
+        $this->assertSame(['first', 'last'], array_column($aLinks, 'name'));
+        $this->assertFalse($aLinks[0]['bx_if:divider_before']['condition']);
+        $this->assertTrue($aLinks[1]['bx_if:divider_before']['condition']);
+    }
+
     public function testTemplateDrawsTheButtonsBeforeTheRows(): void
     {
         $s = str_replace("\r\n", "\n", (string)file_get_contents(__DIR__ . '/../../../../modules/boonex/artificer/data/template/system/menu_sidebar_site.html'));

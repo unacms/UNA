@@ -11,7 +11,7 @@
     <div class="bx-menu-content pt-2 hidden md:pt-0 md:block">
         <ul class="bx-menu-ver bx-menu-multilevel bx-menu-object-__object__ space-y-2">
             <bx_repeat:menu_items>
-                <bx_include_auto:menu_divider_horizontal.html />
+                <bx_if:divider_before><bx_include_auto:menu_divider_horizontal.html /></bx_if:divider_before>
                 <li class="bx-menu-item bx-menu-item-__name__ __class_add__">
                     <div class="bx-menu-item-cnt">
                         <div class="bx-menu-item-link bx-stl-mil-wo-gaps">

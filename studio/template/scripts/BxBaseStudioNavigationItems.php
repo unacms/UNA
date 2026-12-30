@@ -46,7 +46,6 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
             return;
         }
 
-        bx_import('BxDolStudioUtils');
         $iId = $this->oDb->addItem([
             'set_name' => $this->sSet, 'module' => BX_DOL_STUDIO_MODULE_CUSTOM,
             'name' => 'divider-' . bin2hex(random_bytes(8)), 'is_divider' => 1,
@@ -72,6 +71,11 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
+            if (!$this->isMenuParent($oForm, (int)$oForm->getCleanValue('parent_id'))) {
+                echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+                return;
+            }
+
             if(!empty($_FILES['icon_image']['tmp_name'])) {
                 $oStorage = BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES);
 
@@ -138,6 +142,11 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
+            if (!$this->isMenuParent($oForm, (int)$oForm->getCleanValue('parent_id'))) {
+                echoJson(['msg' => _t('_adm_nav_err_items_edit')]);
+                return;
+            }
+
             $bIconImageCur = is_numeric($aItem['icon']) && (int)$aItem['icon'] != 0;
             $bIconImageNew = !empty($_FILES['icon_image']['tmp_name']);
 
@@ -579,6 +588,11 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
     }
 
+    private function isMenuParent($oForm, $iParentId)
+    {
+        return isset($oForm->aInputs['parent_id']['values'][$iParentId]);
+    }
+
     private function supportsDividers()
     {
         return $this->sSet !== '' && $this->oDb->supportsDividers($this->sSet);
@@ -986,8 +1000,12 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         
         $aSetItems = array();
         $this->oDb->getItems(array('type' => 'by_set_name', 'value' => $this->sSet), $aSetItems, false);
-        foreach($aSetItems as $aSetItem)
+        foreach ($aSetItems as $aSetItem) {
+            if (!empty($aSetItem['is_divider'])) {
+                continue;
+            }
             $aForm['inputs']['parent_id']['values'][$aSetItem['id']] = _t(!empty($aSetItem['title_system']) ? $aSetItem['title_system'] : $aSetItem['title']);
+        }
 
         $aMenus = array();
         $this->oDb->getMenus(array('type' => 'all'), $aMenus, false);

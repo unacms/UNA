@@ -22,6 +22,8 @@ class MenuDividerTest extends BxDolTestCase
 
     public function testOnlyBetweenVisibleLinks(): void
     {
+        // A cached include is shared across lists. Its visibility must use the current row.
+        BxDolTemplate::getInstance()->parseHtmlByName('menu_divider_vertical.html', ['name' => 'first']);
         $aDivider = ['is_divider' => 1, 'link' => '', 'title' => 'Divider'];
         foreach (['menu_vertical.html' => 'horizontal', 'menu_horizontal.html' => 'vertical'] as $sTemplate => $sAxis) {
             $oMenu = $this->menu([
@@ -33,12 +35,18 @@ class MenuDividerTest extends BxDolTestCase
             $this->assertSame(['first', 'last'], $oMenu->getMenuItemsNames());
             $this->assertFalse($oMenu->getMenuItem('middle'));
             $sHtml = $oMenu->getCode();
-            $this->assertSame(1, substr_count($sHtml, 'role="separator"'));
+            $this->assertSame(1, substr_count($sHtml, 'role="separator"'), $sTemplate);
             $this->assertStringContainsString('aria-orientation="' . $sAxis . '"', $sHtml);
             $this->assertSame(2, substr_count($sHtml, '<a '));
             $this->assertStringNotContainsString('Divider', $sHtml);
             $this->assertMatchesRegularExpression('/first.*role="separator".*last/s', $sHtml);
         }
+    }
+
+    public function testMoreTriggerCannotHaveATrailingDivider(): void
+    {
+        $oMenu = $this->menu(['one' => [], 'break' => ['is_divider' => 1], BX_DEF_MENU_ITEM_MORE_AUTO => []]);
+        $this->assertStringNotContainsString('role="separator"', $oMenu->getCode());
     }
 
     public function testDisabledAndRestrictedDividersDoNotSplitLinks(): void
