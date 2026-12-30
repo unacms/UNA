@@ -2220,7 +2220,12 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             if($iRole == 0 ? $iProfileRole != 0 : !$this->isRole($iProfileRole, $iRole))
                 continue;
 
-            if(!array_key_exists($iRole, $aRules) || (is_array($aRules[$iRole]) && in_array($sModule, $aRules[$iRole], true)))
+            if(!array_key_exists($iRole, $aRules))
+                return true;
+
+            // The Add Content action needs at least one type. Individual items check their own type.
+            $aTypes = $aRules[$iRole];
+            if(is_array($aTypes) && ($sModule === null ? !empty($aTypes) : in_array($sModule, $aTypes, true)))
                 return true;
         }
 
@@ -2417,6 +2422,14 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
         if(bx_srv($sModule, 'check_allowed_post_in_profile', [$aDataEntry[$CNF['FIELD_ID']]]) !== CHECK_ACTION_RESULT_ALLOWED)
             return $sErrAccessDenied;
+
+        // Generic profile posting checks also serve comments, so restrict only the creation action here.
+        $sField = $CNF['FIELD_POSTING_RULES'] ?? null;
+        if($sField && !empty($aDataEntry[$sField])) {
+            $iRole = $this->_oDb->getRole($aDataEntry['profile_id'], $iProfileId);
+            if(!$this->isPostingTypeAllowed($aDataEntry[$sField], $iRole, null))
+                return $sErrAccessDenied;
+        }
 
         return CHECK_ACTION_RESULT_ALLOWED;
     }

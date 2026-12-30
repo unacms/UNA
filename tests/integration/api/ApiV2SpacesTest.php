@@ -353,14 +353,23 @@ class ApiV2SpacesTest extends ApiV2TestCase
 
         $sMode = $oSpaces->_oConfig->CNF['PARAM_MMODE'];
         $sBefore = getParam($sMode);
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = $iMember;
+        $iBefore = $oSpaces->setProfileId($iMember);
         try {
+            $aEntry['profile_id'] = $iSpace;
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->serviceCheckAllowedPostInProfile($iId));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
             setParam($sMode, BX_BASE_MOD_GROUPS_MMODE_MULTI_ROLES);
             $oSpaces->_oDb->setRole($iSpace, $iMember, [1, 2]);
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
             foreach(['bx_posts', 'bx_timeline'] as $sModule)
                 $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, $sModule, 'post', $iMember));
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_forum', 'post', $iMember));
         }
         finally {
+            $oSpaces->setProfileId($iBefore);
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
             setParam($sMode, $sBefore);
         }
     }
