@@ -1625,8 +1625,10 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
     public function actionRemoveContent()
     {
         if (!$this->isEnabled() || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' ||
-            ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest')
-            return echoJson(['msg' => _t('_Access denied')]);
+            ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
+            echoJson(['msg' => _t('_Access denied')]);
+            return;
+        }
 
         $iCmtId = (int)($_POST['Cmt'] ?? 0);
         $aResult = $this->removeContent($iCmtId);
