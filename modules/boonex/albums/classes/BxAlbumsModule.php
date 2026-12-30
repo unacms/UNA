@@ -564,6 +564,10 @@ class BxAlbumsModule extends BxBaseModTextModule
 
         $aResult = parent::serviceGetTimelineData();
         $aResult['handlers'] = array_merge($aResult['handlers'], array(
+            // Only explicit reposts use this descriptor. Do not subscribe it to upload alerts.
+            ['group' => $sModule . '_photo', 'type' => 'insert', 'alert_unit' => $sModule, 'alert_action' => 'photo_repost',
+                'module_name' => $sModule, 'module_method' => 'get_timeline_photo', 'module_class' => 'Module',
+                'groupable' => 0, 'group_by' => '', 'repost_only' => true],
             array('group' => $sModule . '_object_media', 'type' => 'insert', 'alert_unit' => $sModule, 'alert_action' => 'medias_added', 'module_name' => $sModule, 'module_method' => 'get_timeline_media', 'module_class' => 'Module',  'groupable' => 0, 'group_by' => ''),
         ));
         $aResult['alerts'] = array_merge($aResult['alerts'], array(
@@ -571,6 +575,76 @@ class BxAlbumsModule extends BxBaseModTextModule
         ));
 
         return $aResult;
+    }
+
+    public function serviceGetTimelinePostAllowedView($aEvent)
+    {
+        if(($aEvent['action'] ?? '') != 'photo_repost')
+            return parent::serviceGetTimelinePostAllowedView($aEvent);
+
+        return $this->_getRepostPhoto($aEvent['object_id']) ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
+    }
+
+    protected function _getRepostPhoto($iMediaId)
+    {
+        $aMedia = $this->_oDb->getMediaInfoById((int)$iMediaId);
+        if(empty($aMedia['author']) || !BxDolContentFilter::getInstance()->isAllowed($aMedia['cf']))
+            return false;
+
+        $aAlbum = $this->_oDb->getContentInfoById($aMedia['content_id'], true);
+        if(!$aAlbum || $aAlbum['status'] != 'active' || $aAlbum['status_admin'] != 'active'
+            || ($aAlbum['allow_view_to'] != BX_DOL_PG_ALL && ($aAlbum['allow_view_to'] != BX_DOL_PG_MEMBERS || !isLogged()))
+            || !BxDolContentFilter::getInstance()->isAllowed($aAlbum['cf'])
+            || $this->serviceCheckAllowedViewForProfile($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $aFile = BxDolStorage::getObjectInstance($this->_oConfig->CNF['OBJECT_STORAGE'])->getFile($aMedia['file_id']);
+        if(empty($aFile['mime_type']) || !str_starts_with($aFile['mime_type'], 'image/'))
+            return false;
+
+        $aMedia['allow_view_to'] = $aAlbum['allow_view_to'];
+        return $aMedia;
+    }
+
+    public function serviceGetTimelinePhoto($aEvent, $aBrowseParams = [])
+    {
+        $aMedia = $this->_getRepostPhoto($aEvent['object_id']);
+        if(!$aMedia)
+            return false;
+
+        $aResult = [
+            '_cache' => false,
+            'owner_id' => $aMedia['author'],
+            'object_owner_id' => $aMedia['author'],
+            'object_privacy_view' => $aMedia['allow_view_to'],
+            'date' => $aMedia['added']
+        ];
+        // Looking up a button or counter needs permissions, but no transcoding.
+        if(!isset($aEvent['id']))
+            return $aResult;
+
+        $CNF = &$this->_oConfig->CNF;
+        $sUrl = $this->_oTemplate->getViewMediaUrl($CNF, $aMedia['id']);
+        return $aResult + [
+            'icon' => $CNF['ICON'],
+            'sample' => '_bx_albums_txt_media_single',
+            'sample_wo_article' => '_bx_albums_txt_media_single',
+            'sample_action' => $CNF['T']['txt_sample_action_changed'],
+            'url' => $sUrl,
+            'title' => $aMedia['title'],
+            'description' => '',
+            'content' => [
+                'url' => $sUrl,
+                'title' => $aMedia['title'],
+                'text' => '',
+                'images_attach' => [$aMedia['id'] => [
+                    'id' => $aMedia['id'],
+                    'url' => $sUrl,
+                    'src' => BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']),
+                    'src_orig' => BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_TRANSCODER_COVER'])->getFileUrl($aMedia['file_id'])
+                ]]
+            ]
+        ];
     }
 
     public function serviceGetTimelineMedia($aEvent, $aBrowseParams = array())

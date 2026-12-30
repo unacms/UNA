@@ -326,7 +326,7 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
             'connection_mute' => $this->CNF['OBJECT_CONNECTIONS_MUTE'],
         ));
 
-        $this->_aHandlerDescriptor = array('module_name' => '', 'module_method' => '', 'module_class' => '', 'groupable' => '', 'group_by' => '');
+        $this->_aHandlerDescriptor = array('module_name' => '', 'module_method' => '', 'module_class' => '', 'groupable' => '', 'group_by' => '', 'repost_only' => false);
         $this->_sHandlersMethod = 'get_timeline_data';
 
         $this->_aPhotoUploaders = array($this->CNF['OBJECT_UPLOADER_PHOTO_SIMPLE']);
@@ -1081,13 +1081,19 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
         return strpos($sType, $sPrefix) === false && !empty($sAction);
     }
 
+    public function isRepostOnly($sType, $sAction)
+    {
+        $aHandler = $this->getHandlers($sType . '_' . $sAction);
+        return !empty($aHandler['repost_only']);
+    }
+
     public function getSystemData(&$aEvent, $aBrowseParams = [])
     {
         $aHandler = $this->getHandler($aEvent);
         if($aHandler === false)
             return false;
 
-        $aData = bx_srv($aHandler['module_name'], $aHandler['module_method'], [$aEvent, $aBrowseParams], $aHandler['module_class']);
+        $aData = bx_srv($aHandler['module_name'], $aHandler['module_method'], [$aEvent, $aBrowseParams], $aHandler['module_class'], !empty($aHandler['repost_only']));
 
         /**
          * @hooks
