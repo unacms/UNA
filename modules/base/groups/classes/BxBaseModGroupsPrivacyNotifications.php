@@ -21,10 +21,18 @@ class BxBaseModGroupsPrivacyNotifications extends BxBaseModGroupsPrivacy
         if (!parent::check($iObjectId, $iViewerId))
             return false;
 
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_notifications'))
+            return false;
+
         if (!($aEvent = BxDolService::call('bx_notifications', 'get_event_by_id', array($iObjectId))))
             return false;
 
-        return $this->checkGroupMember($aEvent['object_owner_id'], $iViewerId ? $iViewerId : bx_get_logged_profile_id());
+        return $this->checkNotificationAudience($aEvent, $iViewerId ?: bx_get_logged_profile_id());
+    }
+
+    protected function checkNotificationAudience($aEvent, $iViewerId)
+    {
+        return $this->checkGroupMember($aEvent['object_owner_id'], $iViewerId);
     }
 
     public function checkGroupMember($iGroupProfileId, $iViewerId)

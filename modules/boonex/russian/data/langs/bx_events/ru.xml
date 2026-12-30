@@ -657,6 +657,12 @@
     <string name="_bx_events_period_unit_week"><![CDATA[неделя]]></string>
     <string name="_bx_events_period_unit_month"><![CDATA[месяц]]></string>
     <string name="_bx_events_period_unit_year"><![CDATA[год]]></string>
+    <string name="_bx_events_personal_reminder"><![CDATA[Моё напоминание]]></string>
+    <string name="_bx_events_personal_reminder_default"><![CDATA[Использовать напоминания по умолчанию]]></string>
+    <string name="_bx_events_personal_reminder_failed"><![CDATA[Не удалось сохранить напоминание. Обновите страницу и попробуйте ещё раз.]]></string>
+    <string name="_bx_events_personal_reminder_info"><![CDATA[Выберите время, чтобы получать личное письмо вместо обычных напоминаний об этом событии.]]></string>
+    <string name="_bx_events_personal_reminder_saved"><![CDATA[Напоминание сохранено.]]></string>
+    <string name="_bx_events_personal_reminder_when"><![CDATA[Напомнить до начала события]]></string>
     <string name="_bx_events_email_reminder_location"><![CDATA[Месторасположение: <span class="location">{0}</span>]]></string>
 
     <string name="_bx_events_pre_lists_repeat_day_of_week"><![CDATA[Повторять: день недели]]></string>

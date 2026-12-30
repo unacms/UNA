@@ -105,6 +105,77 @@ class ApiV2EventsTest extends ApiV2TestCase
         }
     }
 
+    public function testReminderChoiceBelongsOnlyToTheConfirmedRsvp(): void
+    {
+        $this->requireModule('bx_events');
+        [$iViewer, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'];
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iViewer]);
+        $iStart = gmmktime(9, 0, 0, 4, 1, 2037);
+        $iEvent = $this->makeEvent($iOwner, BX_DOL_PG_ALL, false, $iStart, $iStart + 3600);
+        $iClosed = $this->makeEvent($iOwner, BX_DOL_PG_ALL, true, $iStart, $iStart + 3600);
+        $oModule = BxDolModule::getInstance('bx_events');
+        $oDb = $oModule->_oDb;
+        $iId = (int)BxDolProfile::getInstance($iEvent)->getContentId();
+        $iClosedId = (int)BxDolProfile::getInstance($iClosed)->getContentId();
+        $this->bxLoginAsUser();
+        $this->assertEmpty($oModule->servicePersonalReminder($iId));
+        $sUrl = 'events/' . $iEvent . '/rsvp';
+        $this->assertSame(200, $this->http('PUT', $sUrl, $aAuth, '{"status":"going"}')['status']);
+        $aPending = $this->http('PUT', 'events/' . $iClosed . '/rsvp', $aAuth, '{"status":"going"}');
+        $this->assertSame('pending', $aPending['json']['viewer']['status'] ?? null);
+        $this->assertEmpty($oModule->servicePersonalReminder($iClosedId));
+        $this->assertEmpty($oDb->getReminderChoice($iClosed, $iViewer));
+        $aChoice = $oDb->getReminderChoice($iEvent, $iViewer);
+        $iFan = (int)$aChoice['fan_id'];
+        $this->assertNull($aChoice['hours']);
+        $this->assertStringContainsString('save_event_reminder_' . $iFan, $oModule->servicePersonalReminder($iId));
+
+        $oMethod = new ReflectionMethod($oModule, 'reminderRecipients');
+        $recipients = static fn($bDefault, $iHours, $iTime) => iterator_to_array($oMethod->invoke($oModule, [
+            'id' => $iId, 'default_mail' => $bDefault, 'personal_hours' => $iHours, 'start_utc' => $iTime,
+        ]), false);
+        try {
+            $this->assertFalse($oDb->setReminderChoice($iEvent, $iOwner, $iFan, 1));
+            $this->assertFalse($oDb->setReminderChoice($iClosed, $iViewer, $iFan, 1));
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iViewer, $iFan, 2));
+            $this->assertNull($oDb->getReminderChoice($iEvent, $iOwner)['hours']);
+            $oPrivacy = BxDolPrivacy::getObjectInstance($oModule->_oConfig->CNF['OBJECT_PRIVACY_VIEW_NOTIFICATION_EVENT']);
+            $oCheck = new ReflectionMethod($oPrivacy, 'checkNotificationAudience');
+            $allows = static fn($sAction) => $oCheck->invoke($oPrivacy, [
+                'object_owner_id' => $iEvent, 'type' => 'bx_events', 'action' => $sAction,
+            ], $iOwner);
+            $iOwnerFan = (int)$oDb->getReminderChoice($iEvent, $iOwner)['fan_id'];
+            $this->assertTrue($allows('reminder'));
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iOwner, $iOwnerFan, 0));
+            $this->assertFalse($allows('reminder'));
+            $this->assertTrue($allows('fan_added'));
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iOwner, $iOwnerFan, null));
+            $this->assertSame([2], $oDb->personalReminderLeads([$iId])[$iId]);
+            $this->assertSame([$iOwner], $recipients(true, 0, $iStart));
+            $this->assertSame([$iViewer], $recipients(false, 2, $iStart));
+            $this->assertSame([], $recipients(false, 2, $iStart), 'a second cron call for the same occurrence');
+            $oDb->releaseReminder($iFan, $iStart - 86400);
+            $this->assertSame([], $recipients(false, 2, $iStart), 'an older failure cannot undo a newer claim');
+            $oDb->releaseReminder($iFan, $iStart);
+            $this->assertSame([$iViewer], $recipients(false, 2, $iStart));
+            $aBoth = $recipients(true, 2, $iStart + 86400);
+            $this->assertEqualsCanonicalizing([$iOwner, $iViewer], $aBoth);
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iViewer, $iFan, 0));
+            $this->assertSame([$iOwner], $recipients(true, 2, $iStart + 2 * 86400));
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iViewer, $iFan, null));
+            $this->assertEqualsCanonicalizing([$iOwner, $iViewer], $recipients(true, 0, $iStart));
+            $this->assertTrue($oDb->setReminderChoice($iEvent, $iViewer, $iFan, 2));
+            $this->assertSame(204, $this->http('DELETE', $sUrl, $aAuth)['status']);
+            $this->assertSame([], $recipients(false, 2, $iStart + 3 * 86400));
+            $this->assertSame(200, $this->http('PUT', $sUrl, $aAuth, '{"status":"going"}')['status']);
+            $this->assertNull($oDb->getReminderChoice($iEvent, $iViewer)['hours']);
+            $this->assertFalse($oDb->setReminderChoice($iEvent, $iViewer, $iFan, 1));
+        } finally {
+            $oDb->setReminderChoice($iEvent, $iViewer, $iFan, null);
+        }
+    }
+
     public function testGoingWithdrawingAndAttendees(): void
     {
         list($iViewer, $sToken) = $this->userToken();
