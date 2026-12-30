@@ -2090,13 +2090,15 @@ class BxTasksDb extends BxBaseModTextDb
         return true;
     }
 
-    /** What a deleted task leaves: its dependencies both ways and its named values. */
+    /** What a deleted task leaves: its dependencies both ways, its named values and the marks of assistants. */
     public function deleteBoardData($iId)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id OR `depends_on` = :other", ['id' => (int)$iId, 'other' => (int)$iId]);
         $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id", ['id' => (int)$iId]);
+        BxDolAgentMark::remove($CNF['TABLE_ENTRIES'], $iId);
+        BxDolAgentMark::remove($CNF['MARK_CLAIM'], $iId);
         return true;
     }
 

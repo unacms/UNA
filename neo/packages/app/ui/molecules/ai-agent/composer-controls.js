@@ -66,6 +66,27 @@ export function AttachButton({ disabled, onPress, image = 'Paperclip' }) {
     );
 }
 
+/** Microphone inside the composer pill: voice typing on and off. Red and pulsing while it listens. */
+export function DictateButton({ listening, onPress }) {
+    const { t } = useTranslation();
+    return (
+        <View className={listening ? 'animate-pulse' : undefined}>
+            <NeoButton
+                style="borderless"
+                borderShape="circle"
+                controlSize="small"
+                image="Mic"
+                role={listening ? 'destructive' : undefined}
+                selected={listening}
+                tooltip={t('Dictate')}
+                tooltipSide="top"
+                accessibilityLabel={t('Dictate')}
+                onPress={onPress}
+            />
+        </View>
+    );
+}
+
 /**
  * Opens the "Chats" list where there is no room for it beside the transcript
  * (see AiAgent: the column is persistent from `md:` up, an overlay below —
