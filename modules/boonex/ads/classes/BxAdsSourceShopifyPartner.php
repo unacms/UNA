@@ -49,7 +49,7 @@ class BxAdsSourceShopifyPartner extends BxAdsSource
     {
         $this->_sName = self::$NAME;
 
-        parent::__construct($iProfile, $aSource, &$oModule);
+        parent::__construct($iProfile, $aSource, $oModule);
 
         $this->_sShopDomain = $this->getOption('shop_domain');
         $this->_sApiKey = $this->getOption('api_key');

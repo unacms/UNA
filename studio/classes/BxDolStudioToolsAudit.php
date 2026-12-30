@@ -745,7 +745,6 @@ class BxDolStudioToolsAudit extends BxDol
         $s = curl_exec($r);
         $iCode = (int)curl_getinfo($r, CURLINFO_RESPONSE_CODE);
         $iHeaderSize = (int)curl_getinfo($r, CURLINFO_HEADER_SIZE);
-        curl_close($r);
         if (false === $s || !$iCode)
             return false;
 

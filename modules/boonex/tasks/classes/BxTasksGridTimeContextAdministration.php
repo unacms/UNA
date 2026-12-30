@@ -143,7 +143,7 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
         if(!$oFileHandler)
             return false;
 
-        fputcsv($oFileHandler, $aTitles, $sFileDiv);
+        fputcsv($oFileHandler, $aTitles, $sFileDiv, '"', '\\');
 
         $aFieldsFlip = array_flip($aFields);
         foreach($aIds as $iId) {
@@ -155,7 +155,7 @@ class BxTasksGridTimeContextAdministration extends BxTasksGridTime
             foreach($aConvert as $sField => $sMethod)
                 $aTrack[$sField] = $this->$sMethod($aTrack[$sField]);
 
-            fputcsv($oFileHandler, array_intersect_key($aTrack, $aFieldsFlip), $sFileDiv);
+            fputcsv($oFileHandler, array_intersect_key($aTrack, $aFieldsFlip), $sFileDiv, '"', '\\');
         }
 
         fclose($oFileHandler);

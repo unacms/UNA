@@ -22,6 +22,6 @@ switch(bx_get('action')) {
     
 }
 
-echoJson($aResult)
+echoJson($aResult);
 
 /** @} */

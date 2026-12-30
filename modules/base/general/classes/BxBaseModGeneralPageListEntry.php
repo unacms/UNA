@@ -30,7 +30,7 @@ class BxBaseModGeneralPageListEntry extends BxBaseModGeneralPageBrowse
         $aList = $oFavorite->getQueryObject()->getList(array('type' => 'id', 'list_id' => $this->_iListId));   
         if($this->_iListId != 0 && (empty($aList) || !is_array($aList))) {
             $this->_iListId = false;
-            return false;
+            return;
         }
 
         $sTitle = $this->_iListId != 0 ? $aList['title'] : _t('_sys_txt_default_favorite_list');
