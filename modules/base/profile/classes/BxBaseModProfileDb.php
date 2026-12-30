@@ -32,7 +32,13 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
         ];
         $aColumns = $this->getFields($aConfig['TABLE_ENTRIES'])['original'];
         $aTypes = ['text', 'textarea', 'select', 'radio_set', 'checkbox', 'switcher', 'datepicker', 'datetime', 'number'];
-        foreach (BxDolFormQuery::getFormInputs($aConfig['OBJECT_FORM_ENTRY'], $aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT']) as $aInput) {
+        $aInputs = $this->getAll("SELECT i.`name`, i.`caption`, i.`type` FROM `sys_form_inputs` i
+            INNER JOIN `sys_form_display_inputs` d ON d.`input_name` = i.`name`
+            WHERE i.`object` = :object AND d.`display_name` = :display AND d.`active` = 1
+            ORDER BY d.`order`, d.`id`", [
+            'object' => $aConfig['OBJECT_FORM_ENTRY'], 'display' => $aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT'],
+        ]);
+        foreach ($aInputs as $aInput) {
             $sName = $aInput['name'];
             if (empty($aInput['caption']) || !in_array($aInput['type'], $aTypes, true)
                 || !in_array($sName, $aColumns, true) || !preg_match('/^[a-zA-Z_]\w*$/D', $sName)) {

@@ -83,11 +83,16 @@ trait BxBaseModProfileGridExport
         $oForm = new BxTemplFormView([
             'form_attrs' => [
                 'id' => $sId, 'name' => $sId, 'method' => 'post',
+                'onchange' => 'this.elements.download.disabled = !this.querySelector("input[type=checkbox]:checked");',
+                'onsubmit' => 'return !!this.querySelector("input[type=checkbox]:checked");',
                 'action' => BX_DOL_URL_ROOT . 'grid.php?o=' . $this->_sObject . '&a=download_profiles',
             ],
             'inputs' => $aInputs,
         ]);
-        echoJson(['popup' => BxTemplFunctions::getInstance()->popupBox($sId . '_popup', _t($sTitle), $oForm->getCode(true))]);
+        echoJson(['popup' => [
+            'html' => BxTemplFunctions::getInstance()->popupBox($sId . '_popup', _t($sTitle), $oForm->getCode(true)),
+            'options' => ['removeOnClose' => true],
+        ]]);
     }
 
     public function performActionDownloadProfiles()

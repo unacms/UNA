@@ -34,6 +34,29 @@ class ProfileExportTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testBothExportPickersReleaseTheirCheckboxesOnClose(): void
+    {
+        $oGrid = $this->grid('bx_persons');
+        $aPost = $_POST;
+        try {
+            $_POST['ids'] = ['1'];
+            foreach (['performActionExportAllProfiles', 'performActionExportSelectedProfiles'] as $sAction) {
+                ob_start();
+                try {
+                    $oGrid->$sAction();
+                    $aResult = json_decode(ob_get_contents(), true, 512, JSON_THROW_ON_ERROR);
+                } finally {
+                    ob_end_clean();
+                }
+                $this->assertTrue($aResult['popup']['options']['removeOnClose']);
+                $this->assertStringContainsString('name="download"', $aResult['popup']['html']);
+                $this->assertStringContainsString('input[type=checkbox]:checked', $aResult['popup']['html']);
+            }
+        } finally {
+            $_POST = $aPost;
+        }
+    }
+
     public function testSelectedPersonUsesContentIdAndProfileOwner(): void
     {
         $oGrid = $this->grid('bx_persons');
