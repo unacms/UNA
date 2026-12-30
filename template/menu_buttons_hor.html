@@ -1,6 +1,6 @@
 <ul class="bx-menu-btns-hor bx-menu-object-__object__ flex flex-row gap-4 @container/menu">
     <bx_repeat:menu_items>
-        <bx_if:divider_before><li class="bx-menu-divider bx-def-border-left flex-none self-stretch border-l border-gray-300 dark:border-gray-700" role="separator" aria-orientation="vertical"></li></bx_if:divider_before>
+        <bx_if:divider_before><li class="bx-menu-divider" role="presentation"><bx_include_auto:menu_divider_vertical.html /></li></bx_if:divider_before>
         <li class="bx-menu-item __name__ __class_add__ flex-1 @lg/menu:flex-none flex flex-row items-stretch min-w-0 my-1">
             <a class="bx-btn __name__ flex flex-col @lg/menu:flex-row justify-center @lg/menu:justify-start w-full" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> title="__title_attr__"__attrs__>
                 <bx_include_auto:menu_icon.html />

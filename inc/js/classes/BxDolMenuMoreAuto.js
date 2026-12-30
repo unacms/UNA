@@ -126,7 +126,8 @@ BxDolMenuMoreAuto.prototype.init = function()
     // A separator belongs to the link after it and never gets its own layout slot.
     this._aDividers = this._aItems.map(function(eItem) {
         var ePrev = eItem.previousElementSibling;
-        return ePrev?.classList.contains('bx-menu-divider') ? {node: ePrev, rowClass: ePrev.className} : null;
+        var eRule = ePrev?.matches('li.bx-menu-divider') && ePrev.querySelector('hr');
+        return eRule ? {node: ePrev, rowClass: eRule.className} : null;
     });
 
     // The first N items are persistent: they never move into 'more'.
@@ -386,7 +387,7 @@ BxDolMenuMoreAuto.prototype._measure = function()
     var aClones = $.map(this._aItems, function(eItem, i) {
         var oDivider = $this._aDividers[i];
         if(oDivider) {
-            var eDivider = oDivider.node.cloneNode(false);
+            var eDivider = oDivider.node.cloneNode(true);
             $this._styleDivider(eDivider, oDivider.rowClass, true);
             eProbe.appendChild(eDivider);
         }
@@ -473,8 +474,9 @@ BxDolMenuMoreAuto.prototype._compute = function(oSizes, fAvailable)
 
 BxDolMenuMoreAuto.prototype._styleDivider = function(eDivider, sRowClass, bRow)
 {
-    eDivider.className = bRow ? sRowClass : 'bx-menu-divider bx-def-hr';
-    eDivider.setAttribute('aria-orientation', bRow ? 'vertical' : 'horizontal');
+    var eRule = eDivider.querySelector('hr');
+    eRule.className = bRow ? sRowClass : 'bx-def-hr';
+    eRule.setAttribute('aria-orientation', bRow ? 'vertical' : 'horizontal');
 };
 
 BxDolMenuMoreAuto.prototype._placeDivider = function(i, eItem, bRow)

@@ -26,7 +26,7 @@ class MenuDividerTest extends BxDolTestCase
         foreach (['menu_vertical.html' => 'horizontal', 'menu_horizontal.html' => 'vertical'] as $sTemplate => $sAxis) {
             // Warm the same list template without a divider before rendering it with one.
             $sPlain = $this->menu(['first' => [], 'last' => []], $sTemplate)->getCode();
-            $this->assertStringNotContainsString('role="separator"', $sPlain);
+            $this->assertStringNotContainsString('class="bx-menu-divider"', $sPlain);
             $oMenu = $this->menu([
                 'start' => $aDivider, 'first' => [], 'middle' => $aDivider,
                 'hidden' => ['active' => 0], 'again' => $aDivider,
@@ -36,29 +36,29 @@ class MenuDividerTest extends BxDolTestCase
             $this->assertSame(['first', 'last'], $oMenu->getMenuItemsNames());
             $this->assertFalse($oMenu->getMenuItem('middle'));
             $sHtml = $oMenu->getCode();
-            $this->assertSame(1, substr_count($sHtml, 'role="separator"'), $sTemplate);
+            $this->assertSame(1, substr_count($sHtml, 'class="bx-menu-divider"'), $sTemplate);
             $this->assertStringContainsString('aria-orientation="' . $sAxis . '"', $sHtml);
             $oDocument = new DOMDocument();
             $this->assertTrue($oDocument->loadHTML($sHtml, LIBXML_NOERROR | LIBXML_NOWARNING));
             $oPath = new DOMXPath($oDocument);
-            $this->assertSame(1, $oPath->query('//ul/li[@role="separator" and not(@tabindex) and not(*)]')->length);
+            $this->assertSame(1, $oPath->query('//ul/li[@role="presentation" and not(@tabindex)]/hr[@aria-orientation and not(@tabindex)]')->length);
             $this->assertSame(2, substr_count($sHtml, '<a '));
             $this->assertStringNotContainsString('Divider', $sHtml);
-            $this->assertMatchesRegularExpression('/first.*role="separator".*last/s', $sHtml);
+            $this->assertMatchesRegularExpression('/first.*class="bx-menu-divider".*last/s', $sHtml);
         }
     }
 
     public function testMoreTriggerCannotHaveATrailingDivider(): void
     {
         $oMenu = $this->menu(['one' => [], 'break' => ['is_divider' => 1], BX_DEF_MENU_ITEM_MORE_AUTO => []]);
-        $this->assertStringNotContainsString('role="separator"', $oMenu->getCode());
+        $this->assertStringNotContainsString('class="bx-menu-divider"', $oMenu->getCode());
     }
 
     public function testDisabledAndRestrictedDividersDoNotSplitLinks(): void
     {
         foreach ([['active' => 0], ['visible_for_levels' => 0]] as $aFields) {
             $oMenu = $this->menu(['one' => [], 'break' => ['is_divider' => 1] + $aFields, 'two' => []]);
-            $this->assertStringNotContainsString('role="separator"', $oMenu->getCode());
+            $this->assertStringNotContainsString('class="bx-menu-divider"', $oMenu->getCode());
         }
     }
 
@@ -87,6 +87,6 @@ class MenuDividerTest extends BxDolTestCase
         $sHtml = $oMenu->getCode();
         $this->assertSame(2, substr_count($sHtml, '<a '));
         $this->assertStringNotContainsString('divider_before', $sHtml);
-        $this->assertStringNotContainsString('role="separator"', $sHtml);
+        $this->assertStringNotContainsString('class="bx-menu-divider"', $sHtml);
     }
 }

@@ -6,7 +6,7 @@
     </li>
 </bx_if:show_buttons>
 <bx_repeat:menu_items>
-    <bx_if:divider_before><li class="bx-menu-divider bx-def-hr flex-none self-stretch" role="separator" aria-orientation="horizontal"></li></bx_if:divider_before>
+    <bx_if:divider_before><li class="bx-menu-divider" role="presentation"><bx_include_auto:menu_divider_horizontal.html /></li></bx_if:divider_before>
     <li class="bx-sidebar-item bx-sidebar-item-__name____class_add__ group flex flex-col text-sm font-medium">
         <a class="bx-stl-mil" href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick> __attrs__>
             <span class="bx-si-icon bx-stl-mii flex-shrink-0 group-hover:text-gray-700 dark:group-hover:text-gray-300">
@@ -20,7 +20,7 @@
         <bx_if:show_submenu>
             <ul class="bx-sidebar-dropdown-content hidden">
                 <bx_repeat:submenu_items>
-                    <bx_if:divider_before><li class="bx-menu-divider bx-def-hr flex-none self-stretch" role="separator" aria-orientation="horizontal"></li></bx_if:divider_before>
+                    <bx_if:divider_before><li class="bx-menu-divider" role="presentation"><bx_include_auto:menu_divider_horizontal.html /></li></bx_if:divider_before>
                     <li class="group flex items-center pl-6 text-sm font-medium">
                         <a class="bx-stl-mil flex-1" href="__link__" onclick="__onclick__"__attrs__>
                             <span class="bx-si-icon bx-stl-mii flex-shrink-0 group-hover:text-gray-700 dark:group-hover:text-gray-300">

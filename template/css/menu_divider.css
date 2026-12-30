@@ -1,0 +1,22 @@
+/* List resets can remove borders from the row. The rule itself carries the theme's border. */
+ul > li.bx-menu-divider {
+    display: flex;
+    align-self: stretch;
+    flex: none;
+    list-style: none;
+    pointer-events: none;
+}
+li.bx-menu-divider > hr {
+    margin: 0;
+}
+li.bx-menu-divider > hr[aria-orientation="horizontal"] {
+    width: 100%;
+}
+li.bx-menu-divider > hr[aria-orientation="vertical"] {
+    min-height: 1em;
+    border-top: 0;
+}
+ul > li.bx-menu-divider:first-child,
+ul > li.bx-menu-divider:last-child {
+    display: none;
+}
