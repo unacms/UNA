@@ -9,8 +9,10 @@
  * @{
  */
 
-class BxOrgsGridAdministration extends BxBaseModProfileGridExport
+class BxOrgsGridAdministration extends BxBaseModProfileGridAdministration
 {
+    use BxBaseModProfileGridExport;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
     	$this->MODULE = 'bx_organizations';

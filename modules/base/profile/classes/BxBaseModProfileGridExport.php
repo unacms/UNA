@@ -5,7 +5,7 @@
  */
 
 /** Opt-in CSV actions for account-backed profile administration grids. */
-abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministration
+trait BxBaseModProfileGridExport
 {
     protected function _init()
     {
@@ -18,8 +18,9 @@ abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministra
 
     private function canExport(bool $bAll): bool
     {
-        if (!isAdmin() || $this->_sObject !== $this->_oModule->_oConfig->CNF['OBJECT_GRID_ADMINISTRATION'])
+        if (!isAdmin() || $this->_sObject !== $this->_oModule->_oConfig->CNF['OBJECT_GRID_ADMINISTRATION']) {
             return false;
+        }
 
         return $bAll ? !empty($this->_aOptions['actions_independent']['export_all_profiles']['active'])
             : !empty($this->_aOptions['actions_bulk']['export_selected_profiles']['active']);
@@ -27,28 +28,35 @@ abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministra
 
     private function validSelection($aIds): bool
     {
-        if (!is_array($aIds) || !$aIds || count($aIds) > 1000)
+        if (!is_array($aIds) || !$aIds || count($aIds) > 1000) {
             return false;
+        }
 
-        foreach ($aIds as $sId)
-            if (!is_string($sId) || !preg_match('/^[1-9][0-9]{0,9}$/D', $sId) || (int)$sId > 4294967295)
+        foreach ($aIds as $sId) {
+            if (!is_string($sId) || !preg_match('/^[1-9]\d{0,9}$/D', $sId) || (int)$sId > 4294967295) {
                 return false;
+            }
+        }
 
         return true;
     }
 
     public function performActionExportAllProfiles()
     {
-        if (!$this->canExport(true))
-            return echoJson([]);
+        if (!$this->canExport(true)) {
+            echoJson([]);
+            return;
+        }
 
         $this->showExportForm('all', '_sys_profile_export_all');
     }
 
     public function performActionExportSelectedProfiles()
     {
-        if (!$this->canExport(false) || !$this->validSelection($aIds = bx_get('ids')))
-            return echoJson([]);
+        if (!$this->canExport(false) || !$this->validSelection($aIds = bx_get('ids'))) {
+            echoJson([]);
+            return;
+        }
 
         $this->showExportForm(implode(',', $aIds), '_sys_profile_export_selected');
     }
@@ -60,9 +68,11 @@ abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministra
         $aFields = $this->_oModule->_oDb->getProfileExportFields();
         foreach (['profile', 'account'] as $sGroup) {
             $aValues = [];
-            foreach ($aFields as $sKey => $aField)
-                if (str_starts_with($sKey, $sGroup . '.'))
+            foreach ($aFields as $sKey => $aField) {
+                if (str_starts_with($sKey, $sGroup . '.')) {
                     $aValues[$sKey] = _t($aField[1]);
+                }
+            }
 
             $aInputs[$sGroup] = [
                 'name' => $sGroup, 'type' => 'checkbox_set', 'caption' => _t('_sys_profile_export_' . $sGroup),
@@ -84,17 +94,19 @@ abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministra
     {
         // grid.php verifies the form token. Never interpret a missing selection as "all".
         $sSelection = $_POST['selection'] ?? null;
-        if (!is_string($sSelection) || !$this->canExport($sSelection === 'all'))
-            return echoJson([]);
-
-        $aIds = $sSelection === 'all' ? null : explode(',', $sSelection, 1001);
-        if ($aIds !== null && !$this->validSelection($aIds))
-            return echoJson([]);
-
         $aProfile = $_POST['profile'] ?? [];
         $aAccount = $_POST['account'] ?? [];
-        if (!is_array($aProfile) || !is_array($aAccount))
-            return echoJson([]);
+        if (!is_string($sSelection) || !is_array($aProfile) || !is_array($aAccount)) {
+            echoJson([]);
+            return;
+        }
+
+        $bAll = $sSelection === 'all';
+        $aIds = $bAll ? null : explode(',', $sSelection, 1001);
+        if (!$this->canExport($bAll) || (!$bAll && !$this->validSelection($aIds))) {
+            echoJson([]);
+            return;
+        }
 
         $oRows = $this->_oModule->_oDb->getProfileExport(array_merge($aProfile, $aAccount), $aIds);
         if (!$oRows) {
@@ -108,9 +120,11 @@ abstract class BxBaseModProfileGridExport extends BxBaseModProfileGridAdministra
         header('Content-Disposition: attachment; filename="' . $this->_sObject . '-' . gmdate('Y-m-d') . '.csv"');
         header('Cache-Control: private, no-store');
         $rFile = fopen('php://output', 'wb');
-        foreach ($oRows as $aRow)
-            if (fputcsv($rFile, array_map([$this, 'csvCell'], $aRow), ',', '"', '', "\r\n") === false)
+        foreach ($oRows as $aRow) {
+            if (fputcsv($rFile, array_map([$this, 'csvCell'], $aRow), ',', '"', '', "\r\n") === false) {
                 break;
+            }
+        }
 
         fclose($rFile);
     }

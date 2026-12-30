@@ -25,18 +25,19 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
      */
     public function getProfileExportFields(): array
     {
-        $CNF = $this->_oConfig->CNF;
+        $aConfig = $this->_oConfig->CNF;
         $aFields = [
             'profile.id' => ['p.id', '_sys_form_ps_gc_input_caption_system_profile_id'],
             'profile.status' => ['p.status', '_sys_status'],
         ];
-        $aColumns = $this->getFields($CNF['TABLE_ENTRIES'])['original'];
+        $aColumns = $this->getFields($aConfig['TABLE_ENTRIES'])['original'];
         $aTypes = ['text', 'textarea', 'select', 'radio_set', 'checkbox', 'switcher', 'datepicker', 'datetime', 'number'];
-        foreach (BxDolFormQuery::getFormInputs($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT']) as $aInput) {
+        foreach (BxDolFormQuery::getFormInputs($aConfig['OBJECT_FORM_ENTRY'], $aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT']) as $aInput) {
             $sName = $aInput['name'];
             if (empty($aInput['caption']) || !in_array($aInput['type'], $aTypes, true)
-                || !in_array($sName, $aColumns, true) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $sName))
+                || !in_array($sName, $aColumns, true) || !preg_match('/^[a-zA-Z_]\w*$/D', $sName)) {
                 continue;
+            }
 
             $aFields['profile.' . $sName] ??= ["c.`$sName`", $aInput['caption']];
         }
@@ -52,14 +53,16 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
     // Resolve the request against server-owned columns before any download headers are sent.
     public function getProfileExport(array $aKeys, ?array $aIds): ?Generator
     {
-        if (!$aKeys || $aIds === [])
+        if (!$aKeys || $aIds === []) {
             return null;
+        }
 
         $aFields = $this->getProfileExportFields();
         $aColumns = [];
         foreach ($aKeys as $sKey) {
-            if (!is_string($sKey) || !isset($aFields[$sKey]) || isset($aColumns[$sKey]))
+            if (!is_string($sKey) || !isset($aFields[$sKey]) || isset($aColumns[$sKey])) {
                 return null;
+            }
 
             $aColumns[$sKey] = $aFields[$sKey][0];
         }
