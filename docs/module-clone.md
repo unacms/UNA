@@ -16,8 +16,12 @@ The ZIP contains a source tree under `modules/boonex/notes/`. Review it before e
 - Compare the generated install, enable, disable and uninstall SQL against the original. Verify that table prefixes, routes, object names and API operations are unique across every vendor on the destination site. Local directory names cannot establish this for a different installation. Check references to shared services, including Timeline, the creation menu and Notifications.
 - Review PHP, JavaScript and templates for dynamically constructed names. The tool rewrites common identifiers and serialized SQL strings. It cannot infer the intent of arbitrary code or prove that a clone is safe to install.
 
+The generator renames dynamic Edit and Delete handlers, API kinds, nouns and upload purposes. It refuses a module if its API v2 operation attributes use an unknown format or a generated path, operation ID or recognized constant still conflicts with the source. Tasks has independent routes and needs a dedicated mapping. Compare the result with other installed modules too.
+
 ## Rehearsal
 
 On a fresh disposable site, install the original first. Record its tables, page routes, settings and counts. Install the preview, compare both modules, exercise their forms with separate test records and check the available permissions. Uninstall only the preview and verify that the original's content, pages and settings remain available. Keep real member data out of the rehearsal.
 
 The first rehearsal covered generation, installation, form construction, guest homepages and removal for Notes and Journals alongside Posts. Saving content, upgrade packs, Studio integration for the generator and data transfer remain outside that test.
+
+The follow-up installed Bulletins beside Posts. Both registered separate create operations, API kinds, storage objects and upload purposes. Both menus resolved their dynamic Edit and Delete handlers. UNA created and removed a Bulletin through the module services. After uninstalling Bulletins, the Posts tables, record count, settings and page routes matched the original snapshot.

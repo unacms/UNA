@@ -60,6 +60,26 @@ class ModuleCloneTest(unittest.TestCase):
                 self.assertIn(b"method: 'POST'", api)
                 self.assertIn(b"path: '/journals'", api)
                 self.assertIn(b"id: 'createJournal'", api)
+                self.assertIn(b"API_KIND = 'journal'", api)
+                self.assertIn(b"API_NOUN = 'journal'", api)
+                self.assertIn(b"UPLOAD_PURPOSE = 'journal_cover'", api)
+                self.assertNotIn(b'post_cover', api)
+                self.assertIn(b'$this->_withPost(', api)
+                menu = package.read(root + 'classes/BxJournalsMenuViewActions.php')
+                for verb in ['Edit', 'Delete']:
+                    self.assertIn(('function _getMenuItem' + verb + 'Journal(').encode(), menu)
+                    self.assertIn((verb.lower() + '-journal').encode(), enable)
+
+    def test_rejects_shared_api_identifiers(self):
+        op = "BxDolApiV2Operation(method: 'GET', path: '/tasks', id: 'listTasks')"
+        shared_path = op.replace('/tasks', '/task-lists')
+        with self.assertRaisesRegex(ValueError, 'Unchanged API path'):
+            clone.rename_api(shared_path, shared_path, 'task', 'journal')
+        shared_id = op.replace('listTasks', 'listMyTimers')
+        with self.assertRaisesRegex(ValueError, 'Unchanged API operation ID'):
+            clone.rename_api(shared_id, shared_id.replace('/tasks', '/journals'), 'task', 'journal')
+        with self.assertRaisesRegex(ValueError, 'Unchanged API identifier'):
+            clone.rename_api("const UPLOAD_PURPOSE = 'shared'", "const UPLOAD_PURPOSE = 'shared'", 'task', 'journal')
 
 
 if __name__ == '__main__':

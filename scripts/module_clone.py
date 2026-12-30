@@ -67,6 +67,34 @@ def rewrite_sql(text, rename):
     return ''.join(parts) + rename(text[start:])
 
 
+def rename_api(original, text, single, new_single):
+    # Keep inherited helpers such as _withPost, _editPost and _checkPostInContext.
+    text = re.sub(r'\b_[a-zA-Z0-9_]+\b|' + single.title() + r'(?=[A-Z]|s?\b)',
+                  lambda m: m[0] if m[0].startswith('_') else new_single.title(), text)
+    fields = re.compile(r"\bconst\s+(API_KIND|API_NOUN|UPLOAD_PURPOSE)\s*=\s*'([^']+)'")
+    values = fields.findall(original)
+    if len(values) != len(re.findall(r'\bconst\s+(?:API_KIND|API_NOUN|UPLOAD_PURPOSE)\b', original)):
+        raise ValueError('Unknown API constant format')
+    for field, value in values:
+        if value == single:
+            text = text.replace(f"const {field} = '{single}'", f"const {field} = '{new_single}'")
+        elif field == 'UPLOAD_PURPOSE' and value.startswith(single + '_'):
+            # Also update the documented purpose on the upload endpoint.
+            text = re.sub(r'\b' + re.escape(value) + r'\b', new_single + value[len(single):], text)
+        if (field, value) in fields.findall(text):
+            raise ValueError(f'Unchanged API identifier {field} = {value}')
+
+    operation = re.compile(r"BxDolApiV2Operation\(\s*method:\s*'[A-Z]+',\s*path:\s*'([^']+)',\s*id:\s*'([^']+)'")
+    before, after = operation.findall(original), operation.findall(text)
+    if not before or len(before) != original.count('BxDolApiV2Operation(') or len(after) != len(before):
+        raise ValueError('Unknown API operation format')
+    for index, label in enumerate(('path', 'operation ID')):
+        common = {item[index] for item in before} & {item[index] for item in after}
+        if common:
+            raise ValueError(f'Unchanged API {label} {min(common)}')
+    return text
+
+
 def transform(files, source, target):
     for name in (source, target):
         if not IDENTIFIER.fullmatch(name) or not name.endswith('s') or len(name) < 3:
@@ -98,6 +126,8 @@ def transform(files, source, target):
     }
     for verb in ('create', 'view', 'edit', 'delete'):
         names[verb + '-' + single] = verb + '-' + new_single
+        handler = '_getMenuItem' + verb.title()
+        names[handler + single.title()] = handler + new_single.title()
     tokens = re.compile('|'.join(map(re.escape, names)) + rf'|\b(?:{source}|{source.title()})\b')
 
     def rename(text):
@@ -119,7 +149,7 @@ def transform(files, source, target):
                 if "'preview' => true" not in result:
                     raise ValueError('Unknown configuration format')
             if path.endswith('ApiV2.php'):
-                result = re.sub(single.title() + r'(?=[A-Z]|s?\b)', new_single.title(), result)
+                result = rename_api(text, result, single, new_single)
             if path == 'install/langs/en.xml':
                 result = re.sub(rf'\b{single}\b', new_single, result)
                 result = re.sub(rf'\b{single.title()}\b', new_single.title(), result)
