@@ -91,8 +91,21 @@ class BxAclGridView extends BxAclGridLevels
             return $this->_bIsApi ? [] : echoJson([]);
 
         if(!$this->_bIsApi)
-            return echoJson([]);
-        
+        {
+            $aIds = $this->_getIds();
+            if($aIds === false || !is_array($aIds) || !count($aIds))
+                return echoJson([]);
+
+            foreach($aIds as $iId)
+            {
+                $aResult = $this->_oPayment->addToCart($this->_iOwner, $this->MODULE, (int)$iId, 1, true);
+                if(isset($aResult['code']) && (int)$aResult['code'] != 0)
+                    return echoJson(['msg' => $aResult['message']]);
+            }
+
+            return echoJson(['redirect' => $this->_oPayment->getCartUrl($this->_iOwner)]);
+        }
+
         $aIds = $this->_getIds();
         if($aIds === false || !is_array($aIds))
             return [];
