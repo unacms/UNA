@@ -1,9 +1,15 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * The apps' search page (search-keyword) calls get_data_search_api without `live`. A warning about the
  * missing key printed before the JSON, and NEO couldn't read the page.
  */
+// Search can initialize any configured module in API mode. Restoring $_GET alone leaves that instance cached.
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
 class BxBaseServicesSearchTest extends BxDolTestCase
 {
     public function testGuestExplorePromptMatchesSearchScope(): void
