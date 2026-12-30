@@ -398,6 +398,17 @@ class BxDolStudioNavigationQuery extends BxDolDb
         return (int)$this->query($sSql) > 0 ? $this->lastId() : 0;
     }
 
+    public function isUnusedItemLabel($sKey)
+    {
+        return (bool)$this->getOne("SELECT 1 FROM `sys_localization_keys`
+            WHERE `Key` = :key AND `IDCategory` = :category AND NOT EXISTS (
+                SELECT 1 FROM `sys_menu_items` WHERE `title` = :title OR `title_system` = :system OR `title_attr` = :attr
+            )", [
+            'key' => $sKey, 'category' => BX_DOL_LANGUAGE_CATEGORY_CUSTOM,
+            'title' => $sKey, 'system' => $sKey, 'attr' => $sKey
+        ]);
+    }
+
     function updateItem($iId, $aFields)
     {
         $sSql = "UPDATE `sys_menu_items` SET " . $this->arrayToSQL($aFields) . " WHERE `id`=:id";
