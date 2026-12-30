@@ -1075,7 +1075,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
             ), BX_EMAIL_NOTIFY, (bool)$iClaim);
 
             if (!$b && $iClaim)
-                $this->_oDb->releaseReminder($iClaim, $aContentInfo['start_utc']);
+                $this->_oDb->releaseReminder($iClaim, $aContentInfo['personal_hours'], $aContentInfo['start_utc']);
             $iCounter += $b ? 1 : 0;
         }
         return $iCounter;

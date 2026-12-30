@@ -38,7 +38,8 @@ class BxEventsDb extends BxBaseModGroupsDb
         else
             $mResult = $this->query("INSERT INTO bx_events_personal_reminders (fan_id, hours)
                 SELECT f.id, :hours FROM bx_events_fans f WHERE $sWhere
-                ON DUPLICATE KEY UPDATE hours = :lead", $aBindings + ['hours' => $iHours, 'lead' => $iHours]);
+                ON DUPLICATE KEY UPDATE last_start = IF(hours = :same, last_start, 0), hours = :lead",
+                $aBindings + ['hours' => $iHours, 'same' => $iHours, 'lead' => $iHours]);
 
         $aSaved = $this->getReminderChoice($iEventPid, $iViewer);
         return $mResult !== false && $aSaved && (int)$aSaved['fan_id'] === $iFan
@@ -84,10 +85,11 @@ class BxEventsDb extends BxBaseModGroupsDb
             ['start' => $iStart, 'fan' => $iFan, 'hours' => $iHours, 'previous' => $iStart]) === 1;
     }
 
-    public function releaseReminder($iFan, $iStart)
+    public function releaseReminder($iFan, $iHours, $iStart)
     {
         $this->query("UPDATE bx_events_personal_reminders SET last_start = 0
-            WHERE fan_id = :fan AND last_start = :start", ['fan' => $iFan, 'start' => $iStart]);
+            WHERE fan_id = :fan AND hours = :hours AND last_start = :start",
+            ['fan' => $iFan, 'hours' => $iHours, 'start' => $iStart]);
     }
 
     public function pruneReminderChoices($iFan = 0)
