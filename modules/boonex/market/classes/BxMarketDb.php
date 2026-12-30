@@ -594,6 +594,44 @@ class BxMarketDb extends BxBaseModTextDb
         return (int)$this->query($sQuery) > 0;
     }
 
+    // Payment records the first key only. Market issues a separate key for each unit.
+    public function refundSubscriptionLicenses($iProfileId, $iProductId, $sOrder, $sLicense, $iCount)
+    {
+        if (empty($sOrder) || empty($sLicense) || $iCount < 2)
+            return false;
+
+        $sActive = $this->_oConfig->CNF['TABLE_LICENSES'];
+        $sArchive = $this->_oConfig->CNF['TABLE_LICENSES_DELETED'];
+        $sWhere = "l.`profile_id` = :profile AND l.`product_id` = :product AND l.`order` = :ref AND l.`type` = :type";
+        $aParams = ['profile' => $iProfileId, 'product' => $iProductId, 'ref' => $sOrder, 'type' => BX_MARKET_LICENSE_TYPE_RECURRING];
+
+        $aBatch = $this->getRow("SELECT COUNT(*) AS units, MAX(l.`id`) AS last_id, SUM(l.`license` = :key) AS matches_key
+            FROM `$sActive` l WHERE $sWhere", $aParams + ['key' => $sLicense]);
+        if (!$aBatch)
+            return false;
+        // Renewals extend the same licenses. The original refund already removed them.
+        if ((int)$aBatch['units'] === 0)
+            return true;
+        if ((int)$aBatch['units'] !== $iCount || (int)$aBatch['matches_key'] !== 1)
+            return false;
+
+        // An interrupted archive can be resumed on sites with nontransactional tables.
+        $sWhere .= " AND l.`id` <= :last_id";
+        $aParams['last_id'] = $aBatch['last_id'];
+        if ($this->query("INSERT IGNORE INTO `$sArchive` SELECT l.*, 'refund', UNIX_TIMESTAMP()
+                FROM `$sActive` l WHERE $sWhere", $aParams) === false)
+            return false;
+
+        $sJoin = "FROM `$sActive` l INNER JOIN `$sArchive` d
+            ON d.`id` = l.`id` AND d.`license` = l.`license` AND d.`order` = l.`order`
+            AND d.`profile_id` = l.`profile_id` AND d.`product_id` = l.`product_id`
+            AND d.`type` = l.`type` AND d.`reason` = 'refund' WHERE $sWhere";
+        if ((int)$this->getOne("SELECT COUNT(*) $sJoin", $aParams) !== $iCount)
+            return false;
+
+        return $this->query("DELETE l $sJoin", $aParams) === $iCount;
+    }
+
     public function unregisterLicense($iProfileId, $iProductId, $sOrder, $sLicense, $sType)
     {
     	$sWhereClause = "`profile_id` = :profile_id AND `product_id` = :product_id AND `order` = :order AND `license` = :license";
