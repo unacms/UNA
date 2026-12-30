@@ -185,10 +185,11 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $oDb = $oSpaces->_oDb;
         $aAuth = ['Authorization' => 'Bearer ' . $sToken];
         $iClosed = $this->makeSpace($iOwner, 'c', true, $iRoot);
+        $iRestricted = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, $iRoot);
         $oTimeline = BxDolModule::getInstance('bx_timeline');
         $aOwner = ['Authorization' => 'Bearer ' . $this->profileToken($iOwner), 'Content-Type' => 'application/json'];
         $aItems = [];
-        foreach ([$iChild, $iLeaf, $iOther, $iClosed] as $iSpace) {
+        foreach ([$iChild, $iLeaf, $iOther, $iClosed, $iRestricted] as $iSpace) {
             $a = $this->http('POST', 'feed-posts', $aOwner, json_encode(['body_html' => 'Space moderation', 'context_id' => (string)$iSpace]));
             $this->assertSame(201, $a['status'], $a['body']);
             $this->_aEvents[] = $iEvent = (int)$a['json']['id'];
@@ -238,14 +239,36 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $aRoles = $oSpaces->_oConfig->getRolesData();
             $oRoles = new ReflectionProperty($oSpaces->_oConfig, '_aRolesData');
             try {
-                foreach ([BX_BASE_MOD_GROUPS_ROLE_COMMON, BX_BASE_MOD_GROUPS_ROLE_MODERATOR] as $iRole) {
+                foreach ([false, true] as $bRegular) {
                     $aRestricted = $aRoles;
-                    $aRestricted[$iRole]['Data'] = serialize(['bx_timeline' => ['edit_any' => true]]);
+                    $aRestricted[BX_BASE_MOD_GROUPS_ROLE_COMMON]['Data'] = serialize(['bx_timeline' => ['delete_any' => $bRegular]]);
                     $oRoles->setValue($oSpaces->_oConfig, $aRestricted);
-                    $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'delete_any'));
+                    $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'delete_any'), 'not a member');
+                    $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $check($iChild, 'delete_any'), 'regular member');
                 }
+                $aRestricted = $aRoles;
+                $aRestricted[BX_BASE_MOD_GROUPS_ROLE_MODERATOR]['Data'] = serialize(['bx_timeline' => ['delete_any' => false]]);
+                $oRoles->setValue($oSpaces->_oConfig, $aRestricted);
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iLeaf, 'delete_any'));
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iChild, 'delete_any'));
             } finally {
                 $oRoles->setValue($oSpaces->_oConfig, $aRoles);
+            }
+
+            // Invitations permit a preview. They do not change the audience of the space.
+            $iRestrictedId = (int)BxDolProfile::getInstance($iRestricted)->getContentId();
+            $oDb->updateEntriesBy(['allow_view_to' => BX_DOL_PG_MEONLY], ['id' => $iRestrictedId]);
+            $sInvite = bin2hex(random_bytes(12));
+            $oDb->insertInvite($sInvite, $iRestricted, $iOwner, $iMember);
+            try {
+                $oDb->cleanMemoryAll();
+                $aRestricted = $oDb->getContentInfoById($iRestrictedId, true);
+                $this->assertFalse($oSpaces->isFanByGroupProfileId($iRestricted, $iMember));
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedView($aRestricted));
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iRestricted, 'edit_any'));
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $check($iRestricted, 'pin'));
+            } finally {
+                $oDb->deleteInviteByKey($sInvite, $iRestricted);
             }
 
             $aRoot = ['id' => BxDolProfile::getInstance($iRoot)->getContentId()];

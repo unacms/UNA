@@ -172,7 +172,12 @@ class BxSpacesModule extends BxBaseModGroupsModule
         $iLocalRole = $this->_oDb->getRole($iSpace, $iViewer);
         $iModerator = BX_BASE_MOD_GROUPS_ROLE_MODERATOR;
         $iRole = $this->_oConfig->isMultiRoles() ? 1 << ($iModerator - 1) : $iModerator;
-        if ($this->isAllowedModuleActionByRole($sModule, $sAction, $iLocalRole) !== null || $this->isAllowedModuleActionByRole($sModule, $sAction, $iRole) === false)
+        // Role zero is also returned for non-members. Saving Regular in Studio
+        // must not override the moderator role granted by the parent space.
+        $bMember = $this->isFanByGroupProfileId($iSpace, $iViewer);
+        if ($bMember && $iLocalRole > BX_BASE_MOD_GROUPS_ROLE_COMMON && $this->isAllowedModuleActionByRole($sModule, $sAction, $iLocalRole) !== null)
+            return null;
+        if ($this->isAllowedModuleActionByRole($sModule, $sAction, $iRole) === false)
             return null;
 
         $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
@@ -186,10 +191,11 @@ class BxSpacesModule extends BxBaseModGroupsModule
             // An invitation or a partial view of a closed space is insufficient.
             if (!BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']))
                 return null;
-            if (in_array($aSpace[$CNF['FIELD_ALLOW_VIEW_TO']], [BX_BASE_MOD_GROUPS_PG_CLOSED, BX_BASE_MOD_GROUPS_PG_SECRET], true)
-                && !$this->isFanByGroupProfileId($iSpace, $iViewer))
-                return null;
-            if ($this->checkAllowedView($aSpace) !== CHECK_ACTION_RESULT_ALLOWED || $oSource->checkAllowedView($aItem) !== CHECK_ACTION_RESULT_ALLOWED)
+            // Non-members must pass the underlying profile ACL and privacy
+            // checks, even if the group preview is open through an invitation.
+            $mView = $bMember ? $this->checkAllowedView($aSpace)
+                : BxBaseModProfileModule::serviceCheckAllowedViewForProfile($aSpace, false, $iViewer);
+            if ($mView !== CHECK_ACTION_RESULT_ALLOWED || $oSource->checkAllowedView($aItem) !== CHECK_ACTION_RESULT_ALLOWED)
                 return null;
 
             return $this->_applyRoleHook($sModule, $sAction, $aSpace, $iSpace, $iViewer, $iLocalRole, true);
