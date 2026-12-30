@@ -17,7 +17,7 @@ $aConfig = array(
     'name' => 'bx_oktacon',
     'title' => 'Okta Connect',
     'note' => 'Okta login, join with an Okta account',
-    'version' => '13.0.0.DEV',
+    'version' => '15.0.0',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

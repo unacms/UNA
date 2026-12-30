@@ -147,6 +147,9 @@ class ReleaseTests(unittest.TestCase):
                 subprocess.run(['git', 'add', '-A'], cwd=root, check=True)
                 subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c'], cwd=root, check=True)
 
+            system = Path(root) / 'inc/version.inc.php'
+            system.parent.mkdir()
+            system.write_text("define('BX_DOL_VERSION', '15.0.0-RC5');")
             commit()
             retired = config + "'deprecated' => ['replaced_by' => 'system'],\n"
             (home / 'install/config.php').write_text(retired % '15.0.2.DEV')
@@ -174,7 +177,14 @@ class ReleaseTests(unittest.TestCase):
                 rows = ['system\t15.0.0-RC6\t', 'bx_chat\t15.0.1\tboonex/chat/']
                 self.assertEqual(['bx_chat: expected 15.0.2, got 15.0.1'], differences(Path(root), args.system_version, rows))
                 self.assertEqual('bx_market\n', Path(args.published).read_text())
+                system.write_text("define('BX_DOL_VERSION', '15.0.0-RC6');")
                 commit()
+                packs.versions(SimpleNamespace(mode='dev', system_version=args.system_version,
+                                               published=args.published, orig_ref='HEAD~1', write=True))
+                restored = (home / 'install/config.php').read_text()
+                self.assertEqual('15.0.2', packs.config_value(restored, 'version'))
+                self.assertEqual('15.0.x', packs.compatible_with(restored))
+                self.assertEqual('bx_market\n', Path(args.published).read_text())
                 (home / 'new.php').write_text('later')
                 commit()
                 args.system_version = '15.0.0'
