@@ -5408,6 +5408,10 @@ html[data-density="compact"] body:not(.bx-std) {
     --bx-title-icon-box: theme('spacing.6');
     --bx-block-header-tile: theme('spacing.11');
 }
+/* Profile prompts link to the field wrapper below the fixed toolbar. */
+.bx-main .bx-form-element-wrapper:target {
+    scroll-margin-top: calc(var(--bx-header-height, theme('spacing.16')) + theme('spacing.2'));
+}
 /* The fixed bar and the space reserved below it must change together. Application measures its own header. */
 html[data-density="compact"] .bx-main:not(.bx-pt-application) :is(#bx-toolbar, #bx-toolbar-content, .bx-toolbar-items-group) {
     height: var(--bx-header-height);

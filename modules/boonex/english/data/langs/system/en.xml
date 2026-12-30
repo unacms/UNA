@@ -2381,6 +2381,12 @@
     <string name="_adm_stg_cpt_option_sys_check_fan_in_parent_context"><![CDATA[Only parent group(space, event, etc) members can join]]></string>
     <string name="_adm_stg_cpt_option_sys_search_keyword_min_len"><![CDATA[Keyword min length in site search]]></string>
     <string name="_adm_stg_cpt_option_sys_profile_bot"><![CDATA[System Bot profile]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_delay"><![CDATA[Hide dismissed profile prompts for this many seconds (0 = forever)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_fields"><![CDATA[Selected profile fields (module name followed by a colon and comma-separated field names)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_limit"><![CDATA[Maximum profile prompts to show (0 = no limit)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_mode"><![CDATA[Profile completion prompts]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_progress"><![CDATA[Show profile completion as a percentage]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_random"><![CDATA[Show profile prompts in random order]]></string>
     <string name="_adm_stg_inf_option_sys_profile_bot"><![CDATA[Choose profile which will be used as an author of system actions.]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_storage_default"><![CDATA[Default logs storage]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_level"><![CDATA[Log Level]]></string>
@@ -3925,6 +3931,11 @@
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Manage Content Filter]]></string>
+        <string name="_sys_profile_completion_all"><![CDATA[All editable fields]]></string>
+        <string name="_sys_profile_completion_dismiss"><![CDATA[Dismiss]]></string>
+        <string name="_sys_profile_completion_progress"><![CDATA[Profile {0}% complete]]></string>
+        <string name="_sys_profile_completion_required"><![CDATA[Required fields]]></string>
+        <string name="_sys_profile_completion_selected"><![CDATA[Selected fields]]></string>
         <string name="_sys_form_ps_group_custom"><![CDATA[Privacy: Custom group]]></string>
         <string name="_sys_form_display_ps_gc_members"><![CDATA[Privacy: Profiles based custom group display]]></string>
         <string name="_sys_form_display_ps_gc_memberships"><![CDATA[Privacy: Memberships based custom group display]]></string>
@@ -4902,6 +4913,7 @@
     <string name="_sys_page_block_title_privacy"><![CDATA[Privacy policy]]></string>
     <string name="_sys_page_block_title_profile_stats"><![CDATA[Profile stats]]></string>
     <string name="_sys_page_block_title_profile_avatar"><![CDATA[Profile avatar]]></string>
+    <string name="_sys_page_block_title_profile_completion"><![CDATA[Complete your profile]]></string>
     <string name="_sys_page_block_title_profile_menu"><![CDATA[Profile menu]]></string>
     <string name="_sys_page_block_title_profile_followings"><![CDATA[Profile followings]]></string>
     <string name="_sys_page_block_title_profile_membership"><![CDATA[Membership]]></string>

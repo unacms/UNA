@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_page_block_title_profile_completion"><![CDATA[Complete your profile]]></string_add>
+    <string_add name="_sys_profile_completion_progress"><![CDATA[Profile {0}% complete]]></string_add>
+    <string_add name="_sys_profile_completion_dismiss"><![CDATA[Dismiss]]></string_add>
+    <string_add name="_sys_profile_completion_required"><![CDATA[Required fields]]></string_add>
+    <string_add name="_sys_profile_completion_all"><![CDATA[All editable fields]]></string_add>
+    <string_add name="_sys_profile_completion_selected"><![CDATA[Selected fields]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_mode"><![CDATA[Profile completion prompts]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_fields"><![CDATA[Selected profile fields (module name followed by a colon and comma-separated field names)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_limit"><![CDATA[Maximum profile prompts to show (0 = no limit)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_random"><![CDATA[Show profile prompts in random order]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_delay"><![CDATA[Hide dismissed profile prompts for this many seconds (0 = forever)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_progress"><![CDATA[Show profile completion as a percentage]]></string_add>
+</resources>

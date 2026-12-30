@@ -2353,6 +2353,12 @@
     <string name="_adm_stg_cpt_option_sys_check_fan_in_parent_context"><![CDATA[Только для участников родительской группы (события, курса и т.п.)]]></string>
     <string name="_adm_stg_cpt_option_sys_search_keyword_min_len"><![CDATA[Минимальная длина слова в поиске по сайту]]></string>
     <string name="_adm_stg_cpt_option_sys_profile_bot"><![CDATA[Профиль системного бота]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_delay"><![CDATA[На сколько секунд скрывать подсказки для профиля после закрытия (0 = навсегда)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_fields"><![CDATA[Выбранные поля профиля (имя модуля, двоеточие и имена полей через запятую)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_limit"><![CDATA[Максимальное количество подсказок для профиля (0 = без ограничений)]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_mode"><![CDATA[Подсказки для заполнения профиля]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_progress"><![CDATA[Показывать процент заполнения профиля]]></string>
+    <string name="_adm_stg_cpt_option_sys_profile_completion_random"><![CDATA[Показывать подсказки для профиля в случайном порядке]]></string>
     <string name="_adm_stg_inf_option_sys_profile_bot"><![CDATA[Выберите профиль, который будет использоваться в качестве автора системных действий.]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_storage_default"><![CDATA[Система логирования по умолчанию]]></string>
     <string name="_adm_stg_cpt_option_sys_logs_level"><![CDATA[Уровень логирования]]></string>
@@ -3896,6 +3902,11 @@
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Управлять фильтром контента]]></string>
+        <string name="_sys_profile_completion_all"><![CDATA[Все доступные для изменения поля]]></string>
+        <string name="_sys_profile_completion_dismiss"><![CDATA[Скрыть]]></string>
+        <string name="_sys_profile_completion_progress"><![CDATA[Профиль заполнен на {0}%]]></string>
+        <string name="_sys_profile_completion_required"><![CDATA[Обязательные поля]]></string>
+        <string name="_sys_profile_completion_selected"><![CDATA[Выбранные поля]]></string>
         <string name="_sys_form_ps_group_custom"><![CDATA[Конфиденциальность: Пользовательская группа]]></string>
         <string name="_sys_form_display_ps_gc_members"><![CDATA[Конфиденциальность: Пользовательская группа на основании профилей]]></string>
         <string name="_sys_form_display_ps_gc_memberships"><![CDATA[Конфиденциальность: Пользовательская группа на основании членств]]></string>
@@ -4855,6 +4866,7 @@
 	<string name="_sys_page_block_title_privacy"><![CDATA[Политика конфиденциальности]]></string>
 	<string name="_sys_page_block_title_profile_stats"><![CDATA[Профиль - Статистика]]></string>
         <string name="_sys_page_block_title_profile_avatar"><![CDATA[Профиль - Аватар]]></string>
+        <string name="_sys_page_block_title_profile_completion"><![CDATA[Заполните профиль]]></string>
         <string name="_sys_page_block_title_profile_menu"><![CDATA[Профиль - Меню]]></string>
         <string name="_sys_page_block_title_profile_followings"><![CDATA[Профиль - Подписки]]></string>
 	<string name="_sys_page_block_title_profile_membership"><![CDATA[Членство]]></string>
