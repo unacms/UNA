@@ -1043,6 +1043,63 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(2 * 60, $fTotal(), 'the difference, on a total that starts now');
     }
 
+    public function testWhatAnAssistantDoesIsMarked(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $sClaude = $this->agentToken($iMember, 'Claude');
+        $sCursor = $this->agentToken($iMember, 'Cursor');
+        $fSees = fn(int $iWho, string $sTask) => $this->http('GET', 'tasks/' . $sTask, $this->auth($iWho))['json'];
+
+        // a task added by hand, claimed by an assistant
+        $aByHand = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest by hand', 'assignee_ids' => []]);
+        $this->assertNull($aByHand['agent']);
+        $aTask = $this->agentCall($sClaude, 'claimTask', ['id' => $aByHand['id'], 'body' => new stdClass()]);
+        $this->assertSchema('Task', $aTask);
+        $this->assertSame([null, ['name' => 'Claude', 'public' => false]], [$aTask['agent'], $aTask['claim']['agent']]);
+        $aSeen = $fSees($iOwner, $aByHand['id'])['claim'];
+        $this->assertSame([(string)$iMember, null], [$aSeen['holder']['id'], $aSeen['agent']], 'Others see the person alone.');
+
+        // released, and claimed by the person: the assistant's mark is gone
+        $this->agentCall($sClaude, 'releaseTaskClaim', ['id' => $aByHand['id']]);
+        $a = $this->http('POST', 'tasks/' . $aByHand['id'] . '/claim', $this->json($this->auth($iMember)), '{}');
+        $this->assertSame([200, null], [$a['status'], $a['json']['claim']['agent'] ?? null], $a['body']);
+
+        // a task and a comment by the other assistant, which others see
+        $this->agentCall($sCursor, 'getMe', []);
+        $this->agentPublic($iMember, 'Cursor', true);
+        $aAdded = $this->agentCall($sCursor, 'createTask', ['body' => ['context_id' => (string)$iGroup, 'title' => 'ApiV2TasksTest by Cursor', 'assignee_ids' => []]]);
+        $aSeen = $fSees($iOwner, $aAdded['id']);
+        $this->assertSame(['name' => 'Cursor', 'public' => true], $aSeen['agent']);
+        $aList = array_column($this->http('GET', 'tasks?context_id=' . $iGroup, $this->auth($iOwner))['json']['items'], 'agent', 'title');
+        $this->assertSame([null, 'Cursor'], [$aList['ApiV2TasksTest by hand'], $aList['ApiV2TasksTest by Cursor']['name'] ?? null]);
+
+        if ($aAdded['content_id']) {
+            $aComment = $this->agentCall($sClaude, 'createComment', ['id' => $aAdded['content_id'], 'body' => ['body' => 'Looked at it']]);
+            $this->assertSchema('Comment', $aComment);
+            $this->assertSame('Claude', $aComment['agent']['name'] ?? null);
+            $fComment = function (int $iWho) use ($aAdded, $aComment) {
+                $a = $this->http('GET', 'content/' . $aAdded['content_id'] . '/comments', $this->auth($iWho));
+                return array_column($a['json']['items'], 'agent', 'id')[$aComment['id']];
+            };
+            $this->assertSame(['Claude', null], [$fComment($iMember)['name'] ?? null, $fComment($iOwner)]);
+        }
+
+        // on the task's page: the assistant that added it, and who works on it
+        $oModule = BxDolModule::getInstance('bx_tasks');
+        $this->agentCall($sCursor, 'claimTask', ['id' => $aAdded['id'], 'body' => new stdClass()]);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $CNF = $oModule->_oConfig->CNF;
+        $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_VIEW']);
+        $oForm->initChecker($oModule->_oDb->getContentInfoById((int)$aAdded['id']));
+        $this->assertSame('Cursor', $oForm->aInputs['agent']['value'] ?? null);
+        $this->assertStringEndsWith(' · Cursor', $oForm->aInputs['claimed_by']['value'] ?? '');
+
+        // deleted, it leaves no marks
+        $oModule->serviceDeleteEntity((int)$aAdded['id']);
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_agents_marks` WHERE `object` IN ('bx_tasks_tasks', 'bx_tasks_claims') AND `object_id` = :id", ['id' => (int)$aAdded['id']]));
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_agents_marks` AS `m` INNER JOIN `sys_agents_clients` AS `c` ON `c`.`id` = `m`.`client_id` WHERE `m`.`object` = 'bx_tasks_cmts' AND `c`.`account_id` = :a", ['a' => BxDolProfile::getInstance($iMember)->getAccountId()]));
+    }
+
     protected function addBudgetEntry(array $aAuth, int $iGroup, array $aBody): array
     {
         $a = $this->http('POST', 'task-contexts/' . $iGroup . '/budget/entries', $aAuth, json_encode($aBody));

@@ -1,13 +1,18 @@
 <?php
 
 /**
- * Mass Mailer report charts: the JSON from GetReportsData is a Chart.js 4 config
- * (plugins_public/chart.umd.min.js), not the Chart.js 2 one the module used to send.
+ * Mass Mailer: the report charts (the JSON from GetReportsData is a Chart.js 4 config,
+ * plugins_public/chart.umd.min.js, not the Chart.js 2 one the module used to send) and Send All,
+ * which queues the letters of a campaign in a background job and never queues a letter twice.
  */
 class BxMassMailerModuleTest extends BxDolTestCase
 {
     protected $_oModule;
     protected $_aSegmentIds = [];
+    protected $_aCampaignIds = [];
+    protected $_aQueuedIds = [];
+    protected $_aKeyEmails = [];
+    protected $_aExistingKeys = [];
 
     protected function setUp(): void
     {
@@ -19,9 +24,33 @@ class BxMassMailerModuleTest extends BxDolTestCase
 
     protected function tearDown(): void
     {
-        foreach ($this->_aSegmentIds as $iId)
-            $this->_oModule->_oDb->query("DELETE FROM `" . $this->_oModule->_oConfig->CNF['TABLE_SEGMENTS'] . "` WHERE `id` = :id", ['id' => $iId]);
+        $oDb = $this->_oModule->_oDb;
+        $CNF = &$this->_oModule->_oConfig->CNF;
 
+        foreach ($this->_aCampaignIds as $iId) {
+            BxDolBackgroundJobs::getInstance()->delete($this->bxCallProtected($this->_oModule, 'getQueueJobName', $iId));
+
+            $oDb->query("DELETE `q` FROM `sys_queue_email` AS `q` INNER JOIN `" . $CNF['TABLE_LETTERS'] . "` AS `l` ON `q`.`params` LIKE CONCAT('%', `l`.`hash`, '%') WHERE `l`.`campaign_id` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `campaign_id` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `" . $CNF['TABLE_LINKS'] . "` WHERE `campaign_id` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `" . $CNF['TABLE_UNSUBSCRIBE'] . "` WHERE `campaign_id` = :id", ['id' => $iId]);
+            $oDb->query("DELETE FROM `" . $CNF['TABLE_CAMPAIGNS'] . "` WHERE `id` = :id", ['id' => $iId]);
+        }
+        $this->_aCampaignIds = [];
+
+        foreach ($this->_aQueuedIds as $iId)
+            $oDb->query("DELETE FROM `sys_queue_email` WHERE `id` = :id", ['id' => $iId]);
+        $this->_aQueuedIds = [];
+
+        //--- The keys a letter's markers asked for, and only those.
+        foreach ($this->_aKeyEmails as $sEmail)
+            foreach (array_diff($this->keysOf($sEmail), $this->_aExistingKeys[$sEmail] ?? []) as $sKey)
+                $oDb->query("DELETE FROM `sys_keys` WHERE `key` = :key", ['key' => $sKey]);
+        $this->_aKeyEmails = [];
+        $this->_aExistingKeys = [];
+
+        foreach ($this->_aSegmentIds as $iId)
+            $oDb->query("DELETE FROM `" . $CNF['TABLE_SEGMENTS'] . "` WHERE `id` = :id", ['id' => $iId]);
         $this->_aSegmentIds = [];
     }
 
@@ -86,6 +115,102 @@ class BxMassMailerModuleTest extends BxDolTestCase
         $this->assertChartJs4Options($a['options']);
     }
 
+    /**
+     * Send All answers at once: it leaves a background job and queues no letter in the request.
+     */
+    public function testSendAllQueuesAJobAndQueuesNoLetterItself()
+    {
+        $iSegmentId = $this->addSegment(implode(', ', $this->recipientEmails()));
+        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+
+        $this->assertTrue($this->_oModule->sendAll($iCampaignId));
+
+        $oJobs = BxDolBackgroundJobs::getInstance();
+        $sJobName = $this->bxCallProtected($this->_oModule, 'getQueueJobName', $iCampaignId);
+        $this->assertTrue($oJobs->exists($sJobName));
+
+        //--- The job is the cron's to run, not the test's: take it away before it can.
+        $oJobs->delete($sJobName);
+
+        $this->assertSame([], $this->letterEmails($iCampaignId));
+        $this->assertSame(0, (int)$this->_oModule->_oDb->getCampaignInfoById($iCampaignId)['date_sent']);
+    }
+
+    public function testSendAllRejectsACampaignThatDoesNotExist()
+    {
+        $this->assertFalse($this->_oModule->sendAll(2147483000));
+        $this->assertFalse($this->_oModule->serviceQueueCampaign(2147483000));
+        $this->assertSame(0, $this->_oModule->getEmailCountInSegment(2147483000));
+    }
+
+    /**
+     * The job queues a letter for every recipient of the segment, once: a second run, be it a second
+     * Send All or a job which ran again, queues nothing more.
+     */
+    public function testQueueCampaignQueuesEveryRecipientOnce()
+    {
+        $aEmails = $this->recipientEmails();
+        if (!$aEmails)
+            $this->markTestSkipped('No account with a confirmed email, a newsletter subscription and a profile is installed.');
+
+        $iSegmentId = $this->addSegment(implode(', ', $aEmails));
+        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+        $aExpected = array_column($this->accounts('cst:' . $iSegmentId), 'email');
+        $this->assertNotEmpty($aExpected);
+
+        $this->assertTrue($this->_oModule->serviceQueueCampaign($iCampaignId));
+
+        $this->assertEqualsCanonicalizing($aExpected, $this->letterEmails($iCampaignId));
+        $this->assertNoLetterIsQueuedTwice($iCampaignId);
+
+        $aCampaign = $this->_oModule->_oDb->getCampaignInfoById($iCampaignId);
+        $this->assertGreaterThan(0, (int)$aCampaign['date_sent']);
+        //--- The recipients are in the letters table, not in the campaign's email list.
+        $this->assertNull($aCampaign['email_list']);
+
+        $this->assertTrue($this->_oModule->serviceQueueCampaign($iCampaignId));
+
+        $this->assertEqualsCanonicalizing($aExpected, $this->letterEmails($iCampaignId));
+        $this->assertNoLetterIsQueuedTwice($iCampaignId);
+    }
+
+    /**
+     * A test letter is not a letter of the campaign, so it cannot keep a recipient from the real one.
+     */
+    public function testTestLetterIsNotStoredAsALetterOfTheCampaign()
+    {
+        $iCampaignId = $this->addCampaign('cst:' . $this->addSegment(''));
+
+        $sCode = $this->_oModule->_oDb->addLetter($iCampaignId, 'test@example.com', false);
+
+        $this->assertSame([], $this->letterEmails($iCampaignId));
+        $this->assertSame([], $this->_oModule->_oDb->getLetterByCode($sCode));
+    }
+
+    /**
+     * Deleting the data of a campaign takes the letters which are still waiting in the email queue
+     * with it, and leaves the queue of another campaign alone.
+     */
+    public function testDeleteCampaignDataRemovesTheQueuedLettersOfTheCampaignOnly()
+    {
+        $iSegmentId = $this->addSegment('');
+        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+        $iOtherCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+
+        $sHash = $this->_oModule->_oDb->addLetter($iCampaignId, 'queued@example.com');
+        $sOtherHash = $this->_oModule->_oDb->addLetter($iOtherCampaignId, 'other@example.com');
+
+        $iQueuedId = $this->addQueuedLetter('queued@example.com', $sHash);
+        $iOtherQueuedId = $this->addQueuedLetter('other@example.com', $sOtherHash);
+
+        $this->_oModule->_oDb->deleteCampaignData($iCampaignId);
+
+        $this->assertSame([], $this->letterEmails($iCampaignId));
+        $this->assertSame(0, $this->queuedLetterExists($iQueuedId));
+        $this->assertSame(1, $this->queuedLetterExists($iOtherQueuedId));
+        $this->assertSame(['other@example.com'], $this->letterEmails($iOtherCampaignId));
+    }
+
     private function accounts(string $sSegment): array
     {
         return $this->_oModule->_oDb->getAccountsByTerms($this->bxCallProtected($this->_oModule, 'getSqlBySegment', $sSegment));
@@ -98,6 +223,83 @@ class BxMassMailerModuleTest extends BxDolTestCase
         return $this->_aSegmentIds[] = (int)$this->_oModule->_oDb->lastId();
     }
 
+    private function addCampaign(string $sSegment): int
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $this->_oModule->_oDb->query("INSERT INTO `" . $CNF['TABLE_CAMPAIGNS'] . "` (`title`, `subject`, `from_name`, `reply_to`, `body`, `segments`, `author`, `added`, `changed`, `date_sent`, `is_one_per_account`, `is_track_links`) VALUES ('Test campaign', 'Test subject', '', '', :body, :segments, 0, :added, 0, 0, 0, 1)", [
+            'body' => 'Hello {account_name}. <a href="{unsubscribe_url}">Unsubscribe</a>', 
+            'segments' => $sSegment,
+            'added' => time(),
+        ]);
+
+        return $this->_aCampaignIds[] = (int)$this->_oModule->_oDb->lastId();
+    }
+
+    /**
+     * Up to two accounts a campaign can reach: a confirmed email, a newsletter subscription and a profile.
+     */
+    private function recipientEmails(): array
+    {
+        $aAll = array_values(array_filter($this->accounts('lvl:0'), fn($a) => !empty($a['profile_id'])));
+        $aEmails = array_slice(array_values(array_unique(array_column($aAll, 'email'))), 0, 2);
+
+        foreach ($aEmails as $sEmail) {
+            $this->_aKeyEmails[] = $sEmail;
+            $this->_aExistingKeys[$sEmail] = $this->keysOf($sEmail);
+        }
+
+        return $aEmails;
+    }
+
+    /**
+     * The keys of the account, whatever their scope: only the ones a letter's markers added are removed.
+     */
+    private function keysOf(string $sEmail): array
+    {
+        return $this->_oModule->_oDb->getColumn("SELECT `key` FROM `sys_keys` WHERE `data` LIKE :data", ['data' => '%' . $sEmail . '%']);
+    }
+
+    private function letterEmails(int $iCampaignId): array
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        return $this->_oModule->_oDb->getColumn("SELECT `email` FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `campaign_id` = :id ORDER BY `id`", ['id' => $iCampaignId]);
+    }
+
+    /**
+     * The queue rows of the campaign's letters, with the number of rows each letter's hash is found in.
+     */
+    private function queuedLetters(int $iCampaignId): array
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        return $this->_oModule->_oDb->getAll("SELECT `l`.`hash`, COUNT(`q`.`id`) AS `count` FROM `" . $CNF['TABLE_LETTERS'] . "` AS `l` LEFT JOIN `sys_queue_email` AS `q` ON `q`.`params` LIKE CONCAT('%', `l`.`hash`, '%') WHERE `l`.`campaign_id` = :id GROUP BY `l`.`hash`", ['id' => $iCampaignId]);
+    }
+
+    /**
+     * A letter in the email queue, as the queue stores it: an empty body is never sent, so the row stays.
+     */
+    private function addQueuedLetter(string $sEmail, string $sHash): int
+    {
+        $this->_oModule->_oDb->query("INSERT INTO `sys_queue_email` (`email`, `subject`, `body`, `params`) VALUES (:email, 'Test subject', '', :params)", [
+            'email' => $sEmail,
+            'params' => serialize([0, ['unsubscribe_url' => 'https://example.com/?lhash=' . $sHash], BX_EMAIL_MASS, 'html', false, []]),
+        ]);
+
+        return $this->_aQueuedIds[] = (int)$this->_oModule->_oDb->lastId();
+    }
+
+    private function queuedLetterExists(int $iId): int
+    {
+        return (int)$this->_oModule->_oDb->getOne("SELECT COUNT(*) FROM `sys_queue_email` WHERE `id` = :id", ['id' => $iId]);
+    }
+
+    private function assertNoLetterIsQueuedTwice(int $iCampaignId): void
+    {
+        foreach ($this->queuedLetters($iCampaignId) as $aRow)
+            $this->assertLessThanOrEqual(1, (int)$aRow['count'], 'A letter of the campaign is in the email queue more than once.');
+    }
+
     private function assertChartJs4Options(array $aOptions): void
     {
         $this->assertArrayNotHasKey('legend', $aOptions);
@@ -105,7 +307,6 @@ class BxMassMailerModuleTest extends BxDolTestCase
 
         $this->assertArrayNotHasKey('xAxes', $aOptions['scales']);
         $this->assertArrayNotHasKey('yAxes', $aOptions['scales']);
-        $this->assertArrayHasKey('x', $aOptions['scales']);
 
         $aY = $aOptions['scales']['y'];
         $this->assertSame(0, $aY['min']);

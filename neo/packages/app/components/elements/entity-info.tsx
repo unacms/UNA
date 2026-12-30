@@ -940,6 +940,10 @@ export default function ElementEntityInfo({ data, blockWrapperProps, infoOnly, i
             case 'claimed_by':
                 return infoIcon('UserRoundCheck')
 
+            // the AI assistant that added it
+            case 'agent':
+                return infoIcon('Bot')
+
             case 'lease_until':
                 return infoIcon('Timer')
 

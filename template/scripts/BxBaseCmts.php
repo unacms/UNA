@@ -189,6 +189,8 @@ class BxBaseCmts extends BxDolCmts
             $aParams['start_from'] = $aBp['start'] + $aBp['per_view'];
         }
             
+        BxDolAgentMark::prime($this->_aSystem['table'], array_column($aCmts, 'cmt_id'));
+
         $aCmtsRv = [];
         foreach ($aCmts as $aCmt) {
             $aCmtsRv[] = $this->getCommentStructure($aCmt['cmt_id'], $aBp, $aDp);
@@ -353,6 +355,8 @@ class BxBaseCmts extends BxDolCmts
         if(empty($aCmts) || !is_array($aCmts))
             return isset($aDp['show_empty']) && $aDp['show_empty'] === true ? $this->_getEmpty($aDp) : '';
 
+        BxDolAgentMark::prime($this->_aSystem['table'], array_column($aCmts, 'cmt_id'));
+
         $sCmts = '';
         foreach($aCmts as $k => $aCmt)
             $sCmts .= $this->getComment($aCmt, $aBp, $aDp);
@@ -369,6 +373,8 @@ class BxBaseCmts extends BxDolCmts
         if(empty($aCmts) || !is_array($aCmts))
             return '';
 
+        BxDolAgentMark::prime($this->_aSystem['table'], array_column($aCmts, 'cmt_id'));
+
         $sCmts = '';
         foreach($aCmts as $k => $aCmt)
             $sCmts .= $this->getComment($aCmt, $aBp, $aDp);
@@ -384,6 +390,8 @@ class BxBaseCmts extends BxDolCmts
         $aBp['count'] = count($aDp['structure']);
         $this->_prepareParams($aBp, $aDp);
         $aDp['structure'] = array_slice($aDp['structure'], $aBp['start'], $aBp[($aBp['init_view'] != -1 ? 'init' : 'per') . '_view'], true);
+
+        BxDolAgentMark::prime($this->_aSystem['table'], array_column($aDp['structure'], 'id'));
 
         $sCmts = '';
         foreach($aDp['structure'] as $iCmtId => $aCmt)
@@ -1377,6 +1385,8 @@ class BxBaseCmts extends BxDolCmts
                     $this->_oQuery->updateUniqId(['status_admin' => $sStatusAdmin], ['id' => $iCmtUniqId]);
         } 
         else {
+            BxDolAgentMark::add($this->_aSystem['table'], $iCmtId, $iCmtAuthorId);
+
             $iCmtUniqId = $this->_oQuery->getUniqId($this->_aSystem['system_id'], $iCmtId, [
                 'author_id' => $iCmtAuthorId, 
                 'status_admin' => $this->getStatusAdmin()

@@ -58,17 +58,97 @@ class TaskNumbersTest extends BxDolIntegrationTestCase
     {
         $this->assertSame('UCT', $this->_oModule->getPrefixCandidates('UNA Core Team', 5)[0]);
         $this->assertSame('MAR', $this->_oModule->getPrefixCandidates('Marketing', 5)[0]);
+        $this->assertSame('GME', $this->_oModule->getPrefixCandidates('G-Med', 5)[0]);
+        $this->assertSame('SEL', $this->_oModule->getPrefixCandidates('Sellout Crowds', 5)[0]);
+        $this->assertSame('HFO', $this->_oModule->getPrefixCandidates('1HFOneHumanFam', 5)[0]);
         // Cyrillic, by code points: "Veb studiya"
-        $this->assertSame('VS', $this->_oModule->getPrefixCandidates("\u{0412}\u{0435}\u{0431} \u{0441}\u{0442}\u{0443}\u{0434}\u{0438}\u{044F}", 5)[0]);
+        $this->assertSame('VEB', $this->_oModule->getPrefixCandidates("\u{0412}\u{0435}\u{0431} \u{0441}\u{0442}\u{0443}\u{0434}\u{0438}\u{044F}", 5)[0]);
         $this->assertSame('CAF', $this->_oModule->getPrefixCandidates('Caf' . "\u{00E9}", 5)[0]);
+        $this->assertSame('AB', $this->_oModule->getPrefixCandidates('AB', 5)[0]);
         // nothing to make a prefix of: T and the community's id
         $this->assertSame(['T5'], $this->_oModule->getPrefixCandidates('2024 !!!', 5));
 
         $aCandidates = $this->_oModule->getPrefixCandidates('Marketing', 5);
-        $this->assertContains('MARK', $aCandidates, 'A longer start follows a taken prefix.');
-        $this->assertContains('MAR2', $aCandidates);
+        $this->assertSame('MAK', $aCandidates[1], 'Other letters of the name follow a taken prefix.');
+        $this->assertContains('MA2', $aCandidates);
+        $this->assertSame('T5', array_pop($aCandidates));
         foreach ($aCandidates as $sCandidate)
-            $this->assertMatchesRegularExpression('/^[A-Z][A-Z0-9]{1,9}$/', $sCandidate);
+            $this->assertMatchesRegularExpression('/^[A-Z][A-Z0-9]{2}$/', $sCandidate);
+    }
+
+    public function testImportedTaskKeepsItsNumber()
+    {
+        $sPrefix = $this->bxPrefix();
+
+        // a community without a prefix takes the one of the first task imported
+        $iTask = $this->bxTask($this->_iContextA);
+        $this->_oModule->setImportedIdentifier($sPrefix . '-100');
+        $this->assertSame(100, $this->_oModule->assignNumber($iTask));
+        $this->assertSame($sPrefix . '-100', $this->_oModule->getIdentifier($iTask));
+
+        $iLower = $this->bxTask($this->_iContextA);
+        $this->_oModule->setImportedIdentifier($sPrefix . '-7');
+        $this->assertSame(7, $this->_oModule->assignNumber($iLower));
+
+        $this->assertSame(101, $this->_oModule->assignNumber($this->bxTask($this->_iContextA)), 'A new task follows the highest number.');
+
+        $this->_oModule->setImportedIdentifier($sPrefix . '-100');
+        $this->assertSame(102, $this->_oModule->assignNumber($this->bxTask($this->_iContextA)), 'A taken number is not given twice.');
+
+        $this->_oModule->setImportedIdentifier($this->bxPrefix() . '-500');
+        $this->assertSame(103, $this->_oModule->assignNumber($this->bxTask($this->_iContextA)), 'A number of another prefix is not taken.');
+
+        $this->_oModule->setImportedIdentifier($sPrefix . '-900');
+        $this->assertSame(1, $this->_oModule->assignNumber($this->bxTask($this->_iContextB)), 'A prefix of another community is not taken.');
+
+        $sNew = $this->bxPrefix();
+        $this->assertTrue($this->_oModule->setContextPrefix($this->_iContextA, $sNew));
+        $iFormer = $this->bxTask($this->_iContextA);
+        $this->_oModule->setImportedIdentifier($sPrefix . '-800');
+        $this->assertSame(104, $this->_oModule->assignNumber($iFormer), 'A number of a former prefix is not taken.');
+        $this->assertSame($sNew . '-104', $this->_oModule->getIdentifier($iFormer));
+    }
+
+    public function testMigrationReplacesPrefixesMadeOfIds()
+    {
+        $oDb = BxDolDb::getInstance();
+        $aProfile = $oDb->getRow("SELECT p.id, d.fullname AS name FROM sys_profiles p INNER JOIN bx_persons_data d ON d.id = p.content_id WHERE p.type = 'bx_persons' AND d.fullname REGEXP '^[A-Za-z]{3}' AND p.id NOT IN (SELECT id FROM bx_tasks_contexts) ORDER BY p.id LIMIT 1");
+        if (!$aProfile)
+            $this->markTestSkipped('No person without tasks.');
+
+        // tearDown removes the rows of this community
+        $iNoName = $this->_iContextA;
+        $this->_iContextA = $iId = (int)$aProfile['id'];
+        $sOld = 'T' . $iId;
+        $sCustom = $this->bxPrefix();
+        try {
+            $this->assertTrue($this->_oModule->setContextPrefix($iId, $sOld));
+            $this->assertTrue($this->_oModule->setContextPrefix($iNoName, 'T' . $iNoName));
+            $this->assertTrue($this->_oModule->setContextPrefix($this->_iContextB, $sCustom));
+            $iTask = $this->bxTask($iId);
+            $this->_oModule->assignNumber($iTask);
+            BxDolPageQuery::insertSeoLink('bx_tasks', 'view-task', 'id', (string)$iTask, mb_strtolower($sOld) . '-1');
+
+            $sFile = BX_DIRECTORY_PATH_MODULES . 'boonex/tasks/migrations/2026123000_install_three_letter_prefixes.php';
+            include $sFile;
+            include $sFile;
+
+            $sNew = $oDb->getOne("SELECT prefix FROM bx_tasks_contexts WHERE id = :id", ['id' => $iId]);
+            $this->assertMatchesRegularExpression('/^[A-Z][A-Z0-9]{2}$/', $sNew);
+            // the migration's copy of the rules gives what the module does
+            foreach ($this->_oModule->getPrefixCandidates($aProfile['name'], $iId) as $sCandidate)
+                if ($this->_oModule->isPrefixAvailable($sCandidate, $iId))
+                    break;
+            $this->assertSame($sCandidate, $sNew);
+
+            $this->assertSame(mb_strtolower($sNew) . '-1', $oDb->getOne("SELECT uri FROM sys_seo_links WHERE module = 'bx_tasks' AND param_value = :id", ['id' => (string)$iTask]));
+            $this->assertSame($iTask, $this->_oModule->getContentIdByIdentifier($sOld . '-1'), 'The former link still finds the task.');
+            $this->assertSame('T' . $iNoName, $oDb->getOne("SELECT prefix FROM bx_tasks_contexts WHERE id = :id", ['id' => $iNoName]), 'No name, no change.');
+            $this->assertSame($sCustom, $oDb->getOne("SELECT prefix FROM bx_tasks_contexts WHERE id = :id", ['id' => $this->_iContextB]), 'A prefix of its own stays.');
+        } finally {
+            $oDb->query("DELETE FROM bx_tasks_contexts WHERE id = :id", ['id' => $iNoName]);
+            $oDb->query("DELETE FROM bx_tasks_prefixes WHERE context_id = :id", ['id' => $iNoName]);
+        }
     }
 
     public function testNumbersCountPerCommunityAndStayWithTheTask()

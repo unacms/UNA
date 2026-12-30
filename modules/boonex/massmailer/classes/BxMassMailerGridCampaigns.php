@@ -104,9 +104,11 @@ class BxMassMailerGridCampaigns extends BxTemplGrid
         if($oForm->isSubmittedAndValid()) {
             $mixedResult = $this->_oModule->sendAll($iId);
             if($mixedResult !== false)
-                return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'blink' => $mixedResult]);
-            else
-                return $this->_bIsApi ? [bx_api_get_msg($mixedResult)] : echoJson(['msg' => $mixedResult]);
+                return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'toast' => _t('_bx_massmailer_txt_send_all_queued')]);
+            else {
+                $sMsg = _t('_bx_massmailer_txt_send_all_error');
+                return $this->_bIsApi ? [bx_api_get_msg($sMsg)] : echoJson(['msg' => $sMsg]);
+            }
         }
         else {
             if($this->_bIsApi)

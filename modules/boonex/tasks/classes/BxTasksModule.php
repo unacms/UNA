@@ -27,12 +27,13 @@ define('BX_TASKS_QUESTION_POSTING', -1);
 class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 {
     /** The longest prefix of task numbers: UNA-12 has the prefix UNA. */
-    const PREFIX_MAX = 10;
     const PREFIX_PATTERN = '/^[A-Za-z][A-Za-z0-9]{1,9}$/';
+    const IDENTIFIER_PATTERN = '/^([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]{0,8})$/';
 
     protected $_aTimeRights = [];
     /** The current prefixes of communities (id => prefix, 0 for the tasks in none), once per request. */
     protected $_aPrefixes = [];
+    protected $_sImportedIdentifier = '';
 
     function __construct(&$aModule)
     {
@@ -1972,35 +1973,70 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
     }
 
     /**
-     * The prefixes to try for a community, the best first: the initials of its name (UNA Core Team:
-     * UCT) or the start of a one word name (Marketing: MAR), then longer starts and numbers.
+     * The prefixes to try for a community, the best first. They have 3 characters: the initials of
+     * a name of 3 words or more (UNA Core Team: UCT), otherwise the start of the name (Marketing:
+     * MAR, G-Med: GME). When these are taken: other letters of the name in their order (MAK), then
+     * numbers (MA2). Only a name of 2 letters gives a prefix of 2.
+     * The migration 2026123000_install_three_letter_prefixes.php has a copy of it.
      */
     public function getPrefixCandidates($sName, $iContextId)
     {
         $sName = preg_replace('/[^\x20-\x7E]+/', ' ', $this->_transliterate((string)$sName));
-        $aWords = preg_split('/[^A-Z0-9]+/', strtoupper($sName), -1, PREG_SPLIT_NO_EMPTY);
         // a prefix starts with a letter
-        while($aWords && ctype_digit($aWords[0][0]))
-            array_shift($aWords);
+        $sName = preg_replace('/^[^A-Z]+/', '', strtoupper($sName));
+        $aWords = preg_split('/[^A-Z0-9]+/', $sName, -1, PREG_SPLIT_NO_EMPTY);
+        $sAll = substr(implode('', $aWords), 0, 32);
 
         $aResult = [];
-        if($aWords) {
-            $sAll = implode('', $aWords);
-            $sBase = count($aWords) > 1 ? implode('', array_map(function($sWord) { return $sWord[0]; }, array_slice($aWords, 0, 4))) : substr($sAll, 0, 3);
-            if(strlen($sBase) < 2)
-                $sBase = substr($sAll, 0, 3);
+        if(strlen($sAll) >= 2) {
+            if(count($aWords) > 2)
+                $aResult[] = $aWords[0][0] . $aWords[1][0] . $aWords[2][0];
+            $aResult[] = substr($sAll, 0, 3);
 
-            if(strlen($sBase) >= 2) {
-                $aResult[] = $sBase;
-                for($i = 4; $i <= min(strlen($sAll), self::PREFIX_MAX); $i++)
-                    $aResult[] = substr($sAll, 0, $i);
-                for($i = 2; $i <= 99; $i++)
-                    $aResult[] = substr($sBase, 0, self::PREFIX_MAX - strlen((string)$i)) . $i;
-            }
+            for($i = 1; $i < strlen($sAll) - 1; $i++)
+                for($j = $i + 1; $j < strlen($sAll); $j++)
+                    $aResult[] = $sAll[0] . $sAll[$i] . $sAll[$j];
+            for($i = 2; $i <= 9; $i++)
+                $aResult[] = substr($sAll, 0, 2) . $i;
+            for($i = 10; $i <= 99; $i++)
+                $aResult[] = $sAll[0] . $i;
         }
         $aResult[] = 'T' . (int)$iContextId;
 
         return array_values(array_filter(array_unique($aResult), [$this, 'isPrefixValid']));
+    }
+
+    /**
+     * The number a task has where it is imported from (ART-100): the next task added takes it, when
+     * its community has that prefix (one without a prefix gets it) and the number is free.
+     */
+    public function setImportedIdentifier($sIdentifier)
+    {
+        $this->_sImportedIdentifier = (string)$sIdentifier;
+    }
+
+    /**
+     * Takes the number a task is imported with, under the lock of its community's prefix.
+     * @return int the number, 0 when the task has to get the next one
+     */
+    protected function _takeImportedNumber($iContextId)
+    {
+        $sIdentifier = $this->_sImportedIdentifier;
+        $this->_sImportedIdentifier = '';
+        if(!preg_match(self::IDENTIFIER_PATTERN, $sIdentifier, $aMatches))
+            return 0;
+
+        $sPrefix = strtoupper($aMatches[1]);
+        $this->_oDb->addContextRow($iContextId);
+        $sCurrent = $this->_oDb->getContextPrefix($iContextId);
+        if($sCurrent === '' && $this->_oDb->reservePrefix($sPrefix, $iContextId) && $this->_oDb->updateContextPrefix($iContextId, $sPrefix, ''))
+            $sCurrent = $sPrefix;
+
+        // a former prefix doesn't count: the task would get the number with the current one
+        if($sCurrent !== $sPrefix)
+            return 0;
+
+        return $this->_oDb->takeNumber($iContextId, (int)$aMatches[2]) ? (int)$aMatches[2] : 0;
     }
 
     /**
@@ -2021,7 +2057,8 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         // the prefix is read under the lock, so a prefix change can't come between it and the link
         $iResult = 0;
-        if(($sPrefix = $this->getContextPrefix($iContextId, true)) !== '' && ($iNumber = $this->_oDb->getNextNumber($iContextId)) && $this->_oDb->setTaskNumber($iContentId, $iContextId, $iNumber)) {
+        $iImported = $this->_takeImportedNumber($iContextId);
+        if(($sPrefix = $this->getContextPrefix($iContextId, true)) !== '' && ($iNumber = $iImported ?: $this->_oDb->getNextNumber($iContextId)) && $this->_oDb->setTaskNumber($iContentId, $iContextId, $iNumber)) {
             // a link the task got before its number takes it too
             $this->_oDb->updateSeoLinksByTask($iContentId, mb_strtolower($sPrefix . '-' . $iNumber));
             $iResult = $iNumber;
@@ -2074,7 +2111,7 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
      */
     public function getContentIdByIdentifier($sIdentifier)
     {
-        if(!is_string($sIdentifier) || !preg_match('/^([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]{0,9})$/', $sIdentifier, $aMatches))
+        if(!is_string($sIdentifier) || !preg_match(self::IDENTIFIER_PATTERN, $sIdentifier, $aMatches))
             return 0;
 
         return $this->_oDb->getTaskIdByNumber(strtoupper($aMatches[1]), (int)$aMatches[2]);
@@ -2743,6 +2780,8 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
         $iNow = time();
         if(!$this->_oDb->claimTask($iContentId, $iProfileId, $iNow + (int)$iLease))
             return false;
+
+        BxDolAgentMark::replace($CNF['MARK_CLAIM'], $iContentId, $iProfileId);
 
         $this->_logState($iContentId, BX_TASKS_STATE_IN_PROGRESS);
 

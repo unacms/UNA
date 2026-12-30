@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import type { AgentMarkData } from 'app/ui/atoms/agent-mark';
 
 /** UNA API payloads are loosely shaped; known fields are listed, the rest stays open. */
 type Loose = Record<string, any>;
@@ -82,6 +83,8 @@ export type Jot = Loose & {
     menu?: ApiMenu;
     reactions?: Loose;
     author_data?: ProfileData;
+    /** The AI assistant that sent it in the author's name. */
+    agent?: AgentMarkData | null;
     /** A video call message: who started the call, when (unix time), and whether it goes on. */
     call?: JotCall | null;
 };
