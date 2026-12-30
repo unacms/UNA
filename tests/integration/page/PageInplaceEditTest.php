@@ -942,6 +942,43 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertSame(1, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sA, $sB]])['code']);
     }
 
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testLanguageBlockRequiresARowChangeOnlyForNewBindings(bool $bDeleted): void
+    {
+        $this->bxLoginAsAdmin();
+        $sBody = $this->_addKey('Original body');
+        $iBlock = $this->_addBlock('lang', $sBody);
+        $aBlock = ['id' => $iBlock, 'title' => '', 'content' => $sBody];
+        $oForm = new BxTemplStudioFormView([
+            'form_attrs' => ['id' => 'adm-bp-block-edit', 'method' => 'post'],
+            'params' => ['db' => ['table' => 'sys_pages_blocks', 'key' => 'id', 'uri' => '', 'uri_title' => '', 'submit_name' => 'do_submit']],
+            'inputs' => [
+                'title' => ['name' => 'title', 'type' => 'text_translatable', 'value' => '', 'db' => ['pass' => 'Xss']],
+                'content' => ['name' => 'content', 'type' => 'textarea_translatable', 'value' => $sBody, 'db' => ['pass' => 'XssHtml']],
+            ],
+        ]);
+        if ($bDeleted) {
+            $oStatement = $this->_oPdo->prepare('DELETE FROM sys_pages_blocks WHERE id = :id');
+            $oStatement->execute(['id' => $iBlock]);
+        }
+
+        $aPost = $_POST;
+        try {
+            $_POST = ['title-en' => $bDeleted ? 'Deleted title' : '', 'content' => $sBody, 'content-en' => 'New body'];
+            $mResult = $oForm->updateBuilderItem($aBlock);
+            $aLabels = BxDolDb::getInstance()->getColumn("SELECT `Key` FROM sys_localization_keys WHERE `Key` LIKE :pattern", [
+                'pattern' => '_sys_builder_label_' . $iBlock . '_%',
+            ]);
+            $this->_aKeys = array_merge($this->_aKeys, $aLabels);
+            $this->assertSame($bDeleted ? false : 1, $mResult);
+            $this->assertSame([], $aLabels);
+            $this->assertSame($bDeleted ? 'Original body' : 'New body', $this->_string($sBody));
+        } finally {
+            $_POST = $aPost;
+        }
+    }
+
     public function testStudioBlockEditPreservesTheSharedMenuLabel(): void
     {
         setParam('sys_page_inplace_edit', 'on');

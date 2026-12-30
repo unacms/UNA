@@ -56,15 +56,21 @@ class BxDolStudioForm extends BxBaseFormView
 
     function update($val, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
     {
+        return $this->updateRowAndTranslations($val, $aValsToAdd, false, $aTrackTextFieldsChanges);
+    }
+
+    private function updateRowAndTranslations($val, $aValsToAdd, bool $bRequireChange, &$aTrackTextFieldsChanges = null)
+    {
         $sAction = 'update';
         $this->processTranslationsKey($sAction);
 
         $mixedResult = parent::update($val, $aValsToAdd, $aTrackTextFieldsChanges);
-        if($mixedResult === false) 
-            return $mixedResult;
+        // A new binding must change the row. A translated body alone can legitimately leave it unchanged.
+        if ($mixedResult === false || ($bRequireChange && !$mixedResult)) {
+            return false;
+        }
 
-        $mixedResult += (int)$this->processTranslations($sAction);
-        return $mixedResult;
+        return $mixedResult + (int)$this->processTranslations($sAction);
     }
 
     /**
@@ -101,8 +107,8 @@ class BxDolStudioForm extends BxBaseFormView
                 $aChanged[$sField] = $sKey;
             }
 
-            $mixedResult = $this->update((int)$aItem['id'], $aChanged + $aExtra);
-            $bSaved = $mixedResult !== false && (!$aChanged || $mixedResult > 0);
+            $mixedResult = $this->updateRowAndTranslations((int)$aItem['id'], $aChanged + $aExtra, !empty($aChanged));
+            $bSaved = $mixedResult !== false;
             if (!$bSaved) {
                 return false;
             }
