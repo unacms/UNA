@@ -219,6 +219,7 @@
     "payment_init_error": "Ошибка инициализации PaymentSheet:",
     "payment_error": "Ошибка при оплате:",
     "payment_success_message": "Оплата прошла успешно!",
+    "payment_failed": "Не удалось завершить оплату. Попробуйте ещё раз.",
     "media_permission_camera_title": "Доступ к камере",
     "media_permission_library_title": "Доступ к фото",
     "media_permission_denied": "Разрешение отклонено. Вы можете включить его в Настройках.",

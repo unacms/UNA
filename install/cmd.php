@@ -48,7 +48,7 @@ class BxDolInstallCmd
             'admin_username' => 'Site Operator', // the operator's account; an account name, not a role
             'admin_password' => 'unauna',
             'language' => 'en',
-            'modules' => 'persons', // comma separated module URIs, the web installer preselects a starter set instead
+            'modules' => 'persons,oauth2', // comma separated module URIs, the web installer preselects a starter set instead
             'oauth_key' => '',
             'oauth_secret' => '',
         );

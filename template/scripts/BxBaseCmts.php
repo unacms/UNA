@@ -1393,6 +1393,10 @@ class BxBaseCmts extends BxDolCmts
                 'author_id' => $iCmtAuthorId, 
                 'status_admin' => $this->getStatusAdmin()
             ]);
+
+            // the author's uploads given by id (API v2 `media_ids`)
+            if(!empty($aValues['cmt_image']))
+                $oForm->processImages($this, 'cmt_image', $iCmtUniqId, $iCmtId, $iCmtAuthorId, true);
         }
 
         if($iCmtParentId && !$iEditedCmtId) {

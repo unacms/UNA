@@ -57,3 +57,27 @@ export function resolveConductorAddon(addon: ConductorAddonInput, show: ShowNavC
 
     return addon;
 }
+
+type AddonRoute = { link?: string; item?: { name?: string; addon?: ConductorAddonInput } };
+
+/**
+ * A route with its counter from newer menu items (matched by the item's name). The same route when its
+ * item is not among them or the count did not change.
+ */
+export function withFreshAddon<R extends AddonRoute>(route: R, menuItems: unknown): R {
+    const name = route.item?.name;
+    if (!name || !Array.isArray(menuItems)) return route;
+    const fresh = menuItems.find((item) => item?.name === name);
+    if (!fresh || route.item?.addon === fresh.addon) return route;
+    return {
+        ...route,
+        item: { ...route.item, addon: fresh.addon },
+        addon: buildConductorRouteAddon(fresh.addon, route.link ?? ''),
+    };
+}
+
+/** All routes with the counters of newer menu items; the same array when nothing changed. */
+export function withFreshAddons<R extends AddonRoute>(routes: R[], menuItems: unknown): R[] {
+    const next = routes.map((route) => withFreshAddon(route, menuItems));
+    return next.some((route, i) => route !== routes[i]) ? next : routes;
+}

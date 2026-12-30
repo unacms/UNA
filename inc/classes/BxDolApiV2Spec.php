@@ -37,6 +37,7 @@ class BxDolApiV2Spec
         'reactions' => 'Reactions to what an activity shows',
         'notifications' => 'What happened around the viewer',
         'conversations' => 'Private conversations between profiles',
+        'chats' => 'Messenger: the viewer\'s chats, and the messages, files and reactions in them',
         'uploads' => 'Photos and videos uploaded for a post before it is sent, and pictures for a text',
         'editor' => 'What a rich text editor asks the site for: hashtags to suggest and a link\'s preview card',
         'search' => 'People, groups, content and discussions found by words',
