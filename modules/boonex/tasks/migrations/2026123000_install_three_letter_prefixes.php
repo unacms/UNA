@@ -96,6 +96,10 @@
             throw new RuntimeException('Cannot lock the task prefix of context ' . $iContext);
 
         try {
+            // an administrator may have changed the prefix before the lock was taken
+            if (!$oDb->getOne("SELECT 1 FROM bx_tasks_contexts WHERE id = :id AND prefix = CONCAT('T', id)", ['id' => $iContext]))
+                continue;
+
             foreach ($fCandidates($sName) as $sPrefix) {
                 $aPrefix = ['prefix' => $sPrefix, 'id' => $iContext];
                 $oDb->query("INSERT IGNORE INTO bx_tasks_prefixes (prefix, context_id, added) VALUES (:prefix, :id, UNIX_TIMESTAMP())", $aPrefix);

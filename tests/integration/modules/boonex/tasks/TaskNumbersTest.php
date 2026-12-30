@@ -100,6 +100,13 @@ class TaskNumbersTest extends BxDolIntegrationTestCase
 
         $this->_oModule->setImportedIdentifier($sPrefix . '-900');
         $this->assertSame(1, $this->_oModule->assignNumber($this->bxTask($this->_iContextB)), 'A prefix of another community is not taken.');
+
+        $sNew = $this->bxPrefix();
+        $this->assertTrue($this->_oModule->setContextPrefix($this->_iContextA, $sNew));
+        $iFormer = $this->bxTask($this->_iContextA);
+        $this->_oModule->setImportedIdentifier($sPrefix . '-800');
+        $this->assertSame(104, $this->_oModule->assignNumber($iFormer), 'A number of a former prefix is not taken.');
+        $this->assertSame($sNew . '-104', $this->_oModule->getIdentifier($iFormer));
     }
 
     public function testMigrationReplacesPrefixesMadeOfIds()

@@ -2028,10 +2028,12 @@ class BxTasksModule extends BxBaseModTextModule implements iBxDolCalendarService
 
         $sPrefix = strtoupper($aMatches[1]);
         $this->_oDb->addContextRow($iContextId);
-        if($this->_oDb->getContextPrefix($iContextId) === '' && $this->_oDb->reservePrefix($sPrefix, $iContextId))
-            $this->_oDb->updateContextPrefix($iContextId, $sPrefix, '');
+        $sCurrent = $this->_oDb->getContextPrefix($iContextId);
+        if($sCurrent === '' && $this->_oDb->reservePrefix($sPrefix, $iContextId) && $this->_oDb->updateContextPrefix($iContextId, $sPrefix, ''))
+            $sCurrent = $sPrefix;
 
-        if($this->_oDb->getPrefixContextId($sPrefix) !== (int)$iContextId)
+        // a former prefix doesn't count: the task would get the number with the current one
+        if($sCurrent !== $sPrefix)
             return 0;
 
         return $this->_oDb->takeNumber($iContextId, (int)$aMatches[2]) ? (int)$aMatches[2] : 0;

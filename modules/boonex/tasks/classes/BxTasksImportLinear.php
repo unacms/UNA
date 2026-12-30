@@ -183,8 +183,12 @@ class BxTasksImportLinear extends BxDol
         ];
 
         $this->_oModule->setImportedIdentifier($sIdentifier);
-        $aResult = $this->_oModule->serviceEntityAddForcedly($iProfileAuthor, $aEntry);
-        $this->_oModule->setImportedIdentifier('');
+        try {
+            $aResult = $this->_oModule->serviceEntityAddForcedly($iProfileAuthor, $aEntry);
+        }
+        finally {
+            $this->_oModule->setImportedIdentifier('');
+        }
         $bResult = ($aResult['code'] ?? 1) == 0;
 
         if($bResult && ($aContentInfo = $aResult['content'] ?? false) && is_array($aContentInfo)) {
