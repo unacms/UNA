@@ -31,7 +31,7 @@ function comment(id: string, over: Partial<Comment> = {}): Comment {
         replies: 0,
         pinned: false,
         created_at: '2026-11-01T00:00:00Z',
-        viewer: { reaction: null, favorited: false, can_react: true, can_comment: true, can_edit: true, can_delete: true },
+        viewer: { reaction: null, favorited: false, can_react: true, can_comment: true, can_edit: true, can_delete: true, can_delete_content: false },
         ...over,
     };
 }

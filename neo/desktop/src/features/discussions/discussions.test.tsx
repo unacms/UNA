@@ -92,7 +92,7 @@ const reply = (id: string, body: string): Schema<'Comment'> => ({
     replies: 0,
     pinned: false,
     created_at: '2026-11-05T10:00:00Z',
-    viewer: { reaction: null, favorited: false, can_react: true, can_comment: true, can_edit: false, can_delete: false },
+    viewer: { reaction: null, favorited: false, can_react: true, can_comment: true, can_edit: false, can_delete: false, can_delete_content: false },
 });
 
 type Answer = { status: number; body?: unknown };
