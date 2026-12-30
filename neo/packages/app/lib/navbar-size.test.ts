@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarSize, navbarBarClass, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, navbarSkeletonFromOutline, navbarSkeletonLabelWidth, resolveNavbarLook } from './navbar-size.ts';
+import { NAVBAR_LOOK_DEFAULT, NAVBAR_SIZES, navbarSize, navbarBarClass, navbarHitArea, navbarLookPadding, navbarRadius, navbarRadiusValue, navbarSkeleton, navbarSkeletonFromOutline, navbarSkeletonLabelWidth, resolveNavbarLook, type NavbarLook } from './navbar-size.ts';
 import { NAVBAR_TAB_PADDING } from './navbar-fit.ts';
 
 test('compact tabs and More follow the control heights without changing the Studio shape', () => {
@@ -88,4 +88,18 @@ test('a placeholder label is about as wide as its text', () => {
     assert.equal(navbarSkeletonLabelWidth({ size: 'small', shape: 'capsule' }, 5), 38);
     assert.equal(navbarSkeletonLabelWidth({ size: 'mini', shape: 'capsule' }, 5), 33);
     assert.equal(navbarSkeletonLabelWidth(NAVBAR_LOOK_DEFAULT, 1), 16, 'never thinner than a short word');
+});
+
+test('a tab\'s interactive area is 44px tall, or the tab itself when it is taller', () => {
+    const area = (look: NavbarLook) => {
+        const added = navbarHitArea(look).match(/^hit-area-(\d+)$/);
+        return navbarSize(look).height + 2 * Number(added?.[1] ?? 0);
+    };
+    const compactHeights = { mini: 24, small: 32, regular: 36, large: 44 };
+    for (const size of ['mini', 'small', 'regular'] as const) {
+        assert.equal(area({ size, shape: 'capsule' }), 44, size);
+        assert.equal(area({ size, shape: 'capsule', compactHeights }), 44, `compact ${size}`);
+    }
+    assert.equal(navbarHitArea({ size: 'regular', shape: 'rounded' }), '');
+    assert.equal(navbarHitArea({ size: 'large', shape: 'rounded' }), '');
 });
