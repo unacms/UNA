@@ -69,8 +69,13 @@ class BxDolProfileCompletion
 
         // A tab left open while switching profiles must never dismiss the new profile's prompts.
         if (($_POST[self::DISMISS] ?? '') === (string)$iProfile && is_string($_POST['csrf_token'] ?? null)
-            && BxDolForm::isCsrfTokenValid($_POST['csrf_token']) && $oQuery->updateProfileTrack($iProfile, self::DISMISS) !== false)
+            && BxDolForm::isCsrfTokenValid($_POST['csrf_token']) && $oQuery->updateProfileTrack($iProfile, self::DISMISS) !== false) {
+            if (!bx_get('dynamic') && !headers_sent() && str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/')) {
+                header('Location: ' . bx_get_self_url(), true, 303);
+                exit;
+            }
             return '';
+        }
 
         $aLinks = [];
         foreach ($aResult['questions'] as $aQuestion)
@@ -131,8 +136,8 @@ class BxDolProfileCompletion
         if (!$sName || empty($aInput['caption']) || !BxDolForm::isVisible($aInput)
             || isset($aInput['attrs']['disabled']) || isset($aInput['attrs']['readonly'])
             || str_starts_with($sName, 'allow_') || !in_array($aInput['type'], [
-                'text', 'textarea', 'select', 'select_multiple', 'radio', 'checkbox_set',
-                'datepicker', 'datetime', 'number', 'files', 'location'
+                'text', 'textarea', 'select', 'select_multiple', 'radio_set', 'checkbox_set',
+                'datepicker', 'dateselect', 'datetime', 'number', 'files', 'location'
             ], true))
             return false;
 
@@ -150,11 +155,32 @@ class BxDolProfileCompletion
             return empty($mixedValue);
         if (is_array($mixedValue))
             return !$mixedValue;
-        if ($aInput['type'] === 'datepicker' && $mixedValue === '0000-00-00')
-            return true;
+        if (in_array($aInput['type'], ['datepicker', 'dateselect', 'datetime'], true))
+            return in_array((string)$mixedValue, ['', '0', '0000-00-00', '0000-00-00 00:00:00'], true);
+        if ($mixedValue === 0 || $mixedValue === '0') {
+            if (in_array($aInput['type'], ['checkbox_set', 'select_multiple'], true))
+                return true;
+            if (in_array($aInput['type'], ['select', 'radio_set'], true))
+                return !self::hasZeroOption($aInput['values'] ?? []);
+        }
         if ($aInput['type'] === 'textarea' && !empty($aInput['html']))
             $mixedValue = bx_html_to_plain_text((string)$mixedValue);
 
         return trim((string)$mixedValue) === '';
+    }
+
+    // Options may be keyed by value or supplied as an ordered list of key/value pairs.
+    private static function hasZeroOption($aValues)
+    {
+        if (!is_array($aValues))
+            return false;
+
+        foreach ($aValues as $mixedKey => $mixedOption) {
+            $mixedValue = is_array($mixedOption) ? ($mixedOption['key'] ?? null) : $mixedKey;
+            if ($mixedValue === 0 || $mixedValue === '0')
+                return true;
+        }
+
+        return false;
     }
 }

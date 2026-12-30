@@ -62,4 +62,25 @@ class ProfileCompletionTest extends BxDolTestCase
         $this->assertTrue(BxDolProfileCompletion::isDismissed(10, 5, 14));
         $this->assertFalse(BxDolProfileCompletion::isDismissed(10, 5, 15));
     }
+
+    public function testStudioDatesSetsAndZeroValuedChoices(): void
+    {
+        $aInputs = [];
+        $aData = [];
+        foreach ([
+            ['datepicker', 0], ['datetime', '0000-00-00 00:00:00'], ['datetime', '0'], ['dateselect', '0000-00-00'],
+            ['checkbox_set', 0], ['select_multiple', '0'], ['radio_set', ''], ['select', 0, [1 => 'One']],
+            ['radio_set', 0, [['key' => 1, 'value' => 'One']]],
+            ['number', 0], ['text', '0'], ['select', '0', [0 => 'Zero']],
+            ['radio_set', 0, [['key' => '0', 'value' => 'Zero']]], ['select_multiple', 8], ['datetime', 123]
+        ] as $i => $aField) {
+            $sName = 'custom_' . $i;
+            $aInputs[] = ['name' => $sName, 'caption' => $sName, 'type' => $aField[0],
+                'required' => true, 'values' => $aField[2] ?? []];
+            $aData[$sName] = $aField[1];
+        }
+        $aResult = BxDolProfileCompletion::questions($aInputs, $aData, 'required', [], 0, false);
+        $this->assertSame(array_slice(array_keys($aData), 0, 9), array_column($aResult['questions'], 'name'));
+        $this->assertSame(40, $aResult['percent']);
+    }
 }
