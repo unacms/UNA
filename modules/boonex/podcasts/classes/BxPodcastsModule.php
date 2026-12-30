@@ -341,13 +341,15 @@ class BxPodcastsModule extends BxBaseModTextModule
 
         $CNF = &$this->_oConfig->CNF;
 
-        return parent::serviceEntityAllActions ([$iMediaId, $aMediaInfo], array_merge([
+        $mixedActions = parent::serviceEntityAllActions ([$iMediaId, $aMediaInfo], array_merge([
             'object_menu' => $CNF['OBJECT_MENU_ACTIONS_VIEW_MEDIA_ALL'],
             'object_transcoder' => $CNF['OBJECT_IMAGES_TRANSCODER_BIG'],
             'entry_url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_MEDIA'] . '&id=' . $iMediaId)),
             'entry_title' => $aMediaInfo['title'],
             'entry_thumb' => $aMediaInfo['file_id']
         ], $aParams));
+
+        return $this->_oTemplate->mediaGalleryActions($iMediaId, $mixedActions, $aParams);
     }
 
     /**

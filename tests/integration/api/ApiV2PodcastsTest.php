@@ -93,6 +93,38 @@ class ApiV2PodcastsTest extends ApiV2TestCase
         $this->assertSame('podcast', (new BxPodcastsApiV2())->apiV2ItemKind('bx_podcasts'));
     }
 
+    public function testPodcastGalleryUsesTheStoredPhotoMenu(): void
+    {
+        [$iProfileId, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aPodcast = $this->makePodcast($aAuth, 'ApiV2Test gallery', ['Episode.mp3']);
+        $oModule = BxDolModule::getInstance('bx_podcasts');
+        $iId = (int)$aPodcast['id'];
+
+        // The web form can attach a photo. The episodes API still accepts audio and video only.
+        $oStorage = BxDolStorage::getObjectInstance($oModule->_oConfig->CNF['OBJECT_STORAGE']);
+        $sPath = sys_get_temp_dir() . '/podcast-' . bin2hex(random_bytes(6)) . '.png';
+        file_put_contents($sPath, self::png(40, 30));
+        try {
+            $iFileId = (int)$oStorage->storeFileFromPath($sPath, false, $iProfileId, $iId);
+        } finally {
+            if (is_file($sPath))
+                unlink($sPath);
+        }
+        $this->assertGreaterThan(0, $iFileId);
+        $oStorage->afterUploadCleanup($iFileId, $iProfileId, $iId);
+        $oModule->_oDb->associateFileWithContent($iId, $iFileId, $iProfileId, 'Photo', '40x30');
+        $aMedia = $oModule->_oDb->getMediaListByContentId($iId);
+        $this->assertCount(2, $aMedia);
+        $aPhoto = reset($aMedia);
+        $this->assertSame($iFileId, (int)$aPhoto['file_id']);
+        $this->bxBecomeGuest();
+        $sMenu = $oModule->serviceMediaAllActions((int)$aPhoto['id']);
+        $this->assertStringContainsString('data-media-actions="' . $aPhoto['id'] . '"', $sMenu);
+        $this->assertStringNotContainsString('editMedia(', $sMenu);
+    }
+
     public function testAPodcastWithItsEpisodesNewestFirst(): void
     {
         list($iViewer, $sToken) = $this->userToken();

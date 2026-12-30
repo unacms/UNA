@@ -24,6 +24,18 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         $this->_sUnitClassShowCase = 'bx-base-unit-showcase bx-base-text-unit-showcase bx-def-margin-sec-bottom';
     }
 
+    public function mediaGalleryActions($iMediaId, $mixedActions, $aParams)
+    {
+        // Only the media page owns a gallery. Leave app payloads and browse card menus unchanged.
+        if (!$mixedActions || bx_is_api() || isset($aParams['object_menu']))
+            return $mixedActions;
+
+        return $this->parseHtmlByName('media-gallery-actions.html', [
+            'media_id' => (int)$iMediaId,
+            'actions' => $mixedActions,
+        ]);
+    }
+
     public function addLocationBase()
     {
         parent::addLocationBase();

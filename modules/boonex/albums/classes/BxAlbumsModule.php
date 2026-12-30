@@ -349,14 +349,7 @@ class BxAlbumsModule extends BxBaseModTextModule
             'entry_thumb' => $aMediaInfo['file_id']
         ], $aParams));
 
-        // Only the media page owns a gallery. Leave app payloads and browse card menus unchanged.
-        if (!$mixedActions || bx_is_api() || isset($aParams['object_menu']))
-            return $mixedActions;
-
-        return $this->_oTemplate->parseHtmlByName('media-gallery-actions.html', [
-            'media_id' => (int)$iMediaId,
-            'actions' => $mixedActions,
-        ]);
+        return $this->_oTemplate->mediaGalleryActions($iMediaId, $mixedActions, $aParams);
     }
 
     /**

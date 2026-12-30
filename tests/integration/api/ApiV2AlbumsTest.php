@@ -215,13 +215,13 @@ class ApiV2AlbumsTest extends ApiV2TestCase
                 $iId = (int)$aPhoto['id'];
                 $_GET = ['i' => $oModule->_oConfig->CNF['URI_VIEW_MEDIA'], 'id' => $iId];
                 $sActions = $oModule->serviceMediaAllActions();
-                $this->assertStringContainsString('data-album-actions="' . $iId . '"', $sActions);
+                $this->assertStringContainsString('data-media-actions="' . $iId . '"', $sActions);
                 $this->assertStringNotContainsString('editMedia(', $sActions);
 
                 $sUnit = $oModule->serviceMediaAllActions([$iId, $aPhoto], [
                     'object_menu' => $oModule->_oConfig->CNF['OBJECT_MENU_ACTIONS_VIEW_MEDIA_UNIT'],
                 ]);
-                $this->assertStringNotContainsString('data-album-actions', (string)$sUnit);
+                $this->assertStringNotContainsString('data-media-actions', (string)$sUnit);
             }
         } finally {
             $_GET = $aGet;

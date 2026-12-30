@@ -171,6 +171,7 @@ class BxAlbumsPageMedia extends BxTemplPage
 
         $this->_oModule->_oTemplate->addCss([
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'photo-swipe/|photoswipe.css',
+            'media_gallery_actions.css',
         ]);
 
         // The public viewer needs only pushState and popstate. Keep the legacy
@@ -181,6 +182,7 @@ class BxAlbumsPageMedia extends BxTemplPage
         $this->_oModule->_oTemplate->addJs([
             'photo-swipe/photoswipe.umd.min.js',
             'photo-swipe/photoswipe-lightbox.umd.min.js',
+            'modules/base/text/js/|media_gallery_actions.js',
             'media_view.js',
         ]);
     }
