@@ -1,4 +1,11 @@
 <div class="__style_prefix__-bview-content">
+    <bx_if:photo_actions>
+        <div class="__style_prefix__-item __style_prefix__-photo-actions" data-photo-event="__event_id__" hidden>
+            <div class="flex items-center justify-between bx-def-margin-leftright">
+                <a class="bx-def-font-grayed" href="__post_url__"><bx_text:_bx_timeline_page_title_item /></a>
+            </div>
+        </div>
+    </bx_if:photo_actions>
     <div class="__style_prefix__-bview-cnt">
     <bx_if:show_image>
         <div class="__style_prefix__-bview-image __style_prefix__-bvi-single">

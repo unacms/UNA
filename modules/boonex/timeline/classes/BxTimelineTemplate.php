@@ -1084,8 +1084,22 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if(isset($aImages['total']) && isset($aImages['items']))
             $aImages = $aImages['items'];
 
+        $bPhoto = $sMode === 'photo';
         $bImageSingle = count($aImages) == 1;
-        $sImageSelected = base64_decode(bx_process_input(bx_get('src')));
+        $sSrc = bx_get('src');
+        $sImageSelected = is_string($sSrc) ? base64_decode(bx_process_input($sSrc)) : '';
+        if ($bPhoto) {
+            if (!$aImages)
+                return '';
+
+            // The requested slide selects an attachment. Only the visible event supplies URLs.
+            if ($bImageSingle) {
+                $aImage = reset($aImages);
+                $sImageSelected = !empty($aImage['src_orig']) ? $aImage['src_orig'] : ($aImage['src'] ?? '');
+                if (!$sImageSelected)
+                    return '';
+            }
+        }
 
         $aTmplVarsImages = [];
         if(!$bImageSingle) {
@@ -1098,10 +1112,11 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 if(strcmp($aImage['src'], $sImageSelected) == 0 || strcmp($aImage['src_orig'], $sImageSelected) == 0)
                     $iCurrent = 0;
 
+                $sImage = !empty($aImage['src_orig']) ? $aImage['src_orig'] : $aImage['src'];
                 $aTmplVarsImages[$iCurrent] = [
                     'style_prefix' => $sStylePrefix,
-                    'url' => $aImage['url'],
-                    'src' => $aImage[!empty($aImage['src_orig']) ? 'src_orig' : 'src']
+                    'url' => bx_html_attribute(!empty($aImage['url']) ? $aImage['url'] : $sImage),
+                    'src' => bx_html_attribute($sImage),
                 ];
 
                 $iIndex++;
@@ -1113,11 +1128,19 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         $aTmplVars = [
             'style_prefix' => $sStylePrefix,
+            'bx_if:photo_actions' => [
+                'condition' => $bPhoto,
+                'content' => [
+                    'style_prefix' => $sStylePrefix,
+                    'event_id' => (int)$aEvent['id'],
+                    'post_url' => bx_html_attribute($this->_oConfig->getItemViewUrl($aEvent)),
+                ],
+            ],
             'bx_if:show_image' => [
                 'condition' => $bImageSingle,
                 'content' => [
                     'style_prefix' => $sStylePrefix,
-                    'src' => $sImageSelected,
+                    'src' => bx_html_attribute($sImageSelected),
                 ]
             ],
             'bx_if:show_images' => [

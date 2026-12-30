@@ -2031,6 +2031,45 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertSame(404, $this->http('PATCH', 'feed-posts/999999999', $aAuth, json_encode(['audience' => 'members']))['status']);
     }
 
+    public function testTimelinePhotoPreviewUsesVisiblePostAttachments(): void
+    {
+        $this->requireModule('bx_timeline');
+        list(, $sToken) = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $this->bxBecomeGuest();
+        $aGet = $_GET;
+        try {
+            foreach ([['public', 1], ['public', 2], ['private', 1]] as [$sAudience, $iCount]) {
+                $aIds = [];
+                for ($i = 0; $i < $iCount; $i++) {
+                    $a = $this->upload($aAuth, 'slide' . $i . '.png', self::png(40 + $i, 30));
+                    $this->assertSame(201, $a['status'], $a['body']);
+                    $aIds[] = $a['json']['id'];
+                }
+
+                $a = $this->http('POST', 'feed-posts', $aAuth + ['Content-Type' => 'application/json'], json_encode([
+                    'body_html' => 'ApiV2Test photo preview', 'media_ids' => $aIds, 'audience' => $sAudience,
+                ]));
+                $this->assertSame(201, $a['status'], $a['body']);
+                $iEvent = (int)$a['json']['id'];
+                $this->_aEvents[] = $iEvent;
+                $_GET = ['id' => $iEvent, 'mode' => 'photo', 'src' => base64_encode('https://unrelated.invalid/photo.png')];
+                $sPreview = $oTimeline->serviceGetBlockItemContent();
+                if ($sAudience === 'private') {
+                    $this->assertSame('', $sPreview);
+                    continue;
+                }
+
+                $this->assertStringContainsString('data-photo-event="' . $iEvent . '"', $sPreview);
+                $this->assertStringNotContainsString('unrelated.invalid', $sPreview);
+                $this->assertSame($iCount, preg_match_all('/<img\s/', $sPreview));
+            }
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
     /**
      * An edit of a post's text or audience keeps what the edit form would otherwise drop when it
      * is not given: the photos (the form unlinks media it is not handed) and the location (the

@@ -576,6 +576,7 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
 
     $(".bx-popup-full-screen.bx-popup-applied:visible").dolPopupHide();
 
+    var restoreActions = null, bClosed = false;
     $(window).dolPopupAjax({
         id: {
             value: this._getHtmlId('item_popup', this._oRequestParams, {whole: false, hash: false}) + iId, 
@@ -586,6 +587,11 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
         removeOnClose: true,
         fullScreen: true,
         displayMode: 'box',
+        onBeforeHide: function() {
+            bClosed = true;
+            if (restoreActions)
+                restoreActions();
+        },
         onLoad: function(oPopup) {
             var sClassImages = $this.sSP + '-bview-images';
             var sClassImage = $this.sSP + '-bview-image';
@@ -593,10 +599,50 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
 
             if(oParent.length > 0 && oParent.find('.' + sClassImage).length > 1)
                 $this.initFlickityImages(oParent, '.' + sClassImage);
+
+            if (!bClosed && sMode === 'photo')
+                restoreActions = $this.showPhotoActions(oPopup, oLink, iId);
         }
     });
 
     return false;
+};
+
+// A gallery belongs to one post. Use its live controls so Studio visibility,
+// menu IDs, reactions and the comments thread stay in sync across slides.
+BxTimelineView.prototype.showPhotoActions = function(oPopup, oLink, iId)
+{
+    var oSlot = $(oPopup).find('[data-photo-event]').first();
+    var oContent = $(oLink).closest('.' + this.sClassItemContent);
+    var oItem = oContent.closest('.' + this.sClassItem);
+    if (!oSlot.length || !oSlot[0].isConnected || !oLink.isConnected ||
+        oSlot.attr('data-photo-event') !== String(iId) ||
+        oItem.children('a[name]').first().attr('name') !== 'timeline-event-' + iId)
+        return null;
+
+    // Some templates group actions and counters in a footer.
+    var oFooter = oContent.siblings('.' + this.sSP + '-item-footer');
+    var oActions = oFooter.length ? oFooter : oContent.siblings('.' + this.sSP + '-item-activity, .' + this.sSP + '-item-activity-divider');
+    var oManage = oContent.siblings('.' + this.sSP + '-item-owner').find('.' + this.sSP + '-item-manage').first();
+    if (!oManage.length && !oActions.find('a, button').length)
+        return null;
+
+    var aLocations = [];
+    oManage.add(oActions).add(oContent.siblings('.' + this.sClassItemComments)).each(function() {
+        var oMarker = document.createComment('timeline');
+        this.parentNode.insertBefore(oMarker, this);
+        aLocations.push({marker: oMarker, element: this});
+        var oParent = this === oManage[0] ? oSlot[0].firstElementChild : oSlot[0];
+        oParent.appendChild(this);
+    });
+    oSlot.prop('hidden', false);
+
+    return function() {
+        aLocations.forEach(function(oLocation) {
+            if (oLocation.marker.parentNode)
+                oLocation.marker.replaceWith(oLocation.element);
+        });
+    };
 };
 
 BxTimelineView.prototype.commentItem = function(oLink, sSystem, iId)
