@@ -31,6 +31,22 @@ class UtilTest extends BxDolTestCase
         // $this->_testClearXss(0, 'once');
     }
 
+    #[DataProvider('providerForClearXssNotAdmin')]
+    public function testClearXssWithPartialLoginState(string $sInput, string $sOutput): void
+    {
+        $bLoggedSet = array_key_exists('logged', $GLOBALS);
+        $aLogged = $GLOBALS['logged'] ?? null;
+        try {
+            $GLOBALS['logged'] = [];
+            $this->assertSame($sOutput, clear_xss($sInput));
+        } finally {
+            if ($bLoggedSet)
+                $GLOBALS['logged'] = $aLogged;
+            else
+                unset($GLOBALS['logged']);
+        }
+    }
+
     protected function _testClearXss($isAdmin, $sCalled)
     {
         // create mock object instance of HTMLPurifier class
