@@ -8,11 +8,13 @@ class BxPlyrFormCheckerHelper
 {
     public static function checkAdTag($sValue)
     {
-        if($sValue === '')
+        if($sValue === '') {
             return true;
+        }
 
-        if(!is_string($sValue) || !filter_var($sValue, FILTER_VALIDATE_URL) || preg_match('/[<>"\\\\]/', $sValue))
+        if(!is_string($sValue) || !filter_var($sValue, FILTER_VALIDATE_URL) || preg_match('/[<>"\\\\]/', $sValue)) {
             return false;
+        }
 
         $aUrl = parse_url($sValue);
         return !empty($aUrl['host']) && strcasecmp($aUrl['scheme'] ?? '', 'https') === 0

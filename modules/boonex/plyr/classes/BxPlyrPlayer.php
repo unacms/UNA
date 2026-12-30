@@ -98,7 +98,7 @@ class BxPlyrPlayer extends BxDolPlayer
 
         // attrs
 
-        $sId = isset($aParams['attrs']) && isset($aParams['attrs']['id']) ? $aParams['attrs']['id'] : 'BxPlyr' . mt_rand();
+        $sId = isset($aParams['attrs']) && isset($aParams['attrs']['id']) ? $aParams['attrs']['id'] : 'BxPlyr' . random_int(1, PHP_INT_MAX);
         $aAttrsDefault = array(
             'id' => $sId,
             'controls' => '',
@@ -177,19 +177,22 @@ class BxPlyrPlayer extends BxDolPlayer
             $sTag = getParam('bx_plyr_option_ad_tag');
             if($sTag) {
                 bx_import('FormCheckerHelper', $this->_sObject);
-                if(BxPlyrFormCheckerHelper::checkAdTag($sTag))
+                if(BxPlyrFormCheckerHelper::checkAdTag($sTag)) {
                     $aOptions['ads'] = ['enabled' => true, 'tagUrl' => $sTag];
+                }
             }
         }
 
-        $sPlayer = 'glBxPlyr' . mt_rand();
-        $sInitEditor = "$sPlayer = new Plyr('#$sId', " . json_encode($aOptions, JSON_HEX_TAG) . ");";
+        $sPlayer = 'glBxPlyr' . random_int(1, PHP_INT_MAX);
+        $sSelector = json_encode('#' . $sId, JSON_HEX_TAG);
+        $sInitEditor = "$sPlayer = new Plyr($sSelector, " . json_encode($aOptions, JSON_HEX_TAG) . ");";
         // The SDK may be blocked before Plyr installs its first play handler.
-        if(!empty($aOptions['ads']['enabled']))
+        if(!empty($aOptions['ads']['enabled'])) {
             $sInitEditor .= "
                 if ($sPlayer.ads && $sPlayer.ads.managerPromise)
                     $sPlayer.ads.managerPromise.catch(function () { $sPlayer.config.ads.enabled = false; });
             ";
+        }
 
         // load necessary JS and CSS
 
