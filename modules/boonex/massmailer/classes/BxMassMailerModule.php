@@ -525,7 +525,8 @@ class BxMassMailerModule extends BxBaseModGeneralModule
         if (!$aTemplate)
             return false;
         
-        return $this->sendLetter($sEmail, $iCampaignId, $aCustomHeaders, getLoggedId(), $aTemplate, false, $aCampaign['is_track_links']);
+        $aRecipient = ['email' => $sEmail, 'account_id' => getLoggedId()];
+        return $this->sendLetter($aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, false, $aCampaign['is_track_links']);
     }
           
     /**
@@ -599,12 +600,16 @@ class BxMassMailerModule extends BxBaseModGeneralModule
             throw new Exception('The campaign is being queued by another process.');
 
         try {
-            $aQueued = array_flip($this->_oDb->getLetterEmailsByCampaign($iCampaignId));
+            $aQueued = $this->_oDb->getQueuedLetterCounts($iCampaignId);
+            $bFailed = false;
             $aAccounts = $this->getEmailsBySegment($aCampaign['segments'], $aCampaign['is_one_per_account']);
             foreach ($aAccounts as $aAccountInfo){
-                //--- A letter of the campaign is already queued for this email: a second run must not queue it again.
-                if (isset($aQueued[$aAccountInfo['email']]))
+                // With one-per-account off, an address can occur more than once.
+                $sEmail = $aAccountInfo['email'];
+                if (!empty($aQueued[$sEmail])) {
+                    --$aQueued[$sEmail];
                     continue;
+                }
 
                 if (!$this->_oDb->isCampaignExists($iCampaignId)) {
                     //--- The campaign was deleted while it was being queued: the letters it has go with it.
@@ -612,12 +617,18 @@ class BxMassMailerModule extends BxBaseModGeneralModule
                     return false;
                 }
 
-                $this->sendLetter($aAccountInfo['email'], $iCampaignId, $aCustomHeaders, $aAccountInfo['account_id'], $aTemplate, true, $aCampaign['is_track_links']);
+                if (!$this->sendLetter($aAccountInfo, $iCampaignId, $aCustomHeaders, $aTemplate, true, $aCampaign['is_track_links'])) {
+                    $bFailed = true;
+                }
 
                 if (1 == rand(1, 300)) {
                     BxDolDb::getInstance()->cleanMemoryAll();
                     unset($GLOBALS['bxDolClasses']);
                 }
+            }
+
+            if ($bFailed) {
+                throw new RuntimeException('Some campaign letters could not be queued.');
             }
 
             $this->_oDb->sendCampaign($iCampaignId);
@@ -633,13 +644,30 @@ class BxMassMailerModule extends BxBaseModGeneralModule
     {
         return $this->_aModule['name'] . '_campaign_' . (int)$iCampaignId;
     }
-    private function sendLetter($sEmail, $iCampaignId, $aCustomHeaders, $iAccountId, $aTemplate, $bAddToQueue, $bTrackKinks)
+
+    private function sendLetter($aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, $bAddToQueue, $bTrackLinks)
     {
-        $sLetterCode = $this->_oDb->addLetter($iCampaignId, $sEmail, $bAddToQueue);
-        
+        $sLetterCode = $this->_oDb->addLetter($iCampaignId, $aRecipient['email'], $bAddToQueue);
+        $bAccepted = false;
+        try {
+            $bAccepted = $this->prepareAndSendLetter($sLetterCode, $aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, $bAddToQueue, $bTrackLinks);
+            return $bAccepted;
+        }
+        finally {
+            // A failed attempt must not count as a success when the worker resumes.
+            if ($bAddToQueue && !$bAccepted) {
+                $this->_oDb->discardUnqueuedLetter($iCampaignId, $sLetterCode);
+            }
+        }
+    }
+
+    private function prepareAndSendLetter($sLetterCode, $aRecipient, $iCampaignId, $aCustomHeaders, $aTemplate, $bAddToQueue, $bTrackLinks)
+    {
+        $sEmail = $aRecipient['email'];
+        $iAccountId = $aRecipient['account_id'];
         $aMarkers = $this->addMarkers($iAccountId, $sLetterCode);
         bx_alert($this->_aModule['name'], 'user_fields', $iCampaignId, $iAccountId, array('email' => $sEmail, 'markers' => &$aMarkers, 'markers_ref' => &$aMarkers));
-        if ($bTrackKinks){
+        if ($bTrackLinks){
             $regexp = "<a\s[^>]*href=(\"??)([^\" >]*?)\\1[^>]*>(.*)<\/a>";
             $aTemplate['Body'] = preg_replace_callback("/$regexp/siU",
                 function ($aMatch) use ($iCampaignId, $sLetterCode, $aMarkers) {

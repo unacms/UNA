@@ -146,7 +146,8 @@ class BxMassMailerDb extends BxBaseModGeneralDb
     public function addLetter($iCampaignId, $sEmail, $bAdd = true)
     {
         $iTime = time();
-        $sCode = md5($iCampaignId . $sEmail . $iTime);
+        // Two profiles can share an email and be queued in the same second.
+        $sCode = bin2hex(random_bytes(16));
         if (!$bAdd)
             return $sCode;
 
@@ -215,16 +216,20 @@ class BxMassMailerDb extends BxBaseModGeneralDb
         return $this->getRow($sQuery);
     }
     
-    /**
-     * The emails which already have a letter in the campaign: the recipients a run must not queue again.
-     */
-    public function getLetterEmailsByCampaign($iCampaignId)
+    public function getQueuedLetterCounts($iCampaignId)
     {
         $CNF = &$this->_oConfig->CNF;
-        $sQuery = "SELECT `" . $CNF['FIELD_EMAIL'] . "` FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id";
-        $aEmails = $this->getColumn($sQuery, array('campaign_id' => $iCampaignId));
+        $sEmail = $CNF['FIELD_EMAIL'];
+        $sQuery = "SELECT `" . $sEmail . "`, COUNT(*) AS `queued` FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id GROUP BY `" . $sEmail . "`";
+        return $this->getPairs($sQuery, $sEmail, 'queued', ['campaign_id' => $iCampaignId]);
+    }
 
-        return $aEmails ? array_unique($aEmails) : array();
+    public function discardUnqueuedLetter($iCampaignId, $sCode)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $aParams = ['campaign_id' => $iCampaignId, 'code' => $sCode];
+        $this->query("DELETE FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id AND `" . $CNF['FIELD_HASH'] . "` = :code", $aParams);
+        $this->query("DELETE FROM `" . $CNF['TABLE_LINKS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id AND `" . $CNF['FIELD_LETTER_HASH'] . "` = :code", $aParams);
     }
 
     public function isCampaignExists($iCampaignId)

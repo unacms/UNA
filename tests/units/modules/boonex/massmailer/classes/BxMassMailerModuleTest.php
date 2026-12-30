@@ -174,6 +174,71 @@ class BxMassMailerModuleTest extends BxDolTestCase
         $this->assertNoLetterIsQueuedTwice($iCampaignId);
     }
 
+    public function testInterruptedCampaignDoesNotSkipTheFailedRecipient(): void
+    {
+        $aEmails = $this->recipientEmails();
+        if (!$aEmails)
+            $this->markTestSkipped('No subscribed account with a confirmed email and a profile is installed.');
+
+        $iSegmentId = $this->addSegment($aEmails[0]);
+        $iCampaignId = $this->addCampaign('cst:' . $iSegmentId);
+        $oQueue = BxDolQueueEmail::getInstance();
+        $oFailing = $this->createMock(BxDolQueueEmail::class);
+        $oFailing->expects($this->once())->method('add')->willThrowException(new RuntimeException('Interrupted before enqueue'));
+        $GLOBALS['bxDolClasses'][BxDolQueueEmail::class] = $oFailing;
+        try {
+            $this->_oModule->serviceQueueCampaign($iCampaignId);
+            $this->fail('The job must report the queue failure.');
+        }
+        catch (RuntimeException $e) {
+            $this->assertSame('Interrupted before enqueue', $e->getMessage());
+        }
+        finally {
+            $GLOBALS['bxDolClasses'][BxDolQueueEmail::class] = $oQueue;
+        }
+
+        $this->assertSame([], $this->letterEmails($iCampaignId));
+        $this->assertSame(0, (int)$this->_oModule->_oDb->getCampaignInfoById($iCampaignId)['date_sent']);
+        $this->assertTrue($this->_oModule->serviceQueueCampaign($iCampaignId));
+        $aExpected = array_column($this->accounts('cst:' . $iSegmentId), 'email');
+        $this->assertEqualsCanonicalizing($aExpected, $this->letterEmails($iCampaignId));
+        $this->assertCount(count($aExpected), $this->queuedLetters($iCampaignId));
+        foreach ($this->queuedLetters($iCampaignId) as $aLetter)
+            $this->assertSame(1, (int)$aLetter['count']);
+    }
+
+    public function testResumingAnAccountWithTwoProfilesQueuesOnlyTheRemainingCopy(): void
+    {
+        $aEmails = $this->recipientEmails();
+        if (!$aEmails)
+            $this->markTestSkipped('No subscribed account with a confirmed email and a profile is installed.');
+
+        $sSegment = 'cst:' . $this->addSegment($aEmails[0]);
+        $iCampaignId = $this->addCampaign($sSegment);
+        $aFirst = $this->accounts($sSegment)[0];
+        $aSecond = array_replace($aFirst, ['profile_id' => $aFirst['profile_id'] + 1]);
+        $oDb = $this->_oModule->_oDb;
+        $sCode = $oDb->addLetter($iCampaignId, $aFirst['email']);
+        $this->addQueuedLetter($aFirst['email'], $sCode);
+
+        $oConfig = $this->_oModule->_oConfig;
+        $oTwoProfiles = $this->getMockBuilder(get_class($oDb))
+            ->setConstructorArgs([&$oConfig])
+            ->onlyMethods(['getAccountsByTerms'])->getMock();
+        $oTwoProfiles->expects($this->exactly(2))->method('getAccountsByTerms')->willReturn([$aFirst, $aSecond]);
+        $oWorker = clone $this->_oModule;
+        $oInstances = new ReflectionProperty(BxDolModule::class, '_aInstancesStorage');
+        $oInstances->setValue($oWorker, array_replace($oInstances->getValue($oWorker), ['_oDb' => $oTwoProfiles]));
+        $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
+        $this->assertTrue($oWorker->serviceQueueCampaign($iCampaignId));
+
+        $this->assertSame([$aFirst['email'], $aFirst['email']], $this->letterEmails($iCampaignId));
+        $aLetters = $this->queuedLetters($iCampaignId);
+        $this->assertCount(2, $aLetters);
+        foreach ($aLetters as $aLetter)
+            $this->assertSame(1, (int)$aLetter['count']);
+    }
+
     /**
      * A test letter is not a letter of the campaign, so it cannot keep a recipient from the real one.
      */
