@@ -74,6 +74,60 @@ class StudioLanguagePackTest extends BxDolIntegrationTestCase
         $this->assertSame(['_adm_pgt_txt_module' => 'Appli'], $oPacks->translations($iPack, 'system', ['_Search', '_adm_pgt_txt_module']));
     }
 
+    public function testLiteralMarkersSurviveTemplateRenderingAndErrorsReplaceSuccess(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iPack = $this->oPacks->create('fr', 'Français', 'fr', false);
+        $sMarkers = '__lang__ __direction__ __menu_top__';
+        $this->assertTrue($this->oPacks->save($iPack, 'system', ['_Search'], [$sMarkers]));
+        $aGet = $_GET;
+        try {
+            $_GET = ['pack' => $iPack, 'q' => '_Search', 'saved' => 1];
+            $oEditor = new BxBaseStudioLanguagePacks();
+            (new ReflectionProperty($oEditor, 'oPacks'))->setValue($oEditor, $this->oPacks);
+            $sHtml = $oEditor->page('_adm_pgt_err_save')['content'];
+            $this->assertStringContainsString(str_replace('__', '&#95;&#95;', $sMarkers), $sHtml);
+            $this->assertStringContainsString('role="alert"', $sHtml);
+            $this->assertStringNotContainsString('<output>' . _t('_adm_pgt_pack_saved'), $sHtml);
+
+            $_GET['q'] = '__popup_loading__ __page__';
+            $oEditor = new BxBaseStudioLanguagePacks();
+            (new ReflectionProperty($oEditor, 'oPacks'))->setValue($oEditor, $this->oPacks);
+            $sHtml = $oEditor->page('')['content'];
+            $this->assertStringContainsString('value="&#95;&#95;popup_loading&#95;&#95; &#95;&#95;page&#95;&#95;"', $sHtml);
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
+    public function testGeneratedInstallerRefusesAnotherModulesLanguageBeforeCleanup(): void
+    {
+        $iPack = $this->oPacks->create('zz', 'Test', 'gb', false);
+        $this->assertTrue($this->oPacks->archive($iPack, $this->sArchive));
+        $oZip = new ZipArchive();
+        $this->assertTrue($oZip->open($this->sArchive));
+        $sInstaller = tempnam(sys_get_temp_dir(), 'una-test-installer-');
+        try {
+            file_put_contents($sInstaller, $oZip->getFromName('lang_zz/install/installer.php'));
+            require $sInstaller;
+        } finally {
+            unlink($sInstaller);
+            $oZip->close();
+        }
+
+        BxDolStudioInstallerUtils::getInstance();
+        $sClass = 'LangzzInstaller';
+        $oInstaller = new $sClass(['name' => 'lang_zz', 'home_dir' => 'polyglot/zz/', 'home_uri' => 'zz']);
+        $oDb = $this->createMock(BxDolStudioInstallerQuery::class);
+        $oDb->expects($this->exactly(4))->method('getModuleByUri')->with('zz', false)
+            ->willReturn(['name' => 'other', 'path' => 'other/zz/', 'enabled' => 1]);
+        (new ReflectionProperty($oInstaller, 'oDb'))->setValue($oInstaller, $oDb);
+        $this->assertSame(BX_DOL_STUDIO_IU_RCE_ALREADY_PERFORMED, $oInstaller->install([])['code']);
+        foreach (['enable', 'disable', 'uninstall'] as $sMethod) {
+            $this->assertSame(BX_DOL_STUDIO_IU_RCE_NOT_FOUND, $oInstaller->$sMethod([])['code']);
+        }
+    }
+
     public function testInstallingTranslationsPreservesExistingKeyOwnership(): void
     {
         $oDb = new BxDolStudioLanguagesUtilsQuery();

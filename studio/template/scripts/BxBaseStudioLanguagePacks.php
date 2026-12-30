@@ -18,6 +18,12 @@ class BxBaseStudioLanguagePacks
         $this->iPage = max(1, (int)($_GET['p'] ?? 1));
     }
 
+    // The Studio page runs another template pass after the editor has been rendered.
+    private static function literal(string $sValue): string
+    {
+        return str_replace('__', '&#95;&#95;', htmlspecialchars($sValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    }
+
     private function url(array $aParams = []): string
     {
         return BX_DOL_URL_STUDIO . 'polyglot.php?' . http_build_query(['packs' => 1] + $aParams);
@@ -109,17 +115,17 @@ class BxBaseStudioLanguagePacks
         if (!$aDraft) {
             $aRows = [];
             foreach ($aDrafts as $aItem) {
-                $aRows[] = ['title' => htmlspecialchars($aItem['title']), 'code' => htmlspecialchars($aItem['code']), 'url' => $this->url(['pack' => $aItem['id']])];
+                $aRows[] = ['title' => self::literal($aItem['title']), 'code' => self::literal($aItem['code']), 'url' => self::literal($this->url(['pack' => $aItem['id']]))];
             }
             $aVars['bx_repeat:drafts'] = $aRows;
             $aVars += [
-                'language' => htmlspecialchars(_t('_adm_pgt_txt_language')),
-                'language_code' => htmlspecialchars(_t('_adm_pgt_pack_code')),
-                'flag' => htmlspecialchars(_t('_adm_pgt_pack_flag')),
-                'rtl' => htmlspecialchars(_t('_adm_pgt_pack_rtl')),
+                'language' => self::literal(_t('_adm_pgt_txt_language')),
+                'language_code' => self::literal(_t('_adm_pgt_pack_code')),
+                'flag' => self::literal(_t('_adm_pgt_pack_flag')),
+                'rtl' => self::literal(_t('_adm_pgt_pack_rtl')),
             ];
         } else {
-            $aVars += $this->editor($aDraft);
+            $aVars += $this->editor($aDraft, $sError === '' && !empty($_GET['saved']));
         }
 
         return [
@@ -129,12 +135,12 @@ class BxBaseStudioLanguagePacks
         ];
     }
 
-    private function editor(array $aDraft): array
+    private function editor(array $aDraft, bool $bSaved): array
     {
         $aOptions = [];
         foreach ($this->oPacks->sources() as $sName => $aSource) {
             $aOptions[] = [
-                'value' => $sName, 'title' => htmlspecialchars($aSource['title']),
+                'value' => self::literal($sName), 'title' => self::literal($aSource['title']),
                 'bx_if:selected' => ['condition' => $sName === $this->sModule, 'content' => []],
             ];
         }
@@ -153,21 +159,21 @@ class BxBaseStudioLanguagePacks
         $aRows = [];
         foreach ($aPage as $sKey => $sValue) {
             $aRows[] = [
-                'key' => htmlspecialchars((string)$sKey, ENT_QUOTES), 'source' => htmlspecialchars((string)$sValue, ENT_QUOTES),
-                'translation' => htmlspecialchars($aChanges[$sKey] ?? '', ENT_QUOTES),
+                'key' => self::literal((string)$sKey), 'source' => self::literal((string)$sValue),
+                'translation' => self::literal($aChanges[$sKey] ?? ''),
                 'direction' => $aDraft['direction'] === 'RTL' ? 'rtl' : 'ltr',
             ];
         }
 
         return [
-            'id' => $this->iId, 'title' => htmlspecialchars($aDraft['title']), 'query' => htmlspecialchars($this->sSearch, ENT_QUOTES),
+            'id' => $this->iId, 'title' => self::literal($aDraft['title']), 'query' => self::literal($this->sSearch),
             'bx_repeat:modules' => $aOptions, 'bx_repeat:strings' => $aRows,
-            'find' => htmlspecialchars(_t('_adm_pgt_pack_find')),
-            'bx_if:saved' => ['condition' => !empty($_GET['saved']), 'content' => []],
+            'find' => self::literal(_t('_adm_pgt_pack_find')),
+            'bx_if:saved' => ['condition' => $bSaved, 'content' => []],
             'bx_if:save' => ['condition' => !empty($aRows), 'content' => []],
             'bx_if:empty' => ['condition' => !$aRows, 'content' => []],
-            'bx_if:prev' => ['condition' => $this->iPage > 1, 'content' => ['url' => htmlspecialchars($this->editorUrl($this->iPage - 1))]],
-            'bx_if:next' => ['condition' => $this->iPage < $iPages, 'content' => ['url' => htmlspecialchars($this->editorUrl($this->iPage + 1))]],
+            'bx_if:prev' => ['condition' => $this->iPage > 1, 'content' => ['url' => self::literal($this->editorUrl($this->iPage - 1))]],
+            'bx_if:next' => ['condition' => $this->iPage < $iPages, 'content' => ['url' => self::literal($this->editorUrl($this->iPage + 1))]],
             'page' => $this->iPage, 'pages' => $iPages,
         ];
     }
