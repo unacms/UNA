@@ -1272,9 +1272,13 @@ class BxBaseServiceAccount extends BxDol
             $aKeyData = $oKey->getScopedKeyData($sKey);
             if (!empty($aKeyData['email']))
                 $iAccountId = $this->_oAccountQuery->getIdByEmail($aKeyData['email']);
-            else if (!empty($aKeyData['reset_account_id']))
+            else if (!empty($aKeyData['reset_account_id'])) {
                 $iAccountId = $this->getPhoneResetAccountId($aKeyData);
-            else
+                if (!$iAccountId) {
+                    $oKey->removeKey($sKey);
+                    return ($sMsg = _t('_sys_txt_reset_pasword_error_invalid_key', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
+                }
+            } else
                 return ($sMsg = _t('_sys_txt_reset_pasword_error_invalid_key', $sErrorUrl)) && $bApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
 
             if(empty($iAccountId))

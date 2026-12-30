@@ -379,8 +379,9 @@ class BxApiModule extends BxDolModule
             );
 		}
 		
-		$oKey = BxDolKey::getInstance();
-		$aPlus['key'] = $oKey->getNewKey(array('email' => $sEmail));
+        $aPlus['key'] = bx_get_reset_password_key($sEmail);
+        if (!$aPlus['key'])
+            return ['code' => 500, 'error' => 'Internal Error'];
 		$aPlus['forgot_password_url'] = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=forgot-password', array('key' => $aPlus['key'])));
         $aTemplate = BxDolEmailTemplates::getInstance() -> parseTemplate('t_Forgot', $aPlus, $iAccountId);
         if ($aTemplate && sendMail($sEmail, $aTemplate['Subject'], $aTemplate['Body'], 0, $aPlus, BX_EMAIL_SYSTEM)){
@@ -441,17 +442,9 @@ class BxApiModule extends BxDolModule
             );
         }
 
-        $oKey = BxDolKey::getInstance();
-        if (!$oKey || !$oKey->isKeyExists($sKey)) {
-            return array(
-                'code' => 404,
-                'error' => 'Wrong code',
-                'desc' => 'Validation code is not exist or expired',
-            );
-        }
-
-        $aData = $oKey->getKeyData($sKey);
-        if (!isset($aData['email'])){
+        $oKey = BxDolKey::getInstanceWithScope(BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET);
+        $aData = $oKey->getScopedKeyData($sKey);
+        if (empty($aData['email'])) {
             return array(
                 'code' => 404,
                 'error' => 'Wrong code',
@@ -461,7 +454,7 @@ class BxApiModule extends BxDolModule
 
         $oAccountQuery = BxDolAccountQuery::getInstance();
         $iAccountId = $oAccountQuery->getIdByEmail($aData['email']);
-        if (!$iAccountId) {
+        if (!$iAccountId || !$oKey->removeKey($sKey)) {
             return array(
                 'code' => 404,
                 'error' => 'Wrong code',
@@ -471,8 +464,6 @@ class BxApiModule extends BxDolModule
 
         $oBxTemplServiceAccount = new BxTemplServiceAccount();
         $sPassword = $oBxTemplServiceAccount->generateUserNewPwd($iAccountId);
-
-        $oKey->removeKey($sKey);
 
         $aPlus = array ('password' => $sPassword);
         $aTemplate = BxDolEmailTemplates::getInstance() -> parseTemplate('bx_api_password_reset', $aPlus, $iAccountId);

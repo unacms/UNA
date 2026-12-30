@@ -117,6 +117,39 @@ class ForgotPasswordPhoneTest extends BxDolAccountMailTestCase
         $this->assertSame([], BxTestRecordRecoverySms::$aSent);
     }
 
+    public function testApiResetEmailOpensTheWebFormAndGeneralCodesAreRejected(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_api'))
+            $this->markTestSkipped('The API module is not installed.');
+
+        $oApi = BxDolModule::getInstance('bx_api');
+        $oAccount = $this->makeAccount();
+        $sEmail = $oAccount->getEmail();
+        $this->bxSetParamCache('sys_account_confirmation_type', BX_ACCOUNT_CONFIRMATION_EMAIL);
+        $oAccount->updateEmailConfirmed(true);
+        BxTestRecordMailAlertsResponse::$aSent = [];
+        $_POST = ['email' => $sEmail];
+        $this->assertSame(200, $oApi->serviceResetPasswordSendRequest()['code']);
+        $aMail = $this->bxMailsTo($sEmail);
+        $this->assertCount(1, $aMail);
+        $this->assertSame(1, preg_match('/[?&]key=([a-zA-Z0-9]+)/', html_entity_decode($aMail[0]['body']), $aMatches));
+        $this->aKeys[] = $sKey = $aMatches[1];
+        $sReply = $this->submit(['key' => $sKey, 'password' => 'UnaTest2b', 'do_submit' => '1']);
+        $this->assertStringContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
+        $_POST = ['code' => $sKey, 'email' => $sEmail];
+        $this->assertSame(404, $oApi->serviceResetPasswordCheckCode()['code']);
+
+        $this->aKeys[] = $sOther = BxDolKey::getInstance()->getNewKey(['email' => $sEmail]);
+        $_POST = ['code' => $sOther, 'email' => $sEmail];
+        $this->assertSame(404, $oApi->serviceResetPasswordCheckCode()['code']);
+        $this->assertTrue(BxDolKey::getInstance()->isKeyExists($sOther));
+
+        $this->aKeys[] = $sScoped = bx_get_reset_password_key($sEmail);
+        $_POST = ['code' => $sScoped, 'email' => $sEmail];
+        $this->assertSame(200, $oApi->serviceResetPasswordCheckCode()['code']);
+        $this->assertSame(404, $oApi->serviceResetPasswordCheckCode()['code']);
+    }
+
     public function testReplacementInvalidatesThePreviouslyDeliveredLink(): void
     {
         $oAccount = $this->makeAccount();
@@ -124,7 +157,9 @@ class ForgotPasswordPhoneTest extends BxDolAccountMailTestCase
         $this->assertTrue($oAccount->updatePhone($this->sPhone . '1'));
         $this->assertTrue($oAccount->updatePhoneConfirmed(true));
         $sReply = $this->submit(['key' => $sKey, 'password' => 'UnaTest2b', 'do_submit' => '1']);
-        $this->assertStringNotContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
+        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=forgot-password'));
+        $this->assertStringContainsString(_t('_sys_txt_reset_pasword_error_invalid_key', $sUrl), $sReply);
+        $this->assertFalse(BxDolKey::getInstance()->isKeyExists($sKey));
     }
 
     public function testStudioCanTurnOffPhoneRecoveryBeforeTheLinkIsUsed(): void
@@ -134,7 +169,9 @@ class ForgotPasswordPhoneTest extends BxDolAccountMailTestCase
         $sKey = $this->requestKey();
         $this->bxSetParamCache('sys_account_confirmation_type', BX_ACCOUNT_CONFIRMATION_EMAIL);
         $sReply = $this->submit(['key' => $sKey, 'password' => 'UnaTest2b', 'do_submit' => '1']);
-        $this->assertStringNotContainsString(_t('_sys_txt_reset_pasword_success'), $sReply);
+        $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=forgot-password'));
+        $this->assertStringContainsString(_t('_sys_txt_reset_pasword_error_invalid_key', $sUrl), $sReply);
+        $this->assertFalse(BxDolKey::getInstance()->isKeyExists($sKey));
     }
 
     public function testFailedDeliveryDiscardsTheLink(): void
