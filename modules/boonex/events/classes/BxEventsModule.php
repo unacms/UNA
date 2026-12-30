@@ -650,11 +650,10 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $bUseIn = $this->_oConfig->isInternalNotifications();
         $sModule = $this->getName();
 
-        // get all events for today and tomorrow, since the max reminder is 24 hours
-        $aEntries = $this->_oDb->getEntriesByDate('@' . time(), '@' . (time() + 3600 * getParam('bx_events_reminder_interval')));
+        $aEntries = $this->_oDb->getEntriesByDate('@' . $iNow, '@' . ($iNow + 3600 * getParam('bx_events_reminder_interval')));
 
         foreach($aEntries as $aEntry) {
-            $aReminders = $bUseIn ? [$aEntry['reminder']] : [24, 1];
+            $aReminders = $this->dueReminders($aEntry, $bUseIn, $iNow);
             if(!$aReminders)
                 continue;
 
@@ -664,10 +663,6 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
 
             $iEventProfileId = $oEventProfile->id();
             foreach($aReminders as $iReminder) {
-                $iTimestamp = $aEntry['start_utc'] - (3600 * $iReminder);
-                if($iNow <= ($iTimestamp - 3600) || $iNow >= $iTimestamp)
-                    continue;
-
                 if($bUseIn)
                     $this->sendReminders($aEntry);
 
@@ -689,6 +684,23 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 ));
             }
         }
+    }
+
+    /**
+     * A zero lead disables internal reminders. Notifications has its own schedule.
+     * Include a reminder due at this tick, excluding it from the preceding tick.
+     */
+    protected function dueReminders($aEntry, $bInternal, $iNow)
+    {
+        $aDue = [];
+        foreach ($bInternal ? [(int)$aEntry['reminder']] : [24, 1] as $iHours) {
+            if ($iHours <= 0)
+                continue;
+            $iDue = (int)$aEntry['start_utc'] - 3600 * $iHours;
+            if ($iNow <= $iDue && $iDue < $iNow + 3600)
+                $aDue[] = $iHours;
+        }
+        return $aDue;
     }
 
     public function serviceGetNotificationsData()
