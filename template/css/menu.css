@@ -1,3 +1,18 @@
+/* A structural row uses the template border and the surrounding list's spacing. */
+li.bx-menu-divider {
+    align-self: stretch;
+    flex: none;
+    list-style: none;
+    pointer-events: none;
+}
+li.bx-menu-divider[aria-orientation="vertical"] {
+    min-height: 1em;
+}
+li.bx-menu-divider:first-child,
+li.bx-menu-divider:last-child {
+    display: none;
+}
+
 /* Colours are the site's gray scale (Tailwind gray = NEO's neutrals, tailwind.config.js) in NEO's roles, and links are the site's
    coloured links (blue-700, blue-400 in dark). Each has a :where(.dark) twin, which keeps the light rule's specificity so a
    template's own overrides still win in both schemes. */

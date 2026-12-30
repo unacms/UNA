@@ -39,6 +39,31 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         echoJson(array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false))));
     }
 
+    public function performActionAddDivider()
+    {
+        if (!$this->supportsDividers()) {
+            echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+            return;
+        }
+
+        bx_import('BxDolStudioUtils');
+        $iId = $this->oDb->addItem([
+            'set_name' => $this->sSet, 'module' => BX_DOL_STUDIO_MODULE_CUSTOM,
+            'name' => 'divider-' . bin2hex(random_bytes(8)), 'is_divider' => 1,
+            'title_system' => '', 'title' => '_adm_nav_txt_items_divider',
+            'link' => '', 'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '',
+            'markers' => '', 'submenu_object' => '', 'visibility_custom' => '', 'config_api' => '',
+            'copyable' => 0, 'editable' => 0, 'order' => $this->oDb->getItemOrderMax($this->sSet) + 1,
+        ]);
+        if (!$iId) {
+            echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+            return;
+        }
+
+        $this->onMenuItemsChanged();
+        echoJson(['grid' => $this->getCode(false), 'blink' => $iId]);
+    }
+
     public function performActionAdd()
     {
         $sAction = 'add';
@@ -104,7 +129,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $sAction = 'edit';
 
         $aItem = $this->_getItem('getItems');
-        if($aItem === false) {
+        if($aItem === false || !empty($aItem['is_divider'])) {
             echoJson(array());
             exit;
         }
@@ -433,7 +458,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellSwitcher ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(!$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow))
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
 
         return parent::_getCellSwitcher($mixedValue, $sKey, $aField, $aRow);
@@ -526,7 +551,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellVisibleForLevels ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(!$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow))
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
 
         $mixedValue = $this->_oTemplate->parseLink('javascript:void(0)', BxDolStudioUtils::getVisibilityTitle($aRow['visible_for_levels']), array(
@@ -544,6 +569,19 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
             $isDisabled = true;
 
         return  parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+    }
+
+    protected function _getActionAddDivider($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
+    {
+        if (!$this->supportsDividers())
+            return '';
+
+        return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+    }
+
+    private function supportsDividers()
+    {
+        return $this->sSet !== '' && $this->oDb->supportsDividers($this->sSet);
     }
 
     protected function _getActionAdd ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())

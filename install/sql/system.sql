@@ -5475,6 +5475,7 @@ CREATE TABLE IF NOT EXISTS `sys_menu_items` (
   `area_label` varchar(255) NOT NULL DEFAULT '',
   `icon` text NOT NULL,
   `icon_only` tinyint(4) NOT NULL DEFAULT '0',
+  `is_divider` tinyint(4) NOT NULL DEFAULT '0',
   `addon` text NOT NULL,
   `addon_cache` tinyint(4) NOT NULL DEFAULT '0',
   `markers` text NOT NULL,
@@ -6105,6 +6106,7 @@ INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `conf
 
 ('sys_studio_nav_items', 'independent', 'import', '_adm_nav_btn_items_gl_import', '', 0, 1),
 ('sys_studio_nav_items', 'independent', 'add', '_adm_nav_btn_items_gl_create', '', 0, 2),
+('sys_studio_nav_items', 'independent', 'add_divider', '_adm_nav_btn_items_gl_divider', '', 0, 3),
 ('sys_studio_nav_items', 'single', 'edit', '', 'pencil-line', 0, 1),
 ('sys_studio_nav_items', 'single', 'delete', '', 'x', 1, 2),
 ('sys_studio_nav_items', 'single', 'show_to', '_adm_nav_btn_items_gl_visible', '', 0, 3),

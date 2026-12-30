@@ -391,6 +391,23 @@ class BxDolStudioNavigationQuery extends BxDolDb
         return (int)$this->query($sSql) > 0;
     }
 
+    // Only offer dividers for sets with at least one list renderer. Tab bars,
+    // grids and custom action renderers may use the same set as a list.
+    public function supportsDividers($sSet)
+    {
+        $sSql = "SELECT 1 FROM `sys_menu_sets` AS s
+            JOIN `sys_objects_menu` AS m ON m.`set_name` = s.`set_name`
+            JOIN `sys_menu_templates` AS t ON t.`id` = m.`template_id`
+            WHERE s.`set_name` = :set AND t.`template` IN (
+                'menu_vertical.html', 'menu_vertical_lite.html', 'menu_vertical_more_less.html',
+                'menu_multilevel.html', 'menu_horizontal.html', 'menu_main.html', 'menu_main_in_panel.html',
+                'menu_sidebar_site.html', 'menu_footer.html', 'menu_block_submenu_ver.html',
+                'menu_block_submenu_hor.html', 'menu_buttons_hor.html', 'menu_buttons_ver.html',
+                'menu_buttons_icon_hor.html', 'menu_custom_ver.html', 'menu_custom_hor.html'
+            ) LIMIT 1";
+        return (bool)$this->getOne($sSql, ['set' => $sSet]);
+    }
+
     function addItem($aItem)
     {
         $sSql = "INSERT INTO `sys_menu_items` SET `" . implode("`=?, `", array_keys($aItem)) . "`=?";

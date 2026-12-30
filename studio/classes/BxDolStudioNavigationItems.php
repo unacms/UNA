@@ -53,6 +53,10 @@ class BxDolStudioNavigationItems extends BxTemplStudioGrid
         if((int)$this->_delete($aItem['id']) <= 0)
             return false;
 
+        // All divider rows share Studio's label.
+        if (!empty($aItem['is_divider']))
+            return true;
+
         $oLanguage = BxDolStudioLanguagesUtils::getInstance();
         $oLanguage->deleteLanguageString($aItem['title_system']);
         $oLanguage->deleteLanguageString($aItem['title']);

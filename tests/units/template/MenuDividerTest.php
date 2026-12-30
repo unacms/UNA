@@ -1,0 +1,79 @@
+<?php
+
+class MenuDividerTest extends BxDolTestCase
+{
+    private function menu(array $aRows, string $sTemplate = 'menu_vertical.html'): BxTemplMenu
+    {
+        $aItems = [];
+        foreach ($aRows as $sName => $aFields) {
+            $aItems[$sName] = $aFields + [
+                'name' => $sName, 'id' => count($aItems) + 1, 'module' => 'custom',
+                'title' => $sName, 'link' => 'page.php?i=' . $sName,
+                'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '',
+                'submenu_object' => '', 'active' => 1, 'active_api' => 1,
+            ];
+        }
+
+        return new BxTemplMenu([
+            'object' => 'test_dividers', 'template' => $sTemplate, 'menu_items' => $aItems,
+            'title_public' => '', 'config_api' => '', 'persistent' => 0,
+        ], BxDolTemplate::getInstance());
+    }
+
+    public function testOnlyBetweenVisibleLinks(): void
+    {
+        $aDivider = ['is_divider' => 1, 'link' => '', 'title' => 'Divider'];
+        foreach (['menu_vertical.html' => 'horizontal', 'menu_horizontal.html' => 'vertical'] as $sTemplate => $sAxis) {
+            $oMenu = $this->menu([
+                'start' => $aDivider, 'first' => [], 'middle' => $aDivider,
+                'hidden' => ['active' => 0], 'again' => $aDivider,
+                'last' => [], 'end' => $aDivider,
+            ], $sTemplate);
+
+            $this->assertSame(['first', 'last'], $oMenu->getMenuItemsNames());
+            $this->assertFalse($oMenu->getMenuItem('middle'));
+            $sHtml = $oMenu->getCode();
+            $this->assertSame(1, substr_count($sHtml, 'role="separator"'));
+            $this->assertStringContainsString('aria-orientation="' . $sAxis . '"', $sHtml);
+            $this->assertSame(2, substr_count($sHtml, '<a '));
+            $this->assertStringNotContainsString('Divider', $sHtml);
+            $this->assertMatchesRegularExpression('/first.*role="separator".*last/s', $sHtml);
+        }
+    }
+
+    public function testDisabledAndRestrictedDividersDoNotSplitLinks(): void
+    {
+        foreach ([['active' => 0], ['visible_for_levels' => 0]] as $aFields) {
+            $oMenu = $this->menu(['one' => [], 'break' => ['is_divider' => 1] + $aFields, 'two' => []]);
+            $this->assertStringNotContainsString('role="separator"', $oMenu->getCode());
+        }
+    }
+
+    public function testNoDividerActionsOrSyntheticSelection(): void
+    {
+        $oMenu = $this->menu(['one' => [], 'break' => ['is_divider' => 1], 'two' => []]);
+        $this->assertSame(['one', 'two'], array_column($oMenu->getMenuItemsForApps(), 'name'));
+        $this->assertSame(['one', 'two'], array_column($oMenu->getMenuItems(), 'name'));
+        $this->assertSame([], $this->menu(['alone' => ['is_divider' => 1]])->getMenuItems());
+    }
+
+    public function testMenuBuiltByAnExtensionDoesNotGainDividers(): void
+    {
+        $aItems = $this->menu(['one' => [], 'two' => []])->getMenuItems();
+        foreach ($aItems as $i => $aItem) {
+            unset($aItems[$i]['bx_if:divider_before']);
+        }
+        $oMenu = new class ([
+            'object' => 'test_extension_menu', 'template' => 'menu_vertical.html', 'menu_items' => $aItems,
+        ], BxDolTemplate::getInstance()) extends BxTemplMenu {
+            public function getMenuItems()
+            {
+                return $this->_aObject['menu_items'];
+            }
+        };
+        $sHtml = $oMenu->getCode();
+        $this->assertSame(2, substr_count($sHtml, '<a '));
+        $this->assertStringNotContainsString('divider_before', $sHtml);
+        $this->assertStringNotContainsString('role="separator"', $sHtml);
+    }
+}
