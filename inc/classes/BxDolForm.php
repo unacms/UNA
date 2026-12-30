@@ -1417,7 +1417,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
 
         $aResult = [];
 
-        $aChooser = BxDolPrivacy::getGroupChooser($sPrivacyObject, $iAuthorId);
+        $aChooser = BxDolPrivacy::getGroupChooser($sPrivacyObject, $iAuthorId, ['exclude_contexts' => true]);
         if(!empty($aChooser['values']) && is_array($aChooser['values']))
             foreach($aChooser['values'] as $aValue) {
                 if(!is_array($aValue) || !isset($aValue['key'], $aValue['value']) || !is_numeric($aValue['key']) || (int)$aValue['key'] <= 0)

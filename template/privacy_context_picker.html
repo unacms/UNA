@@ -1,0 +1,20 @@
+<div class="sys-privacy-contexts flex flex-wrap gap-2 mt-2" data-display="__display__" data-page-size="__page_size__">
+    <bx_repeat:modules>
+        <button type="button" class="bx-btn bx-btn-small gap-2" aria-haspopup="dialog" data-module="__module__" onclick="__js_object__.chooseContext(this)">
+            <bx_image_auto:search /> <span>__title__</span>
+        </button>
+    </bx_repeat:modules>
+    <noscript><a href="__all_url__"><bx_text:_sys_menu_item_title_more /></a></noscript>
+    <dialog class="bx-popup-color-bg bx-def-border-radius-block bx-popup-width p-4" aria-label="<bx_text_attribute:_Search />">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+                <strong></strong>
+                <button type="button" class="bx-btn bx-btn-small" data-close><bx_text:_sys_close /></button>
+            </div>
+            <input type="search" class="bx-form-input-text" aria-label="<bx_text_attribute:_Search />" placeholder="<bx_text_attribute:_Search />" />
+            <div class="flex flex-col gap-2 overflow-y-auto" data-results></div>
+            <div role="status" data-loading="<bx_text_attribute:_sys_loading />" data-empty="<bx_text_attribute:_sys_search_window_no_results />" data-error="<bx_text_attribute:_Error />"></div>
+            <button type="button" class="bx-btn bx-btn-small" data-more><bx_text:_sys_menu_item_title_more /></button>
+        </div>
+    </dialog>
+</div>
