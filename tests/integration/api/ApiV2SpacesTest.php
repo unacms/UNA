@@ -332,14 +332,29 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedView($aPost));
             setParam('bx_spaces_parent_moderation', '');
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
+            $aHeaders = ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'];
+            $sPath = 'posts/' . $iPost;
+            $sEdit = json_encode(['title' => 'Moderated by the parent']);
+            $this->assertSame(403, $this->http('PATCH', $sPath, $aHeaders, $sEdit)['status']);
+            $this->assertSame(403, $this->http('DELETE', $sPath, $aHeaders)['status']);
+
             setParam('bx_spaces_parent_moderation', 'on');
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedDelete($aPost));
             $aPost['status_admin'] = 'hidden';
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oPosts->checkAllowedEdit($aPost));
+
+            $aEdited = $this->http('PATCH', $sPath, $aHeaders, $sEdit);
+            $this->assertSame(200, $aEdited['status'], $aEdited['body']);
+            $this->assertSame('Moderated by the parent', $aEdited['json']['title']);
+            $this->assertSame(204, $this->http('DELETE', $sPath, $aHeaders)['status']);
+            $iPost = 0;
+            BxDolDb::getInstance()->cleanMemoryAll();
+            $this->assertFalse($oSpaces->isFanByGroupProfileId($iChild, $iViewer));
         } finally {
             setParam('bx_spaces_parent_moderation', $sBefore);
-            $oPosts->serviceDeleteEntity($iPost);
+            if ($iPost)
+                $oPosts->serviceDeleteEntity($iPost);
         }
     }
 
