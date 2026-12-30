@@ -1550,7 +1550,7 @@ once a minute), a few hundred once after a change.
 comment, a task's claim) stays the person's own and is marked with the assistant's connection:
 `agent` of ChatMessage, Task, Comment and TaskClaim (`name`, `public`), null for what no assistant
 added. Each connection of an account is a row of `sys_agents_clients`, which the person names in
-account settings > Connectors. Only they see its marks until they turn "Show to others" on there;
+account settings > Connectors, from the moment it connects. Only they see its marks until they turn "Show to others" on there;
 the choice is kept in each mark (`sys_agents_marks`), so it changes nothing added before. Requests
 to API v2 itself leave no marks, with a token or without. See `BxDolAgentMark`; a module marks its
 own records with `BxDolAgentMark::add()` after the insert, and removes them with `remove()`.

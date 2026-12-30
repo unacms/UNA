@@ -36,11 +36,22 @@ class BxDolAgentMark
     public static function enter(BxDolApiV2Auth $oAuth)
     {
         self::$_aClient = [];
+        self::$_aClient = self::connect($oAuth);
+    }
 
+    /**
+     * An assistant connects or calls a tool: from its first request on it is in account settings > Connectors, so
+     * the person can name it and choose who sees its marks before it adds anything.
+     * @return array its sys_agents_clients row, empty for a request that is no assistant's
+     */
+    public static function connect(BxDolApiV2Auth $oAuth)
+    {
         $sRef = self::getRef($oAuth->getTokenRef());
         $oProfile = $sRef !== '' ? BxDolProfile::getInstance($oAuth->getProfileId()) : false;
-        if ($oProfile && ($iAccountId = (int)$oProfile->getAccountId()))
-            self::$_aClient = self::_client($iAccountId, $sRef, $oAuth->getTokenRef());
+        if (!$oProfile || !($iAccountId = (int)$oProfile->getAccountId()))
+            return [];
+
+        return self::_client($iAccountId, $sRef, $oAuth->getTokenRef());
     }
 
     public static function leave()
