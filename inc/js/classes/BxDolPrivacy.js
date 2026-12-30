@@ -87,7 +87,7 @@ BxDolPrivacy.prototype.chooseContext = function(trigger)
     const dialog = picker.querySelector('dialog');
     const search = dialog.querySelector('input');
     const results = dialog.querySelector('[data-results]');
-    const status = dialog.querySelector('[role=status]');
+    const status = dialog.querySelector('output');
     const more = dialog.querySelector('[data-more]');
     const size = Number(picker.dataset.pageSize);
     const title = trigger.querySelector('span').textContent;

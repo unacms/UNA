@@ -46,6 +46,7 @@ class ApiV2PrivacyContextTest extends ApiV2TestCase
                 $iOffset += BxDolPrivacy::CONTEXT_PAGE_SIZE;
                 $this->assertLessThanOrEqual(count($aGroups) + count($aFull['values']) + BxDolPrivacy::CONTEXT_PAGE_SIZE, $iOffset);
             } while ($aPage['more']);
+            rsort($aExpected, SORT_NUMERIC);
             $this->assertSame($aExpected, array_values(array_intersect($aSeen, $aExpected)));
             $this->assertSame([], $oPrivacy->getContextPage('bx_groups', $aParams['display'], -1)['items']);
             setParam('sys_hide_post_to_context_for_privacy', 'bx_groups');
