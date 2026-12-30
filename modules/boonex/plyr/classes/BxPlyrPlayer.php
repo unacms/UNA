@@ -171,9 +171,25 @@ class BxPlyrPlayer extends BxDolPlayer
             'settings' => $aSettings,
             'ratio' => '16:9',
         ), $this->_aConfCustom);
-        $sInitEditor = "
-            glBxPlyr" . mt_rand() . " = new Plyr('#$sId', " . json_encode($aOptions) . ");
-        ";
+
+        // Keep custom player configurations authoritative, including an explicit opt-out.
+        if($sInit === self::$CONF_STANDARD && $iViewMode == BX_PLAYER_STANDARD && !array_key_exists('ads', $aOptions)) {
+            $sTag = getParam('bx_plyr_option_ad_tag');
+            if($sTag) {
+                bx_import('FormCheckerHelper', $this->_sObject);
+                if(BxPlyrFormCheckerHelper::checkAdTag($sTag))
+                    $aOptions['ads'] = ['enabled' => true, 'tagUrl' => $sTag];
+            }
+        }
+
+        $sPlayer = 'glBxPlyr' . mt_rand();
+        $sInitEditor = "$sPlayer = new Plyr('#$sId', " . json_encode($aOptions, JSON_HEX_TAG) . ");";
+        // The SDK may be blocked before Plyr installs its first play handler.
+        if(!empty($aOptions['ads']['enabled']))
+            $sInitEditor .= "
+                if ($sPlayer.ads && $sPlayer.ads.managerPromise)
+                    $sPlayer.ads.managerPromise.catch(function () { $sPlayer.config.ads.enabled = false; });
+            ";
 
         // load necessary JS and CSS
 

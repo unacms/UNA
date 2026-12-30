@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Plyr">
+    <string_add name="_bx_plyr_option_ad_tag"><![CDATA[URL рекламного тега для видео (VAST)]]></string_add>
+    <string_add name="_bx_plyr_option_ad_tag_info"><![CDATA[Оставьте поле пустым, чтобы отключить рекламу. При указании публичного HTTPS-адреса для обычных видео загружаются Google IMA и ресурсы рекламной сети. Перед включением рекламы проверьте настройки согласия.]]></string_add>
+    <string_add name="_bx_plyr_option_ad_tag_error"><![CDATA[Укажите HTTPS-адрес без логина и пароля или оставьте поле пустым.]]></string_add>
+</resources>

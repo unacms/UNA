@@ -15,6 +15,12 @@ class BxPlyrModule extends BxDolModule
     {
         parent::__construct($aModule);
     }
+
+    public function serviceGetSettingsCheckerHelper()
+    {
+        bx_import('FormCheckerHelper', $this->_aModule);
+        return 'BxPlyrFormCheckerHelper';
+    }
 }
 
 /** @} */
