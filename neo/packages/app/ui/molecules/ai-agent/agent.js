@@ -34,9 +34,11 @@ import { AgentStatus, ChatBubble } from './chat-bubble';
 import { ChatHints } from './chat-hints';
 import { CHAT_IMAGES_MAX_DEFAULT, chatImageParts, imageFilesFromDataTransfer, pickedFromFile, revokePickedPreview, uploadAgentChatImage } from './chat-images';
 import { pickAgentChatImage } from './pick-image';
-import { AttachButton, ComposerAttachments, ComposerButtons, ComposerNotice, HistoryButton } from './composer-controls';
+import { AttachButton, ComposerAttachments, ComposerButtons, ComposerNotice, DictateButton, HistoryButton } from './composer-controls';
 import { COMPOSER_MAX_PX, useComposerHeight } from './use-composer-height';
 import { useChatAutoscroll } from './use-chat-autoscroll';
+import { appendDictated } from './dictation';
+import { useDictation } from './use-dictation';
 import { useStoredChatId } from './use-stored-chat-id';
 import { ChatThreads, liveThreadId, useAgentChatThreads } from './chat-threads';
 
@@ -441,6 +443,8 @@ function AiAgentChat({
     const [pendingImages, setPendingImages] = useState([]);
     const [attachError, setAttachError] = useState(null);
     const [uploading, setUploading] = useState(false);
+    const [dictationError, setDictationError] = useState(null);
+    const { supported: canDictate, listening, start: startDictation, stop: stopDictation, cancel: cancelDictation } = useDictation();
     const inputRef = useRef(null);
     const messagesRef = useRef(initialMessages);
     const pendingImagesRef = useRef(pendingImages);
@@ -742,6 +746,13 @@ function AiAgentChat({
         return dispatch(text);
     }, [maxChars, isLoading, sessionEnded, dispatch]);
 
+    /** A pressed quick reply or hint stops dictation, as Send does. Messages from outside code (below) don't. */
+    const pressReply = useCallback((raw) => {
+        cancelDictation();
+        setDictationError(null);
+        return sendReply(raw);
+    }, [sendReply, cancelDictation]);
+
     /**
      * Outside code asks this chat to send a message (`EVENTS.agentChat`, action `send`),
      * e.g. a worker which noticed that something the agent started is over. Only an open
@@ -779,6 +790,10 @@ function AiAgentChat({
         if (isLoading || sessionEnded || uploading) return false;
         if (!text && !images.length) return false;
 
+        // Words still being recognized would land in the emptied composer.
+        cancelDictation();
+        setDictationError(null);
+
         // Clear first so the composer empties the moment the user hits send...
         setInput('');
         setPendingImages([]);
@@ -815,7 +830,7 @@ function AiAgentChat({
         if (sent) images.forEach(revokePickedPreview);
         else restore(uploaded);
         return sent;
-    }, [input, pendingImages, maxChars, isLoading, sessionEnded, uploading, dispatch, agentId, t]);
+    }, [input, pendingImages, maxChars, isLoading, sessionEnded, uploading, dispatch, agentId, t, cancelDictation]);
 
     const canAttach = allowImages && !sessionEnded && !isLoading && !uploading && pendingImages.length < maxImages;
 
@@ -927,8 +942,37 @@ function AiAgentChat({
     }, [readOnly, sendBootstrap, initialMessage, sendMessage, maxChars]);
 
     const onInputChange = useCallback((value) => {
+        // Typing takes over: the next recognized words would overwrite the edit.
+        cancelDictation();
         setInput(clipAgentText(value, maxChars));
-    }, [maxChars]);
+    }, [maxChars, cancelDictation]);
+
+    /** Microphone button: dictated words go after the draft, nothing is sent. */
+    const toggleDictation = useCallback(() => {
+        if (listening) {
+            stopDictation();
+            return;
+        }
+        setDictationError(null);
+        startDictation({
+            onText: (text) => setInput(clipAgentText(appendDictated(input, text), maxChars)),
+            onError: (error) => setDictationError(error === 'denied'
+                ? t('Allow microphone access in your browser to dictate')
+                : t('Voice typing failed. Try again.')),
+        });
+        // Enter sends right after dictating. Not on touch, where focus opens the keyboard.
+        if (window.matchMedia?.('(pointer: fine)').matches) focusComposer();
+    }, [listening, input, maxChars, startDictation, stopDictation, focusComposer, t]);
+
+    useEffect(() => {
+        if (sessionEnded) cancelDictation();
+    }, [sessionEnded, cancelDictation]);
+
+    // A long dictation outgrows the box: keep the newest words in view.
+    useEffect(() => {
+        const node = inputRef.current;
+        if (listening && node && typeof node.scrollHeight === 'number') node.scrollTop = node.scrollHeight;
+    }, [listening, input]);
 
     const onComposerKey = useCallback((event) => {
         // Enter sends, Shift+Enter makes a new line. IME composition must be left alone,
@@ -1002,6 +1046,7 @@ function AiAgentChat({
         >
             <ComposerNotice message={chatError?.message} />
             <ComposerNotice message={attachError} />
+            <ComposerNotice message={dictationError} />
             <ComposerAttachments
                 images={pendingImages}
                 disabled={isLoading || uploading}
@@ -1009,7 +1054,7 @@ function AiAgentChat({
             />
             {showHintsRow ? (
                 <View className={cn('pb-2', wash.solid)}>
-                    <ChatHints hints={hints} onSend={sendReply} disabled={isLoading || uploading} />
+                    <ChatHints hints={hints} onSend={pressReply} disabled={isLoading || uploading} />
                 </View>
             ) : null}
             <Row className="items-center justify-center gap-2 w-full">
@@ -1029,6 +1074,9 @@ function AiAgentChat({
                         actions={<>
                             {allowImages && !sessionEnded ? (
                                 <View><AttachButton disabled={!canAttach} onPress={attachImage} image="Image" /></View>
+                            ) : null}
+                            {canDictate && !sessionEnded ? (
+                                <DictateButton listening={listening} onPress={toggleDictation} />
                             ) : null}
                             <ComposerButtons
                                 // Send appears once there is something to send; Stop while a reply streams.
@@ -1101,7 +1149,7 @@ function AiAgentChat({
                             user={currentUser}
                             assistant={assistant}
                             isStreaming={!!streamingId && messageIds(message).includes(streamingId)}
-                            onReply={sendReply}
+                            onReply={pressReply}
                             // Only the newest bubble can be answered, and only between turns.
                             repliesEnabled={!isLoading && !sessionEnded && message.id === lastVisibleId}
                             streamedActions={streamActionsForMessage(message, streamActions)}
