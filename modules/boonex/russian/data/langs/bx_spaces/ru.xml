@@ -233,6 +233,15 @@
     <string name="_bx_spaces_page_block_title_entries_by_category"><![CDATA[{category_name}]]></string>
     <string name="_bx_spaces_page_block_title_sys_recom_fans"><![CDATA[Рекомендуемые пространства (Вступить)]]></string>
     <string name="_bx_spaces_page_block_title_recom_fans"><![CDATA[Пространства для вступления]]></string>
+    <string name="_bx_spaces_parent_approve"><![CDATA[Одобрить]]></string>
+    <string name="_bx_spaces_parent_cancel"><![CDATA[Отменить запрос]]></string>
+    <string name="_bx_spaces_parent_decline"><![CDATA[Отклонить]]></string>
+    <string name="_bx_spaces_parent_detach"><![CDATA[Отменить связь]]></string>
+    <string name="_bx_spaces_parent_failed"><![CDATA[Не удалось изменить связь. Обновите страницу и проверьте свои права.]]></string>
+    <string name="_bx_spaces_parent_hint"><![CDATA[Новое родительское пространство должно одобрить связь. До этого сохранится текущая связь.]]></string>
+    <string name="_bx_spaces_parent_requested"><![CDATA[Ожидается одобрение от {0}]]></string>
+    <string name="_bx_spaces_parent_requests"><![CDATA[Запросы на добавление подпространств]]></string>
+    <string name="_bx_spaces_parent_unknown"><![CDATA[Недоступное пространство]]></string>
 
     <string name="_bx_spaces_menu_title_submenu"><![CDATA[Пространства - Подменю]]></string>
     <string name="_bx_spaces_menu_set_title_submenu"><![CDATA[Пространства - Подменю]]></string>
@@ -471,6 +480,11 @@
     <string name="_bx_spaces_email_join_confirm_body"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Ваш запрос на присоединение к пространству <a href="{EntryUrl}">{EntryTitle}</a> был одобрен.</p>
 {email_footer}]]></string>
+    <string name="_bx_spaces_email_parent_request"><![CDATA[Запрос на добавление подпространства]]></string>
+    <string name="_bx_spaces_email_parent_request_body"><![CDATA[{email_header}
+<p>Другое пространство хочет стать вашим подпространством. <a href="{EntryUrl}">Рассмотреть запрос</a>.</p>
+{email_footer}]]></string>
+    <string name="_bx_spaces_email_parent_request_subject"><![CDATA[Рассмотрите запрос на добавление подпространства]]></string>
 
     <string name="_bx_spaces_email_fan_remove"><![CDATA[Удаление из пространства]]></string>
     <string name="_bx_spaces_email_fan_remove_subject"><![CDATA[Вы были удалены из пространства]]></string>

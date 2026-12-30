@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Spaces">
+    <string_add name="_bx_spaces_email_parent_request"><![CDATA[Запрос на добавление подпространства]]></string_add>
+    <string_add name="_bx_spaces_email_parent_request_subject"><![CDATA[Рассмотрите запрос на добавление подпространства]]></string_add>
+    <string_add name="_bx_spaces_email_parent_request_body"><![CDATA[{email_header}
+<p>Другое пространство хочет стать вашим подпространством. <a href="{EntryUrl}">Рассмотреть запрос</a>.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_spaces_parent_requested"><![CDATA[Ожидается одобрение от {0}]]></string_add>
+    <string_add name="_bx_spaces_parent_requests"><![CDATA[Запросы на добавление подпространств]]></string_add>
+    <string_add name="_bx_spaces_parent_approve"><![CDATA[Одобрить]]></string_add>
+    <string_add name="_bx_spaces_parent_decline"><![CDATA[Отклонить]]></string_add>
+    <string_add name="_bx_spaces_parent_detach"><![CDATA[Отменить связь]]></string_add>
+    <string_add name="_bx_spaces_parent_cancel"><![CDATA[Отменить запрос]]></string_add>
+    <string_add name="_bx_spaces_parent_failed"><![CDATA[Не удалось изменить связь. Обновите страницу и проверьте свои права.]]></string_add>
+    <string_add name="_bx_spaces_parent_hint"><![CDATA[Новое родительское пространство должно одобрить связь. До этого сохранится текущая связь.]]></string_add>
+    <string_add name="_bx_spaces_parent_unknown"><![CDATA[Недоступное пространство]]></string_add>
+</resources>

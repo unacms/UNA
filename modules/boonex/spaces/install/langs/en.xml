@@ -237,6 +237,15 @@
     <string name="_bx_spaces_page_block_title_entries_by_category"><![CDATA[{category_name}]]></string>
     <string name="_bx_spaces_page_block_title_sys_recom_fans"><![CDATA[Recommended spaces (Join)]]></string>
     <string name="_bx_spaces_page_block_title_recom_fans"><![CDATA[Space suggestions]]></string>
+    <string name="_bx_spaces_parent_approve"><![CDATA[Approve]]></string>
+    <string name="_bx_spaces_parent_cancel"><![CDATA[Cancel request]]></string>
+    <string name="_bx_spaces_parent_decline"><![CDATA[Decline]]></string>
+    <string name="_bx_spaces_parent_detach"><![CDATA[Remove link]]></string>
+    <string name="_bx_spaces_parent_failed"><![CDATA[This link could not be changed. Refresh the page and check your permissions.]]></string>
+    <string name="_bx_spaces_parent_hint"><![CDATA[A new parent space must approve the link. Your current link stays in place until then.]]></string>
+    <string name="_bx_spaces_parent_requested"><![CDATA[Waiting for approval from {0}]]></string>
+    <string name="_bx_spaces_parent_requests"><![CDATA[Subspace requests]]></string>
+    <string name="_bx_spaces_parent_unknown"><![CDATA[Unavailable space]]></string>
 
     <string name="_bx_spaces_menu_title_submenu"><![CDATA[Spaces Submenu]]></string>
     <string name="_bx_spaces_menu_set_title_submenu"><![CDATA[Spaces Submenu]]></string>
@@ -474,6 +483,11 @@
     <string name="_bx_spaces_email_join_confirm_body"><![CDATA[{email_header}
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Your request to join <a href="{EntryUrl}">{EntryTitle}</a> space was confirmed by the space admin.</p>
 {email_footer}]]></string>
+    <string name="_bx_spaces_email_parent_request"><![CDATA[Subspace request]]></string>
+    <string name="_bx_spaces_email_parent_request_body"><![CDATA[{email_header}
+<p>A space has asked to become a subspace of yours. <a href="{EntryUrl}">Review the request</a>.</p>
+{email_footer}]]></string>
+    <string name="_bx_spaces_email_parent_request_subject"><![CDATA[Review a request to add a subspace]]></string>
 
     <string name="_bx_spaces_email_fan_remove"><![CDATA[Profile was removed from space members]]></string>
     <string name="_bx_spaces_email_fan_remove_subject"><![CDATA[Your profile was removed from the space]]></string>
