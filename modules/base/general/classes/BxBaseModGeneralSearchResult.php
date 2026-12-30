@@ -519,7 +519,25 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
         if(empty($sPagination))
             return '';
 
-        return $sPagination;
+        $aPaging = $this->aCurrent['paginate'] ?? [];
+        if($bAdmin || $this->_bLiveSearch || !empty($aPaging['on_top']) || !($aPaging['on_bottom'] ?? true) ||
+            getParam('sys_browse_infinite_scroll') !== 'on')
+            return $sPagination;
+
+        // Embedded lists on unrelated pages must keep their own paging behavior.
+        $aBlock = BxDolPage::getBlockProcessing();
+        if(empty($aBlock['id']) || empty($aBlock['object']) || empty($this->oModule))
+            return $sPagination;
+
+        $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
+        if(!$aPage || $aPage['module'] !== $this->oModule->getName() || !is_a($aPage['override_class_name'], BxBaseModGeneralPageBrowse::class, true))
+            return $sPagination;
+
+        $this->oModule->_oTemplate->addJs(['modules/base/general/js/|browse-scroll.js']);
+        return $this->oModule->_oTemplate->parseHtmlByName('browse_scroll.html', [
+            'block_id' => (int)$aBlock['id'],
+            'paginate' => $sPagination,
+        ]);
     }
 
     protected function getItemPerPageInShowCase ()
