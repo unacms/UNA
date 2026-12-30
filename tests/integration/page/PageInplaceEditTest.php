@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Edit mode of pages (sys_page_inplace_edit): an operator edits a text, HTML or raw block where it is, on the site
@@ -960,15 +961,26 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertSame('Shared title', $this->_string($sKey));
     }
 
-    public function testStudioFormFieldEditKeepsTheOriginalCaption(): void
+    #[TestWith(['text', 'caption'])]
+    #[TestWith(['button', 'value'])]
+    #[TestWith(['reset', 'value'])]
+    #[TestWith(['submit', 'value'])]
+    public function testStudioFormFieldEditKeepsTheOriginalCaption(string $sType, string $sLabel): void
     {
         setParam('sys_page_inplace_edit', 'on');
         $this->bxLoginAsAdmin();
         $_GET['api'] = 1;
         $oPage = $this->_page();
         $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
-        $aInput = BxDolFormQuery::getInputByName('sys_login', 'ID');
-        $sOriginal = $this->_string($aInput['caption']);
+        $aInput = BxDolFormQuery::getInputByName('sys_login', $sType === 'text' ? 'ID' : 'login');
+        $aInput['type'] = $sType;
+        if ($sLabel === 'value') {
+            $aInput['value'] = $this->_addKey('Shared button');
+            $this->_addMenuItem('sys_footer', uniqid('test_button_'), $aInput['value'], '');
+        } else {
+            $aInput['value'] = $this->_addKey('Literal default');
+        }
+        $sOriginal = $this->_string($aInput[$sLabel]);
         $this->assertNotEmpty($sOriginal);
         unset($aInput['id']);
         $sName = $aInput['name'] = uniqid('test_label_');
@@ -978,13 +990,19 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
 
         try {
             $oDb->query("INSERT INTO `sys_form_display_inputs` SET `display_name`='sys_login', `input_name`=:name, `order`=999", ['name' => $sName]);
-            $aResult = $oPage->getInplaceStudioFormAPI('field', ['d' => 'sys_login', 'i' => (string)$iInput], ['caption-' . $sLang => 'Another caption']);
+            $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+            $this->assertEmpty($oLanguage->getOwnBuilderLabels([$aInput['value']]), 'A shared button has two bindings. A literal default has none.');
+            $aResult = $oPage->getInplaceStudioFormAPI('field', ['d' => 'sys_login', 'i' => (string)$iInput], [$sLabel . '-' . $sLang => 'Another caption']);
             $this->assertSame(['code' => 0, 'saved' => true], $aResult);
             $aSaved = BxDolFormQuery::getInputByName('sys_login', $sName);
-            $this->assertNotSame($aInput['caption'], $aSaved['caption']);
-            $this->assertSame('Another caption', $this->_string($aSaved['caption']));
-            $this->assertSame($sOriginal, $this->_string($aInput['caption']));
+            $this->assertNotSame($aInput[$sLabel], $aSaved[$sLabel]);
+            $this->assertSame('Another caption', $this->_string($aSaved[$sLabel]));
+            $this->assertSame([$aSaved[$sLabel]], $oLanguage->getOwnBuilderLabels([$aSaved[$sLabel]]));
+            $this->assertSame($sOriginal, $this->_string($aInput[$sLabel]));
             $this->assertSame($aInput['caption_system'], $aSaved['caption_system']);
+            if ($sType === 'text') {
+                $this->assertSame($aInput['value'], $aSaved['value']);
+            }
         } finally {
             $aRow = BxDolFormQuery::getInputByName('sys_login', $sName);
             $oDb->query("DELETE FROM `sys_form_display_inputs` WHERE `display_name`='sys_login' AND `input_name`=:name", ['name' => $sName]);

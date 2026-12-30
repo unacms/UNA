@@ -25,7 +25,12 @@ class BxDolStudioLanguagesUtilsQuery extends BxDolLanguagesQuery
         foreach ($aReferences as $sTable => $aFields) {
             $aMatches = [];
             foreach ($aFields as $sField) {
-                $aMatches[] = "(`$sField` = `k`.`Key`)";
+                if ($sField === 'value') {
+                    $sTypes = $this->implode_escape(BxDolStudioLanguagesUtils::BUTTON_TYPES);
+                    $aMatches[] = "(`type` IN ($sTypes) AND `value` = `k`.`Key`)";
+                } else {
+                    $aMatches[] = "(`$sField` = `k`.`Key`)";
+                }
             }
             if ($sTable === 'sys_pages_blocks') {
                 $aMatches[] = "(`type` = 'lang' AND `content` = `k`.`Key`)";

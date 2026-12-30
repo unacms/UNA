@@ -41,10 +41,12 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         return $GLOBALS['bxDolClasses'][__CLASS__];
     }
 
+    public const BUTTON_TYPES = ['button', 'reset', 'submit'];
+
     public const BUILDER_LABELS = [
         'sys_menu_items' => ['title_system', 'title', 'title_attr', 'info', 'area_label'],
         'sys_pages_blocks' => ['title', 'description', 'content_empty', 'help'],
-        'sys_form_inputs' => ['caption_system', 'caption', 'info', 'help', 'area_label', 'checker_error'],
+        'sys_form_inputs' => ['caption_system', 'caption', 'info', 'help', 'area_label', 'checker_error', 'value'],
     ];
 
     public function getOwnBuilderLabels($aKeys)
@@ -72,6 +74,10 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         $aKeys = [];
         foreach ($aRows as $aRow) {
             foreach (self::BUILDER_LABELS[$sTable] as $sField) {
+                // Other inputs store a literal default in value, even when it resembles a key.
+                if ($sField === 'value' && isset($aRow['type']) && !in_array($aRow['type'], self::BUTTON_TYPES, true)) {
+                    continue;
+                }
                 $sKey = $aRow[$sField] ?? '';
                 if (preg_match('/^_sys_builder_label_[0-9]+_[0-9a-f]{20}$/D', $sKey)) {
                     $aKeys[$sKey] = $sKey;
