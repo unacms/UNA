@@ -58,6 +58,38 @@ class VerifiedSignupPhoneTest extends BxDolAccountMailTestCase
         $this->assertSame([], BxTestRecordMailAlertsResponse::$aSent);
     }
 
+    public function testPhoneOnlyAccountAppearsInAdministrationAndDigestWithoutEmptyMailLink(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_accounts'))
+            $this->markTestSkipped('Accounts is not installed.');
+
+        $oForm = $this->form('hidden');
+        $this->assertTrue($oForm->isSubmittedAndValid());
+        $this->_iCreatedAccountId = (int)$oForm->insert();
+        $this->assertGreaterThan(0, $this->_iCreatedAccountId);
+        $oAccount = BxDolAccount::getInstance($this->_iCreatedAccountId, true);
+        $this->assertTrue($oAccount->updatePhoneConfirmed(true));
+        $iProfile = BxDolProfile::add(BX_PROFILE_ACTION_MANUAL, $this->_iCreatedAccountId, $this->_iCreatedAccountId, BX_PROFILE_STATUS_ACTIVE, 'system');
+        $this->assertGreaterThan(0, $iProfile);
+        $oDb = BxDolDb::getInstance();
+        $oDb->query('UPDATE `sys_accounts` SET `added` = :added, `profile_id` = :profile WHERE `id` = :id',
+            ['added' => time() - 60, 'profile' => $iProfile, 'id' => $this->_iCreatedAccountId]);
+        $oDb->cleanMemoryAll();
+        $this->bxLoginAsAdmin();
+        $oGrid = clone BxDolGrid::getObjectInstance('bx_accounts_administration');
+        $aRows = (new ReflectionMethod($oGrid, '_getDataSql'))->invoke($oGrid, '', 'id', 'DESC', 0, 100);
+        $this->assertContains($this->_iCreatedAccountId, array_map('intval', array_column($aRows, 'id')));
+        $this->assertNotContains('', array_column($aRows, 'email'), 'The built-in robot stays hidden.');
+
+        $oCron = new BxDolCronAccount();
+        (new ReflectionMethod($oCron, 'processNewlyJoined'))->invoke($oCron);
+        $aParams = (new ReflectionProperty($oCron, '_aParseParams'))->getValue($oCron);
+        $sDigest = $aParams['account_output'] ?? '';
+        $this->assertStringContainsString('Verified phone', $sDigest);
+        $this->assertStringNotContainsString('href="mailto:"', $sDigest);
+        $this->assertStringNotContainsString($this->sPhone, $sDigest);
+    }
+
     public function testOptionalEmailMayBeOmitted(): void
     {
         $oForm = $this->form('optional');

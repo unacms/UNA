@@ -170,7 +170,7 @@ class BxFaceBookConnectRegistration extends BxTemplAccountForms
 
         if (BxDolApiV2RateLimit::hit($this->aPending['uid'], 'fb_join_uid', 3) ||
             BxDolApiV2RateLimit::hit($sValue, 'fb_join_contact', 3) ||
-            BxDolApiV2RateLimit::hit(getVisitorIP(), 'fb_join_ip', 10) || $this->inUse($sField, $sValue))
+            BxDolApiV2RateLimit::hit(BxDolApiV2RateLimit::subject(0) ?? 'ip:unknown', 'fb_join_ip', 10) || $this->inUse($sField, $sValue))
             return false;
 
         $sCode = (string)random_int(10000000, 99999999);
