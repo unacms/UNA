@@ -40,6 +40,7 @@ function bx_albums_open_gallery(eve, e, sContext, aItems) {
     options.preload = [1,2];
     options.showHideAnimationType = 'none';
 
+    options.mainClass = 'bx-def-z-index-overlay';
     var lightbox = new PhotoSwipeLightbox(options);
     lightbox.init();
 
@@ -71,7 +72,7 @@ function bx_albums_gallery_actions(lightbox, block, actions) {
     if (!blockId)
         return;
 
-    const original = actions[0];
+    const original = actions.closest('.bx-db-container', block[0])[0] || actions[0];
     const marker = document.createComment('album actions');
     let request, panel, timer;
     const clear = () => {
@@ -79,9 +80,13 @@ function bx_albums_gallery_actions(lightbox, block, actions) {
         request?.abort();
         if (marker.parentNode)
             marker.replaceWith(original);
-        panel?.replaceChildren();
+        $(panel).empty();
     };
 
+    lightbox.on('keydown', event => {
+        if ($(event.originalEvent.target).closest('.bx-popup-applied').length)
+            event.preventDefault();
+    });
     lightbox.on('uiRegister', () => {
         lightbox.pswp.ui.registerElement({
             name: 'album-actions',
@@ -90,6 +95,7 @@ function bx_albums_gallery_actions(lightbox, block, actions) {
             onInit: element => {
                 panel = element;
                 panel.classList.add('bx-popup-width', 'bx-popup-color-bg', 'bx-def-border-radius-block');
+                element.addEventListener('click', event => event.stopPropagation());
             }
         });
     });
@@ -100,7 +106,7 @@ function bx_albums_gallery_actions(lightbox, block, actions) {
             return;
 
         const id = String(slide['media-id']);
-        if (id === original.dataset.albumActions) {
+        if (id === actions[0].dataset.albumActions) {
             original.replaceWith(marker);
             panel.append(original);
             return;
@@ -112,23 +118,25 @@ function bx_albums_gallery_actions(lightbox, block, actions) {
 
         url.searchParams.set('dynamic', 'tab');
         url.searchParams.set('pageBlock', blockId);
+        const render = html => {
+            if (!panel.isConnected || slide !== lightbox.pswp?.currSlide.data)
+                return;
+
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            if (template.content.querySelector('base, title:not(svg title)') ||
+                template.content.querySelector('[data-album-actions]')?.dataset.albumActions !== id)
+                return;
+
+            const target = document.createElement('div');
+            panel.append(target);
+            bx_html_async(target, html, () => {
+                if (target.isConnected)
+                    $(target).bxProcessHtml();
+            });
+        };
         timer = setTimeout(() => {
-            request = $.get(url.href, html => {
-                if (!panel?.isConnected || slide !== lightbox.pswp?.currSlide.data)
-                    return;
-
-                const template = document.createElement('template');
-                template.innerHTML = html;
-                if (template.content.querySelector('[data-album-actions]')?.dataset.albumActions !== id)
-                    return;
-
-                const target = document.createElement('div');
-                panel.append(target);
-                bx_html_async(target, html, () => {
-                    if (target.isConnected)
-                        $(target).bxProcessHtml();
-                });
-            }, 'html');
+            request = $.get(url.href, render, 'html');
         }, 150);
     });
     lightbox.on('close', clear);
