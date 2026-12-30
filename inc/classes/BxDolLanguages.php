@@ -17,6 +17,9 @@ define('BX_DOL_LANGUAGE_CATEGORY_CUSTOM', 2);
 
 class BxDolLanguages extends BxDolFactory implements iBxDolSingleton
 {
+    /** Distribution language, independent of the site and current reader. */
+    public const SOURCE_LANGUAGE = BX_DOL_LANGUAGE_DEFAULT;
+
     protected $oDb;
     protected $sCurrentLanguage;
 

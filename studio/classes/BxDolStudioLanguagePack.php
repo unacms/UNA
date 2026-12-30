@@ -36,7 +36,7 @@ class BxDolStudioLanguagePack
     public static function valid(array $aPack): bool
     {
         return preg_match('/^[a-z]{2}(?:_[A-Z]{2})?$/D', $aPack['code'])
-            && $aPack['code'] !== BX_DOL_LANGUAGE_DEFAULT
+            && $aPack['code'] !== BxDolLanguages::SOURCE_LANGUAGE
             && preg_match('/^[a-z]{2}$/D', $aPack['flag'])
             && preg_match("/^[\\p{L}][\\p{L}\\p{M}\\p{N} ()'’.-]{0,99}$/uD", $aPack['title'])
             && in_array($aPack['direction'], ['LTR', 'RTL'], true);
@@ -49,7 +49,7 @@ class BxDolStudioLanguagePack
         }
 
         $oModules = BxDolModuleQuery::getInstance();
-        $aEnglish = $oModules->getModuleByUri(BX_DOL_LANGUAGE_DEFAULT);
+        $aEnglish = $oModules->getModuleByUri(BxDolLanguages::SOURCE_LANGUAGE);
         $sRoot = realpath(BX_DIRECTORY_PATH_MODULES) . DIRECTORY_SEPARATOR;
         foreach ($oModules->getModulesBy(['type' => 'all_key_name']) as $sName => $aModule) {
             if ($aModule['type'] == BX_DOL_MODULE_TYPE_LANGUAGE || !$aModule['lang_category'] || !preg_match('/^[a-z0-9_]+$/iD', $sName)) {
@@ -57,7 +57,7 @@ class BxDolStudioLanguagePack
             }
 
             $sDir = $sName === 'system' ? $aEnglish['path'] . 'data/langs/system/' : $aModule['path'] . 'install/langs/';
-            $sFile = realpath($sRoot . $sDir . BX_DOL_LANGUAGE_DEFAULT . '.xml');
+            $sFile = realpath($sRoot . $sDir . BxDolLanguages::SOURCE_LANGUAGE . '.xml');
             if ($sFile && str_starts_with($sFile, $sRoot) && is_readable($sFile)) {
                 $this->aSources[$sName] = ['title' => $aModule['title'], 'file' => $sFile];
             }

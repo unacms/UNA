@@ -35,6 +35,23 @@ class StudioLanguagePackTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testLanguagePackInFreshCliProcess(): void
+    {
+        // The current test process may already have loaded the reader's language.
+        $sScript = <<<'PHP'
+            require $argv[1] . 'inc/header.inc.php';
+            $aPack = ['code' => 'fr', 'flag' => 'fr', 'title' => 'French', 'direction' => 'LTR'];
+            $oPacks = new BxDolStudioLanguagePack((int)$argv[2]);
+            exit(BxDolStudioLanguagePack::valid($aPack) && isset($oPacks->english('system')['_Search']) ? 0 : 1);
+            PHP;
+        $rProcess = proc_open([PHP_BINARY, '-r', $sScript, '--', BX_DIRECTORY_PATH_ROOT, (string)$this->iOwner],
+            [2 => ['pipe', 'w']], $aPipes);
+        $this->assertIsResource($rProcess);
+        $sError = stream_get_contents($aPipes[2]);
+        fclose($aPipes[2]);
+        $this->assertSame(0, proc_close($rProcess), $sError);
+    }
+
     public function testDraftsArePrivateAndCannotSupplyPathsOrInstallerCode(): void
     {
         $oPacks = $this->oPacks;

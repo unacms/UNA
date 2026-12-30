@@ -70,7 +70,7 @@ class BxDolStudioLanguagePackArchive
         }
 
         $aCaption = ['_' . $this->sRoot => $this->aPack['title']];
-        foreach ([BX_DOL_LANGUAGE_DEFAULT, $this->aPack['code']] as $sCode) {
+        foreach ([BxDolLanguages::SOURCE_LANGUAGE, $this->aPack['code']] as $sCode) {
             if (!$oZip->addFromString($sPath . 'langs/' . $sCode . '.xml', $this->xml($sCode, $aCaption))) {
                 return false;
             }
