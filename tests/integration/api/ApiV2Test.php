@@ -832,6 +832,9 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertSame(_t('_sys_cmts_deleted'), $oCmts->getViewSnippet((int)$aInfo['cmt_id']));
         $this->assertSame(1, (int)BxDolCmtsQuery::getCommentExtendedByUniqId((int)$sRoot)['cmt_deleted']);
         $sHtml = $oCmts->getComment($aRow);
+        $sDynamic = $oCmts->getComment($aRow, [], ['dynamic_mode' => true]);
+        $this->assertStringContainsString(_t('_sys_cmts_deleted'), $sDynamic);
+        $this->assertStringNotContainsString('Grandchild', $sDynamic);
         $this->assertStringNotContainsString('Parent text to remove', $sHtml);
         $this->assertGreaterThanOrEqual(2, substr_count($sHtml, _t('_sys_cmts_deleted')));
         $this->assertSame(204, $this->http('DELETE', 'comments/' . $sRoot, $aAdmin)['status']);

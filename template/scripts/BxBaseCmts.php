@@ -490,7 +490,7 @@ class BxBaseCmts extends BxDolCmts
                     $sReplies = $this->getCommentsByStructure(array('parent_id' => $aCmt['cmt_id'], 'type' => $aBp['type']), $aDp);
                 }
             }
-            else if((int)$aCmt['cmt_replies'] > 0 && $aDp['type'] == BX_CMT_DISPLAY_THREADED)
+            else if((int)$aCmt['cmt_replies'] > 0 && ($aDp['type'] ?? BX_CMT_DISPLAY_FLAT) === BX_CMT_DISPLAY_THREADED)
                 $sReplies = $this->getComments(['parent_id' => $aCmt['cmt_id'], 'vparent_id' => $aCmt['cmt_id'], 'type' => $aBp['type'], 'order_way' => BX_CMT_ORDER_WAY_ASC], $aDp);
         }
 
