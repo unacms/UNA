@@ -773,6 +773,39 @@ class BxDolProfile extends BxDolFactory implements iBxDolProfile
         if (!$this->_oQuery->changeStatus($iProfileId, $sStatus))
             return false;
 
+        return $this->notifyStatusChange($sStatus, $sAlertActionName, $iAction, $iProfileId, $bSendEmailNotification, $oAccount);
+    }
+
+    /** Apply a checked staff action or release only the deadline selected by cron. */
+    public function setAccountSuspension(?int $iUntil, ?int $iExpected = null): bool
+    {
+        $oAccount = $this->getAccountObject();
+        if (!$oAccount || ($iUntil !== null && $iUntil !== 0 && ($iUntil <= time() || $iUntil > 4294967295)))
+            return false;
+
+        $bRelease = $iUntil === null;
+        $iAction = $iExpected === null ? BX_PROFILE_ACTION_MANUAL : BX_PROFILE_ACTION_AUTO;
+        $aIds = $this->_oQuery->setAccountSuspension((int)$oAccount->id(), (int)$this->id(),
+            $iExpected === null ? $oAccount->getProfiles() : [], $iUntil, $iExpected);
+        if (!$aIds)
+            return false;
+
+        $sStatus = $bRelease ? BX_PROFILE_STATUS_ACTIVE : BX_PROFILE_STATUS_SUSPENDED;
+        $sAction = $bRelease ? 'activate' : 'suspend';
+        foreach ($aIds as $iId) {
+            $oProfile = self::getInstance($iId);
+            if ($oProfile) {
+                $oProfile->notifyStatusChange($sStatus, $sAction, $iAction, $iId, false, $oAccount);
+            }
+        }
+
+        sendMailTemplate('t_ChangeStatusAccount' . ucfirst($sAction), $oAccount->id(), $this->id(), [], BX_EMAIL_SYSTEM);
+        $oAccount->doAudit($oAccount->id(), $bRelease ? '_sys_audit_action_account_activated' : '_sys_audit_action_account_suspended');
+        return true;
+    }
+
+    private function notifyStatusChange($sStatus, $sAlertActionName, $iAction, $iProfileId, $bSendEmailNotification, $oAccount)
+    {
         $this->_aProfile = array();
 
         /**

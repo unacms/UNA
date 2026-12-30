@@ -238,6 +238,115 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         return $this->_updateField ($iProfileId, 'status', $sStatus);
     }
 
+    public function hasAccountSuspensions(): bool
+    {
+        static $bInstalled;
+        return $bInstalled ??= $this->isFieldExists('sys_profiles', 'account_suspended_until');
+    }
+
+    public function getDueAccountSuspensions(): array
+    {
+        return $this->getAll("SELECT `id`, `account_suspended_until` FROM `sys_profiles`
+            WHERE `type` = 'system' AND `status` = 'suspended' AND `account_suspended_until` BETWEEN 1 AND ?
+            ORDER BY `account_suspended_until`, `id` LIMIT 100", [time()]);
+    }
+
+    /**
+     * NULL means no account hold, zero an indefinite hold, otherwise a UTC deadline.
+     * Recheck ownership, status and deadline in one statement, including on MyISAM.
+     */
+    public function setAccountSuspension(int $iAccount, int $iSystem, array $aSwitchable, ?int $iUntil, ?int $iExpected): array
+    {
+        if (!$this->hasAccountSuspensions())
+            return [];
+
+        $aRows = $this->getAllWithKey("SELECT `id`, `type`, `status`, `account_suspended_until` FROM `sys_profiles`
+            WHERE `account_id` = ?", 'id', [$iAccount]);
+        $aRoot = $aRows[$iSystem] ?? [];
+        if (($aRoot['type'] ?? '') !== 'system')
+            return [];
+
+        $bRelease = $iUntil === null;
+        $iOld = $aRoot['account_suspended_until'] === null ? null : (int)$aRoot['account_suspended_until'];
+        if (!$this->canChangeSuspension($aRoot['status'], $iOld, $iUntil, $iExpected))
+            return [];
+
+        $aIds = $this->affectedProfileIds($aRows, $iSystem, $aSwitchable, $bRelease, $iOld);
+        $sIds = $this->implode_escape($aIds);
+        $sStatus = $bRelease ? BX_PROFILE_STATUS_ACTIVE : BX_PROFILE_STATUS_SUSPENDED;
+        $sGuard = $bRelease || $iOld !== null
+            ? "p.`status` = 'suspended' AND p.`account_suspended_until` <=> a.`account_suspended_until`"
+            : "p.`status` = 'active' AND p.`account_suspended_until` IS NULL";
+        $iChanged = $this->query("UPDATE `sys_profiles` p JOIN `sys_profiles` a ON a.`account_id` = p.`account_id`
+            SET p.`status` = ?, p.`account_suspended_until` = ?
+            WHERE a.`id` = ? AND a.`account_id` = ? AND a.`type` = 'system'
+            AND a.`status` = ? AND a.`account_suspended_until` <=> ?
+            AND p.`id` IN ($sIds) AND (p.`id` = a.`id` OR ($sGuard))",
+            [$sStatus, $iUntil, $iSystem, $iAccount, $aRoot['status'], $iOld]);
+        if ($iChanged === false)
+            throw new RuntimeException('Cannot update account suspension');
+        if (!$iChanged)
+            return [];
+
+        $this->refreshStatusRows($aIds);
+        if ($iChanged === count($aIds))
+            return $aIds;
+
+        return array_filter($aIds, function ($iId) use ($sStatus, $iUntil, $iAccount) {
+            $aRow = $this->getInfoById($iId);
+            return $aRow && (int)$aRow['account_id'] === $iAccount && $aRow['status'] === $sStatus &&
+                (string)$aRow['account_suspended_until'] === (string)$iUntil;
+        });
+    }
+
+    private function affectedProfileIds(array $aRows, int $iSystem, array $aSwitchable, bool $bRelease, ?int $iOld): array
+    {
+        $aIds = [$iSystem];
+        foreach ($aRows as $iId => $aRow) {
+            if ($iId != $iSystem && $this->followsSuspension($aRow, isset($aSwitchable[$iId]), $bRelease, $iOld)) {
+                $aIds[] = $iId;
+            }
+        }
+
+        return $aIds;
+    }
+
+    private function canChangeSuspension(string $sStatus, ?int $iOld, ?int $iUntil, ?int $iExpected): bool
+    {
+        if ($iExpected !== null)
+            return $iUntil === null && $sStatus === BX_PROFILE_STATUS_SUSPENDED && $iOld === $iExpected &&
+                $iExpected > 0 && $iExpected <= time();
+
+        if ($iUntil === null)
+            return $sStatus !== BX_PROFILE_STATUS_ACTIVE;
+
+        // An administrator may extend a timed hold or convert it to an indefinite one.
+        return $sStatus === BX_PROFILE_STATUS_ACTIVE || ($sStatus === BX_PROFILE_STATUS_SUSPENDED && $iOld > 0);
+    }
+
+    private function followsSuspension(array $aRow, bool $bSwitchable, bool $bRelease, ?int $iOld): bool
+    {
+        if ($aRow['status'] === BX_PROFILE_STATUS_ACTIVE)
+            return !$bRelease && $bSwitchable && $iOld === null;
+        if ($aRow['status'] !== BX_PROFILE_STATUS_SUSPENDED)
+            return false;
+
+        // Only a manual release of a legacy account can have no tracking data.
+        if ($iOld === null)
+            return $bRelease && $bSwitchable && $aRow['account_suspended_until'] === null;
+
+        return $aRow['account_suspended_until'] !== null && (int)$aRow['account_suspended_until'] === $iOld;
+    }
+
+    private function refreshStatusRows(array $aIds): void
+    {
+        // primeInfos also refreshes the content/type key, but skips cached IDs.
+        foreach ($aIds as $iId) {
+            $this->cleanMemory('sys_profiles_id_' . $iId);
+        }
+        $this->primeInfos($aIds);
+    }
+
     /**
      * Update profile's content filter value (watch)
      * @param $iProfileId profile id
@@ -568,8 +677,14 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
      */
     protected function _updateField ($iId, $sFieldForUpdate, $sValue)
     {
-        $sSql = $this->prepare("UPDATE `sys_profiles` SET `$sFieldForUpdate` = ? WHERE `id` = ? LIMIT 1", $sValue, $iId);
-        return $this->query($sSql);
+        // An independent moderation decision or transfer cancels automatic restoration.
+        $sClear = in_array($sFieldForUpdate, ['status', 'account_id'], true) && $this->hasAccountSuspensions()
+            ? ', `account_suspended_until` = NULL' : '';
+        $sSql = $this->prepare("UPDATE `sys_profiles` SET `$sFieldForUpdate` = ? $sClear WHERE `id` = ? LIMIT 1", $sValue, $iId);
+        $iChanged = $this->query($sSql);
+        if ($iChanged && $sClear !== '')
+            $this->refreshStatusRows([$iId]);
+        return $iChanged;
     }
 
     /**

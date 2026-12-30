@@ -1872,10 +1872,12 @@ CREATE TABLE IF NOT EXISTS `sys_profiles` (
   `cfu_items` int(10) unsigned NOT NULL DEFAULT '2147483647',
   `cfu_locked` tinyint(4) NOT NULL DEFAULT '0',
   `status` enum('active','pending','suspended') NOT NULL DEFAULT 'active',
+  `account_suspended_until` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `account_type_content` (`account_id`,`type`,`content_id`),
   KEY `content_type` (`content_id`,`type`),
-  KEY `type_status_account` (`type`,`status`,`account_id`)
+  KEY `type_status_account` (`type`,`status`,`account_id`),
+  KEY `account_expiry` (`type`,`account_suspended_until`)
 );
 
 CREATE TABLE IF NOT EXISTS `sys_profiles_track` (
@@ -3085,6 +3087,7 @@ CREATE TABLE `sys_cron_jobs` (
 INSERT INTO `sys_cron_jobs` (`name`, `time`, `class`, `file`, `service_call`) VALUES
 ('pruning', '0 0 * * *', 'BxDolCronPruning', 'inc/classes/BxDolCronPruning.php', ''),
 ('sys_acl', '0 0 * * *', 'BxDolCronAcl', 'inc/classes/BxDolCronAcl.php', ''),
+('sys_account_suspensions', '* * * * *', 'BxDolCronAccountSuspensions', 'inc/classes/BxDolCronAccountSuspensions.php', ''),
 ('sys_account', '0 0 * * *', 'BxDolCronAccount', 'inc/classes/BxDolCronAccount.php', ''),
 ('sys_profile', '0 0 * * *', 'BxDolCronProfile', 'inc/classes/BxDolCronProfile.php', ''),
 ('sys_upgrade', '0 3 * * *', 'BxDolCronUpgradeCheck', 'inc/classes/BxDolCronUpgradeCheck.php', ''),

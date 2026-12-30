@@ -564,53 +564,96 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
 
     protected function _performActionEnable($isChecked)
     {
-    	$CNF = &$this->_oModule->_oConfig->CNF;
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if (($mixedCheck = $this->_oModule->checkAllowedManage()) !== CHECK_ACTION_RESULT_ALLOWED) {
+            echoJson(['msg' => $mixedCheck]);
+            return;
+        }
 
-    	$aIds = bx_get('ids');
-        if(!$aIds || !is_array($aIds))
-            return echoJson([]);
+        $aIds = bx_get('ids');
+        $aIds = is_array($aIds) ? array_unique(array_filter($aIds, static function ($iId) {
+            return is_scalar($iId) && filter_var($iId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        })) : [];
+        if (!$aIds) {
+            echoJson([]);
+            return;
+        }
 
-        if(($mixedCheck = $this->_oModule->checkAllowedManage()) !== CHECK_ACTION_RESULT_ALLOWED)
-            return echoJson(['msg' => $mixedCheck]);
+        $iUntil = 0;
+        if (!$isChecked && !$this->_bIsApi) {
+            $iUntil = $this->suspensionDeadline($aIds);
+            if ($iUntil === null) {
+                return;
+            }
+        }
 
         $aIdsAffected = [];
-        foreach($aIds as $iId)
-        	if($this->_enable($iId, $isChecked))
-        		$aIdsAffected[] = $iId;
+        foreach ($aIds as $iId) {
+            if ($this->_enable($iId, $isChecked, $iUntil)) {
+                $aIdsAffected[] = $iId;
+            }
+        }
 
         echoJson($aIdsAffected ? ['grid' => $this->getCode(false), 'blink' => $aIdsAffected] : ['msg' => _t($CNF['T']['grid_action_err_perform'])]);
     }
 
-    protected function _enable($mixedId, $isChecked)
+    /** Return null while showing the form, zero for a manual release or a UTC deadline. */
+    private function suspensionDeadline(array $aIds): ?int
     {
-        if((int)$mixedId == (int)getLoggedId())
-            return false; // not one's own account
+        $sAction = 'suspend';
+        $aParams = ['o' => $this->_sObject, 'a' => $sAction, 'ids' => $aIds];
+        $oForm = new BxTemplFormView([
+            'form_attrs' => [
+                'id' => 'bx-accounts-suspend',
+                'action' => BX_DOL_URL_ROOT . bx_append_url_params('grid.php', $aParams),
+                'method' => 'post',
+            ],
+            'params' => ['db' => ['submit_name' => 'do_submit']],
+            'inputs' => [
+                'until' => [
+                    'name' => 'until', 'type' => 'datetime',
+                    'caption' => _t('_bx_accounts_suspend_until'),
+                    'info' => _t('_bx_accounts_suspend_until_help'),
+                ],
+                'do_submit' => [
+                    'name' => 'do_submit', 'type' => 'submit',
+                    'value' => _t('_bx_accnt_grid_action_title_adm_suspend'),
+                ],
+            ],
+        ]);
+        $oForm->initChecker();
+        if ($oForm->isSubmittedAndValid()) {
+            $sDate = bx_get('until', 'post');
+            if ($sDate === '') {
+                return 0;
+            }
 
-        if(!$this->_oModule->isAllowDeleteOrDisableAccount((int)$mixedId))
-            return false; // a moderator doesn't suspend staff, and only an operator suspends an operator
+            // The standard picker displays local time and submits UTC in ISO format.
+            $oDate = is_string($sDate) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/D', $sDate)
+                ? DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $sDate) : false;
+            if ($oDate && !DateTimeImmutable::getLastErrors() && $oDate->getTimestamp() > time() && $oDate->getTimestamp() <= 4294967295) {
+                return $oDate->getTimestamp();
+            }
 
-    	$oProfile = BxDolProfile::getInstanceAccountProfile($mixedId);
-    	if(!$oProfile)
-    	    return false;
-
-        $iAction = BX_PROFILE_ACTION_MANUAL;
-        $sMethod = $isChecked ? 'activate' : 'suspend';
-        if(!$oProfile->$sMethod($iAction, 0 ,false))
-            return false;
-
-        $oAccount = $oProfile->getAccountObject();
-        $iAccountId = $oAccount->id();
-
-        sendMailTemplate('t_ChangeStatusAccount' . ucfirst($sMethod), $iAccountId, $oProfile->id(), array(), BX_EMAIL_SYSTEM);
-        
-        $aProfiles = $oProfile->getAccountObject()->getProfiles();
-        foreach($aProfiles as $aProfile) {
-            BxDolProfile::getInstance($aProfile['id'])->$sMethod($iAction, 0 ,false);
+            $oForm->aInputs['until']['error'] = _t('_bx_accounts_suspend_until_error');
         }
 
-        $oAccount->doAudit($iAccountId, '_sys_audit_action_account_' . ($isChecked ? 'activated' : 'suspended'));
+        $sContent = BxTemplStudioFunctions::getInstance()->popupBox('bx-accounts-suspend-popup', _t('_bx_accnt_grid_action_title_adm_suspend'),
+            $this->_oModule->_oTemplate->parseHtmlByName('manage_item.html', [
+                'form_id' => $oForm->id, 'form' => $oForm->getCode(true),
+                'object' => $this->_sObject, 'action' => $sAction
+            ]));
+        echoJson(['popup' => ['html' => $sContent, 'options' => ['closeOnOuterClick' => false]]]);
+        return null;
+    }
 
-    	return true;
+    protected function _enable($mixedId, $isChecked, $iUntil = 0)
+    {
+        if ((int)$mixedId === (int)getLoggedId() || !$this->_oModule->isAllowDeleteOrDisableAccount((int)$mixedId))
+            return false;
+
+        $oProfile = BxDolProfile::getInstanceAccountProfile($mixedId);
+        return $oProfile && $oProfile->setAccountSuspension($isChecked ? null : $iUntil);
     }
 
     //--- Layout methods ---//
