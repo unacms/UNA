@@ -767,12 +767,19 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSame(200, $a['status'], $a['body']);
         $this->assertSchema('TaskFacets', $a['json']);
         $this->assertSame([3, 2, 1], [$a['json']['total'], $a['json']['open'], $a['json']['completed']]);
-        $aLabels = array_column($a['json']['labels'], null, 'id');
-        $this->assertSame([2, 1], [$aLabels[$sL2]['count'], $aLabels[$sL2]['open']], 'a task under each of its labels');
+        // A null id counts tasks with no value. Keep it distinct from the named facets.
+        $fFacet = static function (array $aItems, ?string $sId): array {
+            $aMatches = array_values(array_filter($aItems, static fn($aItem) => $aItem['id'] === $sId));
+            self::assertCount(1, $aMatches);
+            return $aMatches[0];
+        };
+        $aLabel = $fFacet($a['json']['labels'], $sL2);
+        $this->assertSame(1, $fFacet($a['json']['labels'], null)['count']);
+        $this->assertSame([2, 1], [$aLabel['count'], $aLabel['open']], 'a task under each of its labels');
         $this->assertSame([[null, 2], [$sList, 1]], array_map(fn($l) => [$l['id'], $l['count']], array_values(array_filter($a['json']['lists'], fn($l) => $l['context_id'] === (string)$iGroup))), 'the Inbox first');
         $aAssignees = array_column($a['json']['assignees'], 'count', 'id');
         $this->assertSame([2, 1], [$aAssignees[(string)$iMember] ?? 0, $aAssignees[(string)$iOwner] ?? 0]);
-        $this->assertSame(1, array_column($a['json']['priorities'], 'count', 'id')[$sP1] ?? 0);
+        $this->assertSame(1, $fFacet($a['json']['priorities'], $sP1)['count']);
         $a = $this->http('GET', 'tasks/facets?context_id=' . $iGroup . '&label_id=' . $sL1, $aMember);
         $this->assertSame([1, 1], [$a['json']['total'], $a['json']['open']], 'with the filters of the list');
         $this->assertSame(422, $this->http('GET', 'tasks/facets', $aMember)['status']);
