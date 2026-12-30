@@ -674,6 +674,11 @@
     <string name="_bx_tasks_txt_total"><![CDATA[Total: {0}]]></string>
     <string name="_bx_tasks_txt_estimate"><![CDATA[Estimate: {0}]]></string>
     <string name="_bx_tasks_txt_set"><![CDATA[set...]]></string>
+    <string name="_bx_tasks_form_entry_input_claimed_by"><![CDATA[Working on it]]></string>
+    <string name="_bx_tasks_form_entry_input_agent"><![CDATA[Added via]]></string>
+    <string name="_bx_tasks_form_entry_input_lease_until"><![CDATA[Until]]></string>
+    <string name="_bx_tasks_form_entry_input_depends_on"><![CDATA[Waits for]]></string>
+    <string name="_bx_tasks_form_entry_input_question"><![CDATA[Needs an answer]]></string>
     <string name="_bx_tasks_txt_flt_system"><![CDATA[System]]></string>
     <string name="_bx_tasks_txt_flt_contextual"><![CDATA[Contextual]]></string>
     <string name="_bx_tasks_txt_flt_my_permanent"><![CDATA[My saved]]></string>
@@ -733,6 +738,7 @@
     <string name="_bx_tasks_txt_msg_edit_text"><![CDATA[<a href="{author_link}">{author_name}</a> changed text]]></string>
     <string name="_bx_tasks_txt_msg_completed"><![CDATA[<a href="{author_link}">{author_name}</a> completed the task]]></string>
     <string name="_bx_tasks_txt_msg_uncompleted"><![CDATA[<a href="{author_link}">{author_name}</a> re-opened the task]]></string>
+    <string name="_bx_tasks_txt_msg_lease_ended"><![CDATA[The time <a href="{holder_link}">{holder_name}</a> took the task for has ended: it is back in <b>{value}</b>]]></string>
     <string name="_bx_tasks_txt_msg_report_time_for_date"><![CDATA[<a href="{author_link}">{author_name}</a> reported that {time} was spent on {date}]]></string>
 
     <!-- Notifications -->

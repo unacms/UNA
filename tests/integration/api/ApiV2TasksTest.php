@@ -47,7 +47,7 @@ class ApiV2TasksTest extends ApiV2TestCase
         foreach (BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules', 'active' => 1]) as $aModule)
             $aEnabled[$aModule['name']] = $aModule;
         $aWithFile = array_keys($aEnabled);
-        $aPaths = ['/task-lists', '/task-lists/{id}', '/tasks', '/tasks/{id}', '/me/tasks', '/search/tasks', '/tasks/facets', '/me/tasks/facets', '/tasks/choices', '/task-filters', '/me/task-contexts', '/me/timers', '/tasks/{id}/timer', '/tasks/{id}/time', '/tasks/claim', '/tasks/{id}/claim', '/tasks/{id}/claim/renew', '/task-contexts/{id}/budget', '/task-contexts/{id}/budget/entries', '/task-budget-entries/{id}'];
+        $aPaths = ['/task-lists', '/task-lists/{id}', '/tasks', '/tasks/{id}', '/me/tasks', '/search/tasks', '/tasks/facets', '/me/tasks/facets', '/tasks/choices', '/task-filters', '/me/task-contexts', '/me/timers', '/tasks/{id}/timer', '/tasks/{id}/time', '/tasks/claim', '/tasks/{id}/claim', '/tasks/{id}/claim/renew', '/tasks/{id}/question', '/task-contexts/{id}/budget', '/task-contexts/{id}/budget/entries', '/task-budget-entries/{id}'];
 
         $aWithout = $aEnabled;
         unset($aWithout['bx_tasks']);
@@ -298,6 +298,9 @@ class ApiV2TasksTest extends ApiV2TestCase
         $this->assertSchema('Task', $a['json']);
         $this->assertSame([$aFix['id'], (string)$iMember, [(string)$iMember]], [$a['json']['id'], $a['json']['claim']['holder']['id'] ?? null, array_column($a['json']['assignees'], 'id')], 'the holder is assigned');
         $this->assertTrue($a['json']['viewer']['can_complete']);
+        $sProgress = (string)BX_TASKS_STATE_IN_PROGRESS;
+        $this->assertSame($sProgress, $a['json']['state']['id'], 'claimed: in progress');
+        $this->assertSame('claimed', $this->http('POST', 'tasks/' . $aFix['id'] . '/claim', $aMember, '{}')['json']['code'] ?? null, 'another assistant with the same profile');
         $a = $this->http('POST', 'tasks/claim', $aOwner, json_encode(['context_id' => (string)$iGroup, 'list_id' => 'inbox']));
         $this->assertSame([200, $aOther['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
         $this->assertSame(204, $this->http('POST', 'tasks/claim', $aOwner, json_encode(['context_id' => (string)$iGroup]))['status'], 'nothing else is ready');
@@ -327,8 +330,255 @@ class ApiV2TasksTest extends ApiV2TestCase
         $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aOwner);
         $this->assertSame([200, null], [$a['status'], array_key_exists('claim', $a['json'] ?? []) ? $a['json']['claim'] : 'x'], $a['body']);
         $this->assertSame([(string)$iMember], array_column($a['json']['assignees'], 'id'), 'its assignees stay');
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $a['json']['state']['id'], 'given back');
+
+        // one a person moved to In Progress is taken by nobody; moved on, a claim ends
+        $a = $this->http('PATCH', 'tasks/' . $aReview['id'], $aOwner, json_encode(['state_id' => $sProgress]));
+        $this->assertSame([200, null], [$a['status'], $a['json']['claim']], $a['body']);
+        $this->assertSame('in_progress', $this->http('POST', 'tasks/' . $aReview['id'] . '/claim', $aMember, '{}')['json']['code'] ?? null);
+        $this->assertSame(204, $this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup]))['status']);
+        $a = $this->http('PATCH', 'tasks/' . $aOther['id'], $aOwner, json_encode(['state_id' => (string)BX_TASKS_STATE_IN_REVIEW]));
+        $this->assertSame([200, null], [$a['status'], $a['json']['claim']], $a['body']);
+        $this->assertSame('in_review', $this->http('POST', 'tasks/' . $aOther['id'] . '/claim', $aMember, '{}')['json']['code'] ?? null);
         $a = $this->http('DELETE', 'tasks/' . $aReview['id'] . '/claim', $aMember);
         $this->assertSame([409, 'not_claimed'], [$a['status'], $a['json']['code'] ?? null]);
+    }
+
+    public function testATaskWhoseLeaseEndedIsClaimedWithoutTheCron(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest lease', 'assignee_ids' => []]);
+        $sUrl = 'tasks/' . $aTask['id'];
+        $sNext = json_encode(['context_id' => (string)$iGroup]);
+        $fEnd = function () use ($aTask) {
+            BxDolDb::getInstance()->query("UPDATE `bx_tasks_tasks` SET `lease_until` = :past WHERE `id` = :id", ['past' => time() - 5, 'id' => (int)$aTask['id']]);
+        };
+
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+        $fEnd();
+        $a = $this->http('POST', $sUrl . '/claim', $aOwner, '{}');
+        $this->assertSame([200, (string)$iOwner], [$a['status'], $a['json']['claim']['holder']['id'] ?? null], $a['body']);
+        $fEnd();
+        $a = $this->http('POST', 'tasks/claim', $aMember, $sNext);
+        $this->assertSame([200, $aTask['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // its holder does not get it back by renewing: it is in Todo, as the answer says
+        $fEnd();
+        $this->assertSame('not_held', $this->http('POST', $sUrl . '/claim/renew', $aMember, '{}')['json']['code'] ?? null);
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $this->http('GET', $sUrl, $aMember)['json']['state']['id']);
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+        $fEnd();
+        $this->assertSame('not_claimed', $this->http('DELETE', $sUrl . '/claim', $aMember)['json']['code'] ?? null);
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $this->http('GET', $sUrl, $aMember)['json']['state']['id']);
+    }
+
+    public function testAReopenedTaskIsClaimedAgain(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest reopened', 'assignee_ids' => []]);
+        $sUrl = 'tasks/' . $aTask['id'];
+        $fState = function (array $aBody) use ($sUrl, $aOwner) {
+            $a = $this->http('PATCH', $sUrl, $aOwner, json_encode($aBody));
+            $this->assertSame(200, $a['status'], $a['body']);
+            return [$a['json']['completed'], (int)($a['json']['state']['id'] ?? 0)];
+        };
+
+        // finished with a done state
+        $this->assertSame([true, BX_TASKS_STATE_DONE], $fState(['state_id' => (string)BX_TASKS_STATE_DONE]));
+        $this->assertSame([false, BX_TASKS_STATE_TODO], $fState(['completed' => false]));
+        $a = $this->http('POST', 'tasks/claim', $aMember, json_encode(['context_id' => (string)$iGroup]));
+        $this->assertSame([200, $aTask['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // completed while it was claimed: its state stayed In Progress
+        $this->assertSame([true, BX_TASKS_STATE_IN_PROGRESS], $fState(['completed' => true]));
+        $this->assertSame([false, BX_TASKS_STATE_TODO], $fState(['completed' => false]));
+        $this->assertSame(200, $this->http('POST', $sUrl . '/claim', $aMember, '{}')['status']);
+
+        // reopened with a state it has that one, and Backlog stays
+        $this->assertSame([true, BX_TASKS_STATE_DONE], $fState(['state_id' => (string)BX_TASKS_STATE_DONE]));
+        $this->assertSame([false, BX_TASKS_STATE_IN_REVIEW], $fState(['state_id' => (string)BX_TASKS_STATE_IN_REVIEW]));
+        $this->assertSame([true, BX_TASKS_STATE_BACBLOG], $fState(['state_id' => (string)BX_TASKS_STATE_BACBLOG, 'completed' => true]));
+        $this->assertSame([false, BX_TASKS_STATE_BACBLOG], $fState(['completed' => false]));
+    }
+
+    public function testAQuestionKeepsATaskOutOfTheQueueUntilSomeoneAnswers(): void
+    {
+        list($iGroup, $iOwner, $iMember, $iOutsider) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aMember = $this->json($this->auth($iMember));
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest question', 'assignee_ids' => []]);
+        $this->assertNull($aTask['question']);
+        $sUrl = 'tasks/' . $aTask['id'];
+        $sClaim = json_encode(['context_id' => (string)$iGroup]);
+        $sAsk = json_encode(['body' => 'Which <b>colour</b>?']);
+
+        // who neither holds nor manages it may not ask; an outsider neither
+        $this->assertSame(403, $this->http('POST', $sUrl . '/question', $aMember, $sAsk)['status']);
+        $this->assertSame(403, $this->http('POST', $sUrl . '/question', $this->json($this->auth($iOutsider)), $sAsk)['status']);
+
+        $this->assertSame(200, $this->http('POST', 'tasks/claim', $aMember, $sClaim)['status']);
+        $this->assertSame('claimed', $this->http('POST', $sUrl . '/question', $aOwner, $sAsk)['json']['code'] ?? null);
+        $this->assertSame(['body', 422], $this->problemField($this->http('POST', $sUrl . '/question', $aMember, json_encode(['body' => ' ']))));
+
+        // asked: a comment, nobody holds it, the queue leaves it out
+        $a = $this->http('POST', $sUrl . '/question', $aMember, $sAsk);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('Task', $a['json']);
+        $this->assertNull($a['json']['claim']);
+        $this->assertSame([(string)$iMember, 'Which <b>colour</b>?'], [$a['json']['question']['author']['id'] ?? null, $a['json']['question']['body'] ?? null]);
+        $this->assertSame((string)BX_TASKS_STATE_TODO, $a['json']['state']['id']);
+        $sQuestion = $a['json']['question']['comment_id'];
+        $this->assertSame(204, $this->http('POST', 'tasks/claim', $aMember, $sClaim)['status'], 'it waits for a person');
+        $aComments = $this->http('GET', 'content/' . $aTask['content_id'] . '/comments', $aMember)['json']['items'];
+        $this->assertContains($sQuestion, array_column($aComments, 'id'));
+        $aListed = array_column($this->http('GET', 'tasks?context_id=' . $iGroup, $aMember)['json']['items'], null, 'id');
+        $this->assertSame($a['json']['question'], $aListed[$aTask['id']]['question'], 'a list shows it too');
+
+        // another question takes its place
+        $a = $this->http('POST', $sUrl . '/question', $aOwner, $sAsk);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertNotSame($sQuestion, $a['json']['question']['comment_id']);
+        $sQuestion = $a['json']['question']['comment_id'];
+
+        // a comment answers it
+        $a = $this->http('POST', 'content/' . $aTask['content_id'] . '/comments', $aOwner, json_encode(['body' => 'Red', 'parent_id' => $sQuestion]));
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertNull($this->http('GET', $sUrl, $aMember)['json']['question']);
+        $a = $this->http('POST', 'tasks/claim', $aMember, $sClaim);
+        $this->assertSame([200, $aTask['id']], [$a['status'], $a['json']['id'] ?? null], $a['body']);
+
+        // claimed by name it goes on without an answer; completing or deleting the question ends it too
+        $this->assertSame(200, $this->http('POST', $sUrl . '/question', $aMember, $sAsk)['status']);
+        $a = $this->http('POST', $sUrl . '/claim', $aMember, '{}');
+        $this->assertSame([200, null], [$a['status'], array_key_exists('question', $a['json']) ? $a['json']['question'] : 'x'], $a['body']);
+        $sQuestion = $this->http('POST', $sUrl . '/question', $aMember, $sAsk)['json']['question']['comment_id'];
+        $this->assertSame(204, $this->http('DELETE', 'comments/' . $sQuestion, $aMember)['status']);
+        $this->assertNull($this->http('GET', $sUrl, $aMember)['json']['question']);
+        $this->assertSame(200, $this->http('POST', $sUrl . '/question', $aMember, $sAsk)['status']);
+        $a = $this->http('PATCH', $sUrl, $aOwner, json_encode(['completed' => true]));
+        $this->assertSame([200, null], [$a['status'], $a['json']['question']], $a['body']);
+        $this->assertSame('completed', $this->http('POST', $sUrl . '/question', $aOwner, $sAsk)['json']['code'] ?? null);
+    }
+
+    public function testFilesOfTasksAndComments(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $aOwner = $this->auth($iOwner);
+        $aMember = $this->auth($iMember);
+        $fUpload = function (array $aAuth, string $sPurpose, string $sName = 'log.txt', string $sData = 'line') {
+            $a = $this->upload($aAuth, $sName, $sData, ['purpose' => $sPurpose]);
+            $this->assertSame(201, $a['status'], $a['body']);
+            return $a['json']['id'];
+        };
+
+        // a new task with a picture and a file, one more with a change
+        $sPicture = $fUpload($aOwner, 'task', 'shot.png', self::png(4, 3));
+        $sFile = $fUpload($aOwner, 'task');
+        $aTask = $this->makeTask($aOwner, $iGroup, ['title' => 'ApiV2TasksTest files', 'media_ids' => [$sPicture, $sFile]]);
+        $this->assertSame(['image', 'file'], array_column($aTask['attachments'], 'kind'));
+        $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('PATCH', 'tasks/' . $aTask['id'], $this->json($aOwner), json_encode(['media_ids' => [$sFile]]))), 'taken already');
+        $a = $this->http('PATCH', 'tasks/' . $aTask['id'], $this->json($aOwner), json_encode(['media_ids' => [$fUpload($aOwner, 'task', 'more.txt')]]));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSchema('Task', $a['json']);
+        $this->assertCount(3, $a['json']['attachments']);
+
+        // who may not edit the task attaches to a comment; an upload is taken by its owner, for its purpose
+        $this->assertSame(403, $this->http('PATCH', 'tasks/' . $aTask['id'], $this->json($aMember), json_encode(['media_ids' => [$fUpload($aMember, 'task')]]))['status']);
+        $sComments = 'content/' . $aTask['content_id'] . '/comments';
+        $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'Hi', 'media_ids' => [$fUpload($aOwner, 'task_comment')]]))), 'someone else\'s');
+        $sUpload = $fUpload($aMember, 'task_comment', 'shot.png', self::png(4, 3));
+        $a = $this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'See the file', 'media_ids' => [$sUpload]]));
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertSchema('Comment', $a['json']);
+        $this->assertCount(1, $a['json']['attachments']);
+        $a = $this->http('GET', $sComments, $aOwner);
+        $this->assertSame(['shot.png'], array_column(array_merge(...array_column($a['json']['items'], 'attachments')), 'original_name'));
+        $this->assertCount(3, $this->http('GET', 'tasks/' . $aTask['id'], $aMember)['json']['attachments'], 'a comment\'s file is not the task\'s');
+        $this->assertSame(['media_ids[0]', 422], $this->problemField($this->http('POST', $sComments, $this->json($aMember), json_encode(['body' => 'Again', 'media_ids' => [$sUpload]]))));
+    }
+
+    public function testARefusedChangeLeavesItsFilesForTheNextTry(): void
+    {
+        list($iGroup, $iOwner) = $this->groupWithMember();
+        $aOwner = $this->json($this->auth($iOwner));
+        $aFirst = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest first']);
+        $aTask = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest second']);
+        $a = $this->upload($this->auth($iOwner), 'log.txt', 'line', ['purpose' => 'task']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $sBody = json_encode(['depends_on_ids' => [$aFirst['id']], 'media_ids' => [$a['json']['id']]]);
+
+        // another change of the context's dependencies is being saved
+        $oDb = BxDolModule::getInstance('bx_tasks')->_oDb;
+        $this->assertTrue($oDb->lockDependencies($iGroup));
+        try {
+            $a = $this->http('PATCH', 'tasks/' . $aTask['id'], $aOwner, $sBody);
+        }
+        finally {
+            $oDb->unlockDependencies($iGroup);
+        }
+        $this->assertSame([409, 'busy'], [$a['status'], $a['json']['code'] ?? null], $a['body']);
+        $this->assertSame([], $this->http('GET', 'tasks/' . $aTask['id'], $aOwner)['json']['attachments']);
+
+        $a = $this->http('PATCH', 'tasks/' . $aTask['id'], $aOwner, $sBody);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSame([$aFirst['id']], $a['json']['depends_on_ids']);
+        $this->assertCount(1, $a['json']['attachments']);
+    }
+
+    public function testAFileTasksDoNotTakeIsRefusedBeforeTheTaskIsAdded(): void
+    {
+        list($iGroup, $iOwner) = $this->groupWithMember();
+        $aOwner = $this->auth($iOwner);
+        $CNF = &BxDolModule::getInstance('bx_tasks')->_oConfig->CNF;
+        $a = $this->upload($aOwner, 'log.txt', 'line', ['purpose' => 'task']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $sBody = json_encode(['context_id' => (string)$iGroup, 'title' => 'ApiV2TasksTest refused file', 'media_ids' => [$a['json']['id']]]);
+
+        // the site's edit form without its files field
+        $oDb = BxDolDb::getInstance();
+        $aWhere = ['d' => $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT'], 'i' => $CNF['FIELD_FILE']];
+        $iActive = (int)$oDb->getOne("SELECT `active` FROM `sys_form_display_inputs` WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        $this->assertSame(1, $iActive);
+        $oDb->query("UPDATE `sys_form_display_inputs` SET `active` = 0 WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        try {
+            $a = $this->http('POST', 'tasks', $this->json($aOwner), $sBody);
+            $this->assertSame(['media_ids[0]', 422], $this->problemField($a), $a['body']);
+            $this->assertSame([], $this->http('GET', 'tasks?context_id=' . $iGroup, $aOwner)['json']['items'], 'no task was added');
+        }
+        finally {
+            $oDb->query("UPDATE `sys_form_display_inputs` SET `active` = 1 WHERE `display_name` = :d AND `input_name` = :i", $aWhere);
+        }
+
+        // the upload is still there for a site that takes it
+        $a = $this->http('POST', 'tasks', $this->json($aOwner), $sBody);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertCount(1, $a['json']['attachments']);
+    }
+
+    public function testWhoMayNotAddTasksUploadsNoFilesForThem(): void
+    {
+        list(, , $iMember) = $this->groupWithMember();
+        $aMember = $this->auth($iMember);
+        $oDb = BxDolDb::getInstance();
+        $aLevel = BxDolAcl::getInstance()->getMemberMembershipInfo($iMember);
+        $aMatrix = $oDb->getRow("SELECT `m`.* FROM `sys_acl_matrix` AS `m` INNER JOIN `sys_acl_actions` AS `a` ON `a`.`ID` = `m`.`IDAction` WHERE `a`.`Module` = 'bx_tasks' AND `a`.`Name` = 'create entry' AND `m`.`IDLevel` = :l", ['l' => (int)($aLevel['id'] ?? 0)]);
+        if (!$aMatrix)
+            $this->markTestSkipped('The test user\'s level may not add tasks here.');
+
+        $oDb->query("DELETE FROM `sys_acl_matrix` WHERE `IDLevel` = :l AND `IDAction` = :a", ['l' => $aMatrix['IDLevel'], 'a' => $aMatrix['IDAction']]);
+        try {
+            $this->assertSame(403, $this->upload($aMember, 'log.txt', 'line', ['purpose' => 'task'])['status']);
+            $this->assertSame(201, $this->upload($aMember, 'log.txt', 'line', ['purpose' => 'task_comment'])['status'], 'comments have their own check');
+        }
+        finally {
+            $oDb->query("INSERT INTO `sys_acl_matrix` SET " . implode(', ', array_map(function ($s) {
+                return '`' . $s . '` = :' . $s;
+            }, array_keys($aMatrix))), $aMatrix);
+        }
     }
 
     public function testTitlesAreCheckedBeforeAnythingChanges(): void
@@ -791,6 +1041,63 @@ class ApiV2TasksTest extends ApiV2TestCase
         $a = $this->http('PATCH', 'task-budget-entries/' . $iOther, $aOwner, '{"hours":7}');
         $this->assertSame([200, 7], [$a['status'], $a['json']['hours'] ?? null], $a['body']);
         $this->assertSame(2 * 60, $fTotal(), 'the difference, on a total that starts now');
+    }
+
+    public function testWhatAnAssistantDoesIsMarked(): void
+    {
+        list($iGroup, $iOwner, $iMember) = $this->groupWithMember();
+        $sClaude = $this->agentToken($iMember, 'Claude');
+        $sCursor = $this->agentToken($iMember, 'Cursor');
+        $fSees = fn(int $iWho, string $sTask) => $this->http('GET', 'tasks/' . $sTask, $this->auth($iWho))['json'];
+
+        // a task added by hand, claimed by an assistant
+        $aByHand = $this->makeTask($this->auth($iOwner), $iGroup, ['title' => 'ApiV2TasksTest by hand', 'assignee_ids' => []]);
+        $this->assertNull($aByHand['agent']);
+        $aTask = $this->agentCall($sClaude, 'claimTask', ['id' => $aByHand['id'], 'body' => new stdClass()]);
+        $this->assertSchema('Task', $aTask);
+        $this->assertSame([null, ['name' => 'Claude', 'public' => false]], [$aTask['agent'], $aTask['claim']['agent']]);
+        $aSeen = $fSees($iOwner, $aByHand['id'])['claim'];
+        $this->assertSame([(string)$iMember, null], [$aSeen['holder']['id'], $aSeen['agent']], 'Others see the person alone.');
+
+        // released, and claimed by the person: the assistant's mark is gone
+        $this->agentCall($sClaude, 'releaseTaskClaim', ['id' => $aByHand['id']]);
+        $a = $this->http('POST', 'tasks/' . $aByHand['id'] . '/claim', $this->json($this->auth($iMember)), '{}');
+        $this->assertSame([200, null], [$a['status'], $a['json']['claim']['agent'] ?? null], $a['body']);
+
+        // a task and a comment by the other assistant, which others see
+        $this->agentCall($sCursor, 'getMe', []);
+        $this->agentPublic($iMember, 'Cursor', true);
+        $aAdded = $this->agentCall($sCursor, 'createTask', ['body' => ['context_id' => (string)$iGroup, 'title' => 'ApiV2TasksTest by Cursor', 'assignee_ids' => []]]);
+        $aSeen = $fSees($iOwner, $aAdded['id']);
+        $this->assertSame(['name' => 'Cursor', 'public' => true], $aSeen['agent']);
+        $aList = array_column($this->http('GET', 'tasks?context_id=' . $iGroup, $this->auth($iOwner))['json']['items'], 'agent', 'title');
+        $this->assertSame([null, 'Cursor'], [$aList['ApiV2TasksTest by hand'], $aList['ApiV2TasksTest by Cursor']['name'] ?? null]);
+
+        if ($aAdded['content_id']) {
+            $aComment = $this->agentCall($sClaude, 'createComment', ['id' => $aAdded['content_id'], 'body' => ['body' => 'Looked at it']]);
+            $this->assertSchema('Comment', $aComment);
+            $this->assertSame('Claude', $aComment['agent']['name'] ?? null);
+            $fComment = function (int $iWho) use ($aAdded, $aComment) {
+                $a = $this->http('GET', 'content/' . $aAdded['content_id'] . '/comments', $this->auth($iWho));
+                return array_column($a['json']['items'], 'agent', 'id')[$aComment['id']];
+            };
+            $this->assertSame(['Claude', null], [$fComment($iMember)['name'] ?? null, $fComment($iOwner)]);
+        }
+
+        // on the task's page: the assistant that added it, and who works on it
+        $oModule = BxDolModule::getInstance('bx_tasks');
+        $this->agentCall($sCursor, 'claimTask', ['id' => $aAdded['id'], 'body' => new stdClass()]);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $CNF = $oModule->_oConfig->CNF;
+        $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_VIEW']);
+        $oForm->initChecker($oModule->_oDb->getContentInfoById((int)$aAdded['id']));
+        $this->assertSame('Cursor', $oForm->aInputs['agent']['value'] ?? null);
+        $this->assertStringEndsWith(' · Cursor', $oForm->aInputs['claimed_by']['value'] ?? '');
+
+        // deleted, it leaves no marks
+        $oModule->serviceDeleteEntity((int)$aAdded['id']);
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_agents_marks` WHERE `object` IN ('bx_tasks_tasks', 'bx_tasks_claims') AND `object_id` = :id", ['id' => (int)$aAdded['id']]));
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_agents_marks` AS `m` INNER JOIN `sys_agents_clients` AS `c` ON `c`.`id` = `m`.`client_id` WHERE `m`.`object` = 'bx_tasks_cmts' AND `c`.`account_id` = :a", ['a' => BxDolProfile::getInstance($iMember)->getAccountId()]));
     }
 
     protected function addBudgetEntry(array $aAuth, int $iGroup, array $aBody): array

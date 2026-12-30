@@ -299,6 +299,18 @@ class BxOAuthModule extends BxDolModule
     }
 
     /**
+     * Whether an app has a token of a profile that has not expired: false once it was disconnected or its
+     * tokens were revoked.
+     * @param string $sClientId
+     * @param int $iProfileId
+     * @return bool
+     */
+    public function serviceIsAppConnected($sClientId, $iProfileId)
+    {
+        return $this->_oDb->isAppConnected($sClientId, $iProfileId);
+    }
+
+    /**
      * @page public_api API Public
      * @section public_api_token /m/oauth2/token
      * 
@@ -864,7 +876,7 @@ class BxOAuthModule extends BxDolModule
      * (BxOAuthUserCredentialsStorage::isMcpClient): PKCE with S256, the `api` scope, its redirects matched exactly.
      * Only while the MCP server is on (Studio > Agents > Settings). A few registrations a minute from an address.
      *
-     * **HTTP Method:** `POST`, a JSON body: `redirect_uris` (required: https:// or loopback ones), `client_name`,
+     * **HTTP Method:** `POST`, a JSON body: `redirect_uris` (required: https:// or loopback ones, or Cursor's), `client_name`,
      * and when sent `token_endpoint_auth_method` `none`, `grant_types` of `authorization_code` and `refresh_token`,
      * `response_types` `code`.
      *
@@ -959,8 +971,9 @@ class BxOAuthModule extends BxDolModule
     }
 
     /**
-     * The apps (MCP clients, the desktop app and other OAuth clients) the signed-in account connected: their titles
-     * and a button to disconnect each, for account settings > Connectors. Empty for a guest and when there are none.
+     * The sites and apps (the desktop app and other OAuth clients) that have access to the signed-in account now: their
+     * titles and a button to disconnect each, for account settings > Connectors. AI assistants are not here: they have
+     * a list of their own there (BxDolAgentMark). Empty for a guest and when there are none.
      */
     public function serviceConnectedApps()
     {
@@ -968,25 +981,39 @@ class BxOAuthModule extends BxDolModule
         if (!$aProfileIds)
             return bx_is_api() ? array() : '';
 
+        $aAssistants = BxDolAgentMark::getClientApps(getLoggedId());
+
         $aApps = array();
         foreach ($this->_oDb->getConnectedApps($aProfileIds) as $aRow) {
-            $aNative = BxOAuthUserCredentialsStorage::getNativeAppClient($aRow['client_id']);
+            if (in_array((string)$aRow['client_id'], $aAssistants, true))
+                continue;
+
             $aApps[] = array(
                 'client_id' => $aRow['client_id'],
-                'title' => $aNative ? $aNative['title'] : ($aRow['title'] !== null && $aRow['title'] !== '' ? $aRow['title'] : $aRow['client_id']),
+                'title' => $this->_getAppTitle($aRow['client_id'], $aRow['title']),
             );
         }
 
-        if (bx_is_api())
-            return $aApps ? array(bx_api_get_block('msg', _t('_bx_oauth_connected_apps_api', implode(', ', array_column($aApps, 'title'))))) : array();
-
         if (!$aApps)
-            return '';
+            return bx_is_api() ? array() : '';
+
+        // the apps (NEO) draw the list and call serviceDisconnectApp
+        if (bx_is_api())
+            return array(
+                'title' => _t('_bx_oauth_connected_apps'),
+                'info' => _t('_bx_oauth_connected_apps_info'),
+                'txt_disconnect' => _t('_bx_oauth_connected_apps_disconnect'),
+                'request_url' => '/api.php?r=bx_oauth/disconnect_app',
+                'csrf_token' => $this->getAccountToken('disconnect'),
+                'items' => array_map(function ($aApp) {
+                    return $aApp + array('confirm' => _t('_bx_oauth_connected_apps_confirm', $aApp['title']));
+                }, $aApps),
+            );
 
         $aRows = array();
         foreach ($aApps as $aApp)
             $aRows[] = array(
-                'app_title' => $this->_escapeAttribute($aApp['app_title']),
+                'app_title' => $this->_escapeAttribute($aApp['title']),
                 'client_id' => $this->_escapeAttribute($aApp['client_id']),
                 'url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'disconnect',
                 'csrf_token' => $this->_escapeAttribute($this->getAccountToken('disconnect')),
@@ -1001,6 +1028,42 @@ class BxOAuthModule extends BxDolModule
         ));
     }
 
+    public function serviceGetSafeServices()
+    {
+        return array_merge(parent::serviceGetSafeServices(), array(
+            'DisconnectApp' => '',
+        ));
+    }
+
+    /**
+     * Disconnect an app from the signed-in account in the apps (NEO): what actionDisconnect does on the site, with the
+     * same POST fields (client_id, csrf_token), given by serviceConnectedApps.
+     */
+    public function serviceDisconnectApp()
+    {
+        return array('disconnected' => $this->_disconnectPostedApp());
+    }
+
+    /**
+     * What an app calls itself: the name it registered with, or the site's own app's.
+     * @return string its client id when it has no name, an empty string for no such app
+     */
+    public function serviceGetAppTitle($sClientId)
+    {
+        $aClient = $this->_oDb->getClientsBy(array('type' => 'client_id', 'client_id' => (string)$sClientId));
+
+        return $aClient || BxOAuthUserCredentialsStorage::getNativeAppClient($sClientId) ? $this->_getAppTitle($sClientId, $aClient['title'] ?? '') : '';
+    }
+
+    protected function _getAppTitle($sClientId, $sTitle)
+    {
+        $aNative = BxOAuthUserCredentialsStorage::getNativeAppClient($sClientId);
+        if ($aNative)
+            return $aNative['title'];
+
+        return (string)$sTitle !== '' ? $sTitle : $sClientId;
+    }
+
     /**
      * Disconnect an app from the signed-in account (POST from serviceConnectedApps): its codes and tokens for the
      * account's profiles are deleted, so it has to be connected again.
@@ -1009,13 +1072,35 @@ class BxOAuthModule extends BxDolModule
     {
         $sBack = BX_DOL_URL_ROOT . BxDolPermalinks::getInstance()->permalink('page.php?i=account-settings-connectors');
 
-        $sClientId = bx_get('client_id');
-        $aProfileIds = $this->_getAccountProfileIds();
-        if ('POST' == ($_SERVER['REQUEST_METHOD'] ?? '') && is_string($sClientId) && $sClientId !== '' && $aProfileIds && $this->isAccountTokenValid('disconnect', bx_get('csrf_token')))
-            $this->_oDb->disconnectApp($sClientId, $aProfileIds);
+        $this->_disconnectPostedApp();
 
-        header('Location: ' . $sBack, true, 303);
+        header('Location: ' . $sBack . '#sys-connectors-advanced', true, 303);
         exit;
+    }
+
+    /** Disconnects the app a POST names from the signed-in account, when the form is the account's own. */
+    protected function _disconnectPostedApp()
+    {
+        $sClientId = bx_get('client_id');
+        if ('POST' != ($_SERVER['REQUEST_METHOD'] ?? '') || !is_string($sClientId) || $sClientId === '' || !$this->_getAccountProfileIds() || !$this->isAccountTokenValid('disconnect', bx_get('csrf_token')))
+            return false;
+
+        return $this->disconnectAccountApp($sClientId, getLoggedId());
+    }
+
+    /**
+     * Take an app's access to an account away: its codes and tokens for all profiles of the account are deleted.
+     * Not a service: the caller checks that the account is the signed-in one's.
+     */
+    public function disconnectAccountApp($sClientId, $iAccountId)
+    {
+        $oAccount = BxDolAccount::getInstance((int)$iAccountId);
+        $aProfileIds = $oAccount ? array_map('intval', $oAccount->getProfilesIds(false, false)) : array();
+        if (!$aProfileIds || !$this->_oDb->disconnectApp($sClientId, $aProfileIds))
+            return false;
+
+        BxDolAgentMark::onDisconnect((int)$iAccountId, array('client_id' => $sClientId));
+        return true;
     }
 
     /**

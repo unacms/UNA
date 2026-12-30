@@ -24,6 +24,7 @@ import { useConductorList } from './use-conductor-list'
 import { useConductorCover, resolveConductorHeaderMode } from './use-conductor-cover'
 import { useConductorCommands } from './use-conductor-commands'
 import { useConductorFocusRefresh } from './use-conductor-focus-refresh'
+import { useConductorCounters } from './use-conductor-counters'
 import { useConductorResetRoutes } from './use-conductor-reset-routes'
 import { PageHeaderOptions } from 'app/ui/molecules/header/options'
 import { useCurrentUser } from 'app/context/user'
@@ -356,6 +357,7 @@ export function Conductor({
     }, [index])
     // `reset_routes`: the named tabs load again when opened.
     useConductorResetRoutes({ routes, index, setRoutes, isFocusedRef })
+    useConductorCounters({ menuObject: menu?.object, setRoutes })
 
     const { isRefreshing, onStartRefresh } = useConductorCommands({
         isFocusedRef,

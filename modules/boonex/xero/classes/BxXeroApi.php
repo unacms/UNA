@@ -31,8 +31,11 @@ class BxXeroApi extends BxDol
     {
         $oProvider = $this->_getProvider();
 
+        // Granular scopes only: Xero deprecated the broad accounting.transactions and accounting.reports.read scopes (available until September 2027).
+        // Requested for the endpoints in use - Invoices (incl. email), Contacts, Organisation.
+        // @see https://developer.xero.com/documentation/guides/oauth2/scopes/
         $aOptions = [
-            'scope' => ['openid email profile offline_access assets projects accounting.settings accounting.transactions accounting.contacts accounting.journals.read accounting.reports.read accounting.attachments']
+            'scope' => ['openid email profile offline_access accounting.invoices accounting.contacts accounting.settings.read']
         ];
 
         $sAuthorizationUrl = $oProvider->getAuthorizationUrl($aOptions);

@@ -5,9 +5,8 @@ name: Claude review
 # for) until it is fixed. SonarCloud is left out of that gate: a failed, pending, or canceled
 # SonarCloud check does not skip or delay the review. The label is taken off when the run ends,
 # so adding it again asks for another review of the newest commit. Claude posts a summary
-# comment and inline comments on the lines with problems. When the repository variable
-# GREPTILE_ON_GREEN is "true", the same gate asks Greptile for a review on every push (turn its
-# automatic reviews off in Greptile's settings for that).
+# comment and inline comments on the lines with problems. Greptile reviews on its own label,
+# `greptile-review` (.greptile/config.json), with no workflow.
 # Advisory only: not a required check, it never approves or blocks a merge. Forks and
 # Dependabot PRs are skipped, because they have no access to secrets. Separate from ci.yml so
 # a skipped or failed review never touches the required checks.
@@ -15,12 +14,12 @@ name: Claude review
 on:
   pull_request:
     branches: [ "master" ]
-    types: [opened, synchronize, ready_for_review, reopened, labeled]
+    types: [labeled]
 
-# A push cancels the waiting run of the previous push; a requested review has its own group, so a
-# push does not cancel it (it reviews the commit the label was added to).
+# Asking again replaces the waiting run. Each label has its own group, so adding another one does not
+# cancel a review.
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && 'label' || 'push' }}
+  group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 permissions:
@@ -33,7 +32,7 @@ jobs:
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]' &&
-      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+      github.event.label.name == 'claude-review'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -79,24 +78,10 @@ jobs:
           sleep 60
         done
 
-  greptile:
-    name: Ask Greptile for a review
-    needs: checks
-    if: >-
-      needs.checks.outputs.passed == 'true' && vars.GREPTILE_ON_GREEN == 'true' &&
-      github.event.action != 'labeled'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-    - env:
-        GH_TOKEN: ${{ github.token }}
-      run: gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body "@greptileai"
-
   review:
     name: Claude review
     needs: checks
-    if: needs.checks.outputs.passed == 'true' && github.event.action == 'labeled'
+    if: needs.checks.outputs.passed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -196,7 +181,7 @@ jobs:
   unlabel:
     name: Take the review label off
     needs: [checks, review]
-    if: always() && github.event.action == 'labeled' && github.event.label.name == 'claude-review'
+    if: always() && github.event.label.name == 'claude-review'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

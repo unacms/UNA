@@ -58,6 +58,11 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
     const MAX_DEPENDENCIES = 50;
     const MAX_DEPENDENCY_DEPTH = 1000;
     /** The most named values (`meta`) one change sets, and a value's length. */
+    /** Files attached at once, and what uploads for a task and for its comments are for (BxBaseApiV2Uploads). */
+    const MAX_MEDIA = 10;
+    const UPLOAD_TASK = 'task';
+    const UPLOAD_COMMENT = 'task_comment';
+
     const MAX_META = 20;
     const META_VALUE_MAX = 255;
     /** A task's or list's title, as the site's forms take it (their Length checks: 3 to 160). */
@@ -78,6 +83,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
     /** A page's dependencies (task id => task ids), which of them wait (task id => bool) and their named values (task id => name => value): _primeMedia. */
     protected $_aDependencies = [];
     protected $_aBlocked = [];
+    protected $_aQuestions = [];
     protected $_aMeta = [];
     /** Whether the viewer may log time (the time object's report check), once per request. */
     protected $_mTimeAllowed = null;
@@ -479,6 +485,8 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $iState = array_key_exists('state_id', $aBody) ? $this->_choiceParam('states', $aBody['state_id'], 'state_id') : 0;
         $iLabels = array_key_exists('label_ids', $aBody) ? $this->_labelsParam($aBody['label_ids'], $iContextId) : 0;
 
+        $aMedia = $this->_mediaParam($aBody['media_ids'] ?? [], $iViewerId);
+
         // the add form, as the context's Tasks page fills it (its context, the context's privacy)
         $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']);
         if (!$oForm)
@@ -523,6 +531,12 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $aNow = array_map('intval', (array)$oConnection->getConnectedInitiators($iId));
         if (array_diff($aNow, $aAssignees) || array_diff($aAssignees, $aNow))
             $this->_oModule->setAssignments($iId, $aAssignees);
+
+        // the task is there: a file that something else took meanwhile is missing in its `attachments`,
+        // and is no error, which would have the client add the task again
+        $aFields = $this->_mediaFields();
+        foreach ($aMedia as list($aStorage, $iFileId))
+            $this->_oModule->attachUpload($iId, $aFields[$aStorage['object']], $iFileId);
 
         return BxDolApiV2Response::created($this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId), '/tasks/' . $iId);
     }
@@ -590,6 +604,11 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             $aDependsOn = $this->_dependenciesParam($aBody['depends_on_ids'], $iId, $iContextId);
         }
         $aMeta = array_key_exists('meta', $aBody) ? $this->_metaParam($aBody['meta']) : null;
+        $aMedia = [];
+        if (!empty($aBody['media_ids'])) {
+            $this->_refuse($this->_oModule->checkAllowedEdit($aContent), 'The viewer may not attach files to this task: attach them to a comment');
+            $aMedia = $this->_mediaParam($aBody['media_ids'], $iViewerId);
+        }
 
         if ($aProperties || $aAssignees !== null || array_key_exists('completed', $aBody) || $aDependsOn !== null || $aMeta !== null) {
             // the module's manage check reads the task's context (the absolute value of its privacy)
@@ -644,6 +663,9 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                 $this->_oModule->checkAllowedEdit($aContent, true);
         }
 
+        // files last: an upload is taken once, so a refusal above leaves them for the next try
+        $this->_attach($iId, $aMedia);
+
         BxDolDb::getInstance()->cleanMemoryAll();
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
     }
@@ -681,13 +703,180 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
     }
 
+    /**
+     * What the MCP server tells every connected assistant about the board (BxDolMcpServer::_instructions()):
+     * the order of the tools, which their own descriptions do not give. docs/tasks-board.md is the guide for people.
+     */
+    public function apiV2McpInstructions()
+    {
+        return implode("\n", [
+            'Tasks are a board that people and agents share:',
+            '1. Read the task and its comments (getTask, listComments), then take it with a claim before you work: claimTask, or claimNextTask when the person asked you to take work from a queue. Never set In Progress yourself. `claimed`, `in_progress`, `in_review` or `blocked` means leave it. renewTaskClaim gives more time.',
+            '2. When you can\'t go on without a person, askTaskQuestion and stop working on it.',
+            '3. When you finish, comment what was done, then set the state with updateTask (getTaskChoices has the ids): In Review when a person has to check it, Done otherwise. When you stop before that, comment where you stopped and releaseTaskClaim.',
+            '4. A claim of your own profile that you did not make in this conversation may be another assistant\'s (`claim.agent` names it): leave it unless the person says so.',
+        ]);
+    }
+
+    /**
+     * Where a task's files and those of its comments go (BxBaseApiV2Uploads): a photo or a video of a
+     * task to the storage its page shows them from, anything else to its files.
+     */
+    public function apiV2UploadStorages()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sUploader = (string)($CNF['OBJECT_UPLOADERS'][1] ?? $CNF['OBJECT_UPLOADERS'][0] ?? '');
+
+        return [
+            ['purpose' => self::UPLOAD_TASK, 'object' => $CNF['OBJECT_STORAGE_FILES'], 'kind' => 'file', 'uploader' => $sUploader],
+            ['purpose' => self::UPLOAD_TASK, 'object' => $CNF['OBJECT_STORAGE_PHOTOS'], 'kind' => 'image', 'uploader' => $sUploader, 'thumb' => $CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW_PHOTOS'], 'view' => $CNF['OBJECT_IMAGES_TRANSCODER_GALLERY_PHOTOS']],
+            ['purpose' => self::UPLOAD_TASK, 'object' => $CNF['OBJECT_STORAGE_VIDEOS'], 'kind' => 'video', 'uploader' => $sUploader, 'transcoders' => $CNF['OBJECT_VIDEOS_TRANSCODERS']],
+            ['purpose' => self::UPLOAD_COMMENT, 'object' => $CNF['OBJECT_STORAGE_CMTS'], 'kind' => 'file', 'uploader' => 'sys_cmts_html5'],
+        ];
+    }
+
+    /**
+     * Who may add tasks, or for a comment's file post comments. What takes the upload checks the rest:
+     * the task's edit check, the comments' post check on that task.
+     */
+    public function apiV2UploadAllowed($sPurpose)
+    {
+        if ($sPurpose !== self::UPLOAD_COMMENT)
+            return parent::apiV2UploadAllowed($sPurpose);
+
+        $oCmts = BxDolCmts::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_COMMENTS'], 0);
+        if (!$oCmts)
+            return 'Tasks take no comments on this site';
+        return $oCmts->checkAction('comments post') ? true : (string)$oCmts->checkActionErrorMsg('comments post');
+    }
+
+    /** The field of the task's form that holds the files of a storage. */
+    protected function _mediaFields()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        return [
+            $CNF['OBJECT_STORAGE_PHOTOS'] => $CNF['FIELD_PHOTO'],
+            $CNF['OBJECT_STORAGE_VIDEOS'] => $CNF['FIELD_VIDEO'],
+            $CNF['OBJECT_STORAGE_FILES'] => $CNF['FIELD_FILE'],
+        ];
+    }
+
+    /** `media_ids` of a body: uploads of the viewer's, of kinds this site's tasks take. */
+    protected function _mediaParam($mValue, $iViewerId)
+    {
+        if (!$mValue)
+            return [];
+
+        $aMedia = (new BxBaseApiV2Uploads())->takeable($mValue, $iViewerId, function ($aStorage) { return $aStorage['purpose'] === self::UPLOAD_TASK; });
+        $aFields = $this->_mediaFields();
+        $aTaken = $this->_oModule->getAttachmentsFields();
+        foreach ($aMedia as $i => list($aStorage))
+            if (!in_array($aFields[$aStorage['object']], $aTaken, true))
+                throw BxDolApiV2Problem::validation([['field' => 'media_ids[' . $i . ']', 'code' => 'rejected', 'message' => 'Tasks take no files of this kind on this site']]);
+        return $aMedia;
+    }
+
+    /** Attaches uploads to a task, as its page does (add_attachment). */
+    protected function _attach($iId, $aMedia)
+    {
+        $aFields = $this->_mediaFields();
+        foreach ($aMedia as list($aStorage, $iFileId)) {
+            $aResult = $this->_oModule->serviceAddAttachment($iId, $aFields[$aStorage['object']], $iFileId);
+            if (!empty($aResult['code']))
+                throw BxDolApiV2Problem::validation([['field' => 'media_ids', 'code' => 'rejected', 'message' => 'A file was not attached to task ' . $iId]], 'Not every file was attached');
+        }
+    }
+
+    /** A task's files as Media: its photos and videos, then its other files. */
+    protected function _attachments($aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+
+        $aResult = [];
+        foreach (array_keys($this->_mediaFields()) as $sStorage) {
+            $oStorage = BxDolStorage::getObjectInstance($sStorage);
+            foreach ($oStorage ? (array)$oStorage->getGhosts($this->_oModule->serviceGetContentOwnerProfileId($iId), $iId) : [] as $aFile) {
+                if (empty($aFile['id']))
+                    continue;
+                if ($sStorage === $CNF['OBJECT_STORAGE_PHOTOS'])
+                    $aResult[] = BxDolApiV2Map::imageMedia($sStorage, (int)$aFile['id'], $CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW_PHOTOS'], $CNF['OBJECT_IMAGES_TRANSCODER_GALLERY_PHOTOS']);
+                elseif ($sStorage === $CNF['OBJECT_STORAGE_VIDEOS'])
+                    $aResult[] = BxDolApiV2Map::videoMedia($sStorage, (int)$aFile['id'], $CNF['OBJECT_VIDEOS_TRANSCODERS']);
+                else
+                    $aResult[] = BxDolApiV2Map::fileMedia($sStorage, (int)$aFile['id'], [], []);
+            }
+        }
+        return array_values(array_filter($aResult));
+    }
+
+    /** The question a task waits for an answer to, as TaskQuestion; null for none. */
+    protected function _question($aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+        // a page's are primed
+        $aCmt = array_key_exists($iId, $this->_aQuestions) ? $this->_aQuestions[$iId] : $this->_oModule->getQuestion($aContent);
+        if (!$aCmt)
+            return null;
+
+        $iAuthorId = (int)$aCmt['cmt_author_id'];
+        $iUniqId = (int)($aCmt['cmt_unique_id'] ?? 0);
+        if (!$iUniqId)
+            $iUniqId = (int)BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iId)->getCommentUniqId((int)$aCmt['cmt_id'], $iAuthorId);
+        return [
+            'comment_id' => BxDolApiV2Map::id($iUniqId),
+            'author' => $iAuthorId > 0 ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
+            'body' => BxDolApiV2Map::text((string)$aCmt['cmt_text']),
+            'asked_at' => BxDolApiV2Map::date($aCmt['cmt_time']),
+        ];
+    }
+
+    #[BxDolApiV2Operation(method: 'POST', path: '/tasks/{id}/question', id: 'askTaskQuestion', tag: 'tasks', auth: 'required',
+        summary: 'Ask a person about a task and stop until they answer',
+        description: 'v2 only, for work that can\'t go on without a person. `body` is posted as the viewer\'s comment on the task, the viewer\'s claim is released (the task goes back to Todo), and it waits (`question`): POST /tasks/claim leaves it out until someone comments on it. That comment is the answer, whoever writes it. POST /tasks/{id}/claim takes it without one. Who holds the task, or manages it (`viewer.can_complete`), asks (403 otherwise). 409 `claimed` while someone else holds it, `completed` for a completed one, `comments_disabled` when it takes no comments; a task in no context is 422 `context_needed`. The module tells `bx_tasks` `asked`, and `answered` after.',
+        body: 'NewTaskQuestion', responses: [200 => 'Task', 403 => null, 404 => null, 409 => null, 422 => null])]
+    public function askTaskQuestion(BxDolApiV2Request $oReq)
+    {
+        $iViewerId = (int)$oReq->requireViewer();
+        $aContent = $this->_claimableTask($oReq->id());
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+
+        $sText = trim((string)($oReq->body()['body'] ?? ''));
+        if ($sText === '')
+            throw BxDolApiV2Problem::validation([['field' => 'body', 'code' => 'required', 'message' => 'A question needs text']]);
+        if (!empty($aContent[$CNF['FIELD_COMPLETED']]))
+            throw new BxDolApiV2Problem(409, 'completed', 'The task is completed');
+        $iHolder = $this->_holder($aContent);
+        if ($iHolder && $iHolder !== $iViewerId)
+            throw new BxDolApiV2Problem(409, 'claimed', 'Someone else holds this task');
+        if (!$iHolder && !$this->_canManageTask($aContent))
+            throw BxDolApiV2Problem::forbidden('The viewer may not manage this task');
+
+        $oCmts = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], $iId);
+        if (!$oCmts || !$oCmts->isEnabled())
+            throw new BxDolApiV2Problem(409, 'comments_disabled', 'This task takes no comments');
+        if (!$oCmts->isPostAllowed())
+            throw BxDolApiV2Problem::forbidden(BxDolApiV2Map::text($oCmts->msgErrPostAllowed()));
+
+        $mAsked = $this->_oModule->askQuestion($iId, $iViewerId, $oCmts->isHtml() ? BxDolApiV2Map::htmlFromText($sText) : $sText);
+        if ($mAsked === false)
+            throw $this->_claimConflict($iId);
+        if ($mAsked !== true)
+            throw BxDolApiV2Problem::validation([['field' => 'body', 'code' => 'rejected', 'message' => $mAsked !== '' ? BxDolApiV2Map::text($mAsked) : 'The question was not saved']]);
+
+        BxDolDb::getInstance()->cleanMemoryAll();
+        return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
+    }
+
     /*
      * Claims: who works on a task now (a person or an agent), until their lease ends
      */
 
     #[BxDolApiV2Operation(method: 'POST', path: '/tasks/claim', id: 'claimNextTask', tag: 'tasks', auth: 'required',
         summary: 'Claim the next ready task of a context',
-        description: 'v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (' . self::LEASE_MIN . ' to ' . self::LEASE_MAX . ', ' . self::LEASE_DEFAULT . ' by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.',
+        description: 'v2 only. The oldest task of the context that is ready: open, in Backlog or Todo, waiting for no open task (`depends_on_ids`) and for no answer (`question`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. It moves to In Progress, the viewer holds it for `lease_seconds` (' . self::LEASE_MIN . ' to ' . self::LEASE_MAX . ', ' . self::LEASE_DEFAULT . ' by default) and becomes one of its assignees, so they may change and complete it; nobody may claim it again while it is in progress. When the lease ends before the work does, the site puts it back in Todo (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task, with one profile either. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.',
         body: 'NextTaskClaim', responses: [200 => 'Task', 204 => null, 403 => null, 422 => null])]
     public function claimNextTask(BxDolApiV2Request $oReq)
     {
@@ -706,8 +895,10 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $iType = ($aBody['type_id'] ?? null) !== null ? $this->_choiceParam('types', $aBody['type_id'], 'type_id', $iContextId) : 0;
         $iLease = $this->_leaseParam($aBody['lease_seconds'] ?? null);
 
+        // one whose lease has ended is ready, whether or not the cron has run
+        $this->_oModule->returnExpiredClaims($iContextId);
         // another claim may take one first: the next is tried then
-        foreach ($this->_oModule->_oDb->getReadyTaskIds($iContextId, $mListId, $iType, time(), self::CLAIM_CANDIDATES) as $iId) {
+        foreach ($this->_oModule->_oDb->getReadyTaskIds($iContextId, $mListId, $iType, self::CLAIM_CANDIDATES) as $iId) {
             $aContent = $this->_oModule->_oDb->getContentInfoById($iId);
             if (empty($aContent) || $this->_oModule->checkAllowedView($aContent) !== CHECK_ACTION_RESULT_ALLOWED)
                 continue;
@@ -722,7 +913,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
 
     #[BxDolApiV2Operation(method: 'POST', path: '/tasks/{id}/claim', id: 'claimTask', tag: 'tasks', auth: 'required',
         summary: 'Claim a task',
-        description: 'v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.',
+        description: 'v2 only, as POST /tasks/claim claims one: it moves to In Progress, the viewer holds it for `lease_seconds` and becomes one of its assignees. 409 `completed` for a completed task, `claimed` while someone holds it (the viewer too: renew it), `in_progress` when someone moved it to In Progress without a claim, `in_review` for one in review, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.',
         body: 'TaskLease', responses: [200 => 'Task', 403 => null, 404 => null, 409 => null, 422 => null])]
     public function claimTask(BxDolApiV2Request $oReq)
     {
@@ -750,6 +941,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $iId = (int)$aContent[$this->_oModule->_oConfig->CNF['FIELD_ID']];
         $iLease = $this->_leaseParam($oReq->body()['lease_seconds'] ?? null);
 
+        $this->_withoutEndedClaim($aContent);
         if (!$this->_oModule->renewTaskClaim($iId, $iViewerId, $iLease))
             throw new BxDolApiV2Problem(409, 'not_held', 'The viewer does not hold this task');
 
@@ -759,7 +951,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
 
     #[BxDolApiV2Operation(method: 'DELETE', path: '/tasks/{id}/claim', id: 'releaseTaskClaim', tag: 'tasks', auth: 'required',
         summary: 'Release a claimed task',
-        description: 'v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.',
+        description: 'v2 only: it goes back to Todo and may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task or moving it out of In Progress ends the claim too, and the state stays as set. The module tells `bx_tasks` `released`.',
         responses: [200 => 'Task', 403 => null, 404 => null, 409 => null])]
     public function releaseTaskClaim(BxDolApiV2Request $oReq)
     {
@@ -769,13 +961,14 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $CNF = &$this->_oModule->_oConfig->CNF;
         $iId = (int)$aContent[$CNF['FIELD_ID']];
 
-        $iHolder = $this->_holder($aContent);
+        $iHolder = $this->_holder($this->_withoutEndedClaim($aContent));
         if (!$iHolder)
             throw new BxDolApiV2Problem(409, 'not_claimed', 'Nobody holds this task');
         if ($iHolder !== $iViewerId && !$this->_canManageTask($aContent))
             throw BxDolApiV2Problem::forbidden('The viewer may not release this task');
 
-        $this->_oModule->releaseTaskClaim($iId);
+        if (!$this->_oModule->releaseTaskClaim($iId, $iHolder))
+            throw new BxDolApiV2Problem(409, 'not_claimed', 'Nobody holds this task');
 
         BxDolDb::getInstance()->cleanMemoryAll();
         return $this->_one($this->_oModule->_oDb->getContentInfoById($iId), $iViewerId);
@@ -1692,15 +1885,28 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         if ($iPrivacy >= 0)
             throw BxDolApiV2Problem::validation([['field' => 'id', 'code' => 'context_needed', 'message' => 'Only a task in a context is claimed']]);
         $this->_checkPostInContext(-$iPrivacy);
-        return $aContent;
+        return $this->_withoutEndedClaim($aContent);
     }
 
-    /** Who holds a task now: 0 for nobody (a lease that has ended, a completed task). */
+    /** The task, back in Todo when its holder let the lease end and the cron has not run since. */
+    protected function _withoutEndedClaim($aContent)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if (!(int)($aContent[$CNF['FIELD_CLAIMED_BY']] ?? 0) || $this->_holder($aContent))
+            return $aContent;
+
+        $iId = (int)$aContent[$CNF['FIELD_ID']];
+        $this->_oModule->returnExpiredClaims(0, $iId);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        return $this->_oModule->_oDb->getContentInfoById($iId);
+    }
+
+    /** Who holds a task now: 0 for nobody (a lease that has ended, a task not in progress). */
     protected function _holder($aContent)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
         $iHolder = (int)($aContent[$CNF['FIELD_CLAIMED_BY']] ?? 0);
-        if (!$iHolder || (int)$aContent[$CNF['FIELD_COMPLETED']] || (int)($aContent[$CNF['FIELD_LEASE_UNTIL']] ?? 0) < time())
+        if (!$iHolder || (int)$aContent[$CNF['FIELD_COMPLETED']] || (int)$aContent[$CNF['FIELD_STATE']] !== BX_TASKS_STATE_IN_PROGRESS || (int)($aContent[$CNF['FIELD_LEASE_UNTIL']] ?? 0) < time())
             return 0;
         return $iHolder;
     }
@@ -1713,7 +1919,12 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         if (!empty($aContent[$this->_oModule->_oConfig->CNF['FIELD_COMPLETED']]))
             return new BxDolApiV2Problem(409, 'completed', 'The task is completed');
         if ($this->_holder($aContent))
-            return new BxDolApiV2Problem(409, 'claimed', 'Someone else holds this task');
+            return new BxDolApiV2Problem(409, 'claimed', 'Someone works on this task already');
+        $iState = (int)$aContent[$this->_oModule->_oConfig->CNF['FIELD_STATE']];
+        if ($iState === BX_TASKS_STATE_IN_PROGRESS)
+            return new BxDolApiV2Problem(409, 'in_progress', 'The task is in progress already');
+        if ($iState === BX_TASKS_STATE_IN_REVIEW)
+            return new BxDolApiV2Problem(409, 'in_review', 'The task is in review');
         if ($this->_oModule->_oDb->getBlockedTaskIds([$iId]))
             return new BxDolApiV2Problem(409, 'blocked', 'The task waits for an open task');
         return new BxDolApiV2Problem(409, 'not_claimed', 'The task was not claimed');
@@ -1957,11 +2168,14 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_aAssignees = $this->_oModule->_oDb->getAssigneesByTasks(array_column($aContents, $CNF['FIELD_ID']));
         $this->_aLists = $this->_oModule->_oDb->getListsByIds(array_column($aContents, $CNF['FIELD_TASKLIST']));
         $this->_oModule->primeIdentifiers($aContents);
+        $this->_primeQuestions($aContents);
+        BxDolAgentMark::prime($CNF['TABLE_ENTRIES'], array_column($aContents, $CNF['FIELD_ID']));
+        BxDolAgentMark::prime($CNF['MARK_CLAIM'], array_column($aContents, $CNF['FIELD_ID']));
         $aContexts = [];
         foreach ($aContents as $aContent)
             if (($iPrivacy = (int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']]) < 0)
                 $aContexts[] = -$iPrivacy;
-        BxDolApiV2Map::primeProfiles(array_merge(array_column($aContents, $CNF['FIELD_AUTHOR']), array_filter(array_map('intval', array_column($aContents, $CNF['FIELD_CLAIMED_BY']))), $aContexts, ...array_values($this->_aAssignees ?: [[]])));
+        BxDolApiV2Map::primeProfiles(array_merge(array_column($aContents, $CNF['FIELD_AUTHOR']), array_filter(array_map('intval', array_column($aContents, $CNF['FIELD_CLAIMED_BY']))), array_map('intval', array_column(array_filter($this->_aQuestions), 'cmt_author_id')), $aContexts, ...array_values($this->_aAssignees ?: [[]])));
         // what they wait for and their named values
         $aIds = array_map('intval', array_column($aContents, $CNF['FIELD_ID']));
         $this->_aDependencies = $this->_oModule->_oDb->getDependenciesByTasks($aIds) + array_fill_keys($aIds, []);
@@ -1971,6 +2185,18 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_primeContextValues($aContexts);
         if (($iViewerId = (int)bx_get_logged_profile_id()))
             $this->_aTimers = $this->_oModule->_oDb->getTimersOfProfile($iViewerId, array_column($aContents, $CNF['FIELD_ID'])) + array_fill_keys(array_map('intval', array_column($aContents, $CNF['FIELD_ID'])), null);
+    }
+
+    /** The questions a page's tasks wait with, in one query, and none when none waits. */
+    protected function _primeQuestions($aContents)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $this->_aQuestions = array_fill_keys(array_map('intval', array_column($aContents, $CNF['FIELD_ID'])), false);
+
+        $aWaiting = array_column(array_filter($aContents, function ($aContent) use ($CNF) { return !empty($aContent[$CNF['FIELD_QUESTION']]); }), $CNF['FIELD_ID']);
+        if (!$aWaiting || !($oCmts = BxDolCmts::getObjectInstance($CNF['OBJECT_COMMENTS'], (int)$aWaiting[0])))
+            return;
+        $this->_aQuestions = $this->_oModule->_oDb->getQuestionsByTasks($aWaiting, $oCmts->getSystemId(), $oCmts->getSystemInfo()['table']) + $this->_aQuestions;
     }
 
     /**
@@ -2045,6 +2271,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             'list_id' => BxDolApiV2Map::idOrNull($aList ? $iListId : 0),
             'list_title' => $iContextId ? ($aList ? trim((string)$aList[$CNF['FIELD_LIST_TITLE']]) : BxDolApiV2Map::text(_t('_bx_tasks_txt_list_inbox'))) : null,
             'author' => $iAuthorId > 0 ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
+            'agent' => BxDolAgentMark::getApiV2($CNF['TABLE_ENTRIES'], $iId),
             'assignees' => array_values(array_filter(array_map(function ($iProfileId) { return BxDolProfile::getInstance($iProfileId) ? BxDolApiV2Map::profileSummary($iProfileId) : null; }, $aAssignees))),
             'due_at' => $iDue > 0 ? BxDolApiV2Map::date($iDue) : null,
             'completed' => (bool)$aContent[$CNF['FIELD_COMPLETED']],
@@ -2057,8 +2284,11 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             'timer' => $iViewerId ? $this->_timer($this->_aTimers[$iId] ?? null) : null,
             'claim' => $iHolder && BxDolProfile::getInstance($iHolder) ? [
                 'holder' => BxDolApiV2Map::profileSummary($iHolder),
+                'agent' => BxDolAgentMark::getApiV2($CNF['MARK_CLAIM'], $iId),
                 'until' => BxDolApiV2Map::date((int)$aContent[$CNF['FIELD_LEASE_UNTIL']]),
             ] : null,
+            'question' => $this->_question($aContent),
+            'attachments' => $this->_bFull ? $this->_attachments($aContent) : null,
             'depends_on_ids' => array_map(function ($iDependsOn) { return BxDolApiV2Map::id($iDependsOn); }, $this->_aDependencies[$iId] ?? []),
             'blocked' => (bool)($this->_aBlocked[$iId] ?? false),
             'meta' => (object)($this->_aMeta[$iId] ?? []),
@@ -2145,6 +2375,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'list_id' => $aIdOrNull + ['description' => 'Its list in the context; null: the context\'s Inbox (or no context)'],
                     'list_title' => ['type' => ['string', 'null'], 'description' => 'Its list\'s title, the Inbox\'s as the site names it; null for one in no context'],
                     'author' => BxDolApiV2Map::profileOrNullSchema(),
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'assignees' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Profile'], 'description' => 'Who it is assigned to, the first assigned first'],
                     'due_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When it is due; null for no due date'],
                     'completed' => ['type' => 'boolean'],
@@ -2155,7 +2386,9 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'labels' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/TaskChoice'], 'description' => 'Its labels (the site\'s stickers; the context\'s own, with their colours, where it has them)'],
                     'time_spent' => $aCount + ['description' => 'All the time logged on it, in seconds (whole minutes)'],
                     'timer' => ['oneOf' => [['$ref' => '#/components/schemas/TaskTimer'], ['type' => 'null']], 'description' => 'The viewer\'s timer on it; null for none (and for guests)'],
-                    'claim' => ['oneOf' => [['$ref' => '#/components/schemas/TaskClaim'], ['type' => 'null']], 'description' => 'Who works on it now; null when nobody holds it (or the lease has ended)'],
+                    'claim' => ['oneOf' => [['$ref' => '#/components/schemas/TaskClaim'], ['type' => 'null']], 'description' => 'Who took it with a claim and works on it now; null for nobody (one that a person moved to In Progress has none)'],
+                    'question' => ['oneOf' => [['$ref' => '#/components/schemas/TaskQuestion'], ['type' => 'null']], 'description' => 'The question it waits for a person\'s answer to (POST /tasks/{id}/question); null for none. The queue (POST /tasks/claim) leaves such a task out'],
+                    'attachments' => ['type' => ['array', 'null'], 'items' => ['$ref' => '#/components/schemas/Media'], 'description' => 'Its files. Only on single answers; null in lists'],
                     'depends_on_ids' => ['type' => 'array', 'items' => $aId, 'description' => 'The tasks of its context it waits for, the first added first'],
                     'blocked' => ['type' => 'boolean', 'description' => 'Whether one of them is open: then nobody may claim it'],
                     'meta' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'Its named values (kind, pr, severity ...), by name'],
@@ -2169,14 +2402,35 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'updated_at' => $aDate,
                 ],
             ],
+            // also declared by other v2 classes, which a site may not have
+            'AgentMark' => BxDolApiV2Map::agentMarkSchema(),
             'Page_Task' => BxDolApiV2Map::pageSchema('Task'),
             'TaskClaim' => [
                 'type' => 'object',
-                'description' => 'Who holds a task, and until when: nobody else may claim it until then.',
+                'description' => 'Who holds a task, and until when: then it goes back to Todo, unless the claim is renewed.',
                 'required' => ['holder', 'until'],
                 'properties' => [
                     'holder' => ['$ref' => '#/components/schemas/Profile'],
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'until' => $aDate + ['description' => 'When the lease ends, unless it is renewed'],
+                ],
+            ],
+            'TaskQuestion' => [
+                'type' => 'object',
+                'required' => ['comment_id', 'author', 'body', 'asked_at'],
+                'properties' => [
+                    'comment_id' => $aId + ['description' => 'The comment on the task that asks it: reply to it, or comment on the task'],
+                    'author' => BxDolApiV2Map::profileOrNullSchema(),
+                    'body' => ['type' => 'string', 'description' => 'Plain text'],
+                    'asked_at' => $aDate,
+                ],
+            ],
+            'NewTaskQuestion' => [
+                'type' => 'object',
+                'additionalProperties' => false,
+                'required' => ['body'],
+                'properties' => [
+                    'body' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 4000, 'description' => 'The question, plain text: what is done, what is needed to go on, the choices there are'],
                 ],
             ],
             'TaskLease' => [
@@ -2263,6 +2517,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'estimate_id' => $aIdOrNull,
                     'state_id' => $aIdOrNull + ['description' => 'Backlog by default as on the site; a done one adds it completed'],
                     'label_ids' => ['type' => 'array', 'maxItems' => 31, 'items' => $aId, 'description' => 'GET /tasks/choices?context_id= `labels`'],
+                    'media_ids' => ['type' => 'array', 'maxItems' => self::MAX_MEDIA, 'items' => $aId, 'description' => 'Uploads of purpose `task` to attach'],
                 ],
             ],
             'TaskChanges' => [
@@ -2281,6 +2536,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'state_id' => $aIdOrNull + ['description' => 'GET /tasks/choices `states`; a done one completes the task, another one reopens it'],
                     'due_at' => ['type' => ['string', 'null'], 'format' => 'date-time'],
                     'assignee_ids' => ['oneOf' => [$aAssignees, ['type' => 'null']], 'description' => 'Members of the context, replacing those it has; [] for nobody'],
+                    'media_ids' => ['type' => ['array', 'null'], 'maxItems' => self::MAX_MEDIA, 'items' => $aId, 'description' => 'Uploads of purpose `task` to attach, next to the files it has'],
                     'depends_on_ids' => ['type' => ['array', 'null'], 'maxItems' => self::MAX_DEPENDENCIES, 'items' => $aId, 'description' => 'Other tasks of its context it waits for, replacing those; [] for none. None of them may wait for this one (422 `cycle`)'],
                     'meta' => ['type' => ['object', 'null'], 'maxProperties' => self::MAX_META, 'additionalProperties' => ['type' => ['string', 'null'], 'maxLength' => self::META_VALUE_MAX], 'description' => 'Named values to set (lowercase letters, digits, `_`, `.` and `-`, a letter first); null for a name removes it, the others stay'],
                 ],

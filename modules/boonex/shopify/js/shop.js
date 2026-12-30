@@ -8,8 +8,15 @@
  * @{
  */
 
+/**
+ * Storefront API version. Shopify supports a version for 12 months after its release, so it has to be bumped here when this one retires.
+ */
+var BX_SHOPIFY_API_VERSION = '2026-10';
+
+var BX_SHOPIFY_PRODUCT_FIELDS = 'id handle title description descriptionHtml images(first: 100) { nodes { url } } variants(first: 100) { nodes { id price { amount currencyCode } } }';
+
 function BxShopifyShop(oOptions) {
-    this._sDomain = oOptions.sDomain;
+    this._sDomain = String(oOptions.sDomain == undefined ? '' : oOptions.sDomain).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     this._sAccessToken = oOptions.sAccessToken;
 
     this._sActionsUrl = oOptions.sActionUrl;
@@ -25,11 +32,6 @@ function BxShopifyShop(oOptions) {
     this._sClassCover = 'bx-cover-wrapper';
     this._sClassLoading = 'bx-spf-loading';
     this._sClassLoaded = 'bx-spf-loaded';
-
-    this._oShopClient = window.ShopifyBuy.buildClient({
-        domain: this._sDomain,
-        storefrontAccessToken: this._sAccessToken
-    });
 }
 
 BxShopifyShop.prototype.getUnit = function(sProduct) {
@@ -41,20 +43,20 @@ BxShopifyShop.prototype.getUnit = function(sProduct) {
 
     bx_loading(oUnit.addClass(this._sClassLoading), true);
 
-    this.fetchProductByHandle(sProduct, function (oProduct) {
-        $this.onGetUnit(oProduct);
+    this.fetchProductByCode(sProduct, function (oProduct) {
+        $this.onGetUnit(oProduct, sProduct);
     }, function() {
-        bx_loading(oUnit.removeClass(this._sClassLoading), false);
+        bx_loading(oUnit.removeClass($this._sClassLoading), false);
 
         bx_alert(_t('_bx_shopify_err_load_product'));
     });
 };
 
-BxShopifyShop.prototype.onGetUnit = function(oProduct) {
+BxShopifyShop.prototype.onGetUnit = function(oProduct, sProduct) {
     if(!oProduct)
         return;
 
-    var oUnit = $('.' + this._aHtmlIds['unit'] + oProduct.handle + '.' + this._sClassLoading + ':first');
+    var oUnit = $('.' + this._aHtmlIds['unit'] + sProduct + '.' + this._sClassLoading + ':first');
     if(!oUnit.length)
         return;
 
@@ -67,7 +69,7 @@ BxShopifyShop.prototype.onGetUnit = function(oProduct) {
 
     //--- Fetch product images.
     if(oProduct.images.length > 0)
-        oUnit.find('.bx-spf-unit-thumb').css('background-image', 'url(' + JSON.stringify(String(oProduct.images[0].src)) + ')');
+        oUnit.find('.bx-spf-unit-thumb').css('background-image', 'url(' + JSON.stringify(String(oProduct.images[0].url)) + ')');
 
     //--- Fetch price.
     if(oProduct.variants.length > 0) {
@@ -90,7 +92,7 @@ BxShopifyShop.prototype.getEntry = function(sProduct) {
 
     bx_loading(oLoading, true);
 
-    this.fetchProductByHandle(sProduct, function(oProduct) {
+    this.fetchProductByCode(sProduct, function(oProduct) {
         $this.onGetEntry(oProduct);
     }, function() {
         bx_loading(oLoading, false);
@@ -116,7 +118,7 @@ BxShopifyShop.prototype.onGetEntry = function(oProduct) {
     oProduct.images.map(function(oImage) {
         var oAttachment = oSample.clone().removeAttr('id').removeClass('bx-spf-attachment-sample');
 
-        var sImageSrc = String(oImage.src);
+        var sImageSrc = String(oImage.url);
 
         var oPopup = oAttachment.find('.bx-popup-wrapper');
         var sPopupId = oPopup.attr('id').replace('{id}', iImage);
@@ -217,128 +219,259 @@ BxShopifyShop.prototype.sanitizeHtml = function(sHtml) {
     return oFragment;
 };
 
-BxShopifyShop.prototype.buyProductByHandle = function(sProduct, oLink) {
+BxShopifyShop.prototype.buyProduct = function(sProduct, oLink) {
     var $this = this;
     oLink = $(oLink);
 
     bx_loading_btn(oLink, true);
 
-    $this.fetchProductByHandle(sProduct, function(oProduct) {
+    var onError = function(sErrorKey) {
+        bx_loading_btn(oLink, false);
+        bx_alert(_t(sErrorKey));
+    };
+
+    $this.fetchProductByCode(sProduct, function(oProduct) {
         if(oProduct.variants.length <= 0)
-            return;
+            return onError('_bx_shopify_err_purchase_product');
 
-        $this.createCheckout(function(oCheckout) {
-            $this.addItems(oCheckout.id, [{variantId:oProduct.variants[0].id, quantity: 1}], function(oCheckout){
-                bx_loading_btn(oLink, false);
-
-                location.href = oCheckout.webUrl;
-            }, function() {
-                bx_loading_btn(oLink, false);
-                bx_alert(_t('_bx_shopify_err_purchase_product'));
-            });
-        }, function() {
+        $this.createCart([{merchandiseId: oProduct.variants[0].id, quantity: 1}], function(oCart) {
             bx_loading_btn(oLink, false);
-            bx_alert(_t('_bx_shopify_err_purchase_product'));
+
+            $this.goToCheckout(oCart);
+        }, function() {
+            onError('_bx_shopify_err_purchase_product');
         });
     }, function() {
-        bx_loading_btn(oLink, false);
-        bx_alert(_t('_bx_shopify_err_load_product'));
+        onError('_bx_shopify_err_load_product');
     });
-}
-    
+};
+
+/**
+ * Kept for the templates that were written before a product code could be an ID.
+ */
+BxShopifyShop.prototype.buyProductByHandle = function(sProduct, oLink) {
+    this.buyProduct(sProduct, oLink);
+};
+
+BxShopifyShop.prototype.goToCheckout = function(oCart) {
+    if(!oCart || !/^https:\/\//i.test(String(oCart.checkoutUrl))) {
+        bx_alert(_t('_bx_shopify_err_purchase_product'));
+        return;
+    }
+
+    location.href = oCart.checkoutUrl;
+};
+
+BxShopifyShop.prototype.getApiUrl = function() {
+    return 'https://' + this._sDomain + '/api/' + BX_SHOPIFY_API_VERSION + '/graphql.json';
+};
+
+/**
+ * Sends a GraphQL request to the Storefront API. The returned promise is resolved with the "data" object
+ * and rejected when the request fails or the API answers with errors.
+ */
+BxShopifyShop.prototype.request = function(sQuery, oVariables) {
+    var oHeaders = {
+        'Content-Type': 'application/json'
+    };
+
+    if(this._sAccessToken)
+        oHeaders['X-Shopify-Storefront-Access-Token'] = this._sAccessToken;
+
+    return fetch(this.getApiUrl(), {
+        method: 'POST',
+        headers: oHeaders,
+        body: JSON.stringify({
+            query: sQuery,
+            variables: oVariables
+        })
+    }).then(function(oResponse) {
+        return oResponse.json().then(function(oResult) {
+            if(oResult.errors)
+                throw new Error(typeof(oResult.errors) == 'string' ? oResult.errors : oResult.errors.map(function(oError) { return oError.message; }).join('; '));
+
+            if(!oResponse.ok)
+                throw new Error('HTTP ' + oResponse.status);
+
+            return oResult.data;
+        });
+    });
+};
+
+BxShopifyShop.prototype.onRequestError = function(oError, onError, sErrorKey) {
+    if(typeof(console) != 'undefined' && console.error)
+        console.error('Shopify Storefront API: ' + (oError && oError.message ? oError.message : String(oError)));
+
+    if(typeof(onError) == 'function')
+        onError();
+    else
+        bx_alert(_t(sErrorKey));
+};
+
+/**
+ * The API returns images and variants as connections, while the rest of the code works with plain arrays.
+ */
+BxShopifyShop.prototype.normalizeProduct = function(oProduct) {
+    if(!oProduct)
+        return null;
+
+    oProduct.images = oProduct.images && oProduct.images.nodes ? oProduct.images.nodes : [];
+    oProduct.variants = oProduct.variants && oProduct.variants.nodes ? oProduct.variants.nodes : [];
+
+    return oProduct;
+};
+
 BxShopifyShop.prototype.fetchProduct = function(iProduct, onComplete, onError) {
     var $this = this;
+    var sProductId = String(iProduct).trim();
 
-    this._oShopClient.product.fetch(iProduct).then(function(oProduct) {
+    this.request('query getProduct($id: ID!) { product(id: $id) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } }', {
+        id: /^gid:\/\//.test(sProductId) ? sProductId : 'gid://shopify/Product/' + sProductId
+    }).then(function(oData) {
+        var oProduct = $this.normalizeProduct(oData && oData.product);
+        if(!oProduct)
+            throw new Error('Product not found: ' + sProductId);
+
         if(typeof(onComplete) == 'function')
             onComplete(oProduct);
-        else 
+        else
             $this.onFetchProduct(oProduct);
-    }).catch(function() {
-        if(typeof(onError) == 'function')
-            onError();
-        else 
-            bx_alert(_t('_bx_shopify_err_load_product'));
+    }).catch(function(oError) {
+        $this.onRequestError(oError, onError, '_bx_shopify_err_load_product');
     });
 };
 
 BxShopifyShop.prototype.fetchProductByHandle = function(sProduct, onComplete, onError) {
     var $this = this;
 
-    this._oShopClient.product.fetchByHandle(sProduct).then(function(oProduct) {
+    this.request('query getProduct($handle: String!) { product(handle: $handle) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } }', {
+        handle: sProduct
+    }).then(function(oData) {
+        var oProduct = $this.normalizeProduct(oData && oData.product);
+        if(!oProduct)
+            throw new Error('Product not found: ' + sProduct);
+
         if(typeof(onComplete) == 'function')
             onComplete(oProduct);
-        else 
+        else
             $this.onFetchProduct(oProduct);
     }).catch(function(oError) {
-        if(typeof(onError) == 'function')
-            onError();
-        else 
-            bx_alert(_t('_bx_shopify_err_load_product'));
+        $this.onRequestError(oError, onError, '_bx_shopify_err_load_product');
+    });
+};
+
+/**
+ * The code of an entry is either a product ID, which is digits only, or a product handle.
+ */
+BxShopifyShop.prototype.fetchProductByCode = function(sProduct, onComplete, onError) {
+    var $this = this;
+    var sCode = String(sProduct).trim();
+
+    if(!/^\d+$/.test(sCode))
+        return this.fetchProductByHandle(sCode, onComplete, onError);
+
+    //--- The ID is looked up first. A product whose handle is only digits is still found by its handle.
+    this.request('query getProduct($id: ID!, $handle: String!) { byId: product(id: $id) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } byHandle: product(handle: $handle) { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } }', {
+        id: 'gid://shopify/Product/' + sCode,
+        handle: sCode
+    }).then(function(oData) {
+        var oProduct = $this.normalizeProduct(oData && (oData.byId || oData.byHandle));
+        if(!oProduct)
+            throw new Error('Product not found: ' + sCode);
+
+        if(typeof(onComplete) == 'function')
+            onComplete(oProduct);
+        else
+            $this.onFetchProduct(oProduct);
+    }).catch(function(oError) {
+        $this.onRequestError(oError, onError, '_bx_shopify_err_load_product');
     });
 };
 
 BxShopifyShop.prototype.fetchCollection = function(iCollection, onComplete, onError) {
     var $this = this;
+    var sCollectionId = String(iCollection).trim();
 
-    this._oShopClient.fetchQueryProducts({collection_id: iCollection}).then(function(oProducts) {
+    this.request('query getCollection($id: ID!) { collection(id: $id) { products(first: 100) { nodes { ' + BX_SHOPIFY_PRODUCT_FIELDS + ' } } } }', {
+        id: /^gid:\/\//.test(sCollectionId) ? sCollectionId : 'gid://shopify/Collection/' + sCollectionId
+    }).then(function(oData) {
+        if(!oData || !oData.collection)
+            throw new Error('Collection not found: ' + sCollectionId);
+
+        var aProducts = oData.collection.products.nodes.map(function(oProduct) {
+            return $this.normalizeProduct(oProduct);
+        });
+
         if(typeof(onComplete) == 'function')
-            onComplete(oProduct);
-        else 
-            $this.onFetchCollection(oProducts);
-    }).catch(function() {
-        if(typeof(onError) == 'function')
-            onError();
-        else 
-            bx_alert(_t('_bx_shopify_err_load_collection'));
+            onComplete(aProducts);
+        else
+            $this.onFetchCollection(aProducts);
+    }).catch(function(oError) {
+        $this.onRequestError(oError, onError, '_bx_shopify_err_load_collection');
     });
 };
 
-BxShopifyShop.prototype.createCheckout = function(onComplete, onError) {
+BxShopifyShop.prototype.createCart = function(aLines, onComplete, onError) {
     var $this = this;
 
-    this._oShopClient.checkout.create().then(function(oCheckout) {
+    this.request('mutation createCart($input: CartInput) { cartCreate(input: $input) { cart { id checkoutUrl } userErrors { code field message } } }', {
+        input: {lines: aLines}
+    }).then(function(oData) {
+        var oCart = $this.checkCart(oData && oData.cartCreate);
+
         if(typeof(onComplete) == 'function')
-            onComplete(oCheckout);
-        else 
-            $this.onCreateCheckout(oCheckout);
-    }).catch(function() {
-        if(typeof(onError) == 'function')
-            onError();
-        else 
-            bx_alert(_t('_bx_shopify_err_purchase_product'));
+            onComplete(oCart);
+        else
+            $this.onCreateCart(oCart);
+    }).catch(function(oError) {
+        $this.onRequestError(oError, onError, '_bx_shopify_err_purchase_product');
     });
 };
 
-BxShopifyShop.prototype.addItems = function(sCheckoutId, aLineItems, onComplete, onError) {
+BxShopifyShop.prototype.addItems = function(sCartId, aLines, onComplete, onError) {
     var $this = this;
 
-    this._oShopClient.checkout.addLineItems(sCheckoutId, aLineItems).then(function(oCheckout) {
+    this.request('mutation addCartLines($cartId: ID!, $lines: [CartLineInput!]!) { cartLinesAdd(cartId: $cartId, lines: $lines) { cart { id checkoutUrl } userErrors { code field message } } }', {
+        cartId: sCartId,
+        lines: aLines
+    }).then(function(oData) {
+        var oCart = $this.checkCart(oData && oData.cartLinesAdd);
+
         if(typeof(onComplete) == 'function')
-            onComplete(oCheckout);
-        else 
-            $this.onAddItems(oCheckout);
-    }).catch(function() {
-        if(typeof(onError) == 'function')
-            onError();
-        else 
-            bx_alert(_t('_bx_shopify_err_purchase_product'));
+            onComplete(oCart);
+        else
+            $this.onAddItems(oCart);
+    }).catch(function(oError) {
+        $this.onRequestError(oError, onError, '_bx_shopify_err_purchase_product');
     });
+};
+
+/**
+ * A cart mutation can return no cart or report problems in "userErrors", neither of which is a purchase.
+ */
+BxShopifyShop.prototype.checkCart = function(oPayload) {
+    if(!oPayload || !oPayload.cart)
+        throw new Error('The cart was not returned.');
+
+    if(oPayload.userErrors && oPayload.userErrors.length)
+        throw new Error(oPayload.userErrors.map(function(oError) { return oError.message; }).join('; '));
+
+    return oPayload.cart;
 };
 
 BxShopifyShop.prototype.onFetchProduct = function(oProduct) {
     //--- Some default action can be put here.
 };
 
-BxShopifyShop.prototype.onFetchCollection = function(oProducts) {
+BxShopifyShop.prototype.onFetchCollection = function(aProducts) {
     //--- Some default action can be put here.
 };
 
-BxShopifyShop.prototype.onCreateCheckout = function(oCheckout) {
+BxShopifyShop.prototype.onCreateCart = function(oCart) {
     //--- Some default action can be put here.
 };
 
-BxShopifyShop.prototype.onAddItems = function(oCheckout) {
+BxShopifyShop.prototype.onAddItems = function(oCart) {
     //--- Some default action can be put here.
 };
 

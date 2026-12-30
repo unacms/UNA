@@ -196,6 +196,105 @@ class BxTasksFormEntry extends BxBaseModTextFormEntry
         }
 
         parent::initChecker ($aValues, $aSpecificValues);
+
+        if($this->isViewMode() && $this->aParams['display'] == $CNF['OBJECT_FORM_ENTRY_DISPLAY_VIEW'] && $aContentInfo)
+            $this->_addBoardInputs($aContentInfo);
+    }
+
+    /**
+     * The assistant that added the task, who works on it now and until when (a claim), the question it waits for an answer to, and the open tasks it waits for: rows of
+     * the view only, on the site and in the apps, while there is something to show.
+     */
+    protected function _addBoardInputs($aContentInfo)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        // one form object serves every task of a request: the rows of the one before go
+        unset($this->aInputs[$CNF['FIELD_CLAIMED_BY']], $this->aInputs[$CNF['FIELD_LEASE_UNTIL']], $this->aInputs[$CNF['FIELD_QUESTION']], $this->aInputs['depends_on'], $this->aInputs['agent']);
+
+        if(($aAgent = BxDolAgentMark::get($CNF['TABLE_ENTRIES'], $aContentInfo[$CNF['FIELD_ID']])) !== null)
+            $this->aInputs['agent'] = [
+                'type' => 'value',
+                'name' => 'agent',
+                'caption' => _t('_bx_tasks_form_entry_input_agent'),
+                'value' => $aAgent['name'],
+            ];
+
+        if((int)$aContentInfo[$CNF['FIELD_COMPLETED']])
+            return;
+
+        $iUntil = (int)($aContentInfo[$CNF['FIELD_LEASE_UNTIL']] ?? 0);
+        $iHolder = (int)($aContentInfo[$CNF['FIELD_CLAIMED_BY']] ?? 0);
+        if($iHolder && $iUntil >= time() && (int)$aContentInfo[$CNF['FIELD_STATE']] == BX_TASKS_STATE_IN_PROGRESS && ($oHolder = BxDolProfile::getInstance($iHolder)) !== false) {
+            $aAgent = BxDolAgentMark::get($CNF['MARK_CLAIM'], $aContentInfo[$CNF['FIELD_ID']]);
+            $sAgent = $aAgent !== null ? ' · ' . $aAgent['name'] : '';
+            $this->aInputs[$CNF['FIELD_CLAIMED_BY']] = [
+                'type' => 'value',
+                'name' => $CNF['FIELD_CLAIMED_BY'],
+                'caption' => _t('_bx_tasks_form_entry_input_claimed_by'),
+                'value' => $oHolder->getDisplayName() . $sAgent,
+                'profile_id' => $iHolder,
+                'agent' => $sAgent,
+            ];
+            $this->aInputs[$CNF['FIELD_LEASE_UNTIL']] = [
+                'type' => 'datetime',
+                'name' => $CNF['FIELD_LEASE_UNTIL'],
+                'caption' => _t('_bx_tasks_form_entry_input_lease_until'),
+                'value' => $iUntil,
+            ];
+        }
+
+        if(($aQuestion = $this->_oModule->getQuestion($aContentInfo)) !== false)
+            $this->aInputs[$CNF['FIELD_QUESTION']] = [
+                'type' => 'value',
+                'name' => $CNF['FIELD_QUESTION'],
+                'caption' => _t('_bx_tasks_form_entry_input_question'),
+                'value' => mb_strimwidth(trim(html_entity_decode(strip_tags(preg_replace('/<(br|\/p|\/div)\b[^>]*>/i', ' ', (string)$aQuestion['cmt_text'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 0, 300, '…'),
+            ];
+
+        if(($aTasks = $this->_oModule->_oDb->getOpenDependencies($aContentInfo[$CNF['FIELD_ID']]))) {
+            $this->_oModule->primeIdentifiers($aTasks);
+
+            $aItems = [];
+            foreach($aTasks as $aTask)
+                $aItems[(int)$aTask[$CNF['FIELD_ID']]] = $this->_oModule->getIdentifier($aTask) ?: '#' . (int)$aTask[$CNF['FIELD_ID']];
+
+            $this->aInputs['depends_on'] = [
+                'type' => 'value',
+                'name' => 'depends_on',
+                'caption' => _t('_bx_tasks_form_entry_input_depends_on'),
+                'value' => implode(', ', $aItems),
+                'tasks' => $aItems,
+            ];
+        }
+    }
+
+    protected function genCustomViewRowValueClaimedBy(&$aInput)
+    {
+        $oHolder = BxDolProfile::getInstance((int)$aInput['profile_id']);
+
+        return $oHolder ? $this->_oModule->_oTemplate->parseLink($oHolder->getUrl(), bx_process_output($oHolder->getDisplayName())) . bx_process_output($aInput['agent'] ?? '') : null;
+    }
+
+    protected function genCustomViewRowValueAgent(&$aInput)
+    {
+        return bx_process_output($aInput['value']);
+    }
+
+    protected function genCustomViewRowValueQuestion(&$aInput)
+    {
+        return bx_process_output($aInput['value']);
+    }
+
+    protected function genCustomViewRowValueDependsOn(&$aInput)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+
+        $aLinks = [];
+        foreach($aInput['tasks'] as $iId => $sIdentifier)
+            $aLinks[] = $this->_oModule->_oTemplate->parseLink(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $iId)), bx_process_output($sIdentifier));
+
+        return implode(', ', $aLinks);
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
@@ -230,6 +329,8 @@ class BxTasksFormEntry extends BxBaseModTextFormEntry
         if(!empty($iContentId)) {
             // every way a task is added comes here: the site's forms, API v2, the import
             $this->_oModule->assignNumber($iContentId);
+
+            BxDolAgentMark::add($CNF['TABLE_ENTRIES'], $iContentId, $aValsToAdd[$CNF['FIELD_AUTHOR']] ?? bx_get_logged_profile_id());
 
             $this->processFiles($CNF['FIELD_COVER'], $iContentId, true);
 

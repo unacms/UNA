@@ -158,7 +158,10 @@ class BxAlbumsTemplate extends BxBaseModTextTemplate
         if (!($aFile = $oStorage->getFile($aMediaInfo['file_id'])))
             return '';
 
-        $aVars = $this->mediaVars($aMediaInfo, $CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'], $CNF['OBJECT_VIDEOS_TRANSCODERS']['poster_preview'], $aParams);
+        // Browse cards share the album strip's photo filter. Live search still uses its square thumbnail.
+        $bBrowsePhoto = !$this->_bIsApi && in_array($sTemplateName, ['unit_media.html', 'unit_media_gallery.html', 'unit_showcase.html'], true);
+        $sTranscoder = $bBrowsePhoto ? $CNF['OBJECT_TRANSCODER_BROWSE'] : $CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'];
+        $aVars = $this->mediaVars($aMediaInfo, $sTranscoder, $CNF['OBJECT_VIDEOS_TRANSCODERS']['poster_preview'], $aParams);
 
         $aVarsTmp = $aVars['bx_if:image']['condition'] ? $aVars['bx_if:image']['content'] : $aVars['bx_if:video']['content'];
 

@@ -18,6 +18,14 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         'twitter', 'linkedin', 'github', 'unacon', 'chat_plus', 'datafox', 'froala',
     );
 
+    public function testAssistantsCanConnectToANewSite(): void
+    {
+        self::load();
+        $this->assertContains('oauth2', BxDolInstallSiteConfig::$aStarterModules, 'they sign in with it');
+        $sSql = (string)file_get_contents(dirname(__DIR__, 3) . '/install/sql/system.sql');
+        $this->assertMatchesRegularExpression("/'sys_mcp_enable', '[^']+', '[^']+', 'on',/", $sSql, 'the MCP server is on');
+    }
+
     private static function load(): void
     {
         if (!defined('BX_DOL_INSTALL'))

@@ -125,6 +125,10 @@
       "description": "Files"
     },
     {
+      "name": "chats",
+      "description": "Messenger: the viewer's chats, and the messages, files and reactions in them"
+    },
+    {
       "name": "polls",
       "description": "Polls"
     },
@@ -1644,6 +1648,1067 @@
         }
       }
     },
+    "/chats": {
+      "get": {
+        "operationId": "listChats",
+        "summary": "The viewer's Messenger chats, the latest message first; with `q`, those found by a participant or the title",
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Part of a participant's name or of the chat's title"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Chat"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createChat",
+        "summary": "Send the first message to one or more people, and so start a chat with them",
+        "tags": [
+          "chats"
+        ],
+        "description": "The people are notified at once: be sure of the recipients and the text. Without a `title`, people who already have a chat with the viewer (the same people, nobody else) get the message there; with a `title` it is a new group chat. A recipient the viewer may not contact is 422 on `recipient_ids[i]`, and nothing is sent. Find people with GET /search/profiles. The message sent is the chat's `last_message`.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}": {
+      "get": {
+        "operationId": "getChat",
+        "summary": "A chat of the viewer, with its participants",
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "summary": "Messages of a chat, newest first; with `q`, those with this text",
+        "tags": [
+          "chats"
+        ],
+        "description": "Replies are listed among the others, with what they answer in `reply_to`. Reading them does not mark them as read (POST /chats/{id}/read does).",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Part of a message's text"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ChatMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "summary": "Send a message to a chat, or reply to one of its messages",
+        "tags": [
+          "chats"
+        ],
+        "description": "Everyone in the chat is notified at once: be sure of the chat and the text. `reply_to_id` makes it a reply to that message of the same chat. `media_ids` are the viewer's uploads of purpose `chat_message` (POST /uploads), any type the site takes. A message needs a `body`, files or both. 403 when the site does not let the viewer write there: the chat's settings, or a person who does not take messages from them.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChatMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/messages/{message_id}": {
+      "patch": {
+        "operationId": "editChatMessage",
+        "summary": "Edit one's own message in a chat",
+        "tags": [
+          "chats"
+        ],
+        "description": "`body` replaces the whole text; its files stay. Everyone in the chat sees the new text. Only the viewer's own message, and only where the site lets them edit it (`can_edit` says): 403 otherwise.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteChatMessage",
+        "summary": "Delete one's own message in a chat, for everyone",
+        "tags": [
+          "chats"
+        ],
+        "description": "The message goes with its files and reactions, for everyone in the chat, and can't be brought back. Only the viewer's own message, and only where the site lets them delete it (`can_delete` says): 403 otherwise.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/messages/{message_id}/reaction": {
+      "put": {
+        "operationId": "reactToChatMessage",
+        "summary": "Set the viewer's reaction to a message of a chat",
+        "tags": [
+          "chats"
+        ],
+        "description": "The kinds are those of GET /reactions. Idempotent: a reaction the viewer already gave stays. Where one reaction per person is allowed, a new one replaces the old one. 409 `reactions_disabled` when messages take no reactions.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unreactToChatMessage",
+        "summary": "Take back the viewer's reactions to a message of a chat",
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{id}/read": {
+      "post": {
+        "operationId": "markChatRead",
+        "summary": "Mark every message of a chat as read",
+        "tags": [
+          "chats"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/comments/{id}": {
       "patch": {
         "operationId": "editComment",
@@ -2196,7 +3261,7 @@
         "tags": [
           "comments"
         ],
-        "description": "Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. 409 comments_disabled when the item takes no comments.",
+        "description": "Send `body` (plain text: the site keeps it as written, a literal `<` included) or `body_html` (HTML as the site's comment editor writes it: paragraphs, line breaks, links, mentions and hashtags; the site filters it as its comment form does, and indexes its mentions and hashtags), not both. A comments object that keeps text only stores `body_html` as its text. `media_ids` attaches uploads (POST /uploads) of the purpose the item's comments take: `task_comment` on a task; 422 where they take none. 409 comments_disabled when the item takes no comments.",
         "security": [
           {
             "oauth2": [
@@ -16416,7 +17481,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only. The oldest task of the context that is ready: open, held by nobody (or its lease has ended) and waiting for no open task (`depends_on_ids`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. The viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody else may claim it until the lease ends (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.",
+        "description": "v2 only. The oldest task of the context that is ready: open, in Backlog or Todo, waiting for no open task (`depends_on_ids`) and for no answer (`question`). `list_id` takes one list (`inbox` for the Inbox; left out: any), `type_id` one type. It moves to In Progress, the viewer holds it for `lease_seconds` (60 to 86400, 3600 by default) and becomes one of its assignees, so they may change and complete it; nobody may claim it again while it is in progress. When the lease ends before the work does, the site puts it back in Todo (POST /tasks/{id}/claim/renew for more time). Two claims at once never get the same task, with one profile either. Who may post in the context may claim its tasks (403 otherwise; 422 for a context the viewer may not know of). 204 when no task is ready. The module tells `bx_tasks` `claimed`.",
         "security": [
           {
             "oauth2": [
@@ -16990,7 +18055,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only, as POST /tasks/claim claims one: the viewer holds it for `lease_seconds` and becomes one of its assignees. Who holds it already claims it again for a new lease. 409 `completed` for a completed task, `claimed` while someone else holds it, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.",
+        "description": "v2 only, as POST /tasks/claim claims one: it moves to In Progress, the viewer holds it for `lease_seconds` and becomes one of its assignees. 409 `completed` for a completed task, `claimed` while someone holds it (the viewer too: renew it), `in_progress` when someone moved it to In Progress without a claim, `in_review` for one in review, `blocked` while it waits for an open task. Who may post in its context may claim it (403 otherwise); a task in no context is 422 `context_needed`.",
         "security": [
           {
             "oauth2": [
@@ -17118,7 +18183,7 @@
         "tags": [
           "tasks"
         ],
-        "description": "v2 only: nobody holds it any more, and it may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task releases it too. The module tells `bx_tasks` `released`.",
+        "description": "v2 only: it goes back to Todo and may be claimed again; its assignees stay. Who holds it, or who manages it (`viewer.can_complete`: taking it from someone), may release it (403 otherwise). 409 `not_claimed` when nobody holds it. Completing a task or moving it out of In Progress ends the claim too, and the state stays as set. The module tells `bx_tasks` `released`.",
         "security": [
           {
             "oauth2": [
@@ -17258,6 +18323,136 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TaskLease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{id}/question": {
+      "post": {
+        "operationId": "askTaskQuestion",
+        "summary": "Ask a person about a task and stop until they answer",
+        "tags": [
+          "tasks"
+        ],
+        "description": "v2 only, for work that can't go on without a person. `body` is posted as the viewer's comment on the task, the viewer's claim is released (the task goes back to Todo), and it waits (`question`): POST /tasks/claim leaves it out until someone comments on it. That comment is the answer, whoever writes it. POST /tasks/{id}/claim takes it without one. Who holds the task, or manages it (`viewer.can_complete`), asks (403 otherwise). 409 `claimed` while someone else holds it, `completed` for a completed one, `comments_disabled` when it takes no comments; a task in no context is 422 `context_needed`. The module tells `bx_tasks` `asked`, and `answered` after.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTaskQuestion"
               }
             }
           }
@@ -19011,6 +20206,24 @@
           }
         }
       },
+      "AgentMark": {
+        "type": "object",
+        "description": "The AI assistant connected over MCP that added something in its person's name (Claude, Cursor ...), as the person named it in account settings > Connectors.",
+        "required": [
+          "name",
+          "public"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Claude"
+          },
+          "public": {
+            "type": "boolean",
+            "description": "Whether everyone sees this mark; false: only the assistant's person does"
+          }
+        }
+      },
       "AgentMessage": {
         "type": "object",
         "description": "A message of a chat with an agent",
@@ -19637,6 +20850,286 @@
           }
         }
       },
+      "Chat": {
+        "type": "object",
+        "description": "A chat of the Messenger module (v2 only)",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "author",
+          "participants",
+          "participants_count",
+          "unread",
+          "last_message",
+          "url",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "kind": {
+            "type": "string",
+            "description": "`direct` (two people), `group` (more), `broadcast` (sent to many, takes no messages here) or `community` (the chat of a page, group or event)"
+          },
+          "title": {
+            "type": "string",
+            "description": "Empty when it has none: name it by its participants"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participants": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Profile"
+            },
+            "description": "Those in it, the viewer first; at most 50"
+          },
+          "participants_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Messages the viewer has not read"
+          },
+          "last_message": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChatLastMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChatLastMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "has_media",
+          "created_at",
+          "by"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Its plain text in one line, cut to 200 characters; empty when it has no text"
+          },
+          "has_media": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ChatMessage": {
+        "type": "object",
+        "description": "A message of a Messenger chat (v2 only)",
+        "required": [
+          "id",
+          "author",
+          "mine",
+          "can_edit",
+          "can_delete",
+          "body",
+          "body_html",
+          "reply_to",
+          "media",
+          "reactions",
+          "my_reactions",
+          "created_at",
+          "edited_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Sent by the viewer"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "PATCH of it would be accepted"
+          },
+          "can_delete": {
+            "type": "boolean",
+            "description": "DELETE of it would be accepted"
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text"
+          },
+          "body_html": {
+            "type": "string"
+          },
+          "reply_to": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ChatReplyTo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The message it answers"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "Its files, of any type"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatReaction"
+            }
+          },
+          "my_reactions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The kinds the viewer gave"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "edited_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ChatMessageChanges": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "minLength": 1,
+            "type": "string",
+            "maxLength": 10000,
+            "description": "Plain text; line breaks are kept, empty lines are dropped"
+          }
+        }
+      },
+      "ChatReaction": {
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "One of GET /reactions"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ChatReplyTo": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "by"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Its plain text in one line, cut to 200 characters; empty when it has no text"
+          },
+          "by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "Comment": {
         "type": "object",
         "description": "A comment on an item. Its id is unique across the site's comment systems (UNA's unique comment id), for /comments/{id}.",
@@ -19681,6 +21174,17 @@
             ],
             "description": "Who wrote it; null for an automated one"
           },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
+          },
           "automated": {
             "type": "boolean",
             "description": "True for a line the site wrote itself, such as a task's activity (\"Eric Novak completed the task\"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise"
@@ -19692,6 +21196,13 @@
           "body_html": {
             "type": "string",
             "description": "The text as HTML, filtered by the site; sanitize it again before display"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "The files attached to it"
           },
           "replies": {
             "type": "integer",
@@ -22267,7 +23778,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "What one of its entries is: `group`, `space`, `discussion`, `conversation`, `notification`, `activity`; a newer site may send others",
+            "description": "What one of its entries is: `group`, `space`, `discussion`, `conversation`, `chat`, `notification`, `activity`; a newer site may send others",
             "example": "space"
           },
           "audiences": {
@@ -22675,6 +24186,65 @@
           }
         }
       },
+      "NewChat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipient_ids"
+        ],
+        "properties": {
+          "recipient_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Profiles to write to, without the viewer: one for a one-to-one chat, more for a group"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Names a new group chat; leave it out to write in the chat these people already have"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "Plain text; line breaks are kept, empty lines are dropped"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `chat_message`"
+          }
+        }
+      },
+      "NewChatMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "Plain text; line breaks are kept, empty lines are dropped"
+          },
+          "reply_to_id": {
+            "$ref": "#/components/schemas/Id",
+            "description": "The message of this chat it answers"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `chat_message`"
+          }
+        }
+      },
       "NewComment": {
         "type": "object",
         "additionalProperties": false,
@@ -22702,6 +24272,14 @@
               }
             ],
             "description": "Reply to this comment of the item (a Comment id)"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads to attach, of the purpose the item's comments take (`task_comment` on a task)"
           }
         }
       },
@@ -23354,6 +24932,14 @@
               "$ref": "#/components/schemas/Id"
             },
             "description": "GET /tasks/choices?context_id= `labels`"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `task` to attach"
           }
         }
       },
@@ -23396,6 +24982,21 @@
             "minLength": 3,
             "maxLength": 160,
             "description": "As the site's form takes it (its own checks apply too: 422 with its message)"
+          }
+        }
+      },
+      "NewTaskQuestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The question, plain text: what is done, what is needed to go on, the choices there are"
           }
         }
       },
@@ -23712,6 +25313,50 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Album"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Send it as `cursor` for the next page; `null` on the last one"
+          }
+        }
+      },
+      "Page_Chat": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chat"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Send it as `cursor` for the next page; `null` on the last one"
+          }
+        }
+      },
+      "Page_ChatMessage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
             }
           },
           "next_cursor": {
@@ -26147,6 +27792,17 @@
               }
             ]
           },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
+          },
           "assignees": {
             "type": "array",
             "items": {
@@ -26240,7 +27896,28 @@
                 "type": "null"
               }
             ],
-            "description": "Who works on it now; null when nobody holds it (or the lease has ended)"
+            "description": "Who took it with a claim and works on it now; null for nobody (one that a person moved to In Progress has none)"
+          },
+          "question": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TaskQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The question it waits for a person's answer to (POST /tasks/{id}/question); null for none. The queue (POST /tasks/claim) leaves such a task out"
+          },
+          "attachments": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "Its files. Only on single answers; null in lists"
           },
           "depends_on_ids": {
             "type": "array",
@@ -26542,6 +28219,17 @@
             ],
             "description": "Members of the context, replacing those it has; [] for nobody"
           },
+          "media_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Uploads of purpose `task` to attach, next to the files it has"
+          },
           "depends_on_ids": {
             "type": [
               "array",
@@ -26658,7 +28346,7 @@
       },
       "TaskClaim": {
         "type": "object",
-        "description": "Who holds a task, and until when: nobody else may claim it until then.",
+        "description": "Who holds a task, and until when: then it goes back to Todo, unless the claim is renewed.",
         "required": [
           "holder",
           "until"
@@ -26666,6 +28354,17 @@
         "properties": {
           "holder": {
             "$ref": "#/components/schemas/Profile"
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentMark"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The AI assistant that added it for its author; null when none did, or when the viewer may not know of it"
           },
           "until": {
             "type": "string",
@@ -27110,6 +28809,39 @@
           }
         }
       },
+      "TaskQuestion": {
+        "type": "object",
+        "required": [
+          "comment_id",
+          "author",
+          "body",
+          "asked_at"
+        ],
+        "properties": {
+          "comment_id": {
+            "$ref": "#/components/schemas/Id",
+            "description": "The comment on the task that asks it: reply to it, or comment on the task"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "TaskStats": {
         "type": "object",
         "required": [
@@ -27375,7 +29107,7 @@
               "file",
               "post_cover"
             ],
-            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only. Another is 422."
+            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type; where the Messenger module is on, `chat_message` (POST /chats and POST /chats/{id}/messages), a file of any type. Another is 422."
           }
         }
       },

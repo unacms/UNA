@@ -6,6 +6,7 @@ import { Text } from 'app/design/typography'
 import { View, Row } from 'app/design/view'
 import { NeoButton, NeoButtonLink, Modal } from 'app/design/controls'
 import Time from 'app/ui/atoms/time'
+import AgentMark from 'app/ui/atoms/agent-mark'
 import Profile from 'app/ui/molecules/profile/profile'
 import { ContentMore } from 'app/ui/molecules/content/content-more'
 import Embed from 'app/ui/molecules/content/embed'
@@ -276,6 +277,7 @@ function UnitCommentsDefault(props) {
                                     showInfo="false"
                                     showInfo2={<Badges badges={data.author_badges} size="3xs" />}
                                 />
+                                <AgentMark agent={data.agent} />
                                 {maxLevel < data.cmt_level &&
                                     appSetting('comments', 'in_reply') &&
                                     parent?.data && (

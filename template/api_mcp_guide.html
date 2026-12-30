@@ -1,0 +1,54 @@
+# Connect to __title__ (__site__)
+
+You are an AI assistant, and a person asked you to connect to this site. Its MCP server lets you work there as them: read and write content, comments, tasks.
+
+- Name: `__name__`
+- Address: `__url__`
+- Transport: HTTP ("streamable HTTP", "remote")
+
+## 1. Add the server
+
+Add it in your own client, for all projects unless the person wants it in one.
+<bx_if:sign_in>
+
+**Sign in (preferred).** If your client can sign in to an MCP server (OAuth), give it the address only. The person signs in and approves in the browser that opens. Tell them only the steps for this: a token is not needed then, so don't offer one.
+
+- Claude Code: `claude mcp add --transport http --scope user __name__ __url__`, then in a new session `/mcp`
+- Codex: `codex mcp add __name__ --url __url__`, then `codex mcp login __name__`
+- OpenCode: `opencode mcp add __name__ --url __url__`, then `opencode mcp auth __name__`
+- Cursor: add `"__name__": { "url": "__url__" }` to `mcpServers` in `~/.cursor/mcp.json`, then the person presses Connect at the server in Cursor's MCP settings
+- Antigravity: `agy mcp add __name__ __url__`, or in the app Plugins > Installed > MCP Servers > + > Custom with the address, then the person presses Authenticate at the server there (in the CLI: `/mcp`), approves in the browser, copies the code it shows, pastes it into Antigravity's "Enter authorization code" field and presses Submit
+- DeepSeek Harness: Plugins, switch on Connectors under Experimental plugins, then + > Add MCP server: URL with the address, authentication OAuth, and the person signs in from the server's page
+- Kimi Code: add `"__name__": { "url": "__url__" }` to `mcpServers` in `~/.kimi-code/mcp.json`, then `/mcp-config login __name__`
+- Qwen Code: `qwen mcp add --scope user --transport http __name__ __url__`, then the person signs in at the server in `/mcp`
+- ZCode (GLM): Settings > MCP Servers > New, type HTTP with the address and no headers, then the person presses Open authorization at the server
+- Claude, ChatGPT and others on the web: a custom connector with the address
+</bx_if:sign_in>
+
+**With a token.** For a client that can't sign in but can send headers. The person makes a token on the site, in account settings > Connectors, and puts it in their settings or an environment variable themselves. The header is `Authorization: Bearer <token>`. In a form (MiniMax Code: MCP Servers) fill in the address and the header. As JSON most clients take:
+
+```json
+{
+  "mcpServers": {
+    "__name__": {
+      "type": "streamable-http",
+      "url": "__url__",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+OpenCode takes `"type": "remote"` and `"oauth": false` with the same `url` and `headers`.
+
+A token acts as the person's account. Never ask for it or for a password in chat, and never write it into a task, a comment or git.
+
+## 2. Check
+
+Call `getMe` and tell the person which profile you act as.
+
+## 3. Work
+
+The server's own instructions, sent when you connect, say how its tools work. What you post is in the person's name and others see it at once: show it first unless they told you to post.
+
+__rules__
