@@ -96,8 +96,12 @@ class BxSpacesFormEntry extends BxBaseModGroupsFormEntry
     {
         $iParent = $this->selectedParent($aValsToAdd);
         $mResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
-        if ($mResult !== false && $iParent !== null)
-            $this->_oModule->parentLinks()->select((int)$iContentId, $iParent);
+        if ($mResult !== false && $iParent !== null
+            && !$this->_oModule->parentLinks()->select((int)$iContentId, $iParent)) {
+            $this->aInputs[$this->_oModule->_oConfig->CNF['FIELD_PARENT']]['error'] = _t('_bx_spaces_parent_failed');
+            $this->_isValid = false;
+            return false;
+        }
         return $mResult;
     }
 }

@@ -296,6 +296,11 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $this->assertSame(0, $a['json']['child_count']);
         $iRequest = (int)$aRequest['id'];
 
+        $sEndpoint = '/modules/index.php?r=' . $oModule->_oConfig->getUri() . '/parent_link';
+        $aDenied = $this->raw('GET', $sEndpoint);
+        $this->assertSame(403, $aDenied['status']);
+        $this->assertStringContainsString(_t('_bx_spaces_parent_failed'), $aDenied['body']);
+
         $this->bxLoginAsUser();
         $this->assertSame($iOwner, (int)bx_get_logged_profile_id());
         $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
@@ -304,6 +309,17 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $this->assertFalse($oLinks->decide('approve', $iChildId, $iParent, $iRequest));
             $this->assertTrue($oLinks->select($iChildId, $iParent));
             $this->assertSame($iRequest, (int)$oDb->getParentRequest($iChildId)['id']);
+
+            // A former manager's pending request cannot prevent the owner from applying again.
+            $aChild = $oDb->getContentInfoById($iChildId, true);
+            $this->assertFalse($oLinks->canManage($aChild, $iOwner));
+            $this->assertTrue($oDb->insertParentRequest($aChild, $iParent, $iOwner));
+            $iStale = (int)$oDb->getParentRequest($iChildId)['id'];
+            $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $aRenewed = $oDb->getParentRequest($iChildId);
+            $this->assertSame($iSender, (int)$aRenewed['sender_pid']);
+            $iRequest = (int)$aRenewed['id'];
+            $this->assertNotSame($iStale, $iRequest);
             $this->assertEmpty($oModule->_oTemplate->entryChilds($aParent));
             $this->assertStringContainsString('value="cancel"', $oModule->_oTemplate->entryParent($oDb->getContentInfoById($iChildId, true)));
         } finally {

@@ -44,8 +44,8 @@ class BxSpacesModule extends BxBaseModGroupsModule
         $oLinks = $this->parentLinks();
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$oLinks->validToken($sToken)
             || !$oLinks->decide($sAction, $iChild, $iParent, $iRequest)) {
-            http_response_code(403);
-            return MsgBox(_t('_bx_spaces_parent_failed'));
+            $this->_oTemplate->displayAccessDenied(_t('_bx_spaces_parent_failed'));
+            return;
         }
 
         $iReturn = $sAction === 'cancel' ? $iChild : BxDolProfile::getInstance($iParent)->getContentId();

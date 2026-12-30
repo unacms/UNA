@@ -133,7 +133,8 @@ class BxSpacesParents
             if ((string)$aParent['allow_view_to'] !== (string)BX_DOL_PG_ALL || !$this->canReview($aParent))
                 return false;
             $aOld = $this->_oDb->getParentRequest($iChild);
-            if ($aOld && (int)$aOld['parent_pid'] === $iParentPid)
+            if ($aOld && (int)$aOld['parent_pid'] === $iParentPid
+                && $this->canManage($aChild, (int)$aOld['sender_pid']))
                 return true;
             if (!$this->_oDb->insertParentRequest($aChild, $iParentPid, $iViewer))
                 return false;
