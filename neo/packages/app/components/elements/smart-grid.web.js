@@ -2,7 +2,7 @@ import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { View, Pressable, Row } from 'app/design/view';
 import { Text } from 'app/design/typography';
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, memo, useSyncExternalStore } from 'react';
 import { NeoButton, Modal } from "app/design/controls";
 import { fetcher } from 'app/lib/fetcher';
 import Form from 'app/components/elements/form';
@@ -23,12 +23,44 @@ const ResponsiveReactGridLayout = WidthProvider(Responsive);
 
 const GRID_COLS = { lg: 4, sm: 1 };
 
-const ResponsiveReactGridLayoutM = memo(({ data, bAllowEdit, rowHeight, breakpoint, onBreakpointChange, onResize, onDrag, getCell }) => (
+// The grid takes a touch that starts a drag away from the page, so on a screen that takes a finger a tile is dragged
+// by its handle only: a finger anywhere else on it scrolls the page.
+const DRAG_HANDLE = 'bento-tile-drag';
+const TILE_ACTION = 'bento-tile-action';
+const TOUCH_SCREEN = '(any-pointer: coarse)';
+
+function subscribeTouchScreen(onChange) {
+    const query = window.matchMedia(TOUCH_SCREEN);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+}
+
+const useTouchScreen = () => useSyncExternalStore(subscribeTouchScreen, () => window.matchMedia(TOUCH_SCREEN).matches, () => false);
+
+// Acts on a full press: a touch that scrolls the page may start on the button.
+function TileAction({ label, image, onAction }) {
+    return (
+        <Pressable
+            className={`u-neo-btn-link hit-area-8 ${TILE_ACTION}`}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            onPress={onAction}
+            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onAction(event) }}
+        >
+            <NeoButton style="glass" controlSize="mini" borderShape="circle" image={image} interactive />
+        </Pressable>
+    );
+}
+
+const ResponsiveReactGridLayoutM = memo(({ data, bAllowEdit, dragByHandle, rowHeight, breakpoint, onBreakpointChange, onResize, onDrag, getCell }) => (
     <View className={bAllowEdit ? 'grid-editable' : 'grid-readonly'}><ResponsiveReactGridLayout
         className="layout w-full"
         layouts={data}
         isResizable={bAllowEdit}
         isDraggable={bAllowEdit}
+        draggableHandle={dragByHandle ? `.${DRAG_HANDLE}` : ''}
+        draggableCancel={`.${TILE_ACTION}`}
 
         breakpoints={{ lg: 700, sm: 0 }}
         cols={GRID_COLS}
@@ -69,6 +101,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
     const Map = components['element']['map'];
     const { t } = useTranslation()
     const bAllowEdit = is_allowed_edit;
+    const dragByHandle = useTouchScreen();
     const blockId = block_id;
     const contentId = content_id;
     const contentModule = content_module;
@@ -448,39 +481,12 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
             <View key={block.i} className=" shadow groupweb:duration-200 overflow-hidden sm:rounded-2xl bg-card">
                 {blockContent}
                 {bAllowEdit && <View className="absolute left-1/4 w-1/2 flex-row justify-center gap-x-4  items-center bottom-5 z-50">
-                    <Pressable
-                        className="u-neo-btn-link hit-area-8"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t('Remove')}
-                        onMouseDown={(event) => onRemove(event, block.i)}
-                        onTouchStart={(event) => onRemove(event, block.i)}
-                        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onRemove(event, block.i) }}
-                    >
-                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="X" interactive />
-                    </Pressable>
-                    <Pressable
-                        className="u-neo-btn-link hit-area-8"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t('Edit')}
-                        onMouseDown={(event) => onChange(event, block.i)}
-                        onTouchStart={(event) => onChange(event, block.i)}
-                        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onChange(event, block.i) }}
-                    >
-                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Pencil" interactive />
-                    </Pressable>
-                    {block.type === 'image' && !!bentoImageSrc(block) && <Pressable
-                        className="u-neo-btn-link hit-area-8"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={t('Adjust photo')}
-                        onMouseDown={(event) => onAdjust(event, block.i)}
-                        onTouchStart={(event) => onAdjust(event, block.i)}
-                        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onAdjust(event, block.i) }}
-                    >
-                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="Move" interactive />
-                    </Pressable>}
+                    {dragByHandle && <View aria-hidden={true} className={`${DRAG_HANDLE} hit-area-8 touch-none`}>
+                        <NeoButton style="glass" controlSize="mini" borderShape="circle" image="GripVertical" interactive tabIndex={-1} />
+                    </View>}
+                    <TileAction label={t('Remove')} image="X" onAction={(event) => onRemove(event, block.i)} />
+                    <TileAction label={t('Edit')} image="Pencil" onAction={(event) => onChange(event, block.i)} />
+                    {block.type === 'image' && !!bentoImageSrc(block) && <TileAction label={t('Adjust photo')} image="Move" onAction={(event) => onAdjust(event, block.i)} />}
                 </View>}
 
             </View>
@@ -537,6 +543,7 @@ export default function ({ is_allowed_edit, block_id, content_id, content_module
                         rowHeight={rowHeight}
                         data={data}
                         bAllowEdit={bAllowEdit}
+                        dragByHandle={dragByHandle}
                         breakpoint={breakpoint}
                         onBreakpointChange={onBreakpointChange}
                         onResize={onResize}
