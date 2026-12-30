@@ -19,7 +19,7 @@ if (window.customElements && window.IntersectionObserver && !customElements.get(
                     else if (ready) {
                         ready = false;
                         this.observer.disconnect();
-                        this.loadNext(options.signal);
+                        void this.loadNext(options.signal);
                         break;
                     }
                 }
@@ -62,7 +62,9 @@ if (window.customElements && window.IntersectionObserver && !customElements.get(
             url.searchParams.set('pageBlock', this.dataset.block);
             const template = document.createElement('template');
             this.setAttribute('aria-busy', 'true');
-            this.querySelector('[role="status"]').textContent = '';
+            const status = this.querySelector('output, [role="status"]');
+            if (status)
+                status.textContent = '';
             try {
                 const response = await fetch(url, {signal, redirect: 'error'});
                 if (!response.ok)
@@ -86,14 +88,15 @@ if (window.customElements && window.IntersectionObserver && !customElements.get(
                 return;
 
             const items = Array.from(list.children).filter(item =>
-                !item.matches('script, style, link') && (!item.id || !results.contains(document.getElementById(item.id))));
+                !item.matches('script, style, link') && (!item.id || !results.querySelector('#' + CSS.escape(item.id))));
             if (!items.length)
                 return;
 
             results.append(...items);
             pager.replaceWith(page);
             $(items).bxProcessHtml();
-            this.querySelector('[role="status"]').textContent = this.dataset.loaded;
+            if (status)
+                status.textContent = this.dataset.loaded || '';
             if (page.querySelector('.bx-paginate-btn-next[href]'))
                 this.observer.observe(this);
         }

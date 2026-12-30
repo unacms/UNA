@@ -512,32 +512,43 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
 
     function showPagination($bAdmin = false, $bChangePage = true, $bPageReload = true)
     {
-        if($this->bShowcaseView)
+        if($this->bShowcaseView) {
             return '';
+        }
 
-        $sPagination = parent::showPagination ($bAdmin, $bChangePage, $bPageReload);
-        if(empty($sPagination))
+        $sPagination = parent::showPagination($bAdmin, $bChangePage, $bPageReload);
+        if(empty($sPagination)) {
             return '';
+        }
 
+        if(!$bAdmin && ($iBlockId = $this->_getBrowseScrollBlockId())) {
+            $this->oModule->_oTemplate->addJs(['modules/base/general/js/|browse-scroll.js']);
+            $sPagination = $this->oModule->_oTemplate->parseHtmlByName('browse_scroll.html', [
+                'block_id' => $iBlockId,
+                'paginate' => $sPagination,
+            ]);
+        }
+
+        return $sPagination;
+    }
+
+    protected function _getBrowseScrollBlockId()
+    {
         $aPaging = $this->aCurrent['paginate'] ?? [];
-        if($bAdmin || $this->_bLiveSearch || !empty($aPaging['on_top']) || !($aPaging['on_bottom'] ?? true) ||
-            getParam('sys_browse_infinite_scroll') !== 'on')
-            return $sPagination;
+        if($this->_bLiveSearch || !empty($aPaging['on_top']) || !($aPaging['on_bottom'] ?? true) ||
+            getParam('sys_browse_infinite_scroll') !== 'on') {
+            return 0;
+        }
 
         // Embedded lists on unrelated pages must keep their own paging behavior.
         $aBlock = BxDolPage::getBlockProcessing();
-        if(empty($aBlock['id']) || empty($aBlock['object']) || empty($this->oModule))
-            return $sPagination;
+        if(empty($aBlock['id']) || empty($aBlock['object']) || empty($this->oModule)) {
+            return 0;
+        }
 
         $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
-        if(!$aPage || $aPage['module'] !== $this->oModule->getName() || !is_a($aPage['override_class_name'], BxBaseModGeneralPageBrowse::class, true))
-            return $sPagination;
-
-        $this->oModule->_oTemplate->addJs(['modules/base/general/js/|browse-scroll.js']);
-        return $this->oModule->_oTemplate->parseHtmlByName('browse_scroll.html', [
-            'block_id' => (int)$aBlock['id'],
-            'paginate' => $sPagination,
-        ]);
+        return $aPage && $aPage['module'] === $this->oModule->getName() &&
+            is_a($aPage['override_class_name'], BxBaseModGeneralPageBrowse::class, true) ? (int)$aBlock['id'] : 0;
     }
 
     protected function getItemPerPageInShowCase ()
