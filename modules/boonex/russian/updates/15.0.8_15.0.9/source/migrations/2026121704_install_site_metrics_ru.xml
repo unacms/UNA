@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Метрики]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Включить эндпоинт метрик]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Метрики Prometheus доступны по адресу {0}]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Токен доступа]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Передаётся как "Authorization: Bearer <токен>". Создаётся автоматически, если пусто. Пока токена нет, эндпоинт отключён.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Включённые метрики]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Время кеширования, секунды]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = без кеширования]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Укажите число от 0 до 3600.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Последний успешный запуск планировщика]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Дата окончания сертификата сайта]]></string_add>
+    <string_add name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string_add>
+    <string_add name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string_add>
+    <string_add name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string_add>
+    <string_add name="_sys_metric_cron_last_success"><![CDATA[Последний успешный запуск планировщика]]></string_add>
+    <string_add name="_sys_metric_ssl_cert_expiry"><![CDATA[Окончание сертификата сайта]]></string_add>
+</resources>

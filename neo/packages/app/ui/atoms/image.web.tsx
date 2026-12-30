@@ -87,7 +87,7 @@ function ElementImageInner(props: ImageInnerProps) {
             width={isCover ? undefined : width}
             height={isCover ? undefined : height}
             style={isCover
-                ? { objectFit, objectPosition: contentPosition }
+                ? { objectFit, objectPosition: typeof contentPosition === 'object' ? `${contentPosition.left} ${contentPosition.top}` : contentPosition }
                 : (objectFit ? { ...style, objectFit } : style)}
         />
     );

@@ -42,6 +42,10 @@ These apply to UNA PHP (`inc/`, `modules/`, `studio/`, `template/`, and install 
 - Do not use transactions (`beginTransaction`, `commit`, `rollBack`, `START TRANSACTION`): on MyISAM and Aria they do nothing, and a rollback leaves every change in place. Make the change in one statement and check the affected rows (`UPDATE ... WHERE` the expected value, `INSERT IGNORE` on a unique key, `INSERT ... ON DUPLICATE KEY UPDATE`), or serialize with `GET_LOCK` as `BxDolApiV2Idempotency` does. `tests/units/inc/NoTransactionsTest.php` lists the code that still has one.
 - Requirements: PHP 8.3 and newer, MySQL 5.7.8/MariaDB 10.2.3 and newer
 
+## Tasks board
+
+People and AI assistants work through the tasks of a UNA site over MCP: claims with leases, dependencies, named values. How to connect and use it: [`docs/tasks-board.md`](docs/tasks-board.md). What assistants are told when they connect is `BxTasksApiV2::apiV2McpInstructions()`; change both together.
+
 ## Wording
 
 Before writing or changing an English string that members or admins see (titles, menus, option captions, errors, email subjects), read [`.agents/skills/una-vocabulary/SKILL.md`](.agents/skills/una-vocabulary/SKILL.md). It also lists the legacy `bx_`/`Dol` names that are never renamed.
@@ -136,9 +140,13 @@ A module is retired in three steps, never by deleting it from a release.
 2. **Final update pack.** Its migration moves the module's data and settings to the core or to the replacement, and turns that feature on. It does not uninstall the module, so no data is lost.
 3. **Removal in the next major version.** The module leaves the package; uninstalling it on old sites is up to the admin.
 
+## Published modules
+
+`published.txt` in the repository root lists the modules that are in the Market, one name per line. The release scripts make update packs and set release versions only for them; other modules reach sites with git alone. Add a module there when it is to be published for the first time. See `scripts/release/README.md`.
+
 ## Preview modules
 
-Everything that can be installed from this repository is maintained: a site may have it, so it gets update packs and fixes. A module that isn't finished is marked, not hidden: `'preview' => true` in its `install/config.php`. Install and update copy it to `sys_modules.preview`; Studio shows a notice on the module's page, and Studio's downloaded list and the install wizard label it "Preview". Drop the key when the module is finished. A module made for one client and never meant for release belongs in that client's repository, not here.
+Everything that can be installed from this repository is maintained: a site may have it, so it gets fixes, and update packs when it is in `published.txt`. A module that isn't finished is marked, not hidden: `'preview' => true` in its `install/config.php`. Install and update copy it to `sys_modules.preview`; Studio shows a notice on the module's page, and Studio's downloaded list and the install wizard label it "Preview". Drop the key when the module is finished. A module made for one client and never meant for release belongs in that client's repository, not here.
 
 `$aHiddenModules` in `install/classes/BxDolInstallSiteConfig.php` is separate: it only hides a module from the install wizard, with no notice, for modules that new sites shouldn't get but that aren't deprecated.
 

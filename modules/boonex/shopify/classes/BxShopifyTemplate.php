@@ -29,9 +29,7 @@ class BxShopifyTemplate extends BxBaseModTextTemplate
             'unit.css'
         ));
 
-        $sProto = bx_proto();
         $this->addJs(array(
-            $sProto . '://sdks.shopifycdn.com/js-buy-sdk/v1/latest/index.umd.min.js',
             'shop.js'
         ));
     }

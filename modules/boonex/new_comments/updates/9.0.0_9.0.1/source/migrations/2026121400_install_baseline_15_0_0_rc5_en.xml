@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<!-- UNA-Migration-Baseline-Covers: 2026112710_module_title_en 2026120220_install_leftover_words_en -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_module_new_comments"><![CDATA[Unread comments]]></string_upd>
+    <string_upd name="_bx_new_comments"><![CDATA[Unread comments]]></string_upd>
+    <string_upd name="_bx_new_comments_txt_new"><![CDATA[New]]></string_upd>
+</resources>

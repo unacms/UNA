@@ -202,6 +202,50 @@ class BxBaseModPaymentProvider extends BxDol
         return array();
     }
 
+    /**
+     * Whether the payment provider can stop a subscription at the end of the period it was paid for,
+     * so that the member keeps what was paid for until then. When it cannot, a subscription is
+     * stopped at once.
+     */
+    public function isCancelAtPeriodEndSupported()
+    {
+        return false;
+    }
+
+    /**
+     * Whether the payment provider can change what an existing subscription is for, keeping the
+     * subscription itself (its payment method, discounts, taxes and currency).
+     */
+    public function isChangeRecurringSupported()
+    {
+        return false;
+    }
+
+    /**
+     * Change what an existing subscription is for.
+     *
+     * @param int    $iPendingId      pending order of the subscription.
+     * @param string $sCustomerId     customer id in the payment provider.
+     * @param string $sSubscriptionId subscription id in the payment provider.
+     * @param array  $aCartInfo       cart info of what the subscription is for from now on.
+     * @param string $sDirection      'upgrade', 'downgrade' or 'same', by the price of a day.
+     * @return array|false an array with 'date_next', 'amount', 'currency', 'status' and 'interval_changed' keys
+     *                     when the subscription was changed, an array with 'error' key ('gone', 'payment',
+     *                     'trial' or 'period') when it was not, false on error.
+     */
+    public function changeRecurring($iPendingId, $sCustomerId, $sSubscriptionId, $aCartInfo, $sDirection)
+    {
+        return false;
+    }
+
+    /**
+     * Translate a status received from the payment provider to the internal one.
+     */
+    public function getSubscriptionStatus($sStatus)
+    {
+        return isset($this->_aSbsStatuses[$sStatus]) ? $this->_aSbsStatuses[$sStatus] : BX_PAYMENT_SBS_STATUS_UNKNOWN;
+    }
+
     protected function getOptionsByPending($iPendingId)
     {
         $aPending = $this->_oModule->_oDb->getPending(array(

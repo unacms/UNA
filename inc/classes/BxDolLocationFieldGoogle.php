@@ -25,12 +25,7 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
         if ($this->_sApiKey === '')
             return false;
 
-        $sEndpoint = bx_append_url_params($this->_sEndpoint . 'autocomplete/json', [
-            'key' => $this->_sApiKey,
-            'input' => urlencode($sValue)
-        ]);
-
-        $sResponse = bx_file_get_contents($sEndpoint);
+        $sResponse = bx_file_get_contents($this->_getAutocompleteUrl($sValue));
         if(empty($sResponse))
             return false;
 
@@ -39,6 +34,17 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
             return false;
 
         return $aResponse;
+    }
+
+    /**
+     * bx_append_url_params encodes the text, so it's passed as is.
+     */
+    protected function _getAutocompleteUrl($sValue)
+    {
+        return bx_append_url_params($this->_sEndpoint . 'autocomplete/json', [
+            'key' => $this->_sApiKey,
+            'input' => $sValue
+        ]);
     }
 
     public function getPlace($sPlaceId, $aFields = [])

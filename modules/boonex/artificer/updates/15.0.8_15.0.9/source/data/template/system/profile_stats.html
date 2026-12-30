@@ -1,0 +1,32 @@
+<div class="bx-profile-stats bx-def-border-radius-block">
+    <div class="bx-profile-stats-cnt bx-def-padding">
+        <div class="bx-ps-user">
+            <!-- A row as tall as the menu's (44px): the 32px picture, then 8px, then the name as the rows' labels (14px semibold on
+                 20px) over the membership, a line of 12px text with its icon, both starting where the labels do. -->
+            <!-- The name is the row's one link and covers the row (tailwind.css), so a click anywhere and the keyboard reach the
+                 profile; the picture's own link is inert, which keeps it out of the tab order and away from screen readers. -->
+            <div class="bx-profile-avatar-cnt bx-stl-mil-hover group relative flex items-center gap-2 px-2 py-1 rounded-xl">
+                <div class="bx-pa-img relative flex-none" inert>__profile_unit__</div>
+                <div class="bx-pa-info flex-auto min-w-0">
+                    <div class="bx-pa-info-cnt flex flex-col justify-center h-9">
+                        <div class="bx-pai-line text-sm leading-5 font-semibold text-gray-600 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-gray-50 truncate"><a class="bx-pa-link" href="__profile_url__">__profile_title__</a></div>
+                        <div class="bx-pai-line bx-pai-acl flex items-center gap-1 text-xs leading-4 font-normal text-gray-600 dark:text-gray-400">
+                            <bx_if:icon><i class="sys-icon __icon__"></i></bx_if:icon><bx_if:image><img class="sys-icon-image" src="__icon_url__" alt="" /></bx_if:image><span class="truncate">__profile_acl_title__</span>
+                        </div>
+                    </div>
+                </div>
+                <!--
+                <div class="bx-pa-actions">
+                    <div class="bx-pa-action flex items-center justify-center h-5 w-5 ml-2 text-gray-400 hover:text-gray-500">
+                        <div class="bx-icon bx-icon-small">
+                            <bx_image_auto:chevrons-up-down />
+                        </div>
+                    </div>
+                </div>
+                -->
+            </div>
+            <!-- 12px less the 8px the profile row and the list pull back (menu.css; their margins collapse into one): 4px, the gap between the list's rows. -->
+            <div class="bx-ps-menu mt-3">__menu__</div>
+        </div>
+    </div>
+</div>

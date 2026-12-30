@@ -131,6 +131,19 @@ class BxOAuthDb extends BxDolModuleDb
     }
 
     /**
+     * Whether a client has an access or a refresh token of a profile that has not expired.
+     */
+    public function isAppConnected($sClientId, $iProfileId)
+    {
+        $aBindings = array('client' => (string)$sClientId, 'profile' => (int)$iProfileId, 'now' => date('Y-m-d H:i:s'));
+        foreach (array('bx_oauth_access_tokens', 'bx_oauth_refresh_tokens') as $sTable)
+            if ($this->getOne("SELECT 1 FROM `" . $sTable . "` WHERE `client_id` = :client AND `user_id` = :profile AND `expires` > :now LIMIT 1", $aBindings))
+                return true;
+
+        return false;
+    }
+
+    /**
      * Delete a client's codes and tokens of these profiles.
      */
     public function disconnectApp($sClientId, $aProfileIds)

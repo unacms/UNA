@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+	<string_add name="_sys_module_new_comments"><![CDATA[Unread comments]]></string_add>
+	<string_upd name="_bx_new_comments"><![CDATA[Unread comments]]></string_upd>
+	<string_upd name="_bx_new_comments_txt_new"><![CDATA[New]]></string_upd>
+</resources>

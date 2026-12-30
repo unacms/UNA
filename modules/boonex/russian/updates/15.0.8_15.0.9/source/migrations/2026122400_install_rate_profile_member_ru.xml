@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Tasks">
+    <string_add name="_bx_tasks_txt_err_rate_profile_not_member"><![CDATA[Выберите участника этого сообщества.]]></string_add>
+</resources>

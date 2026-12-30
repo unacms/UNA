@@ -111,6 +111,9 @@ define('BX_PAYMENT_POPT_EXT_RESET', 2);
  */
 class BxPaymentModule extends BxBaseModPaymentModule
 {
+    /** the path of a mobile app's page the payment page comes back to */
+    const APP_RETURN_PATH = '/payment/complete';
+
     protected $_iUserId;
 
     protected $_aOrderTypes;
@@ -872,7 +875,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
             return echoJson(['object' => $mixedGridObject, 'grid' => $oGrid->getCode(false), 'blink' => array($iId)]);
         }
         else
-            return echoJson(['code' => 0, 'message' => _t('_bx_payment_msg_successfully_performed')]);
+            return echoJson(['code' => 0, 'message' => $oSubscriptions->getCancelMessage($iId)]);
     }
 
     /**
@@ -932,6 +935,21 @@ class BxPaymentModule extends BxBaseModPaymentModule
         }
 
         return $this->_oTemplate->displayPageCodeResponse($mixedResult['message']);
+    }
+
+    /**
+     * The payment page opened by a mobile app sends the browser here, and it goes on to the app, which
+     * finishes the checkout with the member's session.
+     */
+    public function actionAppReturn($sStatus = '')
+    {
+        $sUrl = BxDolAuthHandoff::getAppUrl(bx_get('return'), self::APP_RETURN_PATH);
+        if($sUrl === false) {
+            return $this->_oTemplate->displayPageCodeError($this->_sLangsPrefix . 'err_wrong_data');
+        }
+
+        header('Location: ' . $sUrl . '?status=' . ($sStatus == 'success' ? 'success' : 'cancel'));
+        exit;
     }
 
     public function actionInitializeCheckout($sType)
@@ -1464,7 +1482,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $aSubscriptions = $this->_oDb->getSubscription(['type' => 'mixed_ext', 'conditions' => ['client_id' => $iProfileId]]);
         if(!empty($aSubscriptions) && is_array($aSubscriptions)) 
             foreach($aSubscriptions as $aSubscription)
-                $this->getObjectSubscriptions()->cancel($aSubscription['pending_id']);
+                $this->getObjectSubscriptions()->cancel($aSubscription['pending_id'], '', false);
 
         //--- Clean DB
         $this->_oDb->onProfileDelete($iProfileId);
@@ -2250,6 +2268,20 @@ class BxPaymentModule extends BxBaseModPaymentModule
     	return true;
     }
 
+    /**
+     * Where a payment page opened by a mobile app sends the browser, @see actionAppReturn.
+     * Full addresses: `getUrl` gives relative ones in API mode, which a payment provider refuses.
+     */
+    public function getAppReturnUrls($sAppReturn)
+    {
+        $sUrl = $this->_oConfig->getKey('URL_APP_RETURN');
+
+        return [
+            'success_url' => bx_append_url_params($sUrl . 'success', ['return' => $sAppReturn]),
+            'cancel_url' => bx_append_url_params($sUrl . 'cancel', ['return' => $sAppReturn])
+        ];
+    }
+
     public function serviceStripeV3CreateSessionApi($mixedParams)
     {
         $aParams = is_array($mixedParams) ? $mixedParams : json_decode($mixedParams, true);
@@ -2265,6 +2297,39 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $oProvider = $this->getObjectProvider($sProvider, $iSellerId);
         if($oProvider === false || !$oProvider->isActive())
             return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_incorrect_provider'))];
+
+        /*
+         * A member who has a subscription for a module which allows one subscription only changes
+         * the subscription instead of starting a second one.
+         */
+        if($sType == BX_PAYMENT_TYPE_RECURRING) {
+            $aItems = $this->_oConfig->descriptorsM2A($sItems);
+            if(!empty($aItems) && is_array($aItems)) {
+                $aItem = reset($aItems);
+
+                $aChange = $this->getObjectSubscriptions()->subscribeOrChange($iSellerId, (int)$aItem['module_id'], (int)$aItem['item_id'], (int)$aItem['item_count'], isset($aItem['item_addons']) ? $aItem['item_addons'] : '');
+                if($aChange !== null)
+                    return [bx_api_get_msg($aChange['message'])];
+            }
+        }
+
+        /*
+         * The mobile apps open Stripe's own page in a browser, which comes back to the app.
+         */
+        if(!empty($aParams['app_return'])) {
+            $sAppReturn = BxDolAuthHandoff::getAppUrl($aParams['app_return'], self::APP_RETURN_PATH);
+            if($sAppReturn === false)
+                return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_wrong_data'))];
+
+            $mixedSession = $oProvider->createSessionPaymentHosted($sType, $iClientId, $iSellerId, $sItems, $this->getAppReturnUrls($sAppReturn));
+            if($mixedSession === false)
+                return [bx_api_get_msg(_t($this->_sLangsPrefix . 'err_cannot_perform'))];
+
+            return [
+                'url' => $mixedSession['url'],
+                'sessionId' => $mixedSession['id']
+            ];
+        }
 
         $aSessionParams = [];
         if(!empty($aParams['return_url'])) {

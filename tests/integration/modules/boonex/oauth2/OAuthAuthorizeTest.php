@@ -546,6 +546,31 @@ class OAuthAuthorizeTest extends BxDolIntegrationTestCase
             $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . $sTable . "` WHERE `client_id` = :c", ['c' => $sClientId]), $sTable);
     }
 
+    /** Cursor registers its own scheme, a page of its site and a loopback address together, and signs in with any. */
+    public function testCursorRegistersAndSignsIn(): void
+    {
+        $this->mcpOn(true);
+        list($oAccount, $sCookie) = $this->signedInUser();
+        $iProfile = (int)$oAccount->getProfilesIds()[0];
+        BxDolModule::getInstance('bx_oauth');
+
+        $aRedirects = ['cursor://anysphere.cursor-mcp/oauth/callback', 'https://www.cursor.com/agents/mcp/oauth/callback', 'http://localhost:8787/callback'];
+        $a = $this->register(['redirect_uris' => $aRedirects, 'client_name' => 'Cursor', 'token_endpoint_auth_method' => 'none', 'grant_types' => ['authorization_code', 'refresh_token'], 'response_types' => ['code']]);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $this->assertSame($aRedirects, $a['json']['redirect_uris']);
+        $sClientId = (string)$a['json']['client_id'];
+
+        foreach ($aRedirects as $sRedirect) {
+            $sVerifier = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
+            $sChallenge = rtrim(strtr(base64_encode(hash('sha256', $sVerifier, true)), '+/', '-_'), '=');
+            $a = $this->auth('GET', ['client_id' => $sClientId, 'response_type' => 'code', 'redirect_uri' => $sRedirect, 'state' => 'c1', 'code_challenge' => $sChallenge, 'code_challenge_method' => 'S256'], $sCookie);
+            $this->assertSame(200, $a['status'], $sRedirect . ': ' . $a['body']);
+            $sCode = $this->approve($this->consentForm($a['body']), $iProfile, $sCookie, $sRedirect);
+            $a = $this->token(['grant_type' => 'authorization_code', 'code' => $sCode, 'redirect_uri' => $sRedirect, 'client_id' => $sClientId, 'code_verifier' => $sVerifier]);
+            $this->assertSame(200, $a['status'], $sRedirect . ': ' . $a['body']);
+        }
+    }
+
     public function testMcpClientCanBeKeptToTheProfileChosen(): void
     {
         $this->mcpOn(true);
@@ -609,6 +634,9 @@ class OAuthAuthorizeTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxOAuthAuthorizeController::isMcpRedirectUri('http://client.example/cb'));
         $this->assertFalse(BxOAuthAuthorizeController::isMcpRedirectUri('https://user@client.example/cb'));
         $this->assertFalse(BxOAuthAuthorizeController::isMcpRedirectUri('javascript:alert(1)'));
+        $this->assertTrue(BxOAuthAuthorizeController::isMcpRedirectUri('cursor://anysphere.cursor-mcp/oauth/callback'));
+        $this->assertFalse(BxOAuthAuthorizeController::isMcpRedirectUri('cursor://elsewhere/oauth/callback'));
+        $this->assertFalse(BxOAuthAuthorizeController::isMcpRedirectUri('other://anysphere.cursor-mcp/oauth/callback'));
 
         $this->assertTrue(BxOAuthAuthorizeController::isRegisteredMcpRedirect('https://a.example/cb', 'https://b.example/x https://a.example/cb'));
         $this->assertFalse(BxOAuthAuthorizeController::isRegisteredMcpRedirect('https://a.example/cb/x', 'https://a.example/cb'));

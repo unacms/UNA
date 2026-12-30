@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+	<string_add name="_sys_module_anon_follow"><![CDATA[Подписка для гостей]]></string_add>
+	<string_upd name="_bx_anon_follow"><![CDATA[Подписка для гостей]]></string_upd>
+</resources>

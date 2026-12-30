@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_category_sys_metrics"><![CDATA[Metrics]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_enabled"><![CDATA[Enable metrics endpoint]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_enabled"><![CDATA[Prometheus metrics are served at {0}]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_token"><![CDATA[Access token]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_token"><![CDATA[Sent as "Authorization: Bearer <token>". Generated automatically when empty. The endpoint is off while it is empty.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_active"><![CDATA[Enabled metrics]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_cache_time"><![CDATA[Cache time, seconds]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_metrics_cache_time"><![CDATA[0 = no caching]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_metrics_cache_time_err"><![CDATA[Use a number from 0 to 3600.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_cron_success_time"><![CDATA[Last successful cron run]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_ssl_expiry_time"><![CDATA[Site certificate expiry time]]></string_add>
+    <string_add name="_sys_metric_users"><![CDATA[Registered users]]></string_add>
+    <string_add name="_sys_metric_users_new_today"><![CDATA[New users today]]></string_add>
+    <string_add name="_sys_metric_users_online"><![CDATA[Users online]]></string_add>
+    <string_add name="_sys_metric_cron_last_success"><![CDATA[Last successful cron run]]></string_add>
+    <string_add name="_sys_metric_ssl_cert_expiry"><![CDATA[Site certificate expiry]]></string_add>
+</resources>
