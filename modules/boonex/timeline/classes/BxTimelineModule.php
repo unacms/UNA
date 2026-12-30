@@ -4794,13 +4794,15 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
     protected function _applyOwnerPermission($oOwner, $sAction, &$aCheckResult)
     {
-        if(!$this->_hasProfilePermissions($oOwner))
+        if(!$this->_hasProfilePermissions($oOwner)) {
             return;
+        }
 
         if($sAction === 'repost') {
             if($aCheckResult[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ||
-                (string)bx_srv($oOwner->getModule(), 'get_privacy_view', [$oOwner->getContentId()]) === BX_DOL_PG_ALL)
+                (string)bx_srv($oOwner->getModule(), 'get_privacy_view', [$oOwner->getContentId()]) === BX_DOL_PG_ALL) {
                 return;
+            }
 
             $mixedResult = _t('_sys_access_denied_to_private_content');
         }
@@ -5060,8 +5062,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $bResult = true;
         
         if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
-            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner)) {
                 $bResult = bx_srv($oProfileOwner->getModule(), 'check_allowed_with_content', ['Post', $oProfileOwner->getContentId()]) === CHECK_ACTION_RESULT_ALLOWED;
+            }
 
             /**
              * @hooks
@@ -5172,8 +5175,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $bResult = true;
         if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
-            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner)) {
                 $bResult = bx_srv($oProfileOwner->getModule(), 'check_allowed_with_content', ['Post', $oProfileOwner->getContentId()]) === CHECK_ACTION_RESULT_ALLOWED;
+            }
 
             /**
              * @hooks
@@ -5203,8 +5207,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $bResult = true;
         if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
-            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner)) {
                 $bResult = $oProfileOwner->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED;
+            }
 
             /**
              * @hooks
@@ -6562,9 +6567,11 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         // checkAllowedProfileView() above has already checked owner visibility.
         if($this->_hasProfilePermissions($oProfileOwner) && !$oProfileOwner->isActAsProfile()) {
-            foreach($aMenu as $i => $aItem)
-                if(in_array($aItem['id'], [$sView . '-view-owner', $sView . '-view-other'], true))
+            foreach($aMenu as $i => $aItem) {
+                if(in_array($aItem['id'], [$sView . '-view-owner', $sView . '-view-other'], true)) {
                     unset($aMenu[$i]);
+                }
+            }
         }
 
         $mixedContent = '';

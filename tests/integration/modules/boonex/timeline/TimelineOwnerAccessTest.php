@@ -35,6 +35,22 @@ class TimelineOwnerAccessTest extends BxDolIntegrationTestCase
         $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, bx_srv($oOwner->getModule(), 'check_allowed_with_content', ['Post', $oOwner->getContentId()]));
 
         $oModule = BxDolModule::getInstance('bx_timeline');
+        $oApply = new ReflectionMethod($oModule, '_applyOwnerPermission');
+        foreach (['Post', 'Edit'] as $sAction) {
+            $aCheck = [CHECK_ACTION_RESULT => CHECK_ACTION_RESULT_ALLOWED];
+            $oApply->invokeArgs($oModule, [$oOwner, $sAction, &$aCheck]);
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $aCheck[CHECK_ACTION_RESULT]);
+            $this->assertSame(bx_srv($oOwner->getModule(), 'check_allowed_with_content', [$sAction, $oOwner->getContentId()]), $aCheck[CHECK_ACTION_MESSAGE]);
+        }
+
+        $aCheck = [CHECK_ACTION_RESULT => CHECK_ACTION_RESULT_ALLOWED];
+        $oApply->invokeArgs($oModule, [$oOwner, 'repost', &$aCheck]);
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $aCheck[CHECK_ACTION_RESULT]);
+        $aDenied = [CHECK_ACTION_RESULT => CHECK_ACTION_RESULT_NOT_ALLOWED, CHECK_ACTION_MESSAGE => 'denied'];
+        $aCheck = $aDenied;
+        $oApply->invokeArgs($oModule, [$oOwner, 'repost', &$aCheck]);
+        $this->assertSame($aDenied, $aCheck);
+
         $oTimeline = $this->getMockBuilder(get_class($oModule))
             ->setConstructorArgs([$oModules->getModuleByName('bx_timeline')])
             ->onlyMethods(['getVoteObject', 'getScoreObject', 'getReportObject'])->getMock();
