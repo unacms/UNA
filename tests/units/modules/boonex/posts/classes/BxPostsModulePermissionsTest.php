@@ -2,8 +2,6 @@
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\PreserveGlobalState;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 /**
  * Content-module permission and status checks via Posts.
@@ -119,27 +117,24 @@ class BxPostsModulePermissionsTest extends BxPostsTestCase
         $this->assertFalse($this->_oModule->serviceCheckAllowedCommentsView(15, 'bx_posts'));
     }
 
-    #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
     public function testCommentsAllowedForNegativeReportId()
     {
-        $GLOBALS['logged']['admin'] = true;
         $oDb = $this->createMock(BxPostsDb::class);
         $oDb->method('getContentInfoById')->willReturn(false);
         $this->bxReplaceDb($oDb);
 
-        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
-        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
-    }
+        $aLogged = $GLOBALS['logged'] ?? null;
+        try {
+            $GLOBALS['logged'] = ['admin' => false, 'member' => false];
+            $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
+            $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
 
-    #[RunInSeparateProcess]
-    #[PreserveGlobalState(false)]
-    public function testGuestWithoutReportAccessCannotReadOrPostReportComments(): void
-    {
-        $this->assertFalse(isLogged());
-        $this->assertFalse(isAdmin());
-        $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
-        $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
+            $GLOBALS['logged'] = ['admin' => true, 'member' => true];
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
+        } finally {
+            $GLOBALS['logged'] = $aLogged;
+        }
     }
 
     public function testServiceIsActive()
