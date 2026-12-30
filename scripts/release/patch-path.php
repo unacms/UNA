@@ -18,13 +18,20 @@ function unaPatchPath(string $sRoot, string $sFrom, string $sTo): array
         throw new InvalidArgumentException("Invalid patch range $sFrom to $sTo");
     }
 
+    // Read literal paths once. Workspace names can contain glob metacharacters.
+    $aEntries = scandir($sRoot);
+    if ($aEntries === false) {
+        throw new RuntimeException("Cannot read upgrade folder $sRoot");
+    }
     $aQueue = [$sFrom => []];
     $aSeen = [$sFrom => true];
     while ($aQueue) {
         $sStart = array_key_first($aQueue);
         $aSteps = array_shift($aQueue);
-        foreach (glob("$sRoot/$sStart-*", GLOB_ONLYDIR) ?: [] as $sDir) {
-            $sStep = basename($sDir);
+        foreach ($aEntries as $sStep) {
+            if (!str_starts_with($sStep, "$sStart-") || !is_dir("$sRoot/$sStep")) {
+                continue;
+            }
             [, $sEnd] = explode('-', $sStep, 2);
             if (isset($aSeen[$sEnd]) || !preg_match($sVersion, $sEnd)
                 || !unaPatchBefore($sStart, $sEnd) || unaPatchBefore($sTo, $sEnd)) {

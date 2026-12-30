@@ -11,7 +11,7 @@ class PatchPathTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sDir = sys_get_temp_dir() . '/una_patch_' . bin2hex(random_bytes(8));
+        $this->sDir = sys_get_temp_dir() . '/una_[patch]_' . bin2hex(random_bytes(8));
         mkdir($this->sDir);
     }
 
