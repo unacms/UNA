@@ -38,14 +38,14 @@ class BxDolGridAgentsClients extends BxTemplGrid
         $iId = (int)(is_array($mixedIds) ? reset($mixedIds) : bx_get('id'));
         $aClient = $this->_iAccountId && $iId ? BxDolAgentMarkQuery::getInstance()->getClientById($iId, $this->_iAccountId) : [];
         if (!$aClient)
-            return $this->_getActionResult(['msg' => _t('_sys_txt_access_denied')]);
+            return $this->_getErrorResult(_t('_sys_txt_access_denied'));
 
         $oForm = new BxTemplFormView($this->_getNameForm($sAction, $aClient));
         $oForm->initChecker();
 
         if ($oForm->isSubmittedAndValid()) {
             if (!BxDolAgentMark::updateClient($iId, $this->_iAccountId, ['name' => $oForm->getCleanValue('name')]))
-                return $this->_getActionResult(['msg' => _t('_sys_agents_clients_err_name', BxDolAgentMark::NAME_MAX)]);
+                return $this->_getErrorResult(_t('_sys_agents_clients_err_name', BxDolAgentMark::NAME_MAX));
 
             return $this->_bIsApi ? [] : $this->_getActionResult(['grid' => $this->getCode(false), 'blink' => $iId]);
         }
@@ -74,6 +74,12 @@ class BxDolGridAgentsClients extends BxTemplGrid
     public function getFormCallBackUrlAPI($sAction, $iId = 0)
     {
         return '/api.php?r=system/perfom_action_api/TemplServiceGrid/&params[]=&o=' . $this->_sObject . '&a=' . $sAction . '&id=' . (int)$iId;
+    }
+
+    /** An error of an action: a block for the apps, which show nothing else, a message on the site. */
+    protected function _getErrorResult($sMsg)
+    {
+        return $this->_bIsApi ? [bx_api_get_block('msg', $sMsg)] : $this->_getActionResult(['msg' => $sMsg]);
     }
 
     protected function _getNameForm($sAction, $aClient)
@@ -157,7 +163,8 @@ class BxDolGridAgentsClients extends BxTemplGrid
 
     protected function _getCellName ($mixedValue, $sKey, $aField, $aRow)
     {
-        return parent::_getCellDefault(bx_process_output($mixedValue), $sKey, $aField, $aRow);
+        // the apps show it as plain text
+        return parent::_getCellDefault($this->_bIsApi ? $mixedValue : bx_process_output($mixedValue), $sKey, $aField, $aRow);
     }
 
     protected function _getCellLastUsed ($mixedValue, $sKey, $aField, $aRow)

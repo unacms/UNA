@@ -94,6 +94,31 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         $this->assertSame('Claude at work', BxDolAgentMark::get(self::OBJECT, 1)['name']);
     }
 
+    public function testTheAppsGetTheNameAsItIsAndErrorsAsBlocks(): void
+    {
+        BxDolAgentMark::enter($this->connect('Claude & co'));
+        BxDolAgentMark::leave();
+        $oGrid = BxDolGrid::getObjectInstance('sys_grid_agents_clients');
+        $fCell = new ReflectionMethod($oGrid, '_getCellName');
+        $aField = ['title' => '', 'translatable' => 0, 'attr_cell' => []];
+        $this->assertStringContainsString('Claude &amp; co', $fCell->invoke($oGrid, 'Claude & co', 'name', $aField, []));
+
+        $oApi = new ReflectionProperty($oGrid, '_bIsApi');
+        $mBefore = $oApi->getValue($oGrid);
+        $oApi->setValue($oGrid, true);
+        try {
+            $this->assertSame(['type' => 'text', 'value' => 'Claude & co'], $fCell->invoke($oGrid, 'Claude & co', 'name', $aField, []));
+
+            // no such assistant of this account
+            $_GET['id'] = 0;
+            $this->assertSame([bx_api_get_block('msg', _t('_sys_txt_access_denied'))], $oGrid->performActionEdit());
+        }
+        finally {
+            unset($_GET['id']);
+            $oApi->setValue($oGrid, $mBefore);
+        }
+    }
+
     public function testADisconnectedAssistantKeepsItsNameAndLosesItsSwitch(): void
     {
         $oAuth = $this->connect('Claude');
