@@ -160,11 +160,17 @@ class BxDolLiveUpdates extends BxDolFactory implements iBxDolSingleton
         $aRequested = $this->_getRequestedData(0, !$bInit, !$bInit ? $aCurrent : []);
 
         $bUpdateCache = false;
-        foreach($aCurrent as $sName => &$iCount)
-            if(($iRequestedCount = (int)($aRequested[$sName]['count'] ?? 0)) && $iRequestedCount != (int)$iCount) {
+        foreach($aCurrent as $sName => &$iCount) {
+            // no answer means nothing changed; 0 is an answer: everything was read
+            if(!isset($aRequested[$sName]['count']))
+                continue;
+
+            $iRequestedCount = (int)$aRequested[$sName]['count'];
+            if($iRequestedCount != (int)$iCount) {
                 $iCount = $iRequestedCount;
                 $bUpdateCache = true;
             }
+        }
 
         if($bUpdateCache)
             $this->_updateCached('data', $aCurrent);

@@ -115,19 +115,21 @@ const USE_PROXY_NATIVE = appSetting('config', 'use_proxy_native');
 const FETCH_TIMEOUT_MS: number = appSetting('config', 'fetch_timeout_ms') || 15000;
 
 /**
- * Call the UNA API and parse JSON (`{}` when the body isn't JSON). Resolves the host from
- * proxy settings (web: same-origin `/api` when `use_proxy_web`; native: `APP_URL/api`).
+ * The address a request to the UNA API starts with, from the proxy settings (web: same-origin
+ * `/api` when `use_proxy_web`; native: UNA itself, or `APP_URL/api` when `use_proxy_native`).
  */
-export async function fetcher (mixed: FetcherRequest, useProxy = false, fetchOptions: FetchOptions = {}): Promise<any> {
-    let prefix = UNA_URL;
-    if ((Platform.OS === 'web'  && USE_PROXY_WEB) || useProxy){
+export function apiPrefix(useProxy = false): string {
+    if (Platform.OS != 'web' && USE_PROXY_NATIVE) return APP_URL + "/api";
+    if ((Platform.OS === 'web' && USE_PROXY_WEB) || useProxy) {
         const webBaseUrl = typeof window !== 'undefined' ? window.location.origin : APP_URL;
-        prefix = MULTITENANT ? webBaseUrl : webBaseUrl + "/api";
+        return MULTITENANT ? webBaseUrl : webBaseUrl + "/api";
     }
+    return UNA_URL;
+}
 
-    if ((Platform.OS != 'web'  && USE_PROXY_NATIVE)){
-        prefix =  APP_URL + "/api";
-    }
+/** Call the UNA API and parse JSON (`{}` when the body isn't JSON). */
+export async function fetcher (mixed: FetcherRequest, useProxy = false, fetchOptions: FetchOptions = {}): Promise<any> {
+    const prefix = apiPrefix(useProxy);
 
     const r = await fetcherRaw(prefix, mixed, fetchOptions).then(async (r) => {
         let a: any;

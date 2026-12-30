@@ -24,6 +24,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
         $this->aBlocks = array(
         	'space' => 'serviceGetBlockSpace',
         	'htools' => 'serviceGetBlockHostTools',
+        	'users' => 'serviceGetBlockUsers',
         );
 
         // The queues the Queues block lists: the count queries and, where a queue can be emptied, its clear query.

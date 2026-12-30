@@ -21,10 +21,10 @@
     <string name="_bx_shopify_form_entry_input_do_submit"><![CDATA[Выполнить]]></string>
     <string name="_bx_shopify_form_entry_input_sys_do_publish"><![CDATA[Опубликовать]]></string>
     <string name="_bx_shopify_form_entry_input_do_publish"><![CDATA[Опубликовать]]></string>
-    <string name="_bx_shopify_form_entry_input_sys_code"><![CDATA[ID продукта]]></string>
-    <string name="_bx_shopify_form_entry_input_code"><![CDATA[Идентификатор продукта]]></string>
-    <string name="_bx_shopify_form_entry_input_code_inf"><![CDATA[Идентификатор продукта Вы можете в секции 'Предварительный просмотр в поисковых системах', когда редактируете продукт в секции Продукты в Панели администрирования вашего Shopify магазина.]]></string>
-    <string name="_bx_shopify_form_entry_input_code_err"><![CDATA[Идентификатор продукта обязателен. Пожалуйста, заполните это поле.]]></string>
+    <string name="_bx_shopify_form_entry_input_sys_code"><![CDATA[ID или handle продукта]]></string>
+    <string name="_bx_shopify_form_entry_input_code"><![CDATA[ID или handle продукта]]></string>
+    <string name="_bx_shopify_form_entry_input_code_inf"><![CDATA[ID продукта — это число в конце адреса страницы продукта в панели администрирования вашего магазина Shopify. Handle продукта Вы можете найти в секции 'Предварительный просмотр в поисковых системах', когда редактируете продукт в секции Продукты.]]></string>
+    <string name="_bx_shopify_form_entry_input_code_err"><![CDATA[ID или handle продукта обязателен. Пожалуйста, заполните это поле.]]></string>
     <string name="_bx_shopify_form_entry_input_sys_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_shopify_form_entry_input_title"><![CDATA[Заголовок]]></string>
     <string name="_bx_shopify_form_entry_input_title_err"><![CDATA[Заголовок обязателен. Пожалуйста, заполните это поле]]></string>
@@ -238,7 +238,7 @@
     <string name="_bx_shopify_msg_save_settings"><![CDATA[Настройки сохранены.]]></string>
     <string name="_bx_shopify_err_save_settings"><![CDATA[Невозможно сохранить настройки.]]></string>
     <string name="_bx_shopify_err_not_configured"><![CDATA[Сначала вам необходимо настроить магазин. <a href="{0}">Нажмите здесь</a>.]]></string>
-    <string name="_bx_shopify_err_load_product"><![CDATA[Невозможно загрузить продукт. Пожалуйста, проверьте настройки вашего магазина и идентификатор продукта.]]></string>
+    <string name="_bx_shopify_err_load_product"><![CDATA[Невозможно загрузить продукт. Пожалуйста, проверьте настройки вашего магазина и ID или handle продукта.]]></string>
     <string name="_bx_shopify_err_load_collection"><![CDATA[Невозможно загрузить коллекцию. Пожалуйста, проверьте настройки вашего магазина.]]></string>
     <string name="_bx_shopify_err_purchase_product"><![CDATA[Невозможно купить продукт.]]></string>
 

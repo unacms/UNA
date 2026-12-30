@@ -58,6 +58,7 @@
         <include name="**/*" />
         <exclude name="**/*.swp" />
         <exclude name=".github/**" />
+        <exclude name=".greptile/**" />
         <exclude name=".vscode/**" />        
         <exclude name="ai/**" />
         <exclude name="inc/header*" />

@@ -22,3 +22,9 @@ test('activity timestamps keep the viewer zone and elapsed time', () => {
     assert.equal(infoTimeZone(added, [added, zone]), undefined);
     assert.equal(infoTimeFormat(start), 'datetime');
 });
+
+test('the end of a task claim is a set time in the viewer zone', () => {
+    const until = { name: 'lease_until', type: 'datetime', value: 1798470886 };
+    assert.equal(infoTimeFormat(until), 'datetime');
+    assert.equal(infoTimeZone(until, [until]), undefined);
+});

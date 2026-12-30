@@ -261,7 +261,7 @@ class BxBaseApiV2System
                     'module' => ['type' => 'string', 'description' => 'The UNA module, as `Profile.module` and `Notification.module` name it', 'example' => 'bx_spaces'],
                     'tag' => ['type' => 'string', 'description' => 'The tag of its operations in this document, and the first part of its paths', 'example' => 'spaces'],
                     'title' => ['type' => 'string', 'description' => 'What the site calls it, in the viewer\'s language', 'example' => 'Spaces'],
-                    'kind' => ['type' => 'string', 'description' => 'What one of its entries is: `group`, `space`, `discussion`, `conversation`, `notification`, `activity`; a newer site may send others', 'example' => 'space'],
+                    'kind' => ['type' => 'string', 'description' => 'What one of its entries is: `group`, `space`, `discussion`, `conversation`, `chat`, `notification`, `activity`; a newer site may send others', 'example' => 'space'],
                     'audiences' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['public', 'members', 'friends', 'private']], 'description' => 'The audiences a new entry of it may have: those of the privacy groups the site has turned on, in its order (another one is 422). Left out for a module whose entries have none (contexts, conversations)', 'example' => ['public', 'friends', 'private']],
                 ],
             ],
