@@ -299,7 +299,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
             $this->_sCode, 
             $this->_sName, 
             $this->_sSubPath
-        ) = self::retrieveCode($this->_sCodeKey, $this->_sMixKey, $this->_sRootPath);
+        ) = self::retrieveCode($this->_sCodeKey, $this->_sMixKey, $this->_sRootPath) ?: [null, null, null];
 
         $this->_iMix = 0;
         if(is_array($this->_sCode))
@@ -403,6 +403,7 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
      * @param string $sCodeKey template's code key.
      * @param string $sMixKey template's mix key.
      * @param string $sRootPath path to root directory.
+     * @return array|false Code, name and path, or false if no template is available yet during installation.
      */
     public static function retrieveCode($sCodeKey = BX_DOL_TEMPLATE_CODE_KEY, $sMixKey = BX_DOL_TEMPLATE_MIX_KEY, $sRootPath = BX_DIRECTORY_PATH_ROOT)
     {

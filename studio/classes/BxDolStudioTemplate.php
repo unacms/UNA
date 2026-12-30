@@ -39,7 +39,7 @@ class BxDolStudioTemplate extends BxDolTemplate implements iBxDolSingleton
             $this->_sCode, 
             $this->_sName, 
             $this->_sSubPath
-        ) = $aCode;
+        ) = $aCode ?: [null, null, null];
 
         $this->_iMix = 0;
         if(is_array($this->_sCode))
