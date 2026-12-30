@@ -828,7 +828,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
             $aAccountFields = array_intersect_key($aAccount, $aFieldsFlip);
             foreach($aAccountFields as $sAccountField => $sAccountValue) {
                 xmlwriter_start_element($oXML, $sAccountField);
-                xmlwriter_write_cdata($oXML, $sAccountValue);
+                xmlwriter_write_cdata($oXML, (string)$sAccountValue);
                 xmlwriter_end_element($oXML);
             }
             xmlwriter_end_element($oXML);
