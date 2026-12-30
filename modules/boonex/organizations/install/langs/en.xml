@@ -216,6 +216,7 @@
     <string name="_bx_orgs_page_block_title_edit_profile_badge"><![CDATA[Edit badge]]></string>
     <string name="_bx_orgs_page_block_title_delete_profile"><![CDATA[Delete profile]]></string>
     <string name="_bx_orgs_page_block_title_profile_all_actions"><![CDATA[All actions]]></string>
+    <string name="_bx_orgs_page_block_title_profile_calendar"><![CDATA[Calendar]]></string>
     <string name="_bx_orgs_page_block_title_join_profile"><![CDATA[Join organization]]></string>
     <string name="_bx_orgs_page_block_title_profile_info_link"><![CDATA[About <a href="{profile_link}">{display_name}</a>]]></string>
     <string name="_bx_orgs_page_block_title_profile_info"><![CDATA[Info]]></string>

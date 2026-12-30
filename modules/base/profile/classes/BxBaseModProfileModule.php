@@ -71,27 +71,43 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         echo json_encode($aResult);
     }
 	
-	public function actionProfileCalendarData()
+    private function getProfileCalendarProviders($iProfileId)
     {
-		$iProfileId = (int)bx_get('profile_id');
-        $aEntries = array();
-		$BxDolModuleQuery = BxDolModuleQuery::getInstance();
-        $aModules = $BxDolModuleQuery->getModulesBy(array('type' => 'modules', 'active' => 1));
-        foreach($aModules as $aModule){
-			$sModuleName = $aModule['name'];
-            $oModule = BxDolModule::getInstance($sModuleName);
-            if($oModule instanceof iBxDolCalendarService){
-				if(BxDolRequest::serviceExists($sModuleName, 'get_calendar_entries')){
-					$aEntries2 = BxDolService::call($sModuleName, 'get_calendar_entries', array($iProfileId));
-					$aEntries = array_merge($aEntries, $aEntries2);
-				}
-            }
+        $oProfile = $iProfileId > 0 ? BxDolProfile::getInstance($iProfileId) : false;
+        if (!$oProfile || $oProfile->getModule() !== $this->getName() || !$oProfile->isActive()
+            || !$oProfile->isActAsProfile() || $oProfile->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
+            return [];
+
+        $bOwner = (int)bx_get_logged_profile_id() === $iProfileId;
+        $aProviders = [];
+        foreach (BxDolModuleQuery::getInstance()->getModulesBy(['type' => 'modules', 'active' => 1]) as $aModule) {
+            $sModule = $aModule['name'];
+            if (!(BxDolModule::getInstance($sModule) instanceof iBxDolCalendarService))
+                continue;
+
+            // Sharing one provider must never publish another provider's private entries.
+            if ($bOwner || (BxDolRequest::serviceExists($sModule, 'can_share_profile_calendar')
+                && BxDolService::call($sModule, 'can_share_profile_calendar', [$iProfileId], 'Module', true) === true))
+                $aProviders[] = $sModule;
         }
-		
+        return $aProviders;
+    }
+
+    public function actionProfileCalendarData()
+    {
+        $iProfileId = (int)bx_get('profile_id');
+        $aEntries = [];
+        foreach ($this->getProfileCalendarProviders($iProfileId) as $sModule) {
+            $aItems = BxDolService::call($sModule, 'get_calendar_entries', [$iProfileId]);
+            if (is_array($aItems))
+                $aEntries = array_merge($aEntries, $aItems);
+        }
+
+        header('Cache-Control: private, no-store');
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode($aEntries);
     }
-    
+
     public function actionEmbed($iContentId, $sUnitTemplate = '', $sAddCode = '')
     {
         return parent::actionEmbed($iContentId, 'unit_with_cover.html');
@@ -272,21 +288,33 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
     /** 
      * @ref bx_base_profile-entity_calendar "entity_calendar"
      */
-	public function serviceEntityCalendar($iContentId = 0, $sTemplate = 'calendar.html')
+    public function serviceEntityCalendar($iContentId = 0, $sTemplate = 'calendar.html')
     {
-		$iContentId = $this->_getContent($iContentId, false);
-        $oProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->_oConfig->getName());
-        if($oProfile){
-			$o = new BxTemplCalendar(array(
-				'eventSources' => array (
-					bx_append_url_params(BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'profile_calendar_data', array('profile_id' => $oProfile->id())),
-				),
-        	), $this->_oTemplate);
-        	return $o->display($sTemplate);			     
-		}
-		return '';	
+        $iContentId = $this->_getContent($iContentId, false);
+        $oProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName());
+        if (!$oProfile)
+            return '';
+
+        $iProfileId = (int)$oProfile->id();
+        $aProviders = $this->getProfileCalendarProviders($iProfileId);
+        if (!$aProviders)
+            return '';
+
+        $sSettings = '';
+        if (!$this->_bIsApi && (int)bx_get_logged_profile_id() === $iProfileId)
+            foreach ($aProviders as $sModule)
+                if (BxDolRequest::serviceExists($sModule, 'profile_calendar_settings'))
+                    $sSettings .= BxDolService::call($sModule, 'profile_calendar_settings', [$iProfileId]);
+
+        $oCalendar = new BxTemplCalendar([
+            'eventSources' => [
+                bx_append_url_params(BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'profile_calendar_data', ['profile_id' => $iProfileId]),
+            ],
+        ], $this->_oTemplate);
+        $mixedCalendar = $oCalendar->display($sTemplate);
+        return $sSettings === '' ? $mixedCalendar : $mixedCalendar . $sSettings;
     }
-	
+
     public function servicePrivateProfileMsg()
     {
         $sMessage = '';

@@ -213,6 +213,7 @@
     <string name="_bx_orgs_page_block_title_edit_profile_cover"><![CDATA[Редактировать обложку]]></string>
     <string name="_bx_orgs_page_block_title_delete_profile"><![CDATA[Удалить профиль]]></string>
     <string name="_bx_orgs_page_block_title_profile_all_actions"><![CDATA[Все действия]]></string>
+    <string name="_bx_orgs_page_block_title_profile_calendar"><![CDATA[Календарь]]></string>
     <string name="_bx_orgs_page_block_title_join_profile"><![CDATA[Присоединиться к организации]]></string>
     <string name="_bx_orgs_page_block_title_profile_info_link"><![CDATA[<a href="{profile_link}">{display_name}</a> - Инфо]]></string>
     <string name="_bx_orgs_page_block_title_profile_info"><![CDATA[Инфо]]></string>

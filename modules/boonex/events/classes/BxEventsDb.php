@@ -125,7 +125,58 @@ class BxEventsDb extends BxBaseModGroupsDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
-    private function getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing)
+    public function getProfileCalendarSettings($iProfileId)
+    {
+        return $this->getRow("SELECT * FROM `bx_events_profile_calendars` WHERE `profile_id` = :id",
+            ['id' => $iProfileId]) ?: ['shared' => 0, 'joined_color' => '', 'group_color' => ''];
+    }
+
+    public function saveProfileCalendarSettings($iProfileId, $bShared, $sJoined, $sGroup)
+    {
+        $sJoined = $this->calendarColor($sJoined);
+        $sGroup = $this->calendarColor($sGroup);
+        if ($sJoined === false || $sGroup === false)
+            return false;
+
+        return $iProfileId > 0 && false !== $this->query("INSERT INTO `bx_events_profile_calendars`
+            (`profile_id`, `shared`, `joined_color`, `group_color`) VALUES (:id, :shared, :joined, :group)
+            ON DUPLICATE KEY UPDATE `shared` = VALUES(`shared`), `joined_color` = VALUES(`joined_color`), `group_color` = VALUES(`group_color`)",
+            ['id' => $iProfileId, 'shared' => (int)$bShared, 'joined' => $sJoined, 'group' => $sGroup]);
+    }
+
+    // The UNA picker posts RGB. Store one format and leave empty colors to the theme.
+    private function calendarColor($sColor)
+    {
+        if (!is_string($sColor))
+            return false;
+        if ($sColor === '' || preg_match('/^#[a-f0-9]{6}$/iD', $sColor))
+            return $sColor;
+        if (!preg_match('/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/iD', $sColor, $aRGB))
+            return false;
+        $aValues = array_map('intval', array_slice($aRGB, 1));
+        return max($aValues) <= 255 ? sprintf('#%02x%02x%02x', ...$aValues) : false;
+    }
+
+    // Filter both regular and repeating events before materializing any calendar cards.
+    public function getProfileCalendarParts($iProfileId, $aContextTables)
+    {
+        $sJoin = $this->prepareAsString(" INNER JOIN `sys_profiles` AS `ep` ON `ep`.`content_id` = `bx_events_data`.`id`
+            AND `ep`.`type` = ? AND `ep`.`status` = 'active'
+            LEFT JOIN `bx_events_fans` AS `ef` ON `ef`.`content` = `ep`.`id` AND `ef`.`initiator` = ? AND `ef`.`mutual` = 1 ",
+            $this->_oConfig->getName(), (int)$iProfileId);
+        $aWhere = ['`ef`.`id` IS NOT NULL'];
+        foreach ($aContextTables as $sType => $sTable) {
+            if (!preg_match('/^[a-z0-9_]+$/iD', $sTable))
+                continue;
+            $aWhere[] = $this->prepareAsString("EXISTS (SELECT 1 FROM `$sTable` AS `cf`
+                INNER JOIN `sys_profiles` AS `cp` ON `cp`.`id` = `cf`.`content` AND `cp`.`type` = ? AND `cp`.`status` = 'active'
+                WHERE `cf`.`initiator` = ? AND `cf`.`mutual` = 1
+                AND `cf`.`content` = -CAST(`bx_events_data`.`allow_view_to` AS SIGNED))", $sType, (int)$iProfileId);
+        }
+        return ['join' => $sJoin, 'where' => ' AND (' . implode(' OR ', $aWhere) . ')', 'include_ongoing' => true];
+    }
+
+    private function getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing, $sExtra)
     {
         // Include earlier starts once at the left edge of the buffered calendar.
         // Reminder queries still use the start time alone.
@@ -137,7 +188,7 @@ class BxEventsDb extends BxBaseModGroupsDb
 
         // search for regular events
         $a = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`,
-        `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 0 AS `repeating`
+        `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 0 AS `repeating` $sExtra
             FROM `bx_events_data` $sJoin
             WHERE `bx_events_data`.`status`='active' AND `bx_events_data`.`status_admin`='active' AND $sStart AND `bx_events_data`.`date_start` <= :timestamp_max $sWhere
         ", 'id', $aBindings);
@@ -171,6 +222,8 @@ class BxEventsDb extends BxBaseModGroupsDb
         // increase start and end date to cover timezones
         $oDateFrom = $oDateFrom->sub(new DateInterval("P1D"));
         $oDateTo = $oDateTo->add(new DateInterval("P1D"));
+
+        $sExtra = isset($aSQLPart['profile_filter']) ? ', `ef`.`id` IS NOT NULL AS `joined`' : '';
 
         // look throught all days in the interval
         $oDateIter = clone($oDateFrom);
@@ -206,12 +259,12 @@ class BxEventsDb extends BxBaseModGroupsDb
             }
 
             $bIncludeOngoing = $oDateIter == $oDateFrom && !empty($aSQLPart['include_ongoing']);
-            [$a, $aStartingIds] = $this->getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing);
+            [$a, $aStartingIds] = $this->getCalendarStarts($aBindings, $sJoin, $sWhere, $bIncludeOngoing, $sExtra);
             if ($aStartingIds) {
                 $sWhere .= " AND `bx_events_data`.`id` NOT IN(" . $this->implode_escape($aStartingIds) . ") ";
             }
 
-            $aRepeating = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 1 AS `repeating`
+            $aRepeating = $this->getAllWithKey("SELECT DISTINCT `bx_events_data`.`id`, `bx_events_data`.`event_name` AS `title`, `bx_events_data`.`event_desc` AS `description`, `bx_events_data`.`threshold` AS `threshold`, `bx_events_data`.`date_start`, `bx_events_data`.`date_end`, `bx_events_data`.`timezone`, `bx_events_data`.`reminder`, 1 AS `repeating` $sExtra
                 FROM `bx_events_data`
                 LEFT JOIN `bx_events_intervals` AS `i` ON (
                     `bx_events_data`.`id` = `i`.`event_id`
@@ -235,6 +288,9 @@ class BxEventsDb extends BxBaseModGroupsDb
             ", 'id', $aBindingsRepeating);
 
             $a = array_merge($aRepeating ? $aRepeating : array(), $a ? $a : array());
+
+            if ($a && isset($aSQLPart['profile_filter']))
+                $a = $aSQLPart['profile_filter']($a);
 
             // prepare variables for each event            
             foreach ($a as $k => $r) {

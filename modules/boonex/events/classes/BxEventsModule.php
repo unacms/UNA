@@ -154,7 +154,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
      * Check if the context of the events (a group or a space profile) is visible to the current member:
      * a secret context is for its members only.
      */
-    protected function _isContextVisible($iContextId)
+    protected function _isContextVisible($iContextId, $bPublicOnly = false)
     {
         $iContextId = (int)$iContextId;
         if(!$iContextId)
@@ -170,6 +170,9 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
 
         $aContentInfo = $oModule->_oDb->getContentInfoById((int)$oProfile->getContentId());
         if(empty($aContentInfo) || !is_array($aContentInfo))
+            return false;
+
+        if ($bPublicOnly && (!$oProfile->isActive() || ($aContentInfo['allow_view_to'] ?? '') !== BX_DOL_PG_ALL))
             return false;
 
         return CHECK_ACTION_RESULT_ALLOWED === $oModule->checkAllowedViewForProfile($aContentInfo, (int)bx_get_logged_profile_id());
@@ -233,23 +236,10 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 break;
 
             case 'joined':
-                $iProfileId = !empty($aParams['profile_id']) ? (int)$aParams['profile_id'] : 0;
-
-                $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
-                if(!$oConnection)
+                $iProfileId = (int)($aParams['profile_id'] ?? 0);
+                $aSQLPart = $this->profileCalendarParts($iProfileId, false);
+                if (!$aSQLPart)
                     return [];
-
-                $aEventsJoined = $oConnection->getConnectedContent($iProfileId, true);
-                if(empty($aEventsJoined) || !is_array($aEventsJoined))
-                    return [];
-
-                $aSQLPart = $oPrivacy->getContentPublicAsSQLPart(0, $oPrivacy->getPartiallyVisiblePrivacyGroups());
-                
-                $aSQLPart['join'] ??= '';
-                $aSQLPart['join'] .= "INNER JOIN `sys_profiles` ON `{$CNF['TABLE_ENTRIES']}`.`{$CNF['FIELD_ID']}`=`sys_profiles`.`content_id` AND `sys_profiles`.`type`='{$sModule}'";
-
-                $aSQLPart['where'] ??= '';
-                $aSQLPart['where'] .= " AND `sys_profiles`.`id` IN (" . $this->_oDb->implode_escape($aEventsJoined) . ")";
                 break;
 
             case 'followed':
@@ -351,19 +341,129 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         return $aResult;
     }
 
+    public function serviceCanShareProfileCalendar($iProfileId)
+    {
+        $oProfile = $iProfileId > 0 ? BxDolProfile::getInstance($iProfileId) : false;
+        return $oProfile && $oProfile->isActive() && $oProfile->isActAsProfile()
+            && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED
+            && !empty($this->_oDb->getProfileCalendarSettings($iProfileId)['shared']);
+    }
+
+    public function serviceProfileCalendarSettings($iProfileId)
+    {
+        $iProfileId = (int)$iProfileId;
+        if (!$iProfileId || $this->_bIsApi || $iProfileId !== (int)bx_get_logged_profile_id())
+            return '';
+
+        $aSettings = $this->_oDb->getProfileCalendarSettings($iProfileId);
+        $sSubmit = 'save_event_calendar_' . $iProfileId;
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => 'bx_events_calendar_' . $iProfileId, 'action' => '', 'method' => 'post'],
+            'params' => ['db' => ['submit_name' => $sSubmit]],
+            'inputs' => [
+                'calendar_shared' => [
+                    'type' => 'checkbox', 'name' => 'calendar_shared', 'value' => '1', 'checked' => !empty($aSettings['shared']),
+                    'caption' => _t('_bx_events_calendar_share'), 'info' => _t('_bx_events_calendar_share_info'),
+                ],
+                'joined_color' => [
+                    'type' => 'rgb', 'name' => 'joined_color', 'value' => $aSettings['joined_color'],
+                    'caption' => _t('_bx_events_calendar_joined_color'),
+                ],
+                'group_color' => [
+                    'type' => 'rgb', 'name' => 'group_color', 'value' => $aSettings['group_color'],
+                    'caption' => _t('_bx_events_calendar_group_color'),
+                ],
+                $sSubmit => ['type' => 'submit', 'name' => $sSubmit, 'value' => _t('_Submit')],
+            ],
+        ]);
+        $oForm->initChecker();
+        $sMessage = '';
+        if ($oForm->isSubmittedAndValid()) {
+            $bSaved = $this->_oDb->saveProfileCalendarSettings($iProfileId, ($_POST['calendar_shared'] ?? '') === '1',
+                $_POST['joined_color'] ?? null, $_POST['group_color'] ?? null);
+            $sMessage = MsgBox(_t($bSaved ? '_bx_events_calendar_saved' : '_bx_events_calendar_failed'));
+        }
+        return $sMessage . $oForm->getCode();
+    }
+
+    private function profileCalendarParts($iProfileId, $bIncludeGroups)
+    {
+        $bOwner = $iProfileId > 0 && $iProfileId === (int)bx_get_logged_profile_id();
+        if (!$bOwner && !$this->serviceCanShareProfileCalendar($iProfileId))
+            return [];
+
+        $aTables = [];
+        if ($bIncludeGroups) {
+            foreach ($this->_oConfig->CNF['ENABLE_FOR_CONTEXT_IN_MODULES'] as $sModule) {
+                if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+                    continue;
+                $oModule = BxDolModule::getInstance($sModule);
+                $oFans = BxDolConnection::getObjectInstance($oModule->_oConfig->CNF['OBJECT_CONNECTIONS'] ?? '');
+                if ($oFans)
+                    $aTables[$sModule] = $oFans->getTable();
+            }
+        }
+
+        $aSettings = $this->_oDb->getProfileCalendarSettings($iProfileId);
+        $aParts = $this->_oDb->getProfileCalendarParts($iProfileId, $aTables);
+        $aParts['profile_filter'] = function ($aRows) use ($bOwner, $aSettings) {
+            static $aEvents = [], $aContexts = [];
+            $aVisible = [];
+            $aIds = array_diff(array_column($aRows, 'id'), array_keys($aEvents));
+            if ($aIds) {
+                $iScope = BxDolDb::openRowScope();
+                try {
+                    foreach (array_chunk($aIds, 200) as $aChunk)
+                        $this->_oDb->primeContentInfos($aChunk);
+                    foreach ($aIds as $iEvent)
+                        $aEvents[$iEvent] = $this->canShowCalendarEvent($iEvent, $bOwner, $aContexts);
+                } finally {
+                    BxDolDb::closeRowScope($iScope);
+                }
+            }
+            foreach ($aRows as $aRow) {
+                $iEvent = (int)$aRow['id'];
+                if (!$aEvents[$iEvent])
+                    continue;
+                $sColor = $aSettings[$aRow['joined'] ? 'joined_color' : 'group_color'];
+                unset($aRow['joined']);
+                if ($sColor !== '') {
+                    $aRow['color'] = $sColor;
+                    $aRgb = sscanf($sColor, '#%02x%02x%02x');
+                    $aRow['contrastColor'] = BxDolTemplate::getContrastWithWhite($aRgb) >= 4.5 ? 'white' : 'black';
+                }
+                $aVisible[] = $aRow;
+            }
+            return $aVisible;
+        };
+        return $aParts;
+    }
+
+    private function canShowCalendarEvent($iEvent, $bOwner, &$aContexts)
+    {
+        $aData = $this->_oDb->getContentInfoById($iEvent);
+        if (!$aData)
+            return false;
+
+        $sPrivacy = $aData['allow_view_to'];
+        $iContext = -(int)$sPrivacy;
+        if ($iContext > 0) {
+            if (!isset($aContexts[$iContext]))
+                $aContexts[$iContext] = $this->serviceIsEnableForContext($iContext)
+                    && $this->_isContextVisible($iContext, !$bOwner);
+            if (!$aContexts[$iContext] || $sPrivacy !== (string)(-$iContext))
+                return false;
+        } elseif (!$bOwner && $sPrivacy !== BX_DOL_PG_ALL)
+            return false;
+
+        return $this->checkAllowedView($aData) === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
     public function serviceGetCalendarEntries($iProfileId)
     {
-        $CNF = &$this->_oConfig->CNF;
-        $oConn = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
-        $aData = $oConn->getConnectedContent($iProfileId);
-        $aData2 = array(0);
-        foreach($aData as $iProfileId2){
-            $oProfile = BxDolProfile::getInstance($iProfileId2);
-            array_push($aData2, $oProfile->getContentId());
-        }
-        $aSQLPart['where'] = " AND `bx_events_data`.`id` IN(" . implode(',', $aData2) . ")";
-        return $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), null, ['include_ongoing' => true] + $aSQLPart);
-	}
+        $aParts = $this->profileCalendarParts((int)$iProfileId, true);
+        return $aParts ? $this->_oDb->getEntriesByDate(bx_get('start'), bx_get('end'), 0, $aParts) : [];
+    }
 
     public function serviceGetSafeServices()
     {

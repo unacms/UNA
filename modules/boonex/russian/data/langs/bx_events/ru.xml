@@ -543,6 +543,12 @@
     <string name="_bx_events_alert_action_reminder"><![CDATA[напоминание]]></string>
     <string name="_bx_events_alert_action_reminder_follow_context"><![CDATA[Новые напоминания]]></string>
     <string name="_bx_events_alert_action_info_reminder_follow_context"><![CDATA[В пространстве, на которое вы подписаны, опубликованы новые напоминания.]]></string>
+    <string name="_bx_events_calendar_failed"><![CDATA[Не удалось сохранить настройки календаря. Проверьте цвета и попробуйте ещё раз.]]></string>
+    <string name="_bx_events_calendar_group_color"><![CDATA[Цвет событий из моих групп и пространств]]></string>
+    <string name="_bx_events_calendar_joined_color"><![CDATA[Цвет событий, в которых я участвую]]></string>
+    <string name="_bx_events_calendar_saved"><![CDATA[Настройки календаря сохранены.]]></string>
+    <string name="_bx_events_calendar_share"><![CDATA[Показывать общедоступные события в моём профиле]]></string>
+    <string name="_bx_events_calendar_share_info"><![CDATA[Посетители увидят общедоступные события, в которых вы участвуете, и события из ваших открытых групп и пространств. Ваши задачи останутся личными.]]></string>
 
     <string name="_bx_events_txt_ntfs_join_invitation"><![CDATA[Представитель события <b class="bx-ntfs-content-profile">{owner_name}</b> пригласил <b class="bx-ntfs-content-entry">{subentry_sample}</b> присоединиться к событию]]></string>
     <string name="_bx_events_txt_ntfs_join_request"><![CDATA[У события <b class="bx-ntfs-content-profile">{owner_name}</b> новый запрос на присоединение от <b class="bx-ntfs-content-entry">{subentry_sample}</b>]]></string>
