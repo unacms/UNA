@@ -4785,6 +4785,37 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return false;
     }
 
+    // Keep non-profile providers on their own hooks. The native services use
+    // the owner's content ID, which can differ from the profile ID.
+    protected function _hasProfilePermissions($oOwner)
+    {
+        return BxDolModule::getInstance($oOwner->getModule()) instanceof BxBaseModProfileModule;
+    }
+
+    protected function _applyOwnerPermission($oOwner, $sAction, &$aCheckResult)
+    {
+        if(!$this->_hasProfilePermissions($oOwner))
+            return;
+
+        if($sAction === 'repost') {
+            if($aCheckResult[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ||
+                (string)bx_srv($oOwner->getModule(), 'get_privacy_view', [$oOwner->getContentId()]) === BX_DOL_PG_ALL)
+                return;
+
+            $mixedResult = _t('_sys_access_denied_to_private_content');
+        }
+        else {
+            $mixedResult = bx_srv($oOwner->getModule(), 'check_allowed_with_content', [$sAction, $oOwner->getContentId()]);
+            if($mixedResult === CHECK_ACTION_RESULT_ALLOWED) {
+                $aCheckResult[CHECK_ACTION_RESULT] = CHECK_ACTION_RESULT_ALLOWED;
+                return;
+            }
+        }
+
+        $aCheckResult[CHECK_ACTION_RESULT] = CHECK_ACTION_MESSAGE_NOT_ALLOWED;
+        $aCheckResult[CHECK_ACTION_MESSAGE] = $mixedResult ?: _t('_sys_txt_access_denied');
+    }
+
     public function isAllowedPost($bPerform = false)
     {
         if(isAdmin())
@@ -4799,6 +4830,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(!empty($this->_iOwnerId) && ($oProfileOwner = BxDolProfile::getInstance($this->_iOwnerId)) !== false) {
             if($oProfileOwner->checkAllowedPostInProfile($this->_iOwnerId, $this->getName()) !== CHECK_ACTION_RESULT_ALLOWED)
                 return _t('_sys_txt_access_denied');
+
+            $this->_applyOwnerPermission($oProfileOwner, 'Post', $aCheckResult);
 
             /**
              * @hooks
@@ -4939,6 +4972,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             if(BxDolService::call($oProfileOwner->getModule(), 'check_allowed_module_action_in_profile', array($oProfileOwner->getContentId(), $this->getName(), 'delete_any')) === CHECK_ACTION_RESULT_ALLOWED)
                 return true;
 
+            $this->_applyOwnerPermission($oProfileOwner, 'Edit', $aCheckResult);
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_delete '{profile_module_name}', 'timeline_delete' - hook to override the result of checking whether 'delete' action is allowed or not
@@ -5024,7 +5059,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $bResult = true;
         
-        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false)
+        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+                $bResult = bx_srv($oProfileOwner->getModule(), 'check_allowed_with_content', ['Post', $oProfileOwner->getContentId()]) === CHECK_ACTION_RESULT_ALLOWED;
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_vote '{profile_module_name}', 'timeline_vote' - hook to override the result of checking whether 'vote' action is allowed or not
@@ -5034,6 +5072,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($oProfileOwner->getModule(), $this->_oConfig->getUri() . '_vote', $oProfileOwner->id(), (int)$this->getUserId(), [
                 'result' => &$bResult
             ]);
+        }
 
         return $bResult;
     }
@@ -5132,7 +5171,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         	return false;
 
         $bResult = true;
-        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false)
+        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+                $bResult = bx_srv($oProfileOwner->getModule(), 'check_allowed_with_content', ['Post', $oProfileOwner->getContentId()]) === CHECK_ACTION_RESULT_ALLOWED;
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_score '{profile_module_name}', 'timeline_score' - hook to override the result of checking whether 'give score vote' action is allowed or not
@@ -5142,6 +5184,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($oProfileOwner->getModule(), $this->_oConfig->getUri() . '_score', $oProfileOwner->id(), (int)$this->getUserId(), [
                 'result' => &$bResult
             ]);
+        }
 
         return $bResult;
     }
@@ -5159,7 +5202,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         	return false;
 
         $bResult = true;
-        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false)
+        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
+            if(!isAdmin() && $this->_hasProfilePermissions($oProfileOwner))
+                $bResult = $oProfileOwner->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED;
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_report '{profile_module_name}', 'timeline_report' - hook to override the result of checking whether 'give score vote' action is allowed or not
@@ -5169,6 +5215,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($oProfileOwner->getModule(), $this->_oConfig->getUri() . '_report', $oProfileOwner->id(), (int)$this->getUserId(), [
                 'result' => &$bResult
             ]);
+        }
 
         return $bResult;
     }
@@ -6513,6 +6560,13 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             array('id' => $sView . '-get-rss', 'name' => $sView . '-get-rss', 'class' => '', 'link' => $sRssUrl, 'onclick' => '', 'target' => '_blank', 'title' => _t('_bx_timeline_menu_item_get_rss')),
         );
 
+        // checkAllowedProfileView() above has already checked owner visibility.
+        if($this->_hasProfilePermissions($oProfileOwner) && !$oProfileOwner->isActAsProfile()) {
+            foreach($aMenu as $i => $aItem)
+                if(in_array($aItem['id'], [$sView . '-view-owner', $sView . '-view-other'], true))
+                    unset($aMenu[$i]);
+        }
+
         $mixedContent = '';
 
         /**
@@ -6617,7 +6671,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             return true;
 
         $aCheckResult = checkActionModule($iUserId, 'repost', $this->getName(), $bPerform);
-        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false)
+        if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
+            $this->_applyOwnerPermission($oProfileOwner, 'repost', $aCheckResult);
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_repost '{profile_module_name}', 'timeline_repost' - hook to override the result of checking whether 'repost' action is allowed or not
@@ -6627,6 +6683,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($oProfileOwner->getModule(), $this->_oConfig->getUri() . '_repost', $oProfileOwner->id(), $iUserId, [
                 'check_result' => &$aCheckResult
             ]);
+        }
 
         return $aCheckResult[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ? $aCheckResult[CHECK_ACTION_MESSAGE] : true;
     }
@@ -6657,6 +6714,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             if(bx_srv($oProfileOwner->getModule(), 'check_allowed_module_action_in_profile', array($oProfileOwner->getContentId(), $this->getName(), 'pin')) === CHECK_ACTION_RESULT_ALLOWED)
                 return true;
             
+            $this->_applyOwnerPermission($oProfileOwner, 'Edit', $aCheckResult);
+
             /**
              * @hooks
              * @hookdef hook-bx_base_profile-timeline_pin '{profile_module_name}', 'timeline_pin' - hook to override the result of checking whether 'pin' action is allowed or not

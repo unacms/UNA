@@ -720,17 +720,7 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('bx_groups', 'fan_added', @iHandler),
 ('bx_groups', 'join_invitation', @iHandler),
 ('bx_groups', 'join_request', @iHandler),
-('bx_groups', 'join_request_accepted', @iHandler),
-('bx_groups', 'timeline_view', @iHandler),
-('bx_groups', 'timeline_post', @iHandler),
-('bx_groups', 'timeline_delete', @iHandler),
-('bx_groups', 'timeline_comment', @iHandler),
-('bx_groups', 'timeline_vote', @iHandler),
-('bx_groups', 'timeline_score', @iHandler),
-('bx_groups', 'timeline_report', @iHandler),
-('bx_groups', 'timeline_repost', @iHandler),
-('bx_groups', 'timeline_pin', @iHandler),
-('bx_groups', 'timeline_promote', @iHandler);
+('bx_groups', 'join_request_accepted', @iHandler);
 
 -- PRIVACY 
 

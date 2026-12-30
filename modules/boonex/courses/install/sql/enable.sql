@@ -739,17 +739,7 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('bx_courses', 'fan_added', @iHandler),
 ('bx_courses', 'join_invitation', @iHandler),
 ('bx_courses', 'join_request', @iHandler),
-('bx_courses', 'join_request_accepted', @iHandler),
-('bx_courses', 'timeline_view', @iHandler),
-('bx_courses', 'timeline_post', @iHandler),
-('bx_courses', 'timeline_delete', @iHandler),
-('bx_courses', 'timeline_comment', @iHandler),
-('bx_courses', 'timeline_vote', @iHandler),
-('bx_courses', 'timeline_score', @iHandler),
-('bx_courses', 'timeline_report', @iHandler),
-('bx_courses', 'timeline_repost', @iHandler),
-('bx_courses', 'timeline_pin', @iHandler),
-('bx_courses', 'timeline_promote', @iHandler);
+('bx_courses', 'join_request_accepted', @iHandler);
 
 -- PRIVACY
 
