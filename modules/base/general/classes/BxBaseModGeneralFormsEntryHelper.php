@@ -404,6 +404,50 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
             $this->_redirectAndExit($sUrl);
     }
 
+    /**
+     * A field may have become mandatory since this entry was saved. After the
+     * normal edit permission check, let a moderator leave an empty field alone.
+     * Keep the stored value out of the UPDATE and the change local to this form.
+     */
+    protected function formForExistingEntry($oForm, $aEntry)
+    {
+        $aConfig = &$this->_oModule->_oConfig->CNF;
+        if (empty($aConfig['FIELD_ID']) || empty($aEntry[$aConfig['FIELD_ID']]) || empty($aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT'])
+            || $oForm->aParams['display'] !== $aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT']
+            || $oForm->aFormAttrs['method'] !== BX_DOL_FORM_METHOD_POST
+            || (!isAdmin() && !$this->_oModule->_isModerator())) {
+            return $oForm;
+        }
+
+        $oEdit = null;
+        foreach ($oForm->aInputs as $sKey => $aInput) {
+            if (!$this->isEmptyRequiredField($sKey, $aInput, $aEntry)) {
+                continue;
+            }
+
+            // The form factory can reuse the same instance for another entry.
+            $oEdit ??= clone $oForm;
+            $aInput['required'] = false;
+            $mixedValue = BxDolForm::getSubmittedValue($sKey, BX_DOL_FORM_METHOD_POST);
+            if ($mixedValue === '' || $mixedValue === false) {
+                unset($aInput['checker'], $aInput['db']);
+            }
+            $oEdit->aInputs[$sKey] = $aInput;
+        }
+
+        return $oEdit ?? $oForm;
+    }
+
+    protected function isEmptyRequiredField($sKey, $aInput, $aEntry)
+    {
+        return !empty($aInput['required']) && empty($aInput['secret']) && empty($aInput['unique'])
+            && $sKey === ($aInput['name'] ?? null)
+            && array_key_exists($sKey, $aEntry) && ($aEntry[$sKey] === '' || $aEntry[$sKey] === null)
+            && in_array($aInput['type'] ?? '', ['text', 'textarea', 'select'], true)
+            && in_array($aInput['db']['pass'] ?? '', ['Xss', 'XssHtml'], true)
+            && in_array(bx_gen_method_name($aInput['checker']['func'] ?? ''), ['Avail', 'Length'], true);
+    }
+
     public function editDataForm ($iContentId, $sDisplay = false, $sCheckFunction = false, $bErrorMsg = true)
     {
         if (!$sCheckFunction)
@@ -432,6 +476,9 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
                 $aSpecificValues = $oMetatags->locationGet($iContentId, empty($CNF['FIELD_LOCATION_PREFIX']) ? '' : $CNF['FIELD_LOCATION_PREFIX']);
         }
 
+        if ($sCheckFunction === 'checkAllowedEdit') {
+            $oForm = $this->formForExistingEntry($oForm, $aContentInfo);
+        }
         $oForm->initChecker($aContentInfo, $aSpecificValues);
         if (!$oForm->isSubmittedAndValid())
             return $this->_bIsApi ? $this->prepareResponseAPI('form', $oForm->getCodeAPI(), $this->_getEditRequestApi($iContentId, $oForm->aParams['display'])) : $oForm->getCode();
