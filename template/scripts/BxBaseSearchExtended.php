@@ -154,6 +154,9 @@ class BxBaseSearchExtended extends BxDolSearchExtended
                 'operator' => $aField['search_operator']
             ];
 
+            if(($aField['pass'] ?? '') === 'IdList')
+                $aParamsSearch[$aField['name']]['id_list'] = true;
+
             if(!$bCondition) {
                 if(!isset($aParams['cond']))
                     $aParams['cond'] = [];

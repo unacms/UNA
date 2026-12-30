@@ -238,10 +238,13 @@ class BxBaseStudioFormsField extends BxDolStudioFormsField
 
                             $bUseForSets = false;
                             if(in_array($aForm['inputs']['type']['value'], array('select_multiple', 'checkbox_set'))) {
-                                $aList = array();
-                                $this->oDb->getLists(array('type' => 'by_key', 'value' => $sList), $aList, false);
-
-                                $bUseForSets = (int)$aList['use_for_sets'] == 1;
+                                if(($this->aField['db_pass'] ?? '') === 'IdList')
+                                    $bUseForSets = 'IdList';
+                                else {
+                                    $aList = array();
+                                    $this->oDb->getLists(array('type' => 'by_key', 'value' => $sList), $aList, false);
+                                    $bUseForSets = (int)$aList['use_for_sets'] == 1;
+                                }
                             }
 
                             $aPreValues = BxDolForm::getDataItems($sList, $bUseForSets);
@@ -1941,26 +1944,45 @@ class BxBaseStudioFormsFieldSelectMultiple extends BxBaseStudioFormsFieldSelect
 {
     protected $sType = 'select_multiple';
     protected $aCheckFunctions = array('avail', 'length', 'preg');
-    protected $sDbPass = 'Set';
+    protected $sDbPass = 'IdList';
 
     public function init()
-	{
-		parent::init();
+    {
+        // Never reinterpret or rewrite a previously stored bit mask.
+        if(!empty($this->aField) && ($this->aField['db_pass'] ?? '') !== 'IdList')
+            $this->sDbPass = 'Set';
 
-        $this->aParams['table_field_type'] = 'bigint(20)';
+        parent::init();
+
+        $bLegacy = $this->sDbPass === 'Set';
+        $this->aParams['table_field_type'] = $bLegacy ? 'bigint(20)' : 'text';
 
         $this->aForm['inputs']['value']['type'] = 'select_multiple';
         $this->aForm['inputs']['value']['values'] = array();
-        $this->aForm['inputs']['value']['db']['pass'] = 'Set';
+        $this->aForm['inputs']['value']['db']['pass'] = $this->sDbPass;
+        if(!$bLegacy)
+            $this->aForm['inputs']['value']['id_list_limit'] = 255; // sys_form_inputs.value
         $this->aForm['inputs']['values']['values'] = array(
             array('key' => '', 'value' => _t('_adm_form_txt_field_values_select_list'))
         );
-        $this->aForm['inputs']['values']['attrs']['onChange'] = $this->getJsObject() . ".onChangeValues(1, this)";
+        $this->aForm['inputs']['values']['attrs']['onChange'] = $this->getJsObject() . ".onChangeValues(" . ($bLegacy ? "1" : "'IdList'") . ", this)";
 
         $aLists = array();
-        $this->oDb->getLists(array('type' => 'all_for_sets'), $aLists, false);
+        $this->oDb->getLists(array('type' => $bLegacy ? 'all_for_sets' : 'all_for_id_lists'), $aLists, false);
         foreach($aLists as $aList)
             $this->aForm['inputs']['values']['values'][] = array('key' => BX_DATA_LISTS_KEY_PREFIX . $aList['key'], 'value' => _t($aList['title']));
+    }
+
+    protected function onCheckField($sType, &$oForm)
+    {
+        if($this->sDbPass === 'IdList') {
+            $sList = $this->aField['values'] ?? $oForm->getCleanValue('values');
+            $oForm->aInputs['value']['values'] = is_string($sList)
+                ? BxDolForm::getDataItems(trim($sList, BX_DATA_LISTS_KEY_PREFIX . ' '), 'IdList') : [];
+            BxDolForm::setSubmittedValue('db_pass', $this->sDbPass, $oForm->aFormAttrs['method']);
+        }
+
+        return parent::onCheckField($sType, $oForm);
     }
 }
 

@@ -142,8 +142,9 @@ bx_import('BxDolPrivacy');
  *      - All - do not perform any conversion and pass text as it is, be careful with this, use it only when no other function can be used, and make all necessary security checking by yourself.
  *      - Preg - perform regular expression on the text before saving data to database, regular expression can be provided in db_params field.
  *      - Boolean - this is used for checkboxes with 'on' value which need to be converted into boolean value.
+ *      - IdList - store positive option IDs as a comma-separated list for new multi-select fields.
  *      - Set - convert set of values into bit integer before saving to database, and restore bit integer into array of values upon restoration from database, it can be used for select_multiple and checkbox_set field types.
- *      Please note that values for this field must be 1,2,4,8,... (values of power of 2); the max number of values are 31 for 32bit hardware and 63 for 64bit hardware.
+ *      Set uses positive IDs as positions in the integer and supports 31 positions on 32-bit systems and 63 on 64-bit systems.
  *      You can inherit BxDolFormCheckerHelper class and add own pass functions, you will need to point your custom class in Form Object params array.
  * - db_params - serialized array of db_pass parameters.
  * - editable - allow to edit this field from admin forms builder.
@@ -828,13 +829,39 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
     /**
      * Get data items array
      * @param $sKey data items identifier
-     * @param $isUseForSet convert data items keys to use in set fields, make it power of 2 (1,2,4,8,16,etc).
+     * @param $isUseForSet true for integer sets, IdList for unbounded positive IDs, false for all values.
      * @param $sUseValues use default(BX_DATA_VALUES_DEFAULT) or additional(BX_DATA_VALUES_ADDITIONAL) value titles, if additinal value title is missing default title is used
      * @return data items array
      */
     public static function getDataItems($sKey, $isUseForSet = false, $sUseValues = BX_DATA_VALUES_DEFAULT)
     {
         return BxDolFormQuery::getDataItems($sKey, $isUseForSet, $sUseValues);
+    }
+
+    public static function normalizeListIds($mValue)
+    {
+        if(!is_array($mValue))
+            $mValue = is_string($mValue) || is_int($mValue) ? explode(',', (string)$mValue) : [];
+
+        $aIds = [];
+        foreach($mValue as $mId)
+            if((is_int($mId) || is_string($mId)) && preg_match('/^[1-9][0-9]*$/D', (string)$mId))
+                $aIds[$mId] = (string)$mId;
+
+        return array_values($aIds);
+    }
+
+    public static function isValidIdList($mValue, $aInput)
+    {
+        if($mValue === false || $mValue === null || $mValue === '' || $mValue === [])
+            return true;
+
+        $aIds = self::normalizeListIds($mValue);
+        $aSubmitted = is_array($mValue) ? $mValue : explode(',', (string)$mValue);
+        if(!$aIds || count($aIds) !== count($aSubmitted) || array_diff_key(array_flip($aIds), $aInput['values'] ?? []))
+            return false;
+
+        return empty($aInput['id_list_limit']) || get_mb_len(implode(',', $aIds)) <= $aInput['id_list_limit'];
     }
 
     function initChecker ($aValues = array (), $aSpecificValues = array())
@@ -1508,6 +1535,12 @@ class BxDolFormChecker
             if (isset(BxDolForm::$TYPES_FILE[$a['type']]))
                 $val = isset($_FILES[$a['name']]['name']) ? $_FILES[$a['name']]['name'] : '';
 
+            if(($a['db']['pass'] ?? '') === 'IdList' && !BxDolForm::isValidIdList($val, $a)) {
+                $aInputs[$k]['error'] = _t('_sys_txt_error_occured');
+                ++$iErrors;
+                continue;
+            }
+
             // check for unique
             if(isset($aInputs[$k]['unique']) && $aInputs[$k]['unique'] && !empty($this->_aFormParams['db']['key']) && !empty($this->_aFormParams['db']['table'])) {
                 $sKey = $this->_aFormParams['db']['key'];
@@ -2117,6 +2150,16 @@ class BxDolFormCheckerHelper
             return $a;
         }
         return $s == 'on' ? true : false;
+    }
+
+    public static function passIdList($mValue)
+    {
+        return implode(',', self::displayIdList($mValue));
+    }
+
+    public static function displayIdList($mValue)
+    {
+        return BxDolForm::normalizeListIds($mValue);
     }
 
     static public function passSet ($s)
