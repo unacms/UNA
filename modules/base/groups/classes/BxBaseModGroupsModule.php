@@ -2204,7 +2204,7 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
         // A local list can narrow an existing grant, never override a denial.
         $sRulesField = $this->_oConfig->CNF['FIELD_POSTING_RULES'] ?? null;
-        if($bResult && $sAction === 'post' && is_array($mAction) && $sActionModule && $sRulesField && !empty($aDataEntry[$sRulesField]))
+        if($bResult && $sAction === 'post' && $sActionModule && $sRulesField && !empty($aDataEntry[$sRulesField]))
             return $this->isPostingTypeAllowed($aDataEntry[$sRulesField], $iProfileRole, $sActionModule);
 
         return $bResult;
