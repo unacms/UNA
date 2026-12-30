@@ -361,7 +361,9 @@ class ApiV2SpacesTest extends ApiV2TestCase
             $this->assertTrue($oLinks->decide('cancel', $iChildId, $iParent, $iFirst));
             $this->assertEmpty($oDb->getParentRequest($iChildId));
             $this->assertTrue($oLinks->select($iChildId, $iParent));
+            $iSecond = (int)$oDb->getParentRequest($iChildId)['id'];
             $this->assertTrue($oLinks->select($iChildId, $iOther));
+            $this->assertGreaterThan($iSecond, (int)$oDb->getParentRequest($iChildId)['id']);
             $this->assertSame($iPrevious, (int)$oDb->getContentInfoById($iChildId, true)['parent_space']);
 
             $GLOBALS['glForceCurrentProfileId'] = $iOwner;

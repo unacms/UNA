@@ -88,7 +88,7 @@ class BxSpacesTemplate extends BxBaseModGroupsTemplate
         }
         $sParent = '';
         if ($iParent && $oLinks->canReview($this->_oModule->_oDb->getContentInfoByProfileId($iParent)))
-            $sParent = $this->getBrowseQuick([$iParent], $aParams['template'] ?? 'unit_wo_info');
+            $sParent = $this->getBrowseQuick([$iParent], $aParams['template'] ?? 'unit_wo_cover');
         if (!$sParent && !$sPending)
             return false;
         return $this->parseHtmlByName('entry-parent.html', ['content' => $sPending . $sParent]);

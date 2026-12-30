@@ -135,7 +135,7 @@ class BxSpacesParents
             $aOld = $this->_oDb->getParentRequest($iChild);
             if ($aOld && (int)$aOld['parent_pid'] === $iParentPid)
                 return true;
-            if (!$this->_oDb->clearParentRequest($iChild) || !$this->_oDb->insertParentRequest($aChild, $iParentPid, $iViewer))
+            if (!$this->_oDb->insertParentRequest($aChild, $iParentPid, $iViewer))
                 return false;
             $aNotify = $aParent;
             return true;

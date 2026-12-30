@@ -63,22 +63,8 @@ class BxSpacesDb extends BxBaseModGroupsDb
         if ((int)$this->getOne("SELECT GET_LOCK(CONCAT('spaces_', MD5(DATABASE())), 5)") !== 1)
             return false;
 
-        $oLink = self::getLink();
         try {
-            if ($oLink->inTransaction() || !$oLink->beginTransaction())
-                return false;
-            try {
-                $mResult = $fn();
-                if ($mResult === false)
-                    $oLink->rollBack();
-                else
-                    $oLink->commit();
-                return $mResult;
-            } catch (Throwable $oError) {
-                if ($oLink->inTransaction())
-                    $oLink->rollBack();
-                throw $oError;
-            }
+            return $fn();
         } finally {
             $this->getOne("SELECT RELEASE_LOCK(CONCAT('spaces_', MD5(DATABASE())))");
         }
@@ -108,11 +94,12 @@ class BxSpacesDb extends BxBaseModGroupsDb
 
     public function insertParentRequest($aChild, $iParentPid, $iSender)
     {
-        return $this->query("INSERT INTO `bx_spaces_parent_requests`
+        // A new target must get a new request ID, invalidating earlier review forms.
+        return $this->query("REPLACE INTO `bx_spaces_parent_requests`
             (`child_id`, `parent_pid`, `previous_pid`, `sender_pid`, `created`)
             VALUES (:child, :parent, :previous, :sender, UNIX_TIMESTAMP())", [
             'child' => $aChild['id'], 'parent' => $iParentPid, 'previous' => $aChild['parent_space'], 'sender' => $iSender
-        ]) === 1;
+        ]) > 0;
     }
 
     // Verify the live chain, including the profile type. Stored levels can be stale.
@@ -136,32 +123,43 @@ class BxSpacesDb extends BxBaseModGroupsDb
         return count($aVisited) - 1;
     }
 
-    // Move only the approved edge. Update descendant depths in batches, including hidden spaces.
+    // Under the hierarchy lock, validate the entire move before changing any level.
+    // The site may use a non-transactional engine. Apply all depths in one statement.
     public function moveSpace($aChild, $iParentPid, $iDepth)
     {
-        if ($this->query("UPDATE `bx_spaces_data` SET `parent_space` = :parent, `level` = :depth
-            WHERE `id` = :child AND `parent_space` = :old", [
-                'parent' => $iParentPid, 'depth' => $iDepth, 'child' => $aChild['id'], 'old' => $aChild['parent_space']
-            ]) !== 1)
-            return false;
-
         $aLevel = [(int)$aChild['profile_id']];
+        $aIds = [(int)$aChild['id']];
+        $aDepths = [];
+        $iLevel = (int)$iDepth;
         while ($aLevel) {
-            $aNext = [];
-            foreach (array_chunk($aLevel, 200) as $aIds) {
-                $sParents = $this->implode_escape($aIds);
-                $aChildren = $this->getColumn("SELECT p.`id` FROM `bx_spaces_data` s
+            $aNext = $aChildren = [];
+            foreach (array_chunk($aLevel, 200) as $aParents) {
+                $sParents = $this->implode_escape($aParents);
+                $aRows = $this->getAll("SELECT p.`id` AS pid, s.`id` FROM `bx_spaces_data` s
                     JOIN `sys_profiles` p ON p.`content_id` = s.`id` AND p.`type` = :type
                     WHERE s.`parent_space` IN ($sParents)", ['type' => $this->_oConfig->getName()]);
-                if (!$aChildren)
-                    continue;
-                if ($iDepth >= 32 || $this->query("UPDATE `bx_spaces_data` SET `level` = :depth WHERE `parent_space` IN ($sParents)", ['depth' => $iDepth + 1]) === false)
+                if ($aRows === false || ($aRows && $iLevel >= 32))
                     return false;
-                array_push($aNext, ...$aChildren);
+                foreach ($aRows as $aRow) {
+                    $aNext[] = (int)$aRow['pid'];
+                    $aChildren[] = $aIds[] = (int)$aRow['id'];
+                }
             }
+            if ($aChildren)
+                $aDepths[] = "WHEN n.`id` IN (" . $this->implode_escape($aChildren) . ") THEN " . (++$iLevel);
             $aLevel = $aNext;
-            ++$iDepth;
         }
+
+        $sDepth = $aDepths ? "CASE " . implode(" ", $aDepths) . " ELSE :depth END" : ":depth";
+        $sIds = $this->implode_escape($aIds);
+        if (!$this->query("UPDATE `bx_spaces_data` n
+            JOIN `bx_spaces_data` root ON root.`id` = :child AND root.`parent_space` = :old
+            SET n.`parent_space` = IF(n.`id` = root.`id`, :parent, n.`parent_space`), n.`level` = $sDepth
+            WHERE n.`id` IN ($sIds)", [
+                'parent' => $iParentPid, 'depth' => $iDepth, 'child' => $aChild['id'], 'old' => $aChild['parent_space']
+            ]))
+            return false;
+
         $this->cleanMemoryAll();
         return $this->clearParentRequest($aChild['id']);
     }
