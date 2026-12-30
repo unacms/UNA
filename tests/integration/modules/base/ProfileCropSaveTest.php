@@ -5,6 +5,27 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class ProfileCropSaveTest extends BxDolIntegrationTestCase
 {
+    private string $sTokenSetting;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->sTokenSetting = getParam('sys_security_upload_token_enable');
+        $this->setUploadTokens('on');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->setUploadTokens($this->sTokenSetting);
+        parent::tearDown();
+    }
+
+    private function setUploadTokens(string $sValue): void
+    {
+        setParam('sys_security_upload_token_enable', $sValue);
+        BxDolDb::getInstance()->cleanMemoryAll();
+    }
+
     public function testOnlyOwnSinglePictureAndCoverEditCanRequestImmediateSave(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
@@ -34,6 +55,9 @@ class ProfileCropSaveTest extends BxDolIntegrationTestCase
             $this->assertStringNotContainsString('save_crop', $oUploader->getUploaderJs('', true, $aParams, true));
         }
 
+        $this->setUploadTokens('');
+        $this->assertStringNotContainsString('save_crop', $oUploader->getUploaderJs('', false, $aParams, true));
+        $this->setUploadTokens('on');
         $this->bxLoginAsAdmin();
         $this->assertNotSame($iViewer, (int)bx_get_logged_profile_id());
         $this->assertStringNotContainsString('save_crop', $oUploader->getUploaderJs('', false, $aParams, true));
@@ -60,6 +84,7 @@ class ProfileCropSaveTest extends BxDolIntegrationTestCase
             }
         };
         $oMethod = new ReflectionMethod($oUploader, '_onSingleWebUpload');
+        $aTokens = [];
         $aPost = $_POST;
         try {
             unset($_POST['save_crop']);
@@ -81,6 +106,9 @@ class ProfileCropSaveTest extends BxDolIntegrationTestCase
             $this->assertNotEmpty($oUploader->getUploadErrorMessages());
         } finally {
             $_POST = $aPost;
+            foreach ($aTokens as $sToken)
+                if (is_string($sToken) && $sToken !== '')
+                    BxDolKey::getInstance()->removeKey($sToken);
         }
     }
 }

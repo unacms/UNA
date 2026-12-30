@@ -43,7 +43,7 @@ class BxBaseModProfileUploaderCrop extends BxTemplUploaderCrop
     protected function _canSaveCrop($iContentId)
     {
         $iViewer = (int)bx_get_logged_profile_id();
-        if (!$iContentId || !$iViewer || $this->_bIsApi || empty($this->_sImage))
+        if (!$iContentId || !$iViewer || $this->_bIsApi || empty($this->_sImage) || !self::isUploadTokenEnabled())
             return false;
 
         $CNF = &$this->_oModule->_oConfig->CNF;
