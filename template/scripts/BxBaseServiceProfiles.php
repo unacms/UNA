@@ -1669,7 +1669,7 @@ class BxBaseServiceProfiles extends BxDol
         $oModuleDb = BxDolModuleQuery::getInstance();
         $oTemplate = BxDolTemplate::getInstance();
 
-        $aRows = [];
+        $aVisible = [];
         $iLimit = (int)$iLimit;
         foreach($aProfiles as $aProfile) {
             if($iActiveProfileId == $aProfile['id'])
@@ -1685,20 +1685,27 @@ class BxBaseServiceProfiles extends BxDol
             if(!$oProfile)
                 continue;
 
+            $aVisible[$aProfile['id']] = $oProfile;
+            if($iLimit > 0 && count($aVisible) >= $iLimit)
+                break;
+        }
+
+        $aDetails = BxBaseMenuAccountPopup::getProfileDetails($aVisible);
+        $aRows = [];
+        foreach($aVisible as $iId => $oProfile) {
             $sDisplayName = $oProfile->getDisplayName();
+            $sDetails = $aDetails[$iId] ?? '';
             $sTooltip = _t('_sys_txt_switch_to_profile', $sDisplayName);
             $sAvatar = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
 
             $aRows[] = [
-                'url_switch' => $sUrlProfileAction ? str_replace('{profile_id}', $aProfile['id'], $sUrlProfileAction) : BxDolProfile::getSwitchToProfileRedirectUrl($aProfile['id']),
+                'url_switch' => $sUrlProfileAction ? str_replace('{profile_id}', $iId, $sUrlProfileAction) : BxDolProfile::getSwitchToProfileRedirectUrl($iId),
+                'details' => htmlspecialchars($sDetails),
                 'avatar' => $sAvatar,
                 'title' => bx_process_output($sDisplayName),
                 'tooltip' => bx_process_output($sTooltip),
-                'tooltip_attr' => bx_html_attribute($sTooltip),
+                'tooltip_attr' => htmlspecialchars($sDetails !== '' ? $sTooltip . ', ' . $sDetails : $sTooltip),
             ];
-
-            if($iLimit > 0 && count($aRows) >= $iLimit)
-                break;
         }
 
         return [
