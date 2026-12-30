@@ -57,6 +57,115 @@ class BxSpacesDb extends BxBaseModGroupsDb
         return $this->getAll($sQuery, $aBindings);
     }
     
+    // Serialize moves so two simultaneous approvals cannot form a cycle.
+    public function withHierarchyLock(callable $fn)
+    {
+        if ((int)$this->getOne("SELECT GET_LOCK(CONCAT('spaces_', MD5(DATABASE())), 5)") !== 1)
+            return false;
+
+        $oLink = self::getLink();
+        try {
+            if ($oLink->inTransaction() || !$oLink->beginTransaction())
+                return false;
+            try {
+                $mResult = $fn();
+                if ($mResult === false)
+                    $oLink->rollBack();
+                else
+                    $oLink->commit();
+                return $mResult;
+            } catch (Throwable $oError) {
+                if ($oLink->inTransaction())
+                    $oLink->rollBack();
+                throw $oError;
+            }
+        } finally {
+            $this->getOne("SELECT RELEASE_LOCK(CONCAT('spaces_', MD5(DATABASE())))");
+        }
+    }
+
+    public function getParentRequest($iChild)
+    {
+        return $this->getRow("SELECT * FROM `bx_spaces_parent_requests` WHERE `child_id` = :child", ['child' => $iChild]);
+    }
+
+    public function getParentRequests($iParentPid)
+    {
+        return $this->getAll("SELECT * FROM `bx_spaces_parent_requests` WHERE `parent_pid` = :pid ORDER BY `id` LIMIT 25", ['pid' => $iParentPid]);
+    }
+
+    public function clearParentRequest($iChild)
+    {
+        return $this->query("DELETE FROM `bx_spaces_parent_requests` WHERE `child_id` = :child", ['child' => $iChild]) !== false;
+    }
+
+    public function removeSpaceRequests($iChild, $iProfile)
+    {
+        $this->query("DELETE FROM `bx_spaces_parent_requests` WHERE `child_id` = :child OR `parent_pid` = :pid", [
+            'child' => $iChild, 'pid' => $iProfile
+        ]);
+    }
+
+    public function insertParentRequest($aChild, $iParentPid, $iSender)
+    {
+        return $this->query("INSERT INTO `bx_spaces_parent_requests`
+            (`child_id`, `parent_pid`, `previous_pid`, `sender_pid`, `created`)
+            VALUES (:child, :parent, :previous, :sender, UNIX_TIMESTAMP())", [
+            'child' => $aChild['id'], 'parent' => $iParentPid, 'previous' => $aChild['parent_space'], 'sender' => $iSender
+        ]) === 1;
+    }
+
+    // Verify the live chain, including the profile type. Stored levels can be stale.
+    public function parentDepth($iChildPid, $iParentPid)
+    {
+        $aVisited = [(int)$iChildPid => true];
+        while ($iParentPid) {
+            if (isset($aVisited[$iParentPid]) || count($aVisited) > 32)
+                return false;
+            $aVisited[$iParentPid] = true;
+            $mNext = $this->getOne("SELECT s.`parent_space` FROM `sys_profiles` p
+                JOIN `bx_spaces_data` s ON s.`id` = p.`content_id`
+                WHERE p.`id` = :pid AND p.`type` = :type AND p.`status` = 'active'
+                AND s.`status` = 'active' AND s.`status_admin` = 'active'", [
+                'pid' => $iParentPid, 'type' => $this->_oConfig->getName()
+            ]);
+            if (!is_numeric($mNext))
+                return false;
+            $iParentPid = (int)$mNext;
+        }
+        return count($aVisited) - 1;
+    }
+
+    // Move only the approved edge. Update descendant depths in batches, including hidden spaces.
+    public function moveSpace($aChild, $iParentPid, $iDepth)
+    {
+        if ($this->query("UPDATE `bx_spaces_data` SET `parent_space` = :parent, `level` = :depth
+            WHERE `id` = :child AND `parent_space` = :old", [
+                'parent' => $iParentPid, 'depth' => $iDepth, 'child' => $aChild['id'], 'old' => $aChild['parent_space']
+            ]) !== 1)
+            return false;
+
+        $aLevel = [(int)$aChild['profile_id']];
+        while ($aLevel) {
+            $aNext = [];
+            foreach (array_chunk($aLevel, 200) as $aIds) {
+                $sParents = $this->implode_escape($aIds);
+                $aChildren = $this->getColumn("SELECT p.`id` FROM `bx_spaces_data` s
+                    JOIN `sys_profiles` p ON p.`content_id` = s.`id` AND p.`type` = :type
+                    WHERE s.`parent_space` IN ($sParents)", ['type' => $this->_oConfig->getName()]);
+                if (!$aChildren)
+                    continue;
+                if ($iDepth >= 32 || $this->query("UPDATE `bx_spaces_data` SET `level` = :depth WHERE `parent_space` IN ($sParents)", ['depth' => $iDepth + 1]) === false)
+                    return false;
+                array_push($aNext, ...$aChildren);
+            }
+            $aLevel = $aNext;
+            ++$iDepth;
+        }
+        $this->cleanMemoryAll();
+        return $this->clearParentRequest($aChild['id']);
+    }
+
     public function getCountEntriesByParent ($iParent)
     {
         $aBindings = array(
