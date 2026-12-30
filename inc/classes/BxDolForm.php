@@ -1178,6 +1178,8 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         } else if($sMethod == BX_DOL_FORM_METHOD_POST) {
             $aData = &$_POST;
         } else if($sMethod == BX_DOL_FORM_METHOD_SPECIFIC) {
+            if ($aSpecificValues === false)
+                $aSpecificValues = array();
             $aData = &$aSpecificValues;
         }
 
