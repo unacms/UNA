@@ -28,6 +28,61 @@ class BxBaseModProfileUploaderCrop extends BxTemplUploaderCrop
         $this->_bSubmitted = false;
     }
 
+    public function getUploaderJs($mixedGhostTemplate, $isMultiple = true, $aParams = [], $bDynamic = false)
+    {
+        $iContentId = (int)($aParams['content_id'] ?? 0);
+        if (!$isMultiple && empty($aParams['on_upload_before']) && !empty($aParams['save_on_crop']) && $this->_canSaveCrop($iContentId)) {
+            $sToken = self::getUploadToken('save_crop_' . $iContentId, $this->_sStorageObject, $this->_aObject['object']);
+            $aParams['on_upload_before'] = $this->_oModule->_oTemplate->parseHtmlByName('profile_crop_save.html', [
+                'token' => bx_js_string($sToken, BX_ESCAPE_STR_APOS)
+            ]);
+        }
+        return parent::getUploaderJs($mixedGhostTemplate, $isMultiple, $aParams, $bDynamic);
+    }
+
+    protected function _canSaveCrop($iContentId)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iContentId || !$iViewer || $this->_bIsApi || empty($this->_sImage))
+            return false;
+
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $oProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->_oModule->getName());
+        if (!$oProfile || (int)$oProfile->id() !== $iViewer)
+            return false;
+
+        $bCover = $this->_sImage === ($CNF['FIELD_COVER'] ?? null);
+        if (!$bCover && $this->_sImage !== ($CNF['FIELD_PICTURE'] ?? null))
+            return false;
+        if ($this->_sStorageObject !== ($CNF[$bCover ? 'OBJECT_STORAGE_COVER' : 'OBJECT_STORAGE'] ?? null))
+            return false;
+
+        $aEntry = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        return $aEntry && $this->_oModule->checkAllowedEdit($aEntry) === CHECK_ACTION_RESULT_ALLOWED
+            && (!$bCover || $this->_oModule->checkAllowedChangeCover($aEntry) === CHECK_ACTION_RESULT_ALLOWED);
+    }
+
+    protected function _onSingleWebUpload($oStorage, $iFileId, $iProfileId, $iContentId)
+    {
+        if (!isset($_POST['save_crop']))
+            return;
+
+        // Only a freshly stored file from this edit form may replace the image.
+        // Restore, removal, new profiles and the separate cover widget stay unchanged.
+        $sToken = $_POST['save_crop'];
+        $aToken = is_string($sToken) && $sToken !== ''
+            ? self::checkUploadToken($sToken, 'save_crop_' . (int)$iContentId, $this->_sStorageObject, $this->_aObject['object'])
+            : false;
+        if ($aToken && (int)$aToken['profile_id'] === (int)$iProfileId && (int)$iProfileId === (int)bx_get_logged_profile_id() && $this->_canSaveCrop($iContentId)) {
+            $this->_oModule->serviceUpdateImage($this->_sImage, $iContentId, $iFileId);
+            $aSaved = $this->_oModule->_oDb->getContentInfoById($iContentId, true);
+            if ((int)($aSaved[$this->_sImage] ?? 0) === (int)$iFileId)
+                return;
+        }
+        $oStorage->deleteFile($iFileId, $iProfileId);
+        $this->appendUploadErrorMessage(_t('_sys_uploader_crop_err_upload'));
+    }
+
     public function isSubmitted()
     {
         return $this->_bSubmitted;

@@ -208,6 +208,10 @@ class BxBaseModProfileFormEntry extends BxBaseModGeneralFormEntry
 
             if ($aValues && !empty($aValues[$CNF['FIELD_ID']])) {
                 $this->aInputs[$sField]['content_id'] = $aValues[$CNF['FIELD_ID']];
+                if (($this->_isModeEdit() || ($this->aParams['display'] ?? '') === ($CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT_COVER'] ?? null))
+                    && in_array($sField, [$CNF['FIELD_PICTURE'] ?? null, $CNF['FIELD_COVER'] ?? null], true)
+                    && empty($this->aInputs[$sField]['attrs']['disabled']) && empty($this->aInputs[$sField]['attrs']['readonly']))
+                    $this->aInputs[$sField]['save_on_crop'] = true;
 
                 // no picture yet: the profile's letter avatar, as its units show it
                 if (!empty($CNF['FIELD_PICTURE']) && $sField == $CNF['FIELD_PICTURE'] && ($oProfile = BxDolProfile::getInstanceByContentAndType((int)$aValues[$CNF['FIELD_ID']], $this->_oModule->_oConfig->getName())))

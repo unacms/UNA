@@ -2354,6 +2354,7 @@ BLAH;
                 [
                     'content_id' => isset($aInput['content_id']) ? $aInput['content_id'] : '',
                     'storage_private' => isset($aInput['storage_private']) ? $aInput['storage_private'] : '1',
+                    'save_on_crop' => !empty($aInput['save_on_crop']),
                     'is_init_ghosts' => $bInitGhosts,
                     'is_init_reordering' => $bInitReordering
                 ]

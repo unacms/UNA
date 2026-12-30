@@ -387,9 +387,12 @@ abstract class BxDolUploader extends BxDolFactory
             $aMultipleFiles = [$mixedFiles];
 
         foreach($aMultipleFiles as $aFile) {
-            if(($iId = $oStorage->storeFileFromForm($aFile, $bPrivate, $iProfileId, $iContentId)))
+            if(($iId = $oStorage->storeFileFromForm($aFile, $bPrivate, $iProfileId, $iContentId))) {
                 $oStorage->updateGhostsUploaderId($iId, $this->_iId);
-            else 
+                if (!$isMultiple)
+                    $this->_onSingleWebUpload($oStorage, $iId, $iProfileId, $iContentId);
+            }
+            else
                 $this->appendUploadErrorMessage(_t('_sys_uploader_err_msg', $aFile['name'], $oStorage->getErrorString()));
 
             if(!$isMultiple)
@@ -397,6 +400,10 @@ abstract class BxDolUploader extends BxDolFactory
         }
 
         echo '<script>window.parent.' . $this->getNameJsInstanceUploader() . '.onUploadCompleted(\'' . bx_js_string($this->getUploadErrorMessages(), BX_ESCAPE_STR_APOS) . '\');</script>';
+    }
+
+    protected function _onSingleWebUpload($oStorage, $iFileId, $iProfileId, $iContentId)
+    {
     }
 
     public function getUploadErrorMessages ($sFormat = 'HTML')
