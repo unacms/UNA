@@ -776,20 +776,20 @@ html.dark .bx-grid-ag .bx-grid-ag-items2,
     margin: 0;
 }
 
-/* The row's buttons: in the card's top right corner, outside the lines, which keep clear of them. */
+/* The row's buttons: at the inline end of the card, outside the lines, which keep clear of them. */
 .bx-grid-ag .bx-grid-ag-card-actions {
     position: absolute;
     /* Shrink to the buttons so the strip does not cover the first checkbox. */
     width: auto;
     top: 10px;
-    right: 16px;
+    inset-inline-end: 16px;
     display: flex;
     align-items: center;
     gap: 4px;
 }
 
 .bx-grid-ag-card-has-actions .bx-grid-ag-card-fields {
-    padding-right: 3rem;
+    padding-inline-end: 3rem;
 }
 
 .bx-grid-ag-card-actions .bx-btn {
@@ -1059,5 +1059,5 @@ html.dark body:not(.bx-std) .bx-grid-ag-card-actions .bx-btn:hover {
     color: #fafafa;
 }
 body:not(.bx-std) .bx-grid-ag-card-has-actions .bx-grid-ag-card-fields {
-    padding-right: 4.75rem;
+    padding-inline-end: 4.75rem;
 }
