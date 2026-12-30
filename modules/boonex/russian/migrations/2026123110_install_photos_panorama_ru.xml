@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Photos">
+    <string_add name="_bx_photos_panorama_open"><![CDATA[Открыть как панораму 360°]]></string_add>
+    <string_add name="_bx_photos_panorama_close"><![CDATA[Показать обычное фото]]></string_add>
+    <string_add name="_bx_photos_panorama_help"><![CDATA[Перетаскивайте фото или нажимайте клавиши со стрелками для обзора. Нажмите Esc, чтобы вернуться к обычному фото.]]></string_add>
+    <string_add name="_bx_photos_panorama_unavailable"><![CDATA[Здесь нельзя показать это фото в формате 360°.]]></string_add>
+</resources>

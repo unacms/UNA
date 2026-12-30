@@ -99,6 +99,36 @@ class ApiV2PhotosTest extends ApiV2TestCase
         $this->assertNull((new BxPhotosApiV2())->apiV2ItemKind('bx_videos'));
     }
 
+    public function testPanoramaUsesThePublicCoverOnlyOnThePhotoPage(): void
+    {
+        list(, $sToken) = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        foreach (['public', 'private'] as $sAudience) {
+            $aUpload = $this->upload($aAuth, 'panorama.png', self::png(128, 64), ['purpose' => 'photo']);
+            $this->assertSame(201, $aUpload['status']);
+            $aResponse = $this->http('POST', 'photos', $aAuth + ['Content-Type' => 'application/json'], json_encode([
+                'media_ids' => [$aUpload['json']['id']], 'audience' => $sAudience,
+            ]));
+            $this->assertSame(201, $aResponse['status']);
+            $iId = $this->_aPhotos[] = (int)$aResponse['json'][0]['id'];
+            $this->assertStringNotContainsString('bx-photo-panorama', $aResponse['body']);
+
+            $aPage = $this->raw('GET', '/r.php?_q=view-photo&id=' . $iId);
+            if ($sAudience === 'private') {
+                $this->assertSame(403, $aPage['status']);
+                $this->assertStringNotContainsString('<bx-photo-panorama', $aPage['body']);
+                continue;
+            }
+            $this->assertSame(200, $aPage['status']);
+            $this->assertSame(1, preg_match('~<bx-photo-panorama[^>]*>(.*?)</bx-photo-panorama>~s', $aPage['body'], $aMatch));
+            $this->assertSame(1, preg_match_all('~\bsrc="[^"]+"~', $aMatch[1]));
+            $this->assertMatchesRegularExpression('~src="[^"]*(?:bx_photos_media_resized|image_transcoder\.php\?o=bx_photos_cover)~', $aMatch[1]);
+            $this->assertStringContainsString('<canvas hidden', $aMatch[1]);
+            $this->assertStringContainsString('aria-expanded="false"', $aMatch[1]);
+        }
+    }
+
     public function testOnePhotoPerUploadAndTheOriginalForItsOwnerOnly(): void
     {
         list($iViewer, $sToken) = $this->userToken();

@@ -161,6 +161,10 @@
     <string name="_bx_photos_page_block_title_featured_entries_view_showcase"><![CDATA[Featured photos]]></string>
     <string name="_bx_photos_page_block_title_sys_entry_context"><![CDATA[Posted in]]></string>
     <string name="_bx_photos_page_block_title_entry_context"><![CDATA[Posted in]]></string>
+  <string name="_bx_photos_panorama_close"><![CDATA[Show flat photo]]></string>
+  <string name="_bx_photos_panorama_help"><![CDATA[Drag or use the arrow keys to look around. Press Escape to return to the flat photo.]]></string>
+  <string name="_bx_photos_panorama_open"><![CDATA[View as a 360° photo]]></string>
+  <string name="_bx_photos_panorama_unavailable"><![CDATA[This photo can’t be displayed in 360° here.]]></string>
 
   <string name="_bx_photos_menu_set_title_view_entry"><![CDATA[Photo Actions]]></string>
     <string name="_bx_photos_menu_title_view_entry"><![CDATA[Photo Actions]]></string>
