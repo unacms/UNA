@@ -19,8 +19,7 @@ class BxPlyrModule extends BxDolModule
     public function serviceGetSettingsCheckerHelper()
     {
         bx_import('AdTag', $this->_aModule);
-        bx_import('FormCheckerHelper', $this->_aModule);
-        return 'BxPlyrFormCheckerHelper';
+        return BxDolStudioForm::getModuleCheckerHelper($this->_aModule);
     }
 }
 
