@@ -767,21 +767,37 @@ class ApiV2Test extends ApiV2TestCase
         }
         $this->assertGreaterThan(0, $iImageId);
         $this->assertTrue($oCmts->getQueryObject()->saveImages($oCmts->getSystemId(), (int)$aInfo['cmt_id'], $iImageId));
-        $aBefore = $this->http('GET', $sPath, $aUser);
-        $aParent = array_column($aBefore['json']['items'], null, 'id')[$sRoot];
-        $this->assertTrue($aParent['viewer']['can_delete_content']);
-        $this->assertCount(1, $aParent['attachments']);
+        // A synthetic account keeps the fixture separate from real assistant connections.
+        $oMarks = BxDolAgentMarkQuery::getInstance();
+        $sTable = $oCmts->getSystemInfo()['table'];
+        $iRow = (int)$aInfo['cmt_id'];
+        $iAccount = -random_int(1, 2147483647);
+        $sRef = bin2hex(random_bytes(12));
+        $this->assertSame(1, $oMarks->addClient($iAccount, $sRef, 'Test assistant', time()));
+        try {
+            $aClient = $oMarks->getClient($iAccount, $sRef);
+            $oMarks->setMark($sTable, $iRow, $aClient['id'], 1, time());
+            $aBefore = $this->http('GET', $sPath, $aUser);
+            $aParent = array_column($aBefore['json']['items'], null, 'id')[$sRoot];
+            $this->assertTrue($aParent['viewer']['can_delete_content']);
+            $this->assertCount(1, $aParent['attachments']);
+            $this->assertSame('Test assistant', $aParent['agent']['name'] ?? null);
 
-        $aDelete = $this->http('DELETE', 'comments/' . $sRoot . '/content', $aUser);
-        $this->assertSame(204, $aDelete['status'], $aDelete['body']);
-        $aResult = $this->http('GET', $sPath, $aAdmin);
-        $this->assertSame(200, $aResult['status'], $aResult['body']);
-        $this->assertSchema('Page_Comment', $aResult['json']);
-        $aItems = array_column($aResult['json']['items'], null, 'id');
-        $this->assertSame('Sibling', $aItems[$sOther]['body']);
-        $aRoot = $aItems[$sRoot];
-        $this->assertTrue($aRoot['content_deleted']);
-        $this->assertNull($aRoot['author']);
+            $aDelete = $this->http('DELETE', 'comments/' . $sRoot . '/content', $aUser);
+            $this->assertSame(204, $aDelete['status'], $aDelete['body']);
+            $aResult = $this->http('GET', $sPath, $aAdmin);
+            $this->assertSame(200, $aResult['status'], $aResult['body']);
+            $this->assertSchema('Page_Comment', $aResult['json']);
+            $aItems = array_column($aResult['json']['items'], null, 'id');
+            $this->assertSame('Sibling', $aItems[$sOther]['body']);
+            $aRoot = $aItems[$sRoot];
+            $this->assertTrue($aRoot['content_deleted']);
+            $this->assertNull($aRoot['author']);
+            $this->assertNull($aRoot['agent']);
+            $this->assertSame([], $oMarks->getMarks($sTable, [$iRow]));
+        } finally {
+            $oMarks->deleteAccount($iAccount);
+        }
         $this->assertSame(_t('_sys_cmts_deleted'), $aRoot['body']);
         $this->assertSame([], $aRoot['attachments']);
         $this->assertFalse($aRoot['viewer']['can_edit']);

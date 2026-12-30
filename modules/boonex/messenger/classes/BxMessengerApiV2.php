@@ -139,6 +139,7 @@ class BxMessengerApiV2
         $aJots = array_reverse($this->_oModule->_oDb->getJotsByLotId(['lot' => $this->_id($aLot), 'mode' => 'prev', 'start' => $oReq->cursorBefore(), 'limit' => $iLimit + 1]));
         $aPage = array_slice($aJots, 0, $iLimit);
         BxDolApiV2Map::primeBadges(array_map('intval', array_column($aPage, $CNF['FIELD_MESSAGE_AUTHOR'])));
+        BxDolAgentMark::prime($CNF['TABLE_MESSAGES'], array_column($aPage, $CNF['FIELD_MESSAGE_ID']));
 
         // a deleted message the site keeps as "deleted" has nothing to show
         $aItems = [];
@@ -536,6 +537,7 @@ class BxMessengerApiV2
         return [
             'id' => BxDolApiV2Map::id($iId),
             'author' => BxDolApiV2Map::profileSummary((int)$aJot[$CNF['FIELD_MESSAGE_AUTHOR']]),
+            'agent' => BxDolAgentMark::getApiV2($CNF['TABLE_MESSAGES'], $iId),
             'mine' => (int)$aJot[$CNF['FIELD_MESSAGE_AUTHOR']] === (int)$iViewerId,
             'can_edit' => $this->_canChange($aJot, $iViewerId, 'isAllowedToEditJot'),
             'can_delete' => $this->_canChange($aJot, $iViewerId, 'isAllowedToDeleteJot'),
@@ -590,6 +592,7 @@ class BxMessengerApiV2
                 'properties' => [
                     'id' => $aId,
                     'author' => $aProfileOrNull,
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'mine' => ['type' => 'boolean', 'description' => 'Sent by the viewer'],
                     'can_edit' => ['type' => 'boolean', 'description' => 'PATCH of it would be accepted'],
                     'can_delete' => ['type' => 'boolean', 'description' => 'DELETE of it would be accepted'],
@@ -614,6 +617,8 @@ class BxMessengerApiV2
                 'properties' => ['kind' => ['type' => 'string', 'description' => 'One of GET /reactions'], 'count' => ['type' => 'integer', 'minimum' => 1]],
             ],
             'Page_ChatMessage' => BxDolApiV2Map::pageSchema('ChatMessage'),
+            // also declared by other v2 classes, which a site may not have
+            'AgentMark' => BxDolApiV2Map::agentMarkSchema(),
             // also declared by the Timeline, which a site may not have
             'Media' => BxDolApiV2Map::mediaSchema(),
             'Variant' => BxDolApiV2Map::variantSchema(),

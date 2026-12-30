@@ -81,6 +81,14 @@ class BxDolMcpServer
     public static function serve()
     {
         $sMethod = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+        // the address opened as a page: an assistant given it as a link reads there how to connect. A client that
+        // opens a stream asks for text/event-stream, and gets the 405 below.
+        if ($sMethod === 'GET' && self::isEnabled() && stripos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/event-stream') === false) {
+            self::serveGuide();
+            return;
+        }
+
         BxDolApiV2Router::takeRequest();
 
         if ($sMethod !== 'POST') {
@@ -309,11 +317,12 @@ class BxDolMcpServer
     }
 
     /**
-     * How to connect to this site, for an assistant to read: a person gives theirs the link (Connectors).
+     * How to connect to this site, for an assistant to read: a person gives theirs the link (Connectors). It is the
+     * server's own address (see serve); api_mcp.php?_guide=1, given out before, answers too.
      */
     public static function getGuideUrl()
     {
-        return BX_DOL_URL_ROOT . 'api_mcp.php?_guide=1';
+        return self::getResourceUrl();
     }
 
     public static function serveGuide()
@@ -388,8 +397,10 @@ class BxDolMcpServer
 
         // a client of an earlier version: `initialize`, then requests that name no version in `_meta`
         $bInitialize = !self::_isCurrentVersion($oParams, $sHeaderVersion);
-        if ($sMethod === 'initialize')
+        if ($sMethod === 'initialize') {
+            BxDolAgentMark::connect($this->_oAuth);
             return self::_result($mId, $this->_initializeResult($oParams));
+        }
 
         if ($bInitialize) {
             if ($sHeaderVersion !== null && $sHeaderVersion !== '' && !in_array($sHeaderVersion, self::INITIALIZE_VERSIONS, true))
@@ -400,6 +411,11 @@ class BxDolMcpServer
         }
         elseif (($aProtocolError = self::protocolError($oParams)) !== null)
             return self::_error($mId, $aProtocolError[0], $aProtocolError[1], $aProtocolError[2]);
+
+        // what a client of the current version opens with: it is listed among the person's assistants before it calls
+        // a tool, and not when its request was refused above
+        if ($sMethod === 'server/discover' || $sMethod === 'tools/list')
+            BxDolAgentMark::connect($this->_oAuth);
 
         // how long a client may keep a list: a field of the current version only
         $aCache = $bInitialize ? [] : ['ttlMs' => 3600000, 'cacheScope' => 'private'];
@@ -541,6 +557,9 @@ class BxDolMcpServer
         // what the tool changes is written to the Studio log under the MCP protocol
         BxDolAdminLog::setProtocol('mcp');
         try {
+            // and what it adds is marked as this assistant's
+            BxDolAgentMark::enter($this->_oAuth);
+
             if ($aTool['kind'] === 'upload')
                 return $this->_callUploadTool($aArgs);
             return $aTool['kind'] === 'api' ? $this->_callApiTool($aTool, $aArgs) : $this->_callAgentTool($aTool, $aArgs);
@@ -554,6 +573,7 @@ class BxDolMcpServer
             return self::toolError($aTool['kind'] === 'api' ? 'Something went wrong on the server' : $e->getMessage());
         }
         finally {
+            BxDolAgentMark::leave();
             BxDolAdminLog::setProtocol('');
         }
     }

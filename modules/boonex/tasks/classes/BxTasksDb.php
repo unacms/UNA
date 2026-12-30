@@ -1303,6 +1303,21 @@ class BxTasksDb extends BxBaseModTextDb
     }
 
     /**
+     * Takes a given number of a community, when none of its tasks has it: the counter goes on from
+     * the highest one. Call it under the community's lock.
+     */
+    public function takeNumber($iContextId, $iNumber)
+    {
+        $CNF = &$this->_oConfig->CNF;
+
+        $aBindings = ['id' => (int)$iContextId, 'number' => (int)$iNumber];
+        if($this->getOne("SELECT `" . $CNF['FIELD_ID'] . "` FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_NUMBER_CONTEXT'] . "` = :id AND `" . $CNF['FIELD_NUMBER'] . "` = :number LIMIT 1", $aBindings))
+            return false;
+
+        return $this->query("UPDATE `" . $CNF['TABLE_CONTEXTS'] . "` SET `last_number` = GREATEST(`last_number`, :number) WHERE `id` = :id", $aBindings) !== false;
+    }
+
+    /**
      * Gives a task its number, once: a number never changes, even when the task moves to another community.
      */
     public function setTaskNumber($iContentId, $iContextId, $iNumber)
@@ -2075,13 +2090,15 @@ class BxTasksDb extends BxBaseModTextDb
         return true;
     }
 
-    /** What a deleted task leaves: its dependencies both ways and its named values. */
+    /** What a deleted task leaves: its dependencies both ways, its named values and the marks of assistants. */
     public function deleteBoardData($iId)
     {
         $CNF = &$this->_oConfig->CNF;
 
         $this->query("DELETE FROM `" . $CNF['TABLE_DEPENDENCIES'] . "` WHERE `task_id` = :id OR `depends_on` = :other", ['id' => (int)$iId, 'other' => (int)$iId]);
         $this->query("DELETE FROM `" . $CNF['TABLE_TASK_META'] . "` WHERE `task_id` = :id", ['id' => (int)$iId]);
+        BxDolAgentMark::remove($CNF['TABLE_ENTRIES'], $iId);
+        BxDolAgentMark::remove($CNF['MARK_CLAIM'], $iId);
         return true;
     }
 

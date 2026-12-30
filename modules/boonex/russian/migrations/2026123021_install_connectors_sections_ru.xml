@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_api_tokens_txt_info" old_md5="399a0967dc79420e17b28e550506f9c4"><![CDATA[Разрешите ИИ-ассистенту читать этот сайт и публиковать здесь за вас. Он может только то, что можете вы сами.]]></string_upd>
+    <string_upd name="_sys_api_tokens_txt_info_operator" old_md5="a015e3c7e05eff763c65eb47afa632b1"><![CDATA[Разрешите ИИ-ассистенту читать этот сайт и публиковать здесь за вас. Вы оператор, поэтому он получит и операторские инструменты, включённые в Studio > Agents > Tools, которые могут изменить на сайте что угодно.]]></string_upd>
+    <string_upd name="_sys_api_mcp_clients_txt_web" old_md5="c9fafb933cd7c83e3cb0e52fe98161d7"><![CDATA[В настройках ассистента добавьте свой коннектор с этим адресом и войдите.]]></string_upd>
+    <string_upd name="_sys_api_mcp_clients_txt_any" old_md5="c75897abc407edb4619a290b8fc08607"><![CDATA[Отправьте ассистенту это сообщение. Он подключится сам, вам останется войти.]]></string_upd>
+    <string_upd name="_sys_agents_clients" old_md5="9d6c2ca96db95195cb2b14780323f1dc"><![CDATA[Подключённые ассистенты]]></string_upd>
+    <string_upd name="_sys_agents_clients_txt_info" old_md5="9e03df5f1b534c2ebde4497b4cfbd308"><![CDATA[То, что публикует ассистент, выходит под вашим именем. Какой ассистент это сделал, видите только вы. Чтобы видели все, включите «Показывать другим».]]></string_upd>
+    <string_add name="_sys_api_mcp_clients_txt_web_title"><![CDATA[Веб-версия]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_web_for"><![CDATA[Claude, ChatGPT и другие ИИ-чаты, в которые можно добавить коннектор]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_app_title"><![CDATA[Программа на компьютере]]></string_add>
+    <string_add name="_sys_api_mcp_clients_txt_app_for"><![CDATA[Claude Code, Codex, Cursor и другие ассистенты для кода]]></string_add>
+    <string_add name="_sys_connectors_txt_advanced"><![CDATA[Токены доступа и подключённые сайты]]></string_add>
+    <string_add name="_sys_connectors_txt_tokens"><![CDATA[Токены доступа]]></string_add>
+    <string_add name="_sys_connectors_txt_tokens_info"><![CDATA[Для инструментов разработчика, которые не умеют входить. Большинству ассистентов токен не нужен.]]></string_add>
+    <string_add name="_sys_agents_clients_btn_disconnect"><![CDATA[Отключить]]></string_add>
+    <string_del name="_sys_api_mcp_clients_txt_title"></string_del>
+    <string_del name="_sys_api_mcp_clients_txt_command"></string_del>
+    <string_del name="_sys_api_mcp_clients_btn_add_to"></string_del>
+</resources>

@@ -81,7 +81,8 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
                     'content' => $sAuthorName
                 ]
             ],
-            'badges' => $sAuthorBadges
+            'badges' => $sAuthorBadges,
+            'agent' => BxDolAgentMark::getCode($this->_aCmtsSystem['table'], (int)$this->_aCmt['cmt_id'], $this->_oTemplate)
         ]);
 
         return $this->getUnitMetaItemCustom($sResult);

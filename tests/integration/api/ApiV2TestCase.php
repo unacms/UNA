@@ -20,6 +20,9 @@ abstract class ApiV2TestCase extends BxDolIntegrationTestCase
     protected static $_sRateLimit = null;
 
     protected $_aTokens = [];
+    /** Personal tokens of the assistants a test made (agentToken()), and the MCP server's switch before them. */
+    protected $_aAgents = [];
+    protected $_sAgentsMcp = null;
     protected $_iNotificationsFrom = null;
     protected $_sApiEnable;
     protected $_sApiV2Enable;
@@ -48,6 +51,12 @@ abstract class ApiV2TestCase extends BxDolIntegrationTestCase
         }
         if ($this->_iNotificationsFrom !== null)
             $oDb->query("DELETE FROM `bx_notifications_events` WHERE `id` > :i", ['i' => $this->_iNotificationsFrom]);
+        foreach ($this->_aAgents as list($iId, $iAccountId)) {
+            BxDolApiTokens::revoke($iId, $iAccountId);
+            BxDolAgentMark::onAccountDelete($iAccountId);
+        }
+        if ($this->_sAgentsMcp !== null && $this->_sAgentsMcp !== 'on')
+            setParam(BxDolMcpServer::OPTION_ENABLE, $this->_sAgentsMcp);
         foreach ($this->_aTokens as $sToken)
             $oDb->query("DELETE FROM `bx_oauth_access_tokens` WHERE `access_token` = :t", ['t' => $sToken]);
         if (getParam('sys_api_enable') !== $this->_sApiEnable)
@@ -167,6 +176,45 @@ abstract class ApiV2TestCase extends BxDolIntegrationTestCase
         ]);
         $this->_aTokens[] = $sToken;
         return $sToken;
+    }
+
+    /**
+     * An AI assistant of a profile's account: a personal token under the assistant's name, revoked after.
+     */
+    protected function agentToken(int $iProfileId, string $sName): string
+    {
+        $iAccountId = BxDolProfile::getInstance($iProfileId)->getAccountId();
+        $a = BxDolApiTokens::create($iAccountId, $sName, 30, null, $iProfileId);
+        $this->assertIsArray($a, is_string($a) ? $a : '');
+        $this->_aAgents[] = [$a['id'], $iAccountId];
+        if ($this->_sAgentsMcp === null && ($this->_sAgentsMcp = (string)getParam(BxDolMcpServer::OPTION_ENABLE)) !== 'on')
+            setParam(BxDolMcpServer::OPTION_ENABLE, 'on');
+        return $a['token'];
+    }
+
+    /** What a tool of the MCP server answers the assistant. */
+    protected function agentCall(string $sToken, string $sTool, array $aArguments): array
+    {
+        // starts the server
+        $this->http('GET', '');
+        $a = $this->raw('POST', '/api_mcp.php', ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'], json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => [
+            'name' => $sTool,
+            'arguments' => (object)$aArguments,
+            '_meta' => ['io.modelcontextprotocol/protocolVersion' => BxDolMcpServer::PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities' => new stdClass()],
+        ]]));
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertArrayHasKey('result', $a['json'], $a['body']);
+        $this->assertFalse($a['json']['result']['isError'] ?? false, $a['body']);
+        return $a['json']['result']['structuredContent'] ?? [];
+    }
+
+    /** Whether others see what the account's assistant adds from now on. */
+    protected function agentPublic(int $iProfileId, string $sName, bool $bPublic): void
+    {
+        $iAccountId = (int)BxDolProfile::getInstance($iProfileId)->getAccountId();
+        $iId = (int)BxDolDb::getInstance()->getOne("SELECT `id` FROM `sys_agents_clients` WHERE `account_id` = :a AND `name` = :n AND `ref` IS NOT NULL", ['a' => $iAccountId, 'n' => $sName]);
+        $this->assertGreaterThan(0, $iId, 'The assistant is in the account\'s list once it was used.');
+        $this->assertTrue(BxDolAgentMark::updateClient($iId, $iAccountId, ['public' => $bPublic ? 1 : 0]));
     }
 
     protected function requireModule(string $sName): void

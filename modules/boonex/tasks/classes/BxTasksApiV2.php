@@ -714,7 +714,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             '1. Read the task and its comments (getTask, listComments), then take it with a claim before you work: claimTask, or claimNextTask when the person asked you to take work from a queue. Never set In Progress yourself. `claimed`, `in_progress`, `in_review` or `blocked` means leave it. renewTaskClaim gives more time.',
             '2. When you can\'t go on without a person, askTaskQuestion and stop working on it.',
             '3. When you finish, comment what was done, then set the state with updateTask (getTaskChoices has the ids): In Review when a person has to check it, Done otherwise. When you stop before that, comment where you stopped and releaseTaskClaim.',
-            '4. A claim of your own profile that you did not make in this conversation may be another assistant\'s: leave it unless the person says so.',
+            '4. A claim of your own profile that you did not make in this conversation may be another assistant\'s (`claim.agent` names it): leave it unless the person says so.',
         ]);
     }
 
@@ -2169,6 +2169,8 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
         $this->_aLists = $this->_oModule->_oDb->getListsByIds(array_column($aContents, $CNF['FIELD_TASKLIST']));
         $this->_oModule->primeIdentifiers($aContents);
         $this->_primeQuestions($aContents);
+        BxDolAgentMark::prime($CNF['TABLE_ENTRIES'], array_column($aContents, $CNF['FIELD_ID']));
+        BxDolAgentMark::prime($CNF['MARK_CLAIM'], array_column($aContents, $CNF['FIELD_ID']));
         $aContexts = [];
         foreach ($aContents as $aContent)
             if (($iPrivacy = (int)$aContent[$CNF['FIELD_ALLOW_VIEW_TO']]) < 0)
@@ -2269,6 +2271,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             'list_id' => BxDolApiV2Map::idOrNull($aList ? $iListId : 0),
             'list_title' => $iContextId ? ($aList ? trim((string)$aList[$CNF['FIELD_LIST_TITLE']]) : BxDolApiV2Map::text(_t('_bx_tasks_txt_list_inbox'))) : null,
             'author' => $iAuthorId > 0 ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
+            'agent' => BxDolAgentMark::getApiV2($CNF['TABLE_ENTRIES'], $iId),
             'assignees' => array_values(array_filter(array_map(function ($iProfileId) { return BxDolProfile::getInstance($iProfileId) ? BxDolApiV2Map::profileSummary($iProfileId) : null; }, $aAssignees))),
             'due_at' => $iDue > 0 ? BxDolApiV2Map::date($iDue) : null,
             'completed' => (bool)$aContent[$CNF['FIELD_COMPLETED']],
@@ -2281,6 +2284,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
             'timer' => $iViewerId ? $this->_timer($this->_aTimers[$iId] ?? null) : null,
             'claim' => $iHolder && BxDolProfile::getInstance($iHolder) ? [
                 'holder' => BxDolApiV2Map::profileSummary($iHolder),
+                'agent' => BxDolAgentMark::getApiV2($CNF['MARK_CLAIM'], $iId),
                 'until' => BxDolApiV2Map::date((int)$aContent[$CNF['FIELD_LEASE_UNTIL']]),
             ] : null,
             'question' => $this->_question($aContent),
@@ -2371,6 +2375,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'list_id' => $aIdOrNull + ['description' => 'Its list in the context; null: the context\'s Inbox (or no context)'],
                     'list_title' => ['type' => ['string', 'null'], 'description' => 'Its list\'s title, the Inbox\'s as the site names it; null for one in no context'],
                     'author' => BxDolApiV2Map::profileOrNullSchema(),
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'assignees' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Profile'], 'description' => 'Who it is assigned to, the first assigned first'],
                     'due_at' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When it is due; null for no due date'],
                     'completed' => ['type' => 'boolean'],
@@ -2397,6 +2402,8 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                     'updated_at' => $aDate,
                 ],
             ],
+            // also declared by other v2 classes, which a site may not have
+            'AgentMark' => BxDolApiV2Map::agentMarkSchema(),
             'Page_Task' => BxDolApiV2Map::pageSchema('Task'),
             'TaskClaim' => [
                 'type' => 'object',
@@ -2404,6 +2411,7 @@ class BxTasksApiV2 extends BxBaseModTextApiV2
                 'required' => ['holder', 'until'],
                 'properties' => [
                     'holder' => ['$ref' => '#/components/schemas/Profile'],
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'until' => $aDate + ['description' => 'When the lease ends, unless it is renewed'],
                 ],
             ],

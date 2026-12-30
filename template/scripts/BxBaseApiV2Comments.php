@@ -260,6 +260,7 @@ class BxBaseApiV2Comments
                 $aUniqIds[(int)$aCmt['cmt_id']] = (int)$aCmt['cmt_unique_id'];
 
         BxDolApiV2Map::primeBadges(array_column($aCmts, 'cmt_author_id'));
+        BxDolAgentMark::prime($oCmts->getSystemInfo()['table'], array_column($aCmts, 'cmt_id'));
 
         // the viewer's reactions to the page's comments, in one query
         $iViewerId = (int)bx_get_logged_profile_id();
@@ -315,7 +316,8 @@ class BxBaseApiV2Comments
             'target_id' => BxDolApiV2Map::id($iItemId),
             'parent_id' => $iParentId ? BxDolApiV2Map::id($this->_uniqId($oCmts, $iParentId, $aUniqIds)) : null,
             'depth' => (int)$aCmt['cmt_level'],
-            'author' => $iAuthorId > 0 && !$bAutomated ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
+            'author' => !$bDeleted && $iAuthorId > 0 && !$bAutomated ? BxDolApiV2Map::profileSummary($iAuthorId) : null,
+            'agent' => !$bDeleted && !$bAutomated ? BxDolAgentMark::getApiV2($oCmts->getSystemInfo()['table'], (int)$aCmt['cmt_id']) : null,
             'automated' => $bAutomated,
             'content_deleted' => $bDeleted,
             'body' => $this->_commentText($oCmts, $sHtml),
@@ -460,6 +462,7 @@ class BxBaseApiV2Comments
                     'depth' => ['type' => 'integer', 'description' => '0 for a top-level comment, 1 for a reply, and so on'],
                     'author' => $aProfileOrNull + ['description' => 'Who wrote it, or null for an automated or deleted comment'],
                     'content_deleted' => ['type' => 'boolean', 'description' => 'The comment is a placeholder. Its replies and ID are retained.'],
+                    'agent' => BxDolApiV2Map::agentMarkOrNullSchema(),
                     'automated' => ['type' => 'boolean', 'description' => 'True for a line the site wrote itself, such as a task\'s activity ("Eric Novak completed the task"): no author, and the viewer may not reply to, react to, edit or delete it, as on the site; false otherwise'],
                     'body' => ['type' => 'string', 'description' => 'Plain text: one line per paragraph or line break'],
                     'body_html' => ['type' => 'string', 'description' => 'The text as HTML, filtered by the site; sanitize it again before display'],
@@ -470,6 +473,8 @@ class BxBaseApiV2Comments
                     'viewer' => ['oneOf' => [['$ref' => '#/components/schemas/ItemViewer'], ['type' => 'null']], 'description' => 'What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests'],
                 ],
             ],
+            // also declared by other v2 classes, which a site may not have
+            'AgentMark' => BxDolApiV2Map::agentMarkSchema(),
             'Page_Comment' => BxDolApiV2Map::pageSchema('Comment'),
             'NewComment' => [
                 'type' => 'object',

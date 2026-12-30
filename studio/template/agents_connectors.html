@@ -5,16 +5,9 @@
             <div class="bx-informer-content">__txt_info__</div>
         </div>
     </div>
-    <div class="bx-agents-connectors-url mx-4 mb-4">
-        <label for="bx-agents-connectors-url" class="block mb-1 bx-def-font-grayed">__txt_mcp_url__</label>
-        <div class="flex items-center gap-2">
-            <input type="text" id="bx-agents-connectors-url" class="bx-def-font-inputs bx-form-input-text flex-1 min-w-0" readonly="readonly" value="__mcp_url__" onclick="this.select()" />
-            <button type="button" class="bx-btn bx-btn-small" onclick="var o = $(this).prev('input'); o.select(); if (navigator.clipboard) navigator.clipboard.writeText(o.val());">__txt_copy__</button>
-        </div>
-        __clients__
-    </div>
+    <div class="mx-4 mb-4">__clients__</div>
     <div class="bx-agents-connectors-tokens">
-        <div class="bx-def-font-h3 mx-4 mt-6 mb-2">__txt_tokens__</div>
+        <h3 class="mx-4 mt-6 mb-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">__txt_tokens__</h3>
         __grid__
     </div>
 </div>

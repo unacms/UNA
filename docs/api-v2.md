@@ -1546,6 +1546,15 @@ once a minute), a few hundred once after a change.
   answers 401; consenting again without the box lets an OAuth grant follow the current profile
   again, and disconnecting the app forgets it.
 
+**Which assistant did it.** What a tool call of the MCP server adds (a chat message, a task, a
+comment, a task's claim) stays the person's own and is marked with the assistant's connection:
+`agent` of ChatMessage, Task, Comment and TaskClaim (`name`, `public`), null for what no assistant
+added. Each connection of an account is a row of `sys_agents_clients`, which the person names in
+account settings > Connectors, from the moment it connects. Only they see its marks until they turn "Show to others" on there;
+the choice is kept in each mark (`sys_agents_marks`), so it changes nothing added before. Requests
+to API v2 itself leave no marks, with a token or without. See `BxDolAgentMark`; a module marks its
+own records with `BxDolAgentMark::add()` after the insert, and removes them with `remove()`.
+
 Native apps sign in with the authorization code flow and PKCE (S256) in the system browser, and
 get the code back on a loopback port (RFC 8252). `bx_oauth` has the client `una-desktop` (no
 secret) built in for this (`BxOAuthUserCredentialsStorage::NATIVE_APP_CLIENTS`: its title, its
@@ -1626,7 +1635,8 @@ rewrites for `/api/mcp` and the two `/.well-known/` documents. On a server witho
 gets every path that is no file, answers them too. The file itself (`/api_mcp.php`) is an address as
 well; its metadata names that address, since a client refuses metadata for another one.
 
-**The guide.** `api_mcp.php?_guide=1` (`template/api_mcp_guide.html`, Markdown) tells an assistant how to
+**The guide.** `/api/mcp` opened with GET (`template/api_mcp_guide.html`, Markdown; a GET that accepts
+`text/event-stream` gets 405, and `api_mcp.php?_guide=1` answers too) tells an assistant how to
 connect to this site, with its address, by signing in or with a token, and how the modules' tools work.
 Connectors gives people the line to send to theirs. The starter set of the installer has `bx_oauth`, for
 signing in.

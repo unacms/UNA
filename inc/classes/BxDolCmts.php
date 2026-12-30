@@ -1204,6 +1204,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         foreach($mixedCmtId as $iCmtId)
             $this->_oQuery->deleteCmtIds($this->_aSystem['system_id'], $iCmtId);
+
+        BxDolAgentMark::remove($this->_aSystem['table'], $mixedCmtId);
     }
 
     /**
@@ -1736,6 +1738,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         if ($bKeepReplies) {
             if (!$this->_oQuery->removeCommentContent($iObjId, $iCmtId, $aCmt['cmt_author_id']))
                 return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            // The replies still need the comment ID, so deleteUniqueIds() will not clear this attribution.
+            BxDolAgentMark::remove($this->_aSystem['table'], $iCmtId);
         } else {
             if (!$this->_oQuery->removeComment($iObjId, $iCmtId, $iCmtPrntId))
                 return ['msg' => _t('_cmt_err_cannot_perform_action')];
@@ -2851,6 +2856,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         if(!$bItem || (int)$mixedItem['cmt_replies'] > 0) {
             $aItems = $this->_oQuery->getStructure($this->_iId, $this->_iAuthorId, $iCmtId, $aBp['filter'], $aBp['order']);
             if(!empty($aItems)) {
+                BxDolAgentMark::prime($this->_aSystem['table'], array_column($aItems, 'cmt_id'));
+
                 if($bItem && $iLevel < (int)$this->_aSystem['number_of_levels']) {
                     $iPassLevel = $iLevel + 1;
                     $aPassStructure = &$aStructure[$sCmtIndex]['items'];
@@ -2894,7 +2901,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         $aDataApi = array_merge($aData, [
             'cmt_url' => bx_api_get_relative_url($this->getItemUrlApi($aData['cmt_id'])),
             'author_data' => $bDeleted ? $this->getDeletedAuthorData() : BxDolProfile::getData($iAuthorId),
-            'author_badges' => $bDeleted ? [] : BxDolProfile::getInstanceMagic($iAuthorId)->getBadges()
+            'author_badges' => $bDeleted ? [] : BxDolProfile::getInstanceMagic($iAuthorId)->getBadges(),
+            'agent' => $bDeleted ? null : BxDolAgentMark::get($this->_aSystem['table'], (int)($aData['cmt_id'] ?? 0))
         ]);
 
         $sModule = $this->_aSystem['module'];
