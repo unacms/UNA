@@ -125,6 +125,11 @@ class BxEventsDb extends BxBaseModGroupsDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    public function deleteProfileCalendarSettings($iProfileId)
+    {
+        return $this->query("DELETE FROM `bx_events_profile_calendars` WHERE `profile_id` = :id", ['id' => (int)$iProfileId]);
+    }
+
     public function getProfileCalendarSettings($iProfileId)
     {
         return $this->getRow("SELECT * FROM `bx_events_profile_calendars` WHERE `profile_id` = :id",

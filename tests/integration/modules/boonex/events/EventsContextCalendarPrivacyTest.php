@@ -245,8 +245,10 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
             $this->assertSame('', $this->_oEvents->serviceProfileCalendarSettings($iOwner));
             $this->assertSame([], $this->_oEvents->serviceGetCalendarEntries($iOwner));
             $this->assertSame([], $this->_oEvents->serviceCalendarData($aParams));
+            $this->assertSame('', $this->_oEvents->serviceCalendar(['profile_id' => $iOwner]));
             $this->assertTrue($oDb->saveProfileCalendarSettings($iOwner, true, '#116644', ''));
             $this->assertTrue($this->_oEvents->serviceCanShareProfileCalendar($iOwner));
+            $this->assertStringContainsString('calendar_data', $this->_oEvents->serviceCalendar(['profile_id' => $iOwner]));
             $sCalendar = $oPeople->serviceEntityCalendar($oProfile->getContentId());
             $this->assertStringContainsString('profile_calendar_data', $sCalendar);
             $this->assertStringNotContainsString('save_event_calendar_', $sCalendar);
@@ -267,6 +269,21 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
             $oDb->query("DELETE FROM `bx_events_profile_calendars` WHERE `profile_id` = :id", ['id' => $iOwner]);
             if ($aOriginal)
                 $oDb->query("INSERT INTO `bx_events_profile_calendars` SET " . $oDb->arrayToSQL($aOriginal));
+        }
+    }
+
+    public function testRemovingAProfileClearsOnlyItsCalendarSettings(): void
+    {
+        $this->bxLoginAsAdmin();
+        $aGroup = $this->createGroup((int)bx_get_logged_profile_id(), (int)$this->bxAccount('admin')->id(), 'Calendar cleanup', BX_DOL_PG_ALL);
+        $iGroup = $aGroup['profile_id'];
+        $oDb = $this->_oEvents->_oDb;
+        try {
+            $this->assertTrue($oDb->saveProfileCalendarSettings($iGroup, true, '#110022', ''));
+            $this->_oEvents->serviceDeleteProfileFromFansAndAdmins($iGroup);
+            $this->assertSame(['shared' => 0, 'joined_color' => '', 'group_color' => ''], $oDb->getProfileCalendarSettings($iGroup));
+        } finally {
+            $oDb->deleteProfileCalendarSettings($iGroup);
         }
     }
 

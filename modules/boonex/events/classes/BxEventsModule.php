@@ -344,9 +344,17 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
     public function serviceCanShareProfileCalendar($iProfileId)
     {
         $oProfile = $iProfileId > 0 ? BxDolProfile::getInstance($iProfileId) : false;
+        // Owners and moderators can pass profile checks without loading the event privacy policy.
         return $oProfile && $oProfile->isActive() && $oProfile->isActAsProfile()
             && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED
-            && !empty($this->_oDb->getProfileCalendarSettings($iProfileId)['shared']);
+            && !empty($this->_oDb->getProfileCalendarSettings($iProfileId)['shared'])
+            && BxDolPrivacy::getObjectInstance($this->_oConfig->CNF['OBJECT_PRIVACY_VIEW']);
+    }
+
+    public function serviceDeleteProfileFromFansAndAdmins($iProfileId)
+    {
+        parent::serviceDeleteProfileFromFansAndAdmins($iProfileId);
+        $this->_oDb->deleteProfileCalendarSettings($iProfileId);
     }
 
     public function serviceProfileCalendarSettings($iProfileId)
@@ -700,6 +708,13 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
 
         if(!isset($aData['type']))
             $aData['type'] = 'browse';
+
+        if ($aData['type'] === 'joined') {
+            $iViewer = (int)bx_get_logged_profile_id();
+            $iProfileId = ($aData['profile_id'] ?? '') === '{profile_id}' ? $iViewer : (int)($aData['profile_id'] ?? 0);
+            if (!$iProfileId || ($iProfileId !== $iViewer && !$this->serviceCanShareProfileCalendar($iProfileId)))
+                return $this->_bIsApi ? [] : '';
+        }
 
         $oCalendar = new BxTemplCalendar([
             'eventSources' => [
