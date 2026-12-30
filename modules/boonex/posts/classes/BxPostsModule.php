@@ -29,7 +29,9 @@ class BxPostsModule extends BxBaseModTextModule
     // Resolve a local event without scraping the site or persisting a private preview.
     protected function _addLink(&$oForm)
     {
-        $sUrl = $oForm->getCleanValue('url');
+        $sUrl = trim($oForm->getCleanValue('url'));
+        if (BxDolApiV2Targets::relativeUrl($sUrl) === null)
+            $sUrl = $this->_extractAttachLinkUrl($sUrl, true);
         $aLinks = $this->visibleAttachmentLinks([['url' => $sUrl]]);
         if (!$aLinks)
             return ['message' => _t('_sys_txt_error_occured')];

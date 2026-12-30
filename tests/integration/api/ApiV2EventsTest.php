@@ -204,13 +204,19 @@ class ApiV2EventsTest extends ApiV2TestCase
         $this->assertSame([], $oPosts->_oTemplate->getTmplVarsAttachedLinks([$aHidden]));
         $this->bxLoginAsUser();
         $this->assertArrayHasKey('message', $oPosts->addAttachLink(['url' => $aHidden['url']]));
-        $aAdded = $oPosts->addAttachLink(['url' => $aDuplicate['url'] . '&from=editor']);
-        $this->assertNotEmpty($aAdded['id']);
-        try {
-            $this->assertSame($aPublic['url'], $aAdded['url']);
-            $this->assertNotEmpty($aAdded['item']);
-        } finally {
-            $oPosts->_oDb->deleteLink($aAdded['id']);
+        $this->assertArrayHasKey('message', $oPosts->addAttachLink(['url' => 'See ' . $aHidden['url']]));
+        $oExtract = new ReflectionMethod($oPosts, '_extractAttachLinkUrl');
+        $this->assertSame('http://www.example.invalid/event', $oExtract->invoke($oPosts, 'See www.example.invalid/event', true));
+        $this->assertSame('http://www.example.invalid:8080/event', $oExtract->invoke($oPosts, 'See www.example.invalid:8080/event', true));
+        foreach ([$aDuplicate['url'] . '&from=editor', 'See ' . $aDuplicate['url'], 'See ' . $aPublic['url']] as $sUrl) {
+            $aAdded = $oPosts->addAttachLink(['url' => $sUrl]);
+            $this->assertNotEmpty($aAdded['id']);
+            try {
+                $this->assertSame($aPublic['url'], $aAdded['url']);
+                $this->assertNotEmpty($aAdded['item']);
+            } finally {
+                $oPosts->_oDb->deleteLink($aAdded['id']);
+            }
         }
 
         $aCards = $oPosts->_oTemplate->getTmplVarsAttachedLinks([$aHidden, $aPublic, $aDuplicate]);
