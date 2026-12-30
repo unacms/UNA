@@ -70,6 +70,16 @@ class ModuleCloneTest(unittest.TestCase):
                     self.assertIn(('function _getMenuItem' + verb + 'Journal(').encode(), menu)
                     self.assertIn((verb.lower() + '-journal').encode(), enable)
 
+    def test_refuses_shared_schema_and_hook_before_writing_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'ballots.zip'
+            with self.assertRaisesRegex(ValueError, 'Shared API schema'):
+                clone.build('polls', 'ballots', archive)
+            self.assertFalse(archive.exists())
+        hook = 'public function apiV2ItemPolls($module, $ids)'
+        with self.assertRaisesRegex(ValueError, 'Shared API hook'):
+            clone.rename_api(hook, hook, 'poll', 'ballot')
+
     def test_rejects_shared_api_identifiers(self):
         op = "BxDolApiV2Operation(method: 'GET', path: '/tasks', id: 'listTasks')"
         shared_path = op.replace('/tasks', '/task-lists')

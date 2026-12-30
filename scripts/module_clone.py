@@ -68,6 +68,11 @@ def rewrite_sql(text, rename):
 
 
 def rename_api(original, text, single, new_single):
+    # Shared API schemas and cross-module hooks have stable names outside the clone.
+    if re.search(r'\bBxDolApiV2Map::' + single + r'Schemas\s*\(', original, re.I):
+        raise ValueError('Shared API schema needs a dedicated mapping')
+    if re.search(r'\bfunction\s+apiV2Item\w*' + single.title() + r's?\s*\(', original):
+        raise ValueError('Shared API hook needs a dedicated mapping')
     # Keep inherited helpers such as _withPost, _editPost and _checkPostInContext.
     text = re.sub(r'\b_[a-zA-Z0-9_]+\b|' + single.title() + r'(?=[A-Z]|s?\b)',
                   lambda m: m[0] if m[0].startswith('_') else new_single.title(), text)

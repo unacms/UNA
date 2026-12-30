@@ -16,7 +16,7 @@ The ZIP contains a source tree under `modules/boonex/notes/`. Review it before e
 - Compare the generated install, enable, disable and uninstall SQL against the original. Verify that table prefixes, routes, object names and API operations are unique across every vendor on the destination site. Local directory names cannot establish this for a different installation. Check references to shared services, including Timeline, the creation menu and Notifications.
 - Review PHP, JavaScript and templates for dynamically constructed names. The tool rewrites common identifiers and serialized SQL strings. It cannot infer the intent of arbitrary code or prove that a clone is safe to install.
 
-The generator renames dynamic Edit and Delete handlers, API kinds, nouns and upload purposes. It refuses a module if its API v2 operation attributes use an unknown format or a generated path, operation ID or recognized constant still conflicts with the source. Tasks has independent routes and needs a dedicated mapping. Compare the result with other installed modules too.
+The generator renames dynamic Edit and Delete handlers, API kinds, nouns and upload purposes. It refuses a module if its API v2 operation attributes use an unknown format or a generated path, operation ID or recognized constant still conflicts with the source. Tasks has independent routes and needs a dedicated mapping. Polls also needs a dedicated mapping because it shares its schema and item hook with Timeline. The generator refuses that clone before writing a ZIP. Compare the result with other installed modules too.
 
 ## Rehearsal
 
