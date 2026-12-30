@@ -1109,7 +1109,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     continue;
 
                 $iCurrent = $iIndex;
-                if(strcmp($aImage['src'], $sImageSelected) == 0 || strcmp($aImage['src_orig'], $sImageSelected) == 0)
+                if ($sImageSelected && !isset($aTmplVarsImages[0]) && ($aImage['src'] === $sImageSelected || $aImage['src_orig'] === $sImageSelected))
                     $iCurrent = 0;
 
                 $sImage = !empty($aImage['src_orig']) ? $aImage['src_orig'] : $aImage['src'];

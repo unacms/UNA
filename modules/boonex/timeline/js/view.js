@@ -589,10 +589,16 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
         displayMode: 'box',
         onBeforeHide: function() {
             bClosed = true;
-            if (restoreActions)
+            if (restoreActions) {
                 restoreActions();
+                restoreActions = null;
+            }
         },
         onLoad: function(oPopup) {
+            // dolPopupAjax may call onLoad once for each uncached gallery image.
+            if (bClosed || restoreActions)
+                return;
+
             var sClassImages = $this.sSP + '-bview-images';
             var sClassImage = $this.sSP + '-bview-image';
             var oParent = $(oPopup).find('.' + sClassImages);
@@ -600,7 +606,7 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
             if(oParent.length > 0 && oParent.find('.' + sClassImage).length > 1)
                 $this.initFlickityImages(oParent, '.' + sClassImage);
 
-            if (!bClosed && sMode === 'photo')
+            if (sMode === 'photo')
                 restoreActions = $this.showPhotoActions(oPopup, oLink, iId);
         }
     });
@@ -643,6 +649,13 @@ BxTimelineView.prototype.showPhotoActions = function(oPopup, oLink, iId)
                 oLocation.marker.replaceWith(oLocation.element);
         });
     };
+};
+
+// These actions edit or replace the underlying feed card. Restore its controls first.
+BxTimelineView.prototype._closePhotoPreview = function(iId)
+{
+    var sId = this._getHtmlId('item_popup', this._oRequestParams, {whole: false}) + iId;
+    $(sId).filter(':visible').has('[data-photo-event]').dolPopupHide();
 };
 
 BxTimelineView.prototype.commentItem = function(oLink, sSystem, iId)
@@ -701,6 +714,7 @@ BxTimelineView.prototype.onStickPost = function(oData)
 
 BxTimelineView.prototype.promotePost = function(oLink, iId, iWay)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData();
     oData['id'] = iId;
@@ -822,6 +836,7 @@ BxTimelineView.prototype.sendMarkPostAsViewed = function()
 
 BxTimelineView.prototype.muteAuthor = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData();
     oData['id'] = iId;
@@ -916,6 +931,7 @@ BxTimelineView.prototype.afterFormEditSubmit = function (oForm, oData)
 
 BxTimelineView.prototype.editPost = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData(oLink);
     oData['id'] = iId;
@@ -973,6 +989,7 @@ BxTimelineView.prototype.editPostCancel = function(oButton, iId)
 
 BxTimelineView.prototype.deletePost = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
 
     $(oLink).parents('.bx-popup-applied:first:visible').dolPopupHide();
@@ -1376,6 +1393,7 @@ BxTimelineView.prototype._onGetPost = function(oData)
 
 BxTimelineView.prototype._markPost = function(oLink, iId, iWay, sAction)
 {
+    this._closePhotoPreview(iId);
     var oData = this._getDefaultData();
     oData['id'] = iId;
 

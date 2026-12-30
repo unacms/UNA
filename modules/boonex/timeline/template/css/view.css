@@ -464,6 +464,9 @@ div.bx-tl-item div.bx-tl-owner-name .bx-tl-hot .sys-icon {
     top: 0;
     right: 0;
 }
+.bx-tl-photo-actions .bx-tl-item-manage {
+    position: static;
+}
 .bx-tl-item-manage a {
     position: relative;
     width: 2rem;
