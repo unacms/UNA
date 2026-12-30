@@ -990,7 +990,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
 
         foreach($aCaches as $sCache) {
-            $aResult = $oCacheUtilities->clear($sCache);
+            $aResult = $oCacheUtilities->clearAndRefresh($sCache);
             if($aResult === false)
             	continue;
 

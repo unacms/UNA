@@ -19,7 +19,7 @@ class BxFontAwesomeModule extends BxDolModule
     public function serviceSwitchFont($sFont)
     {
         $this->_oDb->switchFont($sFont);
-        BxDolCacheUtilities::getInstance()->clear('css');
+        BxDolCacheUtilities::getInstance()->clearAndRefresh('css');
         BxDolCacheUtilities::getInstance()->clear('db');
     }
 

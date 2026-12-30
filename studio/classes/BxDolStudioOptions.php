@@ -612,7 +612,7 @@ class BxDolStudioOptions extends BxDol
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
         $oCacheUtilities->clear('db');
-        $oCacheUtilities->clear('css');
+        $oCacheUtilities->clearAndRefresh('css');
     }
 
     protected function getCustomValueCurrencySign($aItem, $mixedValue)

@@ -25,7 +25,7 @@ class BxBaseStudioDesignServices extends BxDol
         }
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
-        $oCacheUtilities->clear('css');
+        $oCacheUtilities->clearAndRefresh('css');
         $oCacheUtilities->clear('template');
     }
 }

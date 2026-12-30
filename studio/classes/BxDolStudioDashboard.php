@@ -150,7 +150,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
                                 if($aItem['name'] == 'all')
                                     continue;
 
-                                $aResultClear = $oCacheUtilities->clear($aItem['name']);
+                                $aResultClear = $oCacheUtilities->clearAndRefresh($aItem['name']);
                                 if($aResultClear === false)
                                     continue;
 
@@ -169,7 +169,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
                         case 'purifier':
                         case 'opcache':
                         case 'custom':
-                            $aResult = $oCacheUtilities->clear($sValue);
+                            $aResult = $oCacheUtilities->clearAndRefresh($sValue);
                             break;
 
                         default:

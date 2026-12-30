@@ -53,9 +53,20 @@ class BxDolCacheUtilities extends BxDol
         return !isset($this->_aCacheTypes[$sCache]['option']) || getParam($this->_aCacheTypes[$sCache]['option']) == 'on';
     }
 
+    /** Remove generated files and cached data without changing public asset URLs. */
     function clear($sCache)
     {
         return $this->_action($sCache, 'clear');
+    }
+
+    /** Use after an asset change or an explicit Dashboard refresh. */
+    public function clearAndRefresh($sCache)
+    {
+        $mixedResult = $this->clear($sCache);
+        if ($sCache === 'css' || $sCache === 'js')
+            $this->_bumpRevision($mixedResult);
+
+        return $mixedResult;
     }
 
     function size($sCache, $isFormatted = false)
@@ -100,14 +111,10 @@ class BxDolCacheUtilities extends BxDol
                     $this->clear('less');
 
                 $mixedResult = $this->{$sAction . 'File'}($oTemplate->getCacheFilePrefix($sCache), BX_DIRECTORY_PATH_CACHE_PUBLIC);
-                if($bClear)
-                    $this->_bumpRevision($mixedResult);
                 break;
 
             case 'js':
                 $mixedResult = $this->{$sAction . 'File'}($oTemplate->getCacheFilePrefix($sCache), BX_DIRECTORY_PATH_CACHE_PUBLIC);
-                if($bClear)
-                    $this->_bumpRevision($mixedResult);
                 break;
 
             default:

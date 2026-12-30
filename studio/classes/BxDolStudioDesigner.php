@@ -796,7 +796,7 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
         $oCacheUtilities->clear('db');
-        $oCacheUtilities->clear('css');
+        $oCacheUtilities->clearAndRefresh('css');
     }
 
     /**
