@@ -12,19 +12,29 @@ test("Only formatted code loads Prism, once across concurrent fragments", async 
     expect(await page.evaluate(() => typeof window.Prism)).toBe("undefined");
     expect(requests).toBe(0);
 
+    await page.route("**/code-sample", route => route.fulfill({
+        contentType: "text/html",
+        body: '\n<section id="sample-htmx"><pre class="language-js"><code>const value = 42;</code></pre></section>',
+    }));
     await page.evaluate(() => {
-        for (const event of ["ajax", "htmx"]) {
+        const host = document.createElement("div");
+        host.innerHTML = '<button id="load-code" hx-get="/code-sample" hx-target="#destination" hx-swap="outerHTML">Load</button><div id="destination"></div>';
+        document.body.appendChild(host);
+        // Exercise the core listener independently of the template's before-settle hook.
+        const process = window.jQuery.fn.bxProcessHtml;
+        window.jQuery.fn.bxProcessHtml = function(...args) {
+            return this.is("#sample-htmx") ? this : process.apply(this, args);
+        };
+        document.addEventListener("htmx:after:settle", () => {
             const section = document.createElement("section");
-            section.id = "sample-" + event;
+            section.id = "sample-ajax";
             section.innerHTML = '<pre class="language-js"><code>const value = 42;</code></pre>';
             document.body.appendChild(section);
-            if (event === "ajax")
-                window.jQuery(section).bxProcessHtml();
-            else
-                section.dispatchEvent(new CustomEvent("htmx:afterSwap", { bubbles: true }));
-        }
+            window.jQuery(section).bxProcessHtml();
+        }, { once: true });
+        window.htmx.process(host);
     });
-
+    await page.locator("#load-code").click();
     await expect(page.locator("#sample-ajax .token.keyword")).toHaveText("const");
     await expect(page.locator("#sample-htmx .token.keyword")).toHaveText("const");
     expect(requests).toBe(1);

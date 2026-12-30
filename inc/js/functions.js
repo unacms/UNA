@@ -1711,8 +1711,13 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
             return;
 
         highlightCode(document);
-        $(document).on('htmx:afterSwap', function(oEvent) {
-            highlightCode(oEvent.target);
+        document.addEventListener('htmx:after:settle', function(oEvent) {
+            // An outerHTML swap can begin with whitespace and insert several siblings.
+            const aNew = oEvent.detail && oEvent.detail.newContent;
+            const aRoots = aNew && aNew.length ? aNew : [oEvent.target];
+            for (const oNode of aRoots)
+                if (oNode.nodeType === 1 && oNode.id !== 'bx-content-preload')
+                    highlightCode(oNode);
         });
     });
 
