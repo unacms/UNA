@@ -240,7 +240,7 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
 
     public function hasAccountSuspensions(): bool
     {
-        static $bInstalled;
+        static $bInstalled = null;
         return $bInstalled ??= $this->isFieldExists('sys_profiles', 'account_suspended_until');
     }
 
@@ -257,21 +257,30 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
      */
     public function setAccountSuspension(int $iAccount, int $iSystem, array $aSwitchable, ?int $iUntil, ?int $iExpected): array
     {
-        if (!$this->hasAccountSuspensions())
+        if (!$this->hasAccountSuspensions()) {
             return [];
+        }
 
         $aRows = $this->getAllWithKey("SELECT `id`, `type`, `status`, `account_suspended_until` FROM `sys_profiles`
             WHERE `account_id` = ?", 'id', [$iAccount]);
         $aRoot = $aRows[$iSystem] ?? [];
-        if (($aRoot['type'] ?? '') !== 'system')
+        if (($aRoot['type'] ?? '') !== 'system') {
             return [];
+        }
 
         $bRelease = $iUntil === null;
         $iOld = $aRoot['account_suspended_until'] === null ? null : (int)$aRoot['account_suspended_until'];
-        if (!$this->canChangeSuspension($aRoot['status'], $iOld, $iUntil, $iExpected))
+        if (!$this->canChangeSuspension($aRoot['status'], $iOld, $iUntil, $iExpected)) {
             return [];
+        }
 
         $aIds = $this->affectedProfileIds($aRows, $iSystem, $aSwitchable, $bRelease, $iOld);
+        return $this->updateAccountHold($aIds, $iSystem, $iAccount, $aRoot['status'], $iOld, $iUntil);
+    }
+
+    private function updateAccountHold(array $aIds, int $iSystem, int $iAccount, string $sBefore, ?int $iOld, ?int $iUntil): array
+    {
+        $bRelease = $iUntil === null;
         $sIds = $this->implode_escape($aIds);
         $sStatus = $bRelease ? BX_PROFILE_STATUS_ACTIVE : BX_PROFILE_STATUS_SUSPENDED;
         $sGuard = $bRelease || $iOld !== null
@@ -282,15 +291,18 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
             WHERE a.`id` = ? AND a.`account_id` = ? AND a.`type` = 'system'
             AND a.`status` = ? AND a.`account_suspended_until` <=> ?
             AND p.`id` IN ($sIds) AND (p.`id` = a.`id` OR ($sGuard))",
-            [$sStatus, $iUntil, $iSystem, $iAccount, $aRoot['status'], $iOld]);
-        if ($iChanged === false)
-            throw new RuntimeException('Cannot update account suspension');
-        if (!$iChanged)
+            [$sStatus, $iUntil, $iSystem, $iAccount, $sBefore, $iOld]);
+        if ($iChanged === false) {
+            throw new PDOException('Cannot update account suspension');
+        }
+        if (!$iChanged) {
             return [];
+        }
 
         $this->refreshStatusRows($aIds);
-        if ($iChanged === count($aIds))
+        if ($iChanged === count($aIds)) {
             return $aIds;
+        }
 
         return array_filter($aIds, function ($iId) use ($sStatus, $iUntil, $iAccount) {
             $aRow = $this->getInfoById($iId);
@@ -313,12 +325,14 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
 
     private function canChangeSuspension(string $sStatus, ?int $iOld, ?int $iUntil, ?int $iExpected): bool
     {
-        if ($iExpected !== null)
+        if ($iExpected !== null) {
             return $iUntil === null && $sStatus === BX_PROFILE_STATUS_SUSPENDED && $iOld === $iExpected &&
                 $iExpected > 0 && $iExpected <= time();
+        }
 
-        if ($iUntil === null)
+        if ($iUntil === null) {
             return $sStatus !== BX_PROFILE_STATUS_ACTIVE;
+        }
 
         // An administrator may extend a timed hold or convert it to an indefinite one.
         return $sStatus === BX_PROFILE_STATUS_ACTIVE || ($sStatus === BX_PROFILE_STATUS_SUSPENDED && $iOld > 0);
@@ -326,14 +340,14 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
 
     private function followsSuspension(array $aRow, bool $bSwitchable, bool $bRelease, ?int $iOld): bool
     {
-        if ($aRow['status'] === BX_PROFILE_STATUS_ACTIVE)
-            return !$bRelease && $bSwitchable && $iOld === null;
-        if ($aRow['status'] !== BX_PROFILE_STATUS_SUSPENDED)
-            return false;
+        if ($aRow['status'] !== BX_PROFILE_STATUS_SUSPENDED) {
+            return $aRow['status'] === BX_PROFILE_STATUS_ACTIVE && !$bRelease && $bSwitchable && $iOld === null;
+        }
 
         // Only a manual release of a legacy account can have no tracking data.
-        if ($iOld === null)
+        if ($iOld === null) {
             return $bRelease && $bSwitchable && $aRow['account_suspended_until'] === null;
+        }
 
         return $aRow['account_suspended_until'] !== null && (int)$aRow['account_suspended_until'] === $iOld;
     }
@@ -682,8 +696,9 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
             ? ', `account_suspended_until` = NULL' : '';
         $sSql = $this->prepare("UPDATE `sys_profiles` SET `$sFieldForUpdate` = ? $sClear WHERE `id` = ? LIMIT 1", $sValue, $iId);
         $iChanged = $this->query($sSql);
-        if ($iChanged && $sClear !== '')
+        if ($iChanged && $sClear !== '') {
             $this->refreshStatusRows([$iId]);
+        }
         return $iChanged;
     }
 

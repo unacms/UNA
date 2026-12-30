@@ -780,15 +780,17 @@ class BxDolProfile extends BxDolFactory implements iBxDolProfile
     public function setAccountSuspension(?int $iUntil, ?int $iExpected = null): bool
     {
         $oAccount = $this->getAccountObject();
-        if (!$oAccount || ($iUntil !== null && $iUntil !== 0 && ($iUntil <= time() || $iUntil > 4294967295)))
+        if (!$oAccount || ($iUntil !== null && $iUntil !== 0 && ($iUntil <= time() || $iUntil > 4294967295))) {
             return false;
+        }
 
         $bRelease = $iUntil === null;
         $iAction = $iExpected === null ? BX_PROFILE_ACTION_MANUAL : BX_PROFILE_ACTION_AUTO;
         $aIds = $this->_oQuery->setAccountSuspension((int)$oAccount->id(), (int)$this->id(),
             $iExpected === null ? $oAccount->getProfiles() : [], $iUntil, $iExpected);
-        if (!$aIds)
+        if (!$aIds) {
             return false;
+        }
 
         $sStatus = $bRelease ? BX_PROFILE_STATUS_ACTIVE : BX_PROFILE_STATUS_SUSPENDED;
         $sAction = $bRelease ? 'activate' : 'suspend';

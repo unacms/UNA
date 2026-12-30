@@ -649,8 +649,9 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
 
     protected function _enable($mixedId, $isChecked, $iUntil = 0)
     {
-        if ((int)$mixedId === (int)getLoggedId() || !$this->_oModule->isAllowDeleteOrDisableAccount((int)$mixedId))
+        if ((int)$mixedId === (int)getLoggedId() || !$this->_oModule->isAllowDeleteOrDisableAccount((int)$mixedId)) {
             return false;
+        }
 
         $oProfile = BxDolProfile::getInstanceAccountProfile($mixedId);
         return $oProfile && $oProfile->setAccountSuspension($isChecked ? null : $iUntil);
