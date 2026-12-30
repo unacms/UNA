@@ -33,7 +33,14 @@ class MigrationTransfersGridTest extends BxDolIntegrationTestCase
 
         $this->bxLoginAsAdmin();
         unset($GLOBALS['bxDolClasses']['BxDolGrid!' . $sGrid]);
-        $this->assertInstanceOf(BxDolGrid::class, BxDolGrid::getObjectInstance($sGrid));
+        $oGrid = BxDolGrid::getObjectInstance($sGrid);
+        $this->assertInstanceOf(BxDolGrid::class, $oGrid);
+        $aMessages = $this->bxGetProtected($oGrid, '_aConfirmMessages', BxBaseGrid::class);
+        $this->assertNotEmpty($aMessages['run']);
+        if ($sModule === 'bx_dolphin_migration') {
+            foreach (['clean', 'remove', 'remove_profiles'] as $sAction)
+                $this->assertNotEmpty($aMessages[$sAction]);
+        }
         unset($GLOBALS['bxDolClasses']['BxDolGrid!' . $sGrid]);
     }
 }

@@ -18,13 +18,13 @@ class BxDolMTransfers extends BxTemplGrid
     {
     	$this -> MODULE = 'bx_dolphin_migration';
 		$this -> _oModule = BxDolModule::getInstance('bx_dolphin_migration');
+        parent::__construct($aOptions, $oTemplate);
 		$this -> _aConfirmMessages = array(
 												'run' => _t('_bx_dolphin_migration_start_transfer_confirmation'),
 												'clean' => _t('_bx_dolphin_migration_clean_confirmation'),
 												'remove' => _t('_bx_dolphin_migration_remove_content_confirmation'),
 												'remove_profiles' => _t('_bx_dolphin_migration_remove_profile_content_confirmation')
-											);				
-        parent::__construct ($aOptions, $oTemplate);
+											);
     }
 	
 	protected function _getCellStatusText($mixedValue, $sKey, $aField, $aRow)
