@@ -3409,7 +3409,20 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             /** @description What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests */
-            viewer: components["schemas"]["ItemViewer"] | null;
+            viewer: components["schemas"]["CommentViewer"] | null;
+        };
+        /** @description Actions and permissions for a comment. */
+        CommentViewer: {
+            /** @description The viewer's reaction, e.g. like */
+            reaction: string | null;
+            /** @description In the viewer's favorites: content of a module that has favorites; feed posts never are */
+            favorited: boolean;
+            can_react: boolean;
+            can_comment: boolean;
+            can_edit: boolean;
+            can_delete: boolean;
+            /** @description May remove the comment content while preserving its replies. */
+            can_delete_content: boolean;
         };
         /** @description A connected profile and when the connection was made. */
         Connected: {

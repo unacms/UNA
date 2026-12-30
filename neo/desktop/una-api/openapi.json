@@ -21325,13 +21325,55 @@
           "viewer": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/ItemViewer"
+                "$ref": "#/components/schemas/CommentViewer"
               },
               {
                 "type": "null"
               }
             ],
             "description": "What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests"
+          }
+        }
+      },
+      "CommentViewer": {
+        "type": "object",
+        "description": "Actions and permissions for a comment.",
+        "required": [
+          "reaction",
+          "favorited",
+          "can_react",
+          "can_comment",
+          "can_edit",
+          "can_delete",
+          "can_delete_content"
+        ],
+        "properties": {
+          "reaction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The viewer's reaction, e.g. like"
+          },
+          "favorited": {
+            "type": "boolean",
+            "description": "In the viewer's favorites: content of a module that has favorites; feed posts never are"
+          },
+          "can_react": {
+            "type": "boolean"
+          },
+          "can_comment": {
+            "type": "boolean"
+          },
+          "can_edit": {
+            "type": "boolean"
+          },
+          "can_delete": {
+            "type": "boolean"
+          },
+          "can_delete_content": {
+            "type": "boolean",
+            "description": "May remove the comment content while preserving its replies."
           }
         }
       },

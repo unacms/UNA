@@ -17,6 +17,11 @@ class BxDolCmtsRemovalTest extends BxDolTestCase
                 $this->_oQuery = $this;
             }
 
+            public function getCommentById($iCmtId)
+            {
+                return $this->getCommentsBy(['type' => 'id', 'id' => $iCmtId]);
+            }
+
             public function getCommentsBy($aParams = [])
             {
                 $this->aLookups[] = $aParams;
@@ -65,6 +70,32 @@ class BxDolCmtsRemovalTest extends BxDolTestCase
                 return 9;
             }
         };
+    }
+
+    public function testReviewCannotLoseItsAuthorWhileRetainingItsRating(): void
+    {
+        $oReviews = new class extends BxDolCmtsReviews {
+            public function __construct() {}
+            protected function _getAuthorId() { return 8; }
+            public function isRemoveAllowed($aCmt, $isPerformAction = false) { return true; }
+        };
+        $this->assertFalse($oReviews->canRemoveContent(['cmt_replies' => 1, 'cmt_parent_id' => 0]));
+        $this->assertArrayHasKey('msg', $oReviews->removeContent(1));
+    }
+
+    public function testDeletedCommentCannotBePinnedOrQuoted(): void
+    {
+        $oComments = new class extends BxDolCmts {
+            public function __construct() { $this->_bPostQuote = true; }
+            public function isReplyAllowed($mixedCmt, $isPerformAction = false) { return true; }
+            public function getCommentRow($iCmtId) { return ['cmt_deleted' => 1, 'cmt_parent_id' => 0, 'cmt_pinned' => 0]; }
+            public function checkAction($sAction, $isPerformAction = false) { return true; }
+        };
+        $aCmt = $oComments->getCommentRow(1);
+        $this->assertFalse($oComments->isPinAllowed($aCmt));
+        $this->assertFalse($oComments->isQuoteAllowed($aCmt));
+        $this->assertFalse($oComments->isQuoteAllowed(1));
+        $this->assertTrue($oComments->isQuoteAllowed(['cmt_deleted' => 0]));
     }
 
     public function testRootPermissionIsCheckedBeforeReadingReplies(): void

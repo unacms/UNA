@@ -363,7 +363,7 @@ class BxBaseApiV2Comments
     }
 
     /**
-     * What the viewer did with a comment and may do, as an ItemViewer; null for guests.
+     * What the viewer did with a comment and may do, as a CommentViewer; null for guests.
      * `can_comment` is whether they may reply; comments are never favorites.
      */
     protected function _commentViewer($oCmts, $aCmt, $iUniqId, $bAutomated = false)
@@ -373,7 +373,7 @@ class BxBaseApiV2Comments
             return null;
         // a line of activity is not answered, reacted to, edited or deleted, as on the site
         if ($bAutomated)
-            return ['reaction' => null, 'favorited' => false, 'can_react' => false, 'can_comment' => false, 'can_edit' => false, 'can_delete' => false];
+            return ['reaction' => null, 'favorited' => false, 'can_react' => false, 'can_comment' => false, 'can_edit' => false, 'can_delete' => false, 'can_delete_content' => false];
 
         $oReactions = $oCmts->getReactionObject($iUniqId);
         $sKey = $oCmts->getSystemName() . ':' . $iUniqId;
@@ -448,9 +448,13 @@ class BxBaseApiV2Comments
     {
         $aId = ['$ref' => '#/components/schemas/Id'];
         $aProfileOrNull = BxDolApiV2Map::profileOrNullSchema();
+        $aViewer = BxDolApiV2Map::itemViewerSchema();
+        $aViewer['description'] = 'Actions and permissions for a comment.';
+        $aViewer['required'][] = 'can_delete_content';
+        $aViewer['properties']['can_delete_content'] = ['type' => 'boolean', 'description' => 'May remove the comment content while preserving its replies.'];
 
         return [
-            'ItemViewer' => BxDolApiV2Map::itemViewerSchema(),
+            'CommentViewer' => $aViewer,
             'Comment' => [
                 'type' => 'object',
                 'description' => 'A comment on an item. Its id is unique across the site\'s comment systems (UNA\'s unique comment id), for /comments/{id}.',
@@ -470,7 +474,7 @@ class BxBaseApiV2Comments
                     'replies' => ['type' => 'integer', 'description' => 'How many comments answer this one'],
                     'pinned' => ['type' => 'boolean'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time'],
-                    'viewer' => ['oneOf' => [['$ref' => '#/components/schemas/ItemViewer'], ['type' => 'null']], 'description' => 'What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests'],
+                    'viewer' => ['oneOf' => [['$ref' => '#/components/schemas/CommentViewer'], ['type' => 'null']], 'description' => 'What the viewer did with the comment and may do: `reaction` theirs, `favorited` always false, `can_react`, `can_comment` (may reply), `can_edit` (PATCH /comments/{id} with `body_html` would be accepted: the viewer may edit it) and `can_delete` (DELETE /comments/{id} would be accepted: a comment with replies only for moderators). `can_delete_content` allows DELETE /comments/{id}/content while keeping replies. Null for guests'],
                 ],
             ],
             // also declared by other v2 classes, which a site may not have

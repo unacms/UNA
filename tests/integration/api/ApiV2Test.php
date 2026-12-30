@@ -826,6 +826,7 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertSame(_t('_sys_cmts_deleted'), $aData['cmt_text']);
         $aInfoApi = $oCmts->serviceGetInfoApi((int)$aInfo['cmt_id']);
         $this->assertTrue($aInfoApi['cmt_deleted']);
+        $this->assertTrue((bool)$oCmts->getQueryObject()->getCommentById($iRow)['cmt_deleted']);
         $this->assertSame($aData['author_data'], $aInfoApi['author_data']);
         $this->assertSame($aData['cmt_text'], $aInfoApi['cmt_text']);
         $this->assertSame(_t('_sys_cmts_deleted'), $oCmts->getViewSnippet((int)$aInfo['cmt_id']));
@@ -834,6 +835,7 @@ class ApiV2Test extends ApiV2TestCase
         $this->assertStringNotContainsString('Parent text to remove', $sHtml);
         $this->assertGreaterThanOrEqual(2, substr_count($sHtml, _t('_sys_cmts_deleted')));
         $this->assertSame(204, $this->http('DELETE', 'comments/' . $sRoot, $aAdmin)['status']);
+        $this->assertEmpty($oCmts->getQueryObject()->getCommentById($iRow));
         $this->assertEmpty(BxDolCmtsQuery::getInfoByUniqId((int)$sReply));
     }
 

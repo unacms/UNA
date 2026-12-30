@@ -420,9 +420,19 @@ BxDolCmts.prototype.cmtRemove = function(e, iCmtId, bKeepReplies) {
                                 // Refresh this comment only. Keep loaded replies and unsent reply forms.
                                 if (oData.placeholder) {
                                     var oRoot = $($this._sRootId);
-                                    var oNew = $(oData.placeholder).children('div').first();
-                                    oRoot.find('li[id="cmt' + iCmtId + '"]').children('div:first').replaceWith(oNew);
-                                    oRoot.find('[data-cmt-parent="' + iCmtId + '"]').replaceWith(oData.reply_to);
+                                    var oNew = $(oData.placeholder).filter('li').first();
+                                    var sItem = 'li[id="cmt' + iCmtId + '"]';
+                                    oRoot.find('.cmts-pinned ' + sItem).remove();
+                                    oRoot.find(sItem).each(function() {
+                                        var oBody = oNew.children('div').first().clone();
+                                        $(this).attr('class', oNew.attr('class')).children('div:first').replaceWith(oBody);
+                                        oBody.bxProcessHtml();
+                                    });
+                                    oRoot.find('[data-cmt-parent="' + iCmtId + '"]').each(function() {
+                                        var oLink = $(oData.reply_to);
+                                        $(this).replaceWith(oLink);
+                                        oLink.bxProcessHtml();
+                                    });
                                 }
                                 return;
                             }

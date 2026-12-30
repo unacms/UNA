@@ -1329,7 +1329,11 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function isQuoteAllowed ($mixedCmt, $isPerformAction = false)
     {
-        return $this->_bPostQuote && $this->isReplyAllowed ($mixedCmt, $isPerformAction);
+        if (!$this->_bPostQuote)
+            return false;
+
+        $aCmt = is_array($mixedCmt) ? $mixedCmt : $this->getCommentRow($mixedCmt);
+        return $aCmt && empty($aCmt['cmt_deleted']) && $this->isReplyAllowed($aCmt, $isPerformAction);
     }
 
     public function msgErrQuoteAllowed ()
@@ -1339,7 +1343,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function isPinAllowed ($aCmt, $isPerformAction = false)
     {
-        if((int)$aCmt['cmt_parent_id'] != 0 || (int)$aCmt['cmt_pinned'] != 0)
+        if(!empty($aCmt['cmt_deleted']) || (int)$aCmt['cmt_parent_id'] != 0 || (int)$aCmt['cmt_pinned'] != 0)
             return false;
 
         if(isAdmin())
@@ -1447,9 +1451,14 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         return $this->isRemoveAllowed($aCmt) && (empty($aCmt['cmt_replies']) || $this->isThreadRemovalAllowed());
     }
 
+    protected function supportsContentRemoval()
+    {
+        return true;
+    }
+
     public function canRemoveContent($aCmt)
     {
-        return !empty($aCmt['cmt_replies']) && empty($aCmt['cmt_deleted']) && $this->_getAuthorId() && $this->isRemoveAllowed($aCmt);
+        return $this->supportsContentRemoval() && !empty($aCmt['cmt_replies']) && empty($aCmt['cmt_deleted']) && $this->_getAuthorId() && $this->isRemoveAllowed($aCmt);
     }
 
     public function msgErrRemoveAllowed ()
@@ -1637,7 +1646,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         if (!empty($aResult['id'])) {
             $aRow = $this->getCommentRow($iCmtId);
             if ($aRow) {
-                $aResult['placeholder'] = $this->getComment($aRow);
+                $aResult['placeholder'] = $this->getComment($aRow, [], ['dynamic_mode' => true]);
                 $aResult['reply_to'] = $this->getReplyToLink($aRow);
             }
         }
@@ -1694,10 +1703,10 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     private function removeCommentOrContent($iCmtId, $bKeepReplies)
     {
-        if ($bKeepReplies && (!$this->getId() || !$this->_getAuthorId() || $this->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED))
+        if ($bKeepReplies && (!$this->supportsContentRemoval() || !$this->getId() || !$this->_getAuthorId() || $this->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED))
             return ['msg' => _t('_Access denied')];
 
-        $aCmt = $bKeepReplies ? $this->getCommentRow($iCmtId) : $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iCmtId));
+        $aCmt = $bKeepReplies ? $this->getCommentRow($iCmtId) : $this->_oQuery->getCommentById($iCmtId);
         $iObjId = (int)$this->getId();
         if (!$aCmt || ($iObjId && $iObjId !== (int)$aCmt['cmt_object_id']))
             return array('msg' => _t('_No such comment'));
@@ -1768,6 +1777,48 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         $this->deleteMetaInfo($iCmtId);
 
+        // Clearing the content already notified subscribers and adjusted reputation.
+        if (empty($aCmt['cmt_deleted']))
+            $this->notifyCommentRemoval($aCmt, $iPerformerId);
+
+        // Preserve the ID referenced by the replies, and never tell clients to remove the thread.
+        if ($bKeepReplies)
+            return ['id' => $iCmtId, 'content_deleted' => true];
+
+        $this->deleteUniqueIds($iCmtId);
+
+        $iCount = (int)$this->getCommentsCountAll(0, true);
+        $aResult = [
+            'id' => $iCmtId,
+            'count' => $iCount,
+            'countf' => $iCount > 0 ? $this->getCounter() : ''
+        ];
+
+        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()) {
+            $oSockets->sendEvent($this->getSocketName(), $iObjId, 'comment_deleted', json_encode(array_merge($aResult, [
+                'author_id' => $iPerformerId
+            ])));
+
+            /**
+             * Send 'content edited' event.
+             * Note. 0 is used as $iContentId to allow to subscribe on all events at once.
+             */
+            $oSockets->sendEvent($this->_aSystem['module'], 0, 'edited', json_encode([
+                'id' => $iObjId,
+                'author_id' => $this->getObjectAuthorId(),
+                'cmt_author_id' => $aCmt['cmt_author_id'],
+                'peformer_id' => $iPerformerId
+            ]));
+        }
+
+        return $aResult;
+    }
+
+    private function notifyCommentRemoval($aCmt, $iPerformerId)
+    {
+        $iObjId = (int)$aCmt['cmt_object_id'];
+        $iCmtId = (int)$aCmt['cmt_id'];
+        $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
         $aAuditParams = $this->_prepareAuditParams($iCmtId, array('comment_author_id' => $aCmt['cmt_author_id'], 'comment_text' => $aCmt['cmt_text']));
         bx_audit($iObjId, $this->_aSystem['module'], '_sys_audit_action_delete_comment', $aAuditParams);
 
@@ -1844,38 +1895,6 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
                 $this->_callAlert('reply', 'deleted', $iCmtId, $iPerformerId, $aAlertParamsReply);
             }
         }
-
-        // Preserve the ID referenced by the replies, and never tell clients to remove the thread.
-        if ($bKeepReplies)
-            return ['id' => $iCmtId, 'content_deleted' => true];
-
-        $this->deleteUniqueIds($iCmtId);
-
-        $iCount = (int)$this->getCommentsCountAll(0, true);
-        $aResult = [
-            'id' => $iCmtId,
-            'count' => $iCount,
-            'countf' => $iCount > 0 ? $this->getCounter() : ''
-        ];
-
-        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()) {
-            $oSockets->sendEvent($this->getSocketName(), $iObjId, 'comment_deleted', json_encode(array_merge($aResult, [
-                'author_id' => $iPerformerId
-            ])));
-
-            /**
-             * Send 'content edited' event.
-             * Note. 0 is used as $iContentId to allow to subscribe on all events at once.
-             */
-            $oSockets->sendEvent($this->_aSystem['module'], 0, 'edited', json_encode([
-                'id' => $iObjId,
-                'author_id' => $this->getObjectAuthorId(),
-                'cmt_author_id' => $aCmt['cmt_author_id'],
-                'peformer_id' => $iPerformerId
-            ]));
-        }
-
-        return $aResult;
     }
 
     public function add($aValues)

@@ -89,6 +89,12 @@ class BxDolCmtsReviews extends BxTemplCmts
         return parent::isPostAllowed($isPerformAction);
     }
 
+    // A review and its rating must keep the same author for the one-review check.
+    protected function supportsContentRemoval()
+    {
+        return false;
+    }
+
     public function isReplyAllowed ($mixedCmt, $isPerformAction = false)
     {
         $iUsrId = $this->_getAuthorId();
