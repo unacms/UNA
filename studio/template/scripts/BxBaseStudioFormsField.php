@@ -175,7 +175,7 @@ class BxBaseStudioFormsField extends BxDolStudioFormsField
             	BxDolForm::setSubmittedValue('name', $sFieldName, $oForm->aFormAttrs['method']);
 
             $this->onSubmitField($oForm);
-            if($oForm->update((int)$this->aField['id']) === false)
+            if($oForm->updateBuilderItem($this->aField) === false)
                 return false;
             
             if ($oForm->getCleanValue('rateable') != '')

@@ -941,6 +941,58 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->assertSame(1, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sA, $sB]])['code']);
     }
 
+    public function testStudioBlockEditPreservesTheSharedMenuLabel(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+        $sKey = $this->_addKey('Shared title');
+        $iBlock = $this->_addBlock('raw', 'Body', self::PAGE, 1, $sKey);
+        $this->_addMenuItem('sys_footer', uniqid('test_caption_'), $sKey, '');
+
+        $aResult = $oPage->getInplaceStudioFormAPI('block', ['i' => (string)$iBlock], ['title-' . $sLang => 'Only this block']);
+        $this->assertSame(['code' => 0, 'saved' => true], $aResult);
+        $sNew = $this->_aKeys[] = $this->_blockTitle($iBlock);
+        $this->assertNotSame($sKey, $sNew);
+        $this->assertSame('Only this block', $this->_string($sNew));
+        $this->assertSame('Shared title', $this->_string($sKey));
+    }
+
+    public function testStudioFormFieldEditKeepsTheOriginalCaption(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+        $aInput = BxDolFormQuery::getInputByName('sys_login', 'ID');
+        $sOriginal = $this->_string($aInput['caption']);
+        $this->assertNotEmpty($sOriginal);
+        unset($aInput['id']);
+        $sName = $aInput['name'] = uniqid('test_label_');
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `sys_form_inputs` SET " . $oDb->arrayToSQL($aInput));
+        $iInput = (int)$oDb->lastId();
+
+        try {
+            $oDb->query("INSERT INTO `sys_form_display_inputs` SET `display_name`='sys_login', `input_name`=:name, `order`=999", ['name' => $sName]);
+            $aResult = $oPage->getInplaceStudioFormAPI('field', ['d' => 'sys_login', 'i' => (string)$iInput], ['caption-' . $sLang => 'Another caption']);
+            $this->assertSame(['code' => 0, 'saved' => true], $aResult);
+            $aSaved = BxDolFormQuery::getInputByName('sys_login', $sName);
+            $this->assertNotSame($aInput['caption'], $aSaved['caption']);
+            $this->assertSame('Another caption', $this->_string($aSaved['caption']));
+            $this->assertSame($sOriginal, $this->_string($aInput['caption']));
+            $this->assertSame($aInput['caption_system'], $aSaved['caption_system']);
+        } finally {
+            $aRow = BxDolFormQuery::getInputByName('sys_login', $sName);
+            $oDb->query("DELETE FROM `sys_form_display_inputs` WHERE `display_name`='sys_login' AND `input_name`=:name", ['name' => $sName]);
+            $oDb->query("DELETE FROM `sys_form_inputs` WHERE `id`=:id", ['id' => $iInput]);
+            BxDolStudioLanguagesUtils::getInstance()->removeBuilderLabels('sys_form_inputs', [$aRow]);
+        }
+    }
+
     public function testAStudioWindowKeepsTheTextsOfLanguagesTheAppsDidNotSend(): void
     {
         setParam('sys_page_inplace_edit', 'on');

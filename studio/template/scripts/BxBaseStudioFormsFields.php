@@ -108,6 +108,7 @@ class BxBaseStudioFormsFields extends BxDolStudioFormsFields
             exit;
         }
 
+        $aDeleted = [];
         $aIdsAffected = array ();
         foreach($aIds as $iId) {
             $aField = array();
@@ -124,18 +125,12 @@ class BxBaseStudioFormsFields extends BxDolStudioFormsFields
 
             $oClass->alterRemove($aField['name']);
 
-            $oLanguage = BxDolStudioLanguagesUtils::getInstance();
-            if(!empty($aField['caption']))
-                $oLanguage->deleteLanguageString($aField['caption']);
-            if(!empty($aField['info']))
-                $oLanguage->deleteLanguageString($aField['info']);
-            if(!empty($aField['checker_error']))
-                $oLanguage->deleteLanguageString($aField['checker_error']);
-
+            $aDeleted[] = $aField;
             $aIdsAffected[] = $iId;
             $iAffected++;
         }
 
+        BxDolStudioLanguagesUtils::getInstance()->removeBuilderLabels('sys_form_inputs', $aDeleted);
         echoJson($iAffected ? array('grid' => $this->getCode(false), 'blink' => $aIdsAffected) : array('msg' => _t('_adm_from_err_field_delete')));
     }
 

@@ -67,6 +67,89 @@ class BxDolStudioForm extends BxBaseFormView
         return $mixedResult;
     }
 
+    /**
+     * The same title can be used by many items. Leave the original key in its
+     * category and bind only the edited item to a new Custom translation.
+     */
+    public function updateBuilderItem($aItem, $aExtra = [])
+    {
+        $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+        $sTable = $this->aParams['db']['table'];
+        $aEdits = $this->getBuilderEdits($sTable, $aItem);
+        $aOwn = $oLanguage->getOwnBuilderLabels(array_intersect_key($aItem, $aEdits));
+        $aChanged = [];
+        $aCreated = [];
+        $aUpdates = [];
+        $bSaved = false;
+
+        try {
+            foreach ($aEdits as $sField => $aEdit) {
+                if (!$aEdit['values']) {
+                    $aChanged[$sField] = '';
+                    continue;
+                }
+                if (in_array($aItem[$sField] ?? '', $aOwn, true)) {
+                    $aUpdates[$aItem[$sField]] = $aEdit['changes'];
+                    continue;
+                }
+
+                $sKey = '_sys_builder_label_' . (int)$aItem['id'] . '_' . bin2hex(random_bytes(10));
+                $aCreated[$sField] = $sKey;
+                if (!$oLanguage->addLanguageString($sKey, $aEdit['values'], 0, BX_DOL_LANGUAGE_CATEGORY_CUSTOM, false)) {
+                    return false;
+                }
+                $aChanged[$sField] = $sKey;
+            }
+
+            $mixedResult = $this->update((int)$aItem['id'], $aChanged + $aExtra);
+            $bSaved = $mixedResult !== false && (!$aChanged || $mixedResult > 0);
+            if (!$bSaved) {
+                return false;
+            }
+            return $oLanguage->saveBuilderTranslations($aUpdates) ? $mixedResult + (int)!empty($aUpdates) : false;
+        } finally {
+            if (!$bSaved) {
+                $oLanguage->removeBuilderLabels($sTable, [$aCreated], false);
+            } elseif ($aChanged || $aUpdates) {
+                $oLanguage->removeBuilderLabels($sTable, [array_intersect_key($aItem, $aChanged)], false);
+                $oLanguage->compileLanguage();
+            }
+        }
+    }
+
+    // Read the key from the stored row. Ignore the hidden input, even on unchanged labels.
+    protected function getBuilderEdits($sTable, $aItem)
+    {
+        $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+        $aLanguages = $oLanguage->getLanguagesInfo();
+        $aEdits = [];
+        foreach (BxDolStudioLanguagesUtils::BUILDER_LABELS[$sTable] as $sField) {
+            if (!in_array($this->aInputs[$sField]['type'] ?? '', ['text_translatable', 'textarea_translatable'], true)) {
+                continue;
+            }
+            unset($this->aInputs[$sField]);
+            $sKey = $aItem[$sField] ?? '';
+            $aStrings = $sKey !== '' ? $oLanguage->getLanguageString($sKey) : [];
+            $aValues = $aChanges = [];
+            foreach ($aLanguages as $aLanguage) {
+                $iId = $aLanguage['id'];
+                $sOld = $aStrings[$iId]['string'] ?? '';
+                $sValue = BxDolForm::getSubmittedValue($sField . '-' . $aLanguage['name'], $this->aFormAttrs['method']);
+                $aValues[$iId] = is_string($sValue) ? $sValue : $sOld;
+                if ($aValues[$iId] !== $sOld) {
+                    $aChanges[$iId] = $sValue;
+                }
+            }
+            if ($aChanges) {
+                $aEdits[$sField] = [
+                    'values' => array_filter($aValues, static fn($sValue) => $sValue !== '') ? $aValues : [],
+                    'changes' => $aChanges,
+                ];
+            }
+        }
+        return $aEdits;
+    }
+
     function updateWithVisibility($iId)
     {
         $iVisibleFor = BxDolStudioUtils::getVisibilityValue($this->getCleanValue('visible_for'), $this->getCleanValue('visible_for_levels'));

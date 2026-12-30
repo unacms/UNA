@@ -441,7 +441,9 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             foreach($aBlocks as $aBlock)
                 $this->onBlockDelete($aBlock);
 
-            $this->oDb->deleteBlocks(array('type' => 'by_object', 'value' => $this->sPage));
+            if ($this->oDb->deleteBlocks(array('type' => 'by_object', 'value' => $this->sPage))) {
+                $oLangauge->removeBuilderLabels('sys_pages_blocks', $aBlocks);
+            }
         }
 
         if($this->oDb->deletePages(array('type' => 'by_object', 'value' => $this->sPage))) {
@@ -563,17 +565,15 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             $oLanguage = BxDolStudioLanguagesUtils::getInstance();
             $oStorege = BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES);
 
+            $bCopiedContent = false;
             $bResult = true;
             foreach($aBlocks as $aBlock) {
             	$sModule = $aBlock['module'];
-                $sTitleKey = $this->getSystemName($aBlock['title'] . '_' . time());
-                $aTitleValues = $oLanguage->getLanguageString($aBlock['title']);
-
+                // Keep shared labels until the operator changes a translation.
                 unset($aBlock['id']);
                 $aBlock['object'] = $this->sPage;
                 $aBlock['cell_id'] = 1;
                 $aBlock['module'] = $this->getBlockModule($aBlock);
-                $aBlock['title'] = $sTitleKey;
                 $aBlock['copyable'] = $sModule == BX_DOL_STUDIO_BP_SKELETONS ? 1 : 0;
                 $aBlock['deletable'] = 1;
 
@@ -585,6 +585,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
                     $aBlock['content'] = $sContentKey;
                     $oLanguage->addLanguageString($sContentKey, $sContentValue, 0, 0, false);
+                    $bCopiedContent = true;
                 }
 
                 //--- Process Image copy
@@ -611,13 +612,11 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                     break;
                 }
 
-                //--- Process Title copy
-                foreach($aTitleValues as $iLangId => $aTitleValue)
-                	$oLanguage->addLanguageString($sTitleKey, $aTitleValue['string'], $iLangId, 0, false);
             }
 
-            // the new titles are compiled once for all the blocks, not once for each string
-            $oLanguage->compileLanguage();
+            if ($bCopiedContent) {
+                $oLanguage->compileLanguage();
+            }
 
             if($bResult)
                 return array('eval' => $sJsObject . '.onCreateBlock(oData)', 'layout' => $this->getPageLayout());
@@ -1012,7 +1011,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             // add indexing data
             $aBlockAddon = $this->getIndexingDataForBlock($aBlock['type'], $oForm->getCleanValue('content'));
 
-            if($oForm->update($iId, $aBlockAddon) !== false)
+            if($oForm->updateBuilderItem($aBlock, $aBlockAddon) !== false)
                 return array('eval' => $sJsObject . '.onEditBlock(oData)', 'layout' => $this->getPageLayout());
             else
                 return array('msg' => _t('_adm_bp_err_block_edit'));
@@ -1126,6 +1125,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             return array('msg' => _t('_adm_bp_err_block_delete'));
 
         $this->onBlockDelete($aBlock);
+        BxDolStudioLanguagesUtils::getInstance()->removeBuilderLabels('sys_pages_blocks', [$aBlock]);
         return array('eval' => $sJsObject . '.onDeleteBlock(' . $iId . ', oData)');
     }
 
@@ -2717,8 +2717,6 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
     {
     	if($aBlock['module'] != BX_DOL_STUDIO_MODULE_CUSTOM)
     		return;
-
-        BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aBlock['title']);
 
         //--- Process Lang block
         if($aBlock['type'] == BX_DOL_STUDIO_BP_BLOCK_LANG && $aBlock['content'] != '')

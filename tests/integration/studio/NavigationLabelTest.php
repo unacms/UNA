@@ -22,7 +22,7 @@ class NavigationLabelTest extends BxDolIntegrationTestCase
         }
         $oLang = BxDolStudioLanguagesUtils::getInstance();
         foreach (array_unique($this->aKeys) as $sKey) {
-            if ($sKey && (str_starts_with($sKey, '_sys_nav_label_') || str_starts_with($sKey, '_test_nav_'))) {
+            if ($sKey && (str_starts_with($sKey, '_sys_builder_label_') || str_starts_with($sKey, '_test_nav_'))) {
                 $oLang->deleteLanguageString($sKey, 0, false);
             }
         }
@@ -54,7 +54,7 @@ class NavigationLabelTest extends BxDolIntegrationTestCase
         $oForm = (new ReflectionMethod($oGrid, '_getFormObject'))->invoke($oGrid, 'edit', $aItem);
         $oForm->aInputs = array_intersect_key($oForm->aInputs, array_flip(['title', 'title_system', 'title_attr', 'link']));
         $_POST = $aValues + ['link' => 'page.php?i=home', 'title' => '_test_nav_forged'];
-        $mixedResult = (new ReflectionMethod($oGrid, 'saveItem'))->invoke($oGrid, $oForm, $aItem);
+        $mixedResult = $oForm->updateBuilderItem($aItem);
         $aSaved = $this->getItem($iId);
         array_push($this->aKeys, $aSaved['title'], $aSaved['title_system'], $aSaved['title_attr']);
         $this->assertNotFalse($mixedResult);
@@ -104,9 +104,9 @@ class NavigationLabelTest extends BxDolIntegrationTestCase
         $oForm->aInputs = array_intersect_key($oForm->aInputs, array_flip(['title', 'link']));
         $this->assertTrue($oGrid->deleteById($iId));
         $_POST = ['title-en' => 'No longer needed', 'link' => 'page.php?i=home'];
-        $this->assertFalse((new ReflectionMethod($oGrid, 'saveItem'))->invoke($oGrid, $oForm, $aItem));
+        $this->assertFalse($oForm->updateBuilderItem($aItem));
         $this->assertEquals(0, BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_localization_keys` WHERE `Key` LIKE :pattern", [
-            'pattern' => '_sys_nav_label_' . $iId . '_%',
+            'pattern' => '_sys_builder_label_' . $iId . '_%',
         ]));
     }
 
