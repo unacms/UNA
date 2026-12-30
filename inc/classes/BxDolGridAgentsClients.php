@@ -9,7 +9,8 @@
 
 /**
  * The AI assistants of the signed-in account (BxDolAgentMark) in account settings > Connectors: each one's
- * name, and whether others see it on what it adds. Only the account's own rows are listed and changed.
+ * name, whether others see it on what it adds, and disconnecting it. Only the account's own rows are listed and
+ * changed.
  */
 class BxDolGridAgentsClients extends BxTemplGrid
 {
@@ -141,9 +142,10 @@ class BxDolGridAgentsClients extends BxTemplGrid
         return $this->_iAccountId && BxDolAgentMark::updateClient((int)$mixedId, $this->_iAccountId, ['public' => $isChecked ? 1 : 0]);
     }
 
+    /** Disconnects the assistant; what it added stays, with its name. */
     protected function _delete ($mixedId)
     {
-        return false;
+        return $this->_iAccountId && BxDolAgentMark::disconnectClient((int)$mixedId, $this->_iAccountId);
     }
 
     /** An assistant whose marks only its person sees works all the same. */

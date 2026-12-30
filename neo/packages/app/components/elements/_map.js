@@ -88,6 +88,7 @@ const PaymentOrderAdd = dynamic(() => import('./payment-order-add'), { loading: 
 const Bundles = dynamic(() => import('./bundles'), { loading: DynamicFallback });
 const Membership = dynamic(() => import('./membership'), { loading: DynamicFallback });
 const MembershipStats = dynamic(() => import('./membership-stats'), { loading: DynamicFallback });
+const Connectors = dynamic(() => import('./connectors'), { loading: DynamicFallback });
 const Pricing = dynamic(() => import('./pricing'), { loading: DynamicFallback });
 const CourseStructure = dynamic(() => import('./course-structure'), { loading: DynamicFallback });
 const EditCourseContent = dynamic(() => import('./edit-course-content'), { loading: DynamicFallback });
@@ -148,6 +149,7 @@ export const componentsMapDefault = {
     bundles: Bundles,
     membership: Membership,
     membership_stats: MembershipStats,
+    connectors: Connectors,
     comment_content:CommentContent,
     browse: Browse,
     browse_simple: BrowseSimple,

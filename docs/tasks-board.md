@@ -14,8 +14,8 @@ are in [api-v2.md](api-v2.md) ("Tasks" and "MCP server").
 
 Nothing has to be set up on a new site: the MCP server is on and assistants can sign in.
 
-1. On the site open account settings > **Connectors** and copy the line for any assistant:
-   "Read <site>/api_mcp.php?_guide=1 and connect to this site."
+1. On the site open account settings > **Connectors** and copy the message under "App on your computer":
+   "Read <site>/api/mcp and connect to this site."
 2. Send it to your assistant (Claude Code, Codex, OpenCode, MiniMax ...). The page has the steps for
    each kind of client. It connects itself; you sign in in the browser that opens, or, when the client
    can't sign in, make a token in Connectors and put it in the client's settings.
@@ -34,7 +34,7 @@ with one profile either. The profile has to be a member of the group or project 
 
 **Which assistant did it.** With one profile, tasks, comments and messages an assistant adds, and the
 task it works on now, are marked with its name ("via Claude", "Working on it: Eric Novak · Claude").
-Only you see that. In Connectors, under "AI assistants", you can rename each assistant and turn on
+Only you see that. In Connectors, under "Connected assistants", you can rename each assistant and turn on
 "Show to others" for the marks it leaves from then on. An assistant is listed there once it has used
 the site.
 

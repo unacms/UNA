@@ -81,6 +81,14 @@ class BxDolMcpServer
     public static function serve()
     {
         $sMethod = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+        // the address opened as a page: an assistant given it as a link reads there how to connect. A client that
+        // opens a stream asks for text/event-stream, and gets the 405 below.
+        if ($sMethod === 'GET' && self::isEnabled() && stripos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/event-stream') === false) {
+            self::serveGuide();
+            return;
+        }
+
         BxDolApiV2Router::takeRequest();
 
         if ($sMethod !== 'POST') {
@@ -309,11 +317,12 @@ class BxDolMcpServer
     }
 
     /**
-     * How to connect to this site, for an assistant to read: a person gives theirs the link (Connectors).
+     * How to connect to this site, for an assistant to read: a person gives theirs the link (Connectors). It is the
+     * server's own address (see serve); api_mcp.php?_guide=1, given out before, answers too.
      */
     public static function getGuideUrl()
     {
-        return BX_DOL_URL_ROOT . 'api_mcp.php?_guide=1';
+        return self::getResourceUrl();
     }
 
     public static function serveGuide()
