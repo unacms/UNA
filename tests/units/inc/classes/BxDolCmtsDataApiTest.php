@@ -17,6 +17,7 @@ class BxDolCmtsDataApiTest extends BxDolTestCase
         $this->bxSetProtected($o, '_aSystem', [
             'system_id' => 1,
             'module' => 'bx_posts',
+            'table' => 'bx_posts_cmts',
         ], BxDolCmts::class);
 
         return $o;
