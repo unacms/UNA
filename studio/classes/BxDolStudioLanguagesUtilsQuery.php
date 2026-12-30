@@ -44,13 +44,15 @@ class BxDolStudioLanguagesUtilsQuery extends BxDolLanguagesQuery
         return true;
     }
 
-    function addKey($iCategoryId, $sKey)
+    function addKey($iCategoryId, $sKey, $bKeepCategory = false)
     {
         $sSql = $this->prepare("SELECT `ID`, `IDCategory` FROM `sys_localization_keys` WHERE `Key`=? LIMIT 1", $sKey);
         $aKey = $this->getRow($sSql);
         if(!empty($aKey) && is_array($aKey)) {
-        	if((int)$aKey['IDCategory'] != $iCategoryId)
-        		$this->updateKeys(array('IDCategory' => $iCategoryId), array('ID' => $aKey['ID']));
+            // Adding a language must leave the owner of a shared key unchanged.
+            if (!$bKeepCategory && (int)$aKey['IDCategory'] != $iCategoryId) {
+                $this->updateKeys(array('IDCategory' => $iCategoryId), array('ID' => $aKey['ID']));
+            }
 
             return $aKey['ID'];
         }

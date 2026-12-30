@@ -22,8 +22,9 @@ class BxDolStudioLanguagePackQuery extends BxDolDb
 
     public function translations(int $iAccount, int $iPack, string $sModule, array $aKeys): array
     {
-        if (!$aKeys)
+        if (!$aKeys) {
             return [];
+        }
 
         $aParams = ['owner' => $iAccount, 'id' => $iPack, 'module' => $sModule];
         $aNames = [];
@@ -43,16 +44,18 @@ class BxDolStudioLanguagePackQuery extends BxDolDb
         $aRows = $this->getAll("SELECT s.`module`, s.`lang_key`, s.`translation` FROM `sys_std_language_pack_strings` s
             JOIN `sys_std_language_packs` p ON p.`id` = s.`pack_id`
             WHERE p.`account_id` = :owner AND p.`id` = :id AND OCTET_LENGTH(s.`translation`) > 0", ['owner' => $iAccount, 'id' => $iPack]);
-        foreach ($aRows as $aRow)
+        foreach ($aRows as $aRow) {
             $aEdits[$aRow['module']][$aRow['lang_key']] = $aRow['translation'];
+        }
         return $aEdits;
     }
 
     /** Store the changed rows together. A blank value restores the packaged English text. */
     public function save(int $iAccount, int $iPack, string $sModule, array $aChanges): bool
     {
-        if (!$aChanges)
+        if (!$aChanges) {
             return true;
+        }
 
         $aParams = ['owner' => $iAccount, 'id' => $iPack, 'module' => $sModule];
         $aRows = [];

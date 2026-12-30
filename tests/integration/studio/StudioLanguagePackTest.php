@@ -74,6 +74,23 @@ class StudioLanguagePackTest extends BxDolIntegrationTestCase
         $this->assertSame(['_adm_pgt_txt_module' => 'Appli'], $oPacks->translations($iPack, 'system', ['_Search', '_adm_pgt_txt_module']));
     }
 
+    public function testInstallingTranslationsPreservesExistingKeyOwnership(): void
+    {
+        $oDb = new BxDolStudioLanguagesUtilsQuery();
+        $oLanguages = BxDolStudioLanguagesUtils::getInstance();
+        $sKey = '_test_pack_' . bin2hex(random_bytes(12));
+        $iId = $oDb->addKey(BX_DOL_LANGUAGE_CATEGORY_CUSTOM, $sKey);
+        try {
+            $iLanguage = BxDolLanguages::getInstance()->getLangId(BX_DOL_LANGUAGE_DEFAULT);
+            $this->assertSame((int)$iId, (int)$oLanguages->addLanguageString($sKey, 'Test', $iLanguage, BX_DOL_LANGUAGE_CATEGORY_SYSTEM, false, true));
+            $aKey = [];
+            $oDb->getKeysBy(['type' => 'by_name', 'value' => $sKey], $aKey);
+            $this->assertSame(BX_DOL_LANGUAGE_CATEGORY_CUSTOM, (int)$aKey['category_id']);
+        } finally {
+            $oLanguages->deleteLanguageStringById($iId, 0, false);
+        }
+    }
+
     public function testInstallerArchiveUsesOnlyShippedKeysAndSavedEdits(): void
     {
         $oPacks = $this->oPacks;
@@ -93,8 +110,9 @@ class StudioLanguagePackTest extends BxDolIntegrationTestCase
             foreach (array_keys($oPacks->sources()) as $sModule) {
                 $sXml = $oZip->getFromName("lang_pt_br/data/langs/$sModule/pt_BR.xml");
                 $aExpected = $oPacks->english($sModule);
-                if ($sModule === 'system')
+                if ($sModule === 'system') {
                     $aExpected['_Search'] = $sEdit;
+                }
                 $aActual = BxDolXmlParser::getInstance()->getValues($sXml, 'string');
                 ksort($aExpected);
                 ksort($aActual);

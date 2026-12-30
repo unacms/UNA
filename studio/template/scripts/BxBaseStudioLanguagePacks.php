@@ -32,25 +32,45 @@ class BxBaseStudioLanguagePacks
     {
         $sAction = $_POST['pack_action'];
         if ($sAction === 'create') {
-            foreach (['code', 'title', 'flag'] as $sField)
-                if (!is_string($_POST[$sField] ?? null))
-                    return '_adm_pgt_pack_error';
-
-            $iId = $this->oPacks->create($_POST['code'], $_POST['title'], $_POST['flag'], isset($_POST['rtl']));
-            if (!$iId)
-                return '_adm_pgt_pack_error';
-            $sUrl = $this->url(['pack' => $iId]);
-        } else {
-            $aDraft = $this->oPacks->drafts()[$this->iId] ?? null;
-            if (!$aDraft)
-                return '_Access denied';
-            if ($sAction === 'download')
-                return $this->download($aDraft['code']);
-            if ($sAction !== 'save' || !is_array($_POST['key'] ?? null) || !is_array($_POST['translation'] ?? null)
-                || !$this->oPacks->save($this->iId, $this->sModule, $_POST['key'], $_POST['translation']))
-                return '_adm_pgt_err_save';
-            $sUrl = $this->editorUrl($this->iPage, true);
+            return $this->create();
         }
+
+        $aDraft = $this->oPacks->drafts()[$this->iId] ?? null;
+        if (!$aDraft) {
+            return '_Access denied';
+        }
+        return match ($sAction) {
+            'download' => $this->download($aDraft['code']),
+            'save' => $this->save(),
+            default => '_adm_pgt_err_cannot_process_action',
+        };
+    }
+
+    private function create(): string
+    {
+        foreach (['code', 'title', 'flag'] as $sField) {
+            if (!is_string($_POST[$sField] ?? null)) {
+                return '_adm_pgt_pack_error';
+            }
+        }
+        $iId = $this->oPacks->create($_POST['code'], $_POST['title'], $_POST['flag'], isset($_POST['rtl']));
+        if (!$iId) {
+            return '_adm_pgt_pack_error';
+        }
+        $this->redirect($this->url(['pack' => $iId]));
+    }
+
+    private function save(): string
+    {
+        if (!is_array($_POST['key'] ?? null) || !is_array($_POST['translation'] ?? null)
+            || !$this->oPacks->save($this->iId, $this->sModule, $_POST['key'], $_POST['translation'])) {
+            return '_adm_pgt_err_save';
+        }
+        $this->redirect($this->editorUrl($this->iPage, true));
+    }
+
+    private function redirect(string $sUrl): never
+    {
         header('Location: ' . $sUrl, true, 303);
         exit;
     }
@@ -58,12 +78,14 @@ class BxBaseStudioLanguagePacks
     private function download(string $sCode): string
     {
         $sFile = tempnam(sys_get_temp_dir(), 'una-pack-');
-        if (!$sFile)
+        if (!$sFile) {
             return '_adm_pgt_err_cannot_process_action';
+        }
 
         try {
-            if (!$this->oPacks->archive($this->iId, $sFile))
+            if (!$this->oPacks->archive($this->iId, $sFile)) {
                 return '_adm_pgt_err_cannot_process_action';
+            }
             header('Content-Type: application/zip');
             header('Content-Disposition: attachment; filename="lang_' . $sCode . '.zip"');
             header('Cache-Control: private, no-store');
@@ -86,11 +108,13 @@ class BxBaseStudioLanguagePacks
         ];
         if (!$aDraft) {
             $aRows = [];
-            foreach ($aDrafts as $aItem)
+            foreach ($aDrafts as $aItem) {
                 $aRows[] = ['title' => htmlspecialchars($aItem['title']), 'code' => htmlspecialchars($aItem['code']), 'url' => $this->url(['pack' => $aItem['id']])];
+            }
             $aVars['bx_repeat:drafts'] = $aRows;
-        } else
+        } else {
             $aVars += $this->editor($aDraft);
+        }
 
         return [
             'caption' => '_adm_pgt_pack_packs',
@@ -102,16 +126,18 @@ class BxBaseStudioLanguagePacks
     private function editor(array $aDraft): array
     {
         $aOptions = [];
-        foreach ($this->oPacks->sources() as $sName => $aSource)
+        foreach ($this->oPacks->sources() as $sName => $aSource) {
             $aOptions[] = [
                 'value' => $sName, 'title' => htmlspecialchars($aSource['title']),
                 'bx_if:selected' => ['condition' => $sName === $this->sModule, 'content' => []],
             ];
+        }
 
         $aStrings = $this->oPacks->english($this->sModule);
-        if ($this->sSearch !== '')
+        if ($this->sSearch !== '') {
             $aStrings = array_filter($aStrings, fn($sValue, $sKey) => mb_stripos($sKey, $this->sSearch) !== false
                 || mb_stripos((string)$sValue, $this->sSearch) !== false, ARRAY_FILTER_USE_BOTH);
+        }
 
         $iPages = max(1, (int)ceil(count($aStrings) / BxDolStudioLanguagePack::PAGE_SIZE));
         $this->iPage = min($this->iPage, $iPages);
@@ -119,12 +145,13 @@ class BxBaseStudioLanguagePacks
         $aPage = array_slice($aStrings, ($this->iPage - 1) * $iSize, $iSize, true);
         $aChanges = $this->oPacks->translations($this->iId, $this->sModule, array_keys($aPage));
         $aRows = [];
-        foreach ($aPage as $sKey => $sValue)
+        foreach ($aPage as $sKey => $sValue) {
             $aRows[] = [
                 'key' => htmlspecialchars((string)$sKey, ENT_QUOTES), 'source' => htmlspecialchars((string)$sValue, ENT_QUOTES),
                 'translation' => htmlspecialchars($aChanges[$sKey] ?? '', ENT_QUOTES),
                 'direction' => $aDraft['direction'] === 'RTL' ? 'rtl' : 'ltr',
             ];
+        }
 
         return [
             'id' => $this->iId, 'title' => htmlspecialchars($aDraft['title']), 'query' => htmlspecialchars($this->sSearch, ENT_QUOTES),

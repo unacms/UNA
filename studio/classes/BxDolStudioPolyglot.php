@@ -41,11 +41,7 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
     public function checkAction()
     {
         if (isset($_GET['packs'], $_POST['pack_action'])) {
-            if (!self::isWriteRequest() || !getLoggedId())
-                return self::getWriteRequestError();
-
-            $this->sPackError = (new BxBaseStudioLanguagePacks())->submit();
-            return false;
+            return $this->submitPack();
         }
 
         $sAction = bx_get('pgt_action');
@@ -110,6 +106,15 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
         }
 
         return $aResult;
+    }
+
+    private function submitPack()
+    {
+        if (!self::isWriteRequest() || !getLoggedId()) {
+            return self::getWriteRequestError();
+        }
+        $this->sPackError = (new BxBaseStudioLanguagePacks())->submit();
+        return false;
     }
 
     public function submitEtemplatesHtmlForm(&$oForm)

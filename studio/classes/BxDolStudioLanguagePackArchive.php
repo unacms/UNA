@@ -14,31 +14,39 @@ class BxDolStudioLanguagePackArchive
 
     public function write(string $sFile, BxDolStudioLanguagePack $oPack, array $aEdits): bool
     {
-        if (!BxDolStudioLanguagePack::valid($this->aPack) || !class_exists(ZipArchive::class) || !class_exists(XMLWriter::class))
+        if (!BxDolStudioLanguagePack::valid($this->aPack) || !class_exists(ZipArchive::class) || !class_exists(XMLWriter::class)) {
             return false;
+        }
 
         $oZip = new ZipArchive();
-        if ($oZip->open($sFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true)
+        if ($oZip->open($sFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return false;
+        }
 
         try {
-            if (!$oZip->addEmptyDir($this->sRoot) || !$this->installer($oZip))
-                return false;
-
-            foreach (array_keys($oPack->sources()) as $sModule) {
-                $aStrings = $oPack->english($sModule);
-                if (!$aStrings)
-                    return false;
-
-                $aChanges = array_intersect_key($aEdits[$sModule] ?? [], $aStrings);
-                $sPath = $this->sRoot . '/data/langs/' . $sModule . '/' . $this->aPack['code'] . '.xml';
-                if (!$oZip->addFromString($sPath, $this->xml($this->aPack['code'], $aChanges + $aStrings)))
-                    return false;
-            }
+            $bWritten = $oZip->addEmptyDir($this->sRoot) && $this->installer($oZip)
+                && $this->languages($oZip, $oPack, $aEdits);
         } finally {
             $bClosed = $oZip->close();
         }
-        return $bClosed;
+        return $bWritten && $bClosed;
+    }
+
+    private function languages(ZipArchive $oZip, BxDolStudioLanguagePack $oPack, array $aEdits): bool
+    {
+        foreach (array_keys($oPack->sources()) as $sModule) {
+            $aStrings = $oPack->english($sModule);
+            if (!$aStrings) {
+                return false;
+            }
+
+            $aChanges = array_intersect_key($aEdits[$sModule] ?? [], $aStrings);
+            $sPath = $this->sRoot . '/data/langs/' . $sModule . '/' . $this->aPack['code'] . '.xml';
+            if (!$oZip->addFromString($sPath, $this->xml($this->aPack['code'], $aChanges + $aStrings))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function installer(ZipArchive $oZip): bool
@@ -56,14 +64,17 @@ class BxDolStudioLanguagePackArchive
         $sPath = $this->sRoot . '/install/';
         foreach (['config.php', 'installer.php', 'sql/install.sql', 'sql/enable.sql', 'sql/disable.sql', 'sql/uninstall.sql'] as $sName) {
             $sSource = file_get_contents(BX_DOL_DIR_STUDIO_INC . 'language-pack/' . basename($sName) . '.tpl');
-            if (!$sSource || !$oZip->addFromString($sPath . $sName, strtr($sSource, $aMarkers)))
+            if (!$sSource || !$oZip->addFromString($sPath . $sName, strtr($sSource, $aMarkers))) {
                 return false;
+            }
         }
 
         $aCaption = ['_' . $this->sRoot => $this->aPack['title']];
-        foreach ([BX_DOL_LANGUAGE_DEFAULT, $this->aPack['code']] as $sCode)
-            if (!$oZip->addFromString($sPath . 'langs/' . $sCode . '.xml', $this->xml($sCode, $aCaption)))
+        foreach ([BX_DOL_LANGUAGE_DEFAULT, $this->aPack['code']] as $sCode) {
+            if (!$oZip->addFromString($sPath . 'langs/' . $sCode . '.xml', $this->xml($sCode, $aCaption))) {
                 return false;
+            }
+        }
         return true;
     }
 
