@@ -1944,6 +1944,10 @@ class BxBasePage extends BxDolPage
             'isStickyColumns' => $this->_bStickyColumns
         )) . ");";
 
+        // A full content swap reuses the page object, but replaces the columns it managed.
+        if (bx_is_htmx_request() && in_array(bx_get_htmx_target(), ['bx-content-with-cover-wrapper', 'bx-content-with-submenu-wrapper', 'bx-content-wrapper'], true))
+            $sCode .= " else if (typeof " . $sJsObjName . ".setStickyColumns === 'function') " . $sJsObjName . ".setStickyColumns(" . json_encode($this->_bStickyColumns) . ");";
+
         return $this->_wrapInTagJsCode($sCode);
     }
 
@@ -3261,7 +3265,10 @@ class BxBasePage extends BxDolPage
      */
     protected function _addJsCss()
     {
-        $this->_oTemplate->addJs(array('BxDolPage.js', 'theia-sticky-sidebar/theia-sticky-sidebar.umd.js', 'theia-sticky-sidebar/ResizeSensor.min.js'));
+        $this->_oTemplate->addJs('BxDolPage.js');
+        if ($this->_bStickyColumns)
+            $this->_oTemplate->addJs(['theia-sticky-sidebar/theia-sticky-sidebar.umd.js', 'theia-sticky-sidebar/ResizeSensor.min.js']);
+
         $this->_oTemplate->addCss('page_layouts.css');
     }
 
