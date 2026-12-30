@@ -33,6 +33,8 @@ class BxDolApiV2Search
             throw BxDolApiV2Problem::validation([['field' => 'q', 'code' => 'required', 'message' => 'Is required']]);
         if (get_mb_len($s) > self::QUERY_MAX)
             throw BxDolApiV2Problem::validation([['field' => 'q', 'code' => 'too_long', 'message' => 'At most ' . self::QUERY_MAX . ' characters']]);
+        if ($sDenial = BxDolSearchAccess::keyword($s))
+            throw BxDolApiV2Problem::forbidden(strip_tags($sDenial));
         return $s;
     }
 

@@ -115,6 +115,16 @@ class BxBaseSearchWindow extends BxDol
 
         $aScope = $this->_oSearch->getScope($aQuery);
         $bHasQuery = $this->_oSearch->hasQuery($aQuery);
+        if ($sDenial = BxDolSearchAccess::window($aQuery))
+            return [
+                'chips' => $this->_getChips($aScope, $aQuery),
+                'results' => MsgBox($sDenial),
+                'count' => strip_tags($sDenial),
+                'results_url' => $aScope['results_url'],
+                'ai' => !empty($aScope['ai']),
+                'query' => $this->_oSearch->toUrlParams($aQuery),
+            ];
+
         $aResults = $bHasQuery ? $this->_oSearch->search($aQuery, 'html') : ['groups' => [], 'total' => 0, 'total_more' => false];
 
         // a tab shows one module: its neighbours' tabs and counts come from the "All" view

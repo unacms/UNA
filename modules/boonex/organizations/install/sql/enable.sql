@@ -514,6 +514,12 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 
 
 -- ACL
+SET @newSearchAction = NOT EXISTS (SELECT 1 FROM `sys_acl_actions` WHERE `Module` = 'bx_organizations' AND `Name` = 'custom search');
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `Title`, `Desc`, `Countable`, `DisabledForLevels`)
+SELECT 'bx_organizations', 'custom search', '_sys_acl_action_custom_search', '', 1, 0 FROM DUAL WHERE @newSearchAction;
+INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+SELECT `ID`, LAST_INSERT_ID() FROM `sys_acl_levels` WHERE @newSearchAction;
+
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('bx_organizations', 'create entry', NULL, '_bx_orgs_acl_action_create_profile', '', 1, 1);
 SET @iIdActionProfileCreate = LAST_INSERT_ID();

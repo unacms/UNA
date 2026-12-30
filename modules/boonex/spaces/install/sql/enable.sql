@@ -466,6 +466,12 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('trigger_profile_view_submenu', 'bx_spaces', 'joined-spaces', '_bx_spaces_menu_item_title_system_view_joined_spaces', '_bx_spaces_menu_item_title_view_joined_spaces', 'page.php?i=joined-spaces&profile_id={profile_id}', '', '', 'object-group', '', 2147483647, 1, 0, 0);
 
 -- ACL
+SET @newSearchAction = NOT EXISTS (SELECT 1 FROM `sys_acl_actions` WHERE `Module` = 'bx_spaces' AND `Name` = 'custom search');
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `Title`, `Desc`, `Countable`, `DisabledForLevels`)
+SELECT 'bx_spaces', 'custom search', '_sys_acl_action_custom_search', '', 1, 0 FROM DUAL WHERE @newSearchAction;
+INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+SELECT `ID`, LAST_INSERT_ID() FROM `sys_acl_levels` WHERE @newSearchAction;
+
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('bx_spaces', 'create entry', NULL, '_bx_spaces_acl_action_create_profile', '', 1, 1);
 SET @iIdActionProfileCreate = LAST_INSERT_ID();

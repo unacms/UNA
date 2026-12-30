@@ -1740,6 +1740,12 @@ INSERT INTO `sys_acl_levels` (`ID`, `Name`, `Icon`, `Description`, `Active`, `Pu
 (9, '_adm_prm_txt_level_premium', 'user-round', '', 'yes', 'yes', 'no', 0, 0, 0, 9);
 
 
+SET @newSearchAction = NOT EXISTS (SELECT 1 FROM `sys_acl_actions` WHERE `Module` = 'system' AND `Name` = 'keyword search');
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `Title`, `Desc`, `Countable`, `DisabledForLevels`)
+SELECT 'system', 'keyword search', '_sys_acl_action_keyword_search', '', 1, 0 FROM DUAL WHERE @newSearchAction;
+INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+SELECT `ID`, LAST_INSERT_ID() FROM `sys_acl_levels` WHERE @newSearchAction;
+
 -- --------------------------------------------------------
 
 --

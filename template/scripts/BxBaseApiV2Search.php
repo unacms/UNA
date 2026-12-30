@@ -76,6 +76,9 @@ class BxBaseApiV2Search
             return $oSearch->normalize($aIn);
         });
 
+        if ($sDenial = BxDolSearchAccess::window($aQuery))
+            throw BxDolApiV2Problem::forbidden(strip_tags($sDenial));
+
         $aScope = $oSearch->getScope($aQuery);
         $aResults = $oSearch->search($aQuery, 'hits');
         $aGroups = isset($aResults['group']) ? [$aResults['group']] : $aResults['groups'];

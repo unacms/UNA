@@ -67,6 +67,9 @@ class BxBaseServicesSearch extends BxDol
              $sClass = 'BxElsSearch';
         }
 
+        if ($sDenial = BxDolSearchAccess::keyword($aCondition['keyword']))
+            return MsgBox($sDenial);
+
         $oSearch = new $sClass(array($sSection));
         $oSearch->setLiveSearch($bLiveSearch);
         $oSearch->setMetaType(isset($aCondition['meta_type']) ? $aCondition['meta_type'] : '');
@@ -148,6 +151,9 @@ class BxBaseServicesSearch extends BxDol
 
         $sCode = '';
         if($bKeyword) {
+            if ($sDenial = BxDolSearchAccess::keyword($sKeyword))
+                return MsgBox($sDenial);
+
             $oSearch = $this->_getSearchObject();
 
             if(($sCode = $oSearch->response()))
@@ -182,6 +188,9 @@ class BxBaseServicesSearch extends BxDol
 
         if(is_string($aParams))
             $aParams = bx_api_get_browse_params($aParams);
+
+        if ($sDenial = BxDolSearchAccess::keyword($aParams['params']['keyword'] ?? ''))
+            return [bx_api_get_msg($sDenial)];
 
         $bForceAll = ($aParams['params']['type'] ?? '') == 'keyword';
 
@@ -347,7 +356,10 @@ class BxBaseServicesSearch extends BxDol
         $oSearch = $bTag ? BxDolSearchUnified::forGuestTags() : BxDolSearchUnified::getInstance();
         if(!$bTag)
             $oSearch->setApiSections(true);
-        $aQuery = static::applySearchAi($oSearch->normalize($aParams), !empty($aParams['ai']));
+        $aQuery = $oSearch->normalize($aParams);
+        $sDenial = empty($aParams['scope_only']) ? BxDolSearchAccess::window($aQuery) : '';
+        if ($sDenial === '')
+            $aQuery = static::applySearchAi($aQuery, !empty($aParams['ai']));
         if($bTag && $aQuery['keyword'] !== '') {
             $aQuery['type'] = 'keyword';
             $aQuery['per_page'] = $oSearch->getTagPageSize($aQuery, (int)($aParams['per_page'] ?? 0));
@@ -362,7 +374,15 @@ class BxBaseServicesSearch extends BxDol
 
         if(empty($aParams['scope_only'])) {
             $aResult['has_query'] = $oSearch->hasQuery($aQuery) ? 1 : 0;
-            $aResult['results'] = $oSearch->search($aQuery, 'api');
+            if ($sDenial !== '') {
+                // Keep the window and its filters available. Older clients use
+                // the window's localized empty state when there are no groups.
+                $aResult['denial'] = strip_tags($sDenial);
+                $aResult['strings']['no_results_for'] = $aResult['denial'];
+                $aResult['strings']['no_results'] = $aResult['denial'];
+                $aResult['results'] = ['groups' => [], 'total' => 0, 'total_more' => false];
+            } else
+                $aResult['results'] = $oSearch->search($aQuery, 'api');
             $aResult['request_url'] = '/api.php?r=system/search_window/TemplServicesSearch&params=';
         }
 
@@ -465,7 +485,9 @@ class BxBaseServicesSearch extends BxDol
     public static function getSearchWindowParts ($aIn)
     {
         $oSearch = BxDolSearchUnified::getInstance();
-        $aQuery = static::applySearchAi($oSearch->normalize($aIn), !empty($aIn['ai']));
+        $aQuery = $oSearch->normalize($aIn);
+        if (!empty($aIn['ai']) && BxDolSearchAccess::window($aQuery) === '')
+            $aQuery = static::applySearchAi($aQuery, true);
 
         $aParts = (new BxTemplSearchWindow())->getParts($aQuery, false, isset($aIn['mode']) && in_array($aIn['mode'], ['page', 'explore'], true) ? $aIn['mode'] : '');
         unset($aParts['ai']);
@@ -712,6 +734,9 @@ class BxBaseServicesSearch extends BxDol
         // semantic ordering: the SQL picks candidates (with and without the keyword), the judge model
         // decides which of them answer the query and in which order
         if($bRerank) {
+            if ($sDenial = BxDolSearchAccess::custom($aObject['module']))
+                return [bx_api_get_msg($sDenial)];
+
             $aRank = BxDolAiSearchRerank::getInstance()->rank($sObject, $sQuery, $aSearchParams, [
                 'keyword_field' => isset($aParams['keyword_field']) ? bx_process_input((string)$aParams['keyword_field'], BX_DATA_TEXT) : '',
                 'debug' => !empty($aParams['debug']) && isAdmin(),

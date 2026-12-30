@@ -179,6 +179,9 @@ class BxBaseSearchExtended extends BxDolSearchExtended
         if((empty($aParamsSearch) || !is_array($aParamsSearch)) && !$this->_bFilterMode)
             return $this->_bIsApi ? [$this->getResultsAPI([], $iStart, $iPerPage, $aParamsSearch)] : '';
 
+        if (!$this->_bFilterMode && ($sDenial = BxDolSearchAccess::custom($this->_aObject['module'])))
+            return $this->_bIsApi ? [bx_api_get_msg($sDenial)] : MsgBox($sDenial);
+
         if(($mixedSort = bx_get('sort')) !== false && ($aSort = explode(':', $mixedSort)))
             $aParamsSearch['order'] = [['field' => $aSort[0], 'direction' => $aSort[1]]];
 
