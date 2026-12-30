@@ -32,7 +32,8 @@ class BxXeroApi extends BxDol
         $oProvider = $this->_getProvider();
 
         $aOptions = [
-            'scope' => ['openid email profile offline_access assets projects accounting.settings accounting.transactions accounting.contacts accounting.journals.read accounting.reports.read accounting.attachments']
+            // The provider joins arrays with commas by default. Xero uses space-separated scopes.
+            'scope' => 'openid offline_access accounting.settings.read accounting.contacts accounting.invoices'
         ];
 
         $sAuthorizationUrl = $oProvider->getAuthorizationUrl($aOptions);
