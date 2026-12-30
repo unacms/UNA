@@ -1298,20 +1298,18 @@ BLAH;
             return [];
         }
 
-        $aRule = ['func' => $aCheck['func'] ?? ''];
-        if ($aRule['func'] === 'Length') {
-            $aBounds = is_array($aCheck['params'] ?? null) ? array_values($aCheck['params']) : [];
-            if (count($aBounds) !== 2 || !is_numeric($aBounds[0]) || !is_numeric($aBounds[1])) {
-                return [];
-            }
-            $aRule['bounds'] = array_map('intval', $aBounds);
-        }
-        elseif (!empty($aCheck['params']) || !$this->supportsSimpleFeedback($aInput['type'], $aRule['func'])) {
+        $sError = trim(strip_tags($aCheck['error']));
+        $sFunc = $this->getFeedbackChecker($aInput['type'], $aCheck);
+        if ($sError === '' || !$sFunc) {
             return [];
         }
 
-        $aRule['error'] = trim(strip_tags($aCheck['error']));
-        return $aRule['error'] === '' ? [] : $aRule;
+        $aRule = ['func' => $sFunc];
+        if ($sFunc === 'Length') {
+            $aRule['bounds'] = array_map('intval', array_values($aCheck['params']));
+        }
+        $aRule['error'] = $sError;
+        return $aRule;
     }
 
     private function supportsFieldFeedback($aInput)
@@ -1324,9 +1322,25 @@ BLAH;
             in_array($aInput['type'] ?? '', ['text', 'textarea'], true);
     }
 
-    private function supportsSimpleFeedback($sType, $sFunc)
+    private function getFeedbackChecker($sType, $aCheck)
     {
-        return $sFunc === 'Avail' || ($sType === 'text' && in_array($sFunc, ['Email', 'EmailOrEmpty'], true));
+        // Match the submit checker's method names, including email_or_empty
+        // and the case-insensitive method lookup used by PHP.
+        $sMethod = bx_gen_method_name((string)($aCheck['func'] ?? ''));
+        if (strcasecmp($sMethod, 'Length') === 0) {
+            $aBounds = is_array($aCheck['params'] ?? null) ? array_values($aCheck['params']) : [];
+            return count($aBounds) === 2 && is_numeric($aBounds[0]) && is_numeric($aBounds[1]) ? 'Length' : '';
+        }
+
+        if (empty($aCheck['params'])) {
+            $aAllowed = $sType === 'text' ? ['Avail', 'Email', 'EmailOrEmpty'] : ['Avail'];
+            foreach ($aAllowed as $sFunc) {
+                if (strcasecmp($sMethod, $sFunc) === 0) {
+                    return $sFunc;
+                }
+            }
+        }
+        return '';
     }
 
     /**

@@ -20,6 +20,18 @@ class BxBaseFormViewFieldFeedbackTest extends BxDolTestCase
             $this->assertStringContainsString('data-bx-field-check=', $this->row(['checker' => ['func' => $sFunc, 'error' => 'Invalid']]));
     }
 
+    public function testCheckerNamesFollowSubmitTimeMethodNames(): void
+    {
+        foreach (['avail' => 'Avail', 'email_or_empty' => 'EmailOrEmpty', 'EMAIL' => 'Email', 'length' => 'Length'] as $sName => $sRule) {
+            $aCheck = ['func' => $sName, 'error' => 'Invalid'];
+            if ($sRule === 'Length') {
+                $aCheck['params'] = [2, 30];
+            }
+            $this->assertSame(1, preg_match('/data-bx-field-check="([^"]+)"/', $this->row(['checker' => $aCheck]), $aMatch));
+            $this->assertSame($sRule, json_decode(html_entity_decode($aMatch[1], ENT_QUOTES), true)['func']);
+        }
+    }
+
     public function testEmailFeedbackOnlyChecksScalarAddresses(): void
     {
         $this->assertTrue(BxDolForm::checkEmailFormat('person@example.com'));
