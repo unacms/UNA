@@ -4176,7 +4176,7 @@ export interface components {
             url: string;
             /** @description The original as a download, under the same rule as `url`. The site has no separate download link: it is `url`, which the site sends as a download for files other than images, videos and audio */
             download_url: string;
-            /** @description Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original. */
+            /** @description Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`), an optional Full HD copy (`mp4_fhd`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original. */
             variants: {
                 [key: string]: components["schemas"]["Variant"];
             };
