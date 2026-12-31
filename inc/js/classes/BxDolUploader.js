@@ -575,7 +575,9 @@ function bxInitImageLink(id, pond, options) {
         if (!extensions.has(type) && (!allowed || allowed.includes('.' + ext)))
             extensions.set(type, ext);
     }
-    const limit = options.maxFilesize * 1024 * 1024;
+    // FilePond parses rounded KB/MB limits. Enforce the smaller of its byte limit and storage's.
+    const storageLimit = options.maxFilesize * 1024 * 1024;
+    const limit = pond.maxFileSize > 0 ? Math.min(storageLimit, pond.maxFileSize) : storageLimit;
     if (!extensions.size || !(limit > 0))
         return;
 
@@ -598,18 +600,21 @@ function bxInitImageLink(id, pond, options) {
         if (pending)
             return;
         pending = new AbortController();
+        let handedOff = false;
         button.disabled = input.readOnly = true;
         status.textContent = panel.dataset.loading;
         try {
             const file = await bxReadImageLink(input.value.trim(), extensions, limit, pending.signal);
             if (pending.signal.aborted || !panel.isConnected || !panel.open)
                 return;
+            handedOff = true;
             await pond.addFile(file);
             input.value = '';
             panel.open = false;
             panel.querySelector('summary').focus();
         } catch (error) {
-            if (!pending.signal.aborted)
+            // FilePond displays its own validation errors in the regular upload error area.
+            if (!pending.signal.aborted && !handedOff)
                 status.textContent = error instanceof RangeError ? panel.dataset.size : panel.dataset.failure;
         } finally {
             pending.abort();

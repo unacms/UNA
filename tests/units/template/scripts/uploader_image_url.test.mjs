@@ -46,3 +46,32 @@ test('rejects failed requests, unaccepted types and oversized bodies even withou
     ])
         await assert.rejects(importer(() => response)());
 });
+
+test('uses the lower byte limit and leaves FilePond validation errors to the uploader', async () => {
+    const input = {value: source};
+    const status = {};
+    const button = {};
+    const panel = {
+        dataset: {size: 'size', failure: 'failed', loading: 'loading'},
+        isConnected: true, open: true,
+        querySelector: name => name === 'input' ? input : name === 'button' ? button : status
+    };
+    let added = 0;
+    const pond = {maxFileSize: 3, addFile: async () => { added++; throw new Error('Validation failed'); }};
+    const context = {
+        File, URL, AbortController, ReadableStream, document: {getElementById: () => panel},
+        fetch: async () => new Response('1234', {headers: {'content-type': 'image/png'}}),
+        createImageBitmap: async () => ({close() {}})
+    };
+    context.window = context;
+    vm.runInNewContext(code, context);
+    for (const [storage, picker] of [[4, 3], [3, 4], [4, 4]]) {
+        pond.maxFileSize = picker;
+        context.bxInitImageLink('panel', pond, {maxFilesize: storage / 1024 / 1024, acceptedFiles: '.png'});
+        await button.onclick();
+        const transferred = storage === 4 && picker === 4;
+        assert.equal(added, transferred ? 1 : 0);
+        assert.equal(status.textContent, transferred ? '' : 'size');
+        assert.equal(button.disabled, false);
+    }
+});
