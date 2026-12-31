@@ -703,10 +703,7 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if ($aLocal['status'] === $sStatus)
             return true;
 
-        $aWhere = array_intersect_key($aLocal, array_flip([
-            'id', 'pending_id', 'subscription_id', 'customer_id', 'status', 'date_next'
-        ]));
-        if ($oDb->updateSubscription(['status' => $sStatus], $aWhere))
+        if ($oDb->updateRenewalStatus($aLocal, $sStatus))
             return true;
 
         // Two identical deliveries can race. A failed write needs a retry unless the

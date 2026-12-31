@@ -102,6 +102,35 @@ class StripeRenewalUpdateTest extends BxDolIntegrationTestCase
         $this->assertSame($aInitial, $this->current());
     }
 
+    public function testResumptionClearsOnlyThePreviousCancellationReason(): void
+    {
+        $aMeta = ['invoice' => ['key' => 'keep'], 'reason' => 'level_change'];
+        $this->oDb->updateOrderPending($this->iPending, ['data' => serialize($aMeta)]);
+        $this->assertSame(200, $this->oProvider->dispatch());
+        $aArgs = ['type' => 'id', 'id' => $this->iPending];
+        $aStopped = $this->oDb->getOrderPending($aArgs);
+        $this->assertSame(serialize($aMeta), $aStopped['data']);
+
+        $this->oProvider->subscription->cancel_at_period_end = false;
+        $this->assertSame(200, $this->oProvider->dispatch());
+        $this->assertSame(BX_PAYMENT_SBS_STATUS_ACTIVE, $this->current()['status']);
+        unset($aMeta['reason']);
+        $this->assertSame(serialize($aMeta), $this->oDb->getOrderPending($aArgs)['data']);
+    }
+
+    public function testConcurrentOrderChangeStopsBothWrites(): void
+    {
+        $this->oDb->updateOrderPendingData($this->iPending, ['reason' => 'gone']);
+        $this->assertSame(200, $this->oProvider->dispatch());
+        $aLocal = $this->oDb->getRenewalSubscription(123, 'stripe_v3', $this->sCustomer, $this->sSubscription);
+        $this->oDb->updateOrderPendingData($this->iPending, ['note' => 'newer']);
+        $aArgs = ['type' => 'id', 'id' => $this->iPending];
+        $aNewer = $this->oDb->getOrderPending($aArgs);
+        $this->assertFalse($this->oDb->updateRenewalStatus($aLocal, BX_PAYMENT_SBS_STATUS_ACTIVE));
+        $this->assertSame(BX_PAYMENT_SBS_STATUS_CANCELED, $this->current()['status']);
+        $this->assertSame($aNewer, $this->oDb->getOrderPending($aArgs));
+    }
+
     public function testUnrelatedEditsAndWrongOrdersDoNotTouchAPlan(): void
     {
         $aInitial = $this->current();

@@ -719,7 +719,7 @@ class BxPaymentDb extends BxBaseModPaymentDb
     /** Require a unique live subscription for this seller and payment provider. */
     public function getRenewalSubscription($iSeller, $sProvider, $sCustomer, $sSubscription)
     {
-        $aRows = $this->getAll("SELECT s.* FROM `{$this->_sPrefix}subscriptions` s
+        $aRows = $this->getAll("SELECT s.*, p.`data` AS order_data, p.`seller_id`, p.`provider` FROM `{$this->_sPrefix}subscriptions` s
             INNER JOIN `{$this->_sPrefix}transactions_pending` p ON p.`id` = s.`pending_id`
             WHERE p.`seller_id` = :seller AND p.`provider` = :provider AND p.`type` = :type
               AND BINARY s.`customer_id` = :customer AND BINARY s.`subscription_id` = :subscription
@@ -728,6 +728,36 @@ class BxPaymentDb extends BxBaseModPaymentDb
             'customer' => $sCustomer, 'subscription' => $sSubscription
         ]);
         return count($aRows) === 1 ? $aRows[0] : [];
+    }
+
+    /** Keep a resumed subscription and the reason used by cancelLocal in sync. */
+    public function updateRenewalStatus($aLocal, $sStatus)
+    {
+        $sSet = 's.`status` = :status';
+        $aParams = [
+            'status' => $sStatus, 'previous' => $aLocal['status'], 'date' => $aLocal['date_next'],
+            'id' => $aLocal['id'], 'pending' => $aLocal['pending_id'], 'seller' => $aLocal['seller_id'],
+            'provider' => $aLocal['provider'], 'type' => BX_PAYMENT_TYPE_RECURRING,
+            'customer' => $aLocal['customer_id'], 'subscription' => $aLocal['subscription_id'],
+            'original' => $aLocal['order_data']
+        ];
+        if ($aLocal['status'] === BX_PAYMENT_SBS_STATUS_CANCELED && $aLocal['order_data'] !== '') {
+            $aData = unserialize($aLocal['order_data'], ['allowed_classes' => false]);
+            if (is_array($aData) && isset($aData['reason'])) {
+                unset($aData['reason']);
+                $sSet .= ', p.`data` = :data';
+                $aParams['data'] = serialize($aData);
+            }
+        }
+
+        // If either row changed during the provider read, let the handler recheck the event.
+        return (int)$this->query("UPDATE `{$this->_sPrefix}subscriptions` s
+            INNER JOIN `{$this->_sPrefix}transactions_pending` p ON p.`id` = s.`pending_id`
+            SET $sSet
+            WHERE s.`id` = :id AND s.`pending_id` = :pending AND s.`status` = :previous AND s.`date_next` = :date
+              AND p.`seller_id` = :seller AND p.`provider` = :provider AND p.`type` = :type
+              AND BINARY s.`customer_id` = :customer AND BINARY s.`subscription_id` = :subscription
+              AND BINARY p.`order` = s.`subscription_id` AND BINARY p.`data` = :original", $aParams) > 0;
     }
 
     public function isSubscriptionByPending($iPending)
