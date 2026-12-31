@@ -81,18 +81,25 @@ class BxDolStudioOrderQuery extends BxDolDb
         $sList = implode(',', $aIds);
         $aBindings = ['scope' => $sScope];
         $sScopeSql = "`{$sField}` = :scope";
-        $aSlots = $this->getColumn("SELECT `order` FROM `{$sTable}` WHERE $sScopeSql AND `id` IN ($sList) ORDER BY `order`, `id`", $aBindings);
-        if(count($aSlots) != count($aIds))
+        $aStored = $this->getPairs("SELECT `id`, `order` FROM `{$sTable}` WHERE $sScopeSql AND `id` IN ($sList) ORDER BY `order`, `id`", 'id', 'order', $aBindings);
+        if(count($aStored) != count($aIds))
             return false;
 
-        // A filtered or paginated drag may only exchange the slots it already owns.
+        $aSlots = array_values($aStored);
         $bPartial = $this->getOne("SELECT 1 FROM `{$sTable}` WHERE $sScopeSql AND `id` NOT IN ($sList) LIMIT 1", $aBindings);
         $bMenu = $sTable === 'sys_menu_items';
         if($bMenu && !$bPartial) {
-            $aSlots = $this->getMenuSlots($aSlots);
+            // Only items that still form the reserved tail keep their previous positions.
+            $aSlots = $this->getMenuSlots(array_map(static fn($iId) => (int)$aStored[$iId], $aIds));
             if($aSlots === false)
                 return false;
         }
+
+        // A filtered drag cannot transfer a reserved position to another item.
+        if($bMenu && $bPartial)
+            foreach($aIds as $i => $iId)
+                if($aSlots[$i] >= BxDolMenuQuery::LAST_ITEM_ORDER && (int)$aStored[$iId] !== (int)$aSlots[$i])
+                    return false;
 
         $aOrder = [];
         foreach($aIds as $i => $iId)

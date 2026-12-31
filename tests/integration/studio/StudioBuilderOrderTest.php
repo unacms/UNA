@@ -57,6 +57,71 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
         $this->assertFalse($oOrder->slots(array_fill(0, 9999, 1)));
     }
 
+    private function addMenuItem($oDb, string $sSet, int $iPosition): int
+    {
+        $oDb->query("INSERT INTO `sys_menu_items` SET " . $oDb->arrayToSQL([
+            'set_name' => $sSet, 'module' => 'custom', 'name' => 'test-' . $iPosition, 'title_system' => '', 'title' => 'Test',
+            'link' => '', 'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '', 'markers' => '', 'submenu_object' => '',
+            'visibility_custom' => '', 'config_api' => '', 'active' => 1, 'order' => $iPosition,
+        ]));
+        return (int)$oDb->lastId();
+    }
+
+    public function testAddedAndImportedMenuPositionsAvoidReservedSlots(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oNavigation = new BxDolStudioNavigationQuery();
+        $sSet = 'test_append_' . bin2hex(random_bytes(4));
+        try {
+            $this->assertSame(1, $oNavigation->getNextItemOrder($sSet));
+            $this->addMenuItem($oDb, $sSet, 9999);
+            $this->assertSame(1, $oNavigation->getNextItemOrder($sSet));
+            $this->addMenuItem($oDb, $sSet, 9998);
+            $this->assertSame(10000, $oNavigation->getNextItemOrder($sSet));
+            $this->addMenuItem($oDb, $sSet, 10010);
+            $this->assertSame(10011, $oNavigation->getNextItemOrder($sSet));
+            $this->addMenuItem($oDb, $sSet, 2147483647);
+            $this->assertFalse($oNavigation->getNextItemOrder($sSet));
+        }
+        finally {
+            $oDb->query("DELETE FROM `sys_menu_items` WHERE `set_name` = :set", ['set' => $sSet]);
+        }
+    }
+
+    public function testMovingAnAppendedItemDoesNotDisplaceReservedMenuItems(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oOrder = new BxDolStudioOrderQuery();
+        $oNavigation = new BxDolStudioNavigationQuery();
+        $sSet = 'test_move_' . bin2hex(random_bytes(4));
+        $aBindings = ['set' => $sSet];
+        $read = fn() => array_map('intval', $oDb->getPairs("SELECT `id`, `order` FROM `sys_menu_items` WHERE `set_name` = :set ORDER BY `order`, `id`", 'id', 'order', $aBindings));
+
+        foreach([[9999], [9999, 10010]] as $aTail) {
+            $aIds = [];
+            try {
+                foreach(array_merge([1, 2], $aTail, [max($aTail) + 1]) as $iPosition)
+                    $aIds[] = $this->addMenuItem($oDb, $sSet, $iPosition);
+
+                $iNew = array_pop($aIds);
+                $aMoved = array_merge([$iNew], $aIds);
+                $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aMoved));
+                $this->assertSame(array_combine($aMoved, array_merge([1000, 2000, 3000], $aTail)), $read());
+                $this->assertSame(3001, $oNavigation->getNextItemOrder($sSet));
+
+                // Moving a reserved item into the ordinary group must not promote its neighbour.
+                $iFirstTail = $aIds[2];
+                unset($aMoved[3]);
+                array_unshift($aMoved, $iFirstTail);
+                $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aMoved));
+                $this->assertSame(array_combine($aMoved, array_merge([1000, 2000, 3000, 4000], array_slice($aTail, 1))), $read());
+            }
+            finally {
+                $oDb->query("DELETE FROM `sys_menu_items` WHERE `set_name` = :set", $aBindings);
+            }
+        }
+    }
+
     public function testMenuReorderKeepsSpaceForModuleInstallation(): void
     {
         $oDb = BxDolDb::getInstance();
@@ -66,14 +131,8 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
         $read = fn() => $oDb->getPairs("SELECT `id`, `order` FROM `sys_menu_items` WHERE `set_name` = :set ORDER BY `order`, `id`", 'id', 'order', $aBindings);
         $aIds = [];
         try {
-            foreach(array_merge(range(1, 28), [9999, 10010]) as $iPosition) {
-                $oDb->query("INSERT INTO `sys_menu_items` SET " . $oDb->arrayToSQL([
-                    'set_name' => $sSet, 'module' => 'custom', 'name' => 'test-' . $iPosition, 'title_system' => '', 'title' => 'Test',
-                    'link' => '', 'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '', 'markers' => '', 'submenu_object' => '',
-                    'visibility_custom' => '', 'config_api' => '', 'active' => 1, 'order' => $iPosition,
-                ]));
-                $aIds[] = (int)$oDb->lastId();
-            }
+            foreach(array_merge(range(1, 28), [9999, 10010]) as $iPosition)
+                $aIds[] = $this->addMenuItem($oDb, $sSet, $iPosition);
 
             [$aIds[1], $aIds[27]] = [$aIds[27], $aIds[1]];
             $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aIds));
@@ -89,10 +148,12 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
             $this->assertGreaterThan($aSlots[27], $iNext);
             $this->assertLessThan($aSlots[28], $iNext);
 
-            $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, [$aIds[28], $aIds[0]]));
+            $this->assertFalse($oOrder->reorderGrid('sys_menu_items', $sSet, [$aIds[28], $aIds[0]]));
+            $this->assertSame($aSaved, $read());
+            $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, [$aIds[1], $aIds[0]]));
             $aPartial = $read();
-            $this->assertSame($aSaved[$aIds[28]], $aPartial[$aIds[0]]);
-            $this->assertSame($aSaved[$aIds[0]], $aPartial[$aIds[28]]);
+            $this->assertSame($aSaved[$aIds[1]], $aPartial[$aIds[0]]);
+            $this->assertSame($aSaved[$aIds[0]], $aPartial[$aIds[1]]);
             $this->assertSame(array_values($aSaved), array_values($aPartial));
         }
         finally {

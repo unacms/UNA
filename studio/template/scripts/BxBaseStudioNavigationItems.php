@@ -78,7 +78,8 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
             }
 
             bx_import('BxDolStudioUtils');
-            $iId = (int)$oForm->insert(array('module' => BX_DOL_STUDIO_MODULE_CUSTOM, 'name' => $sName, 'active' => 1, 'order' => $this->oDb->getItemOrderMax($this->sSet) + 1));
+            $iOrder = $this->oDb->getNextItemOrder($this->sSet);
+            $iId = $iOrder === false ? 0 : (int)$oForm->insert(array('module' => BX_DOL_STUDIO_MODULE_CUSTOM, 'name' => $sName, 'active' => 1, 'order' => $iOrder));
             if($iId != 0) {
                 $this->onMenuItemsChanged();
                 $aRes = array('grid' => $this->getCode(false), 'blink' => $iId);
