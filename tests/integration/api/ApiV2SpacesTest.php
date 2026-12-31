@@ -358,6 +358,24 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $iBefore = $oSpaces->setProfileId($iMember);
         try {
             $aEntry['profile_id'] = $iSpace;
+            $oFollows = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
+            $this->assertFalse($oFollows->isConnected($iAdmin, $iSpace));
+            $oFollows->addConnection($iAdmin, $iSpace);
+            try {
+                $GLOBALS['glForceCurrentProfileId'] = $iAdmin;
+                $oSpaces->setProfileId($iAdmin);
+                BxDolDb::getInstance()->cleanMemoryAll();
+                $this->assertFalse($oSpaces->isFan($iId, $iAdmin));
+                $this->assertContains($iSpace, array_map('intval', $oSpaces->serviceGetParticipatingProfiles($iAdmin)));
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->serviceCheckAllowedPostInProfile($iId));
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
+            }
+            finally {
+                $oFollows->removeConnection($iAdmin, $iSpace);
+                $GLOBALS['glForceCurrentProfileId'] = $iMember;
+                $oSpaces->setProfileId($iMember);
+                BxDolDb::getInstance()->cleanMemoryAll();
+            }
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->serviceCheckAllowedPostInProfile($iId));
             $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
             setParam($sMode, BX_BASE_MOD_GROUPS_MMODE_MULTI_ROLES);

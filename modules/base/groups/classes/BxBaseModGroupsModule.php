@@ -2264,19 +2264,22 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             if(empty($aEntry[$sField]) || $this->isPostingTypeAllowed($aEntry[$sField], 0, $sPostModule))
                 return NULL;
 
-            // Leave the final privacy check to the profile for its owner and site moderators.
-            if($iProfileId) {
-                $oGroupProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName());
-                if(($oGroupProfile && $oGroupProfile->id() == $iProfileId)
-                    || ($aEntry[$this->_oConfig->CNF['FIELD_AUTHOR']] ?? 0) == $iProfileId
-                    || $this->_isModeratorForProfile(false, $iProfileId))
-                    return NULL;
-            }
+            $oProfile = $iProfileId ? BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName()) : null;
+            if($this->isPostingRuleExempt($aEntry, $oProfile ? $oProfile->id() : 0, $iProfileId))
+                return NULL;
 
             return _t('_sys_txt_access_denied');
         }
 
         return NULL; // Fall back to the site's permissions.
+    }
+
+    // Non-members still need the profile's own permission to post.
+    protected function isPostingRuleExempt($aEntry, $iContext, $iProfileId)
+    {
+        return $iProfileId && ($iContext == $iProfileId
+            || ($aEntry[$this->_oConfig->CNF['FIELD_AUTHOR']] ?? 0) == $iProfileId
+            || $this->_isModeratorForProfile(false, $iProfileId));
     }
 
     public function isRole($iProfileRole, $iRole)
@@ -2427,7 +2430,9 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         $sField = $CNF['FIELD_POSTING_RULES'] ?? null;
         if($sField && !empty($aDataEntry[$sField])) {
             $iRole = $this->_oDb->getRole($aDataEntry['profile_id'], $iProfileId);
-            if(!$this->isPostingTypeAllowed($aDataEntry[$sField], $iRole, null))
+            if(!$this->isPostingTypeAllowed($aDataEntry[$sField], $iRole, null)
+                && ($this->isFan($aDataEntry[$CNF['FIELD_ID']], $iProfileId)
+                    || !$this->isPostingRuleExempt($aDataEntry, $aDataEntry['profile_id'], $iProfileId)))
                 return $sErrAccessDenied;
         }
 
