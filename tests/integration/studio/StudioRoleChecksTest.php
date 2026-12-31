@@ -109,10 +109,10 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $aData = ['channel' => $sChannel === 'beta' ? 'stable' : 'beta'];
         $this->asPost($aData);
         $_GET = ['page' => 'updates'];
-        $this->assertSame(3, (new BxTemplStudioExperiments())->checkAction()['code']);
+        $this->assertSame(3, (new BxDolStudioExperiments())->checkAction()['code']);
         $this->revokeFromOperator('use configuration');
         $_POST['csrf_token'] = BxDolForm::getCsrfToken();
-        $oPage = new BxTemplStudioExperiments();
+        $oPage = new BxDolStudioExperiments();
         $this->assertFalse($oPage->isAccessAllowed());
         $this->assertSame(1, $oPage->checkAction()['code']);
         $this->assertSame($sChannel, getParam('sys_upgrade_channel'));
@@ -131,7 +131,7 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $fSave = function(array $aChanges = [], array $aQuery = []) use ($aData) {
             $this->asPost($aChanges + $aData);
             $_GET = $aQuery;
-            $oPage = new BxTemplStudioExperiments();
+            $oPage = new BxDolStudioExperiments();
             $this->assertTrue($oPage->isAccessAllowed());
             $this->assertFalse($oPage->checkAction());
             return $oPage;
@@ -139,7 +139,7 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
 
         try {
             $this->asGet($aData);
-            $this->assertFalse((new BxTemplStudioExperiments())->checkAction());
+            $this->assertFalse((new BxDolStudioExperiments())->checkAction());
             $this->assertFalse(BxDolExperiments::isEnabled($sKey));
             foreach([['feature' => []], ['availability' => 'public'], ['percent_b' => '0'], ['percent_b' => '100'], ['percent_b' => '1.5']] as $aBad) {
                 $fSave($aBad);

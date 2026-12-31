@@ -11,8 +11,9 @@ class BxDolExperimentsQuery
 
     public static function getFlag($sName)
     {
-        if(!array_key_exists($sName, self::$aFlags))
+        if (!array_key_exists($sName, self::$aFlags)) {
             self::$aFlags[$sName] = BxDolDb::getInstance()->getRow('SELECT * FROM `sys_experiments` WHERE `name` = :name', ['name' => $sName]);
+        }
 
         return self::$aFlags[$sName];
     }

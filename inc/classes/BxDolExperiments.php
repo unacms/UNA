@@ -22,8 +22,9 @@ class BxDolExperiments
 
     public static function getVariant($sName)
     {
-        if(!self::isValidName($sName))
+        if (!self::isValidName($sName)) {
             return 'A';
+        }
 
         $aFlag = BxDolExperimentsQuery::getFlag($sName);
         return self::variantFor($aFlag, ($aFlag['mode'] ?? '') === 'test' ? getLoggedId() : 0);
@@ -31,12 +32,13 @@ class BxDolExperiments
 
     public static function variantFor($aFlag, $iAccount)
     {
-        if(!$aFlag)
-            return 'A';
-        if($aFlag['mode'] === 'on')
+        $sMode = $aFlag['mode'] ?? 'off';
+        if ($sMode === 'on') {
             return 'B';
-        if($aFlag['mode'] !== 'test' || $iAccount <= 0)
+        }
+        if ($sMode !== 'test' || $iAccount <= 0) {
             return 'A';
+        }
 
         // Keep the same bucket when the share changes. No new identifier or per-member record.
         $iBucket = (int)sprintf('%u', crc32($aFlag['name'] . ':' . (int)$iAccount)) % 100;
