@@ -5773,4 +5773,11 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_invite_audience_choose"><![CDATA[Выберите получателей]]></string>
+  <string name="_sys_invite_audience_count"><![CDATA[Профили для просмотра ({0})]]></string>
+  <string name="_sys_invite_audience_empty"><![CDATA[В этом списке нет подходящих получателей.]]></string>
+  <string name="_sys_invite_audience_favorites"><![CDATA[Избранные профили]]></string>
+  <string name="_sys_invite_audience_manual"><![CDATA[Выбрать по одному]]></string>
+  <string name="_sys_invite_audience_more"><![CDATA[Проверьте первых {0} получателей. После отправки снова откройте форму, чтобы выбрать следующую группу.]]></string>
+  <string name="_sys_invite_audience_review"><![CDATA[Проверьте список перед отправкой. Из него можно удалить получателей.]]></string>
 </resources>

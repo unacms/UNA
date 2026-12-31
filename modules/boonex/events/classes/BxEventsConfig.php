@@ -41,6 +41,7 @@ class BxEventsConfig extends BxBaseModGroupsConfig
             'TABLE_ENTRIES_FULLTEXT' => 'search_fields',
             'TABLE_ADMINS' => $aModule['db_prefix'] . 'admins',
             'TABLE_CHECK_IN' => $aModule['db_prefix'] . 'check_in',
+            'INVITE_AUDIENCES' => true,
             'TABLE_INVITES' => $aModule['db_prefix'] . 'invites',
             'TABLE_PRICES' => $aModule['db_prefix'] . 'prices',
             'TABLE_QUESTIONS' => $aModule['db_prefix'] . 'qnr_questions',

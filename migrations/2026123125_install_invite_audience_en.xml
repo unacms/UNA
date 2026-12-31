@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_invite_audience_choose"><![CDATA[Choose recipients]]></string_add>
+    <string_add name="_sys_invite_audience_manual"><![CDATA[Choose individually]]></string_add>
+    <string_add name="_sys_invite_audience_favorites"><![CDATA[Favorite profiles]]></string_add>
+    <string_add name="_sys_invite_audience_review"><![CDATA[Review the list before sending. You can remove people from the list.]]></string_add>
+    <string_add name="_sys_invite_audience_count"><![CDATA[Profiles in this preview ({0})]]></string_add>
+    <string_add name="_sys_invite_audience_empty"><![CDATA[No eligible recipients in this list.]]></string_add>
+    <string_add name="_sys_invite_audience_more"><![CDATA[Review the first {0} recipients. Reopen the invitation form after sending to select the next group.]]></string_add>
+</resources>

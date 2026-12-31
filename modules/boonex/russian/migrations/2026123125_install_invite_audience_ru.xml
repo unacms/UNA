@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_invite_audience_choose"><![CDATA[Выберите получателей]]></string_add>
+    <string_add name="_sys_invite_audience_manual"><![CDATA[Выбрать по одному]]></string_add>
+    <string_add name="_sys_invite_audience_favorites"><![CDATA[Избранные профили]]></string_add>
+    <string_add name="_sys_invite_audience_review"><![CDATA[Проверьте список перед отправкой. Из него можно удалить получателей.]]></string_add>
+    <string_add name="_sys_invite_audience_count"><![CDATA[Профили для просмотра ({0})]]></string_add>
+    <string_add name="_sys_invite_audience_empty"><![CDATA[В этом списке нет подходящих получателей.]]></string_add>
+    <string_add name="_sys_invite_audience_more"><![CDATA[Проверьте первых {0} получателей. После отправки снова откройте форму, чтобы выбрать следующую группу.]]></string_add>
+</resources>

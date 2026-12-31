@@ -555,6 +555,58 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         return (int)$this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_PRICES'] . "` WHERE " . $this->arrayToSQL($aWhere, " AND ")) > 0;
     }
 
+    /** Read one page of the inviter's connections. Profile permissions are checked before preview and again on submit. */
+    public function getInviteCandidates($sAudience, $iInviter, $iContext, array $aTypes, $iAfter, $iLimit)
+    {
+        $CNF = $this->_oConfig->CNF;
+        if(!$aTypes || !$iInviter || !$iContext || $iLimit <= 0)
+            return [];
+
+        $oFans = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
+        $oBans = BxDolConnection::getObjectInstance('sys_profiles_bans');
+        if(!$oFans || !$oBans)
+            return [];
+
+        $aBindings = ['inviter' => $iInviter, 'context' => $iContext, 'after' => $iAfter];
+        $sSource = '';
+        switch($sAudience) {
+            case 'friends':
+            case 'followers':
+                $bFriends = $sAudience === 'friends';
+                $oLinks = BxDolConnection::getObjectInstance($bFriends ? 'sys_profiles_friends' : 'sys_profiles_subscriptions');
+                if(!$oLinks)
+                    return [];
+                $sSource = "INNER JOIN `{$oLinks->getTable()}` l ON " . ($bFriends
+                    ? 'l.content = p.id AND l.initiator = :inviter AND l.mutual = 1'
+                    : 'l.initiator = p.id AND l.content = :inviter');
+                break;
+
+            case 'favorites':
+                $aParts = [];
+                foreach($aTypes as $sType => $sTrack)
+                    if($sTrack && preg_match('/^[a-zA-Z0-9_]+$/D', $sTrack))
+                        $aParts[] = "SELECT " . $this->escape($sType) . " AS type, object_id FROM `{$sTrack}` WHERE author_id = :inviter";
+                if(!$aParts)
+                    return [];
+                $sSource = 'INNER JOIN (' . implode(' UNION ALL ', $aParts) . ') l ON l.type = p.type AND l.object_id = p.content_id';
+                break;
+
+            default:
+                return [];
+        }
+
+        return $this->getColumn("SELECT DISTINCT p.id FROM sys_profiles p $sSource
+            WHERE p.id > :after AND p.id NOT IN (:inviter, :context) AND p.status = 'active'
+            AND p.type IN (" . $this->implode_escape(array_keys($aTypes)) . ")
+            AND NOT EXISTS (SELECT 1 FROM `{$oFans->getTable()}` WHERE initiator = p.id AND content = :context)
+            AND NOT EXISTS (SELECT 1 FROM `{$oFans->getTable()}` WHERE initiator = :context AND content = p.id)
+            AND NOT EXISTS (SELECT 1 FROM `{$oBans->getTable()}` WHERE initiator = p.id AND content IN (:inviter, :context))
+            AND NOT EXISTS (SELECT 1 FROM `{$oBans->getTable()}` WHERE initiator IN (:inviter, :context) AND content = p.id)
+            AND NOT EXISTS (SELECT 1 FROM `{$CNF['TABLE_INVITES']}` WHERE group_profile_id = :context AND invited_profile_id = p.id)
+            ORDER BY p.id LIMIT " . (int)$iLimit, $aBindings);
+    }
+
+
     public function insertInvite($sKey, $sGroupProfileId, $iAuthorProfileId, $iInvitedProfileId)
     {
         $aBindings = array(
