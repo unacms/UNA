@@ -576,23 +576,20 @@ class BxBaseModGroupsGridConnections extends BxDolGridConnections
 
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
-        $aFilterParts = explode($this->_sParamsDivider, $sFilter);
-        switch (substr_count($sFilter, $this->_sParamsDivider)) {
-            case 1:
-                list($this->_sFilter1Value, $sFilter) = $aFilterParts;
-                break;
-        }
-
-        if(strpos($this->_aOptions['source'], 'WHERE') === false)
-            $this->_aOptions['source'] .= ' WHERE 1';
-
-        if($this->_bRoles && !empty($this->_sFilter1Value)) {
-            $this->_sFilter1Value = $this->_roleStoI($this->_sFilter1Value);
-
-            $this->_aOptions['source'] .= $this->_oModule->_oDb->prepareAsString($this->_sFilter1Value == 0 ? " AND (ISNULL(`ca`.`role`) OR `ca`.`role` = ?)" : " AND `ca`.`role` = ?", $this->_sFilter1Value);
-        }
+        $aParts = explode($this->_sParamsDivider, $sFilter, 2);
+        if (count($aParts) === 2)
+            list($this->_sFilter1Value, $sFilter) = $aParts;
 
         return parent::_getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
+    }
+
+    protected function _getDataSqlWhereClause($sFilter, &$sOrderByFilter)
+    {
+        $sWhere = parent::_getDataSqlWhereClause($sFilter, $sOrderByFilter);
+        if (!$this->_bRoles || empty($this->_sFilter1Value))
+            return $sWhere;
+
+        return $sWhere . $this->_oModule->_oDb->getMemberGridRoleCondition($this->_roleStoI($this->_sFilter1Value));
     }
 
     protected function _roleItoS($iRole)
@@ -602,7 +599,11 @@ class BxBaseModGroupsGridConnections extends BxDolGridConnections
 
     protected function _roleStoI($sRole)
     {
-        return (int)substr($sRole, 1);
+        foreach ($this->_aRoles as $iRole => $sTitle)
+            if ($this->_roleItoS($iRole) === $sRole)
+                return (int)$iRole;
+
+        return -1;
     }
 }
 

@@ -340,6 +340,58 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         return $aMap;
     }
 
+    public function testMemberGridFiltersAssignedRolesBeforePaging(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
+            $this->markTestSkipped('bx_persons module is not installed.');
+
+        $iMember = $this->bxSwitchToRegularUser(true)['profile_id'];
+        $iOwner = $this->bxSwitchToAdmin();
+        $iGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Role filter', BX_DOL_PG_ALL, time())['profile_id'];
+        foreach ([$iOwner, $iMember] as $iFan) {
+            $this->addFan($iFan, $iGroup);
+            $this->addFan($iGroup, $iFan);
+        }
+
+        $oDb = $this->_oGroups->_oDb;
+        $oParams = new ReflectionProperty(BxDolDb::class, '_aParams');
+        $aParams = $oParams->getValue();
+        $aGet = $_GET;
+        try {
+            $_GET['profile_id'] = $iGroup;
+            $oParams->setValue(null, ['bx_groups_members_mode' => BX_BASE_MOD_GROUPS_MMODE_MULTI_ROLES] + $aParams);
+            $oDb->setRole($iGroup, $iMember, [1, 2]);
+            $this->assertSame(3, $oDb->getRole($iGroup, $iMember));
+
+            bx_import('GridConnections', $this->_oGroups->_aModule);
+            $oGrid = new BxGroupsGridConnections(BxDolGridQuery::getGridObject('bx_groups_fans'));
+            (new ReflectionMethod($oGrid, '_replaceMarkers'))->invoke($oGrid);
+            $oRead = new ReflectionMethod($oGrid, '_getDataSql');
+            $getIds = static function ($sRole, $iLimit = 10) use ($oRead, $oGrid) {
+                $aRows = $oRead->invoke($oGrid, $sRole . '#-#', '', '', 0, $iLimit);
+                return array_map('intval', array_column($aRows, 'id'));
+            };
+
+            $this->assertSame([$iMember], $getIds('r1', 1));
+            $this->assertSame([$iMember], $getIds('r2'));
+            $this->assertSame([$iOwner], $getIds('r0'));
+            $this->assertSame([], $getIds('r9999'));
+            $this->assertSame([], $getIds('r1extra'));
+            $this->assertEqualsCanonicalizing([$iOwner, $iMember], $getIds(''));
+            $oDb->setRole($iGroup, $iOwner, [0]);
+            $this->assertSame([$iOwner], $getIds('r0'));
+
+            $oParams->setValue(null, ['bx_groups_members_mode' => ''] + $aParams);
+            $oDb->setRole($iGroup, $iMember, 2);
+            $this->assertSame([], $getIds('r1'));
+            $this->assertSame([$iMember], $getIds('r2'));
+        } finally {
+            $_GET = $aGet;
+            $oParams->setValue(null, $aParams);
+            $oDb->deleteRoles(['group_profile_id' => $iGroup]);
+        }
+    }
+
     // getPageAPI defines BX_API_PAGE for the rest of the process.
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
