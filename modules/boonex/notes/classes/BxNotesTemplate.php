@@ -14,7 +14,7 @@
  */
 class BxNotesTemplate extends BxBaseModTextTemplate
 {
-    function __construct(&$oConfig, &$oDb)
+    public function __construct(&$oConfig, &$oDb)
     {
         $this->MODULE = 'bx_notes';
 

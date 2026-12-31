@@ -44,7 +44,7 @@ class BxDolInstallSiteConfig
      */
     public static $aModuleGroups = array(
         'profiles' => array('persons', 'orgs'),
-        'content' => array('timeline', 'posts', 'photos', 'videos', 'albums', 'files', 'polls', 'stories', 'stream', 'reviews', 'new_comments'),
+        'content' => array('timeline', 'posts', 'notes', 'photos', 'videos', 'albums', 'files', 'polls', 'stories', 'stream', 'reviews', 'new_comments'),
         'communities' => array('forum', 'groups', 'events', 'channels', 'spaces', 'classes', 'courses', 'jobs', 'workspaces', 'wiki', 'glossary', 'resources', 'tasks', 'quoteofday'),
         'communication' => array('notifications', 'messenger', 'convos', 'reminders', 'contact', 'feedback', 'invites', 'help_tours', 'attendant', 'massmailer', 'mailchimp', 'smtpmailer'),
         'money' => array('payment', 'acl', 'market', 'ads', 'credits', 'donations', 'stripe_connect', 'shopify', 'snipcart', 'xero'),

@@ -11,7 +11,7 @@
 
 class BxNotesConfig extends BxBaseModTextConfig
 {
-    function __construct($aModule)
+    public function __construct($aModule)
     {
         parent::__construct($aModule);
 

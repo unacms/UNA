@@ -11,7 +11,7 @@
 
 class BxNotesInstaller extends BxBaseModTextInstaller
 {
-    function __construct($aConfig)
+    public function __construct($aConfig)
     {
         parent::__construct($aConfig);
     }

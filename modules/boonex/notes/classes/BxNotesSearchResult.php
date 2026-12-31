@@ -11,7 +11,7 @@
 
 class BxNotesSearchResult extends BxBaseModTextSearchResult
 {
-    function __construct($sMode = '', $aParams = array())
+    public function __construct($sMode = '', $aParams = array())
     {
         parent::__construct($sMode, $aParams);
 

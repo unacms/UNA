@@ -14,7 +14,7 @@
  */
 class BxNotesModule extends BxBaseModTextModule
 {
-    function __construct(&$aModule)
+    public function __construct(&$aModule)
     {
         parent::__construct($aModule);
 
