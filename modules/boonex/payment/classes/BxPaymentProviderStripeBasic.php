@@ -583,12 +583,18 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if(empty($aEvent) || !is_array($aEvent)) 
             return 404;
 
-        $sType = $aEvent['type'];
-        if(!in_array($sType, array('invoice.payment_succeeded', 'charge.refunded', 'customer.subscription.deleted')))
+        return $this->_dispatchEvent($aEvent);
+    }
+
+    protected function _dispatchEvent($aEvent)
+    {
+        $sType = $aEvent['type'] ?? '';
+        if (!in_array($sType, ['invoice.payment_succeeded', 'charge.refunded', 'customer.subscription.deleted', 'customer.subscription.updated'], true))
             return 200;
 
         $this->log('Webhooks: ' . (!empty($sType) ? $sType : ''), '', BX_LOG_INFO);
-        $this->log($aEvent, '', BX_LOG_INFO);
+        if ($sType !== 'customer.subscription.updated')
+            $this->log($aEvent, '', BX_LOG_INFO);
 
         $sMethod = '_processEvent' . bx_gen_method_name($sType, array('.', '_', '-'));
     	if(!method_exists($this, $sMethod))
@@ -648,10 +654,71 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         return $this->_oModule->refundPayment($aPending);
     }
 
+    /**
+     * Stripe can deliver updates out of order. Use the verified event to identify the
+     * change, then read the current renewal choice. Only invoices grant paid time.
+     */
+    protected function _processEventCustomerSubscriptionUpdated(&$aEvent)
+    {
+        $sEvent = $aEvent['id'] ?? '';
+        if (!is_string($sEvent) || !preg_match('/\Aevt_[A-Za-z0-9_]+\z/', $sEvent))
+            return false;
+
+        $oEvent = $this->_retrieveEvent($sEvent);
+        if (!$oEvent || ($oEvent->id ?? '') !== $sEvent || ($oEvent->type ?? '') !== 'customer.subscription.updated'
+            || ($oEvent->livemode ?? null) !== ($this->_iMode == STRP_MODE_LIVE))
+            return false;
+
+        $oData = $oEvent->data ?? null;
+        if (($oData->object->object ?? '') !== 'subscription')
+            return false;
+        if (!isset($oData->previous_attributes->cancel_at_period_end))
+            return true;
+
+        $sSubscription = $oData->object->id ?? '';
+        $sCustomer = $oData->object->customer ?? '';
+        if (!is_string($sSubscription) || $sSubscription === '' || !is_string($sCustomer) || $sCustomer === '')
+            return false;
+
+        $oDb = $this->_oModule->_oDb;
+        $aLocal = $oDb->getRenewalSubscription($this->_iVendor, $this->_sName, $sCustomer, $sSubscription);
+        if (!$aLocal || !in_array($aLocal['status'], [BX_PAYMENT_SBS_STATUS_ACTIVE, BX_PAYMENT_SBS_STATUS_TRIAL, BX_PAYMENT_SBS_STATUS_CANCELED], true))
+            return true;
+
+        $oSubscription = $this->_retrieveSubscription($sCustomer, $sSubscription);
+        if (!$oSubscription || ($oSubscription->id ?? '') !== $sSubscription || ($oSubscription->customer ?? '') !== $sCustomer
+            || !is_bool($oSubscription->cancel_at_period_end ?? null))
+            return false;
+
+        $sStatus = $this->getSubscriptionStatus($oSubscription->status ?? '');
+        if (!in_array($sStatus, [BX_PAYMENT_SBS_STATUS_ACTIVE, BX_PAYMENT_SBS_STATUS_TRIAL], true))
+            return true;
+
+        // A scheduled stop stays in the live table. The deletion event handles final cancellation.
+        if ($oSubscription->cancel_at_period_end)
+            $sStatus = BX_PAYMENT_SBS_STATUS_CANCELED;
+        elseif ($aLocal['status'] !== BX_PAYMENT_SBS_STATUS_CANCELED || !empty($oSubscription->cancel_at))
+            return true;
+
+        if ($aLocal['status'] === $sStatus)
+            return true;
+
+        $aWhere = array_intersect_key($aLocal, array_flip([
+            'id', 'pending_id', 'subscription_id', 'customer_id', 'status', 'date_next'
+        ]));
+        if ($oDb->updateSubscription(['status' => $sStatus], $aWhere))
+            return true;
+
+        // Two identical deliveries can race. A failed write needs a retry unless the
+        // subscription has already reached the requested state or has ended.
+        $aCurrent = $oDb->getRenewalSubscription($this->_iVendor, $this->_sName, $sCustomer, $sSubscription);
+        return !$aCurrent || $aCurrent['status'] === $sStatus;
+    }
+
     protected function _processEventCustomerSubscriptionDeleted(&$aEvent)
     {
         $oEvent = $this->_retrieveEvent($aEvent['id']);
-        if(empty($oEvent))
+        if (empty($oEvent) || ($oEvent->type ?? '') !== 'customer.subscription.deleted')
             return false;
 
         /*

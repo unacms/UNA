@@ -716,6 +716,20 @@ class BxPaymentDb extends BxBaseModPaymentDb
         return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    /** Require a unique live subscription for this seller and payment provider. */
+    public function getRenewalSubscription($iSeller, $sProvider, $sCustomer, $sSubscription)
+    {
+        $aRows = $this->getAll("SELECT s.* FROM `{$this->_sPrefix}subscriptions` s
+            INNER JOIN `{$this->_sPrefix}transactions_pending` p ON p.`id` = s.`pending_id`
+            WHERE p.`seller_id` = :seller AND p.`provider` = :provider AND p.`type` = :type
+              AND BINARY s.`customer_id` = :customer AND BINARY s.`subscription_id` = :subscription
+              AND BINARY p.`order` = s.`subscription_id` LIMIT 2", [
+            'seller' => (int)$iSeller, 'provider' => $sProvider, 'type' => BX_PAYMENT_TYPE_RECURRING,
+            'customer' => $sCustomer, 'subscription' => $sSubscription
+        ]);
+        return count($aRows) === 1 ? $aRows[0] : [];
+    }
+
     public function isSubscriptionByPending($iPending)
     {
     	$aSubscription = $this->getSubscription(array(
