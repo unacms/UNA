@@ -5,6 +5,40 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class StudioBuilderOrderTest extends BxDolIntegrationTestCase
 {
+    public function testRejectedReorderRefreshesOnlyClassicHtmlGrids(): void
+    {
+        foreach ([['', false, true], ['ag', false, false], ['', true, false]] as [$sEngine, $bApi, $bRefresh]) {
+            $oGrid = new class($sEngine, $bApi) extends BxDolStudioGrid {
+                public function __construct($sEngine, $bApi)
+                {
+                    $this->_bIsApi = $bApi;
+                    $this->_sObject = 'test_stale_builder';
+                    $this->_aOptions = ['table' => 'sys_labels', 'engine' => $sEngine, 'source' => ''];
+                    $this->_aMarkers = [];
+                }
+
+                protected function getBuilderOrderScope()
+                {
+                    return '0';
+                }
+
+                protected function _getActionResult($aResult)
+                {
+                    return $aResult;
+                }
+
+                public function getCode($isDisplayHeader = true)
+                {
+                    return $isDisplayHeader ? 'full' : 'rows';
+                }
+            };
+            $aResult = $oGrid->performActionReorder();
+            $this->assertSame(_t('_sys_txt_error_entry_update'), $aResult['msg']);
+            $this->assertSame($bRefresh ? 'rows' : null, $aResult['grid'] ?? null);
+        }
+    }
+
+
     public function testReorderSpacesACompleteDisplayAndReusesPartialSlots(): void
     {
         $oDb = BxDolDb::getInstance();

@@ -83,8 +83,14 @@ class BxDolStudioGrid extends BxTemplGrid
         $this->_replaceMarkers();
         $aIds = bx_get($this->_sObject . '_row');
         $oOrder = new BxDolStudioOrderQuery();
-        if(!$oOrder->reorderGrid($this->_aOptions['table'], $sScope, $aIds))
-            return $this->_getActionResult(['msg' => _t('_adm_bp_err_cannot_process_action')]);
+        if(!$oOrder->reorderGrid($this->_aOptions['table'], $sScope, $aIds)) {
+            $aResult = ['msg' => _t('_sys_txt_error_entry_update')];
+            // AG Grid refreshes after every reorder. Classic grids need the saved rows.
+            if(!$this->_bIsApi && !$this->_isAgEngine())
+                $aResult['grid'] = $this->getCode(false);
+
+            return $this->_getActionResult($aResult);
+        }
 
         return $this->_getActionResult([]);
     }
