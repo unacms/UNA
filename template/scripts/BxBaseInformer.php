@@ -134,7 +134,8 @@ class BxBaseInformer extends BxDolInformer
 
     protected function addCookieNotice()
     {
-        if (!getParam('sys_cookie_notice') || !$this->isPageResponse() || ($_COOKIE['bx_cookie_notice'] ?? '') === 'hidden') {
+        if ($this->_oTemplate instanceof BxDolStudioTemplate || !getParam('sys_cookie_notice')
+            || !$this->isPageResponse() || ($_COOKIE['bx_cookie_notice'] ?? '') === 'hidden') {
             return;
         }
 

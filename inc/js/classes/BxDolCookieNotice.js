@@ -28,5 +28,5 @@
         document.addEventListener('DOMContentLoaded', init, {once: true});
     else
         init();
-    document.addEventListener('htmx:load', init);
+    document.addEventListener('htmx:after:settle', init);
 })();
