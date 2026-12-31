@@ -18,7 +18,7 @@ function BxDolStudioFormsPreValues(oOptions) {
 }
 
 BxDolStudioFormsPreValues.prototype.useSuggestion = function(oSource) {
-    if (oSource.value !== '0')
+    if (Number(oSource.value) > 0)
         $(oSource.form).find('input[name^="LKey-"]:visible').first().val(oSource.options[oSource.selectedIndex].text).trigger('change');
 };
 

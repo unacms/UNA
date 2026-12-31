@@ -1277,7 +1277,7 @@
     <string name="_adm_form_err_search_forms_edit"><![CDATA[Cannot update the selected search form.]]></string>
     <string name="_adm_form_err_search_forms_title"><![CDATA[Enter name, more than 3 characters]]></string>
     <string name="_adm_form_list_suggest_allow"><![CDATA[Let members suggest options for multiple-choice fields]]></string>
-    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Dismiss selected suggestions]]></string>
+    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Dismiss a suggestion]]></string>
     <string name="_adm_form_list_suggest_help"><![CDATA[To publish a suggestion, add it in Values. Turning off suggestions clears the review list.]]></string>
     <string name="_adm_form_list_suggest_review"><![CDATA[Use a member suggestion]]></string>
     <string name="_adm_form_txt_all_modules"><![CDATA[All Modules]]></string>

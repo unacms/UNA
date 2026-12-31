@@ -850,7 +850,8 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         foreach (array_keys($this->_aListSuggestions) as $sName)
             unset($this->aInputs[$sName]);
         $this->_aListSuggestions = [];
-        if (!$this->_bIsApi && !bx_is_api_v2() && !$aSpecificValues && $this->aFormAttrs['method'] == BX_DOL_FORM_METHOD_POST
+        // Edit forms can pass saved location defaults alongside a normal POST.
+        if (!$this->_bIsApi && !bx_is_api_v2() && $this->aFormAttrs['method'] == BX_DOL_FORM_METHOD_POST
             && !empty($this->aParams['db']['table']) && empty($this->aParams['view_mode']) && empty($this->aParams['csrf']['disable']))
             $this->prepareListSuggestions();
 

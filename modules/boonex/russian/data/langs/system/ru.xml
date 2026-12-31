@@ -1267,7 +1267,7 @@
     <string name="_adm_form_err_search_forms_edit"><![CDATA[Не могу обновить выбранную форму поиска.]]></string>
     <string name="_adm_form_err_search_forms_title"><![CDATA[Введите имя, более 3 символов]]></string>
     <string name="_adm_form_list_suggest_allow"><![CDATA[Разрешить участникам предлагать варианты для полей с множественным выбором]]></string>
-    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Отклонить выбранные предложения]]></string>
+    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Отклонить предложение]]></string>
     <string name="_adm_form_list_suggest_help"><![CDATA[Чтобы опубликовать предложение, добавьте его в разделе значений. При отключении предложений очередь будет очищена.]]></string>
     <string name="_adm_form_list_suggest_review"><![CDATA[Использовать предложение участника]]></string>
     <string name="_adm_form_txt_all_modules"><![CDATA[Все модули]]></string>

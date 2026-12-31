@@ -96,6 +96,10 @@ class StudioListSuggestionsTest extends BxDolIntegrationTestCase
             $_POST['csrf_token'] = BxDolForm::getCsrfToken();
             $oForm->initChecker();
             $this->assertArrayHasKey($sName, $oForm->aInputs);
+            $_POST['csrf_token'] = BxDolForm::getCsrfToken();
+            $oForm->initChecker([], ['location_country' => 'US']);
+            $this->assertArrayHasKey($sName, $oForm->aInputs);
+            $this->assertTrue($oForm->isSubmittedAndValid());
             $oForm->update($iRow);
             $this->assertSame(['Another option'], array_values($oStudio->getListSuggestions($iList)));
 
