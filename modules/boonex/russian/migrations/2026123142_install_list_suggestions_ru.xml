@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_form_list_suggest"><![CDATA[Предложить другой вариант для поля «{0}»]]></string_add>
+    <string_add name="_sys_form_list_suggest_info"><![CDATA[Сохраните форму, чтобы отправить вариант на проверку. После одобрения его смогут выбрать все, кто использует список.]]></string_add>
+    <string_add name="_sys_form_list_suggest_error"><![CDATA[Введите название длиной до 100 символов без разметки.]]></string_add>
+    <string_add name="_adm_form_list_suggest_allow"><![CDATA[Разрешить участникам предлагать варианты для полей с множественным выбором]]></string_add>
+    <string_add name="_adm_form_list_suggest_review"><![CDATA[Использовать предложение участника]]></string_add>
+    <string_add name="_adm_form_list_suggest_dismiss"><![CDATA[Отклонить выбранные предложения]]></string_add>
+    <string_add name="_adm_form_list_suggest_help"><![CDATA[Чтобы опубликовать предложение, добавьте его в разделе значений. При отключении предложений очередь будет очищена.]]></string_add>
+</resources>

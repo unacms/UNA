@@ -1266,6 +1266,10 @@
     <string name="_adm_from_err_search_forms_sortable_fields_reset"><![CDATA[Не могу сбросить форму поиска.]]></string>
     <string name="_adm_form_err_search_forms_edit"><![CDATA[Не могу обновить выбранную форму поиска.]]></string>
     <string name="_adm_form_err_search_forms_title"><![CDATA[Введите имя, более 3 символов]]></string>
+    <string name="_adm_form_list_suggest_allow"><![CDATA[Разрешить участникам предлагать варианты для полей с множественным выбором]]></string>
+    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Отклонить выбранные предложения]]></string>
+    <string name="_adm_form_list_suggest_help"><![CDATA[Чтобы опубликовать предложение, добавьте его в разделе значений. При отключении предложений очередь будет очищена.]]></string>
+    <string name="_adm_form_list_suggest_review"><![CDATA[Использовать предложение участника]]></string>
     <string name="_adm_form_txt_all_modules"><![CDATA[Все модули]]></string>
     <string name="_adm_form_txt_confirm_delete"><![CDATA[Вы уверены, что хотите удалить это поле? Оно будет удалено со всех дисплеев! Вместо этого можно просто отключить его.]]></string>
     <string name="_adm_form_txt_admin_log_action"><![CDATA[Действие]]></string>
@@ -3822,6 +3826,9 @@
         <string name="_sys_form_labels_input_caption_system_do_submit"><![CDATA[Выполнить]]></string>
         <string name="_sys_form_labels_input_caption_do_cancel"><![CDATA[Отмена]]></string>
         <string name="_sys_form_labels_input_caption_system_do_cancel"><![CDATA[Отмена]]></string>
+	<string name="_sys_form_list_suggest"><![CDATA[Предложить другой вариант для поля «{0}»]]></string>
+	<string name="_sys_form_list_suggest_error"><![CDATA[Введите название длиной до 100 символов без разметки.]]></string>
+	<string name="_sys_form_list_suggest_info"><![CDATA[Сохраните форму, чтобы отправить вариант на проверку. После одобрения его смогут выбрать все, кто использует список.]]></string>
 	<string name="_sys_form_login"><![CDATA[Вход]]></string>
 	<string name="_sys_form_login_input_caption_system_agreement"><![CDATA[Соглашение]]></string>
 	<string name="_sys_form_login_input_caption_system_captcha"><![CDATA[Капча]]></string>

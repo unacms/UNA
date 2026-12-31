@@ -211,6 +211,27 @@ class BxDolFormQuery extends BxDolDb
         return $aForm;
     }
 
+    public static function getSuggestionLists()
+    {
+        return BxDolDb::getInstance()->fromCache('sys_form_suggestion_lists', 'getPairs',
+            "SELECT `key`, `id` FROM `sys_form_pre_lists` WHERE `allow_suggestions` = 1 AND `extendable` = 1 AND `module` = 'custom'", 'key', 'id');
+    }
+
+    public static function getPendingLists($iProfile)
+    {
+        return array_flip(BxDolDb::getInstance()->getColumn("SELECT `list_id` FROM `sys_form_pre_suggestions`
+            WHERE `profile_id` = :profile", ['profile' => $iProfile]));
+    }
+
+    public static function queueSuggestion($iList, $iProfile, $sLabel)
+    {
+        // Recheck the opt-in on write. Each profile can have one pending suggestion per list.
+        return BxDolDb::getInstance()->query("INSERT IGNORE INTO `sys_form_pre_suggestions` (`list_id`, `profile_id`, `label`)
+            SELECT `id`, :profile, :label FROM `sys_form_pre_lists`
+            WHERE `id` = :list AND `allow_suggestions` = 1 AND `extendable` = 1 AND `module` = 'custom'",
+            ['profile' => $iProfile, 'label' => $sLabel, 'list' => $iList]);
+    }
+
     static public function getDataItems($sKey, $isUseForSet = false, $sUseValues = BX_DATA_VALUES_DEFAULT)
     {
         bx_import('BxDolLanguages');

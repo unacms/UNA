@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_form_list_suggest"><![CDATA[Suggest another option for {0}]]></string_add>
+    <string_add name="_sys_form_list_suggest_info"><![CDATA[Save the form to send this suggestion for review. If approved, everyone using the list can choose it.]]></string_add>
+    <string_add name="_sys_form_list_suggest_error"><![CDATA[Enter a name of up to 100 characters without markup.]]></string_add>
+    <string_add name="_adm_form_list_suggest_allow"><![CDATA[Let members suggest options for multiple-choice fields]]></string_add>
+    <string_add name="_adm_form_list_suggest_review"><![CDATA[Use a member suggestion]]></string_add>
+    <string_add name="_adm_form_list_suggest_dismiss"><![CDATA[Dismiss selected suggestions]]></string_add>
+    <string_add name="_adm_form_list_suggest_help"><![CDATA[To publish a suggestion, add it in Values. Turning off suggestions clears the review list.]]></string_add>
+</resources>

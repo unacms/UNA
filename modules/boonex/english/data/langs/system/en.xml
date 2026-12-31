@@ -1276,6 +1276,10 @@
     <string name="_adm_from_err_search_forms_sortable_fields_reset"><![CDATA[Cannot reset the search form.]]></string>
     <string name="_adm_form_err_search_forms_edit"><![CDATA[Cannot update the selected search form.]]></string>
     <string name="_adm_form_err_search_forms_title"><![CDATA[Enter name, more than 3 characters]]></string>
+    <string name="_adm_form_list_suggest_allow"><![CDATA[Let members suggest options for multiple-choice fields]]></string>
+    <string name="_adm_form_list_suggest_dismiss"><![CDATA[Dismiss selected suggestions]]></string>
+    <string name="_adm_form_list_suggest_help"><![CDATA[To publish a suggestion, add it in Values. Turning off suggestions clears the review list.]]></string>
+    <string name="_adm_form_list_suggest_review"><![CDATA[Use a member suggestion]]></string>
     <string name="_adm_form_txt_all_modules"><![CDATA[All Modules]]></string>
     <string name="_adm_form_txt_confirm_delete"><![CDATA[Are you sure you want to delete this field? It will be deleted from all Displays! You may just turn it off instead.]]></string>
     <string name="_adm_form_txt_admin_log_action"><![CDATA[Action]]></string>
@@ -3851,6 +3855,9 @@
         <string name="_sys_form_labels_input_caption_system_do_submit"><![CDATA[Submit]]></string>
         <string name="_sys_form_labels_input_caption_do_cancel"><![CDATA[Cancel]]></string>
         <string name="_sys_form_labels_input_caption_system_do_cancel"><![CDATA[Cancel]]></string>
+	<string name="_sys_form_list_suggest"><![CDATA[Suggest another option for {0}]]></string>
+	<string name="_sys_form_list_suggest_error"><![CDATA[Enter a name of up to 100 characters without markup.]]></string>
+	<string name="_sys_form_list_suggest_info"><![CDATA[Save the form to send this suggestion for review. If approved, everyone using the list can choose it.]]></string>
 	<string name="_sys_form_login"><![CDATA[Sign in]]></string>
 	<string name="_sys_form_login_input_caption_system_agreement"><![CDATA[Agreement]]></string>
 	<string name="_sys_form_login_input_caption_system_captcha"><![CDATA[Captcha]]></string>

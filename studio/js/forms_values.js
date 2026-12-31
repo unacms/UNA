@@ -17,6 +17,11 @@ function BxDolStudioFormsPreValues(oOptions) {
     this.sTextSearchInput = oOptions.sTextSearchInput == undefined ? '' : oOptions.sTextSearchInput;
 }
 
+BxDolStudioFormsPreValues.prototype.useSuggestion = function(oSource) {
+    if (oSource.value !== '0')
+        $(oSource.form).find('input[name^="LKey-"]:visible').first().val(oSource.options[oSource.selectedIndex].text).trigger('change');
+};
+
 BxDolStudioFormsPreValues.prototype.onChangeIconType = function(oSource) {
     var oItems = $(oSource).parents('form:first').find('.bx-pre-values-icon');
     if(!oItems || !oItems.length)

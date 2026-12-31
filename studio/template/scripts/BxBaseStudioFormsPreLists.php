@@ -216,13 +216,38 @@ class BxBaseStudioFormsPreLists extends BxDolStudioFormsPreLists
             )
         );
 
+        $bCustom = $this->_canDelete($aList) && !empty($aList['extendable']);
+        if ($bCustom) {
+            $aControls = array_pop($aForm['inputs']);
+            $aForm['inputs']['allow_suggestions'] = [
+                'name' => 'allow_suggestions', 'type' => 'checkbox', 'value' => '1',
+                'checked' => !empty($aList['allow_suggestions']), 'db' => ['pass' => 'Int'],
+                'caption' => _t('_adm_form_list_suggest_allow'), 'info' => _t('_adm_form_list_suggest_help'),
+            ];
+            $aSuggestions = $this->oDb->getListSuggestions($aList['id']);
+            if ($aSuggestions)
+                $aForm['inputs']['dismiss'] = [
+                    'name' => 'dismiss', 'type' => 'select',
+                    'caption' => _t('_adm_form_list_suggest_dismiss'),
+                    'values' => [0 => _t('_None')] + $aSuggestions,
+                ];
+            $aForm['inputs']['controls'] = $aControls;
+        }
+
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
-            if($oForm->update($aList['id']) !== false)
+            if($oForm->update($aList['id']) !== false) {
+                if ($bCustom) {
+                    $this->oDb->cleanCache('sys_form_suggestion_lists');
+                    if (!$oForm->getCleanValue('allow_suggestions'))
+                        $this->oDb->removeListSuggestions($aList['id']);
+                    elseif ($aSuggestions && ($iDismiss = (int)$oForm->getCleanValue('dismiss')))
+                        $this->oDb->removeListSuggestions($aList['id'], $iDismiss);
+                }
                 $aRes = array('grid' => $this->getCode(false), 'blink' => $aList['id']);
-            else
+            } else
                 $aRes = array('msg' => _t('_adm_form_err_pre_lists_edit'));
 
             echoJson($aRes);
@@ -263,6 +288,8 @@ class BxBaseStudioFormsPreLists extends BxDolStudioFormsPreLists
             if(!$this->oDb->deleteValues(array('type' => 'by_key', 'value' => $aList['key'])) || (int)$this->_delete($iId) <= 0)
                 continue;
 
+            $this->oDb->cleanCache('sys_form_suggestion_lists');
+            $this->oDb->removeListSuggestions($aList['id']);
             BxDolStudioLanguagesUtils::getInstance()->deleteLanguageString($aList['title']);
 
             $aIdsAffected[] = $iId;

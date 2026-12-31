@@ -737,6 +737,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
 
     protected $oTemplate;
 
+    protected $_aListSuggestions = [];
     protected $_isValid = true;
     protected $_bForceSetToPending = false;
     protected $_sChecker;
@@ -846,6 +847,13 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         $oChecker->setFormParams($this->aParams);
         $oChecker->setFieldsCheckForSpam($this->_aFieldsCheckForSpam, $this->_aFieldsExcludeFromCheckForSpam);
 
+        foreach (array_keys($this->_aListSuggestions) as $sName)
+            unset($this->aInputs[$sName]);
+        $this->_aListSuggestions = [];
+        if (!$this->_bIsApi && !bx_is_api_v2() && !$aSpecificValues && $this->aFormAttrs['method'] == BX_DOL_FORM_METHOD_POST
+            && !empty($this->aParams['db']['table']) && empty($this->aParams['view_mode']) && empty($this->aParams['csrf']['disable']))
+            $this->prepareListSuggestions();
+
         // init form with default values
 
         $aValuesDef = array ();
@@ -900,6 +908,66 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         ]);
     }
 
+    // A proposal is a separate, optional form input. It never becomes a selected value or a content column.
+    protected function prepareListSuggestions()
+    {
+        $aLists = $aPending = null;
+        $aAfter = [];
+        foreach ($this->aInputs as $sKey => $aInput) {
+            if (empty($aInput['values_list_name']) || !in_array($aInput['type'], ['select_multiple', 'checkbox_set'], true)
+                || empty($aInput['db']['pass']) || isset($aInput['attrs']['disabled']) || isset($aInput['attrs']['readonly'])
+                || !self::isVisible($aInput) || !bx_get_logged_profile_id())
+                continue;
+
+            $aLists ??= BxDolFormQuery::getSuggestionLists();
+            $iList = (int)($aLists[$aInput['values_list_name']] ?? 0);
+            $sName = 'bx_suggest_option_' . $iList;
+            if (!$iList || isset($this->aInputs[$sName]) || isset($this->_aListSuggestions[$sName]))
+                continue;
+
+            $aPending ??= BxDolFormQuery::getPendingLists(bx_get_logged_profile_id());
+            if (isset($aPending[$iList]))
+                continue;
+
+            $aAfter[$sKey] = [
+                'type' => 'text', 'name' => $sName, 'attrs' => ['maxlength' => 100, 'autocomplete' => 'off'],
+                'caption' => _t('_sys_form_list_suggest', $aInput['caption'] ?? ''),
+                'info' => _t('_sys_form_list_suggest_info'),
+                'checker' => ['func' => 'ListSuggestion', 'error' => _t('_sys_form_list_suggest_error')],
+            ];
+            $this->_aListSuggestions[$sName] = [$iList, $sKey];
+        }
+        if (!$aAfter)
+            return;
+
+        $aInputs = [];
+        foreach ($this->aInputs as $sKey => $aInput) {
+            $aInputs[$sKey] = $aInput;
+            if (isset($aAfter[$sKey]))
+                $aInputs[$aAfter[$sKey]['name']] = $aAfter[$sKey];
+        }
+        $this->aInputs = $aInputs;
+    }
+
+    protected function saveListSuggestions()
+    {
+        if (!$this->_aListSuggestions || !$this->isSubmittedAndValid() || !($iProfile = bx_get_logged_profile_id()))
+            return;
+
+        foreach ($this->_aListSuggestions as $sName => [$iList, $sKey]) {
+            $sLabel = self::getSubmittedValue($sName, BX_DOL_FORM_METHOD_POST);
+            if (empty($this->aInputs[$sKey]) || !self::isVisible($this->aInputs[$sKey])
+                || !is_string($sLabel) || !BxDolFormCheckerHelper::checkListSuggestion($sLabel))
+                continue;
+
+            $sLabel = trim(preg_replace('/\s+/u', ' ', $sLabel));
+            if ($sLabel === '' || in_array($sLabel, $this->aInputs[$sKey]['values'] ?? [], true))
+                continue;
+
+            BxDolFormQuery::queueSuggestion($iList, $iProfile, $sLabel);
+        }
+    }
+
     function getKeyValuesPair ()
     {
         $aRet = array ();
@@ -923,6 +991,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         $oDb = BxDolDb::getInstance();
         if ($oDb->query($sSql)) {
             $iRes = $oDb->lastId();
+            $this->saveListSuggestions();
 
             /**
              * @hooks
@@ -961,6 +1030,8 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         if (!$sSql)
             return false;
         $bRes = BxDolDb::getInstance()->query($sSql);
+        if ($bRes !== false)
+            $this->saveListSuggestions();
 
         /**
          * @hooks
@@ -1773,6 +1844,11 @@ class BxDolFormChecker
 class BxDolFormCheckerHelper
 {
     // check functions - check values for limits or patterns
+
+    public static function checkListSuggestion($s)
+    {
+        return $s === false || $s === '' || (is_string($s) && preg_match('/^[^<>{}\p{C}]{1,100}$/uD', $s));
+    }
 
     static public function checkLength ($s, $iLenMin, $iLenMax)
     {
