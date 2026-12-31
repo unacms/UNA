@@ -453,10 +453,18 @@ class BxElsModule extends BxBaseModGeneralModule
             $sIndex = $this->_oConfig->getIndex();
 
         $aTypes = !empty($sType) ? array($sType) : array_keys(BxDolContentInfo::getSystems());
+        if (empty($sType) && isset(BxDolSearch::getSections()['sys_pages']))
+            $aTypes[] = 'sys_pages';
         if(empty($aTypes) || !is_array($aTypes))
             return false;
 
         foreach($aTypes as $sType) {
+            if ($sType === 'sys_pages') {
+                if (!isset(BxDolSearch::getSections()['sys_pages']) || !$this->indexPages())
+                    return false;
+                continue;
+            }
+
             $oContentInfo = BxDolContentInfo::getObjectInstance($sType);        
             if(!$oContentInfo)
                 continue;
@@ -474,6 +482,55 @@ class BxElsModule extends BxBaseModGeneralModule
         }
 
         return true;
+    }
+
+    /** Only return matches among the current revisions selected by UNA. */
+    public function searchPageBlocks($sKeyword, $aDocuments)
+    {
+        $sPath = '/' . $this->_oConfig->getIndex() . '@sys_pages/_search';
+        $aData = $this->_oApi->api($sPath, [
+            'size' => count($aDocuments),
+            '_source' => false,
+            'query' => ['bool' => [
+                'filter' => ['ids' => ['values' => $aDocuments]],
+                'must' => ['match' => ['body' => ['query' => $sKeyword, 'operator' => 'and']]]
+            ]]
+        ], 'post');
+        return isset($aData['hits']['hits']) ? array_column($aData['hits']['hits'], '_id') : null;
+    }
+
+    protected function indexPages()
+    {
+        $sPath = '/' . $this->_oConfig->getIndex() . '@sys_pages';
+        if (!$this->_oApi->api($sPath . '/_mapping')) {
+            $aCreated = $this->_oApi->api($sPath, ['mappings' => [
+                '_source' => ['enabled' => false],
+                'properties' => ['body' => ['type' => 'text'], 'generation' => ['type' => 'keyword']]
+            ]], 'put');
+            if (empty($aCreated['acknowledged']))
+                return false;
+        }
+
+        $sGeneration = bin2hex(random_bytes(16));
+        if (!getParam('sys_lock_from_unauthenticated')) {
+            foreach (BxDolLanguages::getInstance()->getLanguages(true, true) as $iLanguage => $sTitle) {
+                foreach (BxDolPageSearchQuery::blocks($iLanguage, 1) as $aBlock) {
+                    $aResult = $this->_oApi->api($sPath . '/_doc/' . $aBlock['document'], [
+                        'body' => $aBlock['body'], 'generation' => $sGeneration
+                    ], 'put');
+                    if (empty($aResult['_id']))
+                        return false;
+                }
+            }
+        }
+
+        // Prune deleted blocks, disabled languages and old revisions only after a successful pass.
+        if (!$this->_oApi->api($sPath . '/_refresh', [], 'post'))
+            return false;
+        $aResult = $this->_oApi->api($sPath . '/_delete_by_query?refresh=true', [
+            'query' => ['bool' => ['must_not' => ['term' => ['generation' => $sGeneration]]]]
+        ], 'post');
+        return isset($aResult['deleted']) && empty($aResult['failures']) && empty($aResult['timed_out']);
     }
 
     protected function _prepareToIndex($mixed)

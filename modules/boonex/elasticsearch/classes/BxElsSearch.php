@@ -18,7 +18,7 @@ class BxElsSearch extends BxTemplSearch
     {
         parent::__construct($aChoice);
 
-        $this->aClasses = array();
+        $this->aClasses = array_intersect_key($this->aClasses, ['sys_pages' => true]);
         $this->aChoice = array();
 
         $this->_sModule = 'bx_elasticsearch';
@@ -53,6 +53,23 @@ class BxElsSearch extends BxTemplSearch
         foreach ($this->aChoice as $sKey => $aValue) {
             if (!$this->_sMetaType && !$aValue['GlobalSearch'])
                 continue;
+
+            if ($sKey === 'sys_pages') {
+                if ($this->_sMetaType)
+                    continue;
+
+                $oPages = $this->getSearchResultObject($sKey);
+                $oPages->setId($aValue['id']);
+                $oPages->setLiveSearch($this->_bLiveSearch);
+                $oPages->setSingleSearch(count($this->aChoice) === 1);
+                $oPages->setCenterContentUnitSelector(false);
+                $oPages->setCustomSearchCondition($this->_aCustomSearchCondition);
+                $oPages->aCurrent = array_replace_recursive($oPages->aCurrent, $this->_aCustomCurrentCondition);
+                if (isset($this->_aCustomCurrentCondition['paginate']['start']))
+                    $oPages->aCurrent['paginate']['forceStart'] = (int)$this->_aCustomCurrentCondition['paginate']['start'];
+                $sResult .= $this->_bRawProcessing ? $oPages->processingRaw() : $oPages->processing();
+                continue;
+            }
 
             $aResults = $this->_oModule->serviceSearchSimple($sKeyword, $sKey);
             if((int)$aResults['total'] == 0 || empty($aResults['hits']))
