@@ -490,6 +490,8 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
         $sTmpFile = tempnam(BX_DIRECTORY_PATH_TMP, $this->_aObject['object']);
         if (!$oHelper->save($sTmpFile)) {
+            if (is_file($sTmpFile))
+                unlink($sTmpFile);
             $this->setErrorCode(BX_DOL_STORAGE_INVALID_FILE);
             return false;
         }
@@ -527,6 +529,13 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
                     $aAdditionalFields[$sField] = call_user_func_array('bx_srv', array($mixedMethod['module'], $mixedMethod['method'], $mixedMethod['params'], isset($mixedMethod['class']) ? $mixedMethod['class'] : 'Module'));
                 } 
             }
+        }
+
+        // Keep the form event used by image processing and other listeners.
+        // A listener sees the assembled file, never the staging stream.
+        if (isset($aMethodParams['chunk_stream'])) {
+            unset($aMethodParams['chunk_stream']);
+            $aMethodParams['file']['tmp_name'] = $sTmpFile;
         }
 
         bx_alert('system', 'store_file', $iContentId, $iProfileId, array(
@@ -1277,7 +1286,19 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
     // ------------ internal functions - events
 
-    protected function onBeforeFileAdd ($aFileInfo)
+    // Preflight the whole declared size before allocating temporary space.
+    // The final store repeats these checks and fires the normal hooks once.
+    public function canStageUpload($iProfileId, $sName, $iSize)
+    {
+        if (!$this->isValidExt($this->getFileExt($sName))) {
+            $this->setErrorCode(BX_DOL_STORAGE_ERR_WRONG_EXT);
+            return false;
+        }
+
+        return $this->checkUploadQuota(['profile_id' => $iProfileId, 'size' => $iSize]);
+    }
+
+    protected function checkUploadQuota($aFileInfo)
     {
         if ($aFileInfo['size'] > $this->getMaxUploadFileSize($aFileInfo['profile_id'])) {
             $this->setErrorCode(BX_DOL_STORAGE_ERR_FILE_TOO_BIG);
@@ -1305,6 +1326,14 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             $this->setErrorCode(BX_DOL_STORAGE_ERR_USER_QUOTA_EXCEEDED);
             return false;
         }
+
+        return true;
+    }
+
+    protected function onBeforeFileAdd ($aFileInfo)
+    {
+        if (!$this->checkUploadQuota($aFileInfo))
+            return false;
 
         $this->setErrorCode(BX_DOL_STORAGE_ERR_OK);
 
@@ -1547,10 +1576,12 @@ class BxDolStorageHelperXhr
 class BxDolStorageHelperForm
 {
     protected $aFile;
+    protected $rChunks;
 
     function __construct ($aParams)
     {
         $this->aFile = $aParams['file'];
+        $this->rChunks = $aParams['chunk_stream'] ?? null;
     }
 
     function getImmediateError()
@@ -1566,6 +1597,18 @@ class BxDolStorageHelperForm
 
     function save($path)
     {
+        if (is_resource($this->rChunks)) {
+            $rOutput = fopen($path, 'wb');
+            if (!$rOutput)
+                return false;
+
+            try {
+                return stream_copy_to_stream($this->rChunks, $rOutput) === $this->getSize() && fflush($rOutput);
+            } finally {
+                fclose($rOutput);
+            }
+        }
+
         if (!move_uploaded_file($this->aFile['tmp_name'], $path)){
             return false;
         }

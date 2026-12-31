@@ -541,14 +541,108 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
     this._aFiles = [];
   
 
+    // FilePond owns one operation per file. Wait for the server to confirm
+    // each offset before sending the next slice of the transformed file.
+    const processFile = (file, partSize, load, error, progress, abort) => {
+        const chunked = this._sUploadToken && partSize > 0 && file.size > partSize;
+        let offset = 0;
+        let transfer = '';
+        let request;
+        let finished = false;
+
+        const form = () => {
+            const data = new FormData();
+            data.append('uo', this._sUploaderObject);
+            data.append('so', this._sStorageObject);
+            data.append('uid', this._sUniqId);
+            data.append('m', this._isMultiple ? 1 : 0);
+            data.append('c', this._iContentId);
+            data.append('p', this._isPrivate);
+            data.append('a', 'upload');
+            if (this._sUploadToken)
+                data.append('ut', this._sUploadToken);
+            if (chunked) {
+                data.append('chunk_total', file.size);
+                data.append('chunk_offset', offset);
+                data.append('chunk_id', transfer);
+            }
+            return data;
+        };
+
+        const url = sUrlRoot + 'storage_uploader.php';
+        const stop = (cancelled, message) => {
+            if (finished)
+                return;
+            finished = true;
+            request.abort();
+            if (transfer) {
+                const data = form();
+                data.append('chunk_cancel', 1);
+                data.append('chunk_name', file.name);
+                const cleanup = new XMLHttpRequest();
+                cleanup.open('POST', url);
+                cleanup.send(data);
+            }
+            if (cancelled)
+                return abort();
+            if (message)
+                this._showError($('<span>').text(message).html(), true);
+            error('error');
+        };
+
+        const send = () => {
+            const end = chunked ? Math.min(offset + partSize, file.size) : file.size;
+            const data = form();
+            data.append('file', chunked ? file.slice(offset, end, file.type) : file, file.name);
+
+            request = new XMLHttpRequest();
+            request.open('POST', url);
+            request.upload.onprogress = (event) => {
+                if (event.lengthComputable && event.total)
+                    progress(true, offset + (end - offset) * event.loaded / event.total, file.size);
+            };
+            request.onerror = request.ontimeout = () => stop(false);
+            request.onload = () => {
+                if (finished)
+                    return;
+
+                let result;
+                try {
+                    result = JSON.parse(request.responseText);
+                } catch (e) {
+                    return stop(false);
+                }
+                if (request.status < 200 || request.status >= 300 || !result || result.error)
+                    return stop(false, result && result.error);
+
+                if (end < file.size) {
+                    if (result.offset !== end || !result.transfer || (transfer && result.transfer !== transfer))
+                        return stop(false);
+                    transfer = result.transfer;
+                    offset = end;
+                    return send();
+                }
+
+                if (chunked && (!result.success || !result.id))
+                    return stop(false);
+                finished = true;
+                load(request.responseText);
+            };
+            request.send(data);
+        };
+
+        send();
+        return { abort: () => stop(true) };
+    };
+
     this.initUploader = function (o) {
 
-        var $this = this;
+        const $this = this;
+        let oProgress = $('#' + this._sProgressContainerId);
+        const blockProgress = oProgress.parents('.bx-db-container').find('.uploader_progress');
+        if (blockProgress.length)
+            oProgress = blockProgress;
 
-        if (null != this._uploader)
-            this._uploader = null;
-
-        var $this = this;
         var _options = {
             allowProcess: false,
             allowPaste: false,
@@ -558,7 +652,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             credits: {},
             allowMultiple: $this._isMultiple ? true : false,
             maxFiles: $this.isMultiple() ? 50 : 1,
-            maxFileSize: o.maxFilesize > 2 ? Math.round(o.maxFilesize) + 'MB' : Math.round(o.maxFilesize*1024) + 'KB',
+            maxFileSize: Math.floor(o.maxFilesize * 1024 * 1024),
             instantUpload: true,
             onaddfile: (error, file) => { 
                 if (error){
@@ -574,6 +668,23 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
                 if (error.main)
                     $this._showError(error.main + '. ' + error.sub);
             },
+            onprocessfilestart: () => {
+                if (!$this._isUploadsInProgress)
+                    $this.onBeforeUpload('');
+            },
+            onprocessfile: () => {
+                // FilePond fires processfiles only when every file succeeds.
+                // Keep failed entries available for retry without blocking the form.
+                const files = $this._uploader.getFiles();
+                const status = FilePond.FileStatus;
+                if (files.some(f => f.status === status.PROCESSING_ERROR)
+                    && files.every(f => f.status === status.PROCESSING_ERROR || f.status === status.PROCESSING_COMPLETE)) {
+                    $this._isUploadsInProgress = false;
+                    $this.restoreGhosts();
+                    oProgress.hide();
+                    $this._aFiles = [];
+                }
+            },
             onprocessfiles: (files) => { 
                 $this.onUploadCompleted(''); 
                 oProgress.hide();
@@ -581,68 +692,25 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             },
             onprocessfileprogress(file, progress) {
                 $this._aFiles[file.source.lastModified+'-'+file.source.size+'-'+file.source.name] = progress * file.source.size;
-                iTotal = 0;
-                iUploaded = 0; 
+                let iTotal = 0;
+                let iUploaded = 0;
                 for (const propertyName in $this._aFiles) {
                     iUploaded += $this._aFiles[propertyName];
                 }
                 
-                for (i = 0; i < $this._uploader.getFiles().length; i++){
+                for (let i = 0; i < $this._uploader.getFiles().length; i++){
                     iTotal += $this._uploader.getFiles()[i].source.size;
                 }
             
-                iProgress = iUploaded / iTotal * 100;
+                const iProgress = iUploaded / iTotal * 100;
             
-                oProgress =  $('#' + $this._sProgressContainerId);
-                
-                if (oProgress.parents('.bx-db-container').find('.uploader_progress').length > 0){
-                    oProgress = oProgress.parents('.bx-db-container').find('.uploader_progress');
-                }
-                
                 oProgress.show();
                 oProgress.find('.progress_line').css('width', iProgress + '%');
             },
             server: {
-				process: (fieldName, file, metadata, load, error, progress, abort) => {
-					const formData = new FormData();
-					formData.append('file', file, file.name);
-					formData.append('uo', this._sUploaderObject);
-					formData.append('so', this._sStorageObject);
-					formData.append('uid', this._sUniqId);
-					formData.append('m', this._isMultiple ? 1 : 0);
-					formData.append('c', this._iContentId);
-					formData.append('p', this._isPrivate);
-					formData.append('a', 'upload');
-					if (this._sUploadToken)
-					    formData.append('ut', this._sUploadToken);
-
-					const request = new XMLHttpRequest();
-					request.open('POST', sUrlRoot + 'storage_uploader.php');
-
-					request.upload.onprogress = (e) => {
-						progress(e.lengthComputable, e.loaded, e.total);
-					};
-
-					request.onload = function(res) {
-						if (request.status >= 200 && request.status < 300) {
-							var o = null;
-                            try {
-                                o = JSON.parse(request.responseText);
-                            } 
-                            catch (e) {}
-                            if (o && 'undefined' !== typeof(o.error)) {
-                                $this._showError(o.error, true);
-                            }
-                            
-                            load(request.responseText);
-						}
-						else {
-							error('error');
-						}
-					};
-					request.send(formData);
-				}
-			},
+                process: (fieldName, file, metadata, load, error, progress, abort) =>
+                    processFile(file, o.uploadPartSize, load, error, progress, abort)
+            },
         };
         
         aAcceptableFiles = [];
@@ -792,6 +860,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
     }
     
     this.initUploader({
+        'uploadPartSize': options.uploadPartSize,
         'maxFilesize': options.maxFilesize,
         'acceptedFiles': options.acceptedFiles,
         'resizeWidth': options.resizeWidth,

@@ -152,6 +152,12 @@ class BxDolCronPruning extends BxDolCron
 
                 ++$iNumTmp;
 
+                if ($sDir === BX_DIRECTORY_PATH_TMP && preg_match('/^upload-part-[a-f0-9]{64}-[0-9]$/D', $sFile)) {
+                    if (BxDolUploadChunks::prune($sDir . $sFile, BxDolUploader::getUploadTokenLifetime()))
+                        ++$iNumDel;
+                    continue;
+                }
+
                 $iDiff = time() - filemtime($sDir . $sFile);
 
                 if ($iDiff < $iTmpFileLife)
