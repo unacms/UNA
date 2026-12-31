@@ -103,6 +103,16 @@ class SubmenuMoreAutoTest extends BxDolTestCase
         }
     }
 
+    public function testUninitializedMenusCanScrollWithoutWaitingForTheReveal(): void
+    {
+        $sRow = preg_quote('.bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready)', '~');
+        foreach (['template/css/menu.css', 'modules/boonex/artificer/data/template/system/css/menu.css'] as $sFile) {
+            $sCss = self::read($sFile);
+            $this->assertMatchesRegularExpression('~' . $sRow . '\s*\{[^}]*overflow-x:\s*auto~', $sCss);
+            $this->assertMatchesRegularExpression('~@media\s*\(scripting: none\)\s*\{\s*' . $sRow . '\s*\{[^}]*opacity:\s*1;[^}]*animation:\s*none~', $sCss);
+        }
+    }
+
     public function testMoreAutoJsSyncsActiveMoreIndicatorAndReleasesObservers(): void
     {
         $sJs = self::read('inc/js/classes/BxDolMenuMoreAuto.js');

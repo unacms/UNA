@@ -902,6 +902,18 @@ ul.bx-menu-btns-icon-hor li:last-child .bx-btn {
     display: block;
     margin: 0;
 }
+/* Before More initializes, keep overflow inside the row and allow keyboard and touch scrolling.
+   The normal popup takes over once the menu is ready. */
+.bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+@media (scripting: none) {
+    .bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+        opacity: 1;
+        animation: none;
+    }
+}
 .bx-menu-main-submenu.bx-menu-more-auto:not(.bx-mma-ready) {
     opacity: 0;
     animation: bx-mma-reveal 0s linear 1.5s forwards;

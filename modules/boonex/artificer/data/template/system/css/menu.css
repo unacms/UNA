@@ -105,6 +105,17 @@ ul.bx-menu-pf-subitems > li.bx-def-color-bg-active {
     padding-right: 1rem;
 }
 
+.bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+@media (scripting: none) {
+    .bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+        opacity: 1;
+        animation: none;
+    }
+}
+
 /*--- Page Main menu ---*/
 .bx-menu-main .bx-menu-item.bx-menu-item-more-auto {
     display: none;
