@@ -654,6 +654,13 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         const finish = (file, success) => {
             if (!pending.delete(file.id))
                 return;
+            // A single-file picker can already contain a replacement before
+            // its add event fires. Keep it in the batch during that handoff.
+            if (!this._isMultiple) {
+                const replacement = this._uploader.getFile();
+                if (replacement && replacement.id !== file.id)
+                    pending.add(replacement.id);
+            }
             uploaded ||= success;
             if (pending.size)
                 return;
@@ -688,7 +695,13 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             onprocessfilestart: start,
             onprocessfile: (error, file) => finish(file, !error),
             onprocessfileabort: file => finish(file, false),
-            onremovefile: (error, file) => finish(file, false),
+            onremovefile: (error, file) => {
+                if (error)
+                    return;
+                if (file.status === FilePond.FileStatus.PROCESSING || file.status === FilePond.FileStatus.PROCESSING_QUEUED)
+                    file.abortProcessing();
+                finish(file, false);
+            },
             onprocessfileprogress: (file, progress) => {
                 this._aFiles[file.source.lastModified+'-'+file.source.size+'-'+file.source.name] = progress * file.source.size;
                 let iTotal = 0;
