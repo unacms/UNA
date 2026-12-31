@@ -194,6 +194,56 @@ class ForumApiTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testAnonymousReplyChoiceIsScopedToItsAuthorAndStudioDisplay(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $iId = (int)$this->_aContent['id'];
+        $oDb = BxDolModule::getInstance('bx_forum')->_oDb;
+        $oCmts = BxDolCmts::getObjectInstance('bx_forum', $iId);
+        $oForm = new ReflectionMethod($oCmts, '_getForm');
+        $oFields = new ForumReplyFixtureQuery();
+        try {
+            $oFields->enableAnonymousDiscussions();
+            foreach ([-$iProfile, $iProfile, -($iProfile + 1), -$iProfile] as $iAuthor) {
+                $oDb->updateEntries(['author' => $iAuthor], ['id' => $iId]);
+                $aInputs = $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs;
+                $this->assertSame($iAuthor === -$iProfile, !empty($aInputs['cmt_anonymous']['checked']));
+            }
+            $oFields->disableAnonymousComments();
+            $this->assertArrayNotHasKey('cmt_anonymous', $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs);
+        } finally {
+            $oFields->restore();
+        }
+    }
+
+    public function testRemovingAnotherReplyNeedsOwnershipAndStudioPermission(): void
+    {
+        $this->bxLoginAsUser();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $this->assertGreaterThan(0, $iProfile);
+        $iId = (int)$this->_aContent['id'];
+        $oDb = BxDolModule::getInstance('bx_forum')->_oDb;
+        bx_import('Cmts', 'bx_forum');
+        $oCmts = new class('bx_forum', $iId) extends BxForumCmts {
+            public bool $allowOnOwn = false;
+
+            public function checkAction($sAction, $isPerformAction = false)
+            {
+                return $this->allowOnOwn && $sAction === 'comments remove in own content';
+            }
+        };
+        foreach ([$iProfile, -$iProfile, $iProfile + 1, -($iProfile + 1)] as $iAuthor) {
+            $oDb->updateEntries(['author' => $iAuthor], ['id' => $iId]);
+            // A service call caches the discussion for the request. Reload after changing the fixture.
+            BxDolService::call('bx_forum', 'get_all', [['type' => 'id', 'id' => $iId]], 'Module', true);
+            foreach ([false, true] as $bAllowed) {
+                $oCmts->allowOnOwn = $bAllowed;
+                $this->assertSame($bAllowed && abs($iAuthor) === $iProfile, $oCmts->isRemoveAllowed(['cmt_author_id' => $iProfile + 1]));
+            }
+        }
+    }
+
     public function testPauseRequiresTheAuthorAndAnEnabledField(): void
     {
         $this->bxLoginAsAdmin();
@@ -333,5 +383,48 @@ class ForumApiTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('sys-icon pin', $sRepliedHtml);
         $this->assertStringContainsString('sys-icon lock', $sRepliedHtml);
         $this->assertStringContainsString('sys-icon circle-check', $sRepliedHtml);
+    }
+}
+
+
+class ForumReplyFixtureQuery
+{
+    private array $ids = [];
+    private array $saved = [];
+
+    public function enableAnonymousDiscussions(): void
+    {
+        $this->addField('bx_forum_entry_add', 'anonymous', 1);
+    }
+
+    public function disableAnonymousComments(): void
+    {
+        $this->addField('sys_comment_post', 'cmt_anonymous', 0);
+    }
+
+    private function addField(string $display, string $name, int $active): void
+    {
+        $db = BxDolDb::getInstance();
+        $row = $db->getRow('SELECT `id`, `active`, `visible_for_levels` FROM `sys_form_display_inputs` WHERE `display_name` = :display AND `input_name` = :name', [
+            'display' => $display, 'name' => $name,
+        ]);
+        if ($row) {
+            $this->saved[] = $row;
+            $db->query('UPDATE `sys_form_display_inputs` SET `active` = :active, `visible_for_levels` = 2147483647 WHERE `id` = :id', ['id' => $row['id'], 'active' => $active]);
+            return;
+        }
+
+        $db->query('INSERT INTO `sys_form_display_inputs` SET `display_name` = :display, `input_name` = :name, `active` = :active, `order` = 100', [
+            'display' => $display, 'name' => $name, 'active' => $active,
+        ]);
+        $this->ids[] = (int)$db->lastId();
+    }
+
+    public function restore(): void
+    {
+        foreach ($this->saved as $row)
+            BxDolDb::getInstance()->query('UPDATE `sys_form_display_inputs` SET `active` = :active, `visible_for_levels` = :visible_for_levels WHERE `id` = :id', $row);
+        foreach ($this->ids as $id)
+            BxDolDb::getInstance()->query('DELETE FROM `sys_form_display_inputs` WHERE `id` = :id', ['id' => $id]);
     }
 }
