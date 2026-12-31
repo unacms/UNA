@@ -44,13 +44,13 @@ class BxBaseModGroupsTemplate extends BxBaseModProfileTemplate
         return bx_is_api() && empty($aResult[0]['data']) ? false : $aResult;
     }
 
-    protected function getAttachmentFiles($sStorage, $iContentId)
+    protected function getAttachmentFiles($oStorage, $iContentId)
     {
         $oModule = $this->getModule();
-        if($sStorage === ($oModule->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'] ?? null))
+        if($oStorage->getObject() === ($oModule->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'] ?? null))
             return $oModule->_oDb->getGalleryPhotos($iContentId);
 
-        return parent::getAttachmentFiles($sStorage, $iContentId);
+        return parent::getAttachmentFiles($oStorage, $iContentId);
     }
 
     protected function getAttachmentsImagesTranscoders($sStorage = '')

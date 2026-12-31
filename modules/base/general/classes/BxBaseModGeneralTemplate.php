@@ -709,9 +709,9 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         return $this->getAttachments($sStorage, $aData, $aParams );
     }
     
-    protected function getAttachmentFiles($sStorage, $iContentId)
+    protected function getAttachmentFiles($oStorage, $iContentId)
     {
-        return BxDolStorage::getObjectInstance($sStorage)->getGhosts($this->getModule()->serviceGetContentOwnerProfileId($iContentId), $iContentId);
+        return $oStorage->getGhosts($this->getModule()->serviceGetContentOwnerProfileId($iContentId), $iContentId);
     }
 
     protected function getAttachments ($sStorage, $aData, $aParams = array())
@@ -724,7 +724,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         $oTranscoderSound = isset($CNF['OBJECT_SOUNDS_TRANSCODER']) && $CNF['OBJECT_SOUNDS_TRANSCODER'] ? BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_SOUNDS_TRANSCODER']) : null;
         $aTranscodersVideo = $this->getAttachmentsVideoTranscoders($sStorage);
 
-        $aGhostFiles = $this->getAttachmentFiles($sStorage, $aData[$CNF['FIELD_ID']]);
+        $aGhostFiles = $this->getAttachmentFiles($oStorage, $aData[$CNF['FIELD_ID']]);
         if (!$aGhostFiles)
             return false;
 

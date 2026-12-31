@@ -102,25 +102,14 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         $bValues = $aValues && !empty($aValues['id']);
         $aContentInfo = $bValues ? $this->_oModule->_oDb->getContentInfoById($aValues['id']) : false;
 
+        if($aContentInfo && isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']]))
+            $this->aInputs[$CNF['FIELD_GALLERY']]['content_id'] = (int)$aValues['id'];
+
         if(isset($CNF['FIELD_PUBLISHED']) && $this->aParams['display'] == $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT'] && isset($this->aInputs[$CNF['FIELD_PUBLISHED']]))
             if($bValues && in_array($aValues[$CNF['FIELD_STATUS']], array('active', 'hidden')))
                 unset($this->aInputs[$CNF['FIELD_PUBLISHED']]);
 
-        if($aContentInfo && isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']]))
-            $this->aInputs[$CNF['FIELD_GALLERY']]['content_id'] = (int)$aValues['id'];
-
         parent::initChecker ($aValues, $aSpecificValues);
-    }
-
-    public function saveGalleryPhotos($iContentId, $iUploaderId)
-    {
-        $CNF = &$this->_oModule->_oConfig->CNF;
-        if(!isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']]))
-            return;
-
-        $aIds = $this->getCleanValue($CNF['FIELD_GALLERY']);
-        if(is_array($aIds) && $aIds)
-            $this->_oModule->_oDb->attachGalleryPhotos($iContentId, $iUploaderId, $this->getContentOwnerProfileId($iContentId), $aIds);
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
@@ -180,6 +169,17 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         }
 
         return $mixedResult;
+    }
+
+    public function saveGalleryPhotos($iContentId, $iUploaderId)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if(!isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']]))
+            return;
+
+        $aIds = $this->getCleanValue($CNF['FIELD_GALLERY']);
+        if(is_array($aIds) && $aIds)
+            $this->_oModule->_oDb->attachGalleryPhotos($iContentId, $iUploaderId, $this->getContentOwnerProfileId($iContentId), $aIds);
     }
 
     protected function genCustomInputInitialMembers ($aInput)
