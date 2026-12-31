@@ -321,7 +321,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         // Existing Studio settings use Moment syntax. Keep the exact formatter for
         // unsupported tokens (day of year, eras, fractions, named zones, etc.).
         foreach($aFormats as $sFormat) {
-            $sTokens = preg_replace('/\[[^\]]*\]|\\\\./u', '', $sFormat);
+            $sTokens = preg_replace('/\[[^\]]*\]|\\\\./u', '', (string)$sFormat);
             $sOther = preg_replace('/LTS?|SSS|GGGG|gggg|[YMDdHhmsZAaLlWwQXx]/', '', $sTokens);
             if(preg_match('/[a-zA-Z]/', $sOther) || preg_match('/D{3}|Y{5}|S{4}/', $sTokens)) {
                 return array_merge($aFiles, (array)$this->_getPreloaderMoment($sLangCode));

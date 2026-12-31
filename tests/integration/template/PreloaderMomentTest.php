@@ -88,6 +88,7 @@ class PreloaderMomentTest extends BxDolIntegrationTestCase
     public function testSavedFormatsCanRequestTheLegacyFormatter(): void
     {
         $this->assertSame([self::DAYJS], $this->_dates('en', ['YYYY-MM-DD\THH:mm:ssZ', '[Day] D', 'GGGG-[W]WW', 'LTS']));
+        $this->assertSame([self::DAYJS], $this->_dates('en', [null, false, '']));
         foreach(['DDDD', 'Y MMMM Do', 'HH:mm:ss.S', 'HH:mm z', 'N YYYY'] as $sFormat)
             $this->assertSame(array_merge($this->_dates('ru'), $this->_files('ru')), $this->_dates('ru', ['ll', $sFormat]));
     }
