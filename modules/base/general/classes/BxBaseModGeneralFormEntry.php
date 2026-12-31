@@ -798,8 +798,11 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         foreach ($a as $k) {
             if (!empty($CNF[$k])) {
                 $oStorage = BxDolStorage::getObjectInstance($CNF[$k]);
-                if ($oStorage)
-                    $oStorage->queueFilesForDeletionFromGhosts($aContentInfo[$CNF['FIELD_AUTHOR']], $iContentId);
+                if ($oStorage) {
+                    // A profile gallery can have multiple editors and survive a change of author.
+                    $bGallery = $k === 'OBJECT_STORAGE_PHOTOS' && isset($CNF['FIELD_GALLERY']) && $iContentId > 0;
+                    $oStorage->queueFilesForDeletionFromGhosts($bGallery ? false : $aContentInfo[$CNF['FIELD_AUTHOR']], $iContentId);
+                }
             }
         }
 

@@ -60,7 +60,7 @@ DELETE FROM `sys_objects_privacy` WHERE `object` IN ('bx_groups_allow_view_to', 
 DELETE FROM `sys_email_templates` WHERE `Module` = 'bx_groups';
 
 -- UPLOADERS
-DELETE FROM `sys_objects_uploader` WHERE `object` IN ('bx_groups_cover_crop', 'bx_groups_picture_crop');
+DELETE FROM `sys_objects_uploader` WHERE `object` IN ('bx_groups_cover_crop', 'bx_groups_photos_html5', 'bx_groups_picture_crop');
 
 -- CRON
 DELETE FROM `sys_cron_jobs` WHERE `name` IN ('bx_groups_pruning');

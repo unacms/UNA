@@ -19,6 +19,34 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         parent::__construct($oConfig);
     }
 
+    // Claim only this editor's new files on a successful save. A caller-supplied
+    // upload content ID alone must never publish a file or move a saved photo.
+    public function attachGalleryPhotos($iContentId, $iUploaderId, $iOwnerId, array $aIds)
+    {
+        $sStorage = $this->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'];
+        $aIds = array_unique(array_filter($aIds, static fn($mId) => is_scalar($mId) && ctype_digit((string)$mId) && (int)$mId > 0));
+        if(!$aIds || $iContentId <= 0 || $iUploaderId <= 0 || $iOwnerId <= 0)
+            return;
+
+        $this->query("UPDATE `{$sStorage}` f INNER JOIN `sys_storage_ghosts` g ON g.`id` = f.`id` AND g.`object` = :storage
+            SET f.`gallery_id` = :entry, g.`content_id` = :content, g.`profile_id` = :owner
+            WHERE f.`gallery_id` = 0 AND f.`private` = 1 AND g.`profile_id` = :editor
+                AND g.`content_id` IN (0, :current) AND f.`id` IN (" . $this->implode_escape($aIds) . ")", [
+            'storage' => $sStorage, 'entry' => $iContentId, 'content' => $iContentId,
+            'owner' => $iOwnerId, 'editor' => $iUploaderId, 'current' => $iContentId,
+        ]);
+    }
+
+    public function getGalleryPhotos($iContentId)
+    {
+        $sStorage = $this->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'];
+        return $iContentId > 0 ? $this->getAll("SELECT f.* FROM `{$sStorage}` f
+            INNER JOIN `sys_storage_ghosts` g ON g.`object` = :storage AND g.`id` = f.`id` AND g.`content_id` = f.`gallery_id`
+            WHERE f.`gallery_id` = :entry ORDER BY g.`order`, g.`created` DESC, f.`id`", [
+                'storage' => $sStorage, 'entry' => $iContentId,
+            ]) : [];
+    }
+
     /** The archive switch changes the group entry, independently of the account profile status. */
     public function getArchivedProfileIds(array $aProfiles): array
     {

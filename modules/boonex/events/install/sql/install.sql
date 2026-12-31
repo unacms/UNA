@@ -116,6 +116,25 @@ CREATE TABLE `bx_events_pics` (
   UNIQUE KEY `remote_id` (`remote_id`)
 );
 
+CREATE TABLE `bx_events_photos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `profile_id` int(10) unsigned NOT NULL,
+  `remote_id` varchar(128) NOT NULL,
+  `path` varchar(255) NOT NULL,
+  `file_name` varchar(255) NOT NULL,
+  `mime_type` varchar(128) NOT NULL,
+  `ext` varchar(32) NOT NULL,
+  `size` bigint(20) NOT NULL,
+  `dimensions` varchar(12) NOT NULL,
+  `added` int(11) NOT NULL,
+  `modified` int(11) NOT NULL,
+  `private` int(11) NOT NULL,
+  `gallery_id` int(10) unsigned NOT NULL DEFAULT 0,
+  KEY `gallery` (`gallery_id`),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `remote_id` (`remote_id`)
+);
+
 CREATE TABLE `bx_events_pics_resized` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `profile_id` int(10) unsigned NOT NULL,
@@ -388,6 +407,7 @@ CREATE TABLE IF NOT EXISTS `bx_events_prices` (
 
 -- STORAGES & TRANSCODERS
 INSERT INTO `sys_objects_storage` (`object`, `engine`, `params`, `token_life`, `cache_control`, `levels`, `table_files`, `ext_mode`, `ext_allow`, `ext_deny`, `quota_size`, `current_size`, `quota_number`, `current_number`, `max_file_size`, `ts`) VALUES
+('bx_events_photos', @sStorageEngine, '', 360, 2592000, 3, 'bx_events_photos', 'allow-deny', '{image}', '', 0, 0, 0, 0, 0, 0),
 ('bx_events_pics', @sStorageEngine, '', 360, 2592000, 3, 'bx_events_pics', 'allow-deny', '{image}', '', 0, 0, 0, 0, 0, 0),
 ('bx_events_pics_resized', @sStorageEngine, '', 360, 2592000, 3, 'bx_events_pics_resized', 'allow-deny', '{image}', '', 0, 0, 0, 0, 0, 0);
 
@@ -399,6 +419,7 @@ INSERT INTO `sys_objects_transcoder` (`object`, `storage_object`, `source_type`,
 ('bx_events_picture', 'bx_events_pics_resized', 'Storage', 'a:1:{s:6:"object";s:14:"bx_events_pics";}', 'no', '1', '2592000', '0'),
 ('bx_events_cover', 'bx_events_pics_resized', 'Storage', 'a:1:{s:6:"object";s:14:"bx_events_pics";}', 'no', '1', '2592000', '0'),
 ('bx_events_cover_thumb', 'bx_events_pics_resized', 'Storage', 'a:1:{s:6:"object";s:14:"bx_events_pics";}', 'no', '1', '2592000', '0'),
+('bx_events_photo_preview', 'bx_events_pics_resized', 'Storage', 'a:1:{s:6:"object";s:16:"bx_events_photos";}', 'yes', '1', '2592000', '0'),
 ('bx_events_gallery', 'bx_events_pics_resized', 'Storage', 'a:1:{s:6:"object";s:14:"bx_events_pics";}', 'no', '1', '2592000', '0');
 
 INSERT INTO `sys_transcoder_filters` (`transcoder_object`, `filter`, `filter_params`, `order`) VALUES 
@@ -409,6 +430,7 @@ INSERT INTO `sys_transcoder_filters` (`transcoder_object`, `filter`, `filter_par
 ('bx_events_picture', 'Resize', 'a:3:{s:1:"w";s:4:"1024";s:1:"h";s:4:"1024";s:13:"square_resize";s:1:"0";}', '0'),
 ('bx_events_cover', 'Resize', 'a:1:{s:1:"w";s:4:"1200";}', '0'),
 ('bx_events_cover_thumb', 'Resize', 'a:3:{s:1:"w";s:2:"48";s:1:"h";s:2:"48";s:13:"square_resize";s:1:"1";}', '0'),
+('bx_events_photo_preview', 'Resize', 'a:2:{s:1:"w";s:3:"640";s:1:"h";s:3:"640";}', '0'),
 ('bx_events_gallery', 'Resize', 'a:1:{s:1:"w";s:3:"500";}', '0');
 
 -- FORMS
@@ -443,6 +465,7 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_event', 'bx_events', 'hashtag', '', '', 0, 'text', '_bx_events_form_profile_input_sys_hashtag', '_bx_events_form_profile_input_hashtag', '', 1, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
 ('bx_event', 'bx_events', 'initial_members', '', '', 0, 'custom', '_bx_events_form_profile_input_sys_initial_members', '_bx_events_form_profile_input_initial_members', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 1),
 ('bx_event', 'bx_events', 'join_confirmation', 1, '', 0, 'switcher', '_bx_events_form_profile_input_sys_join_confirm', '_bx_events_form_profile_input_join_confirm', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
+('bx_event', 'bx_events', 'pictures', 'a:1:{i:0;s:22:"bx_events_photos_html5";}', 'a:1:{s:22:"bx_events_photos_html5";s:25:"_sys_uploader_html5_title";}', 0, 'files', '_bx_events_form_profile_input_photos', '_bx_events_form_profile_input_photos', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_event', 'bx_events', 'picture', 'a:1:{i:0;s:22:\"bx_events_picture_crop\";}', 'a:1:{s:22:\"bx_events_picture_crop\";s:24:\"_sys_uploader_crop_title\";}', 0, 'files', '_bx_events_form_profile_input_sys_picture', '_bx_events_form_profile_input_picture', '', 0, 0, 0, '', '', '', '', '', '_bx_events_form_profile_input_picture_err', '', '', 1, 0),
 ('bx_event', 'bx_events', 'reoccurring', '', '', 0, 'custom', '_bx_events_form_profile_input_sys_reoccurring', '_bx_events_form_profile_input_reoccurring', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 1),
 ('bx_event', 'bx_events', 'time', '', '', 0, 'custom', '_bx_events_form_profile_input_sys_time', '_bx_events_form_profile_input_time', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
@@ -476,7 +499,8 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 ('bx_event_add', 'allow_post_to', 2147483647, 1, 18),
 ('bx_event_add', 'cf', 2147483647, 1, 19),
 ('bx_event_add', 'published', 192, 1, 20),
-('bx_event_add', 'do_submit', 2147483647, 1, 21),
+('bx_event_add', 'pictures', 2147483647, 1, 21),
+('bx_event_add', 'do_submit', 2147483647, 1, 22),
 
 ('bx_event_invite', 'initial_members', 2147483647, 1, 1),
 ('bx_event_invite', 'do_submit', 2147483647, 1, 2),
@@ -508,9 +532,10 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 ('bx_event_edit', 'allow_post_to', 2147483647, 1, 18),
 ('bx_event_edit', 'cf', 2147483647, 1, 19),
 ('bx_event_edit', 'published', 192, 1, 20),
-('bx_event_edit', 'controls', 2147483647, 1, 21),
-('bx_event_edit', 'do_submit', 2147483647, 1, 22),
-('bx_event_edit', 'do_cancel', 2147483647, 1, 23),
+('bx_event_edit', 'pictures', 2147483647, 1, 21),
+('bx_event_edit', 'controls', 2147483647, 1, 22),
+('bx_event_edit', 'do_submit', 2147483647, 1, 23),
+('bx_event_edit', 'do_cancel', 2147483647, 1, 24),
 
 ('bx_event_edit_cover', 'allow_view_to', 2147483647, 0, 1),
 ('bx_event_edit_cover', 'time', 2147483647, 0, 2),

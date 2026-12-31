@@ -113,12 +113,17 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
 
     public function onDataAddAfter ($iAccountId, $iContentId)
     {
+        // Creating a profile can switch the active profile during the parent call.
+        $iUploaderId = bx_get_logged_profile_id();
         if($s = parent::onDataAddAfter($iAccountId, $iContentId))
             return $s;
 
         $oGroupProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $this->_oModule->_oConfig->getName());
         if(!$oGroupProfile)
             return '';
+
+        if(isset($this->_oModule->_oConfig->CNF['FIELD_GALLERY']))
+            $this->getObjectFormAdd()->saveGalleryPhotos($iContentId, $iUploaderId);
 
         $mInitialMembers = bx_get('initial_members');
         if($this->_bIsApi && $mInitialMembers && is_string($mInitialMembers))
@@ -140,6 +145,8 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         if(!$oGroupProfile)
             return ''; 
 
+        if(isset($this->_oModule->_oConfig->CNF['FIELD_GALLERY']))
+            $oForm->saveGalleryPhotos($iContentId, bx_get_logged_profile_id());
         $this->inviteMembers ($oGroupProfile, bx_get('initial_members'));
 
         return '';
