@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_antispam_maxmind_log"><![CDATA[Show approximate IP countries in the block log using a local MaxMind database]]></string_add>
+    <string_add name="_bx_antispam_maxmind_unavailable"><![CDATA[Country lookup is unavailable. Check the MaxMind DB reader and the local database in UNA_MAXMIND_COUNTRY_DB.]]></string_add>
+</resources>

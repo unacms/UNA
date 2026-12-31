@@ -35,6 +35,8 @@ This antispam method scan submitted content for the URLs and check them if any o
 ]]></string>
     <string name="_bx_antispam_ip_table_status"><![CDATA[IP table mode: {0}]]></string>
     <string name="_bx_antispam_ip_blocked"><![CDATA[IP address is blocked. {0}]]></string>
+    <string name="_bx_antispam_maxmind_log"><![CDATA[Show approximate IP countries in the block log using a local MaxMind database]]></string>
+    <string name="_bx_antispam_maxmind_unavailable"><![CDATA[Country lookup is unavailable. Check the MaxMind DB reader and the local database in UNA_MAXMIND_COUNTRY_DB.]]></string>
     <string name="_bx_antispam_spam_detected"><![CDATA[Spam detected. {0}]]></string>
     <string name="_bx_antispam_submit_false_positive_report"><![CDATA[If you believe that this is a mistake, please submit a false positive report here: {0}]]></string>
 	<string name="_bx_antispam_ip_allow"><![CDATA[Allow]]></string>
