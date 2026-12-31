@@ -210,6 +210,14 @@ class ForumApiTest extends BxDolIntegrationTestCase
                 $aInputs = $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs;
                 $this->assertSame($iAuthor === -$iProfile, !empty($aInputs['cmt_anonymous']['checked']));
             }
+            $oShared = (new ReflectionMethod($oCmts, '_getFormObject'))->invoke($oCmts, BX_CMT_ACTION_POST);
+            $aOriginal = $oShared->aInputs;
+            try {
+                unset($oShared->aInputs['cmt_submit']);
+                $this->assertArrayHasKey('cmt_anonymous', $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs);
+            } finally {
+                $oShared->aInputs = $aOriginal;
+            }
             $oFields->disableAnonymousComments();
             $this->assertArrayNotHasKey('cmt_anonymous', $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs);
         } finally {
@@ -241,6 +249,32 @@ class ForumApiTest extends BxDolIntegrationTestCase
                 $oCmts->allowOnOwn = $bAllowed;
                 $this->assertSame($bAllowed && abs($iAuthor) === $iProfile, $oCmts->isRemoveAllowed(['cmt_author_id' => $iProfile + 1]));
             }
+        }
+    }
+
+    public function testServiceCreationCanPauseReplies(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $oHelper = $oModule->getFormsHelper();
+        $CNF = $oModule->_oConfig->CNF;
+        $iId = 0;
+        try {
+            $aResult = $oHelper->addData((int)bx_get_logged_profile_id(), [
+                'title' => 'Paused service discussion',
+                'text' => 'This discussion was created by the service.',
+                'cat' => $this->_aContent['cat'],
+                'allow_view_to' => BX_DOL_PG_ALL,
+                'replies_paused' => '1',
+            ]);
+            $iId = (int)($aResult['content']['id'] ?? 0);
+            $this->assertSame(0, $aResult['code'], json_encode($aResult['errors'] ?? []));
+            $this->assertGreaterThan(0, $iId);
+            $this->assertSame(1, (int)$oModule->_oDb->getContentInfoById($iId)['replies_paused']);
+        } finally {
+            if ($iId)
+                $oHelper->deleteData($iId);
+            BxDolForm::unsetObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']);
         }
     }
 

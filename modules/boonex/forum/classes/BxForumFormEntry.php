@@ -52,7 +52,10 @@ class BxForumFormEntry extends BxBaseModTextFormEntry
         if (!isset($this->aInputs[$sField]) || !BxDolForm::isVisible($this->aInputs[$sField])
             || ($aEntry !== null && !$this->isDiscussionAuthor($aEntry)))
             return;
-        if ($this->aFormAttrs['method'] === BX_DOL_FORM_METHOD_SPECIFIC && !$bProvided)
+        // addData supplies form fields through initChecker and passes only metadata to insert.
+        // On partial edits the values being saved remain authoritative.
+        if ($this->aFormAttrs['method'] === BX_DOL_FORM_METHOD_SPECIFIC && !$bProvided
+            && ($aEntry !== null || !array_key_exists($sField, (array)$this->getSpecificValues())))
             return;
 
         $aValues[$sField] = (int)in_array($this->getCleanValue($sField), ['1', 1, true], true);

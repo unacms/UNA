@@ -143,6 +143,8 @@ class BxForumCmts extends BxTemplCmts
                 $aInputs['cmt_anonymous'] = $aSwitch;
             $aInputs[$sName] = $aInput;
         }
+        // Studio may group the submit button inside a custom input set.
+        $aInputs['cmt_anonymous'] ??= $aSwitch;
         $oForm->aInputs = $aInputs;
         return $oForm;
     }
