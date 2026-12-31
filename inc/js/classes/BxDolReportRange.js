@@ -7,10 +7,10 @@ function bx_report_range(input, onChange) {
     if (!input)
         return { start: '-', end: '-' };
 
-    var dates = input.value.split(' - ').map(function(value) {
+    let dates = input.value.split(' - ').map(function(value) {
         return flatpickr.parseDate(value, 'd/m/Y');
     });
-    var range = {};
+    const range = {};
 
     function remember(pair) {
         range.start = flatpickr.formatDate(pair[0], 'Y-m-d');

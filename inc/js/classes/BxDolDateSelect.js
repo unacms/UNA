@@ -6,7 +6,7 @@ function bx_date_select(input, minYear, maxYear, language) {
     var group = document.createElement('span');
     group.className = 'combodate';
     group.setAttribute('role', 'group');
-    var label = input.getAttribute('aria-label') || (input.labels && input.labels[0] && input.labels[0].textContent.trim());
+    var label = input.getAttribute('aria-label') || input.labels?.[0]?.textContent.trim();
     if (label)
         group.setAttribute('aria-label', label);
 

@@ -1631,7 +1631,7 @@ function bx_date(value, utc, language) {
     var dates = window.dayjs || window.moment;
     var date = utc ? dates.utc(value) : dates(value);
     var code = language || window.glBxTimeLang || window.sLang;
-    return code ? date.locale(code.replace(/_/g, '-').toLowerCase()) : date;
+    return code ? date.locale(code.replaceAll('_', '-').toLowerCase()) : date;
 }
 
 function bx_date_format(date, format) {
@@ -1647,7 +1647,7 @@ function bx_date_format(date, format) {
 
     // Preserve literal text, Moment escapes (including the ISO T), and the
     // single Y used by Messenger. Zone names require a timezone plugin.
-    return date.format(format.replace(/\[[^\]]*\]|\\.|Y+|z+/g, function(token) {
+    return date.format(format.replace(/\[[^\[\]]*\]|\\.|Y{1,6}|z{1,2}/g, function(token) {
         if (token[0] === '\\')
             return '[' + token[1] + ']';
         if (token[0] === 'z')
@@ -1657,11 +1657,17 @@ function bx_date_format(date, format) {
 }
 
 function bx_set_browser_timezone(container) {
-    var zone = bx_browser_timezone();
-    $("[name='timezone']", container).each(function() {
-        if (this.value === 'UTC' && (!this.options || Array.from(this.options).some(function(option) { return option.value === zone; })))
-            this.value = zone;
-    });
+    const zone = bx_browser_timezone();
+    const root = container ? $(container).get(0) : document;
+    if (!root)
+        return;
+
+    for (const field of root.querySelectorAll("[name='timezone']")) {
+        if (field.value !== 'UTC')
+            continue;
+        if (!field.options || Array.from(field.options).some(option => option.value === zone))
+            field.value = zone;
+    }
 }
 
 function bx_browser_timezone() {

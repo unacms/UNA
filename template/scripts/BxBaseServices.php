@@ -245,7 +245,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
                 break;
 
             case 'datetime_js':
-                $sResult = $this->_getPreloaderDates(bx_lang_code_with_country(), [
+                $sResult = $this->getPreloaderDates(bx_lang_code_with_country(), [
                     getParam('sys_format_date'), getParam('sys_format_time'), getParam('sys_format_datetime')
                 ]);
                 break;
@@ -282,13 +282,14 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
     }
             
     /** The locale file registers itself with the library loaded immediately before it. */
-    protected function _getPreloaderDateFiles($sLibrary, $sLangCode)
+    protected function getPreloaderDateFiles($sLibrary, $sLangCode)
     {
         $sCore = $sLibrary . '/|' . $sLibrary . '.min.js';
         $aResult = ['{dir_plugins_public}' . $sCore];
         $sCode = mb_strtolower(str_replace('_', '-', (string)$sLangCode));
-        if(!preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/D', $sCode))
+        if(!preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/D', $sCode)) {
             return $aResult;
+        }
 
         foreach(array_unique([$sCode, explode('-', $sCode)[0]]) as $sLocale) {
             if($sLocale != 'en' && file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . $sLibrary . '/locale/' . $sLocale . '.js')) {
@@ -303,25 +304,28 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
     /** Compatibility for modules requesting Moment and sites awaiting a rebuild of plugins_public. */
     protected function _getPreloaderMoment($sLangCode)
     {
-        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'moment/moment.min.js'))
+        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'moment/moment.min.js')) {
             return 'moment-with-locales.min.js';
+        }
 
-        return $this->_getPreloaderDateFiles('moment', $sLangCode);
+        return $this->getPreloaderDateFiles('moment', $sLangCode);
     }
 
-    protected function _getPreloaderDates($sLangCode, $aFormats)
+    protected function getPreloaderDates($sLangCode, $aFormats)
     {
-        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'dayjs/dayjs.min.js'))
+        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'dayjs/dayjs.min.js')) {
             return $this->_getPreloaderMoment($sLangCode);
+        }
 
-        $aFiles = $this->_getPreloaderDateFiles('dayjs', $sLangCode);
+        $aFiles = $this->getPreloaderDateFiles('dayjs', $sLangCode);
         // Existing Studio settings use Moment syntax. Keep the exact formatter for
         // unsupported tokens (day of year, eras, fractions, named zones, etc.).
         foreach($aFormats as $sFormat) {
             $sTokens = preg_replace('/\[[^\]]*\]|\\\\./u', '', $sFormat);
             $sOther = preg_replace('/LTS?|SSS|GGGG|gggg|[YMDdHhmsZAaLlWwQXx]/', '', $sTokens);
-            if(preg_match('/[a-zA-Z]/', $sOther) || preg_match('/D{3}|Y{5}|S{4}/', $sTokens))
+            if(preg_match('/[a-zA-Z]/', $sOther) || preg_match('/D{3}|Y{5}|S{4}/', $sTokens)) {
                 return array_merge($aFiles, (array)$this->_getPreloaderMoment($sLangCode));
+            }
         }
 
         return $aFiles;

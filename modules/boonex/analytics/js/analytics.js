@@ -52,7 +52,7 @@ BxAnalytics.prototype.reloadReports = function () {
 BxAnalytics.prototype.reloadData = function () {
     var $this = this;
     bx_loading($($this._sContainerDataSelector), true);
-    $sUrl = $this._sActionsUri + 'GetReportsData/' + $($this._sModuleSelector).val() + '/' + $($this._sReportSelector).val() + '/' + $this._range.start + '/' + $this._range.end + '/';
+    const $sUrl = $this._sActionsUri + 'GetReportsData/' + $($this._sModuleSelector).val() + '/' + $($this._sReportSelector).val() + '/' + $this._range.start + '/' + $this._range.end + '/';
     $($this._sExportUrlSelector).attr('href', $sUrl + 'csv/');
     $.getJSON($sUrl, function (oData) {
         if(Chart.defaults.global == undefined)
