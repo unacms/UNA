@@ -32,6 +32,9 @@ class PhotoLocationTest extends BxDolIntegrationTestCase
         $this->assertSame(-123.4, $aLocation['lng']);
         $aExif['GPSLatitude'] = ['0/1', '0/1', '0/1'];
         $this->assertEquals(0, $this->_oHelper::photoLocation($aExif)['lat']);
+        $aExif['GPSLatitudeRef'] = 'S';
+        $aExif['GPSLatitude'][2] = '1/1';
+        $this->assertSame('0', (string)$this->_oHelper::photoLocation($aExif)['lat']);
         $aExif['GPSLongitude'] = $aExif['GPSLatitude'];
         $this->assertFalse($this->_oHelper::photoLocation($aExif));
     }
@@ -108,5 +111,28 @@ class PhotoLocationTest extends BxDolIntegrationTestCase
         $this->assertSame('', $aResult['lat']);
         $this->assertSame('', $aResult['lng']);
         $this->assertSame('Example', $aResult['city']);
+
+        $_POST['location_lat'] = '22.33';
+        $_POST['location_lng'] = '99.1';
+        $aValues = [];
+        $oProcess->invokeArgs($oEdit, [&$aValues]);
+        $aResult = unserialize($aValues['location'], ['allowed_classes' => false]);
+        $this->assertEquals(22.33, $aResult['lat']);
+        $this->assertEquals(99.1, $aResult['lng']);
+    }
+
+    public function testPendingPhotoCanBeReviewedBeforeItIsIndexed(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oEdit = clone $this->_oHelper->getObjectFormEdit();
+        $aValues = ['status_admin' => 'pending', 'location' => serialize($this->_oHelper::photoLocation(self::GPS))];
+        $oEdit->initChecker($aValues, []);
+        $this->assertArrayHasKey('remove_coordinates', $oEdit->aInputs);
+        $this->assertSame('-12.58', $oEdit->getSpecificValues()['location_lat']);
+        $this->assertSame('123.4', $oEdit->getSpecificValues()['location_lng']);
+
+        $aValues['status_admin'] = 'active';
+        $oEdit->initChecker($aValues, []);
+        $this->assertArrayNotHasKey('remove_coordinates', $oEdit->aInputs);
     }
 }

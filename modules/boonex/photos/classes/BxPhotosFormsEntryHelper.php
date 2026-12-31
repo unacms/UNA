@@ -84,7 +84,8 @@ class BxPhotosFormsEntryHelper extends BxBaseModFilesFormsEntryHelper
         if ($fDegrees > $iLimit)
             return false;
 
-        return round($sRef === $sNegative ? -$fDegrees : $fDegrees, 2);
+        $fRounded = round($sRef === $sNegative ? -$fDegrees : $fDegrees, 2);
+        return $fRounded == 0.0 ? 0.0 : $fRounded;
     }
 
     public function updateExif($iContentId, $aContentInfo, $bShare = false)
