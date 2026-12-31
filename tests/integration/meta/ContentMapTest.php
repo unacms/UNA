@@ -62,6 +62,34 @@ class ContentMapTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('Map first', $this->render(1));
     }
 
+    public function testMissingAuthorDoesNotInheritAnotherEntriesPrivacy(): void
+    {
+        $oService = new BxTemplServiceMetatags();
+        $oCheck = new ReflectionMethod($oService, '_canSeeMapLocation');
+        $oContent = new class {
+            public int $iReads = 0;
+            public function getContentInfo($iId, $bSearchable)
+            {
+                ++$this->iReads;
+                return ['title' => 'Missing author'];
+            }
+        };
+        $oView = clone BxDolModule::getInstance('bx_posts')->getFormsHelper()->getObjectFormView();
+        $oView->setAuthorId(42);
+        $this->assertTrue($oCheck->invoke($oService, $oContent, 1, $oView, ['name' => 'location', 'privacy' => 0]));
+        $this->assertSame(0, $oContent->iReads);
+        $this->assertFalse($oCheck->invoke($oService, $oContent, 1, $oView, ['name' => 'location', 'privacy' => 1]));
+        $this->assertSame(1, $oContent->iReads);
+        $this->assertSame(42, $oView->getAuthorId());
+    }
+
+    public function testInvalidCandidateLimitsReturnNoRows(): void
+    {
+        $oTags = BxDolMetatags::getObjectInstance('bx_posts');
+        $this->assertSame([], $oTags->locationsGetMapCandidates(0));
+        $this->assertSame([], $oTags->locationsGetMapCandidates(-1));
+    }
+
     public function testNoViewerDataInSharedBlockCache(): void
     {
         $this->addPoint('Map cache');

@@ -294,7 +294,11 @@ class BxDolMetatagsQuery extends BxDolDb
 
     public function getMapCandidates($iLimit)
     {
-        $CNF = BxDolModule::getInstance($this->_aObject['module'])->_oConfig->CNF;
+        if ((int)$iLimit <= 0 || empty($this->_aObject['module']))
+            return [];
+
+        $oModule = BxDolModule::getInstance($this->_aObject['module']);
+        $CNF = $oModule->_oConfig->CNF ?? [];
         if (empty($CNF['TABLE_ENTRIES']) || empty($CNF['FIELD_ID']))
             return [];
 
@@ -308,7 +312,7 @@ class BxDolMetatagsQuery extends BxDolDb
             FROM `{$this->_aObject['table_locations']}` AS `loc` {$aParts['join']}
             WHERE `loc`.`lat` BETWEEN -90 AND 90 AND `loc`.`lng` BETWEEN -180 AND 180
                 AND (`loc`.`lat` <> 0 OR `loc`.`lng` <> 0) {$aParts['where']}
-            ORDER BY `loc`.`object_id` DESC LIMIT " . (int)$iLimit);
+            ORDER BY `loc`.`object_id` DESC LIMIT " . min(25, (int)$iLimit));
     }
 
     public function locationGet($mixedContentId)

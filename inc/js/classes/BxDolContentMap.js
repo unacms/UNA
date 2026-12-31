@@ -2,20 +2,20 @@
  * Group nearby pins at the current zoom. Each pin opens links even at identical coordinates.
  */
 function bxInitContentMap(element) {
-    if (!element || element._leaflet_id || !window.L)
+    if (!element || element._leaflet_id || element.dataset.mapPending || !window.L)
         return;
 
     const points = JSON.parse(element.dataset.points);
-    const map = L.map(element, {scrollWheelZoom: false});
-    const tiles = L.tileLayer.provider(element.dataset.provider).addTo(map);
-    const markers = L.layerGroup().addTo(map);
+    element.dataset.mapPending = '1';
+    let map, markers;
     // Use the site's button size for both the hit area and the clustering distance.
     const className = 'bx-content-map-pin bx-btn bx-btn-primary bx-btn-capsule bx-btn-icon';
     const sample = document.createElement('div');
     sample.className = className;
+    sample.style.position = 'absolute';
+    sample.style.visibility = 'hidden';
     element.appendChild(sample);
-    const size = sample.offsetHeight;
-    sample.remove();
+    let size = 0;
 
     function drawMarkers() {
         markers.clearLayers();
@@ -64,10 +64,35 @@ function bxInitContentMap(element) {
         }
     }
 
-    map.fitBounds(L.latLngBounds(points), {
-        maxZoom: Number(element.dataset.zoom) || tiles.options.maxZoom,
-        padding: [size, size]
+    // An async block may arrive before its styles or inside a hidden tab.
+    // Fit only once, preserving the reader's zoom and position on later resizes.
+    const observer = new ResizeObserver(() => {
+        if (!element.clientHeight || !element.clientWidth)
+            return;
+
+        if (map) {
+            map.invalidateSize({animate: false});
+            return;
+        }
+
+        size = sample.offsetHeight;
+        if (!size)
+            return;
+
+        observer.unobserve(sample);
+        sample.remove();
+        delete element.dataset.mapPending;
+        map = L.map(element, {scrollWheelZoom: false});
+        map.on('unload', () => observer.disconnect());
+        const tiles = L.tileLayer.provider(element.dataset.provider).addTo(map);
+        markers = L.layerGroup().addTo(map);
+        map.fitBounds(L.latLngBounds(points), {
+            maxZoom: Number(element.dataset.zoom) || tiles.options.maxZoom,
+            padding: [size, size]
+        });
+        map.on('zoomend', drawMarkers);
+        drawMarkers();
     });
-    map.on('zoomend', drawMarkers);
-    drawMarkers();
+    observer.observe(element);
+    observer.observe(sample);
 }

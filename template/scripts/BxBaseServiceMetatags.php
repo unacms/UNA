@@ -112,35 +112,50 @@ class BxBaseServiceMetatags extends BxDol
             if (!$oContent || !$oView)
                 continue;
 
-            $sField = BxDolModule::getInstance($sModule)->_oConfig->CNF['FIELD_LOCATION'];
+            $oModule = BxDolModule::getInstance($sModule);
+            $sField = $oModule->_oConfig->CNF['FIELD_LOCATION'];
             $aInput = BxDolFormQuery::getInputByName($oView->aParams['object'], $sField);
             if (!$aInput)
                 continue;
 
-            foreach ($aRows as $aRow) {
-                $iId = (int)$aRow['object_id'];
-                if (!$oContent->isViewAllowed($iId))
-                    continue;
+            $iScope = BxDolDb::openRowScope();
+            try {
+                if (is_callable([$oModule->_oDb, 'primeContentInfos']))
+                    $oModule->_oDb->primeContentInfos(array_column($aRows, 'object_id'));
 
-                // Use the same per-author field privacy as the individual location map.
-                // The form factory returns a shared instance, so isolate each entry.
-                $aEntry = $oContent->getContentInfo($iId, false);
-                if (empty($aEntry) || !is_array($aEntry))
-                    continue;
-                $oForm = clone $oView;
-                $oForm->initChecker($aEntry);
-                if ((!empty($aInput['privacy']) && !$oForm->getAuthorId()) || !$oForm->isInputVisible($aInput))
-                    continue;
+                foreach ($aRows as $aRow) {
+                    $iId = (int)$aRow['object_id'];
+                    if (!$oContent->isViewAllowed($iId) || !$this->_canSeeMapLocation($oContent, $iId, $oView, $aInput))
+                        continue;
 
-                $sLink = $oContent->getContentLink($iId);
-                $sTitle = $oContent->getContentTitle($iId);
-                if (!is_string($sLink) || !str_starts_with($sLink, BX_DOL_URL_ROOT) || !is_string($sTitle) || trim($sTitle) === '')
-                    continue;
-                $aPoints[] = ['lat' => (float)$aRow['lat'], 'lng' => (float)$aRow['lng'], 'title' => $sTitle, 'url' => $sLink];
+                    $sLink = $oContent->getContentLink($iId);
+                    $sTitle = $oContent->getContentTitle($iId);
+                    if (!is_string($sLink) || !str_starts_with($sLink, BX_DOL_URL_ROOT) || !is_string($sTitle) || trim($sTitle) === '')
+                        continue;
+                    $aPoints[] = ['lat' => (float)$aRow['lat'], 'lng' => (float)$aRow['lng'], 'title' => $sTitle, 'url' => $sLink];
+                }
+            } finally {
+                BxDolDb::closeRowScope($iScope);
             }
         }
 
         return $aPoints ? $oMap->getContentMap($aPoints) : '';
+    }
+
+    protected function _canSeeMapLocation($oContent, $iId, $oView, $aInput)
+    {
+        if (empty($aInput['privacy']))
+            return $oView->isInputVisible($aInput);
+
+        $aEntry = $oContent->getContentInfo($iId, false);
+        if (empty($aEntry) || !is_array($aEntry))
+            return false;
+
+        // A shared view may already hold the author of a different entry.
+        $oForm = clone $oView;
+        $oForm->setAuthorId(0);
+        $oForm->initChecker($aEntry);
+        return $oForm->getAuthorId() && $oForm->isInputVisible($aInput);
     }
 
     protected function _getMapSource($aSource)
@@ -161,7 +176,7 @@ class BxBaseServiceMetatags extends BxDol
         $sModule = $aSource['module'];
         if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
             return false;
-        $CNF = BxDolModule::getInstance($sModule)->_oConfig->CNF;
+        $CNF = BxDolModule::getInstance($sModule)->_oConfig->CNF ?? [];
         if (empty($CNF['FIELD_LOCATION']) || ($CNF['URI_VIEW_ENTRY'] ?? '') !== $aSource['uri']
             || empty($CNF['OBJECT_METATAGS']) || $CNF['OBJECT_METATAGS'] !== ($aCall['params'][0] ?? ''))
             return false;
