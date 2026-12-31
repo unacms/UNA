@@ -126,17 +126,15 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
                 if(empty($this->aPageRebuild) || !is_array($this->aPageRebuild))
                     break;
 
-                $bResult = false;
+                $aCells = [];
                 for($i = 0; $i <= $this->aPageRebuild['layout_cells_number']; $i++) {
                     $aItems = bx_get('bp_items_' . $i);
-                    $iItems = count($aItems);
-
-                    for($j = 0; $j < $iItems; $j++)
-                        $bResult |= $this->oDb->updateBlock((int)$aItems[$j], array(
-                            'cell_id' => $i,
-                            'order' => $j
-                        ));
+                    if($aItems !== false && $aItems !== '' && $aItems !== [] && $aItems !== [''])
+                        $aCells[$i] = $aItems;
                 }
+
+                $oOrder = new BxDolStudioOrderQuery();
+                $bResult = $oOrder->reorderPage($this->aPageRebuild['object'], $aCells);
                 $aResult = $bResult ? array('code' => 0, 'message' => _t('_adm_bp_scs_save')) : array('code' => 1, 'message' => _t('_adm_bp_err_nothing_changed'));
                 break;
 

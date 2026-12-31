@@ -68,6 +68,27 @@ class BxDolStudioGrid extends BxTemplGrid
         return BxDolStudioUtils::getModules($bShowCustom, $bShowSystem);
     }
 
+    // Only builders opt in. Other grids retain their own ordering conventions.
+    protected function getBuilderOrderScope()
+    {
+        return null;
+    }
+
+    public function performActionReorder()
+    {
+        $sScope = $this->getBuilderOrderScope();
+        if($sScope === null)
+            return parent::performActionReorder();
+
+        $this->_replaceMarkers();
+        $aIds = bx_get($this->_sObject . '_row');
+        $oOrder = new BxDolStudioOrderQuery();
+        if(!$oOrder->reorderGrid($this->_aOptions['table'], $sScope, $aIds))
+            return $this->_getActionResult(['msg' => _t('_adm_bp_err_cannot_process_action')]);
+
+        return $this->_getActionResult([]);
+    }
+
     protected function _isVisibleGrid ($a)
     {
         if(!isAdmin())

@@ -42,6 +42,11 @@ class BxDolStudioFormsPreValues extends BxTemplStudioGrid
         $this->aIconTypes = ['icon', 'emoji', 'image'];
     }
 
+    protected function getBuilderOrderScope()
+    {
+        return $this->sList ?? '';
+    }
+
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         if(empty($this->sList))

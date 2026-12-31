@@ -42,6 +42,11 @@ class BxDolStudioFormsLabels extends BxTemplStudioGrid
         return parent::_delete($mixedId);
     }
 
+    protected function getBuilderOrderScope()
+    {
+        return (string)$this->_iParent;
+    }
+
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         $this->_aOptions['source'] .= $this->oDb->prepareAsString(" AND `parent`=?", $this->_iParent);
