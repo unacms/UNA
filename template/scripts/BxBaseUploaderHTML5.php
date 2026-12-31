@@ -268,8 +268,17 @@ class BxBaseUploaderHTML5 extends BxDolUploader
 
         if ($this->_bIsApi)
             return $aResponse;
-        else
+
+        // FilePond displays error text itself. Older clients still expect
+        // the HTML-escaped response and may insert it directly into markup.
+        if (bx_get('f') === 'json') {
+            header('Content-Type: application/json; charset=utf-8');
+            if (!$iId)
+                $aResponse['error'] = $this->getUploadErrorMessages('text');
+            echo json_encode($aResponse);
+        } else {
             echo htmlspecialchars(json_encode($aResponse), ENT_NOQUOTES);
+        }
     }
 }
 

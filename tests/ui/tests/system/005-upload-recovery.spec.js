@@ -102,11 +102,25 @@ test("Replacing a cover in progress keeps the new file and aborts the old upload
     try {
         await choose("post12_cover.jpg");
         await expect.poll(() => uploads).toEqual(["post12_cover.jpg"]);
+        // A preview can finish loading after the original selection has
+        // been removed. Replay that delayed callback on the real picker.
+        await cover.locator(".filepond--root").evaluate(el => {
+            const picker = FilePond.find(el);
+            const original = picker.getFile();
+            picker.on("removefile", (error, file) => {
+                if (!error && file.id === original.id)
+                    picker.onaddfile(null, original);
+            });
+        });
         const aborted = page.waitForEvent("requestfailed", request =>
             request.url().endsWith("/storage_uploader.php")
         );
+        const restored = page.waitForRequest(request =>
+            request.url().includes("storage_uploader.php") &&
+            request.url().includes("restore_ghosts")
+        );
         await choose("post13_cover.jpg");
-        await aborted;
+        await Promise.all([aborted, restored]);
         await expect.poll(() => uploads).toEqual(["post12_cover.jpg", "post13_cover.jpg"]);
         await expect(cover.locator(".filepond--item")).toHaveCount(0);
     } finally {

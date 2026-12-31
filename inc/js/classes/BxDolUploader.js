@@ -559,6 +559,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             data.append('c', this._iContentId);
             data.append('p', this._isPrivate);
             data.append('a', 'upload');
+            data.append('f', 'json');
             if (this._sUploadToken)
                 data.append('ut', this._sUploadToken);
             if (chunked) {
@@ -647,6 +648,9 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         const pending = new Set();
         let uploaded = false;
         const start = file => {
+            // A replaced file can finish loading after its removal event.
+            if (!this._uploader.getFile(file.id))
+                return;
             pending.add(file.id);
             if (!this._isUploadsInProgress)
                 this.onBeforeUpload('');
@@ -765,7 +769,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         //this.initPasteEditor();
     }
 
-    this.onUploadCompleted = function (sErrorMsg, uploaded = false) {
+    this.onUploadCompleted = function (sErrorMsg, uploaded = true) {
         if (sErrorMsg.length)
             this._showError(sErrorMsg);
 
