@@ -16,6 +16,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
 {
     // A confirmed batch goes through the same per-person invitation and notification hooks.
     const INVITE_BATCH_MAX = 50;
+    const INVITE_SEARCH_PAGES = 4;
     protected $_aInviteRecipients;
 
     public function __construct($oModule)
@@ -40,7 +41,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         return $oForm;
     }
 
-    protected function getInviteRecipients($sAudience, $iContext, $iLimit)
+    protected function getInviteRecipients($sAudience, $iContext, $iLimit, $iAfter, &$iNext)
     {
         $iInviter = bx_get_logged_profile_id();
         if(!$iInviter || !$iContext)
@@ -63,9 +64,9 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         }
 
         $aRecipients = [];
-        $iAfter = 0;
+        $iNext = 0;
         // Limit work when member-specific privacy hooks reject many candidates.
-        for($iPage = 0; $iPage < 4; $iPage++) {
+        for($iPage = 0; $iPage < self::INVITE_SEARCH_PAGES; $iPage++) {
             $aIds = $this->_oModule->_oDb->getInviteCandidates($sAudience, $iInviter, $iContext, $aTypes, $iAfter, $iLimit);
             foreach($aIds as $iId) {
                 $oProfile = BxDolProfile::getInstance($iId);
@@ -73,12 +74,13 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
                     $oProfile->checkAllowedProfileContact() === CHECK_ACTION_RESULT_ALLOWED)
                     $aRecipients[] = (int)$iId;
                 if(count($aRecipients) >= $iLimit)
-                    break 2;
+                    return $aRecipients;
             }
             if(count($aIds) < $iLimit)
-                break;
+                return $aRecipients;
             $iAfter = (int)end($aIds);
         }
+        $iNext = $iAfter;
         return $aRecipients;
     }
 
@@ -91,6 +93,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
                 return true;
 
             $oForm->aInputs['invite_revision']['value'] = '';
+            $oForm->aInputs['invite_cursor']['value'] = '';
             $oForm->aInputs['initial_members']['value'] = [];
             return false;
         }
@@ -103,7 +106,19 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
             return false;
 
         $iLimit = min(self::INVITE_BATCH_MAX, max(1, (int)getParam('sys_profiles_search_limit')));
-        $aIds = $this->getInviteRecipients($sAudience, $oContext->id(), $iLimit + 1);
+        // Keep the last scanned private profile ID out of the form. A cursor
+        // only resumes discovery, never authorization or confirmation.
+        $aScope = [bx_get_logged_profile_id(), $oContext->id(), $sAudience];
+        $sCursor = $oForm->getCleanValue('invite_cursor');
+        $iAfter = 0;
+        if($sCursor) {
+            $aScan = BxDolSession::getInstance()->getValue('invite_audience_scan');
+            if($aScan && $aScan['scope'] === $aScope && $aScan['cursor'] === $sCursor)
+                $iAfter = $aScan['after'];
+            else
+                $oForm->aInputs['invite_cursor']['value'] = '';
+        }
+        $aIds = $this->getInviteRecipients($sAudience, $oContext->id(), $iLimit + 1, $iAfter, $iNext);
         $bMore = count($aIds) > $iLimit;
         if($bMore)
             array_pop($aIds);
@@ -111,11 +126,19 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         $aMembers = &$oForm->aInputs['initial_members'];
         if(!$aIds) {
             $aMembers['value'] = [];
-            $aMembers['error'] = _t('_sys_form_profile_input_audience_empty');
+            $oForm->aInputs['invite_revision']['value'] = '';
+            if($iNext) {
+                $sCursor = bin2hex(random_bytes(16));
+                BxDolSession::getInstance()->setValue('invite_audience_scan', ['scope' => $aScope, 'cursor' => $sCursor, 'after' => $iNext]);
+                $oForm->aInputs['invite_cursor']['value'] = $sCursor;
+                $oForm->aInputs['do_submit']['value'] = _t('_sys_show_more');
+            }
+            else
+                $aMembers['error'] = _t('_sys_form_profile_input_audience_empty');
             return false;
         }
 
-        $sRevision = hash('sha256', json_encode([bx_get_logged_profile_id(), $oContext->id(), $sAudience, $aIds]));
+        $sRevision = hash('sha256', json_encode([$aScope, $aIds]));
         $aSelected = $oForm->getCleanValue('initial_members');
         if($this->_bIsApi && is_string($aSelected))
             $aSelected = explode(',', $aSelected);
@@ -175,6 +198,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
                         'favorites' => _t('_sys_form_profile_input_audience_favorites'),
                     ],
                 ],
+                'invite_cursor' => ['type' => 'hidden', 'name' => 'invite_cursor', 'value' => ''],
                 'invite_revision' => ['type' => 'hidden', 'name' => 'invite_revision', 'value' => ''],
             ] + $oForm->aInputs;
 

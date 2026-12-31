@@ -29,6 +29,7 @@ class GroupInviteAudienceTest extends BxDolIntegrationTestCase
         $CNF = $oModule->_oConfig->CNF;
         $oDb = BxDolDb::getInstance();
         $oHelper = $oModule->getFormsHelper();
+        BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']);
         $sFans = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS'])->getTable();
         $aPost = $_POST;
         $aRows = [];
@@ -88,6 +89,29 @@ class GroupInviteAudienceTest extends BxDolIntegrationTestCase
             $this->assertFalse($oPreview->invoke($oHelper, $oForm, $iEntry));
             $this->assertNotContains($aPeople[0], $oForm->aInputs['initial_members']['value']);
             $this->assertFalse($oModule->_oDb->isInviteByInvited($aPeople[0], $iContext));
+
+            // Simulate a full scan of private profiles before the first contactable one.
+            $oScan = new class($oModule) extends BxBaseModGroupsFormsEntryHelper {
+                public int $iRecipient;
+
+                protected function getInviteRecipients($sAudience, $iContext, $iLimit, $iAfter, &$iNext)
+                {
+                    $iNext = $this->iRecipient - 1;
+                    return $iAfter === $iNext ? [$this->iRecipient] : [];
+                }
+            };
+            $oScan->iRecipient = $aPeople[1];
+            $_POST = ['invite_audience' => 'friends'];
+            $this->assertFalse($oPreview->invoke($oScan, $oForm, $iEntry));
+            $this->assertSame([], $oForm->aInputs['initial_members']['value']);
+            $sCursor = $oForm->aInputs['invite_cursor']['value'];
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/D', $sCursor);
+            $_POST['invite_cursor'] = $sCursor;
+            $this->assertFalse($oPreview->invoke($oScan, $oForm, $iEntry));
+            $this->assertSame([$aPeople[1]], $oForm->aInputs['initial_members']['value']);
+            $_POST['invite_audience'] = 'favorites';
+            $this->assertFalse($oPreview->invoke($oScan, $oForm, $iEntry));
+            $this->assertSame([], $oForm->aInputs['initial_members']['value']);
         } finally {
             $_POST = $aPost;
             foreach(array_reverse($aRows) as [$sTable, $iId])
