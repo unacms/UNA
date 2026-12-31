@@ -1979,9 +1979,9 @@ class BxBaseStudioFormsFieldSelectMultiple extends BxBaseStudioFormsFieldSelect
             $sList = $this->aField['values'] ?? $oForm->getCleanValue('values');
             $oForm->aInputs['value']['values'] = is_string($sList)
                 ? BxDolForm::getDataItems(trim($sList, BX_DATA_LISTS_KEY_PREFIX . ' '), 'IdList') : [];
-            BxDolForm::setSubmittedValue('db_pass', $this->sDbPass, $oForm->aFormAttrs['method']);
         }
 
+        BxDolForm::setSubmittedValue('db_pass', $this->sDbPass, $oForm->aFormAttrs['method']);
         return parent::onCheckField($sType, $oForm);
     }
 }

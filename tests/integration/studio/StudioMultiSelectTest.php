@@ -22,6 +22,35 @@ class StudioMultiSelectTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testServerControlsTheStorageFormatOnSubmission(): void
+    {
+        $oGrid = new BxTemplStudioFormsFields(BxDolGridQuery::getGridObject('sys_studio_forms_fields'));
+        $oCreate = new ReflectionMethod($oGrid, '_getFieldObject');
+        $aOriginal = $_POST;
+        try {
+            foreach(['select_multiple', 'checkbox_set'] as $sType)
+                foreach(['Set' => 'IdList', 'IdList' => 'Set'] as $sStored => $sOther) {
+                    $oField = $oCreate->invoke($oGrid, $sType, ['object' => 'bx_person', 'display' => 'bx_person_add'], ['db_pass' => $sStored]);
+                    $aForm = (new ReflectionProperty($oField, 'aForm'))->getValue($oField);
+                    $oForm = new BxTemplStudioFormView($aForm);
+                    $_POST = ['do_submit' => 1, 'type' => $sType, 'db_pass' => $sOther];
+                    (new ReflectionMethod($oField, 'onCheckField'))->invokeArgs($oField, ['edit', &$oForm]);
+                    $this->assertSame($sStored, $oForm->getCleanValue('db_pass'));
+                }
+        }
+        finally {
+            $_POST = $aOriginal;
+        }
+    }
+
+    public function testServerSuppliesSearchStorageForWebAndAi(): void
+    {
+        $aField = ['search_type' => 'select_multiple', 'search_operator' => 'and'];
+        $aLegacy = ['type' => 'select_multiple', 'operator' => 'and', 'value' => [64, 120]];
+        $this->assertEquals($aLegacy, BxDolSearchExtended::getFieldSearchParam($aField + ['pass' => 'Set'], [64, 120]));
+        $this->assertEquals($aLegacy + ['id_list' => true], BxDolSearchExtended::getFieldSearchParam($aField + ['pass' => 'IdList'], [64, 120]));
+    }
+
     public function testPostingAndRestoringSelections(): void
     {
         foreach(['select_multiple', 'checkbox_set'] as $sType) {

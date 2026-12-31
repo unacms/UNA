@@ -213,6 +213,20 @@ class BxDolSearchExtended extends BxDolFactory implements iBxDolFactoryObject
         return is_string($mixedConditions) ? json_decode(base64_decode(urldecode($mixedConditions)), true) : $mixedConditions;
     }
 
+    // Both Studio forms and AI search take the storage mode from the server's field definition.
+    public static function getFieldSearchParam($aField, $mixedValue)
+    {
+        $aParam = [
+            'type' => $aField['search_type'],
+            'value' => $mixedValue,
+            'operator' => $aField['search_operator'],
+        ];
+        if(($aField['pass'] ?? '') === 'IdList')
+            $aParam['id_list'] = true;
+
+        return $aParam;
+    }
+
     static public function processParams($aParams, $aQueryParts)
     {
         $oDb = BxDolDb::getInstance();
