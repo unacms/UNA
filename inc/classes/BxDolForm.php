@@ -2121,16 +2121,25 @@ class BxDolFormCheckerHelper
 
     static public function passSet ($s)
     {
-        if(bx_is_api() && $s)
-            $s = explode(',', $s);
+        // A scalar on the web is a stored mask. API scalars contain option positions.
+        if (bx_is_api() && is_scalar($s))
+            $s = explode(',', (string)$s);
 
-        if (is_array($s)) {
-            $i = 0;
-            foreach ($s as $v)
-                $i |= pow (2, $v - 1);
-            return $i;
+        if (!is_array($s))
+            return (int)$s;
+
+        $iMask = 0;
+        foreach ($s as $v) {
+            if (is_string($v))
+                $v = trim($v);
+            if (!is_int($v) && !(is_string($v) && ctype_digit($v)))
+                continue;
+
+            $iPosition = (int)$v;
+            if ($iPosition > 0 && $iPosition < PHP_INT_SIZE * 8)
+                $iMask |= 1 << ($iPosition - 1);
         }
-        return (int)$s;
+        return $iMask;
     }
 
     // display functions, prepare values to output to the screen

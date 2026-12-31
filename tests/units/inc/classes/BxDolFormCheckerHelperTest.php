@@ -13,6 +13,45 @@ class BxDolFormCheckerHelperTest extends \PHPUnit\Framework\TestCase
             bx_import('BxDolForm');
     }
 
+    #[DataProvider('setSubmissions')]
+    public function testSetSubmission(bool $bApi, mixed $mValue, int $iMask): void
+    {
+        $aGet = $_GET;
+        try {
+            $_GET['api'] = $bApi;
+            $oChecker = new BxDolFormChecker();
+            $oChecker->setFormMethod(BX_DOL_FORM_METHOD_SPECIFIC, ['choices' => $mValue]);
+            $this->assertSame($iMask, $oChecker->get('choices', 'Set'));
+            $aExtra = [];
+            foreach (['select_multiple', 'checkbox_set'] as $sType) {
+                $aInputs = [
+                    'choices' => ['name' => 'choices[]', 'type' => $sType, 'db' => ['pass' => 'Set']],
+                ];
+                $oChecker->serializeDbValues($aInputs, $aExtra);
+                $this->assertSame($iMask, $aInputs['choices']['db']['value']);
+            }
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
+    public static function setSubmissions(): array
+    {
+        return [
+            'API ids' => [true, [1, 3], 5],
+            'API form strings' => [true, ['3', '1', '3'], 5],
+            'API comma list' => [true, '1,3', 5],
+            'API scalar position' => [true, 3, 4],
+            'API clear' => [true, [], 0],
+            'API blank' => [true, '', 0],
+            'API non-positions' => [true, ['', 0, -1, [1], 'bad', '2.5', 1000, '3'], 4],
+            'web ids' => [false, ['1', '3'], 5],
+            'web scalar mask' => [false, 3, 3],
+            'top positive bit' => [true, [PHP_INT_SIZE * 8 - 1], 1 << (PHP_INT_SIZE * 8 - 2)],
+        ];
+    }
+
+
     #[DataProvider('providerForCheckEmail')]
     public function testCheckEmail($s, $bOut)
     {
