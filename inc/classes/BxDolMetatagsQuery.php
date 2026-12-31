@@ -184,10 +184,17 @@ class BxDolMetatagsQuery extends BxDolDb
             $sContentLink = '`cf`.`content_id`';
         }
 
-        $sJoin .= " INNER JOIN `{$CNF['TABLE_ENTRIES']}` AS `ce` ON `ce`.`{$CNF['FIELD_ID']}` = {$sContentLink}";
+        $aParts = $this->getActiveContentSQLParts($CNF, $sContentLink);
+        $aParts['join'] = $sJoin . $aParts['join'];
+        $aParts['where'] .= $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BX_DOL_PG_ALL);
+        return $aParts;
+    }
 
-        $sWhere = $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BX_DOL_PG_ALL);
-
+    // Publication state only. Callers must also check the viewer's access.
+    protected function getActiveContentSQLParts($CNF, $sContentLink)
+    {
+        $sJoin = " INNER JOIN `{$CNF['TABLE_ENTRIES']}` AS `ce` ON `ce`.`{$CNF['FIELD_ID']}` = {$sContentLink}";
+        $sWhere = '';
         if(!empty($CNF['FIELD_STATUS']))
             $sWhere .= " AND `ce`.`{$CNF['FIELD_STATUS']}` = 'active'";
         else {
@@ -283,6 +290,25 @@ class BxDolMetatagsQuery extends BxDolDb
     public function locationsDelete($mixedContentId)
     {
         return $this->metaDelete($this->_aObject['table_locations'], $mixedContentId);
+    }
+
+    public function getMapCandidates($iLimit)
+    {
+        $CNF = BxDolModule::getInstance($this->_aObject['module'])->_oConfig->CNF;
+        if (empty($CNF['TABLE_ENTRIES']) || empty($CNF['FIELD_ID']))
+            return [];
+
+        $aParts = $this->getActiveContentSQLParts($CNF, '`loc`.`object_id`');
+        if (!empty($CNF['FIELD_PUBLISHED']))
+            $aParts['where'] .= " AND `ce`.`{$CNF['FIELD_PUBLISHED']}` <= UNIX_TIMESTAMP()";
+        if (!empty($CNF['FIELD_CF']) && BxDolContentFilter::getInstance()->isEnabled())
+            $aParts['where'] .= BxDolContentFilter::getInstance()->getSQLParts('ce', $CNF['FIELD_CF']);
+
+        return $this->getAll("SELECT `loc`.`object_id`, `loc`.`lat`, `loc`.`lng`
+            FROM `{$this->_aObject['table_locations']}` AS `loc` {$aParts['join']}
+            WHERE `loc`.`lat` BETWEEN -90 AND 90 AND `loc`.`lng` BETWEEN -180 AND 180
+                AND (`loc`.`lat` <> 0 OR `loc`.`lng` <> 0) {$aParts['where']}
+            ORDER BY `loc`.`object_id` DESC LIMIT " . (int)$iLimit);
     }
 
     public function locationGet($mixedContentId)

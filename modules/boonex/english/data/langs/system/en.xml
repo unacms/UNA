@@ -4844,6 +4844,7 @@
     <string name="_sys_page_block_title_audit_administration"><![CDATA[Audit]]></string>
     <string name="_sys_page_block_title_confirm_email"><![CDATA[Email confirmation]]></string>
     <string name="_sys_page_block_title_confirm_phone"><![CDATA[Phone confirmation]]></string>
+    <string name="_sys_page_block_title_content_map"><![CDATA[Content map]]></string>
     <string name="_sys_page_block_title_system_cooperator"><![CDATA[Cooperator (for App only)]]></string>
     <string name="_sys_page_block_title_system_create_profile"><![CDATA[Create your profile (accounts without a profile)]]></string>
     <string name="_sys_page_block_title_cooperator"><![CDATA[Cooperator]]></string>
