@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_cookie_notice"><![CDATA[Показывать уведомление о файлах cookie на сайте]]></string_add>
+    <string_add name="_sys_cookie_notice_dismiss"><![CDATA[Закрыть]]></string_add>
+    <string_add name="_sys_cookie_notice_text"><![CDATA[Мы используем файлы cookie, чтобы сохранять вход в аккаунт и запоминать ваши настройки.]]></string_add>
+</resources>
