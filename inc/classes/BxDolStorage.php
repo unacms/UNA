@@ -490,8 +490,9 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
         $sTmpFile = tempnam(BX_DIRECTORY_PATH_TMP, $this->_aObject['object']);
         if (!$oHelper->save($sTmpFile)) {
-            if (is_file($sTmpFile))
+            if (is_file($sTmpFile)) {
                 unlink($sTmpFile);
+            }
             $this->setErrorCode(BX_DOL_STORAGE_INVALID_FILE);
             return false;
         }
@@ -1307,23 +1308,15 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
         // TODO: check site quota - BX_DOL_STORAGE_ERR_SITE_QUOTA_EXCEEDED
 
-        $aObjectQuota = $this->_oDb->getStorageObjectQuota();
-        if (
-            ($aObjectQuota['quota_size'] && ($aObjectQuota['current_size'] + $aFileInfo['size'] > $aObjectQuota['quota_size']))
-            ||
-            ($aObjectQuota['quota_number'] && ($aObjectQuota['current_number'] + 1 > $aObjectQuota['quota_number']))
-            ) {
-            $this->setErrorCode(BX_DOL_STORAGE_ERR_OBJECT_QUOTA_EXCEEDED);
-            return false;
-        }
+        return $this->fitsUploadQuota($this->_oDb->getStorageObjectQuota(), $aFileInfo['size'], BX_DOL_STORAGE_ERR_OBJECT_QUOTA_EXCEEDED)
+            && $this->fitsUploadQuota($this->_oDb->getUserQuota($aFileInfo['profile_id']), $aFileInfo['size'], BX_DOL_STORAGE_ERR_USER_QUOTA_EXCEEDED);
+    }
 
-        $aUserQuota = $this->_oDb->getUserQuota($aFileInfo['profile_id']);
-        if (
-            ($aUserQuota['quota_size'] && ($aUserQuota['current_size'] + $aFileInfo['size'] > $aUserQuota['quota_size']))
-            ||
-            ($aUserQuota['quota_number'] && ($aUserQuota['current_number'] + 1 > $aUserQuota['quota_number']))
-            ) {
-            $this->setErrorCode(BX_DOL_STORAGE_ERR_USER_QUOTA_EXCEEDED);
+    private function fitsUploadQuota($aQuota, $iSize, $iError)
+    {
+        if (($aQuota['quota_size'] && $aQuota['current_size'] + $iSize > $aQuota['quota_size'])
+            || ($aQuota['quota_number'] && $aQuota['current_number'] + 1 > $aQuota['quota_number'])) {
+            $this->setErrorCode($iError);
             return false;
         }
 
@@ -1332,8 +1325,9 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
 
     protected function onBeforeFileAdd ($aFileInfo)
     {
-        if (!$this->checkUploadQuota($aFileInfo))
+        if (!$this->checkUploadQuota($aFileInfo)) {
             return false;
+        }
 
         $this->setErrorCode(BX_DOL_STORAGE_ERR_OK);
 
@@ -1597,22 +1591,20 @@ class BxDolStorageHelperForm
 
     function save($path)
     {
-        if (is_resource($this->rChunks)) {
-            $rOutput = fopen($path, 'wb');
-            if (!$rOutput)
-                return false;
-
-            try {
-                return stream_copy_to_stream($this->rChunks, $rOutput) === $this->getSize() && fflush($rOutput);
-            } finally {
-                fclose($rOutput);
-            }
+        if (!is_resource($this->rChunks)) {
+            return move_uploaded_file($this->aFile['tmp_name'], $path);
         }
 
-        if (!move_uploaded_file($this->aFile['tmp_name'], $path)){
+        $rOutput = fopen($path, 'wb');
+        if (!$rOutput) {
             return false;
         }
-        return true;
+
+        try {
+            return stream_copy_to_stream($this->rChunks, $rOutput) === $this->getSize() && fflush($rOutput);
+        } finally {
+            fclose($rOutput);
+        }
     }
 
     function getName()

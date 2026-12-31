@@ -28,9 +28,9 @@ class BxBaseStudioSettingsUploaderHTML5 extends BxTemplUploaderHTML5
     	return parent::getGhosts(0, $sFormat, $sImagesTranscoder, $iContentId);
     }
 
-    public function handleUploads ($iProfileId, $mixedFiles, $isMultiple = true, $iContentId = false, $bPrivate = true)
+    protected function getUploadOwner($iProfileId)
     {
-    	parent::handleUploads(0, $mixedFiles, $isMultiple, $iContentId, $bPrivate);
+        return 0;
     }
 
     public function deleteGhost($iFileId, $iProfileId)

@@ -31,8 +31,9 @@ class BxDolUploadChunks
     // the transfer and reused the same slot while we were opening it.
     private static function lock($rFile, string $sPath): bool
     {
-        if (!flock($rFile, LOCK_EX | LOCK_NB))
+        if (!flock($rFile, LOCK_EX | LOCK_NB)) {
             return false;
+        }
 
         clearstatcache(true, $sPath);
         return fstat($rFile)['ino'] === @fileinode($sPath);
@@ -41,8 +42,9 @@ class BxDolUploadChunks
     public static function prune(string $sPath, int $iLifetime): bool
     {
         $rFile = @fopen($sPath, 'r+b');
-        if (!$rFile)
+        if (!$rFile) {
             return false;
+        }
 
         try {
             return self::lock($rFile, $sPath) && fstat($rFile)['mtime'] < time() - $iLifetime && unlink($sPath);
@@ -60,18 +62,42 @@ class BxDolUploadChunks
                 $sPath = $sPrefix . $iSlot;
                 if (is_file($sPath))
                     self::prune($sPath, BxDolUploader::getUploadTokenLifetime());
-                if ($rFile = @fopen($sPath, 'x+b'))
+                if ($rFile = @fopen($sPath, 'x+b')) {
                     break;
+                }
             }
             $sId = $iSlot . '-' . $sNonce;
         } else {
-            if (!preg_match('/^([0-9])-([a-f0-9]{32})$/D', $sId, $aMatch) || (int)$aMatch[1] >= self::SLOTS)
+            if (!preg_match('/^(\d)-([a-f0-9]{32})$/D', $sId, $aMatch) || (int)$aMatch[1] >= self::SLOTS) {
                 return null;
+            }
             $sPath = $sPrefix . $aMatch[1];
             $rFile = @fopen($sPath, 'r+b');
         }
 
         return $rFile ? [$rFile, $sPath] : null;
+    }
+
+    private static function verifyHeader($rFile, string $sHeader, bool $bStart, bool &$bDiscard): bool
+    {
+        if ($bStart) {
+            $bDiscard = true;
+            return fwrite($rFile, $sHeader) === self::HEADER;
+        }
+
+        return hash_equals($sHeader, fread($rFile, self::HEADER));
+    }
+
+    private static function append($rFile, $rInput, int $iOffset, int $iLength, bool &$bDiscard): bool
+    {
+        if (fstat($rFile)['size'] !== self::HEADER + $iOffset || fseek($rFile, 0, SEEK_END) !== 0) {
+            return false;
+        }
+
+        // A failed or short write invalidates the transfer. A request
+        // arriving out of order above leaves the valid prefix intact.
+        $bDiscard = true;
+        return stream_copy_to_stream($rInput, $rFile, $iLength + 1) === $iLength && fflush($rFile);
     }
 
     /**
@@ -83,52 +109,51 @@ class BxDolUploadChunks
     {
         $iPart = self::partSize();
         $bStart = $sId === '';
-        if ($iProfile <= 0 || !$iPart || $iTotal <= $iPart || $iOffset < 0 || $iOffset >= $iTotal
-            || $iOffset % $iPart || $bStart !== ($iOffset === 0) || ($bStart && !$rInput))
+        if ($rInput === false || $iProfile <= 0 || !$iPart || $iTotal <= $iPart || $iOffset < 0 || $iOffset >= $iTotal
+            || $iOffset % $iPart || $bStart !== ($iOffset === 0) || ($bStart && !$rInput)) {
             return false;
+        }
 
         $aSlot = self::openSlot($iProfile, $sId);
-        if (!$aSlot)
+        if (!$aSlot) {
             return false;
+        }
 
         [$rFile, $sPath] = $aSlot;
         $bDiscard = false;
         try {
-            if (!self::lock($rFile, $sPath))
-                return false;
-
             $sHeader = hash('sha256', serialize([$aScope, $iTotal, $sId]));
-            if ($bStart) {
-                $bDiscard = true;
-                if (fwrite($rFile, $sHeader) !== self::HEADER)
-                    return false;
-            } elseif (!hash_equals($sHeader, fread($rFile, self::HEADER))) {
-                return false;
+            $aResult = false;
+            if (self::lock($rFile, $sPath) && self::verifyHeader($rFile, $sHeader, $bStart, $bDiscard)) {
+                if (!$rInput) {
+                    $bDiscard = true;
+                    $aResult = ['cancelled' => true];
+                } else {
+                    $aResult = self::writePart($rFile, $rInput, $iTotal, $iOffset, $sId, $fnStore, $bDiscard);
+                }
             }
-
-            if (!$rInput) {
-                $bDiscard = true;
-                return ['cancelled' => true];
-            }
-
-            if (fstat($rFile)['size'] !== self::HEADER + $iOffset || fseek($rFile, 0, SEEK_END) !== 0)
-                return false;
-
-            $bDiscard = true;
-            $iLength = min($iTotal - $iOffset, $iPart);
-            if (stream_copy_to_stream($rInput, $rFile, $iLength + 1) !== $iLength || !fflush($rFile))
-                return false;
-
-            $iOffset += $iLength;
-            if ($iOffset === $iTotal)
-                return fseek($rFile, self::HEADER) === 0 ? $fnStore($rFile) : false;
-
-            $bDiscard = false;
-            return ['transfer' => $sId, 'offset' => $iOffset];
+            return $aResult;
         } finally {
-            if ($bDiscard)
+            if ($bDiscard) {
                 unlink($sPath);
+            }
             fclose($rFile);
         }
+    }
+
+    private static function writePart($rFile, $rInput, int $iTotal, int $iOffset, string $sId, callable $fnStore, bool &$bDiscard)
+    {
+        $iLength = min($iTotal - $iOffset, self::partSize());
+        if (!self::append($rFile, $rInput, $iOffset, $iLength, $bDiscard)) {
+            return false;
+        }
+
+        $iOffset += $iLength;
+        if ($iOffset === $iTotal) {
+            return fseek($rFile, self::HEADER) === 0 ? $fnStore($rFile) : false;
+        }
+
+        $bDiscard = false;
+        return ['transfer' => $sId, 'offset' => $iOffset];
     }
 }

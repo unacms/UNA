@@ -165,12 +165,19 @@ class BxBaseUploaderHTML5 extends BxDolUploader
         ));
     }
 
+    // Studio settings belong to the site, while the staging slot always
+    // belongs to the authenticated user who is uploading the file.
+    protected function getUploadOwner($iProfileId)
+    {
+        return $iProfileId;
+    }
+
     protected function getUploadPartSize()
     {
         return !$this->_bIsApi && bx_get_logged_profile_id() && self::isUploadTokenEnabled() ? BxDolUploadChunks::partSize() : 0;
     }
 
-    public function handleUploadPart($iProfileId, $isMultiple, $iContentId, $bPrivate, $sToken)
+    private function getUploadPartParams()
     {
         $iOffset = filter_var($_POST['chunk_offset'] ?? null, FILTER_VALIDATE_INT);
         $iTotal = filter_var($_POST['chunk_total'] ?? null, FILTER_VALIDATE_INT);
@@ -179,43 +186,55 @@ class BxBaseUploaderHTML5 extends BxDolUploader
         $aFile = $_FILES['file'] ?? [];
         $sName = $bCancel ? ($_POST['chunk_name'] ?? '') : ($aFile['name'] ?? '');
         if ($iOffset === false || $iTotal <= 0 || !is_string($sId) || !is_string($sName) || $sName === ''
-            || get_mb_len($sName) > 255 || preg_match('~[/\\\\\x00-\x1f]~', $sName))
+            || get_mb_len($sName) > 255 || preg_match('~[/\\\\\x00-\x1f]~', $sName)) {
             return false;
+        }
 
+        if (!$bCancel && (($aFile['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($aFile['tmp_name'])
+            || $aFile['size'] !== min($iTotal - $iOffset, BxDolUploadChunks::partSize()))) {
+            return false;
+        }
+
+        return [$iOffset, $iTotal, $sId, $sName, $bCancel, $aFile];
+    }
+
+    public function handleUploadPart($iActorId, $isMultiple, $iContentId, $bPrivate, $sToken)
+    {
+        $iProfileId = $this->getUploadOwner($iActorId);
+        $aParams = $this->getUploadPartParams();
         $oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject);
-        if (!$oStorage)
+        if (!$aParams || !$oStorage) {
             return false;
+        }
 
-        if (!$bCancel) {
-            if (($aFile['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($aFile['tmp_name'])
-                || $aFile['size'] !== min($iTotal - $iOffset, BxDolUploadChunks::partSize()))
-                return false;
-            if ($iOffset === 0 && !$oStorage->canStageUpload($iProfileId, $sName, $iTotal))
-                return ['error' => $oStorage->getErrorString()];
+        [$iOffset, $iTotal, $sId, $sName, $bCancel, $aFile] = $aParams;
+        if (!$bCancel && $iOffset === 0 && !$oStorage->canStageUpload($iProfileId, $sName, $iTotal)) {
+            return ['error' => $oStorage->getErrorString()];
         }
 
         $aScope = [$sToken, $this->_sUniqId, $this->_sStorageObject, $this->_aObject['id'], $isMultiple, $iContentId, $bPrivate, $sName];
         $rInput = $bCancel ? null : fopen($aFile['tmp_name'], 'rb');
-        if ($rInput === false)
-            return false;
 
         try {
-            return BxDolUploadChunks::receive($iProfileId, $aScope, $iTotal, $iOffset, $sId, $rInput,
+            return BxDolUploadChunks::receive($iActorId, $aScope, $iTotal, $iOffset, $sId, $rInput,
                 function ($rFile) use ($oStorage, $aFile, $iTotal, $bPrivate, $iProfileId, $iContentId, $isMultiple) {
                     $aFile['size'] = $iTotal;
                     $iId = $oStorage->storeFile('Form', ['file' => $aFile, 'chunk_stream' => $rFile], false, $bPrivate, $iProfileId, $iContentId);
-                    if (!$iId)
+                    if (!$iId) {
                         return ['error' => $oStorage->getErrorString()];
+                    }
 
                     // The new ghost has no uploader ID yet. Replace the old one only on success.
-                    if (!$isMultiple)
+                    if (!$isMultiple) {
                         $this->deleteGhostsForProfile($iProfileId, [$iContentId, $this->_aObject['id']]);
+                    }
                     $oStorage->updateGhostsUploaderId($iId, $this->_aObject['id']);
                     return ['success' => 1, 'id' => $iId];
                 });
         } finally {
-            if ($rInput)
+            if ($rInput) {
                 fclose($rInput);
+            }
         }
     }
 
@@ -226,6 +245,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
      */
     public function handleUploads ($iProfileId, $mixedFiles, $isMultiple = true, $iContentId = false, $bPrivate = true)
     {
+        $iProfileId = $this->getUploadOwner($iProfileId);
         $oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject);
 
         if (!$isMultiple)

@@ -24,6 +24,16 @@ class BxTestChunkUploadAlert extends BxDolAlertsResponse
 #[Group('integration')]
 class ChunkUploadTest extends BxDolIntegrationTestCase
 {
+    public function testSettingsKeepSiteOwnershipAndOrdinaryFilesKeepTheirProfile(): void
+    {
+        $oOwner = new ReflectionMethod(BxBaseUploaderHTML5::class, 'getUploadOwner');
+        $oUploader = BxDolUploader::getObjectInstance('sys_html5', 'sys_images_custom', 'ordinary');
+        $this->assertSame(12, $oOwner->invoke($oUploader, 12));
+
+        $oSettings = BxDolUploader::getObjectInstance('sys_settings_html5', 'sys_images_custom', 'settings');
+        $this->assertSame(0, (new ReflectionMethod($oSettings, 'getUploadOwner'))->invoke($oSettings, 12));
+    }
+
     public function testAssembledBytesUseTheExistingFormHookAndQuotas(): void
     {
         $this->bxLoginAsUser();

@@ -613,7 +613,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
                     return stop(false);
                 }
                 if (request.status < 200 || request.status >= 300 || !result || result.error)
-                    return stop(false, result && result.error);
+                    return stop(false, result?.error);
 
                 if (end < file.size) {
                     if (result.offset !== end || !result.transfer || (transfer && result.transfer !== transfer))
@@ -637,7 +637,6 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
 
     this.initUploader = function (o) {
 
-        const $this = this;
         let oProgress = $('#' + this._sProgressContainerId);
         const blockProgress = oProgress.parents('.bx-db-container').find('.uploader_progress');
         if (blockProgress.length)
@@ -650,60 +649,60 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             allowRemove: false,
             imagePreviewHeight: 100,
             credits: {},
-            allowMultiple: $this._isMultiple ? true : false,
-            maxFiles: $this.isMultiple() ? 50 : 1,
+            allowMultiple: this._isMultiple ? true : false,
+            maxFiles: this.isMultiple() ? 50 : 1,
             maxFileSize: Math.floor(o.maxFilesize * 1024 * 1024),
             instantUpload: true,
-            onaddfile: (error, file) => { 
+            onaddfile: (error, file) => {
                 if (error){
-                    $this._uploader.removeFile(file);
-                    if($this._uploader.status != 3)
-                        $this.onUploadCompleted(''); 
+                    this._uploader.removeFile(file);
+                    if(this._uploader.status != 3)
+                        this.onUploadCompleted('');
                 }
                 else{
-                    $this.onBeforeUpload(''); 
+                    this.onBeforeUpload('');
                 }
             },
-            onerror: (error) => { 
+            onerror: (error) => {
                 if (error.main)
-                    $this._showError(error.main + '. ' + error.sub);
+                    this._showError(error.main + '. ' + error.sub);
             },
             onprocessfilestart: () => {
-                if (!$this._isUploadsInProgress)
-                    $this.onBeforeUpload('');
+                if (!this._isUploadsInProgress)
+                    this.onBeforeUpload('');
             },
             onprocessfile: () => {
                 // FilePond fires processfiles only when every file succeeds.
                 // Keep failed entries available for retry without blocking the form.
-                const files = $this._uploader.getFiles();
+                const files = this._uploader.getFiles();
                 const status = FilePond.FileStatus;
                 if (files.some(f => f.status === status.PROCESSING_ERROR)
                     && files.every(f => f.status === status.PROCESSING_ERROR || f.status === status.PROCESSING_COMPLETE)) {
-                    $this._isUploadsInProgress = false;
-                    $this.restoreGhosts();
+                    this._isUploadsInProgress = false;
+                    this.restoreGhosts();
                     oProgress.hide();
-                    $this._aFiles = [];
+                    this._aFiles = [];
                 }
             },
-            onprocessfiles: (files) => { 
-                $this.onUploadCompleted(''); 
+            onprocessfiles: (files) => {
+                this.onUploadCompleted('');
                 oProgress.hide();
-                $this._aFiles = [];
+                this._aFiles = [];
             },
-            onprocessfileprogress(file, progress) {
-                $this._aFiles[file.source.lastModified+'-'+file.source.size+'-'+file.source.name] = progress * file.source.size;
+            onprocessfileprogress: (file, progress) => {
+                this._aFiles[file.source.lastModified+'-'+file.source.size+'-'+file.source.name] = progress * file.source.size;
                 let iTotal = 0;
                 let iUploaded = 0;
-                for (const propertyName in $this._aFiles) {
-                    iUploaded += $this._aFiles[propertyName];
+                for (const propertyName in this._aFiles) {
+                    iUploaded += this._aFiles[propertyName];
                 }
-                
-                for (let i = 0; i < $this._uploader.getFiles().length; i++){
-                    iTotal += $this._uploader.getFiles()[i].source.size;
+
+                for (const item of this._uploader.getFiles()) {
+                    iTotal += item.source.size;
                 }
-            
+
                 const iProgress = iUploaded / iTotal * 100;
-            
+
                 oProgress.show();
                 oProgress.find('.progress_line').css('width', iProgress + '%');
             },
@@ -712,32 +711,14 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
                     processFile(file, o.uploadPartSize, load, error, progress, abort)
             },
         };
-        
-        aAcceptableFiles = [];
-        if (o.acceptedFiles && o.acceptedFiles != ''){
-            a = o.acceptedFiles.trim().split(/\s*,\s*/);
-            a.forEach(function(item, i, arr) {
-                if ($this.getMimeTypefromString(item)){
-                    oT = $this.getMimeTypefromString(item);
-                    if (Array.isArray(oT)){
-                        oT.forEach(function(oTs, j, ar) {
-                            aAcceptableFiles.push(oTs);
-                        });
-                    }
-                    else{
-                        aAcceptableFiles.push(oT);
-                    }
-                }
-                    
-            });
+
+        if (o.acceptedFiles) {
+            const types = o.acceptedFiles.trim().split(/\s*,\s*/)
+                .flatMap(item => this.getMimeTypefromString(item) || []);
+            if (types.length)
+                _options.acceptedFileTypes = types;
         }
-        
-        if (aAcceptableFiles.length){
-            _options.acceptedFileTypes = aAcceptableFiles;
-        }
-        
-      
-        
+
         if (o.resizeWidth || o.resizeHeight){
             _options.allowImageResize = true;
             _options.imageResizeTargetWidth = o.resizeWidth;
@@ -790,10 +771,7 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
     }
 
     this.removeFiles = function () {
-        oFiles = this._uploader.getFiles();
-        for (i = 0; i < oFiles.length; i++){
-            this._uploader.removeFile(i);
-        }
+        this._uploader.removeFiles();
     }
 
     this.cancelAll = function () {
