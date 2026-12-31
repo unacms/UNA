@@ -1215,6 +1215,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The acting profile's own notes, newest first, in any state
+         * @description The site keeps no drafts, so without `state` it lists every note of one's own (published, scheduled, processing, hidden, and those waiting for approval or rejected: `moderation`); `state` keeps one state, and `draft` and `deleted` give an empty page. Anonymous notes of one's own are listed too, with their author shown to the viewer only.
+         */
+        get: operations["listMyNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/posts": {
         parameters: {
             query?: never;
@@ -1393,6 +1413,78 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notes the viewer may see, newest first or in another order
+         * @description As the site's browse pages list them: published notes, with the module's privacy, so a page can have fewer items than `limit` and still a `next_cursor`. `sort`: `recent` (the default, newest first), `updated`, `popular` (most viewed), `top` (most liked) or `featured` (featured ones only). `author` keeps one profile's notes (the Notes of a profile's page; one's own scheduled and processing ones too), `context` (or `context_id`) those in a group or other context: 422 for one that is no context or that the viewer may not know of, 403 for one whose content the viewer may not see. `category` keeps one category's notes (its `id` or `slug` from GET /notes/categories; 422 for none of them). In lists `body_html` is null and `media` and `links` are empty: GET /notes/{id} has them.
+         */
+        get: operations["listNotes"];
+        put?: never;
+        /**
+         * Write a note
+         * @description Through the site's note form after its add check (403 otherwise). `title` is 3 to 160 characters, as the site's form takes it. `body_html` is user HTML the site filters (plain text becomes paragraphs); `summary` is plain text (the site's abstract), taken from the text when absent. `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may publish there (403 otherwise; then `audience` may not be sent). `cover_media_id` is one of the viewer's uploads of purpose `note_cover` (POST /uploads) that nothing took yet. `category_id` is one of GET /notes/categories, required where the site's form requires a category (422 `required` without one). The note is published at once (`status` other than `published` and `publish_at` are 422: the site's form schedules for administrators only), `media_ids`, `poll` and `anonymous` are not taken here (attach photos, videos and polls on the site), and `comments_enabled` false is 422 where the site's form does not offer it to the viewer. It shows in the feeds as the site's alerts put it there.
+         */
+        post: operations["createNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notes/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The categories a note can be in
+         * @description The categories the site's form for a new note offers, in its order. The site keeps no slugs, so `slug` is the category's value on the site; with `counts=true` each has `count`, as the site's Categories block counts its notes (GET /notes?category= lists them).
+         */
+        get: operations["listNoteCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A note, with its text, cover, photos and videos
+         * @description Counts a view, as opening its page on the site does (once a day per viewer). 404 when there is none (or it is scheduled, hidden or waiting for approval and the viewer is not its author or a moderator; or it is in a secret group or other context the viewer may not know of), 403 when the viewer may not see it. Its comments are GET /content/{content_id}/comments.
+         */
+        get: operations["getNote"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a note
+         * @description One's own where the membership level may delete notes, or any for administrators (the module's delete check; 403 otherwise). Its cover, photos, videos, comments and activity in the feeds go with it, as on the site.
+         */
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a note's title, summary, text, category, audience or comments
+         * @description One's own, or any for moderators (the module's edit check; 403 otherwise), through the site's edit form. Fields left out stay. `audience` is not for one in a context (422). The site keeps no revisions (`revision` stays 1), the cover, photos and videos change on the site (`cover_media_id` and `media_ids` are not taken), `status` and `publish_at` are not taken, and `comments_enabled` changes only where the site's form offers it to the viewer (422 otherwise).
+         */
+        patch: operations["updateNote"];
         trace?: never;
     };
     "/notifications": {
@@ -2198,6 +2290,26 @@ export interface paths {
          * @description Up to `limit` (20 by default) active groups found by the module's quick search (the group name), ranked as GET /search/profiles: the group whose handle or whole name is `q` first, then names that start with it, then names with a word that does. Public and closed groups are found (a closed group shows its name and picture to anyone whose membership level may view groups, as on the site); a secret group only by its members.
          */
         get: operations["searchGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notes whose title or text contain the words, newest first
+         * @description v2 only. The module's keyword search (the fields its search settings name), newest first, of the notes the viewer may see (as GET /notes/{id} decides), so a page can have fewer than `limit` and still a `next_cursor`.
+         */
+        get: operations["searchNotes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4473,6 +4585,51 @@ export interface components {
             /** @description Uploads of purpose `message`, in display order */
             media_ids?: components["schemas"]["Id"][];
         };
+        /** @description A new note. It is published at once, and photos, videos, polls and anonymous notes are added on the site. */
+        NewNote: {
+            title: string;
+            /** @description Plain text. Taken from the text when absent */
+            summary?: string | null;
+            /** @description User HTML the site filters; plain text becomes paragraphs */
+            body_html: string;
+            /**
+             * @description One of GET /api/v2 `modules` `audiences`; not with `context_id`
+             * @default public
+             * @enum {string}
+             */
+            audience?: "public" | "members" | "friends" | "private";
+            /** @description A group (or other context) to publish in; the viewer must be allowed to publish there */
+            context_id?: components["schemas"]["Id"] | null;
+            /** @description One of GET /notes/categories; required where the site's form requires a category */
+            category_id?: components["schemas"]["Id"] | null;
+            /** @description An upload of purpose `note_cover` (POST /uploads) */
+            cover_media_id?: components["schemas"]["Id"] | null;
+            /** @description Not taken here: attach photos and videos on the site */
+            media_ids?: components["schemas"]["Id"][];
+            /** @description v2 only. Links to attach with their previews (`links` of the note), as the site's note form attaches them; absolute http(s) links to public addresses only (422 on `links[i]` otherwise), and 422 where the site's notes take no links */
+            links?: string[];
+            /**
+             * @description Only false here
+             * @default false
+             */
+            anonymous?: boolean;
+            /**
+             * @description False only where the site's form offers it to the viewer
+             * @default true
+             */
+            comments_enabled?: boolean;
+            /**
+             * @description Only `published` here
+             * @default published
+             * @enum {string}
+             */
+            status?: "draft" | "scheduled" | "published" | "hidden";
+            /**
+             * Format: date-time
+             * @description Not taken here
+             */
+            publish_at?: string | null;
+        };
         NewParticipants: {
             profile_ids: components["schemas"]["Id"][];
         };
@@ -4675,6 +4832,99 @@ export interface components {
             /** @default 3600 */
             lease_seconds?: number;
         };
+        /** @description A note of the Notes module, with its `content_id`, `module` and `url`. Its comments and reactions are those of the Item `content_id` (GET and POST /content/{content_id}/comments, PUT /content/{content_id}/reaction); the feeds' Item of a note names it (`Item.entry_id`). */
+        Note: {
+            id: components["schemas"]["Id"];
+            /** @description v2 only. The Item that shows it in the feeds: its comments and reactions are the note's. Null when the Timeline shows none */
+            content_id: components["schemas"]["Id"] | null;
+            /**
+             * @description The UNA module (v2 only)
+             * @example bx_notes
+             */
+            module: string;
+            title: string;
+            /** @description Plain text: the summary its author wrote (the site's abstract), else the start of the text */
+            summary: string;
+            /** @description The text as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers (GET, POST and PATCH of one); null in lists */
+            body_html: string | null;
+            /** @description Null for an anonymous note (except to its author: only they see who wrote it), or an author who is gone */
+            author: components["schemas"]["Profile"] | null;
+            anonymous: boolean;
+            /** @description The group or other context it is in */
+            context_id: components["schemas"]["Id"] | null;
+            audience: components["schemas"]["Audience"];
+            /** @description `scheduled` while it waits for its publishing time, `processing` while a video of it is converted (seen by its author and moderators only) */
+            state: components["schemas"]["ContentState"];
+            moderation: components["schemas"]["Moderation"];
+            category: components["schemas"]["NoteCategory"] | null;
+            /** @description The cover, as the module's copies (`variants`); its original (`url`) only for its owner */
+            cover: components["schemas"]["Media"] | null;
+            /** @description The photos and videos attached to it, as the module's copies. Only on single answers: empty in lists (v2 differs) */
+            media: components["schemas"]["Media"][];
+            /** @description Previews of the http and https links attached to it. Only on single answers: empty in lists (v2 differs) */
+            links: components["schemas"]["LinkPreview"][];
+            /** @description Always null. Polls on notes are made and answered on the site */
+            poll: null;
+            /** @description Its words at 200 a minute, at least 1 */
+            reading_minutes: number;
+            comments_enabled: boolean;
+            featured: boolean;
+            stats: components["schemas"]["NoteStats"];
+            /** @description The site keeps no revisions: always 1 (v2 differs) */
+            revision: number;
+            /**
+             * Format: uri
+             * @description v2 only. Its page on the site
+             */
+            url: string | null;
+            /** @description What the viewer did with it and may do (its reaction, favourite and comment rights on single answers only); null for guests */
+            viewer: components["schemas"]["ItemViewer"] | null;
+            /**
+             * Format: date-time
+             * @description Null while it is scheduled
+             */
+            published_at: string | null;
+            /**
+             * Format: date-time
+             * @description When a scheduled note is published; null otherwise
+             */
+            publish_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A note category. The site keeps no slugs: `slug` is the category's value on the site. */
+        NoteCategory: {
+            id: components["schemas"]["Id"];
+            slug: string;
+            name: string;
+            /** @description How many notes it has (v2 only, with `counts=true`) */
+            count?: number;
+        };
+        NoteCategoryList: components["schemas"]["NoteCategory"][];
+        /** @description Fields to change, omitted ones stay. The cover, photos, videos and publishing change on the site, and no revision is kept. */
+        NoteChanges: {
+            title?: string | null;
+            summary?: string | null;
+            body_html?: string | null;
+            audience?: ("public" | "members" | "friends" | "private") | null;
+            category_id?: components["schemas"]["Id"] | null;
+            comments_enabled?: boolean | null;
+            /** @description Not taken here */
+            cover_media_id?: null;
+            /** @description Not taken here */
+            media_ids?: null;
+            /** @description Not taken here */
+            status?: null;
+            /** @description Not taken here */
+            publish_at?: null;
+        };
+        NoteStats: {
+            comments: number;
+            reactions: number;
+            views: number;
+        };
         /** @description A notification (`kind`, `actor`, `actors`, `data`, `updated_at`) with `source`, `module`, `text`, `url` and target fields. v2 does not coalesce: each notification is one event, so `actors` is 1 and `updated_at` is `created_at`. */
         Notification: {
             id: components["schemas"]["Id"];
@@ -4814,6 +5064,11 @@ export interface components {
         };
         Page_Message: {
             items: components["schemas"]["Message"][];
+            /** @description Send it as `cursor` for the next page; `null` on the last one */
+            next_cursor: string | null;
+        };
+        Page_Note: {
+            items: components["schemas"]["Note"][];
             /** @description Send it as `cursor` for the next page; `null` on the last one */
             next_cursor: string | null;
         };
@@ -11686,6 +11941,70 @@ export interface operations {
             };
         };
     };
+    listMyNotes: {
+        parameters: {
+            query?: {
+                /** @description Only notes in this state; every state by default */
+                state?: components["schemas"]["ContentState"];
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Note"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMyPosts: {
         parameters: {
             query?: {
@@ -12172,6 +12491,422 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Navigation"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listNotes: {
+        parameters: {
+            query?: {
+                sort?: "recent" | "updated" | "popular" | "top" | "featured";
+                /** @description A profile id */
+                author?: components["schemas"]["Id"];
+                /** @description Only notes in this group (or other context): its profile id */
+                context?: components["schemas"]["Id"];
+                /** @description The same as `context` */
+                context_id?: components["schemas"]["Id"];
+                /** @description Only notes in this category: its `id` or `slug` (GET /notes/categories) */
+                category?: string;
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Note"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNote"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listNoteCategories: {
+        parameters: {
+            query?: {
+                /** @description Add `count` to each category: how many items it has, as the site's Categories block counts them (active, and public or for members) */
+                counts?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteCategoryList"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateNote: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any unique string (a UUID) for this write; send the same one again to retry it safely: the first answer comes back for a day */
+                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            };
+            path: {
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteChanges"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Not signed in, or the token is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed for this profile */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Invalid fields */
@@ -15725,6 +16460,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"][];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["retryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchNotes: {
+        parameters: {
+            query: {
+                /** @description Words to find */
+                q: string;
+                /** @description `next_cursor` of the previous page */
+                cursor?: components["parameters"]["cursor"];
+                /** @description Items per page */
+                limit?: components["parameters"]["limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Note"];
                 };
             };
             /** @description Invalid fields */

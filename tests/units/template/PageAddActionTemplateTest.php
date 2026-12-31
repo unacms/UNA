@@ -67,6 +67,7 @@ class PageAddActionTemplateTest extends BxDolTestCase
      */
     public function testEveryModuleCreateItemHasItsOwnIcon(): void
     {
+        $aChecked = [];
         $iFound = 0;
         foreach (glob(__DIR__ . '/../../../modules/boonex/*/install/sql/enable.sql') as $sFile) {
             $sModule = basename(dirname($sFile, 3));
@@ -78,11 +79,22 @@ class PageAddActionTemplateTest extends BxDolTestCase
                 $this->assertNotSame('plus', $a[4], $sModule . ': its own add icon, not the Add menu\'s plus.');
                 $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $a[4], $sModule . ': a Lucide name.');
 
-                $sMigration = __DIR__ . '/../../../tests/fixtures/rc5/modules/boonex/' . $sModule . '/migrations/2026112581_add_icon.sql';
-                $this->assertFileExists($sMigration, $sModule . ': installed sites get it too.');
-                $this->assertStringContainsString("SET `icon` = '" . $a[4] . "' WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `link` = '" . $a[3] . "' AND `icon` = 'plus';", file_get_contents($sMigration), $sModule);
+                // All current modules have the install checks above. Only modules in the
+                // RC5 fold could have had an earlier setting to update.
+                $sFixture = __DIR__ . '/../../fixtures/rc5/modules/boonex/' . $sModule . '/migrations/2026112581_add_icon.sql';
+                if (!glob(dirname($sFile, 3) . '/migrations/*_baseline_15_0_0_rc5*')) {
+                    $this->assertFileDoesNotExist($sFixture);
+                    continue;
+                }
+                $this->assertFileExists($sFixture);
+                $aChecked[$sFixture] = true;
+                $sMigration = file_get_contents($sFixture);
+                $this->assertStringContainsString("SET `icon` = '" . $a[4] . "' WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `link` = '" . $a[3] . "' AND `icon` = 'plus';", $sMigration, $sModule);
             }
         }
+        $aHistorical = glob(__DIR__ . '/../../fixtures/rc5/modules/boonex/*/migrations/2026112581_add_icon.sql');
+        $this->assertCount(21, $aHistorical);
+        $this->assertEqualsCanonicalizing($aHistorical, array_keys($aChecked));
         $this->assertGreaterThanOrEqual(20, $iFound);
     }
 }
