@@ -123,7 +123,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
             return '';
 
         if(isset($this->_oModule->_oConfig->CNF['FIELD_GALLERY']))
-            $this->getObjectFormAdd()->saveGalleryPhotos($iContentId, $iUploaderId);
+            $this->getObjectFormAdd()->saveGalleryPhotos($iContentId, $iUploaderId, $oGroupProfile->id());
 
         $mInitialMembers = bx_get('initial_members');
         if($this->_bIsApi && $mInitialMembers && is_string($mInitialMembers))
@@ -146,7 +146,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
             return ''; 
 
         if(isset($this->_oModule->_oConfig->CNF['FIELD_GALLERY']))
-            $oForm->saveGalleryPhotos($iContentId, bx_get_logged_profile_id());
+            $oForm->saveGalleryPhotos($iContentId, bx_get_logged_profile_id(), $oGroupProfile->id());
         $this->inviteMembers ($oGroupProfile, bx_get('initial_members'));
 
         return '';

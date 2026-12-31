@@ -68,7 +68,8 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         if(isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']])) {
             $aField = &$this->aInputs[$CNF['FIELD_GALLERY']];
             $aField['storage_object'] = $CNF['OBJECT_STORAGE_PHOTOS'];
-            $aField['uploaders'] = unserialize($aField['value'], ['allowed_classes' => false]);
+            $aUploaders = empty($aField['value']) ? [] : unserialize($aField['value'], ['allowed_classes' => false]);
+            $aField['uploaders'] = is_array($aUploaders) ? $aUploaders : [];
             $aField['images_transcoder'] = $CNF['OBJECT_IMAGES_TRANSCODER_GALLERY_PHOTO'];
             $aField['storage_private'] = 1;
             $aField['multiple'] = true;
@@ -171,15 +172,15 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         return $mixedResult;
     }
 
-    public function saveGalleryPhotos($iContentId, $iUploaderId)
+    public function saveGalleryPhotos($iContentId, $iUploaderId, $iGroupProfileId)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
-        if(!isset($CNF['FIELD_GALLERY'], $this->aInputs[$CNF['FIELD_GALLERY']]))
+        if(empty($this->aInputs[$CNF['FIELD_GALLERY']]['uploaders']))
             return;
 
         $aIds = $this->getCleanValue($CNF['FIELD_GALLERY']);
         if(is_array($aIds) && $aIds)
-            $this->_oModule->_oDb->attachGalleryPhotos($iContentId, $iUploaderId, $this->getContentOwnerProfileId($iContentId), $aIds);
+            $this->_oModule->_oDb->attachGalleryPhotos($iContentId, $iUploaderId, $iGroupProfileId, $aIds);
     }
 
     protected function genCustomInputInitialMembers ($aInput)

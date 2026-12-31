@@ -526,6 +526,12 @@ abstract class BxDolUploader extends BxDolFactory
         // it is overrided in child classes
     }
 
+    protected function getGhostFiles($oStorage, $iProfileId, $mixedContent)
+    {
+        $iContent = (int)(is_array($mixedContent) ? reset($mixedContent) : $mixedContent);
+        return $oStorage->getGhosts($this->isAdmin($iContent) && $iContent ? false : $iProfileId, $mixedContent);
+    }
+
     /**
      * Display uploaded, but not saved files - ghosts
      * @param $iProfileId - profile id to get orphaned files from
@@ -544,7 +550,7 @@ abstract class BxDolUploader extends BxDolFactory
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sImagesTranscoder);
 
         $a = [];
-        $aGhosts = $oStorage->getGhosts($this->isAdmin($iContent) && $iContent ? false : $iProfileId, $mixedContent);
+        $aGhosts = $this->getGhostFiles($oStorage, $iProfileId, $mixedContent);
         foreach($aGhosts as $aFile) {
             $sFileIcon = '';
 
