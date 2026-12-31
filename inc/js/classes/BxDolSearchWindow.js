@@ -444,6 +444,8 @@ BxDolSearchWindow.prototype._bind = function()
         if($(oEvent.target).is('select, input[type=number], input[type=date], input[type=checkbox], input[type=radio]'))
             return;
         var aStops = oPanel.find('a[role=menuitem], a[role=option], .bx-search-window-profile-input').filter(':visible');
+        if(!aStops.length)
+            return;
         var i = aStops.index(oEvent.target);
         oEvent.preventDefault();
         i = oEvent.key == 'ArrowDown' ? Math.min(i + 1, aStops.length - 1) : Math.max(i - 1, 0);

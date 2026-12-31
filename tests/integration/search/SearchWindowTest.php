@@ -708,6 +708,10 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame(3, $this->found($aQuery, 0)[2]);
         $this->assertSame([[$iNear], [], 1], $this->found($aQuery + ['location' => $aPoint], 0));
         $this->assertSame([[$iNear], [], 1], $this->found($aQuery + ['filters' => ['location' => 'Sydney']], 0));
+        $aNested = ['filters' => json_encode(['location' => 'Sydney'])];
+        $this->assertSame([[$iNear], [], 1], $this->found($aQuery + $aNested + ['location' => ''], 0));
+        $this->assertSame([[$iFar], [], 1], $this->found($aQuery + $aNested + ['location' => ['city' => 'Melbourne']], 0));
+        $this->assertSame([], $this->found($aQuery + $aNested + ['location' => ['radius' => 0]], 0)[0]);
         $this->assertSame([[$iFar], [], 1], $this->found(['keyword' => $sWord, 'location' => ['city' => 'Melbourne']], 0));
         $aFiltered = $oSearch->normalize($aQuery + ['filters' => ['location' => $aPoint]]);
         $this->assertSame([[$iNear], [], 1], $this->found($oSearch->toUrlParams($aFiltered), 0));

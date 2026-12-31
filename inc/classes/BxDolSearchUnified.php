@@ -123,7 +123,8 @@ class BxDolSearchUnified extends BxDol
 
         $mixedLocation = $aIn['location'] ?? null;
         if (count($aSections) === 1 && is_array($mixedFilters) && isset($mixedFilters['location'])) {
-            $mixedLocation ??= $mixedFilters['location'];
+            if ($mixedLocation === null || $mixedLocation === '')
+                $mixedLocation = $mixedFilters['location'];
             unset($aFilters['location']);
         }
 
@@ -1059,6 +1060,7 @@ class BxDolSearchUnified extends BxDol
             return false;
 
         $oForm = clone $oView;
+        $oForm->setAuthorId(0);
         $oForm->initChecker($aInfo);
         return $oForm->getAuthorId() && $oForm->isInputVisible($aField);
     }
