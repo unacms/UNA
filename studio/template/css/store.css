@@ -1,3 +1,17 @@
+/* Keep the catalog search above the results when the pager replaces them. */
+#adm-str-search-form .bx-form-section-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bx-control-pad-y);
+}
+#adm-str-search-form #bx-form-element-keyword {
+    flex: auto;
+    min-width: 0;
+}
+#adm-str-search-form #bx-form-element-search {
+    margin-top: 0;
+}
+
 /*--- General style ---*/
 div.bx-std-block-panel-bottom .bx-menu-btns-hor {
 	text-align: left;

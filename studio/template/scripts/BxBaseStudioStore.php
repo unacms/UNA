@@ -110,6 +110,7 @@ class BxBaseStudioStore extends BxDolStudioStore
 
             $sContent = "";
             $sContent .= $this->displayNonOwnerNotification();
+            $sContent .= $this->getStoreSearchBlock();
 
             $sContent .= $this->getBlocksLine(array(
                 array(
@@ -194,7 +195,7 @@ class BxBaseStudioStore extends BxDolStudioStore
 
         return $oTemplate->parseHtmlByName('store.html', array(
             'js_object' => $sJsObject,
-            'content' => $this->getBlockCode(array(
+            'content' => ($mixedResult === true ? $this->getStoreSearchBlock() : '') . $this->getBlockCode(array(
 				'caption' => '_adm_block_cpt_' . $sType,
 				'items' => $sContent
 			))
@@ -249,7 +250,7 @@ class BxBaseStudioStore extends BxDolStudioStore
 
         return BxDolStudioTemplate::getInstance()->parseHtmlByName('store.html', array(
             'js_object' => $this->getPageJsObject(),
-            'content' => $this->getBlockCode(array(
+            'content' => ($mixedResult === true ? $this->getStoreSearchBlock() : '') . $this->getBlockCode(array(
 				'caption' => '_adm_block_cpt_' . $sType,
 				'items' => $sContent
 			))
@@ -290,11 +291,68 @@ class BxBaseStudioStore extends BxDolStudioStore
 
         return $oTemplate->parseHtmlByName('store.html', array(
             'js_object' => $sJsObject,
-            'content' => $this->getBlockCode(array(
+            'content' => $this->getStoreSearchBlock() . $this->getBlockCode(array(
 				'caption' => array('_adm_block_cpt_' . $sType, $sTitle),
 				'items' => $sContent,
 			))
         ));
+    }
+
+    protected function getStoreSearchForm()
+    {
+        $aForm = array(
+            'form_attrs' => array(
+                'id' => 'adm-str-search-form',
+                'role' => 'search',
+                'name' => 'adm-str-search-form',
+                'action' => $this->getBaseUrl('search'),
+                'method' => 'post'
+            ),
+            'params' => array(
+                'db' => array(
+                    'table' => '',
+                    'key' => '',
+                    'uri' => '',
+                    'uri_title' => '',
+                    'submit_name' => 'search'
+                ),
+            ),
+            'inputs' => array(
+                'page' => array(
+                    'type' => 'hidden',
+                    'name' => 'page',
+                    'value' => 'search'
+                ),
+                'keyword' => array(
+                    'type' => 'text',
+                    'name' => 'keyword',
+                    'caption' => '',
+                    'value' => '',
+                    'attrs' => array(
+                        'aria-label' => bx_html_attribute(_t('_adm_btn_store_search')),
+                        'placeholder' => bx_html_attribute(_t('_sys_search_placeholder'))
+                    ),
+                    'db' => array (
+                        'pass' => 'Xss',
+                    )
+                ),
+                'search' => array(
+                    'type' => 'submit',
+                    'name' => 'search',
+                    'value' => _t('_adm_btn_store_search'),
+                )
+            )
+        );
+
+        return new BxTemplStudioFormView($aForm);
+    }
+
+    protected function getStoreSearchBlock()
+    {
+        return $this->getBlockCode([
+            'type' => BX_DB_NO_CAPTION,
+            'items' => $this->getStoreSearchForm()->getCode()
+        ]);
     }
 
     protected function getSearchList($bWrapInBlock = true)
@@ -304,52 +362,9 @@ class BxBaseStudioStore extends BxDolStudioStore
 
         $mixedResult = $this->authorizeClient();
         if($mixedResult === true) {
-            //--- Search form
-            $aForm = array(
-                'form_attrs' => array(
-                    'id' => 'adm-str-search-form',
-                    'name' => 'adm-str-search-form',
-                    'action' => '',
-                    'method' => 'post'
-                ),
-                'params' => array(
-                    'db' => array(
-                        'table' => '',
-                        'key' => '',
-                        'uri' => '',
-                        'uri_title' => '',
-                        'submit_name' => 'search'
-                    ),
-                ),
-                'inputs' => array(
-                    'page' => array(
-                        'type' => 'hidden',
-                        'name' => 'page',
-                        'value' => $this->sPage
-                    ),
-                    'keyword' => array(
-                        'type' => 'text',
-                        'name' => 'keyword',
-                        'caption' => '',
-                        'value' => '',
-                        'attrs' => array(
-                            'placeholder' => bx_html_attribute(_t('_sys_search_placeholder'))
-                        ),
-                        'db' => array (
-                            'pass' => 'Xss',
-                        )
-                    ),
-                    'search' => array(
-                        'type' => 'submit',
-                        'name' => 'search',
-                        'value' => _t('_adm_btn_store_search'),
-                    )
-                )
-            );
-    
-            $oForm = new BxTemplStudioFormView($aForm);
+            $oForm = $this->getStoreSearchForm();
             $oForm->initChecker();
-    
+
             $sResults = '';
             if($oForm->isSubmittedAndValid()) {
                 $sKeyword = $oForm->getCleanValue('keyword');
