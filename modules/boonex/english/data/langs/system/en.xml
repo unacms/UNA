@@ -3938,6 +3938,13 @@
         <string name="_sys_form_profile_input_receive_news_info"><![CDATA[You can change this anytime in your account settings.]]></string>
         <string name="_sys_form_profile_input_sys_do_cancel"><![CDATA[Cancel]]></string>
         <string name="_sys_form_profile_input_do_cancel"><![CDATA[Cancel]]></string>
+        <string name="_sys_form_profile_invite_choose"><![CDATA[Choose recipients]]></string>
+        <string name="_sys_form_profile_invite_count"><![CDATA[Profiles in this preview ({0})]]></string>
+        <string name="_sys_form_profile_invite_empty"><![CDATA[No eligible recipients in this list.]]></string>
+        <string name="_sys_form_profile_invite_favorites"><![CDATA[Favorite profiles]]></string>
+        <string name="_sys_form_profile_invite_manual"><![CDATA[Choose individually]]></string>
+        <string name="_sys_form_profile_invite_more"><![CDATA[Review the first {0} recipients. Reopen the invitation form after sending to select the next group.]]></string>
+        <string name="_sys_form_profile_invite_review"><![CDATA[Review the list before sending. You can remove people from the list.]]></string>
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Manage Content Filter]]></string>
@@ -5862,11 +5869,4 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
-    <string name="_sys_invite_audience_choose"><![CDATA[Choose recipients]]></string>
-    <string name="_sys_invite_audience_count"><![CDATA[Profiles in this preview ({0})]]></string>
-    <string name="_sys_invite_audience_empty"><![CDATA[No eligible recipients in this list.]]></string>
-    <string name="_sys_invite_audience_favorites"><![CDATA[Favorite profiles]]></string>
-    <string name="_sys_invite_audience_manual"><![CDATA[Choose individually]]></string>
-    <string name="_sys_invite_audience_more"><![CDATA[Review the first {0} recipients. Reopen the invitation form after sending to select the next group.]]></string>
-    <string name="_sys_invite_audience_review"><![CDATA[Review the list before sending. You can remove people from the list.]]></string>
 </resources>

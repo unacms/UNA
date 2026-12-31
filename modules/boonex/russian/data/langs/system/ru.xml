@@ -3909,6 +3909,13 @@
         <string name="_sys_form_profile_input_receive_news_info"><![CDATA[Это можно изменить в любой момент в настройках аккаунта.]]></string>
         <string name="_sys_form_profile_input_sys_do_cancel"><![CDATA[Отмена]]></string>
         <string name="_sys_form_profile_input_do_cancel"><![CDATA[Отмена]]></string>
+        <string name="_sys_form_profile_invite_choose"><![CDATA[Выберите получателей]]></string>
+        <string name="_sys_form_profile_invite_count"><![CDATA[Профили для просмотра ({0})]]></string>
+        <string name="_sys_form_profile_invite_empty"><![CDATA[В этом списке нет подходящих получателей.]]></string>
+        <string name="_sys_form_profile_invite_favorites"><![CDATA[Избранные профили]]></string>
+        <string name="_sys_form_profile_invite_manual"><![CDATA[Выбрать по одному]]></string>
+        <string name="_sys_form_profile_invite_more"><![CDATA[Проверьте первых {0} получателей. После отправки снова откройте форму, чтобы выбрать следующую группу.]]></string>
+        <string name="_sys_form_profile_invite_review"><![CDATA[Проверьте список перед отправкой. Из него можно удалить получателей.]]></string>
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Управлять фильтром контента]]></string>
@@ -5773,11 +5780,4 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
-  <string name="_sys_invite_audience_choose"><![CDATA[Выберите получателей]]></string>
-  <string name="_sys_invite_audience_count"><![CDATA[Профили для просмотра ({0})]]></string>
-  <string name="_sys_invite_audience_empty"><![CDATA[В этом списке нет подходящих получателей.]]></string>
-  <string name="_sys_invite_audience_favorites"><![CDATA[Избранные профили]]></string>
-  <string name="_sys_invite_audience_manual"><![CDATA[Выбрать по одному]]></string>
-  <string name="_sys_invite_audience_more"><![CDATA[Проверьте первых {0} получателей. После отправки снова откройте форму, чтобы выбрать следующую группу.]]></string>
-  <string name="_sys_invite_audience_review"><![CDATA[Проверьте список перед отправкой. Из него можно удалить получателей.]]></string>
 </resources>
