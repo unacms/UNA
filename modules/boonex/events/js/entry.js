@@ -23,8 +23,7 @@ BxEventsEntry.prototype = Object.create(BxBaseModGroupsEntry.prototype);
 BxEventsEntry.prototype.constructor = BxEventsEntry;
 
 BxEventsEntry.prototype.init = function() {
-    if ('UTC' == $("[name = 'timezone']").val())
-        $("[name = 'timezone']").val(moment.tz.guess());
+    bx_set_browser_timezone();
 };
 
 BxEventsEntry.prototype.checkIn = function(oElement, iId) {

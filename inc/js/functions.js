@@ -1625,6 +1625,54 @@ function validateLoginForm(eForm) {
     return true;
 }
 
+// The UTC constructor is also used by date-only fields. Keep a civil date
+// independent of the offset of the computer editing it.
+function bx_date(value, utc, language) {
+    var dates = window.dayjs || window.moment;
+    var date = utc ? dates.utc(value) : dates(value);
+    var code = language || window.glBxTimeLang || window.sLang;
+    return code ? date.locale(code.replace(/_/g, '-').toLowerCase()) : date;
+}
+
+function bx_date_format(date, format) {
+    if (!window.dayjs || !format)
+        return date.format(format);
+
+    // Studio can still request Moment-specific tokens. Its split core is then
+    // loaded alongside Day.js for the selected language.
+    if (window.moment) {
+        var legacy = date.isUTC() ? moment.utc(date.valueOf()) : moment(date.valueOf());
+        return legacy.locale(date.locale()).format(format);
+    }
+
+    // Preserve literal text, Moment escapes (including the ISO T), and the
+    // single Y used by Messenger. Zone names require a timezone plugin.
+    return date.format(format.replace(/\[[^\]]*\]|\\.|Y+|z+/g, function(token) {
+        if (token[0] === '\\')
+            return '[' + token[1] + ']';
+        if (token[0] === 'z')
+            return date.isUTC() ? '[UTC]' : '';
+        return token === 'Y' ? 'YYYY' : token;
+    }));
+}
+
+function bx_set_browser_timezone(container) {
+    var zone = bx_browser_timezone();
+    $("[name='timezone']", container).each(function() {
+        if (this.value === 'UTC' && (!this.options || Array.from(this.options).some(function(option) { return option.value === zone; })))
+            this.value = zone;
+    });
+}
+
+function bx_browser_timezone() {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch (error) {
+        return 'UTC';
+    }
+}
+
+
 /**
  * convert <time> tags to human readable format
  * @param sLang - use sLang localization
@@ -1650,23 +1698,20 @@ function bx_time(sLang, isAutoupdate, sRootSel) {
     $(sRootSel).find(sSel).each(function () {
         var s;
         var sTime = $(this).attr('datetime');
-        var iSecondsDiff = moment(sTime).unix() - moment().unix();
-        if (iSecondsDiff < 0)
-            iSecondsDiff = -iSecondsDiff;
+        var date = bx_date(sTime, false, sLang);
+        var iSecondsDiff = Math.abs(date.unix() - Math.floor(Date.now() / 1000));
 
         if (iSecondsDiff < $(this).attr('data-bx-autoformat'))
-            s = moment(sTime).locale(sLang).fromNow(); // 'time ago' format
-        else if (1 == $(this).attr('data-bx-utc'))
-            s = moment.utc(sTime).locale(sLang).format($(this).attr('data-bx-format')); 
+            s = date.fromNow();
         else
-            s = moment(sTime).locale(sLang).format($(this).attr('data-bx-format'));
+            s = bx_date_format(1 == $(this).attr('data-bx-utc') ? bx_date(sTime, true, sLang) : date, $(this).attr('data-bx-format'));
 
         if (iSecondsDiff < iAutoupdate)
             $(this).addClass('bx-time-autoupdate');
         else
             $(this).removeClass('bx-time-autoupdate');
 
-        $(this).html(s);
+        $(this).text(s);
     });
 
     if ($('time.bx-time-autoupdate').size()) {

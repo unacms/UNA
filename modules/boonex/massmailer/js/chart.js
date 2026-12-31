@@ -50,12 +50,7 @@ BxMassMailerChart.prototype.init = function () {
         });
     }
    
-    $($this._sDatePickerSelector).daterangepicker({
-        opens: 'left',
-        locale: {
-            "format": "DD/MM/YYYY"
-        },
-    }, function (start, end, label) {
+    this._range = bx_report_range($($this._sDatePickerSelector)[0], function () {
         $this.reloadData();
     });
     $this.reloadData();
@@ -64,8 +59,8 @@ BxMassMailerChart.prototype.init = function () {
 BxMassMailerChart.prototype.reloadData = function () {
     var $this = this;
     bx_loading($($this._sContainerDataSelector), true);
-    var sStartDate = $($this._sDatePickerSelector).length > 0 ? $($this._sDatePickerSelector).data('daterangepicker').startDate.format('YYYY-MM-DD') : '-';
-    var sEndDate = $($this._sDatePickerSelector).length > 0 ? $($this._sDatePickerSelector).data('daterangepicker').endDate.format('YYYY-MM-DD') : '-';
+    var sStartDate = $this._range.start;
+    var sEndDate = $this._range.end;
     var sReport = $($this._sReportSelector).length > 0 ? $($this._sReportSelector).val() : $this._sReportName;
     var sSegment = $($this._sSegmentsSelector).length > 0 ? $($this._sSegmentsSelector).val() : '-';
     $.getJSON($this._sActionsUri + 'GetReportsData/' + $this._sChartName + '/' + sReport + '/' + sStartDate + '/' + sEndDate + '/' + sSegment + '/', function (oData) {

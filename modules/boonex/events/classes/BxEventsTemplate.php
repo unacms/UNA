@@ -176,7 +176,6 @@ class BxEventsTemplate extends BxBaseModGroupsTemplate
 
         $sIncludes = '';
         $sIncludes .= $this->addCss(['filters.css'], true);
-        $sIncludes .= $this->addJs(['moment-timezone-with-data-1970-2030.min.js'], true);
 
         return $sIncludes . $oForm->getCode(true);
     }

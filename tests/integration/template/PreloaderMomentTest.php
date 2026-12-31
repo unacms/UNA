@@ -4,13 +4,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Moment in the scripts every page loads (the preloader's 'datetime_js', BxBaseServices::_getPreloaderMoment): its
- * core and the locale of the viewer's language only, not the build with every locale.
+ * Both date libraries load just the requested locale. Moment is available
+ * for legacy modules and saved settings that need it.
  */
 #[Group('integration')]
 class PreloaderMomentTest extends BxDolIntegrationTestCase
 {
     const CORE = '{dir_plugins_public}moment/|moment.min.js';
+
+    const DAYJS = '{dir_plugins_public}dayjs/|dayjs.min.js';
 
     protected function setUp(): void
     {
@@ -28,10 +30,22 @@ class PreloaderMomentTest extends BxDolIntegrationTestCase
         return $oMethod->invoke(new BxBaseServices(), $sLangCode);
     }
 
+    protected function _dates(string $sLangCode, array $aFormats = ['ll', 'LT', 'lll'])
+    {
+        $oMethod = new ReflectionMethod('BxBaseServices', '_getPreloaderDates');
+        return $oMethod->invoke(new BxBaseServices(), $sLangCode, $aFormats);
+    }
+
     #[DataProvider('providerForLocales')]
     public function testTheLocaleIsTheLanguages(string $sLangCode, string $sLocale): void
     {
         $this->assertSame([self::CORE, '{dir_plugins_public}moment/locale/|' . $sLocale . '.js'], $this->_files($sLangCode));
+    }
+
+    #[DataProvider('providerForLocales')]
+    public function testOnlyTheSelectedDayJsLocaleIsLoaded(string $sLangCode, string $sLocale): void
+    {
+        $this->assertSame([self::DAYJS, '{dir_plugins_public}dayjs/locale/|' . $sLocale . '.js'], $this->_dates($sLangCode));
     }
 
     static public function providerForLocales()
@@ -48,6 +62,7 @@ class PreloaderMomentTest extends BxDolIntegrationTestCase
     public function testEnglishAndUnknownLanguagesGetTheCoreAlone(string $sLangCode): void
     {
         $this->assertSame([self::CORE], $this->_files($sLangCode));
+        $this->assertSame([self::DAYJS], $this->_dates($sLangCode));
     }
 
     static public function providerForCoreOnly()
@@ -64,6 +79,22 @@ class PreloaderMomentTest extends BxDolIntegrationTestCase
     public function testThePreloaderServiceAnswersForTheViewersLanguage(): void
     {
         $a = BxDolService::call('system', 'get_preloader_content', ['datetime_js'], 'BaseServices');
+
+        $this->assertIsArray($a);
+        $this->assertSame(self::DAYJS, $a[0]);
+        $this->assertLessThanOrEqual(2, count($a));
+    }
+
+    public function testSavedFormatsCanRequestTheLegacyFormatter(): void
+    {
+        $this->assertSame([self::DAYJS], $this->_dates('en', ['YYYY-MM-DD\THH:mm:ssZ', '[Day] D', 'GGGG-[W]WW', 'LTS']));
+        foreach(['DDDD', 'Y MMMM Do', 'HH:mm:ss.S', 'HH:mm z', 'N YYYY'] as $sFormat)
+            $this->assertSame(array_merge($this->_dates('ru'), $this->_files('ru')), $this->_dates('ru', ['ll', $sFormat]));
+    }
+
+    public function testLegacyModulesCanRequestMoment(): void
+    {
+        $a = BxDolService::call('system', 'get_preloader_content', ['moment_js'], 'BaseServices');
 
         $this->assertIsArray($a);
         $this->assertSame(self::CORE, $a[0]);

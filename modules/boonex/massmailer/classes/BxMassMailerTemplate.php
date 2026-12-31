@@ -53,8 +53,7 @@ class BxMassMailerTemplate extends BxBaseModGeneralTemplate
         $aData = $this->_oModule->_oDb->getCampaignInfoById($CampaignId);
         $aDataStat = $this->_oModule->_oDb->getStatByCampaignId($CampaignId);
         
-        $this->addJs(array('chart.umd.min.js', 'chart.js', BX_DIRECTORY_PATH_MODULES . 'boonex/massmailer/plugins/daterangepicker/|daterangepicker.js'));
-        $this->addCss(array('main.css', BX_DIRECTORY_PATH_MODULES . 'boonex/massmailer/plugins/daterangepicker/|daterangepicker.css'));
+        $this->addReportAssets();
         
         if($this->_bIsApi) {
             $aItems = [
@@ -111,12 +110,18 @@ class BxMassMailerTemplate extends BxBaseModGeneralTemplate
         ));
     }
     
+    protected function addReportAssets()
+    {
+        list($aCss, $aJs) = BxBaseFormView::getCssJsCalendar();
+        $this->addJs(array_merge($aJs, ['chart.umd.min.js', 'chartjs-adapter-dayjs.min.js', 'BxDolReportRange.js', 'chart.js']));
+        $this->addCss(array_merge($aCss, ['main.css']));
+    }
+
     function getTotalSubscribers()
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
         
-        $this->addJs(array('chart.umd.min.js', 'chartjs-adapter-moment.min.js', 'chart.js', BX_DIRECTORY_PATH_MODULES . 'boonex/massmailer/plugins/daterangepicker/|daterangepicker.js'));
-        $this->addCss(array('main.css', BX_DIRECTORY_PATH_MODULES . 'boonex/massmailer/plugins/daterangepicker/|daterangepicker.css'));
+        $this->addReportAssets();
         $sDate = date('d/m/Y', time() - 90 * 86400) . ' - ' . date('d/m/Y');
         
         $aSegments = $this->_oModule->getSegments();
