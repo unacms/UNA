@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_exp_beta"><![CDATA[Бета-версии]]></string_add>
+    <string_add name="_adm_exp_channel_help"><![CDATA[Эта настройка также управляет обновлениями на панели управления. Бета-версии могут работать нестабильно.]]></string_add>
+    <string_add name="_adm_exp_dev"><![CDATA[Версии для разработки]]></string_add>
+    <string_add name="_adm_exp_distribution"><![CDATA[A/B-тест · {0}% в группе B]]></string_add>
+    <string_add name="_adm_exp_duplicate"><![CDATA[Такой ключ уже существует. Выберите его, чтобы изменить функцию.]]></string_add>
+    <string_add name="_adm_exp_edit"><![CDATA[Изменить флаг функции]]></string_add>
+    <string_add name="_adm_exp_error"><![CDATA[Не удалось сохранить изменения. Проверьте значения и повторите попытку.]]></string_add>
+    <string_add name="_adm_exp_features"><![CDATA[Флаги функций и A/B-тесты]]></string_add>
+    <string_add name="_adm_exp_help"><![CDATA[Укажите ключ из приложения. Начните со строчной латинской буквы. Используйте до 64 строчных латинских букв, цифр и знаков подчёркивания.]]></string_add>
+    <string_add name="_adm_exp_key"><![CDATA[Ключ функции]]></string_add>
+    <string_add name="_adm_exp_mode"><![CDATA[Доступность]]></string_add>
+    <string_add name="_adm_exp_new"><![CDATA[Добавить флаг функции]]></string_add>
+    <string_add name="_adm_exp_off"><![CDATA[Выкл.]]></string_add>
+    <string_add name="_adm_exp_on"><![CDATA[Включено для всех]]></string_add>
+    <string_add name="_adm_exp_remove"><![CDATA[Удалить флаг и выключить функцию]]></string_add>
+    <string_add name="_adm_exp_result"><![CDATA[Ваша группа]]></string_add>
+    <string_add name="_adm_exp_saved"><![CDATA[Изменения сохранены.]]></string_add>
+    <string_add name="_adm_exp_share"><![CDATA[Аккаунты в группе B (%)]]></string_add>
+    <string_add name="_adm_exp_split"><![CDATA[Для A/B-теста укажите от 1 до 99%. Функция доступна группе B. Гости и остальные аккаунты входят в группу A. На всех устройствах аккаунт остаётся в одной группе.]]></string_add>
+    <string_add name="_adm_exp_stable"><![CDATA[Стабильные версии]]></string_add>
+    <string_add name="_adm_exp_test"><![CDATA[A/B-тест]]></string_add>
+    <string_add name="_adm_exp_title"><![CDATA[Эксперименты]]></string_add>
+    <string_add name="_adm_exp_updates"><![CDATA[Обновления системы]]></string_add>
+</resources>

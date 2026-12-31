@@ -101,6 +101,86 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $_REQUEST = $aParams;
     }
 
+    public function testExperimentsCheckRoleAndTokenBeforeChangingSettings(): void
+    {
+        $this->setStudioRole(BX_DOL_STUDIO_ROLE_OPERATOR);
+        setParam('sys_security_form_token_enable', 'on');
+        $sChannel = getParam('sys_upgrade_channel');
+        $aData = ['channel' => $sChannel === 'beta' ? 'stable' : 'beta'];
+        $this->asPost($aData);
+        $_GET = ['page' => 'updates'];
+        $this->assertSame(3, (new BxTemplStudioExperiments())->checkAction()['code']);
+        $this->revokeFromOperator('use configuration');
+        $_POST['csrf_token'] = BxDolForm::getCsrfToken();
+        $oPage = new BxTemplStudioExperiments();
+        $this->assertFalse($oPage->isAccessAllowed());
+        $this->assertSame(1, $oPage->checkAction()['code']);
+        $this->assertSame($sChannel, getParam('sys_upgrade_channel'));
+    }
+
+    public function testExperimentsKeepFlagsSeparateFromUpdates(): void
+    {
+        $this->setStudioRole(BX_DOL_STUDIO_ROLE_MASTER);
+        setParam('sys_security_form_token_enable', 'on');
+        $sChannel = getParam('sys_upgrade_channel');
+        $sKey = 'test_experiment_' . bin2hex(random_bytes(6));
+        $aData = [
+            'feature' => $sKey, 'availability' => 'test', 'percent_b' => '35',
+            'channel' => 'beta', 'csrf_token' => BxDolForm::getCsrfToken()
+        ];
+        $fSave = function(array $aChanges = [], array $aQuery = []) use ($aData) {
+            $this->asPost($aChanges + $aData);
+            $_GET = $aQuery;
+            $oPage = new BxTemplStudioExperiments();
+            $this->assertTrue($oPage->isAccessAllowed());
+            $this->assertFalse($oPage->checkAction());
+            return $oPage;
+        };
+
+        try {
+            $this->asGet($aData);
+            $this->assertFalse((new BxTemplStudioExperiments())->checkAction());
+            $this->assertFalse(BxDolExperiments::isEnabled($sKey));
+            foreach([['feature' => []], ['availability' => 'public'], ['percent_b' => '0'], ['percent_b' => '100'], ['percent_b' => '1.5']] as $aBad) {
+                $fSave($aBad);
+                $this->assertEmpty(BxDolExperimentsQuery::getFlag($sKey));
+            }
+
+            $oPage = $fSave();
+            $aFlag = BxDolExperimentsQuery::getFlag($sKey);
+            $this->assertSame('test', $aFlag['mode']);
+            $this->assertSame(35, (int)$aFlag['percent_b']);
+            $this->assertSame(BxDolExperiments::variantFor($aFlag, getLoggedId()), BxDolExperiments::getVariant($sKey));
+            $this->assertStringContainsString($sKey, $oPage->getPageCode());
+            $this->assertStringContainsString('?page=updates', $oPage->getPageMenu());
+            $this->assertLessThanOrEqual(1, count(BxDolExperimentsQuery::getPage(0, 1)));
+            $fSave(['availability' => 'on']);
+            $fSave(['availability' => 'on'], ['edit' => 'different']);
+            $this->assertSame($aFlag, BxDolExperimentsQuery::getFlag($sKey));
+
+            $fSave(['availability' => 'on'], ['edit' => $sKey]);
+            $this->assertTrue(BxDolExperiments::isEnabled($sKey));
+            $this->assertSame($sChannel, getParam('sys_upgrade_channel'));
+
+            $fSave(['channel' => 'unknown'], ['page' => 'updates']);
+            $this->assertSame($sChannel, getParam('sys_upgrade_channel'));
+            foreach(['beta', 'stable', 'dev'] as $sTarget) {
+                $oPage = $fSave(['channel' => $sTarget], ['page' => 'updates']);
+                $this->assertSame($sTarget, getParam('sys_upgrade_channel'));
+                $this->assertNotEmpty(getParam('sys_css_media_classes'));
+                $this->assertTrue(BxDolExperiments::isEnabled($sKey));
+            }
+
+            $fSave(['remove' => 'on'], ['edit' => $sKey]);
+            $this->assertEmpty(BxDolExperimentsQuery::getFlag($sKey));
+            $this->assertSame('A', BxDolExperiments::getVariant($sKey));
+        } finally {
+            BxDolExperimentsQuery::remove($sKey);
+            setParam('sys_upgrade_channel', $sChannel);
+            BxDolDb::getInstance()->cacheParams(true);
+        }
+    }
+
     public function testGridsFollowTheRole(): void
     {
         $this->setStudioRole(BX_DOL_STUDIO_ROLE_MASTER);

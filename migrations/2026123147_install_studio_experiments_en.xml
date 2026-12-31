@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_exp_beta"><![CDATA[Beta]]></string_add>
+    <string_add name="_adm_exp_channel_help"><![CDATA[This setting also controls updates on the Dashboard. Beta releases may be unstable.]]></string_add>
+    <string_add name="_adm_exp_dev"><![CDATA[Development]]></string_add>
+    <string_add name="_adm_exp_distribution"><![CDATA[A/B test · {0}% in B]]></string_add>
+    <string_add name="_adm_exp_duplicate"><![CDATA[This key already exists. Select it to edit the feature.]]></string_add>
+    <string_add name="_adm_exp_edit"><![CDATA[Edit feature flag]]></string_add>
+    <string_add name="_adm_exp_error"><![CDATA[Could not save changes. Check the values and try again.]]></string_add>
+    <string_add name="_adm_exp_features"><![CDATA[Feature flags and A/B tests]]></string_add>
+    <string_add name="_adm_exp_help"><![CDATA[Use the key from your app. Start with a lowercase letter and use up to 64 lowercase letters, digits or underscores.]]></string_add>
+    <string_add name="_adm_exp_key"><![CDATA[Feature key]]></string_add>
+    <string_add name="_adm_exp_mode"><![CDATA[Availability]]></string_add>
+    <string_add name="_adm_exp_new"><![CDATA[Add a feature flag]]></string_add>
+    <string_add name="_adm_exp_off"><![CDATA[Off]]></string_add>
+    <string_add name="_adm_exp_on"><![CDATA[On for everyone]]></string_add>
+    <string_add name="_adm_exp_remove"><![CDATA[Remove this flag and turn off the feature]]></string_add>
+    <string_add name="_adm_exp_result"><![CDATA[Your group]]></string_add>
+    <string_add name="_adm_exp_saved"><![CDATA[Changes saved.]]></string_add>
+    <string_add name="_adm_exp_share"><![CDATA[Accounts in group B (%)]]></string_add>
+    <string_add name="_adm_exp_split"><![CDATA[For A/B tests, choose 1 to 99%. Group B gets the feature. Guests and other accounts stay in group A. Each account keeps its group across devices.]]></string_add>
+    <string_add name="_adm_exp_stable"><![CDATA[Stable]]></string_add>
+    <string_add name="_adm_exp_test"><![CDATA[A/B test]]></string_add>
+    <string_add name="_adm_exp_title"><![CDATA[Experiments]]></string_add>
+    <string_add name="_adm_exp_updates"><![CDATA[Software updates]]></string_add>
+</resources>
