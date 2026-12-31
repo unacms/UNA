@@ -90,14 +90,29 @@ class GroupInviteAudienceTest extends BxDolIntegrationTestCase
             $this->assertNotContains($aPeople[0], $oForm->aInputs['initial_members']['value']);
             $this->assertFalse($oModule->_oDb->isInviteByInvited($aPeople[0], $iContext));
 
+            // Real form validation must let a cleared picker reach a different preview.
+            $sPrevious = $_POST['invite_revision'];
+            $_POST = [
+                'do_submit' => '1', 'invite_audience' => 'followers', 'invite_revision' => $sPrevious,
+                'csrf_token' => BxDolForm::getCsrfToken(),
+            ];
+            $sHtml = $oHelper->inviteForm($iEntry);
+            $this->assertStringContainsString('name="initial_members[]"', $sHtml);
+            $this->assertNotSame($sPrevious, $oForm->aInputs['invite_revision']['value']);
+            $_POST['invite_revision'] = $oForm->aInputs['invite_revision']['value'];
+            $_POST['csrf_token'] = BxDolForm::getCsrfToken();
+            $_POST['invite_audience'] = '';
+            $oHelper->inviteForm($iEntry);
+            $this->assertSame('', $oForm->aInputs['invite_revision']['value']);
+
             // Simulate a full scan of private profiles before the first contactable one.
             $oScan = new class($oModule) extends BxBaseModGroupsFormsEntryHelper {
                 public int $iRecipient;
 
                 protected function getInviteRecipients($sAudience, $iContext, $iLimit, $iAfter, &$iNext)
                 {
-                    $iNext = $this->iRecipient - 1;
-                    return $iAfter === $iNext ? [$this->iRecipient] : [];
+                    $iNext = $iAfter ? 0 : $this->iRecipient - 1;
+                    return $iAfter && $sAudience === 'friends' ? [$this->iRecipient] : [];
                 }
             };
             $oScan->iRecipient = $aPeople[1];
@@ -112,6 +127,10 @@ class GroupInviteAudienceTest extends BxDolIntegrationTestCase
             $_POST['invite_audience'] = 'favorites';
             $this->assertFalse($oPreview->invoke($oScan, $oForm, $iEntry));
             $this->assertSame([], $oForm->aInputs['initial_members']['value']);
+            $_POST['invite_cursor'] = $oForm->aInputs['invite_cursor']['value'];
+            $this->assertFalse($oPreview->invoke($oScan, $oForm, $iEntry));
+            $this->assertSame('', $oForm->aInputs['invite_cursor']['value']);
+            $this->assertFalse(BxDolSession::getInstance()->isValue('invite_audience_scan'));
         } finally {
             $_POST = $aPost;
             foreach(array_reverse($aRows) as [$sTable, $iId])

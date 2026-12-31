@@ -133,8 +133,12 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
                 $oForm->aInputs['invite_cursor']['value'] = $sCursor;
                 $oForm->aInputs['do_submit']['value'] = _t('_sys_show_more');
             }
-            else
+            else {
+                $oForm->aInputs['invite_cursor']['value'] = '';
+                if($iAfter)
+                    BxDolSession::getInstance()->unsetValue('invite_audience_scan');
                 $aMembers['error'] = _t('_sys_form_profile_input_audience_empty');
+            }
             return false;
         }
 
@@ -142,7 +146,12 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         $aSelected = $oForm->getCleanValue('initial_members');
         if($this->_bIsApi && is_string($aSelected))
             $aSelected = explode(',', $aSelected);
-        if($oForm->getCleanValue('invite_revision') === $sRevision && is_array($aSelected) && $aSelected) {
+        if($oForm->getCleanValue('invite_revision') === $sRevision && (!$aSelected || $aSelected === [''])) {
+            $aMembers['value'] = [];
+            $aMembers['error'] = _t('_Enter_value_here');
+            return false;
+        }
+        if($oForm->getCleanValue('invite_revision') === $sRevision && is_array($aSelected)) {
             if(count($aSelected) <= $iLimit && count(array_filter($aSelected, 'is_scalar')) === count($aSelected)
                 && !array_diff($aSelected, $aIds)) {
                 $aSelected = array_unique($aSelected);
@@ -202,9 +211,9 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
                 'invite_revision' => ['type' => 'hidden', 'name' => 'invite_revision', 'value' => ''],
             ] + $oForm->aInputs;
 
-            // Only a list preview can start with an empty picker.
+            // A cleared picker can start another preview or return to individual selection.
             $oForm->aInputs['initial_members']['required'] = 0;
-            if($oForm->getCleanValue('invite_audience') && !$oForm->getCleanValue('invite_revision'))
+            if($oForm->getCleanValue('invite_audience') || $oForm->getCleanValue('invite_revision'))
                 unset($oForm->aInputs['initial_members']['checker']);
         }
 
