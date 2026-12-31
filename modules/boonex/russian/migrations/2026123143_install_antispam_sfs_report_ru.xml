@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Antispam">
+    <string_add name="_bx_antispam_sfs_account"><![CDATA[ID аккаунта]]></string_add>
+    <string_add name="_bx_antispam_sfs_details"><![CDATA[Эти данные будут переданы в Stop Forum Spam. Убедитесь, что IP-адрес последнего входа совпадает с адресом отправителя спама. Аккаунт останется без изменений.]]></string_add>
+    <string_add name="_bx_antispam_sfs_email"><![CDATA[Подтверждённая почта]]></string_add>
+    <string_add name="_bx_antispam_sfs_expired"><![CDATA[Жалоба больше не действительна. Проверьте аккаунт ещё раз.]]></string_add>
+    <string_add name="_bx_antispam_sfs_failed"><![CDATA[Stop Forum Spam не подтвердил получение жалобы. Проверьте статус отправки перед повторной попыткой.]]></string_add>
+    <string_add name="_bx_antispam_sfs_ineligible"><![CDATA[Выберите аккаунт участника с именем, подтверждённой почтой и публичным IP-адресом входа. Нельзя пожаловаться на оператора или на свой аккаунт.]]></string_add>
+    <string_add name="_bx_antispam_sfs_ip"><![CDATA[IP-адрес последнего входа]]></string_add>
+    <string_add name="_bx_antispam_sfs_name"><![CDATA[Имя аккаунта]]></string_add>
+    <string_add name="_bx_antispam_sfs_report"><![CDATA[Сообщить о спаме]]></string_add>
+    <string_add name="_bx_antispam_sfs_review"><![CDATA[Проверить жалобу]]></string_add>
+    <string_add name="_bx_antispam_sfs_send"><![CDATA[Отправить жалобу в Stop Forum Spam]]></string_add>
+    <string_add name="_bx_antispam_sfs_sent"><![CDATA[Stop Forum Spam принял жалобу.]]></string_add>
+    <string_add name="_bx_antispam_sfs_setup"><![CDATA[В настройках антиспама включите Stop Forum Spam и введите ключ API для отправки жалоб.]]></string_add>
+</resources>
