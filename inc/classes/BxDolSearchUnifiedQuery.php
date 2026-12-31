@@ -12,6 +12,36 @@
  */
 class BxDolSearchUnifiedQuery extends BxDolDb
 {
+    /** Only the location fields enabled in Studio's search forms. */
+    public static function getLocationFields()
+    {
+        return BxDolDb::getInstance()->getAllWithKey("SELECT `o`.`module`, `f`.`name`
+            FROM `sys_objects_search_extended` AS `o`
+            INNER JOIN `sys_search_extended_fields` AS `f` ON `f`.`object` = `o`.`object`
+            WHERE `o`.`active` = 1 AND `o`.`object` = `o`.`module` AND `f`.`active` = 1
+                AND `f`.`search_type` IN ('location', 'location_radius')", 'module');
+    }
+
+    /** A great-circle radius in kilometres. Longitude wraps naturally at the date line. */
+    public static function withinRadius($sTable, $aPoint)
+    {
+        $oDb = BxDolDb::getInstance();
+        if (!$oDb->isValidFieldName($sTable, true) || !isset($aPoint['lat'], $aPoint['lng'], $aPoint['radius']))
+            return '0';
+
+        $sLat = "`{$sTable}`.`lat`";
+        $sLng = "`{$sTable}`.`lng`";
+        $fAngle = (float)$aPoint['radius'] / 6371;
+        $fMin = max(-90, (float)$aPoint['lat'] - rad2deg($fAngle));
+        $fMax = min(90, (float)$aPoint['lat'] + rad2deg($fAngle));
+        // Exclude the unset pair. A zero latitude or longitude alone is a valid position.
+        return $oDb->prepareAsString("({$sLat} BETWEEN ? AND ? AND {$sLng} BETWEEN -180 AND 180
+            AND ({$sLat} <> 0 OR {$sLng} <> 0)
+            AND POW(SIN(RADIANS({$sLat} - ?) / 2), 2)
+                + COS(RADIANS(?)) * COS(RADIANS({$sLat})) * POW(SIN(RADIANS({$sLng} - ?) / 2), 2) <= ?)",
+            $fMin, $fMax, (float)$aPoint['lat'], (float)$aPoint['lat'], (float)$aPoint['lng'], pow(sin($fAngle / 2), 2));
+    }
+
     /** Registered search objects in Studio order, including tag-only sections. */
     public static function getSections()
     {

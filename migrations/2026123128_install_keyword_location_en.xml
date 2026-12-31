@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_search_location_area"><![CDATA[Within a radius]]></string_add>
+    <string_add name="_sys_search_location_latitude"><![CDATA[Latitude]]></string_add>
+    <string_add name="_sys_search_location_longitude"><![CDATA[Longitude]]></string_add>
+    <string_add name="_sys_search_location_distance"><![CDATA[Within {0} km]]></string_add>
+    <string_add name="_sys_search_location_hint"><![CDATA[The search link includes these coordinates.]]></string_add>
+</resources>

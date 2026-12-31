@@ -151,7 +151,7 @@ class BxBaseSearchWindow extends BxDol
 
         // "+ Filter": the filters not picked (Title only, Created by, Date, the module's fields), then the modules to look in
         $aAdd = [];
-        $aTypeIcons = ['toggle' => 'type', 'profile' => 'user-round', 'date_range' => 'calendar', 'options' => 'list-filter'];
+        $aTypeIcons = ['toggle' => 'type', 'profile' => 'user-round', 'date_range' => 'calendar', 'location' => 'map-pin', 'options' => 'list-filter'];
         foreach($aUnset as $aField)
             $aAdd[] = [
                 'name' => $aField['type'] == 'toggle' ? 'toggle' : 'field',
@@ -258,6 +258,14 @@ class BxBaseSearchWindow extends BxDol
                     $sCaption = _t('_sys_search_chip_created_by_value', $aChip['value_title']);
                 break;
 
+            case 'location':
+                $sIcon = $this->_getIcon('map-pin', 'size-4');
+                if (isset($aChip['value']['city']))
+                    $sCaption = $aChip['value']['city'];
+                else if (isset($aChip['value']['radius']))
+                    $sCaption = _t('_sys_search_location_distance', $aChip['value']['radius']);
+                break;
+
             case 'date_range':
                 $sIcon = $this->_getIcon('calendar', 'size-4');
                 if($bActive)
@@ -288,7 +296,7 @@ class BxBaseSearchWindow extends BxDol
             'class' => $bActive ? 'bx-search-window-chip-active' : '',
             'attrs' => $sAttrs,
             'icon' => $sIcon,
-            'caption' => bx_process_output($sCaption),
+            'caption' => $aChip['type'] == 'location' ? htmlspecialchars($sCaption, ENT_QUOTES) : bx_process_output($sCaption),
             'bx_if:remove' => [
                 'condition' => $bActive,
                 'content' => [
@@ -320,6 +328,28 @@ class BxBaseSearchWindow extends BxDol
                         'condition' => isLogged(),
                         'content' => ['name' => $aChip['name'], 'me' => bx_get_logged_profile_id(), 'title' => _t('_sys_search_chip_created_by_me')],
                     ],
+                ]);
+
+            case 'location':
+                $aValue = $aChip['value'] ?? [];
+                $bRadius = isset($aValue['radius']);
+                return $this->_oTemplate->parseHtmlByName('search_window_panel_location.html', [
+                    'id' => $sId,
+                    'label' => $aChip['caption'],
+                    'city_label' => _t('_sys_location_ph_city'),
+                    'area_label' => _t('_sys_search_location_area'),
+                    'lat_label' => _t('_sys_search_location_latitude'),
+                    'lng_label' => _t('_sys_search_location_longitude'),
+                    'radius_label' => _t('_sys_form_input_location_radius_label'),
+                    'hint' => _t('_sys_search_location_hint'),
+                    'apply' => _t('_sys_search_chip_apply'),
+                    'selected' => $bRadius ? 'selected' : '',
+                    'city_class' => $bRadius ? 'hidden' : '',
+                    'area_class' => $bRadius ? '' : 'hidden',
+                    'city' => htmlspecialchars($aValue['city'] ?? '', ENT_QUOTES),
+                    'lat' => $aValue['lat'] ?? '',
+                    'lng' => $aValue['lng'] ?? '',
+                    'radius' => $aValue['radius'] ?? '',
                 ]);
 
             case 'date_range':
@@ -478,7 +508,7 @@ class BxBaseSearchWindow extends BxDol
     protected function _isTried($aQuery)
     {
         // the author is also the scope of a person's Search ("Search in Marcus Bell"): alone it is not a search yet
-        foreach(['keyword', 'date_from', 'date_to', 'filters', 'title_only'] as $sKey)
+        foreach(['keyword', 'date_from', 'date_to', 'filters', 'title_only', 'location'] as $sKey)
             if(!empty($aQuery[$sKey]))
                 return true;
 

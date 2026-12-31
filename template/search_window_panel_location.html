@@ -1,0 +1,28 @@
+<div id="__id__" class="bx-search-window-panel bx-search-window-dropdown bx-search-window-location hidden">
+    <div class="flex flex-col gap-2 p-2">
+        <label class="flex flex-col gap-1 text-sm">__label__
+            <select class="bx-search-window-location-mode bx-form-input-select bx-form-input-small">
+                <option value="city">__city_label__</option>
+                <option value="radius" __selected__>__area_label__</option>
+            </select>
+        </label>
+        <label data-mode="city" class="flex flex-col gap-1 text-sm __city_class__">__city_label__
+            <input class="bx-form-input-text bx-form-input-small" type="text" data-field="city" value="__city__" maxlength="255" />
+        </label>
+        <div data-mode="radius" class="flex flex-col gap-2 __area_class__">
+            <div class="flex gap-2">
+                <label class="flex min-w-0 flex-1 flex-col gap-1 text-sm">__lat_label__
+                    <input class="bx-form-input-text bx-form-input-small" type="number" data-field="lat" value="__lat__" min="-90" max="90" step="any" />
+                </label>
+                <label class="flex min-w-0 flex-1 flex-col gap-1 text-sm">__lng_label__
+                    <input class="bx-form-input-text bx-form-input-small" type="number" data-field="lng" value="__lng__" min="-180" max="180" step="any" />
+                </label>
+            </div>
+            <label class="flex flex-col gap-1 text-sm">__radius_label__
+                <input class="bx-form-input-text bx-form-input-small" type="number" data-field="radius" value="__radius__" min="0.001" max="20015" step="any" />
+            </label>
+            <span class="text-sm">__hint__</span>
+        </div>
+        <button type="button" class="bx-search-window-location-apply bx-btn bx-btn-small bx-btn-primary self-end">__apply__</button>
+    </div>
+</div>

@@ -317,6 +317,40 @@ BxDolSearchWindow.prototype._bind = function()
         $this._run(true);
     });
 
+    oRoot.on('change', '.bx-search-window-location-mode', function() {
+        var sMode = this.value;
+        $(this).closest('.bx-search-window-location').find('[data-mode]').each(function() {
+            $(this).toggleClass('hidden', this.dataset.mode !== sMode);
+        });
+    });
+
+    oRoot.on('keydown', '.bx-search-window-location input', function(e) {
+        if(e.key === 'Enter') {
+            e.preventDefault();
+            $(this).closest('.bx-search-window-location').find('.bx-search-window-location-apply').click();
+        }
+    });
+
+    oRoot.on('click', '.bx-search-window-location-apply', function() {
+        var oPanel = $(this).closest('.bx-search-window-location'), oLocation = {};
+        for(const input of oPanel.find('[data-mode]:not(.hidden) input')) {
+            input.value = input.value.trim();
+            input.required = true;
+            var bValid = input.reportValidity();
+            input.required = false;
+            if(!bValid)
+                return;
+            oLocation[input.dataset.field] = input.value;
+        }
+
+        $this._oQuery.location = JSON.stringify(oLocation);
+        $this._added('location');
+        delete $this._oQuery.tab;
+        $this._closePanels(false);
+        $this._bFocusFilter = true;
+        $this._run(true);
+    });
+
     oRoot.on('click', '.bx-search-window-date-apply', function() {
         var oPanel = $(this).parents('.bx-search-window-panel:first');
         var sFrom = oPanel.find('.bx-search-window-date-from').val(), sTo = oPanel.find('.bx-search-window-date-to').val();
@@ -407,7 +441,7 @@ BxDolSearchWindow.prototype._bind = function()
         }
         if(oEvent.key != 'ArrowDown' && oEvent.key != 'ArrowUp')
             return;
-        if($(oEvent.target).is('select, input[type=date], input[type=checkbox], input[type=radio]'))
+        if($(oEvent.target).is('select, input[type=number], input[type=date], input[type=checkbox], input[type=radio]'))
             return;
         var aStops = oPanel.find('a[role=menuitem], a[role=option], .bx-search-window-profile-input').filter(':visible');
         var i = aStops.index(oEvent.target);
@@ -655,7 +689,7 @@ BxDolSearchWindow.prototype._toggleExplore = function()
     if(this._sMode != 'explore')
         return;
 
-    var q = this._oQuery, bQuery = !!(q.keyword || q.context || q.author || q.date_from || q.filters);
+    var q = this._oQuery, bQuery = !!(q.keyword || q.context || q.author || q.date_from || q.location || q.filters);
     var oOwn = this._oRoot.parents('.bx-page-block-container:first');
     $('.bx-page-block-container').not(oOwn).toggleClass('hidden', bQuery);
     this._oRoot.find('.bx-search-window-footer').toggleClass('hidden', !bQuery);

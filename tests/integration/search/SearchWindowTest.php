@@ -688,6 +688,52 @@ class SearchWindowTest extends ApiV2TestCase
             BxDolDb::getInstance()->cleanMemory('sys_pages_sections');
         }
     }
+
+    public function testKeywordLocationScopeAndRadius(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'radius' . bin2hex(random_bytes(5));
+        $oMeta = BxDolMetatags::getObjectInstance('bx_posts');
+        $iNear = $this->post($iOwner, $sWord . ' near');
+        $oMeta->locationsAdd($iNear, -33.87, 151.21, 'AU', '', 'Sydney');
+        $iFar = $this->post($iOwner, $sWord . ' far');
+        $oMeta->locationsAdd($iFar, -37.81, 144.96, 'AU', '', 'Melbourne');
+        $this->post($iOwner, $sWord . ' unlocated');
+        $iPrivate = $this->post($iOwner, $sWord . ' private', BX_DOL_PG_MEONLY);
+        $oMeta->locationsAdd($iPrivate, -33.87, 151.21, 'AU', '', 'Sydney');
+
+        $aQuery = ['keyword' => $sWord, 'section' => 'bx_posts'];
+        $aPoint = ['lat' => -33.87, 'lng' => 151.21, 'radius' => 10];
+        $oSearch = BxDolSearchUnified::getInstance();
+        $this->assertSame(3, $this->found($aQuery, 0)[2]);
+        $this->assertSame([[$iNear], [], 1], $this->found($aQuery + ['location' => $aPoint], 0));
+        $this->assertSame([[$iNear], [], 1], $this->found($aQuery + ['filters' => ['location' => 'Sydney']], 0));
+        $this->assertSame([[$iFar], [], 1], $this->found(['keyword' => $sWord, 'location' => ['city' => 'Melbourne']], 0));
+        $aFiltered = $oSearch->normalize($aQuery + ['filters' => ['location' => $aPoint]]);
+        $this->assertSame([[$iNear], [], 1], $this->found($oSearch->toUrlParams($aFiltered), 0));
+        $this->assertContains('location', array_column($oSearch->getScope($aFiltered)['chips'], 'name'));
+        foreach ([['lat' => 91], ['lng' => 181], ['radius' => 0], ['radius' => []]] as $aInvalid)
+            $this->assertSame([], $this->found($aQuery + ['location' => $aInvalid + $aPoint], 0)[0]);
+        $this->assertSame([], $this->found($aQuery + ['location' => ['lat' => -33.87, 'radius' => 10]], 0)[0]);
+    }
+
+    public function testKeywordLocationUsesACircleAcrossTheDateLine(): void
+    {
+        $iOwner = $this->seedPooledPerson();
+        $sWord = 'circle' . bin2hex(random_bytes(5));
+        $oMeta = BxDolMetatags::getObjectInstance('bx_posts');
+        $aIds = [];
+        foreach ([[0, -179.99], [0.08, 179.91], [51, 0], [0, 0]] as $aPoint) {
+            $iId = $this->post($iOwner, $sWord . ' point ' . count($aIds));
+            $oMeta->locationsAdd($iId, $aPoint[0], $aPoint[1], 'AU', '', 'Test');
+            $aIds[] = $iId;
+        }
+        $aQuery = ['keyword' => $sWord, 'section' => 'bx_posts'];
+        foreach ([[0, 179.99, [$aIds[0]]], [51, 0, [$aIds[2]]], [0, 0, []]] as [$fLat, $fLng, $aExpected]) {
+            $aLocation = ['lat' => $fLat, 'lng' => $fLng, 'radius' => 10];
+            $this->assertSame($aExpected, $this->found($aQuery + ['location' => $aLocation], 0)[0]);
+        }
+    }
 }
 
 /**

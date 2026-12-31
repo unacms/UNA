@@ -55,6 +55,8 @@ class BxDolSearchUnified extends BxDol
 
     /** search groups by module name, see getGroups */
     protected $_aGroups = null;
+    protected $_aLocationFields = null;
+    protected $_aLocationInputs = [];
 
     /** only the modules the apps search (sys_api_search_sections), see setApiSections */
     protected $_bApiSections = false;
@@ -119,6 +121,12 @@ class BxDolSearchUnified extends BxDol
                 if(is_string($sName) && preg_match('/^[a-zA-Z0-9_]+$/', $sName) && ($mixedValue = $this->_cleanValue($mixedValue)) !== null)
                     $aFilters[$sName] = $mixedValue;
 
+        $mixedLocation = $aIn['location'] ?? null;
+        if (count($aSections) === 1 && is_array($mixedFilters) && isset($mixedFilters['location'])) {
+            $mixedLocation ??= $mixedFilters['location'];
+            unset($aFilters['location']);
+        }
+
         $sDateFrom = isset($aIn['date_from']) && is_string($aIn['date_from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $aIn['date_from']) ? $aIn['date_from'] : '';
         $sDateTo = isset($aIn['date_to']) && is_string($aIn['date_to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $aIn['date_to']) ? $aIn['date_to'] : '';
         $sDateField = isset($aIn['date_field']) && in_array($aIn['date_field'], ['created', 'starts', 'ends'], true) ? $aIn['date_field'] : 'created';
@@ -130,6 +138,7 @@ class BxDolSearchUnified extends BxDol
 
         return [
             'keyword' => $sKeyword,
+            'location' => $this->_normalizeLocation($mixedLocation),
             'section' => $aSections,
             'context' => max(0, (int)($aIn['context'] ?? 0)),
             // a profile the viewer may not see is no filter at all: its chip couldn't show it, nor take it away
@@ -163,6 +172,8 @@ class BxDolSearchUnified extends BxDol
             $aResult['section'] = implode(',', $aQuery['section']);
         if(!empty($aQuery['date_from']) && ($aQuery['date_field'] ?? 'created') != 'created')
             $aResult['date_field'] = $aQuery['date_field'];
+        if (!empty($aQuery['location']))
+            $aResult['location'] = json_encode($aQuery['location'], JSON_HEX_AMP | JSON_HEX_TAG);
         if(!empty($aQuery['filters']))
             $aResult['filters'] = json_encode($aQuery['filters']);
         if(($aQuery['sort'] ?? 'best') == 'new')
@@ -186,7 +197,7 @@ class BxDolSearchUnified extends BxDol
      */
     public function hasQuery($aQuery)
     {
-        return $aQuery['keyword'] !== '' || $aQuery['context'] || $aQuery['author'] || $aQuery['date_from'] || !empty($aQuery['filters']);
+        return $aQuery['keyword'] !== '' || $aQuery['context'] || $aQuery['author'] || $aQuery['date_from'] || !empty($aQuery['filters']) || !empty($aQuery['location']);
     }
 
     /**
@@ -330,6 +341,10 @@ class BxDolSearchUnified extends BxDol
             ]);
         $aChips[] = ['name' => 'date', 'type' => 'date_range', 'caption' => _t('_sys_search_chip_date'), 'value' => $aQuery['date_from'] ? ['from' => $aQuery['date_from'], 'to' => $aQuery['date_to'], 'field' => $aQuery['date_field']] : null, 'fields' => $aDateFields];
 
+        $aQueryGroups = $this->_getQueryGroups($aQuery, $aContext);
+        if (!$this->_bApiSections && (!empty($aQuery['location']) || array_intersect($aQueryGroups, array_keys($this->_locationFields()))))
+            $aChips[] = ['name' => 'location', 'type' => 'location', 'caption' => _t('_sys_form_input_location'), 'value' => $aQuery['location'] ?? null];
+
         if($sScope == self::SCOPE_MODULE)
             foreach($this->getFieldChips($aQuery['section'][0]) as $aField) {
                 $aField['value'] = $aQuery['filters'][$aField['name']] ?? null;
@@ -337,7 +352,7 @@ class BxDolSearchUnified extends BxDol
             }
 
         $aGroupsOut = [];
-        foreach($this->_getQueryGroups($aQuery, $aContext) as $sModule)
+        foreach($aQueryGroups as $sModule)
             $aGroupsOut[] = ['name' => $sModule, 'title' => $aGroups[$sModule]['title'], 'icon' => $aGroups[$sModule]['icon']];
 
         return [
@@ -511,6 +526,8 @@ class BxDolSearchUnified extends BxDol
         foreach($aModules as $sModule) {
             if(!isset($aGroups[$sModule]))
                 continue;
+            if (!empty($aQuery['location']) && (!isset($this->_locationFields()[$sModule]) || !in_array('main', $aGroups[$sModule]['sections'], true)))
+                continue;
             if($this->_bTagSections && !array_filter(array_keys($aGroups[$sModule]['sections']), function($sSection) {
                 return $this->_getResultObject($sSection)->isMetaEnabled('keyword');
             }))
@@ -535,6 +552,8 @@ class BxDolSearchUnified extends BxDol
         $aSections = [];
         foreach($aGroup['sections'] as $sSection => $sKind) {
             // a module's comments are with it in the "All" view and its tab, not in the module scope (its entries only)
+            if (!empty($aQuery['location']) && $sKind !== 'main')
+                continue;
             if($sKind == 'cmts' && ($aContext || $aQuery['title_only'] || count($aQuery['section']) == 1 || $aQuery['keyword'] === ''))
                 continue;
             if($sKind == 'cmts' && (!empty($aQuery['filters']) || (isset($aQuery['comments']) && !$aQuery['comments'])))
@@ -592,6 +611,8 @@ class BxDolSearchUnified extends BxDol
                 $aOffsetsNow[$sSection] = $aRead[$sSection] - count($aQueues[$sSection]);
 
             if(!$this->_isVisible($sBest, $aSections[$sBest], $aRow))
+                continue;
+            if (!empty($aQuery['location']) && !$this->_canSeeLocation($sBest, $aRow['id']))
                 continue;
 
             $aItem = ['section' => $sBest, 'kind' => $aSections[$sBest], 'id' => $aRow['id'], 'row' => $aRow];
@@ -732,6 +753,22 @@ class BxDolSearchUnified extends BxDol
         $sModule = $oResult->getModuleName();
         $CNF = $this->_getCnf($sModule);
         $sTable = (string)($oResult->aCurrent['table'] ?? '');
+
+        if (!empty($aQuery['location'])) {
+            $aLocation = $aQuery['location'];
+            if ($sKind !== 'main' || isset($aLocation['invalid']) || empty($CNF['OBJECT_METATAGS'])
+                || $oResult->getContentInfoName() !== $sModule || !isset($this->_locationFields()[$sModule]))
+                return false;
+            $oMeta = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']);
+            if (!$oMeta || $oMeta->getModule() !== $sModule || !$oMeta->locationsIsEnabled())
+                return false;
+
+            $oMeta->locationsSetSearchCondition($oResult);
+            $sLocations = $oResult->aCurrent['join']['meta_location']['table'];
+            $oResult->aCurrent['restriction']['usr_location'] = isset($aLocation['city'])
+                ? ['table' => $sLocations, 'field' => 'city', 'operator' => '=', 'value' => $aLocation['city']]
+                : ['table' => $sLocations, 'field' => 'lat', 'operator' => 'within_radius', 'value' => $aLocation];
+        }
 
         if($sKind == 'pages')
             return !$aContext && !$aQuery['author'] && !$aQuery['title_only'] && !$aQuery['date_from'];
@@ -968,6 +1005,62 @@ class BxDolSearchUnified extends BxDol
             $aCache[$sSection] = $oResult;
 
         return $oResult;
+    }
+
+    protected function _locationFields()
+    {
+        if ($this->_aLocationFields === null)
+            $this->_aLocationFields = BxDolSearchUnifiedQuery::getLocationFields();
+        return $this->_aLocationFields;
+    }
+
+    protected function _normalizeLocation($mixed)
+    {
+        if ($mixed === null || $mixed === '')
+            return null;
+        if (is_string($mixed)) {
+            $mixed = trim($mixed);
+            $mixed = str_starts_with($mixed, '{') ? json_decode($mixed, true) : ['city' => $mixed];
+        }
+
+        // Never silently expand a malformed or partial radius to an unrestricted search.
+        $aInvalid = ['invalid' => true];
+        if (!is_array($mixed))
+            return $aInvalid;
+        if (count($mixed) === 1 && isset($mixed['city']) && is_string($mixed['city']) && trim($mixed['city']) !== '')
+            return ['city' => get_mb_substr(trim($mixed['city']), 0, 255)];
+
+        foreach (['lat' => 90, 'lng' => 180, 'radius' => 20015] as $sKey => $iMax)
+            if (!is_numeric($mixed[$sKey] ?? null) || !is_finite((float)$mixed[$sKey]) || abs((float)$mixed[$sKey]) > $iMax)
+                return $aInvalid;
+
+        return $mixed['radius'] >= 0.001 ? ['lat' => (float)$mixed['lat'], 'lng' => (float)$mixed['lng'], 'radius' => (float)$mixed['radius']] : $aInvalid;
+    }
+
+    /** A match can reveal a location even when the card shows no address. */
+    protected function _canSeeLocation($sSection, $iId)
+    {
+        $sModule = $this->_getResultObject($sSection)->getModuleName();
+        $CNF = $this->_getCnf($sModule);
+        if (empty($CNF['FIELD_LOCATION']) || $CNF['FIELD_LOCATION'] !== $this->_locationFields()[$sModule]['name']
+            || empty($CNF['OBJECT_FORM_ENTRY']) || !bx_is_srv($sModule, 'forms_helper'))
+            return false;
+
+        $aField = $this->_aLocationInputs[$sModule] ??= BxDolFormQuery::getInputByName($CNF['OBJECT_FORM_ENTRY'], $CNF['FIELD_LOCATION']);
+        if (!$aField)
+            return false;
+        if (empty($aField['privacy']))
+            return true;
+
+        $oHelper = bx_srv($sModule, 'forms_helper');
+        $oView = $oHelper ? $oHelper->getObjectFormView() : false;
+        $aInfo = bx_srv($sModule, 'get_info', [$iId, false]);
+        if (!$oView || !$aInfo || !is_array($aInfo))
+            return false;
+
+        $oForm = clone $oView;
+        $oForm->initChecker($aInfo);
+        return $oForm->getAuthorId() && $oForm->isInputVisible($aField);
     }
 
     protected function _getCnf($sModule)
