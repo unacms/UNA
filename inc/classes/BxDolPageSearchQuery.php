@@ -11,7 +11,7 @@ class BxDolPageSearchQuery extends BxDolDb
     {
         $oDb = BxDolDb::getInstance();
         $sActive = $bApi ? 'active_api' : 'active';
-        $aParams = ['lang' => (int)$iLanguage];
+        $aParams = [];
         $sAccess = '';
         if ($iLevel !== null) {
             $sAccess = ' AND (p.`visible_for_levels` & :page) AND (b.`visible_for_levels` & :block)';
@@ -33,19 +33,31 @@ class BxDolPageSearchQuery extends BxDolDb
         do {
             $aRows = $oDb->getAll("SELECT b.`id`, b.`object`, p.`uri`, p.`title`, p.`override_class_name`,
                     (p.`visible_for_levels` & b.`visible_for_levels` & 1) AND b.`active` = 1 AS `public_web`,
-                    b.`type`, CASE b.`type` WHEN 'lang' THEN s.`String` WHEN 'wiki' THEN b.`text` ELSE b.`content` END AS `body`
+                    b.`type`, IF(b.`type` = 'wiki', b.`text`, b.`content`) AS `body`
                 FROM `sys_pages_blocks` b
                 JOIN `sys_objects_page` p ON p.`object` = b.`object`
                 JOIN `sys_pages_layouts` l ON l.`id` = p.`layout_id`
-                LEFT JOIN `sys_localization_keys` k ON b.`type` = 'lang' AND k.`Key` = TRIM(b.`content`)
-                LEFT JOIN `sys_localization_strings` s ON s.`IDKey` = k.`ID` AND s.`IDLanguage` = :lang
                 WHERE b.`id` > :after AND b.`$sActive` = 1 AND b.`cell_id` BETWEEN 1 AND l.`cells_number`
                     AND b.`type` IN ('lang', 'html', 'raw', 'creative', 'wiki')
                     AND p.`url` <> '' AND p.`content_info` = '' $sAccess
                 ORDER BY b.`id` LIMIT 64", $aParams + ['after' => $iAfter]);
+
+            // Joining a mediumtext block body to the prefix index on Key forces a
+            // full dictionary scan. Resolve just the language keys in this batch.
+            $aKeys = [];
+            foreach ($aRows as $aRow)
+                if ($aRow['type'] === 'lang')
+                    $aKeys[] = trim($aRow['body']);
+
+            $aStrings = $aKeys ? $oDb->getPairs("SELECT k.`Key`, s.`String`
+                FROM `sys_localization_keys` k
+                JOIN `sys_localization_strings` s ON s.`IDKey` = k.`ID` AND s.`IDLanguage` = :lang
+                WHERE k.`Key` IN (" . $oDb->implode_escape(array_unique($aKeys)) . ")", 'Key', 'String', ['lang' => (int)$iLanguage]) : [];
+
             foreach ($aRows as $aRow) {
                 $iAfter = (int)$aRow['id'];
-                $sBody = self::plainText((string)$aRow['body']);
+                $sSource = $aRow['type'] === 'lang' ? ($aStrings[trim($aRow['body'])] ?? '') : $aRow['body'];
+                $sBody = self::plainText((string)$sSource);
                 if ($sBody === '')
                     continue;
 
