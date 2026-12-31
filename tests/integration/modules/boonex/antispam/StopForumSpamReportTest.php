@@ -80,7 +80,7 @@ class StopForumSpamReportTest extends BxDolIntegrationTestCase
         return $this->oReport->getCode('module.php?name=bx_antispam&page=report');
     }
 
-    protected function review(): string
+    protected function review(&$sHtml = null): string
     {
         $sHtml = $this->submit(['sfs_review' => '1']);
         $this->assertStringContainsString('A &amp; &lt;B&gt;', $sHtml);
@@ -89,6 +89,21 @@ class StopForumSpamReportTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('test-only', $sHtml);
         $this->assertSame(1, preg_match('/name="sfs_key"[^>]*value="([^"]+)"/', $sHtml, $aMatches));
         return $this->aKeys[] = $aMatches[1];
+    }
+
+    public function testAccountEntryAttributesOnlyApplyToTheEditableField(): void
+    {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $sInput = '/<input\b[^>]*\bname="sfs_account"[^>]*>/i';
+        $this->assertSame(1, preg_match($sInput, $this->oReport->getCode('module.php?name=bx_antispam&page=report'), $aMatches));
+        $this->assertStringContainsString('inputmode="numeric"', $aMatches[0]);
+        $this->assertStringContainsString('required', $aMatches[0]);
+
+        $this->review($sHtml);
+        $this->assertSame(1, preg_match($sInput, $sHtml, $aMatches));
+        $this->assertStringContainsString('type="hidden"', $aMatches[0]);
+        $this->assertStringNotContainsString('required', $aMatches[0]);
+        $this->assertStringNotContainsString('inputmode', $aMatches[0]);
     }
 
     public function testReviewIsBoundToOneAccountAndOneSubmission(): void

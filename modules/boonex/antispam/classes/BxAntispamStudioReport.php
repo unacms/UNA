@@ -88,7 +88,7 @@ class BxAntispamStudioReport
             'sfs_account' => [
                 'type' => $bSend ? 'hidden' : 'text', 'name' => 'sfs_account',
                 'caption' => _t('_bx_antispam_sfs_account'), 'value' => $iId ?: '',
-                'attrs' => ['inputmode' => 'numeric', 'required' => 'required'],
+                'attrs' => $bSend ? [] : ['inputmode' => 'numeric', 'required' => 'required'],
             ],
         ];
         if($bSend) {
