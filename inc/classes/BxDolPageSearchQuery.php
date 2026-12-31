@@ -18,10 +18,13 @@ class BxDolPageSearchQuery extends BxDolDb
             $aParams['page'] = $aParams['block'] = (int)$iLevel;
         }
 
-        // An index rebuild has no viewer. Keep pages with custom checks in UNA.
+        // Custom page constructors can change the active profile or navigation.
+        // Only the standard Wiki renderer uses the base permissions for stored Wiki text.
         if ($sKeyword === null)
             $sAccess .= " AND p.`override_class_name` = '' AND b.`type` <> 'wiki'";
         else {
+            $sAccess .= " AND (p.`override_class_name` = '' OR (b.`type` = 'wiki'
+                AND p.`override_class_name` = 'BxTemplPageWiki' AND p.`override_class_file` = ''))";
             // Wiki maintains its own searchable copy. Preserve Studio's search mode for it.
             $bLike = getParam('useLikeOperator') === 'on';
             $sStored = $bLike ? 'b.`text` LIKE :term' : 'MATCH(b.`text`) AGAINST (:term)';
@@ -31,7 +34,7 @@ class BxDolPageSearchQuery extends BxDolDb
 
         $iAfter = 0;
         do {
-            $aRows = $oDb->getAll("SELECT b.`id`, b.`object`, p.`uri`, p.`title`, p.`override_class_name`,
+            $aRows = $oDb->getAll("SELECT b.`id`, b.`object`, p.`uri`, p.`title`,
                     (p.`visible_for_levels` & b.`visible_for_levels` & 1) AND b.`active` = 1 AS `public_web`,
                     b.`type`, IF(b.`type` = 'wiki', b.`text`, b.`content`) AS `body`
                 FROM `sys_pages_blocks` b
@@ -73,7 +76,7 @@ class BxDolPageSearchQuery extends BxDolDb
         $sBody = preg_replace('/{{[~!].*?}}/s', ' ', $sBody);
         $sBody = preg_replace('~<(script|style|template)\b[^>]*>.*?(?:</\1\s*>|$)~is', ' ', $sBody);
         $sBody = strip_tags(preg_replace('~</?(?:p|div|li|br|h[1-6])\b[^>]*>~i', ' ', (string)$sBody));
-        return trim(preg_replace('/\s+/u', ' ', html_entity_decode($sBody, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        return trim((string)preg_replace('/\s+/u', ' ', html_entity_decode($sBody, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
     public static function newestFirst()

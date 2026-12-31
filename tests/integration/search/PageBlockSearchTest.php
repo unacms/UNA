@@ -76,6 +76,29 @@ class PageBlockSearchTest extends BxDolIntegrationTestCase
         $this->assertSame([], $this->pages(''));
     }
 
+    public function testMatchingTextDoesNotInitializeTheAccountPage(): void
+    {
+        $this->add('sys_account_settings_info');
+        $this->add('sys_about');
+        $sKey = 'BxDolPage!sys_account_settings_info';
+        $oAccountPage = $GLOBALS['bxDolClasses'][$sKey] ?? null;
+        unset($GLOBALS['bxDolClasses'][$sKey]);
+        try {
+            $aMatches = $this->pages($this->sWord);
+            $this->assertArrayNotHasKey($sKey, $GLOBALS['bxDolClasses']);
+            $this->assertSame(['sys_about'], $aMatches);
+        } finally {
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            if ($oAccountPage)
+                $GLOBALS['bxDolClasses'][$sKey] = $oAccountPage;
+        }
+    }
+
+    public function testInvalidUtf8DoesNotProduceAnIndexEntry(): void
+    {
+        $this->assertSame('', BxDolPageSearchQuery::plainText("invalid\xff"));
+    }
+
     public function testAnIndexHitRequiresTheCurrentVisibleRevision(): void
     {
         $this->add('sys_about');

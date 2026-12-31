@@ -82,7 +82,7 @@ class BxBasePagesSearchResult extends BxTemplSearchResult
         $oIndex = $aWords ? $this->getPageIndex() : null;
         foreach ($aBlocks as $aBlock) {
             $bMatch = $aBlock['type'] === 'wiki' || self::containsWords($aBlock['body'], $aWords);
-            if (!$bMatch && (!$oIndex || !$aBlock['public_web'] || $aBlock['override_class_name'] !== ''))
+            if (!$bMatch && (!$oIndex || !$aBlock['public_web']))
                 continue;
             $sObject = $aBlock['object'];
             if (!isset($aPages[$sObject]))
@@ -135,14 +135,9 @@ class BxBasePagesSearchResult extends BxTemplSearchResult
 
     protected function canOpenPage($aBlock)
     {
-        if (BxDolPage::isLockedFromUnauthenticated($aBlock['uri']) || BxDolPage::isLockedFromNoProfile($aBlock['uri'])
-            || preg_match('/{.*?}/', _t($aBlock['title'])))
-            return false;
-
-        if ($aBlock['override_class_name'] === '')
-            return true;
-        $oPage = BxDolPage::getObjectInstance($aBlock['object']);
-        return $oPage && $oPage->isAvailablePage() === true && $oPage->isVisiblePage() === true;
+        return !BxDolPage::isLockedFromUnauthenticated($aBlock['uri'])
+            && !BxDolPage::isLockedFromNoProfile($aBlock['uri'])
+            && !preg_match('/{.*?}/', _t($aBlock['title']));
     }
 
     function displaySearchUnit($aData)

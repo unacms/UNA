@@ -460,7 +460,7 @@ class BxElsModule extends BxBaseModGeneralModule
 
         foreach($aTypes as $sType) {
             if ($sType === 'sys_pages') {
-                if (!isset(BxDolSearch::getSections()['sys_pages']) || !$this->indexPages())
+                if (!isset(BxDolSearch::getSections()['sys_pages']) || !$this->indexPages($sIndex))
                     return false;
                 continue;
             }
@@ -499,9 +499,13 @@ class BxElsModule extends BxBaseModGeneralModule
         return isset($aData['hits']['hits']) ? array_column($aData['hits']['hits'], '_id') : null;
     }
 
-    protected function indexPages()
+    protected function indexPages($sIndex)
     {
-        $sPath = '/' . $this->_oConfig->getIndex() . '@sys_pages';
+        // Rebuilding also prunes old documents. Accept only one explicit index prefix.
+        if (!is_string($sIndex) || !preg_match('/^[a-z0-9][a-z0-9._-]*$/D', $sIndex))
+            return false;
+
+        $sPath = '/' . $sIndex . '@sys_pages';
         if (!$this->_oApi->api($sPath . '/_mapping')) {
             $aCreated = $this->_oApi->api($sPath, ['mappings' => [
                 '_source' => ['enabled' => false],
