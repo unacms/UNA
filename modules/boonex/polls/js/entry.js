@@ -112,6 +112,35 @@ BxPollsEntry.prototype.changeBlock = function(oLink, sBlock, mixedContent, onCom
     );
 };
 
+BxPollsEntry.prototype.submitBallot = function(form, salt) {
+    var self = this, $form = $(form), $button = $form.find('button[type=submit]'), $error = $form.find('[role=alert]');
+    if (!$button.length || $button.prop('disabled'))
+        return false;
+
+    $button.prop('disabled', true);
+    $error.prop('hidden', true);
+    var payload = $form.serializeArray();
+    if ($form.find('input[type=radio]:checked').length)
+        payload = payload.filter(function(field) { return field.name !== 'write_in'; });
+
+    $.post(this._sActionsUrl + 'submit_ballot', payload, null, 'json').done(function(data) {
+        if (data && data.code === 0) {
+            self.onVote(form, data, Number(form.elements.content_id.value), salt);
+            return;
+        }
+        if (data && data.csrf_token)
+            form.elements.csrf_token.value = data.csrf_token;
+        if (data && data.message)
+            $error.text(data.message);
+        $error.prop('hidden', false);
+        $button.prop('disabled', false);
+    }).fail(function() {
+        $error.prop('hidden', false);
+        $button.prop('disabled', false);
+    });
+    return false;
+};
+
 BxPollsEntry.prototype.onVote = function(oLink, oData, iContentId, sSalt) {
     //--- Check for block submenu (tabs)
     var oMenuLink = $('#' + this._aHtmlIds['block_link_results'] + sSalt);

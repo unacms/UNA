@@ -1632,7 +1632,7 @@ export interface paths {
         put?: never;
         /**
          * Ask a question with its answers
-         * @description Through the site's poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are 2 to 10 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site's form sets it by default. It shows in the feeds as the site's alerts put it there, with `Item.poll`.
+         * @description Through the site's poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are at least 2 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site's form sets it by default. It shows in the feeds as the site's alerts put it there, with `Item.poll`.
          */
         post: operations["createPoll"];
         delete?: never;
@@ -1674,8 +1674,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Vote for one of a poll's answers
-         * @description Through the site's vote of that answer: one answer per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.
+         * Submit one ballot
+         * @description Send `option_id` for one answer or `option_ids` for multiple answers when enabled. A `write_in` counts as one selection and becomes visible to readers of this poll. One ballot per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.
          */
         put: operations["votePoll"];
         post?: never;
@@ -4533,8 +4533,12 @@ export interface components {
         NewPoll: {
             /** @description Plain text, each line a paragraph */
             question: string;
-            /** @description 2 to 10 answers, in display order, none given twice */
+            /** @description At least two answers, in display order, none given twice */
             options: string[];
+            /** @default false */
+            multiple_answers?: boolean;
+            /** @default false */
+            allow_write_in?: boolean;
             /**
              * @description Show counts only to people who voted
              * @default false
@@ -4949,7 +4953,7 @@ export interface components {
             reactions: number;
             views: number;
         };
-        /** @description A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll's), null when the Timeline shows none. One answer per voter, never changed: `voters` is the sum of the votes. */
+        /** @description A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll's), null when the Timeline shows none. One ballot per voter. Multiple answers still count as one voter. */
         Poll: {
             id: components["schemas"]["Id"];
             /** @description The Item that shows it (GET /content/{id}); null when the Timeline shows none */
@@ -4967,6 +4971,8 @@ export interface components {
             options: components["schemas"]["PollOption"][];
             /** @description How many people voted; always shown */
             voters: number;
+            multiple_answers?: boolean;
+            allow_write_in?: boolean;
             /** @description The counts are shown only to people who voted */
             hidden_results: boolean;
             /** @description Whether the options' `votes` are filled for this viewer */
@@ -5018,7 +5024,8 @@ export interface components {
         };
         /** @description The viewer's part in a poll; null for guests. */
         PollViewer: {
-            /** @description The option they chose; null before they voted */
+            voted_options?: components["schemas"]["Id"][];
+            /** @description The first selected answer, null before voting */
             voted: components["schemas"]["Id"] | null;
             /** @description They have not voted, the poll is published and approved, and their membership level may vote in polls. A vote is never changed or taken back */
             can_vote: boolean;
@@ -5027,9 +5034,11 @@ export interface components {
         };
         /** @description A vote in a poll. */
         PollVote: {
+            option_ids?: components["schemas"]["Id"][];
+            write_in?: string;
             /** @description One of the poll's `options` */
-            option_id: components["schemas"]["Id"];
-        };
+            option_id?: components["schemas"]["Id"];
+        } | unknown | unknown | unknown;
         /** @description A post of the Posts module, with its `content_id`, `module` and `url`. Its comments and reactions are those of the Item `content_id` (GET and POST /content/{content_id}/comments, PUT /content/{content_id}/reaction); the feeds' Item of a post names it (`Item.entry_id`). */
         Post: {
             id: components["schemas"]["Id"];

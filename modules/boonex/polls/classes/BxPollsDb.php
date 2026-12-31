@@ -60,12 +60,13 @@ class BxPollsDb extends BxBaseModTextDb
         return $aResult;
     }
 
-    /**
-     * The answer a profile chose in each of these polls, in one query (a poll takes one answer
-     * per voter: isPerformed). Polls the profile did not answer are left out.
-     * @return array poll id => answer id
-     */
+    /** First answer for older clients. */
     public function getPerformedValuesByEntries($aEntryIds, $iAuthorId)
+    {
+        return array_map(static fn($aIds) => $aIds[0], $this->getBallotsByEntries($aEntryIds, $iAuthorId));
+    }
+
+    public function getBallotsByEntries($aEntryIds, $iAuthorId)
     {
         $CNF = &$this->_oConfig->CNF;
 
@@ -76,10 +77,113 @@ class BxPollsDb extends BxBaseModTextDb
         $aResult = [];
         $sQuery = "SELECT `tse`.`entry_id`, `tt`.`object_id` FROM `" . $CNF['TABLE_VOTES_SUBENTRIES_TRACK'] . "` AS `tt` INNER JOIN `" . $CNF['TABLE_SUBENTRIES'] . "` AS `tse` ON `tse`.`id`=`tt`.`object_id` WHERE `tse`.`entry_id` IN (" . $this->implode_escape($aEntryIds) . ") AND `tt`.`author_id`=:author_id ORDER BY `tt`.`id` ASC";
         foreach($this->getAll($sQuery, ['author_id' => (int)$iAuthorId]) as $aRow)
-            if(!isset($aResult[(int)$aRow['entry_id']]))
-                $aResult[(int)$aRow['entry_id']] = (int)$aRow['object_id'];
+            $aResult[(int)$aRow['entry_id']][] = (int)$aRow['object_id'];
 
         return $aResult;
+    }
+
+    /** Count each voter once across all their selections in a poll. */
+    public function getVoterCounts($aIds)
+    {
+        if (!$aIds)
+            return [];
+
+        $CNF = &$this->_oConfig->CNF;
+        return $this->getPairs("SELECT s.entry_id, COUNT(DISTINCT t.author_id, IF(t.author_id = 0, t.author_nip, 0)) AS voters
+            FROM `{$CNF['TABLE_SUBENTRIES']}` s JOIN `{$CNF['TABLE_VOTES_SUBENTRIES_TRACK']}` t ON t.object_id = s.id
+            WHERE s.entry_id IN (" . $this->implode_escape(array_map('intval', $aIds)) . ") GROUP BY s.entry_id", 'entry_id', 'voters');
+    }
+
+    /** The same database lock protects ballot writes and author edits on every storage engine. */
+    public function withPollLock($iEntry, callable $fn)
+    {
+        $sKey = "CONCAT('poll:', MD5(DATABASE()), ':', :id)";
+        $aParams = ['id' => (int)$iEntry];
+        if ((int)$this->getOne("SELECT GET_LOCK($sKey, 5)", $aParams) !== 1)
+            return false;
+        try {
+            $this->_forgetScopedSubentries();
+            return $fn();
+        } finally {
+            $this->getOne("SELECT RELEASE_LOCK($sKey)", $aParams);
+            $this->_forgetScopedSubentries();
+        }
+    }
+
+    public function recordBallot($aEntry, $iAuthor, $iIp, $aIds, $sNew, $iValue)
+    {
+        $iEntry = (int)$aEntry['id'];
+        return $this->withPollLock($iEntry, function () use ($iEntry, $aEntry, $iAuthor, $iIp, $aIds, $sNew, $iValue) {
+            $aLocked = $this->getContentInfoById($iEntry, true);
+            foreach (['status', 'status_admin', 'allow_view_to', 'author', 'multiple_answers', 'allow_write_in'] as $sField)
+                if (!$aLocked || $aLocked[$sField] != $aEntry[$sField])
+                    return false;
+
+            $aRows = $this->getSubentriesByEntries([$iEntry])[$iEntry] ?? [];
+            if (!$aRows || array_diff($aIds, array_column($aRows, 'id')))
+                return false;
+            if ($this->isPerformed($iEntry, $iAuthor, $iIp))
+                return ['duplicate' => true];
+
+            $iNew = 0;
+            if ($sNew !== '') {
+                $sKey = mb_strtolower($sNew);
+                foreach ($aRows as $aRow)
+                    if (mb_strtolower(trim($aRow['title'])) === $sKey)
+                        return false;
+                if (!$this->insertSubentry(['entry_id' => $iEntry, 'title' => $sNew, 'order' => max(array_column($aRows, 'order')) + 1]))
+                    return false;
+                $iNew = (int)$this->lastId();
+                $aIds[] = $iNew;
+            }
+
+            $aTracks = [];
+            try {
+                $aTracks = $this->_storeSelections($iEntry, $iAuthor, $iIp, $aIds, $iValue);
+                return $aTracks ? ['tracks' => $aTracks] : false;
+            } finally {
+                if (!$aTracks && $iNew)
+                    $this->deleteSubentry(['id' => $iNew, 'entry_id' => $iEntry, 'votes' => 0]);
+            }
+        });
+    }
+
+    /** Write all selections together. Increment both sets of counters in one joined update. */
+    protected function _storeSelections($iEntry, $iAuthor, $iIp, $aIds, $iValue)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $sVotes = $CNF['TABLE_VOTES_SUBENTRIES'];
+        $sTrack = $CNF['TABLE_VOTES_SUBENTRIES_TRACK'];
+        $sOptions = $CNF['TABLE_SUBENTRIES'];
+        $sIds = $this->implode_escape($aIds);
+        $sAnswers = "FROM `$sOptions` WHERE entry_id=:entry AND id IN ($sIds)";
+        $aParams = ['entry' => $iEntry, 'value' => (int)$iValue];
+        $aVoter = ['author' => $iAuthor, 'ip' => $iIp];
+        $sWhere = "object_id IN ($sIds) AND author_id=:author AND author_nip=:ip";
+        if ($this->query("INSERT IGNORE INTO `$sVotes` (object_id) SELECT id $sAnswers", ['entry' => $iEntry]) === false)
+            return false;
+
+        $bCounted = false;
+        try {
+            if ((int)$this->query("INSERT INTO `$sTrack` (object_id, author_id, author_nip, `value`, `date`)
+                SELECT id, :author, :ip, :value, :time $sAnswers", $aParams + $aVoter + ['time' => time()]) !== count($aIds))
+                return false;
+
+            $aTracks = $this->getPairs("SELECT object_id, id FROM `$sTrack` WHERE $sWhere", 'object_id', 'id', $aVoter);
+            if (count($aTracks) !== count($aIds))
+                return false;
+            $iChanged = $this->query("UPDATE `$sOptions` s JOIN `$sVotes` v ON v.object_id = s.id
+                SET v.`count`=v.`count`+1, v.`sum`=v.`sum`+:value, s.votes=s.votes+1, s.rate=:rate
+                WHERE s.entry_id=:entry AND s.id IN ($sIds)", $aParams + ['rate' => (int)$iValue]);
+            $bCounted = (int)$iChanged === 2 * count($aIds);
+            return $bCounted ? $aTracks : false;
+        } finally {
+            if (!$bCounted) {
+                $this->query("DELETE FROM `$sTrack` WHERE $sWhere", $aVoter);
+                $this->query("DELETE FROM `$sVotes` WHERE object_id IN ($sIds) AND `count`=0");
+            }
+            $this->_forgetScopedRows($sVotes);
+        }
     }
 
     /**
@@ -284,14 +388,17 @@ class BxPollsDb extends BxBaseModTextDb
         return $this->query($sSql);
     }
 
-    public function deleteSubentryById($mixedId)
+    public function deleteSubentryById($mixedId, $aWhere = [])
     {
+        $this->_forgetScopedSubentries();
         $CNF = &$this->_oConfig->CNF;
 
         if(!is_array($mixedId))
             $mixedId = array($mixedId);
 
         $sSql = "DELETE FROM `" . $CNF['TABLE_SUBENTRIES'] . "` WHERE `id` IN (" . $this->implode_escape($mixedId) . ")";
+        if ($aWhere)
+            $sSql .= ' AND ' . $this->arrayToSQL($aWhere, ' AND ');
         return $this->query($sSql);
     }
 }

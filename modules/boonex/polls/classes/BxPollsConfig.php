@@ -29,6 +29,7 @@ class BxPollsConfig extends BxBaseModTextConfig
             // database tables
             'TABLE_ENTRIES' => $aModule['db_prefix'] . 'entries',
             'TABLE_SUBENTRIES' => $aModule['db_prefix'] . 'subentries',
+            'TABLE_VOTES_SUBENTRIES' => $aModule['db_prefix'] . 'votes_subentries',
             'TABLE_VOTES_SUBENTRIES_TRACK' => $aModule['db_prefix'] . 'votes_subentries_track',
             'TABLE_ENTRIES_FULLTEXT' => 'title_text',
 
@@ -45,6 +46,8 @@ class BxPollsConfig extends BxBaseModTextConfig
             'FIELD_ALLOW_VIEW_TO' => 'allow_view_to',
             'FIELD_CF' => 'cf',
             'FIELD_ANONYMOUS_VOTING' => 'anonymous',
+            'FIELD_MULTIPLE_ANSWERS' => 'multiple_answers',
+            'FIELD_ALLOW_WRITE_IN' => 'allow_write_in',
             'FIELD_HIDDEN_RESULTS' => 'hidden_results',
             'FIELD_PHOTO' => 'pictures',
             'FIELD_THUMB' => 'thumb',

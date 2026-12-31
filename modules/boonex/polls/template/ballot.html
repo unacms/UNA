@@ -1,0 +1,32 @@
+<div id="__html_id__" class="bx-polls-content bx-polls-subentries">
+    <form method="post" onchange="if (event.target.type === 'radio' &amp;&amp; this.elements.write_in) this.elements.write_in.value = ''"
+          onsubmit="return __entry__.submitBallot(this, '__salt__')">
+        <input type="hidden" name="content_id" value="__content_id__" />
+        <fieldset class="min-w-0" __disabled__>
+            <legend class="bx-def-font-grayed">__instructions__</legend>
+            <bx_repeat:choices>
+                <label class="flex items-center gap-2 bx-def-margin-top-auto">
+                    <input type="__type__" name="option_ids[]" value="__id__" />
+                    <span class="min-w-0 break-words">__title__</span>
+                </label>
+            </bx_repeat:choices>
+            <bx_if:write_in>
+                <label class="block bx-def-margin-top">
+                    <bx_text:_bx_polls_ballot_write />
+                    <input class="bx-form-input-text w-full" type="text" name="write_in" maxlength="255"
+                        oninput="if (this.value.trim()) $(this.form).find('input[type=radio]').prop('checked', false)" />
+                </label>
+            </bx_if:write_in>
+            <bx_if:show_public>
+                <div class="bx-polls-content-info bx-def-margin-top bx-def-font-small bx-def-font-grayed">
+                    <bx_text:_bx_polls_msg_public_voting />
+                </div>
+            </bx_if:show_public>
+            <bx_if:submit>
+                <input type="hidden" name="csrf_token" value="__csrf_token__" />
+                <div role="alert" class="bx-def-margin-top" hidden><bx_text:_bx_polls_ballot_error /></div>
+                <button type="submit" class="bx-btn bx-def-margin-top"><bx_text:_bx_polls_ballot_vote /></button>
+            </bx_if:submit>
+        </fieldset>
+    </form>
+</div>

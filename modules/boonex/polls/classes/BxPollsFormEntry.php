@@ -50,13 +50,12 @@ class BxPollsFormEntry extends BxBaseModTextFormEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         if(isset($this->aInputs[$CNF['FIELD_SUBENTRIES']]) && !empty($aValues['id'])) {
-            $aSubentries = $this->_oModule->_oDb->getSubentries(array(
-                'type' => 'entry_id_pairs',
-                'entry_id' => $aValues['id']
-            ));
-
-            $this->aInputs[$CNF['FIELD_SUBENTRIES']]['value'] = array_values($aSubentries);
-            $this->aInputs[$CNF['FIELD_SUBENTRIES']]['value_ids'] = array_keys($aSubentries);
+            $aRows = $this->_oModule->_oDb->getSubentries(['type' => 'entry_id', 'entry_id' => $aValues['id']]);
+            $sField = $CNF['FIELD_SUBENTRIES'];
+            $this->aInputs[$sField]['value'] = array_column($aRows, 'title');
+            $this->aInputs[$sField]['value_ids'] = array_column($aRows, 'id');
+            if ($this->_oModule->usesBallot($aValues))
+                $this->aInputs[$sField]['locked'] = array_column($aRows, 'votes', 'id');
         }
 
         return parent::initChecker($aValues, $aSpecificValues);
@@ -77,11 +76,15 @@ class BxPollsFormEntry extends BxBaseModTextFormEntry
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        $iResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
+        $fnUpdate = function () use ($iContentId, $aValsToAdd, &$aTrackTextFieldsChanges, $CNF) {
+            $iResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
+            if ($iResult !== false)
+                $this->processSubentriesUpdate($CNF['FIELD_SUBENTRIES'], $iContentId);
 
-        $this->processSubentriesUpdate($CNF['FIELD_SUBENTRIES'], $iContentId);
-
-        return $iResult;
+            return $iResult;
+        };
+        $aEntry = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        return $this->_oModule->usesBallot($aEntry) ? $this->_oModule->_oDb->withPollLock($iContentId, $fnUpdate) : $fnUpdate();
     }
 
     public function getCleanValue ($sName)
@@ -123,19 +126,26 @@ class BxPollsFormEntry extends BxBaseModTextFormEntry
         if(!isset($this->aInputs[$sField]))
             return true;
 
-        $aSubentriesIds = $this->getCleanValue($sField . '_ids');
+        $aSubentriesIds = $this->getCleanValue($sField . '_ids') ?: [];
         $aSubentriesValues = $this->getCleanValue($sField);
 
-        //--- Remove deleted
-        $aSubentriesDb = $this->_oModule->_oDb->getSubentries(array('type' => 'entry_id_pairs', 'entry_id' => $iContentId));
-        $this->_oModule->_oDb->deleteSubentryById(array_diff(array_keys($aSubentriesDb), $aSubentriesIds));
+        // A stale edit form must not drop a write-in or change what a ballot means.
+        $aEntry = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        $aWhere = ['entry_id' => (int)$iContentId];
+        if ($this->_oModule->usesBallot($aEntry))
+            $aWhere['votes'] = 0;
+        $aSubentriesDb = $this->_oModule->_oDb->getSubentries(['type' => 'entry_id_pairs', 'entry_id' => $iContentId]);
+        $aRemoved = array_diff(array_keys($aSubentriesDb), $aSubentriesIds);
+        if ($aRemoved)
+            $this->_oModule->_oDb->deleteSubentryById($aRemoved, $aWhere);
 
-        //--- Update existed and remove empty
-        foreach($aSubentriesIds as $iIndex => $iId)
-            if($aSubentriesValues[$iIndex] != '' && get_mb_len($aSubentriesValues[$iIndex]) > 0)
-                $this->_oModule->_oDb->updateSubentry(array('title' => bx_process_input($aSubentriesValues[$iIndex])), array('id' => (int)$iId));
-            else 
-                $this->_oModule->_oDb->deleteSubentry(array('id' => (int)$iId));
+        foreach ($aSubentriesIds as $iIndex => $iId) {
+            $aOption = $aWhere + ['id' => (int)$iId];
+            if (($aSubentriesValues[$iIndex] ?? '') !== '')
+                $this->_oModule->_oDb->updateSubentry(['title' => bx_process_input($aSubentriesValues[$iIndex])], $aOption);
+            else
+                $this->_oModule->_oDb->deleteSubentry($aOption);
+        }
 
         //--- Add new
         $iSubentriesIds = count($aSubentriesIds);
@@ -169,7 +179,10 @@ class BxPollsFormEntry extends BxBaseModTextFormEntry
         if(!empty($aInput['value']) && is_array($aInput['value'])) {
             $aTmplVarsSubentries = array();
             foreach($aInput['value'] as $iKey => $sValue) {
-                $sInput = $this->genCustomInputSubentriesText($aInput, $sValue);
+                $aOption = $aInput;
+                if (!empty($aInput['locked'][$aInput['value_ids'][$iKey] ?? 0]))
+                    $aOption['attrs']['readonly'] = 'readonly';
+                $sInput = $this->genCustomInputSubentriesText($aOption, $sValue);
                 if(!empty($aInput['value_ids'][$iKey]))
                     $sInput .= $this->genCustomInputSubentriesHidden($aInput, (int)$aInput['value_ids'][$iKey]);
 

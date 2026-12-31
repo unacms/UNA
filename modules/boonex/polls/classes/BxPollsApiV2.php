@@ -17,11 +17,9 @@
  * of its Item (`content_id`), and a feed item of a poll carries it as `Item.poll`
  * (apiV2ItemPolls), so a client votes in place.
  *
- * A vote goes through the module's vote object of the answer (bx_polls_subentries), so its
- * checks, counters and alerts are the site's: one answer per voter and poll, never taken back
- * (the object's IsUndo is off, and its isPerformed covers every answer of the poll), which is
- * a single `option_id`. Results are shown to everyone unless the poll hides them until
- * one has voted, as the site's results block decides.
+ * Single-answer polls keep the answer vote object. For multiple answers and write-ins,
+ * the module commits one ballot and raises the usual alerts for its selected answers.
+ * Hidden results become visible once the viewer submits the ballot.
  */
 class BxPollsApiV2 extends BxBaseModTextApiV2
 {
@@ -30,16 +28,16 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
     const API_NOUN = 'poll';
     const API_NOUN_PLURAL = 'polls';
 
-    /** How many answers a new poll may have (NewPoll: 2 to 10). */
+    /** How many answers a new poll may have (NewPoll: at least 2). */
     const MIN_OPTIONS = 2;
-    const MAX_OPTIONS = 10;
     /** The longest answer the module keeps (its subentries' title column). */
     const OPTION_LENGTH = 255;
     const QUESTION_LENGTH = 5000;
 
-    /** A page's answers (poll id => rows) and the viewer's votes (poll id => answer id): _primeMedia. */
+    /** A page's answers (poll id => rows) and the viewer's votes (poll id => answer ids): _primeMedia. */
     protected $_aOptions = [];
     protected $_aVoted = [];
+    protected $_aCounts = [];
     /** Whether the viewer's level may vote, once per request (the module's ACL check). */
     protected $_mCanVote = null;
 
@@ -103,7 +101,7 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
 
     #[BxDolApiV2Operation(method: 'POST', path: '/polls', id: 'createPoll', tag: 'polls', auth: 'required',
         summary: 'Ask a question with its answers',
-        description: 'Through the site\'s poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are 2 to 10 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site\'s form sets it by default. It shows in the feeds as the site\'s alerts put it there, with `Item.poll`.',
+        description: 'Through the site\'s poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are at least 2 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site\'s form sets it by default. It shows in the feeds as the site\'s alerts put it there, with `Item.poll`.',
         body: 'NewPoll', responses: [201 => 'Poll', 403 => null, 422 => null])]
     public function createPoll(BxDolApiV2Request $oReq)
     {
@@ -136,6 +134,14 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
         if (!empty($aBody['hidden_results']))
             $aValues[$CNF['FIELD_HIDDEN_RESULTS']] = 1;
 
+        foreach (['multiple_answers', 'allow_write_in'] as $sFlag) {
+            if (!array_key_exists($sFlag, $aBody))
+                continue;
+            if (!is_bool($aBody[$sFlag]) || ($aBody[$sFlag] && !isset($oForm->aInputs[$sFlag])))
+                throw BxDolApiV2Problem::validation([['field' => $sFlag, 'code' => 'invalid', 'message' => 'Use a boolean for an enabled poll setting']]);
+            $aValues[$sFlag] = (int)$aBody[$sFlag];
+        }
+
         $aContent = $this->_add($iViewerId, $aValues, [], [
             $CNF['FIELD_TEXT'] => 'question',
             $CNF['FIELD_SUBENTRIES'] => 'options',
@@ -146,8 +152,8 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
     }
 
     #[BxDolApiV2Operation(method: 'PUT', path: '/polls/{id}/vote', id: 'votePoll', tag: 'polls', auth: 'required',
-        summary: 'Vote for one of a poll\'s answers',
-        description: 'Through the site\'s vote of that answer: one answer per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.',
+        summary: 'Submit one ballot',
+        description: 'Send `option_id` for one answer or `option_ids` for multiple answers when enabled. A `write_in` counts as one selection and becomes visible to readers of this poll. One ballot per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.',
         body: 'PollVote', responses: [200 => 'Poll', 403 => null, 404 => null, 409 => null, 422 => null])]
     public function votePoll(BxDolApiV2Request $oReq)
     {
@@ -159,6 +165,27 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
             throw new BxDolApiV2Problem(409, 'not_open', 'This poll is not open for votes');
         $CNF = &$this->_oModule->_oConfig->CNF;
         $iId = (int)$aContent[$CNF['FIELD_ID']];
+
+        $aBody = $oReq->body();
+        if (array_key_exists('option_ids', $aBody) && array_key_exists('option_id', $aBody))
+            throw new BxDolApiV2Problem(422, 'invalid_ballot', 'Use either option_id or option_ids');
+
+        if ($this->_oModule->usesBallot($aContent)) {
+            $aChoices = array_key_exists('option_id', $aBody) ? [$aBody['option_id']] : ($aBody['option_ids'] ?? []);
+            $aResult = $this->_oModule->submitBallot($iId, $aChoices, $aBody['write_in'] ?? '');
+            if ($aResult['code'] === 403)
+                throw BxDolApiV2Problem::forbidden('Voting is unavailable');
+            if ($aResult['code'] === 409)
+                throw new BxDolApiV2Problem(409, 'already_voted', 'The viewer has voted in this poll');
+            if ($aResult['code'])
+                throw new BxDolApiV2Problem(422, 'invalid_ballot', BxDolApiV2Map::text($aResult['message']));
+
+            unset($this->_aOptions[$iId], $this->_aVoted[$iId], $this->_aCounts[$iId]);
+            return $this->_one($aContent, $iViewerId);
+        }
+
+        if (array_key_exists('option_ids', $aBody) || array_key_exists('write_in', $aBody))
+            throw new BxDolApiV2Problem(422, 'invalid_ballot', 'Use option_id to select one existing answer');
 
         $mOption = $oReq->body()['option_id'] ?? null;
         $iOption = is_scalar($mOption) && preg_match('/^[1-9]\d{0,18}$/', (string)$mOption) ? (int)$mOption : 0;
@@ -214,14 +241,18 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
      */
 
     /**
-     * A new poll's answers: 2 to 10 strings, trimmed, none empty, too long or given twice.
+     * A new poll's answers: at least 2 strings, trimmed, none empty, too long or given twice.
      */
     protected function _optionsParam($mOptions)
     {
         if (!is_array($mOptions) || !array_is_list($mOptions))
-            throw BxDolApiV2Problem::validation([['field' => 'options', 'code' => 'required', 'message' => 'Send ' . self::MIN_OPTIONS . ' to ' . self::MAX_OPTIONS . ' answers']]);
-        if (count($mOptions) < self::MIN_OPTIONS || count($mOptions) > self::MAX_OPTIONS)
-            throw BxDolApiV2Problem::validation([['field' => 'options', 'code' => count($mOptions) < self::MIN_OPTIONS ? 'too_few' : 'too_many', 'message' => 'A poll has ' . self::MIN_OPTIONS . ' to ' . self::MAX_OPTIONS . ' answers']]);
+            throw BxDolApiV2Problem::validation([['field' => 'options', 'code' => 'required', 'message' => 'Send at least two answers']]);
+        if (count($mOptions) < self::MIN_OPTIONS)
+            throw BxDolApiV2Problem::validation([['field' => 'options', 'code' => 'too_few', 'message' => 'A poll needs at least two answers']]);
+        // New polls must still be manageable through the site's PHP form.
+        $iLimit = (int)ini_get('max_input_vars');
+        if ($iLimit > 0 && count($mOptions) * 2 >= $iLimit)
+            throw BxDolApiV2Problem::validation([['field' => 'options', 'code' => 'too_many', 'message' => 'Too many answers for the site form']]);
 
         $aOptions = [];
         $aSeen = [];
@@ -266,9 +297,11 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
         $aIds = array_map('intval', array_column($aContents, $CNF['FIELD_ID']));
         $this->_aOptions = $this->_oModule->_oDb->getSubentriesByEntries($aIds) + $this->_aOptions;
         $iViewerId = (int)bx_get_logged_profile_id();
-        $aVoted = $this->_oModule->_oDb->getPerformedValuesByEntries($aIds, $iViewerId);
+        $aVoted = $this->_oModule->_oDb->getBallotsByEntries($aIds, $iViewerId);
+        $aMultiple = array_column(array_filter($aContents, static fn($a) => !empty($a['multiple_answers'])), $CNF['FIELD_ID']);
+        $this->_aCounts = $this->_oModule->_oDb->getVoterCounts($aMultiple) + array_fill_keys($aMultiple, 0) + $this->_aCounts;
         foreach ($aIds as $iId)
-            $this->_aVoted[$iId] = $aVoted[$iId] ?? 0;
+            $this->_aVoted[$iId] = $aVoted[$iId] ?? [];
 
         $aFiles = array_values(array_filter(array_map('intval', array_column($aContents, $CNF['FIELD_THUMB']))));
         if ($aFiles && !empty($CNF['OBJECT_STORAGE']) && ($oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']))) {
@@ -308,8 +341,9 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
         if (!array_key_exists($iId, $this->_aOptions))
             $this->_aOptions += $this->_oModule->_oDb->getSubentriesByEntries([$iId]);
         if (!array_key_exists($iId, $this->_aVoted))
-            $this->_aVoted[$iId] = $this->_oModule->_oDb->getPerformedValuesByEntries([$iId], $iViewerId)[$iId] ?? 0;
-        $iVoted = $iViewerId ? (int)$this->_aVoted[$iId] : 0;
+            $this->_aVoted[$iId] = $this->_oModule->_oDb->getBallotsByEntries([$iId], $iViewerId)[$iId] ?? [];
+        $aVoted = $iViewerId ? $this->_aVoted[$iId] : [];
+        $iVoted = (int)($aVoted[0] ?? 0);
 
         $bHidden = (int)($aContent[$CNF['FIELD_HIDDEN_RESULTS']] ?? 0) === 1;
         // the site's results block: shown unless they are hidden from who has not voted
@@ -326,6 +360,9 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
             ];
         }
 
+        if (!empty($aContent['multiple_answers']))
+            $iVoters = (int)($this->_aCounts[$iId] ?? $this->_oModule->_oDb->getVoterCounts([$iId])[$iId] ?? 0);
+
         $iThumb = (int)($aContent[$CNF['FIELD_THUMB']] ?? 0);
         $iAdded = (int)$aContent[$CNF['FIELD_ADDED']];
         $iChanged = (int)($aContent[$CNF['FIELD_CHANGED']] ?? 0);
@@ -337,7 +374,8 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
             'question' => BxDolApiV2Map::text($sHtml),
             'text_html' => $this->_bFull ? $sHtml : null,
             'options' => $aOptions,
-            // one answer per voter: the votes are the voters
+            'multiple_answers' => !empty($aContent['multiple_answers']),
+            'allow_write_in' => !empty($aContent['allow_write_in']),
             'voters' => $iVoters,
             'hidden_results' => $bHidden,
             'results_visible' => $bResults,
@@ -354,6 +392,7 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
             ],
             'url' => $this->_entryUrl($iId),
             'viewer' => $iViewerId ? [
+                'voted_options' => array_map([BxDolApiV2Map::class, 'id'], $aVoted),
                 'voted' => BxDolApiV2Map::idOrNull($iVoted),
                 'can_vote' => $this->_canVote($aContent, $iVoted, $iViewerId),
                 'can_delete' => $this->_oModule->checkAllowedDelete($aContent) === CHECK_ACTION_RESULT_ALLOWED,
@@ -374,9 +413,11 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
             'PollVote' => [
                 'type' => 'object',
                 'additionalProperties' => false,
-                'required' => ['option_id'],
+                'anyOf' => [['required' => ['option_id']], ['required' => ['option_ids']], ['required' => ['write_in']]],
                 'description' => 'A vote in a poll.',
                 'properties' => [
+                    'option_ids' => ['type' => 'array', 'items' => $aId, 'uniqueItems' => true, 'minItems' => 1],
+                    'write_in' => ['type' => 'string', 'minLength' => 1, 'maxLength' => self::OPTION_LENGTH],
                     'option_id' => $aId + ['description' => 'One of the poll\'s `options`'],
                 ],
             ],
@@ -387,7 +428,9 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
                 'description' => 'A new poll, with who sees it (a poll is an entry of its own, not one put on another item).',
                 'properties' => [
                     'question' => ['type' => 'string', 'minLength' => 1, 'maxLength' => self::QUESTION_LENGTH, 'description' => 'Plain text, each line a paragraph'],
-                    'options' => ['type' => 'array', 'minItems' => self::MIN_OPTIONS, 'maxItems' => self::MAX_OPTIONS, 'items' => ['type' => 'string', 'minLength' => 1, 'maxLength' => self::OPTION_LENGTH], 'description' => self::MIN_OPTIONS . ' to ' . self::MAX_OPTIONS . ' answers, in display order, none given twice'],
+                    'options' => ['type' => 'array', 'minItems' => self::MIN_OPTIONS, 'items' => ['type' => 'string', 'minLength' => 1, 'maxLength' => self::OPTION_LENGTH], 'description' => 'At least two answers, in display order, none given twice'],
+                    'multiple_answers' => ['type' => 'boolean', 'default' => false],
+                    'allow_write_in' => ['type' => 'boolean', 'default' => false],
                     'hidden_results' => ['type' => 'boolean', 'default' => false, 'description' => 'Show counts only to people who voted'],
                     'audience' => ['type' => 'string', 'enum' => ['public', 'members', 'friends', 'private'], 'default' => 'public', 'description' => 'v2 only. One of GET /api/v2 `modules` `audiences`'],
                     'context_id' => $aIdOrNull + ['description' => 'v2 only. A group (or other context) to put it in; not with `audience`'],

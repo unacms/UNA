@@ -94,6 +94,69 @@ class ApiV2PollsTest extends ApiV2TestCase
         $this->assertNull((new BxPollsApiV2())->apiV2ItemPolls('bx_posts', [1]));
     }
 
+    public function testOneBallotWithMultipleSelectionsAndAWriteIn(): void
+    {
+        [$iViewer, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aOther = ['Authorization' => 'Bearer ' . $this->profileToken($this->ordinaryProfileIdOtherThan([$iViewer]))];
+        $aPoll = $this->makePoll($aAuth, 'ApiV2Test languages', ['English', 'French', 'German'], [
+            'multiple_answers' => true, 'allow_write_in' => true, 'hidden_results' => true
+        ]);
+        $this->assertTrue($aPoll['multiple_answers']);
+        $this->assertTrue($aPoll['allow_write_in']);
+        $aIds = array_column($aPoll['options'], 'id');
+        $sPath = 'polls/' . $aPoll['id'];
+        $oVote = BxDolVote::getObjectInstance('bx_polls_subentries', (int)$aIds[0]);
+        $this->assertSame(BX_DOL_OBJECT_ERR_CANNOT_PERFORM, $oVote->vote(['value' => $oVote->getValue()])['code']);
+        $this->assertSame(401, $this->vote([], $aPoll['id'], $aIds[0])['status']);
+        $fVote = fn($aBody) => $this->http('PUT', $sPath . '/vote', $aOther + ['Content-Type' => 'application/json'], json_encode($aBody));
+        $aForeign = $this->makePoll($aAuth, 'ApiV2Test other poll');
+        foreach ([
+            [], ['option_ids' => [$aIds[0], $aIds[0]]], ['option_ids' => [false]],
+            ['option_ids' => [$aIds[0], $aForeign['options'][0]['id']], 'write_in' => 'Greek'],
+            ['option_id' => $aIds[1], 'option_ids' => [$aIds[2]]],
+            ['write_in' => ' french '], ['write_in' => '<b>Bad</b>'], ['write_in' => str_repeat('é', 256)]
+        ] as $aInvalid)
+            $this->assertSame(422, $fVote($aInvalid)['status'], json_encode($aInvalid));
+        $a = $fVote(['option_ids' => [$aIds[0], $aIds[2]], 'write_in' => ' Español ']);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $b = $a['json'];
+        $this->assertSame(1, $b['voters']);
+        $this->assertSame([1, 0, 1, 1], array_column($b['options'], 'votes'));
+        $this->assertSame('Español', $b['options'][3]['title']);
+        $this->assertEqualsCanonicalizing([$aIds[0], $aIds[2], $b['options'][3]['id']], $b['viewer']['voted_options']);
+        $this->assertSame($b['viewer']['voted_options'][0], $b['viewer']['voted']);
+        $this->assertFalse($b['viewer']['can_vote']);
+        $this->assertSame(409, $fVote(['write_in' => 'Another'])['status']);
+        $aHidden = $this->http('GET', $sPath, $aAuth)['json'];
+        $this->assertSame([null, null, null, null], array_column($aHidden['options'], 'votes'));
+        $this->assertSame([], $aHidden['viewer']['voted_options']);
+        $a = $this->vote($aAuth, $aPoll['id'], $aIds[0]);
+        $this->assertSame(200, $a['status'], $a['body']);
+        $this->assertSame(2, $a['json']['voters']);
+        $this->assertSame([2, 0, 1, 1], array_column($a['json']['options'], 'votes'));
+    }
+
+    public function testBallotSettingsAreIndependent(): void
+    {
+        [, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        foreach ([[], ['multiple_answers' => true], ['allow_write_in' => true]] as $aSettings) {
+            $aPoll = $this->makePoll($aAuth, 'ApiV2Test independent settings', ['Red','Blue'], $aSettings);
+            $aIds = array_column($aPoll['options'], 'id');
+            $fVote = fn($aBody) => $this->http('PUT', 'polls/' . $aPoll['id'] . '/vote', $aAuth + ['Content-Type' => 'application/json'], json_encode($aBody));
+            $this->assertSame(422, $fVote(['option_id' => $aIds[0], 'write_in' => 'Yellow'])['status']);
+            if (empty($aSettings['allow_write_in']))
+                $this->assertSame(422, $fVote(['write_in' => 'Yellow'])['status']);
+            if (empty($aSettings['multiple_answers']))
+                $this->assertSame(422, $fVote(['option_ids' => $aIds])['status']);
+            if ($aSettings)
+                $this->assertSame(200, $fVote(isset($aSettings['multiple_answers']) ? ['option_ids' => $aIds] : ['write_in' => 'Yellow'])['status']);
+        }
+    }
+
     public function testAskingVotingOnceAndResults(): void
     {
         list($iViewer, $sToken) = $this->userToken();
@@ -103,11 +166,14 @@ class ApiV2PollsTest extends ApiV2TestCase
         $aOther = ['Authorization' => 'Bearer ' . $this->profileToken($iOther)];
         $aJson = $aAuth + ['Content-Type' => 'application/json'];
 
-        // a question and 2 to 10 different answers; guests ask nothing
+        // a question and at least two different answers; guests ask nothing
         $fField = function ($a) { return [$a['status'], $a['json']['errors'][0]['field'] ?? null]; };
         $this->assertSame([422, 'question'], $fField($this->http('POST', 'polls', $aJson, json_encode(['question' => ' ', 'options' => ['a', 'b']]))));
         $this->assertSame([422, 'options'], $fField($this->http('POST', 'polls', $aJson, json_encode(['question' => 'Q?', 'options' => ['only one']]))));
-        $this->assertSame([422, 'options'], $fField($this->http('POST', 'polls', $aJson, json_encode(['question' => 'Q?', 'options' => array_map('strval', range(1, 11))]))));
+        $aLong = $this->makePoll($aAuth, 'ApiV2Test long poll', array_map('strval', range(1, 11)));
+        $this->assertCount(11, $aLong['options']);
+        $this->assertFalse($aLong['multiple_answers']);
+        $this->assertFalse($aLong['allow_write_in']);
         $this->assertSame([422, 'options[1]'], $fField($this->http('POST', 'polls', $aJson, json_encode(['question' => 'Q?', 'options' => ['Same', ' same ']]))));
         $this->assertSame([422, 'options[2]'], $fField($this->http('POST', 'polls', $aJson, json_encode(['question' => 'Q?', 'options' => ['a', 'b', '  ']]))));
         $this->assertSame(401, $this->http('POST', 'polls', ['Content-Type' => 'application/json'], json_encode(['question' => 'Q?', 'options' => ['a', 'b']]))['status']);
@@ -118,7 +184,7 @@ class ApiV2PollsTest extends ApiV2TestCase
         $this->assertSame(['Tuesday', 'Thursday', 'Saturday'], array_column($aPoll['options'], 'title'), 'in their order');
         $this->assertSame([0, 0, 0], array_column($aPoll['options'], 'votes'));
         $this->assertSame([0, false, true, 'public'], [$aPoll['voters'], $aPoll['hidden_results'], $aPoll['results_visible'], $aPoll['audience']]);
-        $this->assertSame(['voted' => null, 'can_vote' => true, 'can_delete' => true], $aPoll['viewer']);
+        $this->assertSame(['voted_options' => [], 'voted' => null, 'can_vote' => true, 'can_delete' => true], $aPoll['viewer']);
         $this->assertNotNull($aPoll['content_id'], 'the feeds show it');
         $sThursday = $aPoll['options'][1]['id'];
 

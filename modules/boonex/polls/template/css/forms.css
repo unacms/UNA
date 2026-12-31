@@ -23,3 +23,6 @@
     display: inline-block;
     float: none;
 }
+.bx-form-input-subentry:has(input[readonly]) .bx-fi-sc-btn {
+    visibility: hidden;
+}
