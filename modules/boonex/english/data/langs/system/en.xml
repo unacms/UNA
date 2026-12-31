@@ -2919,6 +2919,9 @@
 	<string name="_sys_access_denied_to_private_content"><![CDATA[Access denied. This is private content.]]></string>
 	<string name="_sys_actions"><![CDATA[Actions]]></string>
 	<string name="_sys_active"><![CDATA[Active]]></string>
+  <string name="_sys_account_export_help"><![CDATA[Enter your current password to download a JSON file with your account details and basic personal profile fields. Posts, messages and media are excluded.]]></string>
+  <string name="_sys_account_export_submit"><![CDATA[Download JSON]]></string>
+  <string name="_sys_account_export_title"><![CDATA[Download your data]]></string>
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>

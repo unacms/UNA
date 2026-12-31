@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_account_export_help"><![CDATA[Enter your current password to download a JSON file with your account details and basic personal profile fields. Posts, messages and media are excluded.]]></string_add>
+    <string_add name="_sys_account_export_submit"><![CDATA[Download JSON]]></string_add>
+    <string_add name="_sys_account_export_title"><![CDATA[Download your data]]></string_add>
+</resources>
