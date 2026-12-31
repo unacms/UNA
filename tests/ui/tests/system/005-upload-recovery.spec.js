@@ -127,3 +127,30 @@ test("Replacing a cover in progress keeps the new file and aborts the old upload
         release();
     }
 });
+
+test("Timeline waits for a second attachment still being validated", async ({ page }) => {
+    await page.goto("timeline-view-home");
+    const picker = page.locator(attachment);
+    const button = page.locator(submit).first();
+    await picker.evaluate(el => {
+        const pond = FilePond.find(el);
+        pond.beforeAddFile = file => file.filename === "slow.txt"
+            ? new Promise(resolve => { el.finishValidation = () => resolve(true); })
+            : true;
+        pond.on("processfile", () => { el.processed = true; });
+    });
+    let requests = 0;
+    await page.route("**/storage_uploader.php", route =>
+        route.fulfill({ json: { success: true, id: ++requests } })
+    );
+    await picker.locator("input[type=file]").setInputFiles(["fast.txt", "slow.txt"].map(name => ({
+        name,
+        mimeType: "text/plain",
+        buffer: Buffer.from(name),
+    })));
+    await expect.poll(() => picker.evaluate(el => !!el.finishValidation && !!el.processed)).toBe(true);
+    await expect(button).toBeDisabled();
+    await picker.evaluate(el => el.finishValidation());
+    await expect.poll(() => requests).toBe(2);
+    await expect(button).toBeEnabled();
+});

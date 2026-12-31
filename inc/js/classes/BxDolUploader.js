@@ -649,22 +649,15 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         let uploaded = false;
         const start = file => {
             // A replaced file can finish loading after its removal event.
-            if (!this._uploader.getFile(file.id))
+            if (!file || !this._uploader.getFile(file.id))
                 return;
             pending.add(file.id);
             if (!this._isUploadsInProgress)
                 this.onBeforeUpload('');
         };
         const finish = (file, success) => {
-            if (!pending.delete(file.id))
+            if (!file || !pending.delete(file.id))
                 return;
-            // A single-file picker can already contain a replacement before
-            // its add event fires. Keep it in the batch during that handoff.
-            if (!this._isMultiple) {
-                const replacement = this._uploader.getFile();
-                if (replacement && replacement.id !== file.id)
-                    pending.add(replacement.id);
-            }
             uploaded ||= success;
             if (pending.size)
                 return;
@@ -686,6 +679,9 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             maxFiles: this.isMultiple() ? 50 : 1,
             maxFileSize: Math.floor(o.maxFilesize * 1024 * 1024),
             instantUpload: true,
+            // FilePond initializes all selections before it delivers queued
+            // completions. Count replacements and siblings during validation.
+            oninitfile: start,
             onaddfile: (error, file) => {
                 if (error)
                     this._uploader.removeFile(file);
