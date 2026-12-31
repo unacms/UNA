@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Discussions">
+    <string_add name="_bx_forum_form_entry_input_pause_replies"><![CDATA[Приостановить ответы]]></string_add>
+    <string_add name="_bx_forum_txt_replies_paused"><![CDATA[Автор приостановил ответы в этом обсуждении.]]></string_add>
+</resources>

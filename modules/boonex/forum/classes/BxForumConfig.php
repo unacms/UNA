@@ -71,6 +71,7 @@ class BxForumConfig extends BxBaseModTextConfig
             'FIELD_SCORE' => 'score',
             'FIELD_STICK' => 'stick',
             'FIELD_LOCK' => 'lock',
+            'FIELD_REPLIES_PAUSED' => 'replies_paused',
             'FIELD_RESOLVE' => 'resolved',
             'FIELD_RESOLVABLE' => 'resolvable',
             'FIELD_STATUS' => 'status',

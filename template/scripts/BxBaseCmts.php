@@ -1431,8 +1431,10 @@ class BxBaseCmts extends BxDolCmts
             return bx_is_api() ? bx_api_get_msg($sMsg) : ['msg' => $sMsg];
         }
 
-        if($bCmtParentId && !$this->isReplyAllowed($iCmtParentId))
-            return bx_is_api() ? bx_api_get_msg($sMsg) : ['msg' => $this->msgErrReplyAllowed()];
+        if($bCmtParentId && !$this->isReplyAllowed($iCmtParentId)) {
+            $sMsg = $this->msgErrReplyAllowed();
+            return bx_is_api() ? bx_api_get_msg($sMsg) : ['msg' => $sMsg];
+        }
 
         $bDynamic = isset($aDp['dynamic_mode']) && (bool)$aDp['dynamic_mode'];
         $bQuote = isset($aDp['quote']) && (bool)$aDp['quote'];

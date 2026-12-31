@@ -177,6 +177,46 @@ class ForumApiTest extends BxDolIntegrationTestCase
         $this->assertSame((int)$this->_aContent['id'], (int)$aItem['data']['object_id']);
     }
 
+    public function testAuthorPauseAndModeratorLockAreIndependent(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iId = (int)$this->_aContent['id'];
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $oCmts = BxDolCmts::getObjectInstance('bx_forum', $iId);
+        $this->assertTrue($oCmts->isPostAllowed());
+
+        foreach ([[1, 0], [1, 1], [0, 1], [1, 1], [1, 0], [0, 0]] as [$iPaused, $iLocked]) {
+            $oModule->_oDb->updateEntries(['replies_paused' => $iPaused, 'lock' => $iLocked], ['id' => $iId]);
+            $this->assertSame(!$iPaused && !$iLocked, $oCmts->isPostAllowed());
+            $this->assertSame(!$iPaused && !$iLocked, $oCmts->isReplyAllowed(1));
+            if ($iPaused || $iLocked)
+                $this->assertSame(_t($iLocked ? '_bx_forum_txt_entry_locked' : '_bx_forum_txt_replies_paused'), $oCmts->msgErrReplyAllowed());
+        }
+    }
+
+    public function testPauseRequiresTheAuthorAndAnEnabledField(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $this->assertGreaterThan(0, $iProfile);
+        $oForm = clone BxDolModule::getInstance('bx_forum')->getFormsHelper()->getObjectFormEdit();
+        $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
+        $oForm->setSpecificValue('replies_paused', '1');
+        $oMethod = new ReflectionMethod($oForm, 'prepareReplyPause');
+        foreach ([$iProfile, -$iProfile, $iProfile + 1, 0] as $iAuthor) {
+            $aValues = ['replies_paused' => 1];
+            $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iAuthor]]);
+            $this->assertSame(abs($iAuthor) === $iProfile ? ['replies_paused' => 1] : [], $aValues);
+        }
+        $aValues = [];
+        $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iProfile]]);
+        $this->assertSame([], $aValues, 'An unrelated partial edit leaves the pause unchanged.');
+        unset($oForm->aInputs['replies_paused']);
+        $aValues = ['replies_paused' => 1];
+        $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iProfile]]);
+        $this->assertSame([], $aValues);
+    }
+
     public function testCommentsCounterNamesAuthorWithoutComments(): void
     {
         $this->bxLoginAsAdmin();

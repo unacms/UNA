@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `bx_forum_discussions` (
   `featured` int(11) NOT NULL default '0',
   `stick` tinyint(4) NOT NULL DEFAULT '0',
   `lock` tinyint(4) NOT NULL DEFAULT '0',
+  `replies_paused` tinyint(1) NOT NULL DEFAULT '0',
   `resolvable` tinyint(4) NOT NULL DEFAULT '0',
   `resolved` tinyint(4) NOT NULL DEFAULT '0',
   `allow_view_to` varchar(16) NOT NULL DEFAULT '3',
@@ -507,6 +508,7 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_forum_search', @sName, 'category', '', '#!bx_forum_cats', 0, 'select', '_bx_forum_form_search_input_sys_category', '_bx_forum_form_search_input_category', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_forum_search', @sName, 'keyword', '', '', 0, 'text', '_bx_forum_form_search_input_sys_keyword', '_bx_forum_form_search_input_keyword', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 (@sName, @sName, 'resolvable', '1', '', 0, 'switcher', '_bx_forum_form_entry_input_sys_resolvable', '_bx_forum_form_entry_input_resolvable', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
+(@sName, @sName, 'replies_paused', '1', '', 0, 'switcher', '_bx_forum_form_entry_input_pause_replies', '_bx_forum_form_entry_input_pause_replies', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_forum_search', @sName, 'do_submit', '_bx_forum_form_search_input_do_submit', '', 0, 'submit', '_bx_forum_form_search_input_sys_do_submit', '', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0);
 
 INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_for_levels`, `active`, `order`) VALUES
@@ -523,7 +525,8 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('bx_forum_entry_add', 'allow_view_to', 2147483647, 1, 11),
 ('bx_forum_entry_add', 'cf', 2147483647, 1, 12),
 ('bx_forum_entry_add', 'resolvable', 2147483647, 1, 13),
-('bx_forum_entry_add', 'do_submit', 2147483647, 1, 14),
+('bx_forum_entry_add', 'replies_paused', 2147483647, 1, 14),
+('bx_forum_entry_add', 'do_submit', 2147483647, 1, 15),
 
 ('bx_forum_entry_edit', 'title', 2147483647, 1, 1),
 ('bx_forum_entry_edit', 'cat', 2147483647, 1, 2),
@@ -538,9 +541,10 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('bx_forum_entry_edit', 'allow_view_to', 2147483647, 1, 11),
 ('bx_forum_entry_edit', 'cf', 2147483647, 1, 12),
 ('bx_forum_entry_edit', 'resolvable', 2147483647, 1, 13),
-('bx_forum_entry_edit', 'controls', 2147483647, 1, 14),
-('bx_forum_entry_edit', 'do_submit', 2147483647, 1, 15),
-('bx_forum_entry_edit', 'do_cancel', 2147483647, 1, 16),
+('bx_forum_entry_edit', 'replies_paused', 2147483647, 1, 14),
+('bx_forum_entry_edit', 'controls', 2147483647, 1, 15),
+('bx_forum_entry_edit', 'do_submit', 2147483647, 1, 16),
+('bx_forum_entry_edit', 'do_cancel', 2147483647, 1, 17),
 
 ('bx_forum_entry_view', 'cat', 2147483647, 1, 1),
 ('bx_forum_entry_view', 'added', 2147483647, 1, 2),

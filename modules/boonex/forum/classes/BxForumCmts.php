@@ -49,13 +49,26 @@ class BxForumCmts extends BxTemplCmts
         BxDolTranscoderImage::cleanupObjectsArray($aTranscoders);
     }
 
-	public function isPostAllowed($isPerformAction = false)
+    public function isPostAllowed($isPerformAction = false)
     {
-    	$aContentInfo = $this->_oModule->_oDb->getContentInfoById($this->_iId);
-        if(!$aContentInfo || (int)$aContentInfo[$this->_oModule->_oConfig->CNF['FIELD_LOCK']] == 1)
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $aContentInfo = $this->_oModule->_oDb->getContentInfoById($this->_iId);
+        if (!$aContentInfo || !empty($aContentInfo[$CNF['FIELD_LOCK']]) || !empty($aContentInfo[$CNF['FIELD_REPLIES_PAUSED']]))
             return false;
 
-    	return parent::isPostAllowed($isPerformAction);
+        return parent::isPostAllowed($isPerformAction);
+    }
+
+    public function msgErrPostAllowed()
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $aContentInfo = $this->_oModule->_oDb->getContentInfoById($this->_iId);
+        if (!empty($aContentInfo[$CNF['FIELD_LOCK']]))
+            return _t('_bx_forum_txt_entry_locked');
+        if (!empty($aContentInfo[$CNF['FIELD_REPLIES_PAUSED']]))
+            return _t('_bx_forum_txt_replies_paused');
+
+        return parent::msgErrPostAllowed();
     }
 
     public function onPostAfter($iId, $aDp = [])

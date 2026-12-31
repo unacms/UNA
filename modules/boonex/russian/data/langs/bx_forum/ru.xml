@@ -66,6 +66,7 @@
     <string name="_bx_forum_form_entry_input_sys_multicat"><![CDATA[Категории]]></string>
     <string name="_bx_forum_form_entry_input_multicat"><![CDATA[Категории]]></string>
     <string name="_bx_forum_form_entry_input_multicat_err"><![CDATA[Нужно обязательно выбрать категории]]></string>
+    <string name="_bx_forum_form_entry_input_pause_replies"><![CDATA[Приостановить ответы]]></string>
     <string name="_bx_forum_form_entry_input_resolvable"><![CDATA[Решаемый]]></string>
     <string name="_bx_forum_form_entry_input_sys_resolvable"><![CDATA[Решаемый]]></string>
 
@@ -460,6 +461,7 @@
     <string name="_bx_forum_txt_all_entries_in"><![CDATA[<a href="{0}">Все обсуждения в {1} ({2})</a>]]></string>
     <string name="_bx_forum_txt_empty_title"><![CDATA[Обсуждений пока нет]]></string>
     <string name="_bx_forum_txt_replied_ago"><![CDATA[{0} ответил(а) {1}]]></string>
+    <string name="_bx_forum_txt_replies_paused"><![CDATA[Автор приостановил ответы в этом обсуждении.]]></string>
     <string name="_bx_forum_txt_posted_ago"><![CDATA[{0} опубликовал(а) {1}]]></string>
     <string name="_bx_forum_txt_copy_link"><![CDATA[Копировать ссылку]]></string>
     <string name="_bx_forum_email_new_reply"><![CDATA[Новый ответ]]></string>
