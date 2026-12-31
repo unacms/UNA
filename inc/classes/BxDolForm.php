@@ -1204,6 +1204,13 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         // TODO: remove
     }
     
+    /** Fall back to the installation default when the setting would expire every form immediately. */
+    public static function getFormTokenLifetime(): int
+    {
+        $iLifetime = (int)getParam('sys_security_form_token_lifetime');
+        return $iLifetime > 0 ? $iLifetime : BX_FORM_TOKEN_LIFETIME_DEFAULT;
+    }
+
     public static function getCsrfToken()
     {
         if (getParam('sys_security_form_token_enable') != 'on')
@@ -1212,7 +1219,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         if (!($oKeys = BxDolKey::getInstance()))
             return false;
 
-        return $oKeys->getNewKey (false, (int)getParam('sys_security_form_token_lifetime'), BxDolSession::getInstance()->getId());
+        return $oKeys->getNewKey(false, self::getFormTokenLifetime(), BxDolSession::getInstance()->getId());
     }
     
     public static function isCsrfTokenValid($s, $bDeleteToken = true)

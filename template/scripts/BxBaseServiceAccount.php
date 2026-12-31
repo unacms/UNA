@@ -521,6 +521,13 @@ class BxBaseServiceAccount extends BxDol
             return;
         }
 
+        // Hooks can have written into a buffer before this block was rendered.
+        while (ob_get_level() > 0) {
+            if (!(ob_get_status()['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE) || !ob_end_clean()) {
+                return;
+            }
+        }
+
         header('Content-Type: application/json; charset=UTF-8');
         header('Content-Disposition: attachment; filename="account-data.json"');
         header('Cache-Control: private, no-store');

@@ -95,6 +95,46 @@ class AccountExportTest extends BxDolIntegrationTestCase
         $this->assertArrayHasKey('error', BxDolAccountExport::download());
     }
 
+    public function testSuccessfulConfirmationClearsOnlyPriorAttempts(): void
+    {
+        $this->bxLoginAsUser();
+        $oQuery = BxDolAccountQuery::getInstance();
+        $iId = getLoggedId();
+        $oQuery->updateAttemptsCounter($iId);
+        $aBefore = BxDolAccount::getInstance($iId, true)->getInfo();
+        $this->assertGreaterThan(0, $aBefore['login_attempts']);
+        $this->prepareForm();
+        $this->assertArrayHasKey('account', BxDolAccountExport::download());
+        $aAfter = $oQuery->getInfoById($iId);
+        $this->assertSame(0, (int)$aAfter['login_attempts']);
+        $this->assertSame($aBefore['logged'], $aAfter['logged']);
+
+        $oQuery->updateAttemptsCounter($iId);
+        $oQuery->updateAttemptsCounter($iId);
+        $oQuery->resetLoginAttempts($iId, 1);
+        $this->assertSame(2, (int)$oQuery->getInfoById($iId)['login_attempts']);
+    }
+
+    public function testZeroLifetimeDoesNotIssueExpiredKeys(): void
+    {
+        $this->bxLoginAsUser();
+        $sLifetime = getParam('sys_security_form_token_lifetime');
+        try {
+            setParam('sys_security_form_token_lifetime', '180');
+            $this->assertSame(180, BxDolForm::getFormTokenLifetime());
+            setParam('sys_security_form_token_lifetime', '0');
+            $this->assertSame(BX_FORM_TOKEN_LIFETIME_DEFAULT, BxDolForm::getFormTokenLifetime());
+            foreach (['on', ''] as $sEnabled) {
+                setParam('sys_security_form_token_enable', $sEnabled);
+                $this->prepareForm();
+                $this->assertArrayHasKey('account', BxDolAccountExport::download());
+                $this->assertArrayHasKey('error', BxDolAccountExport::download());
+            }
+        } finally {
+            setParam('sys_security_form_token_lifetime', $sLifetime);
+        }
+    }
+
     public function testLockedAndImpersonatedSessionsCannotExport(): void
     {
         $this->bxLoginAsUser();

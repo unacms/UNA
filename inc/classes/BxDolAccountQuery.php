@@ -239,6 +239,15 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
         return $this->query($sQuery);
     }
     
+    /** A successful password check must not erase a concurrent failure or unlock an account. */
+    public function resetLoginAttempts($iID, $iExpected)
+    {
+        return $this->query("UPDATE `sys_accounts` SET `login_attempts` = 0 WHERE `id` = :id AND `locked` = 0 AND `login_attempts` = :expected", [
+            'id' => (int)$iID,
+            'expected' => (int)$iExpected,
+        ]);
+    }
+
     /**
      * Lock account
      * @param  int    $iID account id

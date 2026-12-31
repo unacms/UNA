@@ -27,7 +27,7 @@ class BxDolAccountExport
             return false;
         }
 
-        return BxDolKey::getInstance()->getNewKey(false, (int)getParam('sys_security_form_token_lifetime'), self::tokenScope());
+        return BxDolKey::getInstance()->getNewKey(false, BxDolForm::getFormTokenLifetime(), self::tokenScope());
     }
 
     private static function consumeToken(): bool
@@ -67,7 +67,11 @@ class BxDolAccountExport
         }
 
         if (is_string($sPassword) && $sPassword !== '') {
+            $iAttempts = (int)$oAccount->getInfo()['login_attempts'];
             if (BxTemplFormAccount::verifyCurrentPassword($sPassword)) {
+                if ($iAttempts > 0) {
+                    BxDolAccountQuery::getInstance()->resetLoginAttempts($oAccount->id(), $iAttempts);
+                }
                 return '';
             }
 
