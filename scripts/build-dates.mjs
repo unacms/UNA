@@ -16,7 +16,7 @@ cpSync('node_modules/dayjs/locale', dir + '/locale', {
 const source = file => readFileSync('node_modules/dayjs/' + file, 'utf8');
 const head = [source('dayjs.min.js')];
 const globals = { 'chart.js': 'Chart', dayjs: 'dayjs' };
-for (const plugin of ['relativeTime', 'utc', 'localizedFormat', 'weekOfYear', 'weekYear', 'isoWeek', 'advancedFormat']) {
+for (const plugin of ['relativeTime', 'utc', 'localizedFormat', 'weekOfYear', 'weekYear', 'isoWeek', 'advancedFormat', 'preParsePostFormat']) {
     const name = 'dayjs_plugin_' + plugin;
     const file = 'plugin/' + plugin + '.js';
     head.push(source(file), 'dayjs.extend(' + name + ')');

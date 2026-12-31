@@ -114,3 +114,22 @@ test('extensions can still request the Moment formatter for legacy tokens', asyn
     expect(await page.evaluate(() => bx_date_format(bx_date('2024-12-31T23:30:00Z', true, 'en'), 'YYYY-DDDD HH:mm z')))
         .toBe('2024-366 23:30 UTC');
 });
+
+test('localized digits stay in the display field while posted dates remain ISO', async ({ page }) => {
+    await page.addScriptTag({ url: '/plugins_public/dayjs/locale/ar.js' });
+    await page.addScriptTag({ url: '/plugins_public/flatpickr/dist/flatpickr.min.js' });
+    const result = await page.evaluate(() => {
+        window.glBxTimeLang = 'ar';
+        const form = document.createElement('form');
+        form.innerHTML = '<input name="day" type="datepicker" value="2024-02-29" data-frmt-date="D MMM YYYY">' +
+            '<input name="stamp" type="date_time" data-utc="1" value="2024-02-29T21:00:00Z" data-frmt-datetime="HH:mm">';
+        document.body.appendChild(form);
+        $(form).processWebForms();
+        return [form.elements.day.value, form.elements.stamp.value,
+            form.elements.day._flatpickr.altInput.value, form.elements.stamp._flatpickr.altInput.value];
+    });
+    expect(result[0]).toBe('2024-02-29');
+    expect(result[1]).toBe('2024-02-29T21:00:00+00:00');
+    expect(result[2]).toContain('\u0662\u0669');
+    expect(result[3]).toBe('\u0662\u0661:\u0660\u0660');
+});

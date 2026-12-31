@@ -402,6 +402,15 @@ function bx_form_textarea_init(e) {
                 	$(oInstance.dpDiv).addClass('bx-form-datepicker-modal');
                 };
 
+                // The named input always posts ISO with ASCII digits. Only the
+                // alternate, visible input uses the viewer's numeral system.
+                var bTime = this.getAttribute('type') === 'datetime' || this.getAttribute('type') === 'date_time';
+                var sValueFormat = bTime ? 'YYYY-MM-DD\\THH:mm:ssZ' : 'YYYY-MM-DD';
+                var formatPickerDate = function(value, sFormat, utc) {
+                    var stored = sFormat === sValueFormat;
+                    return bx_date_format(bx_date(value, utc || stored, stored ? 'en' : null), sFormat);
+                };
+
                 var parseDateUtc = function (sDate, sFormat) {
                     let oDate = bx_date(sDate, true);
                     return new Date(
@@ -414,14 +423,14 @@ function bx_form_textarea_init(e) {
                     );
                 }
                 var formatDateUtc = function (oDate, sFormat) {
-                    return bx_date_format(bx_date(Date.UTC(
+                    return formatPickerDate(Date.UTC(
                         oDate.getFullYear(),
                         oDate.getMonth(),
                         oDate.getDate(),
                         oDate.getHours(),
                         oDate.getMinutes(),
                         oDate.getSeconds()
-                    ), true), sFormat);
+                    ), sFormat, true);
                 }
 
                 var bDatePicker = false;
@@ -432,7 +441,7 @@ function bx_form_textarea_init(e) {
                         disableMobile: true,
                         altInput: true,
                         altFormat: this.getAttribute("data-frmt-date") ? this.getAttribute("data-frmt-date") : "MMMM D, YYYY",
-                        dateFormat: "YYYY-MM-DD",
+                        dateFormat: sValueFormat,
                         minDate: sYearMin,
                         maxDate: sYearMax + '-12-31',
                         onOpen: onBeforeShow,
@@ -442,7 +451,7 @@ function bx_form_textarea_init(e) {
 
                     bDatePicker = true;
 
-                } else if(this.getAttribute("type") == "datetime" || this.getAttribute("type") == "date_time") { // DateTime picker
+                } else if(bTime) { // DateTime picker
 
                     var oPickerOptions = {
                         locale: flatpickr.l10ns[window.sLang] || flatpickr.l10ns.default,
@@ -450,7 +459,7 @@ function bx_form_textarea_init(e) {
                         enableTime: true,
                         altInput: true,
                         altFormat: this.getAttribute("data-frmt-datetime") ? this.getAttribute("data-frmt-datetime") : "D MMM YYYY h:mma",
-                        dateFormat: "YYYY-MM-DD\\THH:mm:ssZ",
+                        dateFormat: sValueFormat,
                         time_24hr: null === this.getAttribute("data-frmt-24h") || 'on' == this.getAttribute("data-frmt-24h") ? true : false,
                         minDate: sYearMin,
                         maxDate: sYearMax + '-12-31',
@@ -460,7 +469,7 @@ function bx_form_textarea_init(e) {
                             return oDate.toDate();
                         },
                         formatDate: function (oDate, sFormat, locale) {
-                            return bx_date_format(bx_date(oDate, sFormat.endsWith('Z')), sFormat);
+                            return formatPickerDate(oDate, sFormat, false);
                         }
                     };
 
