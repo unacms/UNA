@@ -128,28 +128,33 @@ class ApiV2VideosTest extends ApiV2TestCase
         $this->requireAdding($aAuth);
         $a = $this->upload($aAuth, 'full-hd.mp4', self::mp4(), ['purpose' => 'video']);
         $this->assertSame(201, $a['status'], $a['body']);
-        $iFile = (int)BxDolApiV2Map::uploadParts($a['json']['id'])[1];
-        bx_import('ApiV2', 'bx_videos');
-        $aTranscoders = (new BxVideosApiV2())->apiV2UploadStorages()[0]['transcoders'];
-        $sName = $aTranscoders['mp4_fhd'];
-        $oFullHd = BxDolTranscoder::getObjectInstance($sName);
-        $iLast = (int)($oFullHd->getFilterParams('Mp4')['after_id'] ?? 0);
-        $this->assertGreaterThan($iLast, $iFile);
+        try {
+            $iFile = (int)BxDolApiV2Map::uploadParts($a['json']['id'])[1];
+            bx_import('ApiV2', 'bx_videos');
+            $aTranscoders = (new BxVideosApiV2())->apiV2UploadStorages()[0]['transcoders'];
+            $sName = $aTranscoders['mp4_fhd'];
+            $oFullHd = BxDolTranscoder::getObjectInstance($sName);
+            foreach(['', '1920x1079', '1920x1080px', '0x1080'] as $sSize)
+                $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, $sSize, true));
+            $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
 
-        foreach(['', '1920x1079', '1920x1080px', '0x1080'] as $sSize)
-            $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, $sSize, true));
-        $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
+            // A read must not schedule an encode even when the source is large enough.
+            $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
+            $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
 
-        // A read must not schedule an encode even when the source is large enough.
-        $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
-        $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
+            $oDb = BxDolDb::getInstance();
+            $oDb->query("UPDATE `bx_videos_videos` SET `dimensions` = '1920x1080' WHERE `id` = :id", ['id' => $iFile]);
+            $oDb->cleanMemoryAll();
+            BxDolApiV2Map::queueVideo('bx_videos_videos', $iFile, $aTranscoders);
+            $this->assertNotEmpty($oFullHd->getDb()->getFromQueue($iFile));
+            $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
+        } finally {
+            $this->http('DELETE', 'uploads/' . $a['json']['id'], $aAuth);
+        }
 
-        $oDb = BxDolDb::getInstance();
-        $oDb->query("UPDATE `bx_videos_videos` SET `dimensions` = '1920x1080' WHERE `id` = :id", ['id' => $iFile]);
         $oDb->cleanMemoryAll();
-        BxDolApiV2Map::queueVideo('bx_videos_videos', $iFile, $aTranscoders);
-        $this->assertNotEmpty($oFullHd->getDb()->getFromQueue($iFile));
-        $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
+        $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile), 'Deleting the source must remove the queued Full HD job.');
+        $this->assertFalse((bool)$oDb->getOne("SELECT 1 FROM `bx_videos_videos` WHERE `id` = :id", ['id' => $iFile]));
     }
 
     public function testStudioQualityRatesAndUnrelatedFilters(): void

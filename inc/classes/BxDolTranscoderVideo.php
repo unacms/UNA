@@ -171,7 +171,7 @@ class BxDolTranscoderVideo extends BxDolTranscoder implements iBxDolFactoryObjec
             return '';
 
         $aParams = $oTranscoder->getFilterParams('Mp4');
-        if(empty($aParams['h']) || (int)$aMatch[1] < (int)$aParams['h'] || (int)$iFileId <= (int)($aParams['after_id'] ?? 0))
+        if(empty($aParams['h']) || (int)$aMatch[1] < (int)$aParams['h'] || (int)$iFileId <= (int)($oTranscoder->_aObject['source_params']['after_id'] ?? 0))
             return '';
 
         if($bQueue)
