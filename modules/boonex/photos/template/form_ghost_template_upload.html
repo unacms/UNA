@@ -15,5 +15,11 @@
     </div>
     <div class="bx-form-input-wrapper bx-form-input-wrapper-text w-full">
         <input placeholder="<bx_text:_bx_photos_form_entry_input_title />" class="bx-def-font-inputs bx-form-input-text block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" type="text" value="" name="title-{file_id}" />
+        <bx_if:share_gps>
+            <label class="flex items-start gap-2 mt-2 bx-def-font-small">
+                <input type="checkbox" name="share_gps-{file_id}" value="1" />
+                <bx_text:_bx_photos_share_gps />
+            </label>
+        </bx_if:share_gps>
     </div>
 </div>
