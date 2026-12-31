@@ -127,7 +127,7 @@ class BxPollsVoteSubentries extends BxTemplVoteLikes
     {
         $CNF = $this->_oModule->_oConfig->CNF;
 
-        if((int)$this->getEntryField($CNF['FIELD_ANONYMOUS_VOTING']) == 1)
+        if ($this->getEntryField('embed') || (int)$this->getEntryField($CNF['FIELD_ANONYMOUS_VOTING']) === 1)
             return false;
 
         return parent::isAllowedVoteViewVoters($isPerformAction);

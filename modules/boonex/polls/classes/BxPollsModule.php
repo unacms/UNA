@@ -34,14 +34,51 @@ class BxPollsModule extends BxBaseModTextModule
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($_POST['content_id'] ?? null) || !ctype_digit($_POST['content_id'])
             || !is_string($_POST['csrf_token'] ?? null)
-            || !BxDolForm::isCsrfTokenValid($_POST['csrf_token']))
-            return echoJson(['code' => 403, 'message' => _t('_sys_txt_access_denied')]);
+            || !BxDolForm::isCsrfTokenValid($_POST['csrf_token'])) {
+            echoJson(['code' => 403, 'message' => _t('_sys_txt_access_denied')]);
+            return;
+        }
 
         $aResult = $this->submitBallot((int)($_POST['content_id'] ?? 0), $_POST['option_ids'] ?? [], $_POST['write_in'] ?? '');
         if ($aResult['code'])
             $aResult['csrf_token'] = BxDolForm::getCsrfToken();
 
-        return echoJson($aResult);
+        echoJson($aResult);
+    }
+
+    /** Issue a session token only on demand. Feed entries may be cached. */
+    public function servicePollBallot()
+    {
+        $aDenied = ['code' => 403, 'message' => _t('_sys_txt_access_denied')];
+        if (!$this->_bIsApi || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !bx_get_logged_profile_id()
+            || !is_string($_POST['content_id'] ?? null) || !ctype_digit($_POST['content_id']))
+            return $aDenied;
+
+        $iId = (int)$_POST['content_id'];
+        if (($_POST['prepare'] ?? '') === '1') {
+            $aEntry = $this->_oDb->getContentInfoById($iId, true);
+            if (!$this->canSubmitBallot($aEntry) || $this->isPerformed($iId))
+                return $aDenied;
+            return ['code' => 0, 'token' => (string)BxDolForm::getCsrfToken()];
+        }
+
+        if (!is_string($_POST['csrf_token'] ?? null) || !BxDolForm::isCsrfTokenValid($_POST['csrf_token']))
+            return $aDenied;
+
+        $aResult = $this->submitBallot($iId, $_POST['option_ids'] ?? [], $_POST['write_in'] ?? '');
+        if (!$aResult['code'])
+            $aResult['results'] = $this->serviceGetBlockResults($iId);
+        return $aResult;
+    }
+
+    public function canSubmitBallot($aEntry)
+    {
+        if (!$this->usesBallot($aEntry) || $aEntry['status'] !== 'active' || $aEntry['status_admin'] !== 'active'
+            || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED || $this->isAllowedVote() !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $oVote = BxDolVote::getObjectInstance($this->_oConfig->CNF['OBJECT_VOTES_SUBENTRIES'], 0);
+        return $oVote && $oVote->isEnabled();
     }
 
     public function usesBallot($aEntry)
@@ -55,8 +92,7 @@ class BxPollsModule extends BxBaseModTextModule
         $aDenied = ['code' => 403, 'message' => _t('_sys_txt_access_denied')];
         $aInvalid = ['code' => 422, 'message' => _t('_bx_polls_ballot_error')];
         $aEntry = $this->_oDb->getContentInfoById($iEntry, true);
-        if (!$this->usesBallot($aEntry) || $aEntry['status'] !== 'active' || $aEntry['status_admin'] !== 'active'
-            || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED || $this->isAllowedVote() !== CHECK_ACTION_RESULT_ALLOWED)
+        if (!$this->canSubmitBallot($aEntry))
             return $aDenied;
 
         if (!is_array($aChoices) || !array_is_list($aChoices) || !is_string($sNew))
@@ -83,8 +119,6 @@ class BxPollsModule extends BxBaseModTextModule
             return $aInvalid;
 
         $oVote = BxDolVote::getObjectInstance($CNF['OBJECT_VOTES_SUBENTRIES'], 0);
-        if (!$oVote || !$oVote->isEnabled())
-            return $aDenied;
         $iVoter = (int)bx_get_logged_profile_id();
         $aResult = $this->_oDb->recordBallot($aEntry, $iVoter, bx_get_ip_hash(getVisitorIP()), array_values($aIds), $sNew, $oVote->getValue());
         if (!$aResult)
@@ -146,6 +180,7 @@ class BxPollsModule extends BxBaseModTextModule
     public function serviceGetSafeServices()
     {
         return array_merge(parent::serviceGetSafeServices(), [
+            'PollBallot' => '',
             'GetBlockSubentries' => '',
             'GetBlockResults' => '',
         ]);

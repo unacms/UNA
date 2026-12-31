@@ -32,14 +32,8 @@ class BxPollsTemplate extends BxBaseModTextTemplate
         if(empty($aContentInfo) || !is_array($aContentInfo))
             return;
 
-        /**
-         * Anonymous voting MUST be enabled for Embeded poll,
-         * because a list of voters cannot be correctly displayed
-         * in Embeded iframe.
-         */
+        // Keep the public voting warning, but never open a voter popup inside an iframe.
         $aContentInfo['embed'] = true;
-        if (!$oModule->usesBallot($aContentInfo))
-            $aContentInfo[$CNF['FIELD_ANONYMOUS_VOTING']] = 1;
 
         $aBlock = $this->{$oModule->isPerformed((int)$aContentInfo[$CNF['FIELD_ID']]) ? 'entryResults' : 'entrySubentries'}($aContentInfo);
 
@@ -116,6 +110,15 @@ class BxPollsTemplate extends BxBaseModTextTemplate
                 'results' => $this->_getGetBlockContentResults($aData),
                 'is_hidden_results' => (int)$aData[$CNF['FIELD_HIDDEN_RESULTS']] == 1,
                 'is_performed' => $bPerformed,
+                'ballot' => $oModule->usesBallot($aData) ? [
+                    'request' => $oModule->getName() . '/poll_ballot',
+                    'can_vote' => !$bPerformed && bx_get_logged_profile_id() && $oModule->canSubmitBallot($aData),
+                    'instructions' => _t(!empty($aData['multiple_answers']) ? '_bx_polls_ballot_many' : '_bx_polls_ballot_one'),
+                    'write_label' => _t('_bx_polls_ballot_write'),
+                    'vote_label' => _t('_bx_polls_ballot_vote'),
+                    'public_notice' => empty($aData[$CNF['FIELD_ANONYMOUS_VOTING']]) ? _t('_bx_polls_msg_public_voting') : '',
+                    'invalid' => _t('_bx_polls_ballot_error')
+                ] : null,
                 'multiple_answers' => !empty($aData['multiple_answers']),
                 'allow_write_in' => !empty($aData['allow_write_in']),
                 'values' => $aChoices,
@@ -278,9 +281,7 @@ class BxPollsTemplate extends BxBaseModTextTemplate
             if ($oModule->isPerformed($iId))
                 return $this->_getGetBlockContentResults($aData, $bDynamic);
 
-            $oVote = BxDolVote::getObjectInstance($CNF['OBJECT_VOTES_SUBENTRIES'], 0);
-            $bOpen = $oVote && $oVote->isEnabled() && $aData['status'] === 'active' && $aData['status_admin'] === 'active'
-                && $oModule->isAllowedVote() === CHECK_ACTION_RESULT_ALLOWED;
+            $bOpen = $oModule->canSubmitBallot($aData);
             $bMany = !empty($aData['multiple_answers']);
             $aOptions = [];
             foreach ($aSubentries as $aRow)
@@ -330,7 +331,8 @@ class BxPollsTemplate extends BxBaseModTextTemplate
         $oModule = $this->getModule();
         $CNF = &$oModule->_oConfig->CNF;
 
-        $bAnonymous = !empty($aData['embed']) || (int)$aData[$CNF['FIELD_ANONYMOUS_VOTING']] == 1;
+        if (!empty($aData['embed']))
+            $aData[$CNF['FIELD_ANONYMOUS_VOTING']] = 1;
         $bHiddenResults = (int)$aData[$CNF['FIELD_HIDDEN_RESULTS']] == 1;
 
         $iContentId = (int)$aData[$CNF['FIELD_ID']];

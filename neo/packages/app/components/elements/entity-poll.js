@@ -6,11 +6,12 @@ import { appSetting, cn, getYouTubeVideoId } from 'app/lib/util'
 import Video from 'app/ui/atoms/video';
 import Youtube from 'app/ui/molecules/content/youtube'
 import { fetcher } from 'app/lib/fetcher';
-import { useReducer } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import Checkbox from 'app/ui/atoms/checkbox';
 import RadioButton from 'app/ui/atoms/radiobutton';
 import { getColor } from 'app/components/elements/chart';
-import { NeoButton } from 'app/design/controls'
+import { Input, NeoButton } from 'app/design/controls'
 import { BlockWrapper } from 'app/components/block-wrapper'
 
 function Results({ data }) {
@@ -27,9 +28,9 @@ function Results({ data }) {
                             <Row className="items-start w-full mt-2" key={'chk' + index}>
                                 <Row className="w-full min-h-12 border border-transparent rounded-lg overflow-hidden">
                                     <Row className='absolute w-full min-h-12 gap-x-0.5  '>
-                                        <View className=" rounded-lg overflow-hidden " style={{ width: item2.width, backgroundColor: backgroundColor2[index] }}></View>
+                                        <View className=" rounded-lg overflow-hidden " style={{ width: item2.width, backgroundColor: backgroundColor2[index % backgroundColor2.length] }}></View>
                                     </Row>
-                                    <View className="min-h-12 rounded-lg" style={{ width: 12, backgroundColor: backgroundColor2[index] }}></View>
+                                    <View className="min-h-12 rounded-lg" style={{ width: 12, backgroundColor: backgroundColor2[index % backgroundColor2.length] }}></View>
 
                                     <View className='w-full items-center justify-center py-1.5 px-2 '>
 
@@ -52,6 +53,96 @@ function Results({ data }) {
     }
 }
 
+function PollBallot({ data, disabled, onSuccess }) {
+    const { ballot, multiple_answers: multiple, allow_write_in: allowWriteIn } = data;
+    const [choices, setChoices] = useState([]);
+    const [writeIn, setWriteIn] = useState('');
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(false);
+    const submitting = useRef(false);
+    const canVote = ballot.can_vote && !disabled;
+    const Option = multiple ? Checkbox : RadioButton;
+
+    function choose(id) {
+        if (!canVote || submitting.current) return;
+        setError('');
+        if (!multiple) {
+            setWriteIn('');
+            setChoices([id]);
+            return;
+        }
+        setChoices(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+    }
+
+    async function submit() {
+        if (submitting.current || !canVote || (!choices.length && !writeIn.trim())) return;
+        submitting.current = true;
+        setPending(true);
+        setError('');
+        try {
+            const path = '/api.php?r=' + ballot.request;
+            const prepare = new FormData();
+            prepare.append('content_id', String(data.id));
+            prepare.append('prepare', '1');
+            const ready = await fetcher([path, null, prepare]);
+            if (ready?.data?.code !== 0 || typeof ready.data.token !== 'string') {
+                setError(ready?.data?.message || ballot.invalid);
+                return;
+            }
+            const body = new FormData();
+            body.append('content_id', String(data.id));
+            choices.forEach(id => body.append('option_ids[]', String(id)));
+            if (allowWriteIn && writeIn.trim()) body.append('write_in', writeIn.trim());
+            body.append('csrf_token', ready.data.token);
+            const response = await fetcher([path, null, body]);
+            if (response?.data?.code !== 0 || !Array.isArray(response.data.results)) {
+                setError(response?.data?.message || ballot.invalid);
+                return;
+            }
+            onSuccess(response.data.results);
+        } catch {
+            setError(ballot.invalid);
+        } finally {
+            submitting.current = false;
+            setPending(false);
+        }
+    }
+
+    return (
+        <View className="gap-2">
+            <Text className="text-muted-foreground">{ballot.instructions}</Text>
+            {data.subentries.map(item => canVote ? (
+                <Option
+                    key={item.id}
+                    title={item.title}
+                    status={choices.includes(item.id) ? 'checked' : 'unchecked'}
+                    value={item.id}
+                    onPress={() => choose(item.id)}
+                />
+            ) : <Text key={item.id} className="text-foreground">{item.title}</Text>)}
+            {canVote && allowWriteIn && (
+                <View className="gap-1">
+                    <Text className="text-muted-foreground">{ballot.write_label}</Text>
+                    <Input
+                        aria-label={ballot.write_label}
+                        value={writeIn}
+                        editable={!pending}
+                        maxLength={255}
+                        onChangeText={value => {
+                            if (!multiple && value.trim()) setChoices([]);
+                            setWriteIn(value);
+                            setError('');
+                        }}
+                    />
+                </View>
+            )}
+            {!!ballot.public_notice && <Text className="text-muted-foreground">{ballot.public_notice}</Text>}
+            {!!error && <Text accessibilityRole="alert" className="text-destructive">{error}</Text>}
+            {canVote && <NeoButton label={ballot.vote_label} onPress={submit} disabled={pending || (!choices.length && !writeIn.trim())} />}
+        </View>
+    );
+}
+
 export function PollItem({ data, showTitle, onDelete, disabled = false, results_url = '/api.php?r=bx_polls/get_block_results' }) {
     const { t } = useTranslation();
     const initialState = {
@@ -67,6 +158,8 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
                 return { ...state, isShowResults: true };
             case 'TOGGLE_RESULTS':
                 return { ...state, isShowResults: !state.isShowResults };
+            case 'BALLOT':
+                return { ...state, isShowResults: true, isVoted: true, results: action.results };
             case 'VOTE':
                 return { ...state, isShowResults: true, isVoted: true, value: action.value };
             case 'SET_RESULTS':
@@ -97,7 +190,7 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
         <Row className='items-center justify-between w-full gap-x-2 flex-wrap '>
             {showTitle && <Text className="text-foreground p-1 rounded-xl  text-lg tracking-tight font-semibold">{data.title}</Text>}
             {/* Hidden results are hidden only until the vote. */}
-            {((!data.is_hidden_results || state.isVoted) && totalVotes > 0) && (
+            {((!data.is_hidden_results || state.isVoted) && !(data.ballot && state.isVoted) && totalVotes > 0) && (
                 
                     <NeoButton
                         label={state.isShowResults ? t('poll_show_poll') : t('poll_show_results')}
@@ -111,7 +204,15 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
         </Row>
             {state.isShowResults && <Results data={state.results} />}
 
-            {!!data.subentries && !state.isShowResults && data.subentries.map((item2, index) => (
+            {data.ballot && !state.isShowResults && (
+                <PollBallot
+                    key={data.id}
+                    data={data}
+                    disabled={disabled}
+                    onSuccess={results => dispatch({ type: 'BALLOT', results })}
+                />
+            )}
+            {!data.ballot && !!data.subentries && !state.isShowResults && data.subentries.map((item2, index) => (
                 <Row key={`lbl-${index}`} className={cn(
                     'items-center border border-border/60 bg-card rounded-lg',
                     state.isVoted && 'opacity-50',

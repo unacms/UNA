@@ -26351,45 +26351,62 @@
         }
       },
       "PollVote": {
-        "type": "object",
-        "additionalProperties": false,
-        "anyOf": [
+        "description": "Select existing answers, add an answer, or do both when the poll allows it.",
+        "oneOf": [
           {
+            "type": "object",
+            "additionalProperties": false,
             "required": [
               "option_id"
-            ]
+            ],
+            "properties": {
+              "option_id": {
+                "$ref": "#/components/schemas/Id"
+              },
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
           },
           {
+            "type": "object",
+            "additionalProperties": false,
             "required": [
               "option_ids"
-            ]
+            ],
+            "properties": {
+              "option_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
           },
           {
+            "type": "object",
+            "additionalProperties": false,
             "required": [
               "write_in"
-            ]
+            ],
+            "properties": {
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
           }
-        ],
-        "description": "A vote in a poll.",
-        "properties": {
-          "option_ids": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Id"
-            },
-            "uniqueItems": true,
-            "minItems": 1
-          },
-          "write_in": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "option_id": {
-            "$ref": "#/components/schemas/Id",
-            "description": "One of the poll's `options`"
-          }
-        }
+        ]
       },
       "Post": {
         "type": "object",

@@ -5032,13 +5032,16 @@ export interface components {
             /** @description v2 only: the module's delete check (DELETE /polls/{id}) */
             can_delete?: boolean;
         };
-        /** @description A vote in a poll. */
+        /** @description Select existing answers, add an answer, or do both when the poll allows it. */
         PollVote: {
-            option_ids?: components["schemas"]["Id"][];
+            option_id: components["schemas"]["Id"];
             write_in?: string;
-            /** @description One of the poll's `options` */
-            option_id?: components["schemas"]["Id"];
-        } | unknown | unknown | unknown;
+        } | {
+            option_ids: components["schemas"]["Id"][];
+            write_in?: string;
+        } | {
+            write_in: string;
+        };
         /** @description A post of the Posts module, with its `content_id`, `module` and `url`. Its comments and reactions are those of the Item `content_id` (GET and POST /content/{content_id}/comments, PUT /content/{content_id}/reaction); the feeds' Item of a post names it (`Item.entry_id`). */
         Post: {
             id: components["schemas"]["Id"];

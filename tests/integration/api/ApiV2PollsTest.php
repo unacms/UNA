@@ -111,6 +111,13 @@ class ApiV2PollsTest extends ApiV2TestCase
         $this->assertSame(BX_DOL_OBJECT_ERR_CANNOT_PERFORM, $oVote->vote(['value' => $oVote->getValue()])['code']);
         $this->assertSame(401, $this->vote([], $aPoll['id'], $aIds[0])['status']);
         $fVote = fn($aBody) => $this->http('PUT', $sPath . '/vote', $aOther + ['Content-Type' => 'application/json'], json_encode($aBody));
+        $this->assertSchema('PollVote', ['option_id' => $aIds[0]]);
+        $this->assertSchema('PollVote', ['option_ids' => [$aIds[0], $aIds[2]], 'write_in' => 'Español']);
+        $this->assertSchema('PollVote', ['write_in' => 'Español']);
+        $aSchemas = (new BxDolApiV2Router())->getSchemas();
+        $oValidator = new BxDolApiV2Validator($aSchemas);
+        foreach ([['unexpected' => true], ['option_id' => $aIds[0], 'option_ids' => $aIds]] as $aInvalid)
+            $this->assertNotEmpty($oValidator->validate($aInvalid, $aSchemas['PollVote']));
         $aForeign = $this->makePoll($aAuth, 'ApiV2Test other poll');
         foreach ([
             [], ['option_ids' => [$aIds[0], $aIds[0]]], ['option_ids' => [false]],

@@ -408,17 +408,20 @@ class BxPollsApiV2 extends BxBaseModTextApiV2
         $aId = ['$ref' => '#/components/schemas/Id'];
         $aIdOrNull = ['oneOf' => [$aId, ['type' => 'null']]];
 
+        $aWriteIn = ['type' => 'string', 'minLength' => 1, 'maxLength' => self::OPTION_LENGTH];
+        $aVote = ['type' => 'object', 'additionalProperties' => false];
+
         return BxDolApiV2Map::pollSchemas() + [
             'Page_Poll' => BxDolApiV2Map::pageSchema('Poll'),
             'PollVote' => [
-                'type' => 'object',
-                'additionalProperties' => false,
-                'anyOf' => [['required' => ['option_id']], ['required' => ['option_ids']], ['required' => ['write_in']]],
-                'description' => 'A vote in a poll.',
-                'properties' => [
-                    'option_ids' => ['type' => 'array', 'items' => $aId, 'uniqueItems' => true, 'minItems' => 1],
-                    'write_in' => ['type' => 'string', 'minLength' => 1, 'maxLength' => self::OPTION_LENGTH],
-                    'option_id' => $aId + ['description' => 'One of the poll\'s `options`'],
+                'description' => 'Select existing answers, add an answer, or do both when the poll allows it.',
+                'oneOf' => [
+                    $aVote + ['required' => ['option_id'], 'properties' => ['option_id' => $aId, 'write_in' => $aWriteIn]],
+                    $aVote + ['required' => ['option_ids'], 'properties' => [
+                        'option_ids' => ['type' => 'array', 'items' => $aId, 'uniqueItems' => true, 'minItems' => 1],
+                        'write_in' => $aWriteIn,
+                    ]],
+                    $aVote + ['required' => ['write_in'], 'properties' => ['write_in' => $aWriteIn]],
                 ],
             ],
             'NewPoll' => [
