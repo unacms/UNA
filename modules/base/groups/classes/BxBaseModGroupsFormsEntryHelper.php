@@ -111,7 +111,7 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         $aMembers = &$oForm->aInputs['initial_members'];
         if(!$aIds) {
             $aMembers['value'] = [];
-            $aMembers['error'] = _t('_sys_form_profile_invite_empty');
+            $aMembers['error'] = _t('_sys_form_profile_input_audience_empty');
             return false;
         }
 
@@ -130,8 +130,8 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
 
         $oForm->aInputs['invite_revision']['value'] = $sRevision;
         $aMembers['value'] = $aIds;
-        $aMembers['info'] = $bMore ? _t('_sys_form_profile_invite_more', $iLimit) : _t('_sys_form_profile_invite_review');
-        $aMembers['caption'] = _t('_sys_form_profile_invite_count', count($aIds));
+        $aMembers['info'] = $bMore ? _t('_sys_form_profile_input_audience_more', $iLimit) : _t('_sys_form_profile_input_audience_review');
+        $aMembers['caption'] = _t('_sys_form_profile_input_audience_count', count($aIds));
         $oForm->aInputs['do_submit']['value'] = _t('_sys_send');
         return false;
     }
@@ -167,12 +167,12 @@ class BxBaseModGroupsFormsEntryHelper extends BxBaseModProfileFormsEntryHelper
         if($bAudience) {
             $oForm->aInputs = [
                 'invite_audience' => [
-                    'type' => 'select', 'name' => 'invite_audience', 'caption' => _t('_sys_form_profile_invite_choose'),
+                    'type' => 'select', 'name' => 'invite_audience', 'caption' => _t('_sys_form_profile_input_audience_choose'),
                     'values' => [
-                        '' => _t('_sys_form_profile_invite_manual'),
+                        '' => _t('_sys_form_profile_input_audience_manual'),
                         'friends' => _t('_sys_menu_item_title_con_friends'),
                         'followers' => _t('_sys_menu_item_title_con_followers'),
-                        'favorites' => _t('_sys_form_profile_invite_favorites'),
+                        'favorites' => _t('_sys_form_profile_input_audience_favorites'),
                     ],
                 ],
                 'invite_revision' => ['type' => 'hidden', 'name' => 'invite_revision', 'value' => ''],
