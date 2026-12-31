@@ -109,7 +109,10 @@ class SubmenuMoreAutoTest extends BxDolTestCase
         foreach (['template/css/menu.css', 'modules/boonex/artificer/data/template/system/css/menu.css'] as $sFile) {
             $sCss = self::read($sFile);
             $this->assertMatchesRegularExpression('~' . $sRow . '\s*\{[^}]*overflow-x:\s*auto~', $sCss);
-            $this->assertMatchesRegularExpression('~@media\s*\(scripting: none\)\s*\{\s*' . $sRow . '\s*\{[^}]*opacity:\s*1;[^}]*animation:\s*none~', $sCss);
+            $sHeader = $sFile === 'template/css/menu.css' ? '' : preg_quote('#bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready),', '~') . '\s*';
+            $this->assertMatchesRegularExpression('~@media\s*\(scripting: none\)\s*\{\s*' . $sHeader . $sRow . '\s*\{[^}]*opacity:\s*1;[^}]*animation:\s*none~', $sCss);
+            if ($sHeader !== '')
+                $this->assertMatchesRegularExpression('~animation:\s*bx-mma-reveal[^}]*\}\s*@media\s*\(scripting: none\)~', $sCss);
         }
     }
 
