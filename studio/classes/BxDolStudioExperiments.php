@@ -22,7 +22,7 @@ class BxDolStudioExperiments extends BxTemplStudioWidget
 
     public function isAccessAllowed()
     {
-        return $this->bPage && isAdmin() && BxDolStudioRolesUtils::getInstance()->isActionAllowed('use configuration');
+        return $this->bPage && isAdmin() && !empty($this->aPage['wid_type']) && parent::isAccessAllowed();
     }
 
     public function getPageMenu($aMenu = [], $aMarkers = [])
@@ -72,11 +72,17 @@ class BxDolStudioExperiments extends BxTemplStudioWidget
             return '_adm_exp_error';
         }
 
-        if (getParam('sys_upgrade_channel') !== $sChannel) {
+        $sPrevious = getParam('sys_upgrade_channel');
+        if ($sPrevious !== $sChannel) {
             if (!setParam('sys_upgrade_channel', $sChannel)) {
                 return '_adm_exp_error';
             }
             BxDolDb::getInstance()->cacheParams(true);
+            BxDolAdminLog::record([
+                'source' => 'studio', 'object_type' => 'option', 'object_id' => 'sys_upgrade_channel', 'action' => 'save',
+                'before' => ['type' => 'select', 'value' => $sPrevious],
+                'after' => ['type' => 'select', 'value' => $sChannel]
+            ]);
         }
 
         return '_adm_exp_saved';
@@ -104,16 +110,19 @@ class BxDolStudioExperiments extends BxTemplStudioWidget
 
     protected function removeFlag($sName, $bNew)
     {
+        $aBefore = BxDolExperimentsQuery::getFlag($sName);
         if ($bNew || !BxDolExperimentsQuery::remove($sName)) {
             return '_adm_exp_error';
         }
 
+        $this->recordFlag($sName, 'delete', $aBefore, []);
         $this->sSelected = '';
         return '_adm_exp_saved';
     }
 
     protected function storeFlag($sName, $sMode, $iPercent, $bNew)
     {
+        $aBefore = $bNew ? [] : BxDolExperimentsQuery::getFlag($sName);
         $iResult = BxDolExperimentsQuery::save($sName, $sMode, $iPercent, $bNew);
         if ($iResult === false) {
             return '_adm_exp_error';
@@ -122,7 +131,21 @@ class BxDolStudioExperiments extends BxTemplStudioWidget
             return '_adm_exp_duplicate';
         }
 
+        if ($iResult) {
+            $this->recordFlag($sName, $bNew ? 'create' : 'save', $aBefore, [
+                'name' => $sName, 'mode' => $sMode, 'percent_b' => $iPercent
+            ]);
+        }
+
         $this->sSelected = $sName;
         return '_adm_exp_saved';
+    }
+
+    protected function recordFlag($sName, $sAction, $aBefore, $aAfter)
+    {
+        BxDolAdminLog::record([
+            'source' => 'studio', 'object_type' => 'experiment', 'object_id' => $sName,
+            'action' => $sAction, 'before' => $aBefore, 'after' => $aAfter
+        ]);
     }
 }

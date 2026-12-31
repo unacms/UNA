@@ -1,6 +1,6 @@
 # Studio Experiments
 
-Open **Studio → Experiments** with an administrator account whose Studio role allows Configuration. The app starts with no flags. Installing it leaves the update channel and existing feature behaviour unchanged.
+Open **Studio → Experiments** with an administrator account whose Studio role allows the app’s category (Configuration by default). The app starts with no flags. Installing it leaves the update channel and existing feature behaviour unchanged.
 
 ## Feature flags and A/B tests
 
@@ -27,6 +27,8 @@ if (BxDolExperiments::isEnabled('new_layout')) {
 ~~~
 
 `BxDolExperiments::getVariant('new_layout')` returns `A` or `B`. A key has no effect until an app reads it. Do permission and visibility checks independently. When caching output, include the variant in the cache key or render the differing part outside shared caches. Flag definitions are cached for the current request.
+
+When the Admin Log is enabled, it records flag changes and update channel changes.
 
 ## Software updates
 

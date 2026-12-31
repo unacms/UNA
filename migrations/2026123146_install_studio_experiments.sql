@@ -14,7 +14,7 @@ WHERE NOT EXISTS (SELECT 1 FROM `sys_std_pages` WHERE `name` = 'experiments');
 
 SET @iExperiments = (SELECT `id` FROM `sys_std_pages` WHERE `name` = 'experiments');
 INSERT INTO `sys_std_widgets` (`page_id`, `module`, `type`, `url`, `click`, `icon`, `caption`, `cnt_notices`, `cnt_actions`)
-SELECT @iExperiments, 'system', 'configuration', '{url_studio}experiments.php', '', 'wi-experiments.svg', '_adm_exp_title', '', '' FROM DUAL
+SELECT @iExperiments, 'system', 'configuration', '{url_studio}experiments.php', '', 'wi-experiments.svg', '_adm_exp_title', '', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:11:"get_actions";s:6:"params";a:0:{}s:5:"class";s:18:"TemplStudioModules";}' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `sys_std_widgets` WHERE `page_id` = @iExperiments);
 
 SET @iExperimentWidget = (SELECT MIN(`id`) FROM `sys_std_widgets` WHERE `page_id` = @iExperiments AND `module` = 'system');

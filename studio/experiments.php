@@ -10,4 +10,5 @@ require_once BX_DOL_DIR_STUDIO_INC . 'utils.inc.php';
 
 bx_require_authentication(true);
 
-BxDolStudioTemplate::getInstance()->displayPage(new BxDolStudioExperiments());
+$oPage = new BxDolStudioExperiments();
+BxDolStudioTemplate::getInstance()->displayPage($oPage);

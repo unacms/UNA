@@ -110,8 +110,16 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
         $this->asPost($aData);
         $_GET = ['page' => 'updates'];
         $this->assertSame(3, (new BxDolStudioExperiments())->checkAction()['code']);
-        $this->revokeFromOperator('use configuration');
         $_POST['csrf_token'] = BxDolForm::getCsrfToken();
+        $this->revokeFromOperator('use appearance');
+        $oMoved = new BxDolStudioExperiments();
+        $aPage = $this->bxGetProtected($oMoved, 'aPage');
+        $this->assertNotEmpty($aPage['wid_type']);
+        $aPage['wid_type'] = 'appearance';
+        $this->bxSetProtected($oMoved, 'aPage', $aPage);
+        $this->assertSame(1, $oMoved->checkAction()['code']);
+
+        $this->revokeFromOperator('use configuration');
         $oPage = new BxDolStudioExperiments();
         $this->assertFalse($oPage->isAccessAllowed());
         $this->assertSame(1, $oPage->checkAction()['code']);
@@ -137,7 +145,14 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
             return $oPage;
         };
 
+        $oDb = BxDolDb::getInstance();
+        $sLog = getParam('sys_admin_log_enable');
+        $iStart = (int)$oDb->getOne("SELECT MAX(`id`) FROM `sys_admin_log`");
+        $aScope = ['start' => $iStart, 'key' => $sKey, 'profile' => bx_get_logged_profile_id()];
+        $sWhere = "`id` > :start AND `source` = 'studio' AND `profile_id` = :profile AND
+            ((`object_type` = 'experiment' AND `object_id` = :key) OR (`object_type` = 'option' AND `object_id` = 'sys_upgrade_channel'))";
         try {
+            setParam('sys_admin_log_enable', 'on');
             $this->asGet($aData);
             $this->assertFalse((new BxDolStudioExperiments())->checkAction());
             $this->assertFalse(BxDolExperiments::isEnabled($sKey));
@@ -152,6 +167,8 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
             $this->assertSame(35, (int)$aFlag['percent_b']);
             $this->assertSame(BxDolExperiments::variantFor($aFlag, getLoggedId()), BxDolExperiments::getVariant($sKey));
             $this->assertStringContainsString($sKey, $oPage->getPageCode());
+            $this->asGet(['start' => 999999]);
+            $this->assertStringContainsString('?edit=', (new BxDolStudioExperiments())->getPageCode());
             $this->assertStringContainsString('?page=updates', $oPage->getPageMenu());
             $this->assertLessThanOrEqual(1, count(BxDolExperimentsQuery::getPage(0, 1)));
             $fSave(['availability' => 'on']);
@@ -174,7 +191,15 @@ class StudioRoleChecksTest extends BxDolIntegrationTestCase
             $fSave(['remove' => 'on'], ['edit' => $sKey]);
             $this->assertEmpty(BxDolExperimentsQuery::getFlag($sKey));
             $this->assertSame('A', BxDolExperiments::getVariant($sKey));
+            $aChanges = $oDb->getAll("SELECT `action`, `object_type`, `before`, `after` FROM `sys_admin_log` WHERE " . $sWhere . " ORDER BY `id`", $aScope);
+            $aFlags = array_filter($aChanges, static fn($aRow) => $aRow['object_type'] === 'experiment');
+            $this->assertSame(['create', 'save', 'delete'], array_column($aFlags, 'action'));
+            $this->assertStringContainsString('test', $aChanges[1]['before']);
+            $this->assertStringContainsString('on', $aChanges[1]['after']);
+            $this->assertSame('option', $aChanges[2]['object_type']);
         } finally {
+            $oDb->query("DELETE FROM `sys_admin_log` WHERE " . $sWhere, $aScope);
+            setParam('sys_admin_log_enable', $sLog);
             BxDolExperimentsQuery::remove($sKey);
             setParam('sys_upgrade_channel', $sChannel);
             BxDolDb::getInstance()->cacheParams(true);

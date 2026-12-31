@@ -8518,7 +8518,7 @@ INSERT INTO `sys_std_pages` (`index`, `name`, `header`, `caption`, `icon`) VALUE
 SET @iExperiments = LAST_INSERT_ID();
 
 INSERT INTO `sys_std_widgets` (`page_id`, `module`, `type`, `url`, `click`, `icon`, `caption`, `cnt_notices`, `cnt_actions`) VALUES
-(@iExperiments, 'system', 'configuration', '{url_studio}experiments.php', '', 'wi-experiments.svg', '_adm_exp_title', '', '');
+(@iExperiments, 'system', 'configuration', '{url_studio}experiments.php', '', 'wi-experiments.svg', '_adm_exp_title', '', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:11:"get_actions";s:6:"params";a:0:{}s:5:"class";s:18:"TemplStudioModules";}');
 INSERT INTO `sys_std_pages_widgets` (`page_id`, `widget_id`, `order`) VALUES (@iIdHome, LAST_INSERT_ID(), 16);
 
 -- Logger 

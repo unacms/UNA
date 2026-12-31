@@ -39,10 +39,15 @@ class BxTemplStudioExperiments
         $oPager = new BxTemplPaginate([
             'start' => (int)($_GET['start'] ?? 0),
             'page_url' => BxDolStudioExperiments::URL . '?start={start}'
-        ]);
-        $aRows = BxDolExperimentsQuery::getPage($oPager->getStart(), $oPager->getPerPage() + 1);
+        ], BxDolStudioTemplate::getInstance());
+        $iLimit = $oPager->getPerPage() + 1;
+        $aRows = BxDolExperimentsQuery::getPage($oPager->getStart(), $iLimit);
+        if (!$aRows && $oPager->getStart()) {
+            $oPager->setStart(0);
+            $aRows = BxDolExperimentsQuery::getPage(0, $iLimit);
+        }
         $oPager->setNumFromDataArray($aRows);
-        if (!$aRows && !$oPager->getStart()) {
+        if (!$aRows) {
             return $aBlocks;
         }
 
