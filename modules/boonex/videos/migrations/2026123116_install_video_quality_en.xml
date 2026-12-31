@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_videos_bitrate_480"><![CDATA[480p video bitrate (kbps)]]></string_add>
+    <string_add name="_bx_videos_bitrate_720"><![CDATA[720p video bitrate (kbps)]]></string_add>
+    <string_add name="_bx_videos_bitrate_1080"><![CDATA[1080p video bitrate (kbps)]]></string_add>
+</resources>

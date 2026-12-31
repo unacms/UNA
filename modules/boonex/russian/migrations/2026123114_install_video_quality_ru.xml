@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Videos">
+    <string_add name="_bx_videos_bitrate_480"><![CDATA[Битрейт видео 480p (кбит/с)]]></string_add>
+    <string_add name="_bx_videos_bitrate_720"><![CDATA[Битрейт видео 720p (кбит/с)]]></string_add>
+    <string_add name="_bx_videos_bitrate_1080"><![CDATA[Битрейт видео 1080p (кбит/с)]]></string_add>
+</resources>

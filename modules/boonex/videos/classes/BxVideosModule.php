@@ -163,18 +163,16 @@ class BxVideosModule extends BxBaseModFilesModule
         else 
             $sPoster = $oTcvPoster->getFileUrl($iFile);
 
-        $sVideoUrl = $oStorage->getFileUrlById($iFile);
-        $aVideoFile = $oStorage->getFile($iFile);
-
         $sVideoUrlHd = '';
-        if (!empty($aVideoFile['dimensions']) && $oTcvMp4Hd->isProcessHD($aVideoFile['dimensions']))
+        if (!empty($aFile['dimensions']) && $oTcvMp4Hd->isProcessHD($aFile['dimensions']))
             $sVideoUrlHd = $oTcvMp4Hd->getFileUrl($iFile);
 
         return [
             'id' => $iFile,
             'src_poster' => $sPoster, 
             'src_mp4' => $oTcvMp4->getFileUrl($iFile), 
-            'src_mp4_hd' => $sVideoUrlHd
+            'src_mp4_hd' => $sVideoUrlHd,
+            'src_mp4_fhd' => BxDolTranscoderVideo::getOptionalMp4($CNF['OBJECT_VIDEOS_TRANSCODERS']['mp4_fhd'] ?? '', $iFile, $aFile['dimensions'] ?? '', true)
         ];
     }
 

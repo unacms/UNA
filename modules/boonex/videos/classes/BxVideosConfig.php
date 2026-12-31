@@ -102,7 +102,8 @@ class BxVideosConfig extends BxBaseModTextConfig
             	'poster_preview' => 'bx_videos_video_poster_preview',
                 'poster_gallery' => 'bx_videos_video_poster_gallery',  
             	'mp4' => 'bx_videos_video_mp4', 
-            	'mp4_hd' => 'bx_videos_video_mp4_hd'
+                'mp4_hd' => 'bx_videos_video_mp4_hd',
+                'mp4_fhd' => 'bx_videos_video_mp4_fhd'
             ),
             'OBJECT_VIDEO_TRANSCODER_HEIGHT' => '480px',
             'OBJECT_REPORTS' => 'bx_videos',

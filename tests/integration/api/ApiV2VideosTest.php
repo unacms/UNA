@@ -121,6 +121,60 @@ class ApiV2VideosTest extends ApiV2TestCase
         $this->assertNull((new BxVideosApiV2())->apiV2ItemKind('bx_forum'));
     }
 
+    public function testFullHdOnlyQueuesEligibleNewUploads(): void
+    {
+        [, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $a = $this->upload($aAuth, 'full-hd.mp4', self::mp4(), ['purpose' => 'video']);
+        $this->assertSame(201, $a['status'], $a['body']);
+        $iFile = (int)BxDolApiV2Map::uploadParts($a['json']['id'])[1];
+        bx_import('ApiV2', 'bx_videos');
+        $aTranscoders = (new BxVideosApiV2())->apiV2UploadStorages()[0]['transcoders'];
+        $sName = $aTranscoders['mp4_fhd'];
+        $oFullHd = BxDolTranscoder::getObjectInstance($sName);
+        $iLast = (int)($oFullHd->getFilterParams('Mp4')['after_id'] ?? 0);
+        $this->assertGreaterThan($iLast, $iFile);
+
+        foreach(['', '1920x1079', '1920x1080px', '0x1080'] as $sSize)
+            $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, $sSize, true));
+        $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
+
+        // A read must not schedule an encode even when the source is large enough.
+        $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
+        $this->assertEmpty($oFullHd->getDb()->getFromQueue($iFile));
+
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("UPDATE `bx_videos_videos` SET `dimensions` = '1920x1080' WHERE `id` = :id", ['id' => $iFile]);
+        $oDb->cleanMemoryAll();
+        BxDolApiV2Map::queueVideo('bx_videos_videos', $iFile, $aTranscoders);
+        $this->assertNotEmpty($oFullHd->getDb()->getFromQueue($iFile));
+        $this->assertSame('', BxDolTranscoderVideo::getOptionalMp4($sName, $iFile, '1920x1080', false));
+    }
+
+    public function testStudioQualityRatesAndUnrelatedFilters(): void
+    {
+        $this->requireModule('bx_videos');
+        $oRate = new ReflectionMethod(BxDolTranscoderVideo::class, 'getMp4Bitrate');
+        foreach(['mp4' => 480, 'mp4_hd' => 720, 'mp4_fhd' => 1080] as $sSuffix => $iHeight) {
+            $oTranscoder = BxDolTranscoder::getObjectInstance('bx_videos_video_' . $sSuffix);
+            $aParams = $oTranscoder->getFilterParams('Mp4');
+            $this->assertSame($iHeight, (int)$aParams['h']);
+            $sOption = 'bx_videos_bitrate_' . $iHeight;
+            $sOld = getParam($sOption);
+            try {
+                setParam($sOption, '1984');
+                $this->assertSame(1984, $oRate->invoke($oTranscoder, $aParams));
+                $this->assertSame(832, $oRate->invoke($oTranscoder, ['video_bitrate' => 832]));
+                setParam($sOption, '0');
+                $this->assertSame((int)$aParams['video_bitrate'], (int)$oRate->invoke($oTranscoder, $aParams));
+            }
+            finally {
+                setParam($sOption, $sOld);
+            }
+        }
+    }
+
     public function testANewUploadIsProcessingForItsAuthorOnly(): void
     {
         list($iViewer, $sToken) = $this->userToken();
