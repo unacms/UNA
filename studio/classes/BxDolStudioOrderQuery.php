@@ -52,6 +52,14 @@ class BxDolStudioOrderQuery extends BxDolDb
         while($iCount && $aSlots[$iCount - 1] >= $iLimit)
             $iCount--;
 
+        // Content menus identify More by this exact position. A legacy item moved
+        // directly before it must join the ordinary group even if it used to follow it.
+        for($i = $iCount; $i < count($aSlots); $i++)
+            if($aSlots[$i] === $iLimit) {
+                $iCount = $i;
+                break;
+            }
+
         // Leave a gap after the last ordinary item for the next installer.
         $iStep = $iCount * self::STEP < $iLimit - 1 ? self::STEP : intdiv($iLimit, $iCount + 1);
         if(!$iStep || $iCount * $iStep >= $iLimit - 1)

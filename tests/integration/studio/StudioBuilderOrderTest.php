@@ -49,6 +49,8 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
         };
 
         $this->assertSame([1000, 2000, 9999, 10000, 10010], $oOrder->slots([1, 1, 9999, 9999, 10010]));
+        $this->assertSame([1000, 2000, 3000, 9999], $oOrder->slots([1, 2, 10000, 9999]));
+        $this->assertSame([1000, 2000, 3000, 9999, 10010], $oOrder->slots([1, 2, 10011, 9999, 10010]));
         $this->assertSame([9999, 99999], $oOrder->slots([9999, 99999]));
         $this->assertSame(range(1000, 9000, 1000), $oOrder->slots(range(1, 9)));
         $this->assertSame(range(909, 9090, 909), $oOrder->slots(range(1, 10)));
@@ -104,6 +106,13 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
                     $aIds[] = $this->addMenuItem($oDb, $sSet, $iPosition);
 
                 $iNew = array_pop($aIds);
+                // A legacy custom item may start after More and move directly before it.
+                $aBeforeMore = $aIds;
+                array_splice($aBeforeMore, 2, 0, [$iNew]);
+                $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aBeforeMore));
+                $this->assertSame(array_combine($aBeforeMore, array_merge([1000, 2000, 3000], $aTail)), $read());
+
+                $oDb->query("UPDATE `sys_menu_items` SET `order` = :position WHERE `id` = :id", ['position' => max($aTail) + 1, 'id' => $iNew]);
                 $aMoved = array_merge([$iNew], $aIds);
                 $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aMoved));
                 $this->assertSame(array_combine($aMoved, array_merge([1000, 2000, 3000], $aTail)), $read());
