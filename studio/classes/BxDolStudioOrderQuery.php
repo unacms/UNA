@@ -44,6 +44,34 @@ class BxDolStudioOrderQuery extends BxDolDb
         return array_values($aIds);
     }
 
+    // Installers append ordinary items below the reserved menu positions.
+    protected function getMenuSlots($aSlots)
+    {
+        $iLimit = BxDolMenuQuery::LAST_ITEM_ORDER;
+        $iCount = count($aSlots);
+        while($iCount && $aSlots[$iCount - 1] >= $iLimit)
+            $iCount--;
+
+        // Leave a gap after the last ordinary item for the next installer.
+        $iStep = $iCount * self::STEP < $iLimit - 1 ? self::STEP : intdiv($iLimit, $iCount + 1);
+        if(!$iStep || $iCount * $iStep >= $iLimit - 1)
+            return false;
+
+        for($i = 0; $i < $iCount; $i++)
+            $aSlots[$i] = ($i + 1) * $iStep;
+
+        // An operator can also resolve tied positions in the reserved tail.
+        for($i = $iCount + 1; $i < count($aSlots); $i++) {
+            if($aSlots[$i] <= $aSlots[$i - 1]) {
+                if($aSlots[$i - 1] >= 2147483647)
+                    return false;
+                $aSlots[$i] = $aSlots[$i - 1] + 1;
+            }
+        }
+
+        return $aSlots;
+    }
+
     public function reorderGrid($sTable, $sScope, $aItems)
     {
         if(!isset(self::SCOPES[$sTable]) || !is_string($sScope) || $sScope === '' || !($aIds = $this->getIds($aItems)))
@@ -59,9 +87,16 @@ class BxDolStudioOrderQuery extends BxDolDb
 
         // A filtered or paginated drag may only exchange the slots it already owns.
         $bPartial = $this->getOne("SELECT 1 FROM `{$sTable}` WHERE $sScopeSql AND `id` NOT IN ($sList) LIMIT 1", $aBindings);
+        $bMenu = $sTable === 'sys_menu_items';
+        if($bMenu && !$bPartial) {
+            $aSlots = $this->getMenuSlots($aSlots);
+            if($aSlots === false)
+                return false;
+        }
+
         $aOrder = [];
         foreach($aIds as $i => $iId)
-            $aOrder[$iId] = $bPartial ? (int)$aSlots[$i] : ($i + 1) * self::STEP;
+            $aOrder[$iId] = ($bPartial || $bMenu) ? (int)$aSlots[$i] : ($i + 1) * self::STEP;
 
         return $this->saveOrder($sTable, $sScopeSql, $aBindings, $aOrder);
     }

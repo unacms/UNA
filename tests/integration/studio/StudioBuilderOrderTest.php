@@ -39,6 +39,67 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
     }
 
 
+    public function testMenuSlotLimitsAndTies(): void
+    {
+        $oOrder = new class extends BxDolStudioOrderQuery {
+            public function slots($aSlots)
+            {
+                return $this->getMenuSlots($aSlots);
+            }
+        };
+
+        $this->assertSame([1000, 2000, 9999, 10000, 10010], $oOrder->slots([1, 1, 9999, 9999, 10010]));
+        $this->assertSame([9999, 99999], $oOrder->slots([9999, 99999]));
+        $this->assertSame(range(1000, 9000, 1000), $oOrder->slots(range(1, 9)));
+        $this->assertSame(range(909, 9090, 909), $oOrder->slots(range(1, 10)));
+        $this->assertFalse($oOrder->slots([2147483647, 2147483647]));
+        $this->assertFalse($oOrder->slots(array_fill(0, 9998, 1)));
+        $this->assertFalse($oOrder->slots(array_fill(0, 9999, 1)));
+    }
+
+    public function testMenuReorderKeepsSpaceForModuleInstallation(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oOrder = new BxDolStudioOrderQuery();
+        $sSet = 'test_order_' . bin2hex(random_bytes(4));
+        $aBindings = ['set' => $sSet];
+        $read = fn() => $oDb->getPairs("SELECT `id`, `order` FROM `sys_menu_items` WHERE `set_name` = :set ORDER BY `order`, `id`", 'id', 'order', $aBindings);
+        $aIds = [];
+        try {
+            foreach(array_merge(range(1, 28), [9999, 10010]) as $iPosition) {
+                $oDb->query("INSERT INTO `sys_menu_items` SET " . $oDb->arrayToSQL([
+                    'set_name' => $sSet, 'module' => 'custom', 'name' => 'test-' . $iPosition, 'title_system' => '', 'title' => 'Test',
+                    'link' => '', 'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '', 'markers' => '', 'submenu_object' => '',
+                    'visibility_custom' => '', 'config_api' => '', 'active' => 1, 'order' => $iPosition,
+                ]));
+                $aIds[] = (int)$oDb->lastId();
+            }
+
+            [$aIds[1], $aIds[27]] = [$aIds[27], $aIds[1]];
+            $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aIds));
+            $aSaved = $read();
+            $this->assertSame($aIds, array_keys($aSaved));
+            $aSlots = array_map('intval', array_values($aSaved));
+            $this->assertSame([9999, 10010], array_slice($aSlots, -2));
+            $this->assertGreaterThan(1, $aSlots[0]);
+            $this->assertSame(range($aSlots[0], $aSlots[0] * 28, $aSlots[0]), array_slice($aSlots, 0, 28));
+
+            // The Ads installer appends one position after the last active ordinary item.
+            $iNext = (int)$oDb->getOne("SELECT MAX(`order`) + 1 FROM `sys_menu_items` WHERE `set_name` = :set AND `active` = 1 AND `order` < 9999", $aBindings);
+            $this->assertGreaterThan($aSlots[27], $iNext);
+            $this->assertLessThan($aSlots[28], $iNext);
+
+            $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, [$aIds[28], $aIds[0]]));
+            $aPartial = $read();
+            $this->assertSame($aSaved[$aIds[28]], $aPartial[$aIds[0]]);
+            $this->assertSame($aSaved[$aIds[0]], $aPartial[$aIds[28]]);
+            $this->assertSame(array_values($aSaved), array_values($aPartial));
+        }
+        finally {
+            $oDb->query("DELETE FROM `sys_menu_items` WHERE `set_name` = :set", $aBindings);
+        }
+    }
+
     public function testReorderSpacesACompleteDisplayAndReusesPartialSlots(): void
     {
         $oDb = BxDolDb::getInstance();

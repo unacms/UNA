@@ -15,6 +15,8 @@ define('BX_MENU_LAST_ITEM_ORDER', 9999);
  */
 class BxDolMenuQuery extends BxDolDb
 {
+    const LAST_ITEM_ORDER = BX_MENU_LAST_ITEM_ORDER;
+
     protected $_aObject;
 
     public function __construct($aObject)
