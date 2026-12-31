@@ -24,6 +24,19 @@ class FoldTest extends TestCase
         rmdir($this->_sDir);
     }
 
+    public function testBaselineWithoutCoversStaysOutsideTheNextFold(): void
+    {
+        $sOld = '2026121400_enable_baseline_15_0_0_rc5';
+        $sCurrent = '2026122400_enable_new_icons';
+        foreach ([$sOld, $sCurrent] as $sId)
+            file_put_contents($this->_sDir . '/' . $sId . '.sql',
+                "-- UNA-Migration-Min-System-Version: 15.0.0-RC4\n-- UNA-Migration-Scope: enable\nSELECT 1;\n");
+
+        $this->assertSame([$sCurrent], array_keys(Fold::filesToFold($this->_sDir)));
+        $this->assertFileExists($this->_sDir . '/' . $sOld . '.sql');
+        $this->assertSame([], Fold::filesToFold($this->_sDir . '/missing'));
+    }
+
     private function _xml(string $sName, string $sLanguage, string $sBody, string $sCategory = ''): string
     {
         $sPath = "$this->_sDir/$sName";
