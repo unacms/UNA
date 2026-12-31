@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_uploader_image_url"><![CDATA[Загрузить изображение по ссылке]]></string_add>
+    <string_add name="_sys_uploader_image_url_label"><![CDATA[Прямая HTTPS-ссылка на изображение]]></string_add>
+    <string_add name="_sys_uploader_image_url_failed"><![CDATA[Не удалось загрузить изображение. Проверьте ссылку или выберите файл на устройстве.]]></string_add>
+    <string_add name="_sys_uploader_image_url_size"><![CDATA[Изображение превышает допустимый размер. Выберите изображение поменьше.]]></string_add>
+    <string_add name="_sys_uploader_image_url_loading"><![CDATA[Загрузка изображения…]]></string_add>
+</resources>

@@ -5701,6 +5701,11 @@
     <string name="_sys_uploader_image_reposition_save"><![CDATA[Save]]></string>
     <string name="_sys_uploader_image_reposition_cancel"><![CDATA[Cancel]]></string>
     <string name="_sys_uploader_image_upload"><![CDATA[Upload new]]></string>
+    <string name="_sys_uploader_image_url"><![CDATA[Upload an image from a link]]></string>
+    <string name="_sys_uploader_image_url_failed"><![CDATA[Could not load this image. Check the link or choose a file from your device.]]></string>
+    <string name="_sys_uploader_image_url_label"><![CDATA[Direct HTTPS link to an image]]></string>
+    <string name="_sys_uploader_image_url_loading"><![CDATA[Loading image…]]></string>
+    <string name="_sys_uploader_image_url_size"><![CDATA[This image exceeds the upload limit. Choose a smaller image.]]></string>
     <string name="_sys_uploader_image_reposition_info"><![CDATA[Drag to reposition]]></string>
 	<string name="_sys_edit_profile"><![CDATA[Edit profile]]></string>    
 	<string name="_sys_exit"><![CDATA[Exit]]></string>    
