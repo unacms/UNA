@@ -13,7 +13,7 @@ function bx_date_select(input, minYear, maxYear, language) {
     function part(name) {
         var select = document.createElement('select');
         select.className = name + ' bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none';
-        var caption = input.getAttribute('data-' + name);
+        const caption = input.getAttribute('data-' + name) || '';
         select.setAttribute('aria-label', caption);
         select.add(new Option(caption, ''));
         if (input.hasAttribute('aria-describedby'))
@@ -44,6 +44,8 @@ function bx_date_select(input, minYear, maxYear, language) {
     function read() {
         var parts = input.value.split('-');
         year.value = parts[0];
+        if (year.selectedIndex < 0)
+            year.selectedIndex = 0;
         month.value = Number(parts[1]) || '';
         days();
         day.value = Number(parts[2]) || '';

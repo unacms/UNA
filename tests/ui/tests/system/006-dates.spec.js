@@ -102,11 +102,12 @@ test('browser timezone fills UTC defaults without erasing configured choices', a
         const form = document.createElement('form');
         form.innerHTML = '<select name="timezone"><option>UTC</option><option>America/New_York</option></select>' +
             '<select name="timezone"><option>UTC</option></select>' +
-            '<input name="timezone" value="Europe/Paris">';
+            '<input name="timezone" value="Europe/Paris">' +
+            '<input type="hidden" name="timezone" value="">';
         document.body.appendChild(form);
         bx_set_browser_timezone();
         return Array.from(form.elements, el => el.value);
-    })).toEqual(['America/New_York', 'UTC', 'Europe/Paris']);
+    })).toEqual(['America/New_York', 'UTC', 'Europe/Paris', 'America/New_York']);
 });
 
 test('extensions can still request the Moment formatter for legacy tokens', async ({ page }) => {
@@ -132,4 +133,36 @@ test('localized digits stay in the display field while posted dates remain ISO',
     expect(result[1]).toBe('2024-02-29T21:00:00+00:00');
     expect(result[2]).toContain('\u0662\u0669');
     expect(result[3]).toBe('\u0662\u0661:\u0660\u0660');
+});
+
+test('three-part fields use the regional locale loaded by the preloader', async ({ page }) => {
+    await page.addScriptTag({ url: '/plugins_public/dayjs/locale/pt-br.js' });
+    await page.addScriptTag({ url: '/inc/js/classes/BxDolDateSelect.js' });
+    const month = await page.evaluate(() => {
+        window.sLang = 'pt';
+        window.glBxTimeLang = 'pt-BR';
+        const form = document.createElement('form');
+        form.innerHTML = '<input type="dateselect" value="2024-01-01" data-day="Dia" data-month="Mês" data-year="Ano">';
+        document.body.appendChild(form);
+        $(form).processWebForms();
+        return form.querySelector('.month').selectedOptions[0].text;
+    });
+    expect(month).toBe('janeiro');
+});
+
+test('unset dates and out-of-range years keep their placeholders', async ({ page }) => {
+    await page.addScriptTag({ url: '/inc/js/classes/BxDolDateSelect.js' });
+    const fields = await page.evaluate(() => {
+        const form = document.createElement('form');
+        form.innerHTML = '<input type="dateselect" value="0000-00-00" data-year="Year">' +
+            '<input type="dateselect" value="1899-11-30" min="1900" data-year="Year">';
+        document.body.appendChild(form);
+        $(form).processWebForms();
+        return Array.from(form.querySelectorAll('.combodate'), group => [
+            group.querySelector('.year').selectedIndex,
+            group.querySelector('.year').selectedOptions[0]?.text,
+            group.querySelector('.day').options[0].text
+        ]);
+    });
+    expect(fields).toEqual([[0, 'Year', ''], [0, 'Year', '']]);
 });

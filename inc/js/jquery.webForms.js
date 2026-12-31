@@ -483,7 +483,7 @@ function bx_form_textarea_init(e) {
 
                 } else if(this.getAttribute("type") == "dateselect") { // DateTime selector
                     if (typeof bx_date_select === 'function')
-                        bx_date_select(this, Number(sYearMin), Number(sYearMax), window.sLang);
+                        bx_date_select(this, Number(sYearMin), Number(sYearMax));
                 }
                 
                 if(bDatePicker) {

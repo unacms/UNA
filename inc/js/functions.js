@@ -1663,7 +1663,7 @@ function bx_set_browser_timezone(container) {
         return;
 
     for (const field of root.querySelectorAll("[name='timezone']")) {
-        if (field.value !== 'UTC')
+        if (field.value && field.value !== 'UTC')
             continue;
         if (!field.options || Array.from(field.options).some(option => option.value === zone))
             field.value = zone;
