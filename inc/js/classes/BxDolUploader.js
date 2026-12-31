@@ -642,6 +642,28 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         if (blockProgress.length)
             oProgress = blockProgress;
 
+        // FilePond fires processfiles only for all-success batches. Pair
+        // each start (including retry) with its own terminal event instead.
+        const pending = new Set();
+        let uploaded = false;
+        const start = file => {
+            pending.add(file.id);
+            if (!this._isUploadsInProgress)
+                this.onBeforeUpload('');
+        };
+        const finish = (file, success) => {
+            if (!pending.delete(file.id))
+                return;
+            uploaded ||= success;
+            if (pending.size)
+                return;
+
+            this.onUploadCompleted('', uploaded);
+            uploaded = false;
+            oProgress.hide();
+            this._aFiles = [];
+        };
+
         var _options = {
             allowProcess: false,
             allowPaste: false,
@@ -654,41 +676,19 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
             maxFileSize: Math.floor(o.maxFilesize * 1024 * 1024),
             instantUpload: true,
             onaddfile: (error, file) => {
-                if (error){
+                if (error)
                     this._uploader.removeFile(file);
-                    if(this._uploader.status != 3)
-                        this.onUploadCompleted('');
-                }
-                else{
-                    this.onBeforeUpload('');
-                }
+                else
+                    start(file);
             },
             onerror: (error) => {
                 if (error.main)
                     this._showError(error.main + '. ' + error.sub);
             },
-            onprocessfilestart: () => {
-                if (!this._isUploadsInProgress)
-                    this.onBeforeUpload('');
-            },
-            onprocessfile: () => {
-                // FilePond fires processfiles only when every file succeeds.
-                // Keep failed entries available for retry without blocking the form.
-                const files = this._uploader.getFiles();
-                const status = FilePond.FileStatus;
-                if (files.some(f => f.status === status.PROCESSING_ERROR)
-                    && files.every(f => f.status === status.PROCESSING_ERROR || f.status === status.PROCESSING_COMPLETE)) {
-                    this._isUploadsInProgress = false;
-                    this.restoreGhosts();
-                    oProgress.hide();
-                    this._aFiles = [];
-                }
-            },
-            onprocessfiles: (files) => {
-                this.onUploadCompleted('');
-                oProgress.hide();
-                this._aFiles = [];
-            },
+            onprocessfilestart: start,
+            onprocessfile: (error, file) => finish(file, !error),
+            onprocessfileabort: file => finish(file, false),
+            onremovefile: (error, file) => finish(file, false),
             onprocessfileprogress: (file, progress) => {
                 this._aFiles[file.source.lastModified+'-'+file.source.size+'-'+file.source.name] = progress * file.source.size;
                 let iTotal = 0;
@@ -752,22 +752,20 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
         //this.initPasteEditor();
     }
 
-    this.onUploadCompleted = function (sErrorMsg) {        
+    this.onUploadCompleted = function (sErrorMsg, uploaded = false) {
         if (sErrorMsg.length)
-            this._showError(sErrorMsg);        
-        
-        var $this = this;
-        if($this._uploader.status != 3) {
-            this._isUploadsInProgress = false;
-            this.restoreGhosts();
-            if(!this._isErrorShown) {
-                $('#' + this._sPopupContainerId).dolPopupHide({});
-                this.removeFiles();
-            }
+            this._showError(sErrorMsg);
 
-            if(typeof this._onUpload === 'function')
-                this._onUpload(this, this._iContentId);
+        this._isUploadsInProgress = false;
+        if (uploaded)
+            this.restoreGhosts();
+        if (!this._isErrorShown && this._uploader.status !== FilePond.Status.ERROR) {
+            $('#' + this._sPopupContainerId).dolPopupHide({});
+            this.removeFiles();
         }
+
+        if (typeof this._onUpload === 'function')
+            this._onUpload(this, this._iContentId, uploaded);
     }
 
     this.removeFiles = function () {

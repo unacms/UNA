@@ -78,12 +78,31 @@ class BxDolUploadChunksTest extends BxDolTestCase
     public function testIncorrectLengthsNeverProduceAFile(): void
     {
         $this->assertFalse($this->send(0, '', 'short'));
+        $this->assertSame([], glob($this->sPrefix . '*'), 'A failed start releases its slot immediately.');
         foreach (['x', 'long'] as $sData) {
             $sId = $this->send(0)['transfer'];
             $this->assertFalse($this->send($this->iPart, $sId, $sData));
         }
         $this->assertSame([], glob($this->sPrefix . '*'));
         $this->assertSame(0, $this->iStores);
+    }
+
+    public function testFreshReservationIsLeftForItsCreator(): void
+    {
+        // A second start arrives after exclusive creation, before the
+        // first request has locked the file or written its header.
+        $sPath = $this->sPrefix . '0';
+        $rNew = fopen($sPath, 'x+b');
+        try {
+            $this->assertFalse(BxDolUploadChunks::prune($sPath, 60));
+            $aSecond = $this->send(0);
+            $this->assertStringStartsWith('1-', $aSecond['transfer']);
+            $this->assertTrue(flock($rNew, LOCK_EX | LOCK_NB));
+            $this->assertSame(fileinode($sPath), fstat($rNew)['ino']);
+            $this->assertSame(0, fstat($rNew)['size']);
+        } finally {
+            fclose($rNew);
+        }
     }
 
     public function testPruningRespectsLockAndAge(): void

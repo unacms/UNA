@@ -22,25 +22,44 @@ class BxDolUploadChunks
         $iSize = 4 * 1024 * 1024;
         $iPost = return_bytes(ini_get('post_max_size'));
         $iUpload = return_bytes(ini_get('upload_max_filesize'));
-        if ($iPost > 0)
+        if ($iPost > 0) {
             $iSize = min($iSize, $iPost - 65536); // Multipart overhead.
+        }
         return max(0, $iUpload > 0 ? min($iSize, $iUpload) : $iSize);
     }
 
     // Check the inode after locking. Another request may have finished
     // the transfer and reused the same slot while we were opening it.
-    private static function lock($rFile, string $sPath): bool
+    private static function lock($rFile, string $sPath, bool $bNew = false): bool
     {
-        if (!flock($rFile, LOCK_EX | LOCK_NB)) {
+        // A creator waits for a racing prune. Continuations and pruning
+        // never wait on an active writer.
+        if (!flock($rFile, $bNew ? LOCK_EX : LOCK_EX | LOCK_NB)) {
+            if ($bNew && self::sameFile($rFile, $sPath)) {
+                unlink($sPath);
+            }
             return false;
         }
 
+        return self::sameFile($rFile, $sPath);
+    }
+
+    private static function sameFile($rFile, string $sPath): bool
+    {
         clearstatcache(true, $sPath);
         return fstat($rFile)['ino'] === @fileinode($sPath);
     }
 
     public static function prune(string $sPath, int $iLifetime): bool
     {
+        // Do not compete with a parallel upload between exclusive creation
+        // and its first write. Recheck age under lock before deleting.
+        clearstatcache(true, $sPath);
+        $iModified = @filemtime($sPath);
+        if ($iModified === false || $iModified >= time() - $iLifetime) {
+            return false;
+        }
+
         $rFile = @fopen($sPath, 'r+b');
         if (!$rFile) {
             return false;
@@ -60,8 +79,9 @@ class BxDolUploadChunks
             $sNonce = bin2hex(random_bytes(16));
             for ($iSlot = 0; $iSlot < self::SLOTS; $iSlot++) {
                 $sPath = $sPrefix . $iSlot;
-                if (is_file($sPath))
+                if (is_file($sPath)) {
                     self::prune($sPath, BxDolUploader::getUploadTokenLifetime());
+                }
                 if ($rFile = @fopen($sPath, 'x+b')) {
                     break;
                 }
@@ -124,7 +144,7 @@ class BxDolUploadChunks
         try {
             $sHeader = hash('sha256', serialize([$aScope, $iTotal, $sId]));
             $aResult = false;
-            if (self::lock($rFile, $sPath) && self::verifyHeader($rFile, $sHeader, $bStart, $bDiscard)) {
+            if (self::lock($rFile, $sPath, $bStart) && self::verifyHeader($rFile, $sHeader, $bStart, $bDiscard)) {
                 if (!$rInput) {
                     $bDiscard = true;
                     $aResult = ['cancelled' => true];
