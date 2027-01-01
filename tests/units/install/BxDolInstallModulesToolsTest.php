@@ -1,8 +1,14 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * Module selection of the installer: which URIs are installed and in which order.
  */
+// BX_DOL_INSTALL disables request caching and cannot be unset.
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
 class BxDolInstallModulesToolsTest extends \PHPUnit\Framework\TestCase
 {
     private static function tools(): BxDolInstallModulesTools

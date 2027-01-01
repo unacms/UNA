@@ -1,5 +1,8 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class BxDolInstallMariaDbSqlTest extends \PHPUnit\Framework\TestCase
 {
     public function testVectorTablesLiveInMariaDbSql(): void
@@ -14,6 +17,9 @@ class BxDolInstallMariaDbSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('CREATE TABLE IF NOT EXISTS `sys_agents_vector_mariadb_384`', $sMaria);
     }
 
+    // BX_DOL_INSTALL disables request caching and cannot be unset.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testMariaDbSqlRunsOnlyOnSupportedMariaDb(): void
     {
         $oConfig = $this->installer();

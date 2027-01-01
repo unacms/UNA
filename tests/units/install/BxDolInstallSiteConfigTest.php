@@ -1,9 +1,15 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * The web installer's choices: the starter apps it preselects, how the module list is grouped and what it hides,
  * and the checks of the site configuration form.
  */
+// BX_DOL_INSTALL disables request caching and cannot be unset.
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
 class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
 {
     /**

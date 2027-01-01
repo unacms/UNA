@@ -1,5 +1,8 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 /**
  * What a clone or a release package ships for modules' PHP libraries, ffmpeg, and the web root.
  */
@@ -118,6 +121,9 @@ class InstallPackagingTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    // BX_DOL_INSTALL disables request caching and cannot be unset.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testInstallerFallsBackToServerFfmpeg(): void
     {
         if (!defined('BX_DOL_INSTALL'))
