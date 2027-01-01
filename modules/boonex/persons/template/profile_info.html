@@ -1,0 +1,19 @@
+<div class="bx-persons-info">
+    <div class="bx-persons-info-view">
+        __info__
+        <a class="bx-btn bx-btn-small bx-def-margin-top" href="__edit__" data-form="__form__" data-edit-block="__block__"><bx_text:_Edit /></a>
+    </div>
+    <div class="bx-persons-info-form" hidden></div>
+    <div class="bx-persons-info-preview" tabindex="-1" hidden>
+        <bx_repeat:fields>
+            <div class="bx-form-row-view-wrapper bx-def-padding-sec-top" data-preview-field="__name__">
+                <div class="bx-form-row-view-caption"><span class="bx-form-row-vc-text">__caption__:</span></div>
+                <div class="bx-form-row-view-value whitespace-pre-wrap break-words"></div>
+            </div>
+        </bx_repeat:fields>
+    </div>
+    <div class="bx-persons-info-actions bx-def-margin-top" hidden>
+        <span data-preview><button type="button" class="bx-btn bx-btn-small"><bx_text:_Preview /></button></span>
+        <span data-resume hidden><button type="button" class="bx-btn bx-btn-small"><bx_text:_Edit /></button></span>
+    </div>
+</div>
