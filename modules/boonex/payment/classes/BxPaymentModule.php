@@ -1186,7 +1186,8 @@ class BxPaymentModule extends BxBaseModPaymentModule
          * WITHOUT processing via payment provider.
          * Note. This section isn't used for now!
          */
-        $bProcessedFree = false;
+        $aProcessedFree = [];
+        $aCartCustoms = null;
         $sKeyPriceSingle = $this->_oConfig->getKey('KEY_ARRAY_PRICE_SINGLE');
         $sKeyPriceRecurring = $this->_oConfig->getKey('KEY_ARRAY_PRICE_RECURRING');
         foreach($aInfo['items'] as $iIndex => $aItem) {
@@ -1195,11 +1196,14 @@ class BxPaymentModule extends BxBaseModPaymentModule
 
             //--- For Single time payments.
             if($bTypeSingle && (float)$aItem[$sKeyPriceSingle] == 0) {
-                $aCart = $this->_oDb->getCartContent($aInfo['client_id']);
-                $aCartCustoms = $aCart['customs'];
+                if ($aCartCustoms === null)
+                    $aCartCustoms = $this->_oDb->getCartContent($aInfo['client_id'])['customs'];
 
-                $aCartItem = array($aInfo['vendor_id'], $aItem['module_id'], $aItem['id'], $aItem['quantity']);
-                $aCartItemCustom = $this->_oConfig->pullCustom($aCartItem, $aCartCustoms);
+                $aCartItem = [
+                    'vendor_id' => $aInfo['vendor_id'], 'module_id' => $aItem['module_id'],
+                    'item_id' => $aItem['id'], 'item_count' => $aItem['quantity']
+                ];
+                $aCartItemCustom = $this->_oConfig->getCustom($aCartItem, $aCartCustoms);
 
                 $aItemInfo = $this->callRegisterCartItem((int)$aItem['module_id'], array($aInfo['client_id'], $aInfo['vendor_id'], $aItem['id'], $aItem['quantity'], $this->_oConfig->getLicense(), $aCartItemCustom));
                 if(!empty($aItemInfo) && is_array($aItemInfo)) {
@@ -1207,14 +1211,11 @@ class BxPaymentModule extends BxBaseModPaymentModule
                         foreach($aItemInfo['addons'] as $sAddon => $aAddon)
                             $this->callRegisterCartItem((int)$aAddon['module_id'], array($aInfo['client_id'], $aInfo['vendor_id'], $aAddon['id'], $aAddon['quantity'], $this->_oConfig->getLicense(), $aCartItemCustom));
 
-                    $bProcessedFree = true;
+                    $aProcessedFree[] = $aCartItem;
                 }
 
                 $aInfo['items_count'] -= 1;
                 unset($aInfo['items'][$iIndex]);
-
-                $aCart['items'] = trim(preg_replace("'" . $this->_oConfig->descriptorA2S($aCartItem) . ":?'", "", $aCart['items']), ":");
-                $this->_oDb->setCartItems($aInfo['client_id'], $aCart['items'], $aCartCustoms);
             }
 
             //--- For Recurring payments.
@@ -1223,8 +1224,11 @@ class BxPaymentModule extends BxBaseModPaymentModule
             }
         }
 
+        if ($aProcessedFree)
+            $this->_oDb->removeCartItems($aInfo['client_id'], $aProcessedFree);
+
         if(empty($aInfo['items']))
-            return $this->_sLangsPrefix . ($bProcessedFree ? 'msg_successfully_processed_free' : 'err_empty_order');
+            return $this->_sLangsPrefix . ($aProcessedFree ? 'msg_successfully_processed_free' : 'err_empty_order');
 
         if($bTypeSingle && (empty($aCustoms) || !is_array($aCustoms))) {
             $aCart = $this->_oDb->getCartContent($aInfo['client_id']);
@@ -1591,24 +1595,13 @@ class BxPaymentModule extends BxBaseModPaymentModule
         if((int)$aPending['authorized'] == 1)
             return true;
 
-        $iClientId = (int)$aPending['client_id'];
-
-        $aCart = array();
-        if($bTypeSingle)
-            $aCart = $this->_oDb->getCartContent($iClientId);
-        
         $bResult = false;
         $aItems = $this->_oConfig->descriptorsM2A($aPending['items']);
         foreach($aItems as $aItem) {
-            $sItem = $this->_oConfig->descriptorA2S([$aItem['vendor_id'], $aItem['module_id'], $aItem['item_id']]);
-            
             $sMethod = $bTypeSingle ? 'callAuthorizeCartItem' : 'callAuthorizeSubscriptionItem';
             $aItemInfo = $this->$sMethod((int)$aItem['module_id'], [$aPending['client_id'], $aPending['seller_id'], $aItem['item_id'], $aItem['item_count'], $aPending['order']]);
             if(empty($aItemInfo) || !is_array($aItemInfo))
                 continue;
-
-            if($bTypeSingle)
-            	$aCart['items'] = trim(preg_replace("'" . $this->_oConfig->descriptorA2S($aItem) . ":?'", "", $aCart['items']), ":");
 
             $bResult = true;
         }
@@ -1638,7 +1631,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $iSellerId = (int)$aPending['seller_id'];
         $sLicense = $this->_oConfig->getLicense();
         $aCustoms = !empty($aPending['customs']) ? $this->_oConfig->s2a($aPending['customs'], false) : [];
-        $aCart = $bTypeSingle ? $this->_oDb->getCartContent($iClientId) : [];
+        $aRegistered = [];
 
         $sCurrency = '';
         if(!($sCurrency = $aParams['currency'] ?? '') && !($sCurrency = $aPending['currency'] ?? ''))
@@ -1672,17 +1665,14 @@ class BxPaymentModule extends BxBaseModPaymentModule
             	'license' => $sLicense,
             ]);
 
-            if($bTypeSingle) {
-                $this->_oConfig->pullCustom($sItem, $aCart['customs']);
-
-            	$aCart['items'] = trim(preg_replace("'" . $this->_oConfig->descriptorA2S($aItem) . ":?'", "", $aCart['items']), ":");
-            }
+            if ($bTypeSingle)
+                $aRegistered[] = $aItem;
 
             $bResult = true;
         }
 
-        if($bTypeSingle)
-            $this->_oDb->setCartItems($iClientId, $aCart['items'], $aCart['customs']);
+        if ($aRegistered)
+            $this->_oDb->removeCartItems($iClientId, $aRegistered);
 
         if($bResult) {
             $this->_oDb->updateOrderPending($aPending['id'], ['processed' => 1]);

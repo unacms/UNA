@@ -252,6 +252,52 @@ class BxPaymentDb extends BxBaseModPaymentDb
         return $aCart;
     }
 
+    /**
+     * Remove only matching seller, module, item and quantity tuples. Pending
+     * orders store add-ons separately, while a cart line carries them as a suffix.
+     * Custom data is shared by all quantities of the same product.
+     */
+    public function removeCartItems($iId, $aItems)
+    {
+        if (empty($aItems))
+            return;
+
+        $aCart = $this->getCartContent($iId);
+        if (empty($aCart['items']))
+            return;
+
+        $aRemove = [];
+        foreach ($aItems as $aItem) {
+            $sItem = $this->_oConfig->descriptorA2S([
+                $aItem['vendor_id'], $aItem['module_id'], $aItem['item_id'], $aItem['item_count']
+            ]);
+            $aRemove[$sItem] = true;
+        }
+
+        $aKeep = $aRemoved = $aRemaining = [];
+        foreach ($this->_oConfig->descriptorsM2A($aCart['items'], true) as $sLine) {
+            $aParts = $this->_oConfig->descriptorS2A($sLine);
+            $sProduct = $this->_oConfig->descriptorA2S(array_slice($aParts, 0, 3));
+            $sItem = $this->_oConfig->descriptorA2S(array_slice($aParts, 0, 4));
+            if (isset($aRemove[$sItem])) {
+                $aRemoved[$sProduct] = true;
+                continue;
+            }
+
+            $aKeep[] = $sLine;
+            $aRemaining[$sProduct] = true;
+        }
+
+        if (!$aRemoved)
+            return;
+
+        foreach (array_keys($aRemoved) as $sProduct)
+            if (!isset($aRemaining[$sProduct]))
+                unset($aCart['customs'][$sProduct]);
+
+        $this->setCartItems($iId, $this->_oConfig->descriptorsA2S($aKeep), $aCart['customs']);
+    }
+
     public function setCartItems($iId, $sItems, $aCustoms = array())
     {
         $sItems = trim($sItems, ":");

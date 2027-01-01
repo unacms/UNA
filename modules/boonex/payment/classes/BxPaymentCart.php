@@ -345,17 +345,15 @@ class BxPaymentCart extends BxBaseModPaymentCart
         $iItemsCount = 0;
         $fItemsPrice = 0;
         $aItemsInfo = array();
+        $aStale = [];
         foreach($aItems as $aItem) {
             $aCustom = isset($aItem['custom']) ? $aItem['custom'] : [];
 
             //--- Get item main info
             $aItemInfo = $this->_oModule->callGetCartItem((int)$aItem['module_id'], array($aItem['item_id'], $iClientId, $aCustom));
             if(empty($aItemInfo) || !is_array($aItemInfo)) {
-                if($bTypeSingle) {
-                    $sCartItems = $this->_oModule->_oDb->getCartItems($iClientId);
-                    $sCartItems = trim(preg_replace("'" . preg_quote($this->_oModule->_oConfig->descriptorA2S($aItem), "'") . ":?'", "", $sCartItems), ":");
-                    $this->_oModule->_oDb->setCartItems($iClientId, $sCartItems);
-                }
+                if ($bTypeSingle)
+                    $aStale[] = $aItem;
 
                 continue;
             }
@@ -395,6 +393,9 @@ class BxPaymentCart extends BxBaseModPaymentCart
             $iItemsCount += $aItemInfo['quantity'];
             $fItemsPrice += $aItemInfo['quantity'] * ($this->_oModule->_oConfig->getPrice($sType, $aItemInfo) + $fAddonsPrice);
         }
+
+        if ($aStale)
+            $this->_oModule->_oDb->removeCartItems($iClientId, $aStale);
 
         $aSeller = $this->_oModule->getVendorInfo((int)$iSellerId);
         $aResult = array(
