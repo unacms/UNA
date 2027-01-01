@@ -414,6 +414,21 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('LinkPreviewImageTest', json_encode($aData));
     }
 
+    private function assertEmptyPreviewFallback($oPage): void
+    {
+        $oPreview = clone $oPage;
+        $aItem = $this->bxGetProtected($oPreview, '_aItemData', BxTimelinePageViewItem::class);
+        $oParent = new ReflectionMethod(BxBasePage::class, '_getPageMetaDesc');
+        $sFallback = $oParent->invoke($oPreview);
+        $this->assertNotSame('', $sFallback);
+        foreach ([[], [['text' => ' ', 'title' => '<br>']]] as $aEmptyLinks) {
+            $aItem['event']['content']['text'] = '<p><br></p>';
+            $aItem['event']['content']['links'] = $aEmptyLinks;
+            $this->bxSetProtected($oPreview, '_aItemData', $aItem, BxTimelinePageViewItem::class);
+            $this->assertSame($sFallback, $this->bxCallProtected($oPreview, '_getPageMetaDesc', [], BxTimelinePageViewItem::class));
+        }
+    }
+
     public function testTimelineLinkFillsOnlyMissingPreviewFields(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
@@ -479,6 +494,8 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
                     $sHead = $oTemplate->getMetaInfo();
                     $this->assertStringContainsString('<meta property="og:image" content="' . $sImage . '" />', $sHead);
                     $this->assertStringContainsString('Article preview', $sHead);
+
+                    $this->assertEmptyPreviewFallback($oPage);
                 } elseif ($sKey === 'photo') {
                     $this->assertNotSame($sLinkImage, $sImage);
                 } else {

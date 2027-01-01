@@ -155,15 +155,13 @@ class BxTimelinePageViewItem extends BxTemplPage
                     return $sResult;
         }
 
-        $sText = $aEvent['content']['text'] ?? '';
-        if(($aLink = $this->getPreviewLink($aEvent)) && BxTemplFunctions::getInstance()->getMetaText($sText) === '') {
-            $sText = $aLink['text'] ?? '';
-            if(BxTemplFunctions::getInstance()->getMetaText($sText) === '') {
-                $sText = $aLink['title'] ?? '';
-            }
-        }
+        $aLink = $this->getPreviewLink($aEvent);
+        $oFunctions = BxTemplFunctions::getInstance();
+        foreach ([$aEvent['content']['text'] ?? '', $aLink['text'] ?? '', $aLink['title'] ?? ''] as $sText)
+            if ($oFunctions->getMetaText($sText) !== '')
+                return $sText;
 
-        return $sText !== '' ? $sText : parent::_getPageMetaDesc();
+        return parent::_getPageMetaDesc();
     }
 
     /** Only the visible post's own attachment. Source entries and reposts have their own visibility rules. */
