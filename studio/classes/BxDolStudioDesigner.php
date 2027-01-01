@@ -860,8 +860,11 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
             if((string)getParam($sName) !== $sValue && setParam($sName, $sValue))
                 $bChanged = true;
 
-        if($bChanged)
+        if($bChanged) {
             $this->clearSettingsCache();
+            // The service worker names its cache by revision even when CSS bundling is disabled.
+            BxDolCacheUtilities::getInstance()->refreshAssetRevision();
+        }
 
         return $this->getJsToast('_adm_dsg_scs_save', BX_DOL_URL_STUDIO . 'designer.php?page=' . BX_DOL_STUDIO_DSG_TYPE_PWA);
     }

@@ -1,12 +1,16 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[Group('integration')]
 class AssetRevisionTest extends BxDolIntegrationTestCase
 {
-    public function testDesignerRefreshesOnlyAfterAnEffectiveChange(): void
+    #[TestWith(['on'])]
+    #[TestWith([''])]
+    public function testDesignerRefreshesOnlyAfterAnEffectiveChange(string $sCss): void
     {
+        require_once(BX_DIRECTORY_PATH_ROOT . 'studio/inc/utils.inc.php'); // The Designer returns bx_get_js_result().
         $this->bxLoginAsAdmin();
         $aBackup = [];
         foreach (['sys_revision', 'sys_template_cache_css_enable', 'sys_pwa_manifest_name', 'sys_pwa_manifest_short_name',
@@ -16,7 +20,7 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
 
         $oPrevious = BxDolCacheUtilities::getInstance();
         try {
-            setParam('sys_template_cache_css_enable', 'on');
+            setParam('sys_template_cache_css_enable', $sCss);
             $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
             $oDesigner = new BxTemplStudioDesigner();
             $this->bxCallProtected($oDesigner, 'saveSettingValues', ['template' => getParam('template')]);
@@ -46,6 +50,83 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
             foreach ($aBackup as $sOption => $sValue)
                 setParam($sOption, $sValue);
             BxDolDb::getInstance()->cacheParams(true, true);
+        }
+    }
+
+    #[TestWith(['system', 0, 0, false])]
+    #[TestWith(['current', 1, 0, false])]
+    #[TestWith(['missing', 1, 0, false])]
+    #[TestWith(['system', 1, 0, true])]
+    #[TestWith(['current', 0, 0, true])]
+    #[TestWith(['delete', 0, 0, false])]
+    #[TestWith(['delete', 1, 0, true])]
+    #[TestWith(['delete', 0, 1, true])]
+    public function testMixChangesRefreshOnlyWhenVisible(string $sAction, int $iActive, int $iPublished, bool $bRefresh): void
+    {
+        $this->bxLoginAsAdmin();
+        $oDb = BxDolDb::getInstance();
+        $sName = uniqid('revision_');
+        $sRevision = (string)getParam('sys_revision');
+        $sCss = getParam('sys_template_cache_css_enable');
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        $oDb->query("INSERT INTO `sys_options_mixes` SET `name` = :name, `type` = :type, `active` = :active, `published` = :published",
+            ['name' => $sName, 'type' => $sName, 'active' => $iActive, 'published' => $iPublished]);
+        $iId = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $iId);
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            $oOptions = new BxTemplStudioOptions($sName);
+            $aResult = match ($sAction) {
+                'delete' => $oOptions->deleteMix($iId),
+                'system' => $oOptions->selectMix(BX_DOL_STUDIO_STG_MIX_SYSTEM),
+                'missing' => $oOptions->selectMix($sName . '_missing'),
+                'current' => $oOptions->selectMix($sName),
+            };
+            $this->assertArrayHasKey($sAction === 'missing' ? 'message' : 'eval', $aResult);
+            $aMix = $oDb->getRow("SELECT `active` FROM `sys_options_mixes` WHERE `id` = :id", ['id' => $iId]);
+            if ($sAction === 'delete')
+                $this->assertEmpty($aMix);
+            else
+                $this->assertSame($sAction === 'system' ? 0 : 1, (int)$aMix['active']);
+            $this->assertSame((int)$sRevision + (int)$bRefresh, (int)getParam('sys_revision', false));
+        } finally {
+            $oDb->query("DELETE FROM `sys_options_mixes` WHERE `id` = :id", ['id' => $iId]);
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sCss);
+            setParam('sys_revision', $sRevision);
+            $oDb->cacheParams(true, true);
+        }
+    }
+
+    public function testSwitchMixKeepsOtherCategoriesAndRejectsForeignSelection(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oDb = BxDolDb::getInstance();
+        $sType = uniqid('revision_');
+        $sRevision = (string)getParam('sys_revision');
+        $sCss = getParam('sys_template_cache_css_enable');
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            foreach (['first' => 1, 'second' => 0, 'other' => 1] as $sMix => $iActive)
+                $oDb->query("INSERT INTO `sys_options_mixes` SET `name` = :name, `type` = :type, `category` = :category, `active` = :active",
+                    ['name' => $sType . $sMix, 'type' => $sType, 'category' => $sMix === 'other' ? 'other' : 'main', 'active' => $iActive]);
+
+            $oOptions = new BxTemplStudioOptions($sType, 'main');
+            $this->assertArrayHasKey('message', $oOptions->selectMix($sType . 'other'));
+            $this->assertSame($sRevision, (string)getParam('sys_revision', false));
+            $this->assertArrayHasKey('eval', $oOptions->selectMix($sType . 'second'));
+            $this->assertSame([$sType . 'other', $sType . 'second'], $oDb->getColumn(
+                "SELECT `name` FROM `sys_options_mixes` WHERE `type` = :type AND `active` = 1 ORDER BY `name`", ['type' => $sType]));
+            $this->assertSame((int)$sRevision + 1, (int)getParam('sys_revision', false));
+        } finally {
+            $oDb->query("DELETE FROM `sys_options_mixes` WHERE `type` = :type", ['type' => $sType]);
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sCss);
+            setParam('sys_revision', $sRevision);
+            $oDb->cacheParams(true, true);
         }
     }
 
