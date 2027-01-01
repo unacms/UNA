@@ -47,7 +47,8 @@ class BxTimelineMenuItemShare extends BxTemplMenu
         $this->_iEvent = $iEventId;
         $this->_bCanRepost = null;
         $this->_aEvent = $this->_oModule->_oDb->getEvents(['browse' => 'id', 'value' => $this->_iEvent]);
-        if(!$this->_oModule->canViewEvent($this->_aEvent)) {
+        $sUrl = $this->_oModule->canViewEvent($this->_aEvent) ? $this->_oModule->_oTemplate->getShareUrl($this->_aEvent, $this->_bIsApi) : false;
+        if(empty($sUrl)) {
             $this->_aEvent = [];
             foreach(['content_id', 'content_url', 'content_url_encoded', 'repost_onclick', 'repost_with_onclick', 'repost_to_onclick', 'et_send'] as $sMarker)
                 $this->removeMarker($sMarker);
@@ -61,21 +62,7 @@ class BxTimelineMenuItemShare extends BxTemplMenu
         $sAction = $this->_aEvent['action'];
         $bSystem = $this->_oModule->_oConfig->isSystem($sType, $sAction);
 
-        /**
-         * In API mode a system event's url is taken from the feed, which already
-         * got the event's data from the content module.
-         */
-        $sUrl = $bSystem && $this->_bIsApi ? $this->_oModule->_oTemplate->getItemUrlCached($this->_iEvent) : false;
-        if($sUrl !== false)
-            $this->_aEvent['url'] = $sUrl;
-        else {
-            $this->_aEvent['url'] = $this->_oModule->_oConfig->getItemViewUrl($this->_aEvent);
-            if($bSystem) {
-                $aResult = $this->_oModule->_oConfig->getSystemData($this->_aEvent);
-                if(!empty($aResult['url']))
-                    $this->_aEvent['url'] = $aResult['url'];
-            }
-        }
+        $this->_aEvent['url'] = $sUrl;
 
         //--- Repost and 'Repost To' items, API menus have no onclick handlers
         if(!$this->_bIsApi) {

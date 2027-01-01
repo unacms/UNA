@@ -4828,12 +4828,12 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     {
         $CNF = $this->_oConfig->CNF;
 
-        if((int)$aEvent[$CNF['FIELD_OWNER_ID']] == 0)
-            return true;
-
-        $oProfileOwner = BxDolProfile::getInstance($aEvent[$CNF['FIELD_OWNER_ID']]);
-        if($oProfileOwner && $oProfileOwner->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
-            return false;
+        // Public feed items have no profile to check, but still have their own audience.
+        if((int)$aEvent[$CNF['FIELD_OWNER_ID']] != 0) {
+            $oProfileOwner = BxDolProfile::getInstance($aEvent[$CNF['FIELD_OWNER_ID']]);
+            if($oProfileOwner && $oProfileOwner->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
+                return false;
+        }
 
         $oPrivacy = BxDolPrivacy::getObjectInstance($this->_oConfig->getObject('privacy_view'));
         if(!$oPrivacy) 

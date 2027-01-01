@@ -1248,13 +1248,6 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if($aResult === false)
             return '';
 
-        /**
-         * Keep the url of a system event for the Share menu (API only). Without it the menu
-         * asks the content module for the whole post again to read the url.
-         */
-        if($this->_bIsApi && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
-            self::$_aMemoryCacheItemsUrl[$iEventId] = $aResult['url'];
-
         if(isset($aResult['owner_id']))
             $aEvent['owner_id'] = $aResult['owner_id'];
 
@@ -1277,6 +1270,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $aEvent[$sKey] = $this->_preparePrivacy($sKey, $aEvent, $aResult);
         if(isset($aEvent[$sKey]) && $aEvent[$sKey] !== CHECK_ACTION_RESULT_ALLOWED) 
             return '';
+
+        // Only a source allowed for this viewer may supply the Share menu's cached URL.
+        if($this->_bIsApi && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
+            self::$_aMemoryCacheItemsUrl[$iEventId][$iViewerId] = $aResult['url'];
 
         self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey] = $aEvent;
         
@@ -1349,7 +1346,38 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
      */
     public function getItemUrlCached($iEventId)
     {
-        return self::$_aMemoryCacheItemsUrl[(int)$iEventId] ?? false;
+        return self::$_aMemoryCacheItemsUrl[(int)$iEventId][bx_get_logged_profile_id()] ?? false;
+    }
+
+    /**
+     * A direct menu request hasn't passed the source module's view check in getPost().
+     */
+    public function getShareUrl($aEvent, $bApi)
+    {
+        $bSystem = $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']);
+        if($bSystem && $bApi && ($sUrl = $this->getItemUrlCached($aEvent['id'])) !== false)
+            return $sUrl;
+
+        $sRepost = $this->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_REPOST;
+        if(!$bSystem && $aEvent['type'] != $sRepost)
+            return $this->_oConfig->getItemViewUrl($aEvent);
+
+        return $this->_getSourceShareUrl($aEvent, $bSystem);
+    }
+
+    protected function _getSourceShareUrl($aEvent, $bSystem)
+    {
+        $aData = $bSystem ? $this->_oConfig->getSystemData($aEvent) : $this->_getCommonData($aEvent);
+        if(empty($aData) || !is_array($aData) || empty($aData['content']))
+            return false;
+
+        $aEvent['content'] = $aData['content'];
+        $aEvent['owner_id'] = $aData['owner_id'] ?? $aEvent['owner_id'];
+        $aEvent['object_owner_id'] = $aData['object_owner_id'] ?? $aEvent['object_owner_id'];
+        if($this->_preparePrivacy('allowed_view', $aEvent, $aData) !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        return $bSystem && !empty($aData['url']) ? $aData['url'] : $this->_oConfig->getItemViewUrl($aEvent);
     }
 
     public function getPosts($aParams)
