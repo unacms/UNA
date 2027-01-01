@@ -2605,6 +2605,7 @@
 	<string name="_adm_str_txt_pv_vendor"><![CDATA[Vendor]]></string>
 	<string name="_adm_str_txt_pv_version"><![CDATA[Version]]></string>
 	<string name="_adm_str_txt_pv_version_mask"><![CDATA[{0} ({1} is available)]]></string>
+	<string name="_adm_str_txt_subscription_expired"><![CDATA[Your subscription to this app has expired.]]></string>
 	<string name="_adm_str_txt_update_from_to"><![CDATA[{0} - {1}]]></string>
 	<string name="_adm_strg_err_cannot_process_action"><![CDATA[Cannot process action. It does not have an associated handler.]]></string>
 	<string name="_adm_strg_err_files_delete"><![CDATA[Cannot delete file(s).]]></string>

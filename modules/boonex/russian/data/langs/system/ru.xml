@@ -2577,6 +2577,7 @@
 	<string name="_adm_str_txt_pv_vendor"><![CDATA[Продавец]]></string>
 	<string name="_adm_str_txt_pv_version"><![CDATA[Версия]]></string>
 	<string name="_adm_str_txt_pv_version_mask"><![CDATA[{0} ({1} доступно)]]></string>
+	<string name="_adm_str_txt_subscription_expired"><![CDATA[Срок действия вашей подписки на это приложение истёк.]]></string>
 	<string name="_adm_str_txt_update_from_to"><![CDATA[{0} - {1}]]></string>
 	<string name="_adm_strg_err_cannot_process_action"><![CDATA[Невозможно выполнить действие. Отсутствует связанный обработчик.]]></string>
 	<string name="_adm_strg_err_files_delete"><![CDATA[Не возможно удалить файл(ы).]]></string>
