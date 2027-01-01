@@ -2169,6 +2169,7 @@
     <string name="_adm_stg_cpt_option_sys_editor_default"><![CDATA[Default HTML editor]]></string>
     <string name="_adm_stg_cpt_option_sys_player_default"><![CDATA[Default Player]]></string>
     <string name="_adm_stg_cpt_option_sys_player_default_quality"><![CDATA[Default video quality]]></string>
+    <string name="_adm_stg_cpt_option_sys_preload_jquery_ui"><![CDATA[Load jQuery UI on every page for older modules]]></string>
     <string name="_adm_stg_cpt_option_sys_pt_default_visitor"><![CDATA[Default page type for visitor]]></string>
     <string name="_adm_stg_cpt_option_sys_pt_default_member"><![CDATA[Default page type for member]]></string>
     <string name="_adm_stg_cpt_option_sys_form_label_style"><![CDATA[Field labels]]></string>

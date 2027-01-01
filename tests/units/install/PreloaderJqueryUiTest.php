@@ -1,9 +1,8 @@
 <?php
 
 /**
- * jQuery UI in the scripts every page loads is its position utility alone (the preloader's 'jquery_ui_js' service);
- * the pages that use its widgets add the whole library by a file name that exists, and content that arrives later
- * loads it when no widget is there yet.
+ * Popup positioning is independent of jQuery UI. Older modules can opt in to
+ * preloading it, and forms and grids can still request it on demand.
  */
 class PreloaderJqueryUiTest extends BxDolTestCase
 {
@@ -43,11 +42,30 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $this->assertStringContainsString('cat ../../node_modules/jquery-ui/ui/version.js ../../node_modules/jquery-ui/ui/position.js > jquery-ui.position.js', $s);
     }
 
-    public function testTheServiceFallsBackToTheWholeLibrary(): void
+    public function testPreloadingIsOptIn(): void
     {
-        $s = self::read('template/scripts/BxBaseServices.php');
+        $sOption = 'sys_preload_jquery_ui';
+        $sOriginal = getParam($sOption);
+        $this->assertNotSame(false, $sOriginal);
+        $oServices = new BxBaseServices();
+        try {
+            setParam($sOption, '');
+            $this->assertSame('', $oServices->serviceGetPreloaderContent('jquery_ui_js'));
+            setParam($sOption, 'on');
+            $this->assertSame('{dir_plugins_public}jquery-ui/|jquery-ui.min.js', $oServices->serviceGetPreloaderContent('jquery_ui_js'));
+        } finally {
+            setParam($sOption, $sOriginal);
+        }
+    }
 
-        $this->assertMatchesRegularExpression("/case 'jquery_ui_js':.*?file_exists\\(BX_DIRECTORY_PATH_PLUGINS_PUBLIC \\. 'jquery-ui\\/jquery-ui\\.position\\.js'\\) \\? 'jquery-ui\\.position\\.js' : 'jquery-ui\\.min\\.js'/s", $s);
+    public function testPopupsAndMessengerDoNotRequireThePositionPlugin(): void
+    {
+        foreach (['inc/js/jquery.dolPopup.js', 'modules/boonex/messenger/js/jot-menu.js'] as $sFile) {
+            $s = self::read($sFile);
+            $this->assertStringContainsString('.dolPopupPlace(', $s);
+            $this->assertDoesNotMatchRegularExpression('/\.position\s*\(\s*\{/', $s);
+        }
+        $this->assertStringNotContainsString('jquery-ui/jquery.ui.', self::read('modules/boonex/messenger/classes/BxMessengerTemplate.php'));
     }
 
     public function testNoCodeAsksForAFileTheBuildDoesNotMake(): void
@@ -63,8 +81,8 @@ class PreloaderJqueryUiTest extends BxDolTestCase
     {
         foreach (['template/scripts/BxBaseFormView.php', 'template/scripts/BxBaseLabel.php', 'template/scripts/BxBasePrivacy.php'] as $sFile) {
             $s = self::read($sFile);
-            $this->assertStringNotContainsString('typeof(jQuery.ui.position)', $s, $sFile . ': the position utility is on every page, so it says nothing about the widgets.');
-            $this->assertStringContainsString('typeof(jQuery.ui.sortable)', $s, $sFile);
+            $this->assertStringNotContainsString('typeof(jQuery.ui.position)', $s, $sFile . ': check for a widget without assuming jQuery.ui exists.');
+            $this->assertStringContainsString('typeof(jQuery.fn.sortable)', $s, $sFile);
         }
 
         $s = self::read('inc/js/functions.js');

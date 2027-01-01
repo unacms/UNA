@@ -3209,9 +3209,7 @@ function bx_script_is_on_page (sKey)
 }
 
 /**
- * Run code that needs jQuery UI's widgets (sortable, slider, autocomplete). Every page has its position utility
- * alone; the pages that use a widget add the whole library, and content that arrives later without it (a grid or a
- * form in a popup) gets it here, once, before the code runs.
+ * Load widgets for grids and forms that arrive after the initial page.
  */
 function bx_jquery_ui (fCallback)
 {

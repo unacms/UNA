@@ -72,8 +72,6 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                     'utils.js',
                     'media-accordion.js',
                     'notification-bubbles.js',
-                    'jquery-ui/jquery.ui.widget.min.js',
-                    'jquery-ui/jquery.ui.tooltip.min.js',
                     'emoji.js',
                     'create-convo-menu.js'
 				];
