@@ -155,7 +155,9 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
             || !empty($aTransaction['cancellation_date_ms']))
             return false;
 
-        return $this->_applyTransaction($aTransaction, false);
+        $sOriginal = $aTransaction['original_transaction_id'];
+        $aOrders = $this->_oModule->_oDb->getSubscriptionOrderIds($this->_iVendor, $this->_sName, [$sOriginal]);
+        return isset($aOrders[$sOriginal]) && $this->_applyTransaction($aTransaction, false, $aOrders[$sOriginal]['id']);
     }
 
     protected function _processNotificationRefund(&$aNotification)
@@ -184,7 +186,8 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
         if (!$aVerified)
             return false;
 
-        $bMatched = false;
+        $bSuperseded = false;
+        $aLatestRefunds = [];
         foreach ($aRefunds as $aRefund) {
             $sOriginal = $aRefund['original_transaction_id'];
             $aLast = $aVerified[$sOriginal] ?? null;
@@ -196,27 +199,35 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
                 || $aVerifiedRefund['cancellation_date_ms'] !== $aRefund['cancellation_date_ms'])
                 continue;
 
-            $bMatched = true;
             // An older payment can be refunded while a later period remains in force.
-            if ($aLast['latest']['transaction_id'] !== $aRefund['transaction_id'])
+            if ($aLast['latest']['transaction_id'] !== $aRefund['transaction_id']) {
+                $bSuperseded = true;
                 continue;
-
-            if (!$this->_applyTransaction($aVerifiedRefund, true))
-                return false;
+            }
+            $aLatestRefunds[$sOriginal] = $aVerifiedRefund;
         }
-        return $bMatched;
+
+        $aOrders = $this->_oModule->_oDb->getSubscriptionOrderIds($this->_iVendor, $this->_sName, array_keys($aLatestRefunds));
+        if (!$aOrders)
+            return $bSuperseded;
+
+        $bSuccess = true;
+        foreach ($aOrders as $sOriginal => $aOrder)
+            if (!$this->_applyTransaction($aLatestRefunds[$sOriginal], true, $aOrder['id']))
+                $bSuccess = false;
+
+        return $bSuccess;
     }
 
-    protected function _applyTransaction($aTransaction, $bRefund)
+    protected function _applyTransaction($aTransaction, $bRefund, $iPendingId)
     {
         $oDb = $this->_oModule->_oDb;
         $sOriginal = $aTransaction['original_transaction_id'];
-        $aOrder = $oDb->getOrderPending(['type' => 'order', 'order' => $sOriginal]);
-        if (!$aOrder || !$oDb->lockSubscriptionOrder($aOrder['id']))
+        if (!$oDb->lockSubscriptionOrder($iPendingId))
             return false;
 
         try {
-            $aPending = $oDb->getOrderPending(['type' => 'id', 'id' => $aOrder['id']]);
+            $aPending = $oDb->getOrderPending(['type' => 'id', 'id' => $iPendingId]);
             if (!$aPending || $aPending['order'] !== $sOriginal || $aPending['type'] !== BX_PAYMENT_TYPE_RECURRING
                 || $aPending['provider'] !== $this->_sName || (int)$aPending['seller_id'] !== (int)$this->_iVendor
                 || empty($aPending['processed']) || empty($aPending['items']))
@@ -256,7 +267,7 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
 
             return $this->_cancelRefundedPeriod($aPending, $aItem, $aTransaction, $aCurrent, $aData);
         } finally {
-            $oDb->unlockSubscriptionOrder($aOrder['id']);
+            $oDb->unlockSubscriptionOrder($iPendingId);
         }
     }
 
@@ -264,10 +275,15 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
     protected function _cancelRefundedPeriod($aPending, $aItem, $aTransaction, $aCurrent, $aData)
     {
         $sTransaction = $aTransaction['transaction_id'];
-        if ($aCurrent && $aCurrent['id'] !== $sTransaction)
-            return false;
+        // CANCEL can arrive before DID_RENEW. End renewal without revoking the previous paid period.
+        $sLicense = '';
+        if ($aCurrent) {
+            if ($aCurrent['id'] === $sTransaction)
+                $sLicense = $aCurrent['license'] ?? '';
+            elseif (empty($aCurrent['purchased']) || $aCurrent['purchased'] >= $aTransaction['purchase_date_ms'])
+                return false;
+        }
 
-        $sLicense = $aCurrent['license'] ?? '';
         if (!$aCurrent && $aPending['order'] === $sTransaction)
             $sLicense = $this->_oModule->_oDb->getOnlySubscriptionLicense($aPending['id']);
 

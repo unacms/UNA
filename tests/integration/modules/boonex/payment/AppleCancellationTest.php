@@ -175,6 +175,50 @@ class AppleCancellationTest extends BxDolIntegrationTestCase
         $this->assertCount(2, $this->orders());
     }
 
+    public function testOrderLookupPreservesTheWholeTransactionId(): void
+    {
+        $db = $this->module->_oDb;
+        $this->assertEmpty($db->getSubscriptionOrderIds(15, 'apple_in_app', ['0' . $this->original]));
+        $ids = $db->getSubscriptionOrderIds(15, 'apple_in_app', [$this->original, '1234']);
+        $this->assertSame((int)$this->id, (int)$ids[$this->original]['id']);
+    }
+
+    public function testRefundArrivesBeforeItsRenewal(): void
+    {
+        $paid = ['transaction_id' => '3333', 'purchase_date_ms' => '1701000000000'] + $this->row;
+        unset($paid['cancellation_date_ms']);
+        $this->provider->receipt['latest_receipt_info'] = [$paid];
+        $this->assertTrue($this->provider->renew($paid));
+        $orders = $this->orders();
+
+        $refund = ['transaction_id' => '4444', 'purchase_date_ms' => '1702000000000',
+            'cancellation_date_ms' => '1702010000000'] + $this->row;
+        $this->provider->receipt['latest_receipt_info'] = [$refund, $paid];
+        $this->assertTrue($this->provider->cancel([$refund]));
+        $this->assertTrue($this->provider->cancel([$refund]));
+        $this->assertFalse($this->provider->renew($refund));
+        $this->assertSame([], $this->module->revoked);
+        $this->assertSame(['refund'], $this->module->cancelled);
+        $this->assertFalse($this->module->_oDb->isSubscriptionByPending($this->id));
+        $this->assertSame($orders, $this->orders());
+    }
+
+    public function testUnrelatedRefundDoesNotMaskLocalOrderOrFailure(): void
+    {
+        $other = ['original_transaction_id' => '1234', 'transaction_id' => '1234', 'product_id' => 'other'] + $this->row;
+        $rows = [$other, $this->row];
+        $this->provider->receipt['latest_receipt_info'] = $rows;
+        $this->assertFalse($this->provider->cancel([$other]));
+        $this->module->failCancel = true;
+        $this->assertFalse($this->provider->cancel($rows));
+        $this->assertCount(1, $this->module->revoked);
+        $this->module->failCancel = false;
+        $this->assertTrue($this->provider->cancel($rows));
+        $this->assertTrue($this->provider->cancel(array_reverse($rows)));
+        $this->assertSame(['refund'], $this->module->cancelled);
+        $this->assertCount(1, $this->module->revoked);
+    }
+
     public function testLegacyOrderWithTwoPaymentsDoesNotGuessTheLicense(): void
     {
         $this->module->registerPayment($this->id);
