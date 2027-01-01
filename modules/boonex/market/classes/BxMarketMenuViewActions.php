@@ -57,7 +57,12 @@ class BxMarketMenuViewActions extends BxBaseModTextMenuViewActions
                     'request_url' => $this->_sModule . '/add_to_cart_api/&params[]=' . $sDescriptor, 
                     'payment_type' => BX_PAYMENT_TYPE_SINGLE,
                     'seller_id' => $iSeller,
-                    'items' => [$sDescriptor],  
+                    'items' => [$sDescriptor],
+                    'cart_quantity' => $oPayment->supportsCartQuantity() ? [
+                        'label' => _t('_bx_payment_grid_column_title_crt_quantity'),
+                        'error' => _t('_bx_payment_err_wrong_quantity'),
+                        'max' => (int)BX_DOL_INT_MAX
+                    ] : null,
                 ]
             ]);
         }

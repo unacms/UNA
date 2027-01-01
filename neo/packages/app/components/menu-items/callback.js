@@ -3,6 +3,7 @@ import { Modal } from 'app/design/controls';
 import { ScrollView } from 'app/design/view';
 import { fetcher } from 'app/lib/fetcher';
 import Submenu from './submenu';
+import CartQuantityDialog from './cart-quantity-dialog';
 import SubmenuShare from './submenu-share';
 import Redirect from 'app/ui/atoms/redirect';
 import { useBottomSheetData } from 'app/context/bottomsheet';
@@ -104,6 +105,8 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
     let sResponse;
     try {
         sResponse = await fetcher(request_url);
+        if (oProps.data?.cart_quantity && !sResponse?.data?.url && sResponse?.data?.[0]?.type !== 'msg')
+            throw new Error('Missing cart response');
     }
     catch (error) {
         setPendingTitle(false);
@@ -161,6 +164,7 @@ export default function MenuItemCallback(oProps) {
     const redirectdRef = useRef();
     const { setBottomSheetData } = useBottomSheetData();
     const [buttonProps, setButtonProps] = useState({ isVisible: true, title: oProps.title, request_url: oProps.data?.request_url });
+    const [quantityOpen, setQuantityOpen] = useState(false);
     const [showMsg, setShowMsg] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const { showVertical } = getMenuItemFlags(oProps);
@@ -203,6 +207,10 @@ export default function MenuItemCallback(oProps) {
 
     const onPress = (event) => {
         if (pendingTitle) return undefined;
+        if (oProps.data?.cart_quantity && oProps.data.on_callback === 'redirect') {
+            setQuantityOpen(true);
+            return;
+        }
         return handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
     };
 
@@ -216,6 +224,18 @@ export default function MenuItemCallback(oProps) {
             extra={
                 <>
                     <Redirect ref={redirectdRef} />
+                    {quantityOpen && oProps.data?.cart_quantity && (
+                        <CartQuantityDialog
+                            quantity={oProps.data.cart_quantity}
+                            request={oProps.data.request_url}
+                            onCancel={() => setQuantityOpen(false)}
+                            onConfirm={async (url) => {
+                                await handleClick(null, oProps, setBottomSheetData, redirectdRef,
+                                    { ...buttonProps, request_url: url }, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
+                                setQuantityOpen(false);
+                            }}
+                        />
+                    )}
                     {msgBox}
                     {stripeModal}
                 </>

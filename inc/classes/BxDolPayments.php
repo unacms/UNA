@@ -383,6 +383,20 @@ class BxDolPayments extends BxDolFactory implements iBxDolSingleton
         return bx_srv($this->_sActive, 'get_add_to_cart_js', $aSrvParams, 'Cart');
     }
 
+    public function supportsCartQuantity()
+    {
+        return BxDolRequest::serviceExists($this->_sActive, 'get_add_to_cart_quantity_js', 'Cart');
+    }
+
+    /** Let buyers choose units where supported. Older payment providers keep their fixed count. */
+    public function getAddToCartQuantityJs($iVendorId, $mixedModuleId, $iItemId)
+    {
+        if (!$this->supportsCartQuantity())
+            return $this->getAddToCartJs($iVendorId, $mixedModuleId, $iItemId, 1, true);
+
+        return bx_srv($this->_sActive, 'get_add_to_cart_quantity_js', [$iVendorId, $mixedModuleId, $iItemId], 'Cart');
+    }
+
     /**
      * Returns the whole "Add To Cart" link including HTML tag BUTTON and cart JavaScript code.
      */

@@ -22,6 +22,26 @@ class BxPaymentCart extends BxBaseModPaymentCart
      * Service methods
      */
     
+    public function serviceGetAddToCartQuantityJs($iVendorId, $mixedModuleId, $iItemId)
+    {
+        $iModuleId = $this->_oModule->_oConfig->getModuleId($mixedModuleId);
+        if (!$iModuleId)
+            return [];
+
+        $oTemplate = $this->_oModule->_oTemplate;
+        $oTemplate->addJsTranslation(['_bx_payment_grid_column_title_crt_quantity', '_bx_payment_err_wrong_quantity']);
+        return [
+            $oTemplate->displayCartJs(BX_PAYMENT_TYPE_SINGLE, $iVendorId),
+            $oTemplate->parseHtmlByName('choose_cart_quantity_js.html', [
+                'js_object' => $this->_oModule->_oConfig->getJsObject('cart'),
+                'vendor_id' => (int)$iVendorId,
+                'module_id' => (int)$iModuleId,
+                'item_id' => (int)$iItemId,
+                'maximum' => (int)BX_DOL_INT_MAX
+            ])
+        ];
+    }
+
     /**
      * @page service Service Calls
      * @section bx_payment Payment
