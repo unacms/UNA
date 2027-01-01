@@ -36,6 +36,23 @@ class PostsContentWarningTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testGuestEditPageDoesNotDescribeTheMarkedPost(): void
+    {
+        $this->bxLoginAsUser();
+        $iAuthor = bx_get_logged_profile_id();
+        $this->bxBecomeGuest();
+        $iId = PostsWarningFixtureDb::create($iAuthor);
+        try {
+            $oPage = clone BxDolPage::getObjectInstance('bx_posts_edit_entry');
+            $oPage->setContentId($iId);
+            $this->assertFalse($this->bxCallProtected($oPage, '_isMetaAllowed'));
+            $this->assertStringNotContainsString('HiddenBodyProbe', $this->bxCallProtected($oPage, '_getPageMetaDesc'));
+            $this->assertStringNotContainsString('PrivateImageProbe', $this->bxCallProtected($oPage, '_getPageMetaDesc'));
+        } finally {
+            PostsWarningFixtureDb::remove($iId);
+        }
+    }
+
     public function testConfirmationAppliesToOnePostOnce(): void
     {
         $this->bxLoginAsUser();
