@@ -22,9 +22,13 @@ test('Studio preserves launcher IDs, explicit moves and empty page cells', async
         window.bx_sound = () => {};
         window.sStudioCsrfToken = 'fixture';
         window.saved = [];
+        window.requests = [];
         window.jQuery.post = (url, data) => {
             const params = new URL(url, document.baseURI).searchParams;
             window.saved.push([data.action || data.bp_action, data.page || data.bp_page, data.csrf_token, [...params]]);
+            const request = window.jQuery.Deferred();
+            window.requests.push(request);
+            return request.promise();
         };
         const launcher = new window.BxDolStudioLauncher({bInit: false, sActionUrl: 'launcher.php'});
         launcher.sScrollCurrent = 'studio';
@@ -35,6 +39,7 @@ test('Studio preserves launcher IDs, explicit moves and empty page cells', async
     await expect(page.locator('.bx-std-widget-icon-jitter[tabindex]')).toHaveCount(0);
     expect(await page.evaluate(() => {
         window.launcher.move(document.querySelector('#bx-std-widget-9 button'), 1);
+        window.launcher.move(document.querySelector('#bx-std-widget-9 button'), -1);
         window.launcher.disableJitter();
         return !!window.Sortable.get(document.querySelector('.bx-std-widgets'));
     })).toBe(false);
@@ -52,9 +57,16 @@ test('Studio preserves launcher IDs, explicit moves and empty page cells', async
     await expect(page.locator('#adm-bpc-0 #adm-bpb-43')).toHaveCount(1);
     await handle.press('ArrowUp');
     await expect(handle).toBeFocused();
+    // Each screen serializes its own writes. Even a failed save releases the next snapshot.
+    expect(await page.evaluate(() => window.saved.map(row => row[0]))).toEqual(['launcher-reorder', 'reorder']);
+    await page.evaluate(() => {
+        window.requests[0].resolve({code: 0});
+        window.requests[1].reject();
+    });
     expect(await page.evaluate(() => window.saved)).toEqual([
         ['launcher-reorder', 'studio', 'fixture', [['items[]', '27'], ['items[]', '9']]],
         ['reorder', 'sys_about', 'fixture', [['type', 'system'], ['bp_items_1[]', ''], ['bp_items_0[]', '43']]],
+        ['launcher-reorder', 'studio', 'fixture', [['items[]', '9'], ['items[]', '27']]],
         ['reorder', 'sys_about', 'fixture', [['type', 'system'], ['bp_items_1[]', '43'], ['bp_items_0[]', '']]],
     ]);
 });

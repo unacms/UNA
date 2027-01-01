@@ -151,22 +151,14 @@ BxDolStudioBuilderPage.prototype.reorder = function(oDraggable) {
         return bx_reorder_values(this, $this.aSortingConf.item, 'adm-bpb-', key) || key + '[]=';
     }).get();
 
-    $.post(
+    bx_reorder_studio(this,
         this.sActionUrl + (this.sActionUrl.indexOf('?') == -1 ? '?' : '&') + aParams.join('&'),
         {
             bp_action: 'reorder',
             bp_page: $this.sPage,
             csrf_token: sStudioCsrfToken,
             _t:oDate.getTime()
-        },
-        function(oData) {
-            if(oData.code != 0) {
-                bx_sound('error');
-                bx_alert(oData.message);
-                return;
-            }
-        },
-        'json'
+        }
     );
 
     return true;

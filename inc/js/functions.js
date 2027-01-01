@@ -3249,6 +3249,18 @@ function bx_reorder_values(container, selector, prefix, key) {
     }).get().join('&');
 }
 
+// Capture each layout at move time. Only send it once the previous save has finished.
+function bx_reorder_studio(owner, url, data) {
+    $(owner).queue(function (next) {
+        $.post(url, data, function (result) {
+            if (result.code != 0) {
+                bx_sound('error');
+                bx_alert(result.message);
+            }
+        }, 'json').always(next);
+    });
+}
+
 function bx_reorder_files(uploader) {
     const container = document.getElementById(uploader._sResultContainerId);
     $(container).children('.bx-uploader-ghost').each(function () {
