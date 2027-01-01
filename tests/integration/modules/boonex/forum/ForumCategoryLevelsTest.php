@@ -14,6 +14,7 @@ class ForumCategoryLevelsTest extends BxDolIntegrationTestCase
 
     const TITLE = 'ForumCategoryLevelsTest';
 
+    private $_aCategoryRows = [];
     protected $_oModule;
     protected $_oDb;
     protected $_aGetBackup;
@@ -55,6 +56,10 @@ class ForumCategoryLevelsTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         $oDb = BxDolDb::getInstance();
+        if ($this->_aCategoryRows) {
+            $oDb->query("DELETE FROM `sys_form_pre_values` WHERE `id` IN (" . $oDb->implode_escape($this->_aCategoryRows) . ")");
+            $this->_resetCategoryCache();
+        }
         foreach ([$this->_iRestrictedDiscussionId, $this->_iOpenDiscussionId] as $iId) {
             if ($iId)
                 $oDb->query("DELETE FROM `bx_forum_discussions` WHERE `id` = :id", ['id' => $iId]);
@@ -66,6 +71,50 @@ class ForumCategoryLevelsTest extends BxDolIntegrationTestCase
         $_GET = $this->_aGetBackup ?? [];
 
         parent::tearDown();
+    }
+
+    private function _installBranch()
+    {
+        $iParent = 987653;
+        foreach ([$iParent, self::CATEGORY_OPEN, self::CATEGORY_RESTRICTED] as $iCategory) {
+            $this->_oDb->query("INSERT INTO `sys_form_pre_values` SET `Key`='bx_forum_cats', `Value`=:value, `LKey`=:title, `Data`=:data", [
+                'value' => $iCategory,
+                'title' => $iParent === $iCategory ? '_Yes' : '_No',
+                'data' => $iParent === $iCategory ? '' : serialize(['category_parent_id' => $this->_aCategoryRows[0]]),
+            ]);
+            $this->_aCategoryRows[] = (int)$this->_oDb->lastId();
+        }
+        $this->_resetCategoryCache();
+        return $iParent;
+    }
+
+    private function _resetCategoryCache()
+    {
+        $this->_oDb->cleanCache('sys_form_pre_values_bx_forum_cats');
+        $this->_oDb->cleanCache('sys_form_pre_values_with_key_bx_forum_cats');
+        unset($GLOBALS['bxDolClasses']['BxDolCategory!bx_forum_cats']);
+    }
+
+    public function testTableIncludesOnlyVisibleChildren()
+    {
+        $aCondition = ['fld' => 'cat', 'val' => $this->_installBranch(), 'opr' => '='];
+        $aIds = $this->_gridIds(['type' => 'category', 'where' => $aCondition]);
+        $this->assertSame([$this->_iOpenDiscussionId], $aIds);
+
+        $oGrid = BxDolGrid::getObjectInstance('bx_forum');
+        $this->assertSame($aCondition, $this->bxCallProtected($oGrid, '_prepareBrowseWhereRequest', $aCondition));
+        $this->assertFalse($this->bxCallProtected($oGrid, '_prepareBrowseWhereRequest', ['fld' => 'cat', 'val' => [self::CATEGORY_RESTRICTED], 'opr' => 'IN']));
+    }
+
+    public function testOnlySelectOptionsHaveIndentedLabels()
+    {
+        $this->_installBranch();
+        $aForm = BxDolFormQuery::getFormArray('bx_forum', 'bx_forum_entry_add');
+        $aInput = $aForm['inputs']['cat'];
+        $this->assertSame(_t('_No'), $aInput['values'][self::CATEGORY_OPEN]);
+        $oForm = new BxTemplFormView($aForm);
+        $this->assertStringContainsString('› ' . _t('_No'), $oForm->genInputSelect($aInput));
+        $this->assertSame(_t('_No'), $aInput['values'][self::CATEGORY_OPEN]);
     }
 
     public function testCategoryPageIsDeniedForOtherLevels()

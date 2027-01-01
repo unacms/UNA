@@ -2736,6 +2736,10 @@ BLAH;
                     $sOptTitle = $sOptTitle['value'];
                 }
 
+                // The same values supply plain category names to Info blocks and API clients.
+                if (!empty($aInput['category_depths'][$sOptValue]))
+                    $sOptTitle = BxDolCategoryTree::label($sOptTitle, ['category_depth' => $aInput['category_depths'][$sOptValue]]);
+
                 $aOption = array_merge($aOption, [
                     'bx_if:show_option' => [
                         'condition' => true,
