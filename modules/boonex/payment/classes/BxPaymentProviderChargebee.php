@@ -254,7 +254,8 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
 
     protected function getUnpaidInvoices($sSubscriptionId)
     {
-        return Invoice::all(['subscription_id[is]' => $sSubscriptionId, 'status[is]' => 'not_paid', 'limit' => 1]);
+        return Invoice::all(['subscription_id[is]' => $sSubscriptionId, 'status[is]' => 'not_paid', 'limit' => 1],
+            new Environment($this->_getSite(), $this->_getApiKey()));
     }
 
     protected function hasUnpaidInvoice($sSubscriptionId)
@@ -504,7 +505,7 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
 
     protected function retrieveInvoiceEvent($sId)
     {
-        return \ChargeBee\ChargeBee\Models\Event::retrieve($sId)->event()->getValues();
+        return \ChargeBee\ChargeBee\Models\Event::retrieve($sId, new Environment($this->_getSite(), $this->_getApiKey()))->event()->getValues();
     }
 
     protected function checkInvoiceUpdate($aEvent)
