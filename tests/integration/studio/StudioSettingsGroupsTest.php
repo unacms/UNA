@@ -116,6 +116,11 @@ class StudioSettingsGroupsTest extends BxDolIntegrationTestCase
             $this->assertSame('sys_metrics', $this->categoryOfOption($sOption), $sOption);
     }
 
+    public function testLegacyWidgetsSettingIsInInterface(): void
+    {
+        $this->assertSame('sys_interface', $this->categoryOfOption('sys_preload_jquery_ui'));
+    }
+
     public function testOldSystemCategoryIsEmptyAndHidden(): void
     {
         $oDb = BxDolDb::getInstance();

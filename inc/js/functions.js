@@ -2024,86 +2024,20 @@ function bx_get_param(s) {
     return aDolOptions[s];
 }
 
-function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect){
-	// The suggestions' list is jQuery UI's autocomplete: a field on a page without the whole library loads it first.
-	if (jQuery.fn.autocomplete === undefined)
-		return bx_jquery_ui(function () {
-			if (jQuery.fn.autocomplete !== undefined)
-				bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect);
-		});
+function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect) {
+    const field = document.getElementById(iId);
+    if (!field)
+        return;
 
-	if (!$('#' + iId).hasClass('bx-form-input-autotoken'))
-			$('#' + iId).addClass('bx-form-input-autotoken');
-	
-	$('#' + iId + ' input[type=text]').autocomplete({
-		source: sUrl,
-        focus: function(e, ui ) {
-            $(this).val(ui.item.label); 
-            e.preventDefault();
-        },
-		select: function(e, ui) {
-			$(this).val(ui.item.label);
-			$(this).trigger('superselect', ui.item);
-					
-			if (typeof onSelect === 'function')
-				onSelect(ui);
-			
-			e.preventDefault();			
-		}
-	});
-	if ($('#' + iId + ' .val').length > 0 && bOnlyOnce)
-		$('#' + iId + ' input[type=text]').hide();
-	$('#' + iId + ' input[type=text]').on('superselect', function(e, item) {
-		$(this).hide();
-		if ('undefined' != typeof(item)) {
-			var sImage = '';
-			if(bShowImg && item.unit != undefined)
-				sImage = item.unit;
-			else if(bShowImg && item.thumb != undefined)
-				sImage = '<img class="bx-def-thumb bx-def-icon-size bx-def-margin-sec-right" src="' + item.thumb + '">';
-
-			$(this).before('<b class="val bx-def-color-bg-hl bx-def-round-corners">' + sImage + item.label + '<i class="sys-icon x ltr:ml-1 rtl:mr-1"></i><input type="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="' + sName + (bOnlyOnce ? '' : '[]') + '" value="' + item.value + '" /></b>');
-		}
-
-		if (!bOnlyOnce)
-		{
-			fAutoShrinkInput();
-			$(this).show();
-			this.value = '';
-		}
-
-	}).on('keydown', function(e) {
-
-		// if: comma,enter (delimit more keyCodes with | pipe)
-		if (/(13)/.test(e.which))
-			e.preventDefault();
-
-	});
-
-	$('#' + iId).on('click', 'b', function() {
-		$(this).remove();
-			
-		if (bOnlyOnce)
-			$('#' + iId + ' input[type=text]').val('').show();
-		else
-			fAutoShrinkInput();
-	});
-
-	fAutoShrinkInput = function () {
-		var iWidthCont = $('#' + iId + '.bx-form-input-autotoken').innerWidth();
-		var iWidthExisting = 0;
-		$('#' + iId + '.bx-form-input-autotoken b').each(function () {
-			iWidthExisting += $(this).outerWidth(true);
-		});
-
-		$('#' + iId + '.bx-form-input-autotoken input').innerWidth(parseInt(iWidthCont - iWidthExisting > 180 ? iWidthCont - iWidthExisting : 180) - 5);
-	};
-
-	if (!bOnlyOnce)
-		fAutoShrinkInput();
-	else
-		$('#' + iId + '.bx-form-input-autotoken input').outerWidth('100%');
-};
+    const init = () => {
+        if (field.isConnected)
+            $(field).dolSuggestions(sUrl, sName, bShowImg, bOnlyOnce, onSelect);
+    };
+    if ($.fn.dolSuggestions)
+        init();
+    else
+        bx_get_scripts([sUrlRoot + 'inc/js/jquery.dolSuggestions.js'], init);
+}
 
 function bx_alert(sMessage, fOnClickOk, oParams)
 {
@@ -3209,13 +3143,11 @@ function bx_script_is_on_page (sKey)
 }
 
 /**
- * Run code that needs jQuery UI's widgets (sortable, slider, autocomplete). Every page has its position utility
- * alone; the pages that use a widget add the whole library, and content that arrives later without it (a grid or a
- * form in a popup) gets it here, once, before the code runs.
+ * Load widgets for grids and forms that arrive after the initial page.
  */
 function bx_jquery_ui (fCallback)
 {
-    if (jQuery.fn.sortable !== undefined && jQuery.fn.autocomplete !== undefined)
+    if (jQuery.fn.sortable !== undefined)
         return fCallback();
 
     bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);

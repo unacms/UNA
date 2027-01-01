@@ -1,3 +1,4 @@
+@import url(form_suggestions.css);
 
 .bx-form-advanced-wrapper .bx-form-section-wrapper:first-child {
     margin-top:0;
@@ -346,16 +347,9 @@
     position:relative;
 }
 
-.bx-form-input-wrapper-slider .ui-slider,
-.bx-form-input-wrapper-doublerange .ui-slider {
-    position:absolute;
-    top:0px;
-    right:0px;
-}
-
-.bx-form-input-wrapper-slider .ui-slider .ui-slider-handle,
-.bx-form-input-wrapper-doublerange .ui-slider .ui-slider-handle { 
-    z-index: 1;
+.bx-form-range-controls input[type="range"] {
+    min-block-size: var(--bx-control-regular);
+    accent-color: rgb(var(--bx-accent-600));
 }
 
 /* price */
