@@ -123,8 +123,22 @@ class BxPostsModulePermissionsTest extends BxPostsTestCase
         $oDb->method('getContentInfoById')->willReturn(false);
         $this->bxReplaceDb($oDb);
 
-        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
-        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
+        $bHadLogin = array_key_exists('logged', $GLOBALS);
+        $aLogged = $GLOBALS['logged'] ?? null;
+        try {
+            $GLOBALS['logged'] = ['admin' => false, 'member' => false];
+            $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
+            $this->assertSame(_t('_sys_txt_access_denied'), $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
+
+            $GLOBALS['logged'] = ['admin' => true, 'member' => true];
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsPost(-12, 'bx_posts'));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oModule->serviceCheckAllowedCommentsView(-12, 'bx_posts'));
+        } finally {
+            if ($bHadLogin)
+                $GLOBALS['logged'] = $aLogged;
+            else
+                unset($GLOBALS['logged']);
+        }
     }
 
     public function testServiceIsActive()
