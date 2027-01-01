@@ -1,5 +1,6 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('integration')]
@@ -442,6 +443,52 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
         $this->assertCount(2, $this->licenses());
         $this->assertSame('refund', $this->db->getOne(
             "SELECT `reason` FROM `bx_market_licenses_deleted` WHERE `id` = :id", ['id' => $row['id']]));
+    }
+
+    public static function unpaidReserveCases(): array
+    {
+        return [
+            'stock reserve, confirmation on day five' => [10, 5, 2],
+            'exact deadline' => [10, 10, 0],
+            'late confirmation' => [10, 11, 0],
+            'shorter custom reserve' => [7, 5, 2],
+            'custom deadline' => [7, 7, 0],
+            'longer custom reserve' => [30, 5, 2],
+            'no reserve' => [0, 0, 0],
+        ];
+    }
+
+    #[DataProvider('unpaidReserveCases')]
+    public function testConfirmedNonpaymentUsesOnlyTheRemainingReserve(int $days, int $late, int $retained): void
+    {
+        setParam('bx_market_recurring_reserve', (string)$days);
+        $end = time() - $late * 86400;
+        $deadline = $end + $days * 86400;
+        $this->db->updateLicense(['paid_until' => $end, 'expired' => $deadline], ['order' => $this->order]);
+        $rows = $this->licenses();
+        $this->assertCount(2, $rows);
+        $this->market->expects($this->exactly($retained ? 1 : 0))->method('sendUnpaidNotice')->with($this->buyer, $deadline);
+
+        if ($retained) {
+            foreach ($rows as $row)
+                $this->cron->sync($row, ['status' => 'past_due', 'payment_unpaid' => false]);
+            $this->assertTrue($this->db->hasLicense($this->buyer, $this->product));
+        }
+
+        // The provider reports the next billing period. Replaying the same event must not extend access.
+        $event = ['status' => 'unpaid', 'payment_unpaid' => true, 'cperiod_end' => time() + 25 * 86400];
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            foreach ($rows as $row)
+                $this->cron->sync($row, $event);
+            $this->assertFalse($this->db->hasLicense($this->buyer, $this->product));
+            $licenses = $this->licenses();
+            $this->assertCount($retained, $licenses);
+            foreach ($licenses as $license) {
+                $this->assertGreaterThan(0, $license['unpaid']);
+                $this->assertSame($end, (int)$license['paid_until']);
+                $this->assertSame($deadline, (int)$license['expired']);
+            }
+        }
     }
 
     public function testConfirmedExpiryDoesNotRestartTheReserve(): void
