@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_dbd_btn_update_latest"><![CDATA[Обновить до последней версии]]></string_add>
+    <string_add name="_adm_dbd_btn_update_resume"><![CDATA[Продолжить обновление]]></string_add>
+    <string_add name="_adm_dbd_btn_update_cancel"><![CDATA[Отменить оставшиеся обновления]]></string_add>
+    <string_add name="_adm_dbd_msg_update_queued"><![CDATA[Обновление до {0}. Каждый этап выполняется отдельно. Проверяйте ход обновления здесь.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_apps"><![CDATA[Перед продолжением обновления до {0} обновите эти приложения в магазине.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_paused"><![CDATA[Обновление до {0} приостановлено. Проверьте канал и журнал обновлений.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_busy"><![CDATA[Другое обновление уже выполняется.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_catalog"><![CDATA[Не удалось проверить обновления приложений. Повторите попытку позже.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_upgrade_series"><![CDATA[Текущее обновление системы]]></string_add>
+</resources>

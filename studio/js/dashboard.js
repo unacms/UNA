@@ -93,8 +93,8 @@ BxDolStudioDashboard.prototype.checkForUpgrade = function() {
             $this.announce(aOut.join(', '));
 
             // the Update button lives in the block caption, outside the block content
-            if(oInfo.upgrade != undefined && parseInt(oInfo.upgrade) == 1)
-                $('#' + sDivId).closest('.bx-std-block').find('.bx-dbd-version-update').show();
+            $('#' + sDivId).closest('.bx-std-block').find('.bx-dbd-version-update').toggle(Number(oInfo.upgrade) === 1);
+            $this.showSeries(oInfo.series || {});
         },
         'json'
     ).always(function() {
@@ -155,8 +155,11 @@ BxDolStudioDashboard.prototype.toggleOption = function(sName, oInput) {
             _t: new Date().getTime()
         },
         function(oData) {
-            if(oData && oData.code == 0)
+            if(oData && oData.code == 0) {
+                if (sName === 'sys_upgrade_channel')
+                    $this.checkForUpgrade();
                 return;
+            }
 
             fSet(!bOn);
             if(oData && oData.message)
@@ -165,6 +168,30 @@ BxDolStudioDashboard.prototype.toggleOption = function(sName, oInput) {
         'json'
     ).fail(function() {
         fSet(!bOn);
+    });
+};
+
+BxDolStudioDashboard.prototype.showSeries = function(info) {
+    const panel = $('#bx-dbd-version .bx-dbd-series');
+    panel.prop('hidden', !info.target).data('target', info.target || '');
+    panel.find('.bx-dbd-series-message').text(info.message || '').toggle(!!info.message);
+    panel.find('.bx-dbd-latest').toggle(!!info.available && !info.active);
+    panel.find('.bx-dbd-resume').toggle(!!info.available && !!info.active);
+    panel.find('.bx-dbd-cancel').toggle(!!info.active);
+};
+
+BxDolStudioDashboard.prototype.updateSeries = function(button, cancel) {
+    const panel = $(button).closest('.bx-dbd-series');
+    panel.find('button').prop('disabled', true);
+    $.post(this.sActionsUrl, {
+        dbd_action: cancel ? 'upgrade_cancel' : 'upgrade_latest',
+        dbd_target: panel.data('target')
+    }, null, 'json').done(data => {
+        if (data.message)
+            this.popup(data.message);
+    }).always(() => {
+        panel.find('button').prop('disabled', false);
+        this.checkForUpgrade();
     });
 };
 

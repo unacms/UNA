@@ -29,7 +29,7 @@ class BxDolStudioOptions extends BxDol
      * Options the settings export leaves out: runtime values, and the metrics token, a secret that is not
      * a setting to move to another site.
      */
-    const EXPORT_EXCLUDE = ['sys_revision', 'sys_cron_time', 'sys_eq_time', 'sys_push_queue_time', 'sys_cron_success_time', 'sys_ssl_expiry_time', 'sys_metrics_token'];
+    const EXPORT_EXCLUDE = ['sys_upgrade_series', 'sys_revision', 'sys_cron_time', 'sys_eq_time', 'sys_push_queue_time', 'sys_cron_success_time', 'sys_ssl_expiry_time', 'sys_metrics_token'];
 
     protected $oDb;
     protected $sParamPrefix;

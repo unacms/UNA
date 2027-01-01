@@ -77,7 +77,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             $aResult = array('code' => 1, 'message' => _t('_adm_err_cannot_process_action'));
 
             // actions that change something are only taken from a POST (dashboard.js posts them)
-            if(in_array($sAction, array('set_option', 'perform_upgrade', 'clear_cache', 'clear_queue', 'run_audit')) && $_SERVER['REQUEST_METHOD'] != 'POST')
+            if(in_array($sAction, array('set_option', 'perform_upgrade', 'upgrade_latest', 'upgrade_cancel', 'clear_cache', 'clear_queue', 'run_audit')) && $_SERVER['REQUEST_METHOD'] != 'POST')
                 $sAction = '';
 
             switch($sAction) {
@@ -123,7 +123,15 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
                     $aResult = array('code' => 0, 'message' => '');
                     break;
 
-            	case 'perform_upgrade':
+                case 'upgrade_latest':
+                case 'upgrade_cancel':
+                    $oSeries = bx_instance('BxDolUpgradeSeries');
+                    $bCancel = $sAction === 'upgrade_cancel';
+                    $bResult = $oSeries->advance(false, $bCancel, bx_get('dbd_target'));
+                    $aResult = ['code' => $bResult ? 0 : 1, 'message' => $oSeries->getError()];
+                    break;
+
+                case 'perform_upgrade':
                     $oUpgrader = bx_instance('BxDolUpgrader');
                     if(!$oUpgrader->prepare(false)){
                         $aResult = array('code' => 1, 'message' => $oUpgrader->getError());

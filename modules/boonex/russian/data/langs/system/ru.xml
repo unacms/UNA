@@ -705,6 +705,9 @@
         <string name="_adm_btn_settings_mix_publish"><![CDATA[Публиковать]]></string>
 	<string name="_adm_btn_store_search"><![CDATA[Поиск]]></string>
 	<string name="_adm_dbd_btn_update"><![CDATA[Обновить]]></string>
+	<string name="_adm_dbd_btn_update_cancel"><![CDATA[Отменить оставшиеся обновления]]></string>
+	<string name="_adm_dbd_btn_update_latest"><![CDATA[Обновить до последней версии]]></string>
+	<string name="_adm_dbd_btn_update_resume"><![CDATA[Продолжить обновление]]></string>
 	<string name="_adm_dbd_btn_ver_access_enable"><![CDATA[Включить автообновления]]></string>
 	<string name="_adm_dbd_txt_ver_installed"><![CDATA[Первая установка]]></string>
 	<string name="_adm_dbd_txt_ver_is_latest_beta"><![CDATA[Установлена последняя бета-версия]]></string>
@@ -770,6 +773,11 @@
 	<string name="_adm_dbd_txt_q_queued"><![CDATA[{0} в очереди]]></string>
 	<string name="_adm_dbd_txt_q_failed"><![CDATA[{0} с ошибкой]]></string>
 	<string name="_adm_dbd_msg_q_clean_success"><![CDATA[Очередь успешно очищена]]></string>
+	<string name="_adm_dbd_msg_update_apps"><![CDATA[Перед продолжением обновления до {0} обновите эти приложения в магазине.]]></string>
+	<string name="_adm_dbd_msg_update_busy"><![CDATA[Другое обновление уже выполняется.]]></string>
+	<string name="_adm_dbd_msg_update_catalog"><![CDATA[Не удалось проверить обновления приложений. Повторите попытку позже.]]></string>
+	<string name="_adm_dbd_msg_update_paused"><![CDATA[Обновление до {0} приостановлено. Проверьте канал и журнал обновлений.]]></string>
+	<string name="_adm_dbd_msg_update_queued"><![CDATA[Обновление до {0}. Каждый этап выполняется отдельно. Проверяйте ход обновления здесь.]]></string>
 	<string name="_adm_dbd_txt_c_content"><![CDATA[Содержимое страниц]]></string>
 	<string name="_adm_dbd_txt_c_clear_content"><![CDATA[Очистить кэш содержимого страниц]]></string>
 	<string name="_adm_dbd_txt_c_db"><![CDATA[БД]]></string>
@@ -2169,6 +2177,7 @@
     <string name="_adm_stg_cpt_option_sys_cron_time"><![CDATA[Дата последнего запуска планировщика]]></string>
     <string name="_adm_stg_cpt_option_sys_update_time"><![CDATA[Последнее обновление]]></string>
     <string name="_adm_stg_cpt_option_sys_upgrade_channel"><![CDATA[Канал обновлений]]></string>
+    <string name="_adm_stg_cpt_option_sys_upgrade_series"><![CDATA[Текущее обновление системы]]></string>
     <string name="_adm_stg_cpt_option_sys_live_updates_interval"><![CDATA[Интервал обновлений (в миллисекундах)]]></string>
     <string name="_adm_stg_cpt_option_sys_location_field_default"><![CDATA[Поставщик для поля ввода адреса]]></string>
     <string name="_adm_stg_cpt_option_sys_location_map_default"><![CDATA[Поставщик для отображения карт]]></string>

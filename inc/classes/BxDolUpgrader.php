@@ -22,6 +22,26 @@ class BxDolUpgrader extends BxDol
      */
     public function prepare($bAuto = true, $bIgnoreVersionCheck = false)
     {
+        $oCron = BxDolCronQuery::getInstance();
+        if (!$oCron->lockUpgradeSeries()) {
+            $this->setError($bAuto ? false : _t('_adm_dbd_msg_update_busy'));
+            return $bAuto;
+        }
+        try {
+            if (getParam('sys_upgrade_series', false) || $oCron->isTransientJobService('sys_perform_upgrade')) {
+                $this->setError($bAuto ? false : _t('_adm_dbd_msg_update_busy'));
+                return $bAuto;
+            }
+
+            return $this->prepareStep($bAuto, $bIgnoreVersionCheck);
+        } finally {
+            $oCron->unlockUpgradeSeries();
+        }
+    }
+
+    /** A manual series checks apps and pins the version response before entering the normal patch checks. */
+    protected function prepareStep($bAuto, $bIgnoreVersionCheck, $aVersionUpdateInfo = null)
+    {
         $this->oDb = BxDolDb::getInstance(); // to use in check.php file 
         $this->setError(false);
         $iUmaskSave = umask(0);
@@ -37,7 +57,7 @@ class BxDolUpgrader extends BxDol
             }
 
             // check for modules updates before system update
-            if(!$bAuto) {
+            if(!$bAuto && $aVersionUpdateInfo === null) {
                 $aUpdates = BxDolStudioInstallerUtils::getInstance()->checkUpdates();
                 if(!empty($aUpdates) && is_array($aUpdates)) {
                     $this->setError(_t('_sys_upgrade_modules_upgrade_first'));
@@ -45,7 +65,7 @@ class BxDolUpgrader extends BxDol
                 }
             }
 
-            $aVersionUpdateInfo = $this->getVersionUpdateInfo();
+            $aVersionUpdateInfo ??= $this->getVersionUpdateInfo();
             if (null === $aVersionUpdateInfo) {
                 $this->setError(_t('_sys_upgrade_get_version_info_failed'));
                 break;
