@@ -63,6 +63,23 @@ class ProfileTimelinePostTest extends BxDolIntegrationTestCase
         ];
     }
 
+    private function timelinePost($oModule, string $sModule, int $iContentId)
+    {
+        $aErrors = [];
+        set_error_handler(function ($iErrno, $sError) use (&$aErrors) {
+            $aErrors[] = $sError;
+            return true;
+        }, E_DEPRECATED | E_WARNING);
+        try {
+            $mixedResult = $oModule->serviceGetTimelinePost($this->event($sModule, $iContentId, BX_DOL_PG_ALL));
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $aErrors, $sModule);
+        return $mixedResult;
+    }
+
     public function testAMissingProfileHasNoPost(): void
     {
         $aModules = $this->profileModules(true) + $this->profileModules(false);
@@ -70,19 +87,40 @@ class ProfileTimelinePostTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('No profile module with an active profile is installed.');
 
         foreach ($aModules as $sModule => [$oModule]) {
-            $aErrors = [];
-            set_error_handler(function ($iErrno, $sError) use (&$aErrors) {
-                $aErrors[] = $sError;
-                return true;
-            }, E_DEPRECATED | E_WARNING);
-            try {
-                $mixedResult = $oModule->serviceGetTimelinePost($this->event($sModule, PHP_INT_MAX, BX_DOL_PG_ALL));
-            } finally {
-                restore_error_handler();
-            }
-
+            $mixedResult = $this->timelinePost($oModule, $sModule, PHP_INT_MAX);
             $this->assertFalse($mixedResult, $sModule . ': no post for a profile that does not exist.');
-            $this->assertSame([], $aErrors, $sModule);
+        }
+    }
+
+    public function testChannelWithoutMembershipHasNoMemberCount(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_channels'))
+            $this->markTestSkipped('Channels is not installed.');
+
+        $oModule = BxDolModule::getInstance('bx_channels');
+        $oDb = BxDolDb::getInstance();
+        $iAccount = (int)$this->bxAccount('user')->id();
+        $iOwner = (int)BxDolProfileQuery::getInstance()->getCurrentProfileByAccount($iAccount);
+        $this->assertGreaterThan(0, $iOwner);
+        $sName = 'channel' . bin2hex(random_bytes(8));
+        $oDb->query("INSERT INTO `bx_cnl_data` SET `author` = :author, `channel_name` = :name,
+            `added` = UNIX_TIMESTAMP(), `changed` = UNIX_TIMESTAMP(), `picture` = 0, `cover` = 0, `cover_data` = ''",
+            ['author' => $iOwner, 'name' => $sName]);
+        $iContentId = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $iContentId);
+        try {
+            $oDb->query("INSERT INTO `sys_profiles` SET `type` = 'bx_channels', `status` = 'active',
+                `account_id` = :account, `content_id` = :content", ['account' => $iAccount, 'content' => $iContentId]);
+            $this->assertGreaterThan(0, (int)$oDb->lastId());
+            $aResult = $this->timelinePost($oModule, 'bx_channels', $iContentId);
+            $this->assertIsArray($aResult);
+            $this->assertTrue($aResult['content']['context_card']);
+            $this->assertArrayNotHasKey('members', $aResult['content']);
+            $this->assertArrayNotHasKey('members_label', $aResult['content']);
+            $this->assertSame(BX_DOL_PG_ALL, $aResult['content']['visibility']);
+        } finally {
+            $oDb->query("DELETE FROM `sys_profiles` WHERE `type` = 'bx_channels' AND `content_id` = :id", ['id' => $iContentId]);
+            $oDb->query("DELETE FROM `bx_cnl_data` WHERE `id` = :id", ['id' => $iContentId]);
         }
     }
 
