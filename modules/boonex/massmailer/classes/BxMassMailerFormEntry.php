@@ -22,6 +22,13 @@ class BxMassMailerFormCheckerHelper extends BxDolFormCheckerHelper
         return true;
     }
     
+    static public function passCampaignHtml($s)
+    {
+        // HTML Purifier encodes braces in links for non-admin campaign authors.
+        $sHtml = parent::passXssHtml($s);
+        return str_ireplace('href="%7Bunsubscribe_url%7D"', 'href="{unsubscribe_url}"', $sHtml);
+    }
+
     static public function checkUnsubscribeUrl($s)
     {
         if (trim($s) == '')
@@ -51,6 +58,8 @@ class BxMassMailerFormEntry extends BxBaseModTextFormEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $this->_bCreative = $CNF['PARAM_USE_CREATIVE'];
+        if (($this->aInputs[$CNF['FIELD_BODY']]['db']['pass'] ?? '') === 'XssHtml')
+            $this->aInputs[$CNF['FIELD_BODY']]['db']['pass'] = 'CampaignHtml';
 
         if (isset( $this->aInputs[$CNF['FIELD_SEGMENTS']]))
             $this->aInputs[$CNF['FIELD_SEGMENTS']]['values'] = $this->_oModule->getSegments();
@@ -87,13 +96,14 @@ class BxMassMailerFormEntry extends BxBaseModTextFormEntry
                     'type' => 'custom',
                     'content' => $this->_oModule->_oTemplate->parseHtmlByName('campaign_body.html', [
                         'name' => $this->aInputs[$CNF['FIELD_BODY']]['name'],
+                        'mjml' => BxDolEmailTemplates::getMjmlImport($this->_oModule->_oTemplate, $this->_oModule->_oConfig->getHtmlIds('campaign_body')),
                         'html_id' => $this->_oModule->_oConfig->getHtmlIds('campaign_body'),
-                        'content_html' => $sContent,
+                        'content_html' => htmlspecialchars($sContent, ENT_QUOTES, 'UTF-8'),
                         'content_data' => json_encode([
                             'pages' => [
                                 ['component' => $sContent]
                             ]
-                        ])
+                        ], JSON_HEX_TAG | JSON_HEX_AMP)
                     ]),
                 ]);
             else

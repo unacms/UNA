@@ -163,6 +163,11 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
                         'onchange' => $this->getPageJsObject() . '.enableEditor(this)'
                     ]
                 ],
+                'mjml' => [
+                    'type' => 'custom',
+                    'name' => 'mjml',
+                    'content' => BxDolEmailTemplates::getMjmlImport($oTemplate),
+                ],
                 'et_hf_header' => [
                     'type' => 'textarea',
                     'code' => true,
@@ -265,14 +270,15 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
                     'name' => 'content',
                     'caption' => '',
                     'content' => $oTemplate->parseHtmlByName('pgt_etemplates_creative_fld.html', [
+                        'mjml' => BxDolEmailTemplates::getMjmlImport($oTemplate, $this->aHtmlIds['etc_builder_id'], $this->sEtcContent),
                         'html_id' => $this->aHtmlIds['etc_builder_id'],
                         'css' => $oTemplate->getCssUrl('polyglot.css'),
-                        'content_html' => $sContent,
+                        'content_html' => htmlspecialchars($sContent, ENT_QUOTES, 'UTF-8'),
                         'content_data' => json_encode([
                             'pages' => [
                                 ['component' => $sContent]
                             ]
-                        ])
+                        ], JSON_HEX_TAG | JSON_HEX_AMP)
                     ]),
                     'required' => '0',
                     'db' => [

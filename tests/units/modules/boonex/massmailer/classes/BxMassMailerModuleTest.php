@@ -147,6 +147,39 @@ class BxMassMailerModuleTest extends BxDolTestCase
      * The job queues a letter for every recipient of the segment, once: a second run, be it a second
      * Send All or a job which ran again, queues nothing more.
      */
+    public function testResponsiveRulesSurviveLetterPersonalization(): void
+    {
+        $sCss = '@media only screen and (min-width:480px){.mj-column-per-50{width:50%!important;}}';
+        $sBody = $sCss . ' {account_name} {missing_field} {unsubscribe_url}';
+        $aMarkers = $this->bxCallProtected($this->_oModule, 'completeLetterMarkers', $sBody, [
+            'account_name' => 'Test',
+            'unsubscribe_url' => 'https://example.org/leave',
+        ]);
+        $this->assertSame($sCss . ' Test  https://example.org/leave', BxDolEmailTemplates::getInstance()->parseContent($sBody, $aMarkers));
+    }
+
+    public function testCampaignEditorPreservesUnsubscribeLinks(): void
+    {
+        $CNF = $this->_oModule->_oConfig->CNF;
+        $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'], $this->_oModule->_oTemplate);
+        $this->assertSame('CampaignHtml', $oForm->aInputs[$CNF['FIELD_BODY']]['db']['pass']);
+        $sHtml = BxMassMailerFormCheckerHelper::passCampaignHtml('<a href="%7Bunsubscribe_url%7D">Leave</a>');
+        $this->assertStringContainsString('href="{unsubscribe_url}"', $sHtml);
+        $this->assertTrue(BxMassMailerFormCheckerHelper::checkUnsubscribeUrl($sHtml));
+        $this->assertFalse(BxMassMailerFormCheckerHelper::checkUnsubscribeUrl('No link'));
+    }
+
+    public function testEmailImportUsesLocalAssetsAndKeepsTheFileOutOfFormData(): void
+    {
+        $sField = BxDolEmailTemplates::getMjmlImport($this->_oModule->_oTemplate, 'campaign');
+        $this->assertStringContainsString('data-builder="campaign"', $sField);
+        $this->assertStringContainsString('data-compiler="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/mjml.js', $sField);
+        $this->assertStringContainsString('data-purifier="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/purify.min.js', $sField);
+        $this->assertStringContainsString('type="file"', $sField);
+        $this->assertStringNotContainsString('name=', $sField);
+        $this->assertStringNotContainsString('<script', $sField);
+    }
+
     public function testQueueCampaignQueuesEveryRecipientOnce()
     {
         $aEmails = $this->recipientEmails();
