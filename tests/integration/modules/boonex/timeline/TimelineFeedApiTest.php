@@ -335,12 +335,13 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey('content_url_encoded', $oMenu->getMarkers());
     }
 
-    #[TestWith([['status_admin' => 'pending']], 'unpublished discussion')]
-    #[TestWith([['allow_view_to' => BX_DOL_PG_MEMBERS]], 'members only discussion')]
-    public function testShareMenuChecksSourceVisibility(array $aChange): void
+    #[TestWith([true], 'unpublished discussion')]
+    #[TestWith([false], 'members only discussion')]
+    public function testShareMenuChecksSourceVisibility(bool $bPending): void
     {
         $this->bxBecomeGuest();
         $oForum = BxDolModule::getInstance('bx_forum');
+        $aChange = $bPending ? ['status_admin' => 'pending'] : ['allow_view_to' => BX_DOL_PG_MEMBERS];
         $oForum->_oDb->updateEntriesBy($aChange, ['id' => $this->_iContentId]);
         BxDolDb::getInstance()->cleanMemoryAll();
 
