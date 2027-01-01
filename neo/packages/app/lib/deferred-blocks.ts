@@ -36,3 +36,19 @@ export function documentRequest(path: string, query: Record<string, string | str
     if (hasParams) request += '&params[]=' + encodeURIComponent(JSON.stringify(params));
     return request;
 }
+
+type ProfilePage = { deferred_blocks?: object; elements?: object; timestamp?: number };
+type ProfileConductor = { ts?: unknown; data?: ProfilePage; isCoverDisabled?: boolean };
+
+/** A cover refresh keeps the original document. A full profile refresh replaces it
+ * and must not receive late blocks from the previous request. */
+export function profileDocument<T extends ProfilePage>(local: T, document: ProfilePage) {
+    if (!document.deferred_blocks || local.deferred_blocks !== document.deferred_blocks
+        || local.elements === document.elements) return local;
+    return { ...local, elements: document.elements };
+}
+
+export function sameProfileConductor(prev: ProfileConductor, next: ProfileConductor) {
+    return prev.ts === next.ts && prev.data?.timestamp === next.data?.timestamp
+        && prev.data?.elements === next.data?.elements && prev.isCoverDisabled === next.isCoverDisabled;
+}

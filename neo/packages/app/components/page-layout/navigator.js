@@ -10,7 +10,8 @@ import { clearNotifications } from 'app/context/user'
 
 function removeBlockFromData(dataOrig, blockName) {
     if (!blockName || !dataOrig?.elements) return dataOrig;
-    const data = cloneObject(dataOrig);
+    // Only the cells change. Keep the document identity used to match deferred blocks.
+    const data = { ...dataOrig, elements: cloneObject(dataOrig.elements) };
     const name = blockName.toString();
     for (const cell of Object.values(data.elements)) {
         if (!cell || typeof cell !== 'object') continue;

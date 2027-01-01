@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { documentRequest, insertDeferredBlocks } from './deferred-blocks.ts';
+import { documentRequest, insertDeferredBlocks, profileDocument, sameProfileConductor } from './deferred-blocks.ts';
 
 test('restore cell positions without reordering adjacent blocks by numeric id', () => {
     const common = { center: [{ id: 5 }, { id: 2 }], sidebar: [], other: [{ id: 42 }] };
@@ -30,4 +30,19 @@ test('same page parameters in both requests and no transport fields in page data
     assert.deepEqual(params.getAll('neo_screen'), ['phone']);
     assert.deepEqual(params.getAll('params[]'), ['page/posts', 'system:wide', JSON.stringify(query)]);
     assert.equal(documentRequest('home', {}), '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=home');
+});
+
+test('profile conductor adopts and removes measured blocks without resetting the local cover', () => {
+    const phone = { deferred_blocks: {}, elements: {}, cover_block: { count: 2 }, timestamp: 1 };
+    const desktop = { ...phone, elements: { sidebar: [{ id: 8 }] } };
+    const refreshed = { ...phone, cover_block: { count: 3 }, timestamp: 2 };
+    const shown = profileDocument(refreshed, desktop);
+    assert.equal(shown.cover_block, refreshed.cover_block);
+    assert.equal(shown.timestamp, refreshed.timestamp);
+    assert.equal(shown.elements, desktop.elements);
+    assert.equal(sameProfileConductor({ data: refreshed }, { data: shown }), false);
+    assert.equal(sameProfileConductor({ data: shown }, { data: { ...shown } }), true);
+    assert.equal(profileDocument(shown, phone).elements, phone.elements);
+    assert.equal(profileDocument(refreshed, { ...desktop, deferred_blocks: {} }), refreshed);
+    assert.equal(profileDocument({ ...refreshed, deferred_blocks: undefined }, desktop).elements, phone.elements);
 });

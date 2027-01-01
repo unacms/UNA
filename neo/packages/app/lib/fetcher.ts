@@ -48,7 +48,8 @@ function neoPlatformHeader(host: string): string | null {
     if (Platform.OS === 'ios' || Platform.OS === 'android') return Platform.OS;
     if (Platform.OS !== 'web') return null;
     if (typeof window === 'undefined') return 'web';
-    return host.startsWith(window.location.origin) ? 'web' : null;
+    const origin = window.location.origin;
+    return host === origin || host.startsWith(origin + '/') ? 'web' : null;
 }
 
 let analyticsVisitorId = '';
@@ -243,7 +244,9 @@ export async function fetcherRaw(host: string, mixed: FetcherRequest, fetchOptio
    // headers['Content-Type'] = "application/json";
     headers['Cache-Control'] = "no-cache";
     headers['Pragma'] = "no-cache";
-    headers['Expires'] = "0";
+    // Direct browser requests use UNA's allowed cache headers above. Adding
+    // Expires would cause the preflight to reject even a plain page lookup.
+    if (Platform.OS !== 'web' || neoPlatform) headers['Expires'] = "0";
     // perform fetch
     const lang = i18n.language;
 

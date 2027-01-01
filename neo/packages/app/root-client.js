@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useHydrated, useScreenTier } from 'app/context/measure'
 import { insertDeferredBlocks } from 'app/lib/deferred-blocks'
 import { FullDocument } from 'app/lib/document-menu'
+import { appSetting } from 'app/config'
 import { fetcher } from 'app/lib/fetcher'
 import { Root } from 'app/root'
 import { appStatic } from 'app/lib/app-static'
@@ -31,7 +32,8 @@ function DeferredPage({ data, deferred, ...props }) {
         const controller = new AbortController()
         const path = deferred + '&neo_deferred=1&neo_screen=' + tier
         const headers = { 'x-neo-guest-list': '1', 'x-neo-guest-paging': 'reputation_actions' }
-        fetcher([path, null, null, null, headers], false, { signal: controller.signal }).then(({ data: page }) => {
+        const request = appSetting('config', 'use_proxy_web') ? [path, null, null, null, headers] : path
+        fetcher(request, false, { signal: controller.signal }).then(({ data: page }) => {
             if (controller.signal.aborted || !page?.elements || page.page_status || page.redirect) return
             if (page.id !== data.id || page.user?.id !== data.user?.id) return
             setPart({ document: data, key, elements: page.elements })
