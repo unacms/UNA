@@ -4,6 +4,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+$GLOBALS['bx_profiler_disable'] = true;
 require 'inc/header.inc.php';
 
 $oRunner = BxDolMigrations::getInstance();
