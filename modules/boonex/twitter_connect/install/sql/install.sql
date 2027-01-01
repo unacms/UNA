@@ -1,7 +1,8 @@
 
 CREATE TABLE `bx_twitter_accounts` (
   `local_profile` int(10) unsigned NOT NULL,
-  `remote_profile` varchar(16) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `remote_profile` varchar(32) CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+  `discoverable` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`local_profile`),
   KEY `remote_profile` (`remote_profile`)
 );

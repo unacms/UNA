@@ -39,6 +39,83 @@ class BxTwitterModule extends BxBaseModConnectModule
         return true;
     }
 
+    public function actionFollows()
+    {
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
+        header('Cache-Control: private, no-store');
+        header('Referrer-Policy: no-referrer');
+
+        $iProfile = (int)bx_get_logged_profile_id();
+        $sTitle = _t('_bx_twitter_follows');
+        $sRemote = $iProfile ? $this->_oDb->getRemoteProfileId($iProfile) : false;
+        if (!$sRemote)
+            return $this->_oTemplate->getPage($sTitle, MsgBox(_t('_bx_twitter_follow_unavailable')));
+
+        $sUrl = BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'follows';
+        $sClient = getParam('bx_twitter_follow_client');
+        $sSecret = getParam('bx_twitter_follow_secret');
+        $oSession = BxDolSession::getInstance();
+        $sKey = 'bx_twitter_follows_' . $iProfile;
+        $aPrevious = $oSession->getValue($sKey);
+        $bEnabled = $this->_oDb->canBeFound($iProfile);
+        $oImport = null;
+        if ($sClient && $sSecret) {
+            bx_import('FollowImport', $this->_aModule);
+            $oImport = new BxTwitterFollowImport($this->_oDb, new \GuzzleHttp\Client(), $sClient, $sSecret, $sUrl);
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $sToken = $_POST['token'] ?? null;
+            if (!is_string($sToken) || empty($aPrevious['token']) || !hash_equals($aPrevious['token'], $sToken))
+                return $this->_oTemplate->getPage($sTitle, MsgBox(_t('_sys_txt_access_denied')));
+
+            $oSession->unsetValue($sKey);
+            $sAction = $_POST['choice'] ?? '';
+            if ($sAction === 'hide') {
+                $oSession->unsetValue('bx_twitter_follow_request');
+                $this->_oDb->setDiscoverable($iProfile, $sRemote, false);
+                $this->_redirect($sUrl, 303);
+            }
+
+            if ($oImport && (in_array($sAction, ['allow', 'import'], true) || ($sAction === 'next' && !empty($aPrevious['cursor'])))) {
+                $sRedirect = $oImport->start($sAction === 'allow', $sAction === 'next' ? $aPrevious['cursor'] : '');
+                if ($sRedirect)
+                    $this->_redirect($sRedirect, 303);
+            }
+            return $this->_oTemplate->getPage($sTitle, MsgBox(_t('_bx_twitter_follow_error')));
+        }
+
+        if (isset($_GET['state'])) {
+            $aResult = $oImport ? $oImport->finish($_GET['state'], $_GET['code'] ?? '') : false;
+            $oSession->setValue($sKey, $aResult === false ? ['error' => true] : $aResult);
+            $this->_redirect($sUrl, 303);
+        }
+
+        if (!$oImport && !$bEnabled)
+            return $this->_oTemplate->getPage($sTitle, MsgBox(_t('_bx_twitter_follow_unavailable')));
+
+        $sMessage = !empty($aPrevious['error']) ? _t('_bx_twitter_follow_error') : '';
+        if (isset($aPrevious['added']))
+            $sMessage = _t('_bx_twitter_follow_count', $aPrevious['added']);
+
+        $aForm = ['token' => bin2hex(random_bytes(32)), 'cursor' => $aPrevious['cursor'] ?? ''];
+        $oSession->setValue($sKey, $aForm);
+        $this->_oTemplate->getPage($sTitle, $this->_oTemplate->parseHtmlByName('follows.html', [
+            'url' => bx_html_attribute($sUrl),
+            'token' => $aForm['token'],
+            'message' => htmlspecialchars($sMessage),
+            'bx_if:import' => [
+                'condition' => (bool)$oImport,
+                'content' => [
+                    'bx_if:more' => ['condition' => $aForm['cursor'] !== '', 'content' => []]
+                ]
+            ],
+            'visibility' => $bEnabled ? 'hide' : 'allow',
+            'label' => htmlspecialchars(_t($bEnabled ? '_bx_twitter_follow_off' : '_bx_twitter_follow_on'))
+        ]));
+    }
+
+
     /**
      * Redirect to remote site login form
      *

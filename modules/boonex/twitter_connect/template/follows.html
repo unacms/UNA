@@ -1,0 +1,14 @@
+<form method="post" action="__url__" class="bx-def-padding">
+    <input type="hidden" name="token" value="__token__">
+    <div role="status">__message__</div>
+    <bx_if:import>
+        <p><bx_text:_bx_twitter_follow_about /></p>
+        <div class="bx-def-margin-sec-bottom">
+            <bx_if:more>
+                <button class="bx-btn" type="submit" name="choice" value="next"><bx_text:_bx_twitter_follow_more /></button>
+            </bx_if:more>
+            <button class="bx-btn" type="submit" name="choice" value="import"><bx_text:_bx_twitter_follow_start /></button>
+        </div>
+    </bx_if:import>
+    <button class="bx-btn bx-btn-border" type="submit" name="choice" value="__visibility__">__label__</button>
+</form>

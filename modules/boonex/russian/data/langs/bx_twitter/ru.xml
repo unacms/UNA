@@ -34,4 +34,15 @@
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Временный пароль - <b>{password}</b></p>
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Его нужно изменить, после первого захода на сайт.</p>
 {email_footer}]]></string>
+	<string name="_bx_twitter_follow_about"><![CDATA[Подпишитесь на людей, которых вы читаете в X и которые разрешили находить их здесь. Изменятся только ваши подписки на этом сайте. За один раз можно импортировать до 100 аккаунтов.]]></string>
+	<string name="_bx_twitter_follow_client"><![CDATA[ID клиента OAuth 2.0 для импорта подписок]]></string>
+	<string name="_bx_twitter_follow_count"><![CDATA[Новых подписок на этом сайте: {0}]]></string>
+	<string name="_bx_twitter_follow_error"><![CDATA[Не удалось проверить привязанный аккаунт X или загрузить подписки. Попробуйте позже.]]></string>
+	<string name="_bx_twitter_follow_more"><![CDATA[Импортировать следующую страницу]]></string>
+	<string name="_bx_twitter_follow_off"><![CDATA[Запретить поиск моего профиля через X]]></string>
+	<string name="_bx_twitter_follow_on"><![CDATA[Разрешить моим подписчикам в X находить мой профиль здесь]]></string>
+	<string name="_bx_twitter_follow_secret"><![CDATA[Секрет клиента OAuth 2.0 для импорта подписок]]></string>
+	<string name="_bx_twitter_follow_start"><![CDATA[Импортировать подписки из X]]></string>
+	<string name="_bx_twitter_follow_unavailable"><![CDATA[Для импорта нужен привязанный аккаунт X и поддержка импорта подписок на сайте.]]></string>
+	<string name="_bx_twitter_follows"><![CDATA[Связи в X]]></string>
 </resources>

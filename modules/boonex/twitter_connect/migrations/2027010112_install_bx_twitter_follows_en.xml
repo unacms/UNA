@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_twitter_follow_client"><![CDATA[OAuth 2.0 client ID for importing follows]]></string_add>
+    <string_add name="_bx_twitter_follow_secret"><![CDATA[OAuth 2.0 client secret for importing follows]]></string_add>
+    <string_add name="_bx_twitter_follows"><![CDATA[X connections]]></string_add>
+    <string_add name="_bx_twitter_follow_about"><![CDATA[Follow people you already follow on X who have agreed to be found here. Only your follows on this site will change. You can import up to 100 accounts at a time.]]></string_add>
+    <string_add name="_bx_twitter_follow_start"><![CDATA[Import follows from X]]></string_add>
+    <string_add name="_bx_twitter_follow_more"><![CDATA[Import the next page]]></string_add>
+    <string_add name="_bx_twitter_follow_on"><![CDATA[Let people who follow me on X find my profile here]]></string_add>
+    <string_add name="_bx_twitter_follow_off"><![CDATA[Stop letting people find me through X]]></string_add>
+    <string_add name="_bx_twitter_follow_count"><![CDATA[New follows on this site: {0}]]></string_add>
+    <string_add name="_bx_twitter_follow_error"><![CDATA[Could not verify your linked X account or load your follows. Try again later.]]></string_add>
+    <string_add name="_bx_twitter_follow_unavailable"><![CDATA[Import requires a linked X account and a site that supports importing follows.]]></string_add>
+</resources>
