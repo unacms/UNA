@@ -108,7 +108,10 @@ class BxPostsApiV2 extends BxBaseModTextApiV2
         $iCategory = ctype_digit((string)$sCategory) ? (int)$sCategory : 0;
         if (empty($CNF['FIELD_CATEGORY']) || $this->_categoryName($iCategory) === '')
             throw BxDolApiV2Problem::validation([['field' => 'category', 'code' => 'not_found', 'message' => 'No such category (GET /posts/categories)']]);
-        return ['api_category' => ['value' => $iCategory, 'operator' => '=', 'field' => $CNF['FIELD_CATEGORY']]];
+        $aCategory = ['value' => $iCategory, 'operator' => '=', 'field' => $CNF['FIELD_CATEGORY']];
+        if (!empty($CNF['OBJECT_CATEGORY']) && ($oCategory = BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])))
+            $oCategory->expandRestriction($aCategory);
+        return ['api_category' => $aCategory];
     }
 
     #[BxDolApiV2Operation(method: 'GET', path: '/me/posts', id: 'listMyPosts', tag: 'posts', auth: 'required', paged: true,
