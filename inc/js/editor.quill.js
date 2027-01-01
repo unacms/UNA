@@ -593,6 +593,9 @@ function bx_editor_fit_toolbar(editor) {
     const tools = Array.from(toolbar.querySelectorAll('.ql-formats > :is(button, .ql-picker)'));
     let width, styleWidth;
     function fit() {
+        // A hidden form has no column to measure. Keep its last layout until it is visible again.
+        if (!toolbar.clientWidth)
+            return;
         // The density setting can change the style picker without resizing the column.
         const currentStyleWidth = header.parentElement.offsetWidth;
         if (width === toolbar.clientWidth && (!currentStyleWidth || styleWidth === currentStyleWidth))
@@ -622,7 +625,9 @@ function bx_editor_fit_toolbar(editor) {
     }
     fit();
     if (typeof ResizeObserver !== 'undefined') {
-        editor.bxToolbarObserver = new ResizeObserver(() => {
+        let pending = false;
+        function updateToolbar() {
+            pending = false;
             fit();
             // The color and heading menus can be wider than the space after the trigger.
             for (const {container, options} of pickers) {
@@ -631,6 +636,14 @@ function bx_editor_fit_toolbar(editor) {
                 const left = Math.min(container.offsetLeft, width - options.offsetWidth);
                 options.style.left = (Math.max(0, left) - container.offsetLeft) + 'px';
             }
+        }
+
+        // Fitting changes the observed toolbar height. Apply the changes outside the resize callback.
+        editor.bxToolbarObserver = new ResizeObserver(() => {
+            if (pending)
+                return;
+            pending = true;
+            requestAnimationFrame(updateToolbar);
         });
         editor.bxToolbarObserver.observe(toolbar);
         editor.bxToolbarObserver.observe(header.parentElement);
