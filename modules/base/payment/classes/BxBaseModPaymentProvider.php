@@ -198,7 +198,7 @@ class BxBaseModPaymentProvider extends BxDol
     }
 
     // An event is a reason to check the current state. Never suspend on a retry or a stale delivery.
-    protected function checkUnpaidSubscription($sId)
+    protected function checkUnpaidSubscription($sId, $sCustomer = null)
     {
         if (!is_string($sId) || $sId === '')
             return true;
@@ -210,7 +210,8 @@ class BxBaseModPaymentProvider extends BxDol
             return true;
 
         $aSubscription = $oDb->getSubscription(['type' => 'pending_id', 'pending_id' => $aPending['id']]);
-        if (!$aSubscription || $aSubscription['subscription_id'] !== $sId)
+        if (!$aSubscription || $aSubscription['subscription_id'] !== $sId
+            || ($sCustomer !== null && $aSubscription['customer_id'] !== $sCustomer))
             return true;
 
         $aState = $this->getSubscription($aPending['id'], $aSubscription['customer_id'], $sId);

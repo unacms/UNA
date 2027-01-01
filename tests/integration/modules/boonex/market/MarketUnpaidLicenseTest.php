@@ -248,22 +248,32 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
                 $this->_oModule = $store;
                 $this->_iVendor = 9;
                 $this->_sName = 'stripe_v3';
+                $this->_iMode = STRP_MODE_TEST;
             }
             protected function _retrieveEvent($sId) { return $this->event; }
             public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId) { return $this->current; }
+            protected function log($mixedContents, $sTitle = '', $iLevel = BX_LOG_DEBUG) {}
             public function deliver($status)
             {
-                return $this->checkSubscriptionUpdate(['id' => 'evt_test', 'data' => ['object' => ['status' => $status]]]);
+                return $this->_dispatchEvent(['type' => 'customer.subscription.updated', 'id' => 'evt_test',
+                    'data' => ['object' => ['status' => $status]]]) === 200;
             }
         };
-        $this->assertTrue($stripe->deliver('past_due'));
         $this->assertFalse($stripe->deliver('unpaid'));
-        $stripe->event = (object)['type' => 'customer.subscription.updated',
-            'data' => (object)['object' => (object)['status' => 'unpaid', 'id' => $this->order]]];
+        $stripe->event = (object)['id' => 'evt_test', 'type' => 'customer.subscription.updated', 'livemode' => false,
+            'data' => (object)['object' => (object)['object' => 'subscription', 'customer' => 'c', 'status' => 'past_due', 'id' => $this->order]]];
+        $this->assertTrue($stripe->deliver('unpaid'));
+        $stripe->event->data->object->status = 'unpaid';
         $this->assertFalse($stripe->deliver('unpaid'));
         $stripe->current = ['payment_unpaid' => false];
         $this->assertTrue($stripe->deliver('unpaid'));
         $stripe->current = ['payment_unpaid' => true];
+        $stripe->event->data->object->customer = 'other';
+        $this->assertTrue($stripe->deliver('unpaid'));
+        $stripe->event->data->object->customer = 'c';
+        $stripe->event->livemode = true;
+        $this->assertFalse($stripe->deliver('unpaid'));
+        $stripe->event->livemode = false;
         $store->seller = 8;
         $this->assertTrue($stripe->deliver('unpaid'));
         $this->assertSame(0, $store->notifications);
