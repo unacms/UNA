@@ -53,6 +53,17 @@ class PersonsProfileInfoTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('data-edit-block', $this->module->serviceEntityInfo($this->id));
     }
 
+    public function testOwnerCannotPreviewFieldsRestrictedByMembership(): void
+    {
+        $form = $this->module->getFormsHelper()->getObjectFormView($this->module->_oConfig->CNF['OBJECT_FORM_ENTRY_DISPLAY_VIEW_FULL']);
+        $form->aInputs['gender']['visible_for_levels'] = 0;
+        $info = $this->module->serviceEntityInfoFull($this->id);
+        $this->assertStringContainsString('data-edit-block', $info);
+        $this->assertStringNotContainsString('data-preview-field="gender"', $info);
+        $this->assertStringNotContainsString('data-preview-field="profile_email"', $info);
+        $this->assertStringNotContainsString('data-preview-field="profile_status"', $info);
+    }
+
     public function testVisitorAndModeratorDoNotGetOwnerControls(): void
     {
         $this->bxBecomeGuest();

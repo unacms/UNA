@@ -52,7 +52,8 @@ class BxPersonsFormEntry extends BxBaseModProfileFormEntry
         foreach ($this->aInputs as $aInput) {
             if (empty($aInput['name']) || empty($aInput['caption']) || !empty($aInput['html']) || $this->_isSecretInput($aInput))
                 continue;
-            if (!in_array($aInput['type'] ?? '', ['text', 'textarea', 'select'], true) || !$this->isInputVisible($aInput))
+            if (!in_array($aInput['type'] ?? '', ['text', 'textarea', 'select'], true)
+                || !self::isVisible($aInput) || !$this->isInputVisible($aInput))
                 continue;
 
             $aFields[] = [

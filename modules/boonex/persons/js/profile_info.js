@@ -62,7 +62,8 @@
         for (const row of preview.querySelectorAll('[data-preview-field]')) {
             const control = form.elements.namedItem(row.dataset.previewField);
             row.hidden = true;
-            if (control && !control.disabled && control.getClientRects().length && ['text', 'select-one', 'textarea'].includes(control.type))
+            if (control instanceof HTMLElement && !control.disabled && control.getClientRects().length
+                && ['text', 'select-one', 'textarea'].includes(control.type))
                 fields.push({row, control});
         }
 
