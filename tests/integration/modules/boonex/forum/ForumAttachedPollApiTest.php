@@ -78,6 +78,12 @@ class ForumAttachedPollApiTest extends BxDolIntegrationTestCase
         return $aResult[0]['data'];
     }
 
+    public function testNoPollProducesNoBlock(): void
+    {
+        $aEntry = $this->oForum->_oDb->getContentInfoById($this->iDiscussion);
+        $this->assertSame([], $this->oTemplate->entryPolls($aEntry));
+    }
+
     public function testMemberReceivesEachPollWithItsOwnSelectionAndModule(): void
     {
         $iFirst = $this->addPoll('First?', true);
@@ -111,6 +117,12 @@ class ForumAttachedPollApiTest extends BxDolIntegrationTestCase
             $this->assertTrue($aPolls[$iOpen]['is_hidden_results']);
             $this->assertSame([], $aPolls[$iOpen]['results']);
             $this->assertSame([], $this->oTemplate->entryPollResults($this->oForum->_oDb->getPollInfoById($iOpen)));
+            $aOpen = $this->oForum->_oDb->getPollInfoById($iOpen);
+            $aItem = $this->oTemplate->getPollItem($aOpen, bx_get_logged_profile_id());
+            $this->assertSame([], $aItem['results']);
+            $this->assertSame(['id', 'title'], array_keys($aItem['subentries'][0]));
+            $aAnswers = $this->oTemplate->entryPollAnswers($aOpen);
+            $this->assertSame($aItem['subentries'], $aAnswers['content']);
             $this->assertCount(2, $aPolls[$iAnswered]['results']);
             $this->assertCount(2, $this->oTemplate->entryPollResults($this->oForum->_oDb->getPollInfoById($iAnswered)));
         } finally {
@@ -127,6 +139,7 @@ class ForumAttachedPollApiTest extends BxDolIntegrationTestCase
         $this->bxBecomeGuest();
         $this->assertSame([], $this->oTemplate->entryPolls($oDb->getContentInfoById($this->iDiscussion, true)));
         $this->assertSame([], $this->oTemplate->entryPollResults($oDb->getPollInfoById($iPoll)));
+        $this->assertSame([], $this->oTemplate->entryPollAnswers($oDb->getPollInfoById($iPoll)));
     }
 
     public function testGuestSeesOnlyQuestionAndChoices(): void
