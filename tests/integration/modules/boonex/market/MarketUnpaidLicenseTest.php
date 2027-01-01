@@ -388,6 +388,62 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
         }
     }
 
+    // MyISAM sites can stop between copying a license to the archive and deleting it.
+    private function stageArchive(array $row, string $reason): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        $this->assertSame(1, (int)$this->db->query("INSERT INTO `bx_market_licenses_deleted`
+            SELECT *, :reason, UNIX_TIMESTAMP() FROM `bx_market_licenses` WHERE `id` = :id",
+            ['id' => $row['id'], 'reason' => $reason]));
+    }
+
+    public function testInterruptedExpiryCanFinishOnce(): void
+    {
+        $this->due(time() - 8 * 86400);
+        $row = $this->licenses()[0];
+        $this->stageArchive($row, 'expire');
+        $this->assertTrue($this->db->processExpiredLicense($row));
+        $this->assertFalse($this->db->processExpiredLicense($row));
+        $this->assertCount(1, $this->licenses());
+    }
+
+    public function testRenewalBetweenArchiveAndRemovalCanExpireAtItsNewDeadline(): void
+    {
+        $this->due(time() - 40 * 86400);
+        $row = $this->licenses()[0];
+        $this->stageArchive($row, 'expire');
+        $this->due(time() + 86400);
+        $this->assertFalse($this->db->processExpiredLicense($row));
+        $this->assertCount(2, $this->licenses());
+
+        $this->due(time() - 8 * 86400);
+        $later = $this->db->getLicense(['type' => 'id', 'id' => $row['id']]);
+        $this->assertTrue($this->db->processExpiredLicense($later));
+        $this->assertSame((int)$later['expired'], (int)$this->db->getOne(
+            "SELECT `expired` FROM `bx_market_licenses_deleted` WHERE `id` = :id", ['id' => $row['id']]));
+    }
+
+    public function testExpirySkipsAChangedPaymentStateEvenAtTheSameDeadline(): void
+    {
+        $this->due(time() - 8 * 86400);
+        $row = $this->licenses()[0];
+        $this->stageArchive($row, 'expire');
+        $this->db->updateLicense(['unpaid' => time()], ['id' => $row['id']]);
+        $this->assertFalse($this->db->processExpiredLicense($row));
+        $this->assertCount(2, $this->licenses());
+    }
+
+    public function testExpiryNeverOverwritesARefund(): void
+    {
+        $this->due(time() - 8 * 86400);
+        $row = $this->licenses()[0];
+        $this->stageArchive($row, 'refund');
+        $this->assertFalse($this->db->processExpiredLicense($row));
+        $this->assertCount(2, $this->licenses());
+        $this->assertSame('refund', $this->db->getOne(
+            "SELECT `reason` FROM `bx_market_licenses_deleted` WHERE `id` = :id", ['id' => $row['id']]));
+    }
+
     public function testConfirmedExpiryDoesNotRestartTheReserve(): void
     {
         $this->market->expects($this->never())->method('sendUnpaidNotice');

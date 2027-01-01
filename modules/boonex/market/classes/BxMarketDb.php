@@ -670,16 +670,35 @@ class BxMarketDb extends BxBaseModTextDb
 
     function processExpiredLicense($aLicense)
     {
-        // A renewal can arrive while cron waits for a provider. Never remove the renewed row.
         $CNF = &$this->_oConfig->CNF;
-        $sWhere = "`id`=:id AND `expired`=:deadline AND `expired` > 0 AND `expired` <= UNIX_TIMESTAMP()";
-        $aParams = ['id' => $aLicense['id'], 'deadline' => $aLicense['expired']];
-        $iArchived = $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_LICENSES_DELETED'] . "`
-            SELECT *, 'expire', UNIX_TIMESTAMP() FROM `" . $CNF['TABLE_LICENSES'] . "` WHERE " . $sWhere, $aParams);
-        if (!$iArchived)
+        $sLive = "`" . $CNF['TABLE_LICENSES'] . "`";
+        $sArchive = "`" . $CNF['TABLE_LICENSES_DELETED'] . "`";
+        // A renewal can arrive while cron waits for a provider or between the two writes.
+        $sDue = "l.`id` = :id AND l.`type` = :type AND l.`expired` = :deadline
+            AND l.`paid_until` = :paid AND l.`unpaid` = :unpaid
+            AND l.`expired` > 0 AND l.`expired` <= UNIX_TIMESTAMP()";
+        $aParams = ['id' => $aLicense['id'], 'type' => BX_MARKET_LICENSE_TYPE_RECURRING, 'deadline' => $aLicense['expired'],
+            'paid' => $aLicense['paid_until'], 'unpaid' => $aLicense['unpaid']];
+        $iArchived = $this->query("INSERT IGNORE INTO $sArchive
+            SELECT l.*, 'expire', UNIX_TIMESTAMP() FROM $sLive l WHERE $sDue", $aParams);
+        if ($iArchived === false)
             return false;
 
-        return (int)$this->query("DELETE FROM `" . $CNF['TABLE_LICENSES'] . "` WHERE " . $sWhere, $aParams) > 0;
+        // Legacy MyISAM sites cannot roll back an interrupted archive. Resume only the same expiry.
+        $sJoin = "$sLive l INNER JOIN $sArchive d ON d.`id` = l.`id` AND d.`reason` = 'expire'
+            AND d.`profile_id` = l.`profile_id` AND d.`product_id` = l.`product_id` AND d.`type` = l.`type`
+            AND d.`order` = l.`order` AND d.`license` = l.`license` AND d.`added` = l.`added`";
+        if (!$iArchived) {
+            $sFields = "d.`paid_until` = l.`paid_until`, d.`expired` = l.`expired`, d.`unpaid` = l.`unpaid`,
+                d.`expired_notif` = l.`expired_notif`, d.`domain` = l.`domain`, d.`new` = l.`new`,
+                d.`count` = l.`count`, d.`deleted` = UNIX_TIMESTAMP()";
+            if ($this->query("UPDATE $sJoin SET $sFields WHERE $sDue", $aParams) === false)
+                return false;
+        }
+
+        return (int)$this->query("DELETE l FROM $sJoin WHERE $sDue AND d.`expired` = l.`expired`
+            AND d.`paid_until` = l.`paid_until` AND d.`unpaid` = l.`unpaid`
+            AND d.`domain` = l.`domain` AND d.`count` = l.`count` AND d.`new` = l.`new` AND d.`expired_notif` = l.`expired_notif`", $aParams) > 0;
     }
 
     function processExpiredLicenses()
