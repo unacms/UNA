@@ -32,7 +32,7 @@ class BxBasePage extends BxDolPage
 
     protected $_bSubPage = false;
 
-    private const WEB_SCREENS = ['phone', 'tablet', 'desktop'];
+    private const WEB_API_SCREENS = ['phone', 'tablet', 'desktop'];
     private $_sWebScreen = '';
     private $_aReloadOn = [];
 
@@ -2438,7 +2438,7 @@ class BxBasePage extends BxDolPage
      */
     public function getPageForScreenAPI($aBlocks, $sScreen)
     {
-        if (!in_array($sScreen, self::WEB_SCREENS, true) || BxDolSplash::getPlatformFromRequest() !== 'web')
+        if (!in_array($sScreen, self::WEB_API_SCREENS, true) || BxDolSplash::getPlatformFromRequest() !== 'web')
             return $this->getPageAPI($aBlocks);
 
         $sPrevious = $this->_sWebScreen;
@@ -2898,7 +2898,7 @@ class BxBasePage extends BxDolPage
                 if ($this->_sWebScreen && !empty($aBlock['hidden_on'])) {
                     $aHidden = self::getHiddenOnNamesAPI($aBlock['hidden_on']);
                     if (in_array($this->_sWebScreen, $aHidden, true)) {
-                        $this->_aReloadOn += array_diff(self::WEB_SCREENS, $aHidden);
+                        $this->_aReloadOn += array_diff(self::WEB_API_SCREENS, $aHidden);
                         unset($aCells[$sKey][$i]);
                         continue;
                     }
