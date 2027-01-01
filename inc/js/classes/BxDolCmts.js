@@ -682,17 +682,19 @@ BxDolCmts.prototype.showLiveUpdateForSocket = function(sData)
     if(this._iAuthorId == oData.author_id)
         return;
 
-    var sSelector = this._sRootId + ' .' + this._sSP + '-lu-button';
-    if($(sSelector + ':visible').length != 0)
+    // A collapsed thread hides the button and the template alike. Only clone the template.
+    var oRoot = $(this._sRootId);
+    var sButton = '.' + this._sSP + '-lu-button';
+    if(oRoot.children(sButton).not('.hidden').length)
         return;
 
-    var oElement = $(sSelector + ':hidden').clone();
-    if(!oElement || oElement.length == 0)
+    var oElement = oRoot.children('.cmts').addBack().children(sButton + '.hidden').first().clone().removeClass('hidden');
+    if(!oElement.length)
         return;
 
     var sOnClick = oElement.find('.bx-btn').attr('onclick');
     oElement.find('.bx-btn').attr('onclick', sOnClick.replace('{cmt_id}', oData.id).replace('{cmt_anchor}', oData.anchor));
-    oElement.prependTo(this._sRootId).show();
+    oElement.prependTo(oRoot).bxProcessHtml();
 };
 
 BxDolCmts.prototype.showLiveUpdates = function(oData)
