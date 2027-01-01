@@ -58,36 +58,13 @@ class BxAclTemplate extends BxBaseModGeneralTemplate
             return $this->_bIsApi ? [] : '';
 
         $sTxtNo = _t('_No');
-
         $aTmplVarsActions = [];
         foreach($aActions as $aAction) {
-            $sTxtLimitCount = $sTxtNo;
-            if((bool)$aAction['countable'] && ($iCount = (int)$aAction['allowed_count']) > 0) {
-                if(($iPeriod = (int)$aAction['allowed_period_len']) > 0)
-                    $sTxtLimitCount = _t('_bx_acl_txt_n_times_m_hours', $iCount, $iPeriod);
-                else
-                    $sTxtLimitCount = _t('_bx_acl_txt_n_times', $iCount);
-            }
-
-            $sTxtLimitTime = $sTxtNo;
-            $bAfter = ($sK = 'allowed_period_start') && $aAction[$sK] && ($iAfter = strtotime($aAction[$sK])) != 0;
-            $bUntil = ($sK = 'allowed_period_end') && $aAction[$sK] && ($iUntil = strtotime($aAction[$sK])) != 0;
-            if($bAfter || $bUntil) {
-                $sAfter = $bAfter ? bx_time_js($iAfter, BX_FORMAT_DATE_TIME, true) : '';
-                $sUntil = $bUntil ? bx_time_js($iUntil, BX_FORMAT_DATE_TIME, true) : '';
-
-                if($bAfter && $bUntil)
-                    $sTxtLimitTime = _t('_bx_acl_txt_after_x_until_y', $sAfter, $sUntil);
-                else if($bAfter)
-                    $sTxtLimitTime = _t('_bx_acl_txt_after_x', $sAfter);
-                else if($bUntil)
-                    $sTxtLimitTime = _t('_bx_acl_txt_until_x', $sUntil);
-            }
-
+            [$sTxtLimitCount, $sTxtLimitTime] = $this->_getActionLimits($aAction);
             $aTmplVarsActions[] = [
                 'action' => _t($aAction['title']),
-                'limit_count' => $sTxtLimitCount,
-                'limit_time' => $sTxtLimitTime
+                'limit_count' => $sTxtLimitCount ?: $sTxtNo,
+                'limit_time' => $sTxtLimitTime ?: $sTxtNo
             ];
         }
 
@@ -111,6 +88,78 @@ class BxAclTemplate extends BxBaseModGeneralTemplate
                     'paginate' => $sPaginate
                 ]
             ]
+        ]);
+    }
+
+    protected function _getActionLimits($aAction)
+    {
+        $sTxtLimitCount = '';
+        if((bool)$aAction['countable'] && ($iCount = (int)$aAction['allowed_count']) > 0) {
+            if(($iPeriod = (int)$aAction['allowed_period_len']) > 0)
+                $sTxtLimitCount = _t('_bx_acl_txt_n_times_m_hours', $iCount, $iPeriod);
+            else
+                $sTxtLimitCount = _t('_bx_acl_txt_n_times', $iCount);
+        }
+
+        $sTxtLimitTime = '';
+        $bAfter = ($sK = 'allowed_period_start') && $aAction[$sK] && ($iAfter = strtotime($aAction[$sK])) != 0;
+        $bUntil = ($sK = 'allowed_period_end') && $aAction[$sK] && ($iUntil = strtotime($aAction[$sK])) != 0;
+        if($bAfter || $bUntil) {
+            $sAfter = $bAfter ? bx_time_js($iAfter, BX_FORMAT_DATE_TIME, true) : '';
+            $sUntil = $bUntil ? bx_time_js($iUntil, BX_FORMAT_DATE_TIME, true) : '';
+
+            if($bAfter && $bUntil)
+                $sTxtLimitTime = _t('_bx_acl_txt_after_x_until_y', $sAfter, $sUntil);
+            else if($bAfter)
+                $sTxtLimitTime = _t('_bx_acl_txt_after_x', $sAfter);
+            else if($bUntil)
+                $sTxtLimitTime = _t('_bx_acl_txt_until_x', $sUntil);
+        }
+
+        return [$sTxtLimitCount, $sTxtLimitTime];
+    }
+
+    public function displayComparison($aLevels)
+    {
+        if(count($aLevels) < 2)
+            return '';
+
+        $sYes = _t('_Yes');
+        $sNo = _t('_No');
+        $aGrants = [];
+        $aTitles = [];
+        foreach($this->_oDb->getComparisonActions(array_keys($aLevels)) as $aAction) {
+            $iAction = $aAction['id'];
+            $aTitles[$iAction] = $aAction['title'];
+            $aLimits = array_filter($this->_getActionLimits($aAction));
+            $aGrants[$iAction][$aAction['level_id']] = $aLimits ? implode(' · ', $aLimits) : $sYes;
+        }
+
+        $aRows = [];
+        foreach($aGrants as $iAction => $aByLevel) {
+            if(count($aByLevel) == count($aLevels) && count(array_unique($aByLevel)) == 1)
+                continue;
+
+            $aCells = [];
+            foreach($aLevels as $iLevel => $sName)
+                $aCells[] = ['permission' => $aByLevel[$iLevel] ?? $sNo];
+
+            $aRows[] = [
+                'action' => htmlspecialchars(_t($aTitles[$iAction])),
+                'bx_repeat:permissions' => $aCells
+            ];
+        }
+
+        if(!$aRows)
+            return '';
+
+        $aHeaders = [];
+        foreach($aLevels as $sName)
+            $aHeaders[] = ['level' => htmlspecialchars(_t($sName))];
+
+        return $this->parseHtmlByName('comparison.html', [
+            'bx_repeat:levels' => $aHeaders,
+            'bx_repeat:differences' => $aRows
         ]);
     }
 

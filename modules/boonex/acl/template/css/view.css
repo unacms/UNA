@@ -16,3 +16,13 @@ div.bx-acl-level-icon .sys-icon {
 	line-height: 32px;
 	font-size: 24px;
 }
+
+.bx-acl-comparison :is(th, td) {
+    min-inline-size: 8ch;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.bx-acl-comparison th:first-child {
+    text-align: start;
+}

@@ -25,6 +25,24 @@ class BxAclDb extends BxDolModuleDb
         return $this->getColumn("SELECT `name` FROM `bx_acl_level_prices` WHERE 1 LIMIT :limit", ['limit' => $iLimit]);
     }
 
+    // Same grants and DisabledForLevels mask as BxDolAclQuery::getActions by_level_id.
+    public function getComparisonActions($aLevelIds)
+    {
+        if(count($aLevelIds) < 2)
+            return [];
+
+        return $this->getAll("
+            SELECT a.`ID` AS `id`, a.`Title` AS `title`, a.`Countable` AS `countable`,
+                m.`IDLevel` AS `level_id`, m.`AllowedCount` AS `allowed_count`,
+                m.`AllowedPeriodLen` AS `allowed_period_len`,
+                m.`AllowedPeriodStart` AS `allowed_period_start`, m.`AllowedPeriodEnd` AS `allowed_period_end`
+            FROM `sys_acl_matrix` m
+            INNER JOIN `sys_acl_actions` a ON a.`ID` = m.`IDAction`
+            WHERE m.`IDLevel` IN (" . $this->implode_escape($aLevelIds) . ")
+                AND (a.`DisabledForLevels` & (1 << (m.`IDLevel` - 1))) = 0
+            ORDER BY a.`Title`, a.`ID`");
+    }
+
     public function getLevels($aParams, $bReturnCount = false)
     {
         $aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));
