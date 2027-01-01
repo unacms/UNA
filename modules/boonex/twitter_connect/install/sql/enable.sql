@@ -46,4 +46,4 @@ INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `c
 SET @iParent = IFNULL((SELECT `id` FROM `sys_menu_items` WHERE `set_name`='sys_account_settings' AND `name`='account-settings-section-profile' LIMIT 1), 0);
 SET @iOrder = (SELECT IFNULL(MAX(`order`), 0) + 1 FROM `sys_menu_items` WHERE `set_name`='sys_account_settings' AND `order` < 9999);
 INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `icon`, `visible_for_levels`, `active`, `copyable`, `editable`, `order`, `parent_id`)
-VALUES ('sys_account_settings', 'bx_twitter', 'twitter-follows', '_bx_twitter_follows', '_bx_twitter_follows', 'modules/?r=twitter/follows', 'fab twitter', 2147483646, 0, 0, 1, @iOrder, @iParent);
+VALUES ('sys_account_settings', 'bx_twitter', 'twitter-follows', '_bx_twitter_follows', '_bx_twitter_follows', 'modules/?r=twitter/follows', 'brand-x', 2147483646, 0, 0, 1, @iOrder, @iParent);
