@@ -1060,8 +1060,9 @@ class BxMarketModule extends BxBaseModTextModule
         $iMax = max(1, (int)getParam($CNF['OPTION_RECURRING_QUANTITY_MAX']));
         if ($iMax > 1) {
             $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE']);
-            if (!$oPrivacy || !$oPrivacy->check((int)$aItem[$CNF['FIELD_ID']]))
+            if (!$oPrivacy || !$oPrivacy->check((int)$aItem[$CNF['FIELD_ID']])) {
                 $iMax = 1;
+            }
         }
 
         return array (

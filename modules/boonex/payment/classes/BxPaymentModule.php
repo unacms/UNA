@@ -707,8 +707,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
     public function getRequestedSubscriptionQuantity()
     {
         $mixedCount = bx_get('item_count');
-        if ($mixedCount === false || $mixedCount === '')
+        if ($mixedCount === false || $mixedCount === '') {
             return 1;
+        }
 
         return filter_var($mixedCount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     }
@@ -720,8 +721,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
     	$iModuleId = bx_process_input(bx_get('module_id'), BX_DATA_INT);
     	$iItemId = bx_process_input(bx_get('item_id'), BX_DATA_INT);
         $iItemCount = $this->getRequestedSubscriptionQuantity();
-        if (!$iItemCount)
+        if (!$iItemCount) {
             return $this->_oTemplate->displayPageCodeError(_t('_bx_payment_err_wrong_quantity'));
+        }
 
         $sRedirect = bx_process_input(bx_get('redirect'));
         $sCustom = bx_process_input(bx_get('custom'));
@@ -764,8 +766,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
     	$iItemId = bx_process_input(bx_get('item_id'), BX_DATA_INT);
 
         $iItemCount = $this->getRequestedSubscriptionQuantity();
-        if (!$iItemCount)
-            return echoJson(['code' => 1, 'msg' => _t('_bx_payment_err_wrong_quantity')]);
+        if (!$iItemCount) {
+            echoJson(['code' => 1, 'msg' => _t('_bx_payment_err_wrong_quantity')]);
+            return;
+        }
 
         $sItemAddons = '';
         if(bx_get('item_addons') !== false) {
@@ -1191,8 +1195,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
             return $this->_sLangsPrefix . 'err_empty_order';
 
         // Stripe checks the limit before creating the session and matches the paid cart on return.
-        if ($bTypeRecurring && $sProvider !== 'stripe_v3' && !$this->getObjectCart()->isSubscriptionQuantityAllowed($aInfo, $sProvider))
+        if ($bTypeRecurring && $sProvider !== 'stripe_v3' && !$this->getObjectCart()->isSubscriptionQuantityAllowed($aInfo, $sProvider)) {
             return $this->_sLangsPrefix . 'err_wrong_quantity';
+        }
 
         /*
          * Process FREE (price = 0) items for LOGGED IN members

@@ -71,11 +71,10 @@ BxPaymentProviderStripeV3.prototype.subscribeWithAddons = function(oLink, mixedA
         return;
 
     if (this._iQuantityMax > 1) {
-        var provider = this;
         var label = this._sQuantityLabel + ' (1–' + this._iQuantityMax + ')';
         var original = {};
-        var valid = function(value) {
-            return /^[1-9][0-9]*$/.test(value) && Number(value) <= provider._iQuantityMax;
+        var valid = (value) => {
+            return /^[1-9]\d*$/.test(value) && Number(value) <= this._iQuantityMax;
         };
         $(document).dolPopupPrompt({
             message: $('<span>').text(label).html(),
@@ -93,10 +92,10 @@ BxPaymentProviderStripeV3.prototype.subscribeWithAddons = function(oLink, mixedA
                 popup.find('[name="bx-popup-prompt-value"]').off('.subscription').attr(original);
                 popup.find('.popup_prompt_ok').prop('disabled', false);
             },
-            onClickOk: function(popup) {
+            onClickOk: (popup) => {
                 var value = popup.getValue();
                 if (valid(value) && !oLink.hasClass('bx-btn-disabled'))
-                    provider._startSubscription(oLink, mixedAddons, Number(value));
+                    this._startSubscription(oLink, mixedAddons, Number(value));
             }
         });
         return;

@@ -319,16 +319,19 @@ class BxPaymentCart extends BxBaseModPaymentCart
     {
         $aSeen = [];
         foreach ($aCartInfo['items'] as $aItem) {
-            if (!isset($aItem['quantity_max_recurring']))
+            if (!isset($aItem['quantity_max_recurring'])) {
                 continue;
+            }
 
             $iCount = (int)$aItem['quantity'];
-            if ($iCount < 1 || $iCount > (int)$aItem['quantity_max_recurring'])
+            if ($iCount < 1 || $iCount > (int)$aItem['quantity_max_recurring']) {
                 return false;
+            }
             // Each subscription product is one line. Repeating it must not bypass the limit.
             $sItem = $aItem['module_id'] . ':' . $aItem['id'];
-            if (isset($aSeen[$sItem]) || ($iCount > 1 && ($sProvider !== 'stripe_v3' || empty($aCartInfo['client_id']))))
+            if (isset($aSeen[$sItem]) || ($iCount > 1 && ($sProvider !== 'stripe_v3' || empty($aCartInfo['client_id'])))) {
                 return false;
+            }
             $aSeen[$sItem] = true;
         }
 
@@ -382,8 +385,9 @@ class BxPaymentCart extends BxBaseModPaymentCart
             }
 
             if (!$bTypeSingle && isset($aItemInfo['quantity_max_recurring'])
-                && (string)(int)$aItem['item_count'] !== (string)$aItem['item_count'])
+                && (string)(int)$aItem['item_count'] !== (string)$aItem['item_count']) {
                 return [];
+            }
 
             $aItemInfo['module_id'] = (int)$aItem['module_id'];
             $aItemInfo['quantity'] = (int)$aItem['item_count'];
