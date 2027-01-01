@@ -69,13 +69,13 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
         if(empty($aNotification) || !is_array($aNotification)) 
             return 404;
 
-        $sType = $aNotification['notification_type'];
-        if(!in_array($sType, array('INITIAL_BUY_CUSTOM', 'DID_RENEW', 'REFUND', 'CANCEL')))
+        $sType = $aNotification['notification_type'] ?? '';
+        if(!in_array($sType, array('INITIAL_BUY_CUSTOM', 'DID_RENEW', 'REFUND', 'CANCEL'), true))
             return 200;
 
-        $this->log($aNotification, 'Webhooks: ' . (!empty($sType) ? $sType : ''), BX_LOG_INFO);
+        $this->log($sType, 'Webhooks', BX_LOG_INFO);
 
-        $sMethod = '_processNotification' . bx_gen_method_name(strtolower($sType), array('.', '_', '-'));
+        $sMethod = '_processNotification' . bx_gen_method_name($sType, array('.', '_', '-'));
     	if(!method_exists($this, $sMethod))
             return 200;
 
@@ -84,7 +84,10 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
 
     protected function _processNotificationInitialBuyCustom($aNotification)
     {
-        if(!$this->_verifyNotification(array('rt' => $aNotification['original_data']['transactionReceipt'], 'pt' => $aNotification['product'], 'tx' => $aNotification['transaction'], 'txo' => $aNotification['original_transaction'])))
+        $aTransaction = $this->_getLatestTransaction($aNotification['original_data']['transactionReceipt'] ?? '',
+            ($aNotification['original_transaction'] ?? '') ?: ($aNotification['transaction'] ?? ''));
+        if (!$aTransaction || $aTransaction['product_id'] !== ($aNotification['product'] ?? '')
+            || $aTransaction['transaction_id'] !== ($aNotification['transaction'] ?? '') || !empty($aTransaction['cancellation_date_ms']))
             return false;
 
         $sOrder = $aNotification['transaction'];
@@ -131,24 +134,28 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
             'error_msg' => _t('_bx_payment_aina_msg_subscribed')
         ));
 
-        return $this->_oModule->registerPayment($iPendingId);
+        return $this->_registerTransaction($iPendingId, $aTransaction);
+    }
+
+    protected function _registerTransaction($aPending, $aTransaction)
+    {
+        return $this->_oModule->registerPayment($aPending, ['provider_transaction' => [
+            'id' => $aTransaction['transaction_id'],
+            'product' => $aTransaction['product_id'],
+            'purchased' => $aTransaction['purchase_date_ms'],
+        ]]);
     }
 
     protected function _processNotificationDidRenew(&$aNotification)
     {
-        $aRenew = array_shift($aNotification['unified_receipt']['pending_renewal_info']);
-
-        if(!$this->_verifyNotification(array('rt' => $aNotification['unified_receipt']['latest_receipt'], 'pt' => $aRenew['product_id'], 'txo' => $aRenew['original_transaction_id'])))
+        $aReceipt = $aNotification['unified_receipt'] ?? [];
+        $aRenew = $aReceipt['pending_renewal_info'][0] ?? [];
+        $aTransaction = $this->_getLatestTransaction($aReceipt['latest_receipt'] ?? '', $aRenew['original_transaction_id'] ?? '');
+        if (!$aTransaction || $aTransaction['product_id'] !== ($aRenew['product_id'] ?? '')
+            || !empty($aTransaction['cancellation_date_ms']))
             return false;
 
-        $aPending = $this->_oModule->_oDb->getOrderPending(array('type' => 'order', 'order' => $aRenew['original_transaction_id']));
-        if(empty($aPending) || !is_array($aPending))
-            return false;
-  
-        if($aPending['type'] == BX_PAYMENT_TYPE_RECURRING)
-            $this->_oModule->getObjectSubscriptions()->prolong($aPending);
-
-        return $this->_oModule->registerPayment($aPending);
+        return $this->_applyTransaction($aTransaction, false);
     }
 
     protected function _processNotificationRefund(&$aNotification)
@@ -158,13 +165,169 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
 
     protected function _processNotificationCancel(&$aNotification)
     {
-        //TODO: We need to get 'PendingId' to cancel the subscription.
+        // In Apple's original notification format CANCEL is a refund, not an auto-renewal preference.
+        $aReceipt = $aNotification['unified_receipt'] ?? [];
+        if (empty($aReceipt['latest_receipt_info']) || !is_array($aReceipt['latest_receipt_info']))
+            return false;
+
+        $aRefunds = [];
+        foreach ($aReceipt['latest_receipt_info'] as $aRow) {
+            if (!empty($aRow['cancellation_date_ms']) && is_string($aRow['original_transaction_id'] ?? null)
+                && is_string($aRow['transaction_id'] ?? null))
+                $aRefunds[$aRow['transaction_id']] = $aRow;
+        }
+        if (!$aRefunds || empty($aReceipt['latest_receipt']))
+            return false;
+
+        // One verification even if the notification contains several past refunds.
+        $aVerified = $this->_receiptTransactions($aReceipt['latest_receipt']);
+        if (!$aVerified)
+            return false;
+
+        $bMatched = false;
+        foreach ($aRefunds as $aRefund) {
+            $sOriginal = $aRefund['original_transaction_id'];
+            $aLast = $aVerified[$sOriginal] ?? null;
+            if (!$aLast || !isset($aLast['refunds'][$aRefund['transaction_id']]))
+                continue;
+
+            $aVerifiedRefund = $aLast['refunds'][$aRefund['transaction_id']];
+            if ($aVerifiedRefund['product_id'] !== ($aRefund['product_id'] ?? '')
+                || $aVerifiedRefund['cancellation_date_ms'] !== $aRefund['cancellation_date_ms'])
+                continue;
+
+            $bMatched = true;
+            // An older payment can be refunded while a later period remains in force.
+            if ($aLast['latest']['transaction_id'] !== $aRefund['transaction_id'])
+                continue;
+
+            if (!$this->_applyTransaction($aVerifiedRefund, true))
+                return false;
+        }
+        return $bMatched;
     }
 
-    protected function _verifyNotification($aParams)
+    protected function _applyTransaction($aTransaction, $bRefund)
+    {
+        $oDb = $this->_oModule->_oDb;
+        $sOriginal = $aTransaction['original_transaction_id'];
+        $aOrder = $oDb->getOrderPending(['type' => 'order', 'order' => $sOriginal]);
+        if (!$aOrder || !$oDb->lockSubscriptionOrder($aOrder['id']))
+            return false;
+
+        try {
+            $aPending = $oDb->getOrderPending(['type' => 'id', 'id' => $aOrder['id']]);
+            if (!$aPending || $aPending['order'] !== $sOriginal || $aPending['type'] !== BX_PAYMENT_TYPE_RECURRING
+                || $aPending['provider'] !== $this->_sName || (int)$aPending['seller_id'] !== (int)$this->_iVendor
+                || empty($aPending['processed']) || empty($aPending['items']))
+                return false;
+
+            $aItems = $this->_oModule->_oConfig->descriptorsM2A($aPending['items']);
+            if (count($aItems) !== 1)
+                return false;
+
+            $aItem = reset($aItems);
+            $aData = !empty($aPending['data']) ? unserialize($aPending['data'], ['allowed_classes' => false]) : [];
+            $aCurrent = $aData['provider_transaction'] ?? [];
+            if (!empty($aCurrent)) {
+                if ($aCurrent['product'] !== $aTransaction['product_id'])
+                    return false;
+                if ($aCurrent['purchased'] > $aTransaction['purchase_date_ms'])
+                    return true;
+            } else {
+                $aProduct = $this->_oModule->callGetSubscriptionItem((int)$aItem['module_id'], [$aItem['item_id'], $aPending['client_id']]);
+                if (($aProduct['name'] ?? '') !== $aTransaction['product_id'])
+                    return false;
+            }
+
+            $aSubscription = $oDb->getSubscription(['type' => 'pending_id', 'pending_id' => $aPending['id']]);
+            if (!$aSubscription)
+                return $bRefund;
+            if ($aSubscription['subscription_id'] !== $sOriginal)
+                return false;
+
+            $oSubscriptions = $this->_oModule->getObjectSubscriptions();
+            if (!$bRefund) {
+                if (($aCurrent['id'] ?? '') === $aTransaction['transaction_id'])
+                    return true;
+
+                return $oSubscriptions->prolong($aPending) && $this->_registerTransaction($aPending, $aTransaction);
+            }
+
+            return $this->_cancelRefundedPeriod($aPending, $aItem, $aTransaction, $aCurrent, $aData);
+        } finally {
+            $oDb->unlockSubscriptionOrder($aOrder['id']);
+        }
+    }
+
+    // refundPayment() removes all renewals. Revoke only the matching license and retain the order.
+    protected function _cancelRefundedPeriod($aPending, $aItem, $aTransaction, $aCurrent, $aData)
+    {
+        $sTransaction = $aTransaction['transaction_id'];
+        if ($aCurrent && $aCurrent['id'] !== $sTransaction)
+            return false;
+
+        $sLicense = $aCurrent['license'] ?? '';
+        if (!$aCurrent && $aPending['order'] === $sTransaction)
+            $sLicense = $this->_oModule->_oDb->getOnlySubscriptionLicense($aPending['id']);
+
+        if ($sLicense !== '' && ($aData['apple_revoked'] ?? '') !== $sTransaction) {
+            if (!$this->_oModule->callUnregisterSubscriptionItem((int)$aItem['module_id'], [
+                $aPending['client_id'], $aPending['seller_id'], $aItem['item_id'], $aItem['item_count'], $aPending['order'], $sLicense,
+            ]))
+                return false;
+
+            // If local cancellation fails, a retry must not revoke the same license twice.
+            if (!$this->_oModule->_oDb->updateOrderPendingData($aPending['id'], ['apple_revoked' => $sTransaction]))
+                return false;
+        }
+
+        return (bool)$this->_oModule->getObjectSubscriptions()->cancelLocal($aPending, 'refund');
+    }
+
+    protected function _getLatestTransaction($sReceipt, $sOriginal)
+    {
+        if (!is_string($sOriginal) || $sOriginal === '')
+            return false;
+
+        return $this->_receiptTransactions($sReceipt)[$sOriginal]['latest'] ?? false;
+    }
+
+    protected function _receiptTransactions($sReceipt)
+    {
+        if (!is_string($sReceipt) || $sReceipt === '' || empty($this->_sSecret))
+            return [];
+
+        $aInput = $this->_verifyReceipt($sReceipt);
+        if (($aInput['status'] ?? null) !== 0 || empty($aInput['latest_receipt_info']) || !is_array($aInput['latest_receipt_info']))
+            return [];
+
+        $aResult = [];
+        foreach ($aInput['latest_receipt_info'] as $aRow) {
+            $sOriginal = $aRow['original_transaction_id'] ?? '';
+            if (!is_string($sOriginal) || !ctype_digit($sOriginal) || empty($aRow['product_id'])
+                || !is_string($aRow['transaction_id'] ?? null) || !ctype_digit($aRow['transaction_id'])
+                || !is_string($aRow['purchase_date_ms'] ?? null) || !ctype_digit($aRow['purchase_date_ms']))
+                return [];
+
+            $aLatest = $aResult[$sOriginal]['latest'] ?? null;
+            if ($aLatest && $aLatest['purchase_date_ms'] === $aRow['purchase_date_ms']
+                && $aLatest['transaction_id'] !== $aRow['transaction_id'])
+                return [];
+            if (!$aLatest || $aLatest['purchase_date_ms'] < $aRow['purchase_date_ms'])
+                $aResult[$sOriginal]['latest'] = $aRow;
+
+            if (!empty($aRow['cancellation_date_ms']) && is_string($aRow['cancellation_date_ms'])
+                && ctype_digit($aRow['cancellation_date_ms']) && in_array($aRow['is_upgraded'] ?? false, [false, 'false'], true))
+                $aResult[$sOriginal]['refunds'][$aRow['transaction_id']] = $aRow;
+        }
+        return $aResult;
+    }
+
+    protected function _verifyReceipt($sReceipt)
     {
         $aRequest = array(
-            'receipt-data' => $aParams['rt'],
+            'receipt-data' => $sReceipt,
             'password' => $this->_sSecret
         );
 
@@ -176,12 +339,7 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
             $aInput = json_decode($sInput, true);
         }
 
-        if(!empty($aInput['latest_receipt_info']) && is_array($aInput['latest_receipt_info']))
-            foreach($aInput['latest_receipt_info'] as $aRecipt)
-                if($aRecipt['product_id'] == $aParams['pt'] && ((isset($aParams['txo']) && $aRecipt['original_transaction_id'] == $aParams['txo']) || (isset($aParams['tx']) && $aRecipt['transaction_id'] == $aParams['tx'])))
-                    return true;
-
-        return false;
+        return $aInput;
     }
 }
 

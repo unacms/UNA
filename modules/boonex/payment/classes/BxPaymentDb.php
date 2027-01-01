@@ -334,6 +334,25 @@ class BxPaymentDb extends BxBaseModPaymentDb
 	/*
      * Pending Orders methods
      */
+    // Serialize renewal and refund callbacks for one subscription, across PHP workers.
+    public function lockSubscriptionOrder($iPendingId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(:name, 5)", ['name' => 'una_subscription_' . (int)$iPendingId]) === 1;
+    }
+
+    public function unlockSubscriptionOrder($iPendingId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(:name)", ['name' => 'una_subscription_' . (int)$iPendingId]);
+    }
+
+    // Old orders have only the original transaction ID. A second payment makes the license ambiguous.
+    public function getOnlySubscriptionLicense($iPendingId)
+    {
+        $aRows = $this->getAll("SELECT `license` FROM `" . $this->_sPrefix . "transactions` WHERE `pending_id` = :id LIMIT 2",
+            ['id' => (int)$iPendingId]);
+        return count($aRows) === 1 ? $aRows[0]['license'] : '';
+    }
+
     public function getOrderPending($aParams)
     {
     	$aMethod = array('name' => 'getRow', 'params' => array(0 => 'query'));

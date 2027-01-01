@@ -1685,7 +1685,16 @@ class BxPaymentModule extends BxBaseModPaymentModule
             $this->_oDb->setCartItems($iClientId, $aCart['items'], $aCart['customs']);
 
         if($bResult) {
-            $this->_oDb->updateOrderPending($aPending['id'], ['processed' => 1]);
+            $aChanges = ['processed' => 1];
+            // A recurring order spans many charges. Keep the current charge and its license together.
+            if (!$bTypeSingle && is_array($aParams['provider_transaction'] ?? null) && count($aItems) === 1) {
+                $aData = !empty($aPending['data']) ? unserialize($aPending['data'], ['allowed_classes' => false]) : [];
+                if (is_array($aData)) {
+                    $aData['provider_transaction'] = ['license' => $sLicense] + $aParams['provider_transaction'];
+                    $aChanges['data'] = serialize($aData);
+                }
+            }
+            $this->_oDb->updateOrderPending($aPending['id'], $aChanges);
 
             $this->onPaymentRegister($aPending);
         }
