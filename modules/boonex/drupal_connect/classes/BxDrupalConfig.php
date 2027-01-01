@@ -30,8 +30,8 @@ class BxDrupalConfig extends BxBaseModConnectConfig
         $this -> sApiID = getParam('bx_drupal_api_key');
         $this -> sApiSecret = getParam('bx_drupal_secret');
 
-        $this -> sSessionUid = 'linkedin_session';
-        $this -> sSessionProfile = 'linkedin_session_profile';
+        $this->sSessionUid = 'drupal_session';
+        $this->sSessionProfile = 'drupal_session_profile';
 
         $this -> sEmailTemplatePasswordGenerated = 'bx_drupal_password_generated';
         $this -> sDefaultTitleLangKey = '_bx_drupal';

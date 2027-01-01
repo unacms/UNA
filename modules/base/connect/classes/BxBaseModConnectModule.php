@@ -350,6 +350,21 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
     {
     }
 
+    protected function _canOfferNewsOnJoin($aRemote, $aAccount, $oForm)
+    {
+        $aInput = $oForm->aInputs['receive_news'] ?? [];
+        if ($this->_bIsApi || array_key_exists('receive_news', $aAccount)
+            || !isset(BxDolForm::$TYPES_CHECKBOX[$aInput['type'] ?? ''])
+            || !empty($aInput['attrs']['disabled']) || !empty($aInput['attrs']['readonly'])
+            || !in_array($this->getName(), explode(',', (string)getParam('sys_account_connect_news')), true)
+            || !BxDolForm::isVisible($aInput))
+            return false;
+
+        // Automatic providers need a supported return path to link the new profile.
+        return 'join' == $this->_oConfig->sRedirectPage || (!empty($this->_oConfig->sSessionUid)
+            && !empty($aRemote['id']) && is_scalar($aRemote['id']) && !$this->_getHandoffFinishUrl());
+    }
+
     /**
      * Create new profile;
      *
@@ -444,18 +459,14 @@ class BxBaseModConnectModule extends BxBaseModGeneralModule
         if ($oExistingAccount && !$this->_isRemoteEmailVerified($aProfileInfo))
             return _t('_sys_txt_error_account_creation');
 
-        // check redirect page
-        if ('join' == $this->_oConfig->sRedirectPage && !$oExistingAccount) {
-            // Only prefill an editable choice. The account form handles the submitted value.
-            $aInput = $oFormAccount->aInputs['receive_news'] ?? [];
-            if (!array_key_exists('receive_news', $aFieldsAccount) && isset(BxDolForm::$TYPES_CHECKBOX[$aInput['type'] ?? ''])
-                && empty($aInput['attrs']['disabled']) && empty($aInput['attrs']['readonly'])
-                && in_array($this->getName(), explode(',', (string)getParam('sys_account_connect_news')), true)
-                && BxDolForm::isVisible($aInput)) {
+        if (!$oExistingAccount) {
+            // A preselected choice must be shown before creating an account.
+            $bOfferNews = $this->_canOfferNewsOnJoin($aProfileInfo, $aFieldsAccount, $oFormAccount);
+            if ($bOfferNews)
                 $aFieldsAccount['receive_news'] = 1;
-            }
 
-            return array('remote_profile_info' => $aProfileInfo, 'profile_fields' => $aFieldsAccount, 'join_page_redirect' => true);
+            if ($bOfferNews || 'join' == $this->_oConfig->sRedirectPage)
+                return ['remote_profile_info' => $aProfileInfo, 'profile_fields' => $aFieldsAccount, 'join_page_redirect' => true];
         }
 
         // create new profile

@@ -159,7 +159,7 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
 
     public function testNewsletterDefaultOnlyPrefillsTheSelectedProvidersEditableJoinField(): void
     {
-        $o = $this->bxModule('bx_googlecon');
+        $o = $this->bxWebProvider();
         $oForm = BxDolForm::getObjectInstance('sys_account', 'sys_account_create');
         $aInputs = $oForm->aInputs;
         $sRedirect = $o->_oConfig->sRedirectPage;
@@ -167,6 +167,7 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         try {
             $o->_oConfig->sRedirectPage = 'join';
             $this->bxParam('sys_account_connect_news', 'bx_facebook,bx_googlecon');
+            $this->assertSame('bx_facebook,bx_googlecon', getParam('sys_account_connect_news'));
             unset($oForm->aInputs['receive_news']);
             $aJoin = $o->_createProfileRaw($aRemote);
             $this->assertTrue($aJoin['join_page_redirect']);
@@ -210,6 +211,60 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
             $oForm->aInputs = $aInputs;
             $o->_oConfig->sRedirectPage = $sRedirect;
         }
+    }
+
+    public function testSelectedWebProviderShowsAChoiceBeforeCreatingTheAccount(): void
+    {
+        $o = $this->bxWebProvider();
+        $oForm = BxDolForm::getObjectInstance('sys_account', 'sys_account_create');
+        $aInputs = $oForm->aInputs;
+        $sRedirect = $o->_oConfig->sRedirectPage;
+        $aRemote = ['id' => 'test-web-news', 'email' => 'web-news@example.invalid', 'name' => 'Connect Test'];
+        try {
+            $o->_oConfig->sRedirectPage = 'dashboard';
+            $this->bxParam('sys_account_connect_news', 'bx_googlecon');
+            $oForm->aInputs['receive_news'] = ['type' => 'switcher', 'name' => 'receive_news', 'value' => '1'];
+
+            $this->assertTrue($this->bxCall($o, '_canOfferNewsOnJoin', $aRemote, [], $oForm));
+            $this->assertFalse($this->bxCall($o, '_canOfferNewsOnJoin', [], [], $oForm));
+            $oApi = clone $o;
+            (new ReflectionProperty($oApi, '_bIsApi'))->setValue($oApi, true);
+            $this->assertFalse($this->bxCall($oApi, '_canOfferNewsOnJoin', $aRemote, [], $oForm));
+
+            $sKey = $o->_oConfig->sSessionUid;
+            $o->_oConfig->sSessionUid = '';
+            $this->assertFalse($this->bxCall($o, '_canOfferNewsOnJoin', $aRemote, [], $oForm));
+            $o->_oConfig->sSessionUid = $sKey;
+            $this->assertFalse($this->bxCall($o, '_canOfferNewsOnJoin', $aRemote, ['receive_news' => 0], $oForm));
+
+            $aJoin = $o->_createProfileRaw($aRemote);
+            $this->assertTrue($aJoin['join_page_redirect']);
+            $this->assertSame(1, $aJoin['profile_fields']['receive_news']);
+            $this->assertSame($aRemote['id'], $aJoin['remote_profile_info']['id']);
+            $this->assertFalse((bool)BxDolAccount::getInstance($aRemote['email']));
+
+            $this->bxParam('sys_account_connect_news', 'bx_facebook');
+            $this->assertFalse($this->bxCall($o, '_canOfferNewsOnJoin', $aRemote, [], $oForm));
+        } finally {
+            $oForm->aInputs = $aInputs;
+            $o->_oConfig->sRedirectPage = $sRedirect;
+        }
+    }
+
+    public function testDrupalAndLinkedInKeepSeparateRegistrationSessions(): void
+    {
+        $oDrupal = $this->bxModule('bx_drupal');
+        $oLinkedIn = $this->bxModule('bx_linkedin');
+        $this->assertNotSame($oLinkedIn->_oConfig->sSessionUid, $oDrupal->_oConfig->sSessionUid);
+        $this->assertNotSame($oLinkedIn->_oConfig->sSessionProfile, $oDrupal->_oConfig->sSessionProfile);
+    }
+
+    private function bxWebProvider(): BxBaseModConnectModule
+    {
+        // A preceding API request may have initialized the cached provider.
+        $o = $this->bxModule('bx_googlecon');
+        $aModule = $o->_aModule;
+        return new $o($aModule);
     }
 
     protected function bxModule(string $sName): BxBaseModConnectModule
