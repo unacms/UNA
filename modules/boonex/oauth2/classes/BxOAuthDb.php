@@ -114,7 +114,8 @@ class BxOAuthDb extends BxDolModuleDb
     }
 
     /**
-     * The clients profiles have codes or tokens of: client_id and title (none for a built-in native app), by title.
+     * The clients that have a token of the profiles which has not expired: client_id and title (none for a built-in
+     * native app), by title.
      */
     public function getConnectedApps($aProfileIds)
     {
@@ -122,12 +123,13 @@ class BxOAuthDb extends BxDolModuleDb
             return array();
 
         $sIn = $this->implode_escape(array_map('intval', $aProfileIds));
+        $sNow = date('Y-m-d H:i:s');
         return $this->getAll("SELECT `t`.`client_id`, `c`.`title` FROM (
-                SELECT `client_id` FROM `bx_oauth_refresh_tokens` WHERE `user_id` IN (" . $sIn . ")
-                UNION SELECT `client_id` FROM `bx_oauth_access_tokens` WHERE `user_id` IN (" . $sIn . ")
+                SELECT `client_id` FROM `bx_oauth_refresh_tokens` WHERE `user_id` IN (" . $sIn . ") AND `expires` > :now
+                UNION SELECT `client_id` FROM `bx_oauth_access_tokens` WHERE `user_id` IN (" . $sIn . ") AND `expires` > :now2
             ) AS `t`
             LEFT JOIN `bx_oauth_clients` AS `c` ON (`c`.`client_id` = `t`.`client_id`)
-            ORDER BY `c`.`title`, `t`.`client_id`");
+            ORDER BY `c`.`title`, `t`.`client_id`", array('now' => $sNow, 'now2' => $sNow));
     }
 
     /**

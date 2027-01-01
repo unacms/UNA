@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_agents_mark_via"><![CDATA[через {0}]]></string_add>
+    <string_add name="_sys_agents_mark_private"><![CDATA[Эту пометку видите только вы]]></string_add>
+    <string_add name="_sys_agents_clients"><![CDATA[AI-ассистенты]]></string_add>
+    <string_add name="_sys_agents_clients_txt_info"><![CDATA[Сообщения, задачи и комментарии, которые добавляет ассистент, остаются вашими, как будто их написали вы, с пометкой вроде «через Claude». Пометку видите только вы. Включите «Показывать другим», и её увидят все на том, что ассистент добавит после этого.]]></string_add>
+    <string_add name="_sys_agents_clients_txt_name"><![CDATA[Название]]></string_add>
+    <string_add name="_sys_agents_clients_txt_name_info"><![CDATA[Как ассистент называется в пометках, например Claude или Cursor]]></string_add>
+    <string_add name="_sys_agents_clients_txt_public"><![CDATA[Показывать другим]]></string_add>
+    <string_add name="_sys_agents_clients_btn_edit"><![CDATA[Переименовать]]></string_add>
+    <string_add name="_sys_agents_clients_btn_save"><![CDATA[Сохранить]]></string_add>
+    <string_add name="_sys_agents_clients_popup_edit"><![CDATA[Переименовать ассистента]]></string_add>
+    <string_add name="_sys_agents_clients_err_name"><![CDATA[Название должно быть от 1 до {0} символов]]></string_add>
+</resources>

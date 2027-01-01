@@ -5,7 +5,7 @@ import { Text } from 'app/design/typography'
 import { Icon } from 'app/ui/atoms/icon'
 import Tooltip from 'app/ui/atoms/tooltip'
 import DropdownMenu, { DropdownMenuOpenContext, type DropdownMenuItemData } from 'app/ui/atoms/dropdown-menu';
-import { navbarSize, navbarLookPadding, navbarRadius } from 'app/lib/navbar-size';
+import { navbarSize, navbarHitArea, navbarLookPadding, navbarRadius } from 'app/lib/navbar-size';
 import { useNavbarLook } from 'app/components/nav/navbar-look';
 
 /** A tab of the header's site menu (MenuTop). */
@@ -36,7 +36,8 @@ type ItemLookProps = Pick<MenuTopItemProps, 'title' | 'icon' | 'isTitle' | 'isAc
 export default function MenuTopItem({ link, title, icon, isTitle, isActive, items, chevron, animated, addClassName, columns, listMarks }: Readonly<MenuTopItemProps>) {
     const look = { title, icon, isTitle, isActive, chevron, animated, addClassName }
     // The tabs' corners, for the link's focus ring (lib/navbar-size.ts).
-    const radius = navbarRadius(useNavbarLook())
+    const navbarLook = useNavbarLook()
+    const radius = navbarRadius(navbarLook)
     return items && items.length > 0 ?
         <DropdownMenu
             mode="popup"
@@ -54,7 +55,7 @@ export default function MenuTopItem({ link, title, icon, isTitle, isActive, item
         >
             <MenuTopItemLook {...look} isPopup={true} />
         </DropdownMenu>
-        : <Link variant="text" size="lg" className={`w-full flex-auto relative group ${radius} web:active:scale-95 web:duration-100`} href={link} alt={title}>
+        : <Link variant="text" size="lg" hitarea={false} className={`w-full flex-auto relative group ${radius} ${navbarHitArea(navbarLook)} web:active:scale-95 web:duration-100`} href={link} alt={title}>
             <MenuTopItemLook {...look} isPopup={false} />
         </Link>
 

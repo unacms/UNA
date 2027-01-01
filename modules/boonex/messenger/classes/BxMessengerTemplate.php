@@ -1169,7 +1169,9 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
             }), $CNF['FIELD_MESSAGE_ID']), $aLotInfo[$CNF['FIELD_ID']]);
         }
         $iFirstUnreadJot = $this->_oDb->getFirstUnreadJot($iProfileId, $iLotId);
-        $iTimeFromToShift = $iPrevAuthor = 0;
+        BxDolAgentMark::prime($CNF['TABLE_MESSAGES'], array_column($aJots, $CNF['FIELD_MESSAGE_ID']));
+        $iTimeFromToShift = 0;
+        $sPrevAuthor = '';
 		foreach($aJots as $iKey => $aJot) {
             $oProfile = $this->getObjectUser($aJot[$CNF['FIELD_MESSAGE_AUTHOR']]);
             $iJot = $aJot[$CNF['FIELD_MESSAGE_ID']];
@@ -1223,6 +1225,10 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                         }
                     }
 
+                // one author's messages in a row have one title; another assistant of theirs starts a new one
+                $sAgent = BxDolAgentMark::getCode($CNF['TABLE_MESSAGES'], $iJot, $this);
+                $sAuthor = $oProfile->id() . '|' . $sAgent;
+
                 $sDisplayName = $oProfile->getDisplayName();
                 $sThumb = $oProfile->getThumb();
                 $bThumb = stripos($sThumb, 'no-picture') === FALSE && !BxDolTemplate::isLetterAvatarUrl($sThumb);
@@ -1232,7 +1238,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                     'new' => (int)($iFirstUnreadJot && $iJot >= $iFirstUnreadJot),
                     'immediately' => +$this->_oConfig->CNF['REMOVE_MESSAGE_IMMEDIATELY'],
                     'bx_if:show_author' => array(
-                        'condition' => $iPrevAuthor !== $oProfile->id(),
+                        'condition' => $sPrevAuthor !== $sAuthor,
                         'content' => array(
                             'url' => $oProfile->getUrl(),
                             'bx_if:avatars' => array(
@@ -1252,9 +1258,10 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                         )
                     ),
                     'bx_if:show_title' => array(
-                        'condition' => $iPrevAuthor !== $oProfile->id(),
+                        'condition' => $sPrevAuthor !== $sAuthor,
                         'content' => array(
                             'title' => $sDisplayName,
+                            'agent' => $sAgent,
                         )
                     ),
                     'bx_if:time-separator' => array(
@@ -1264,7 +1271,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                         ]
                     ),
                     'bx_if:new' => array(
-                        'condition' => $iPrevAuthor !== $oProfile->id(),
+                        'condition' => $sPrevAuthor !== $sAuthor,
                         'content' => array()
                     ),
                     'id' => $aJot[$CNF['FIELD_MESSAGE_ID']],
@@ -1325,7 +1332,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                 if ($bMarkAsRead)
                     $this->_oDb->readMessage($aJot[$CNF['FIELD_MESSAGE_ID']], $iProfileId);
 
-                $iPrevAuthor = $oProfile->id();
+                $sPrevAuthor = $sAuthor;
             }
         }
 
@@ -1773,6 +1780,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                     'condition' => true,
                     'content' => array(
                         'title' => $sDisplayName,
+                        'agent' => '',
                     )
                 ),
                 'bx_if:jot_menu' => array(

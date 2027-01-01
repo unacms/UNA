@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_oauth_connected_apps" old_md5="0152b07cbbf6220a64a04866c7ee83cf"><![CDATA[Connected sites and apps]]></string_upd>
+    <string_upd name="_bx_oauth_connected_apps_info" old_md5="4710eb3afd76c38777a3f34f61ecfe62"><![CDATA[Sites and apps you signed in to with this account. Disconnect one to take its access away.]]></string_upd>
+</resources>

@@ -315,6 +315,51 @@ class ApiV2MessengerTest extends ApiV2TestCase
     /**
      * @return array three profiles of different accounts, none an administrator's
      */
+    public function testMessagesOfTwoAssistantsOfOnePersonAreToldApart(): void
+    {
+        list($iMe, $iFriend) = $this->people();
+        $sChat = $this->startChat($iMe, [$iFriend], 'By hand');
+        $sClaude = $this->agentToken($iMe, 'Claude');
+        $sCursor = $this->agentToken($iMe, 'Cursor');
+
+        $aFirst = $this->agentCall($sClaude, 'sendChatMessage', ['id' => $sChat, 'body' => ['body' => 'From Claude']]);
+        $this->assertSchema('ChatMessage', $aFirst);
+        $this->assertSame(['name' => 'Claude', 'public' => false], $aFirst['agent']);
+        $this->agentCall($sCursor, 'sendChatMessage', ['id' => $sChat, 'body' => ['body' => 'From Cursor']]);
+        $this->agentPublic($iMe, 'Cursor', true);
+        $this->agentCall($sCursor, 'sendChatMessage', ['id' => $sChat, 'body' => ['body' => 'From Cursor, shown']]);
+
+        $fMarks = function (int $iWho) use ($sChat): array {
+            $a = $this->http('GET', 'chats/' . $sChat . '/messages', $this->auth($iWho));
+            $this->assertSame(200, $a['status'], $a['body']);
+            $this->assertSchema('Page_ChatMessage', $a['json']);
+            $aMarks = [];
+            foreach ($a['json']['items'] as $aItem)
+                $aMarks[$aItem['body']] = $aItem['agent']['name'] ?? null;
+            ksort($aMarks);
+            return $aMarks;
+        };
+        $this->assertSame(['By hand' => null, 'From Claude' => 'Claude', 'From Cursor' => 'Cursor', 'From Cursor, shown' => 'Cursor'], $fMarks($iMe));
+        $this->assertSame(['By hand' => null, 'From Claude' => null, 'From Cursor' => null, 'From Cursor, shown' => 'Cursor'], $fMarks($iFriend), 'Showing the marks reveals nothing sent before.');
+
+        // a socket event goes to anyone who listens: no private mark, even while its sender is signed in
+        $iJot = (int)$aFirst['id'];
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = $iMe;
+        try {
+            $this->assertSame('Claude', BxDolAgentMark::get('bx_messenger_jots', $iJot)['name'] ?? null);
+            $this->assertNull(BxDolAgentMark::get('bx_messenger_jots', $iJot, true));
+        }
+        finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+        }
+
+        // a deleted message takes its mark along
+        $this->assertSame(204, $this->http('DELETE', 'chats/' . $sChat . '/messages/' . $iJot, $this->auth($iMe))['status']);
+        BxDolModule::getInstance('bx_messenger')->_oDb->deleteLot((int)$sChat);
+        $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `sys_agents_marks` WHERE `object` = 'bx_messenger_jots' AND `object_id` >= :id", ['id' => $iJot]));
+    }
+
     protected function people(): array
     {
         $this->requireModule('bx_messenger');

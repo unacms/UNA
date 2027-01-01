@@ -179,28 +179,17 @@ class BxDolMcpServerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(0, BxDolAITool::getMemberScope());
     }
 
-    public function testCommandsAndInstallLinksOfMcpClients()
+    public function testConnectAnAssistantHasALineForAnyAssistantAndTheAddress()
     {
-        // a command's name: Latin letters, digits and dashes, ending in the host
+        // a command's name (the guide's): Latin letters, digits and dashes, ending in the host
         $sName = BxDolApiTokens::getMcpServerName();
         $this->assertMatchesRegularExpression('/^[a-z0-9]+(-[a-z0-9]+)*$/', $sName);
         $this->assertStringEndsWith(BxDolApiTokens::getMcpHostName(), $sName);
-        // an editor's name: the site's title and the host
-        $sTitle = BxDolApiTokens::getMcpServerTitle();
-        $this->assertStringEndsWith(getParam('site_title') !== '' ? '(' . BxDolApiTokens::getMcpHostName() . ')' : BxDolApiTokens::getMcpHostName(), $sTitle);
 
-        $sUrl = BxDolApiTokens::getMcpUrl();
-        $a = BxDolApiTokens::getMcpClients();
-        $this->assertSame('claude mcp add --transport http ' . $sName . ' ' . $sUrl, $a['commands']['Claude Code']);
-        $this->assertSame('codex mcp add ' . $sName . ' --url ' . $sUrl . ' && codex mcp login ' . $sName, $a['commands']['Codex']);
-
-        parse_str((string)parse_url($a['links']['Cursor'], PHP_URL_QUERY), $aCursor);
-        $this->assertStringStartsWith('cursor://anysphere.cursor-deeplink/mcp/install?', $a['links']['Cursor']);
-        $this->assertSame($sTitle, $aCursor['name']);
-        $this->assertSame(['url' => $sUrl], json_decode(base64_decode($aCursor['config']), true));
-
-        $this->assertStringStartsWith('vscode:mcp/install?', $a['links']['VS Code']);
-        $this->assertSame(['name' => $sTitle, 'type' => 'http', 'url' => $sUrl], json_decode(rawurldecode(substr($a['links']['VS Code'], strlen('vscode:mcp/install?'))), true));
+        $sCode = BxDolApiTokens::getMcpClientsCode();
+        $this->assertStringContainsString('value="' . bx_html_attribute(BxDolApiTokens::getMcpPrompt()) . '"', $sCode);
+        $this->assertStringContainsString('value="' . bx_html_attribute(BxDolApiTokens::getMcpUrl()) . '"', $sCode);
+        $this->assertSame(2, substr_count($sCode, '<input '));
     }
 
     public function testToolErrorShape()
