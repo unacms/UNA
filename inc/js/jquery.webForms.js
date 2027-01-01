@@ -59,6 +59,66 @@ function bx_form_textarea_init(e) {
 
 (function($) {
 
+    // The named input remains editable and is the only submitted field.
+    // Native controls handle step alignment, keyboard, touch and RTL.
+    function initRange(field) {
+        const container = field.nextElementSibling;
+        if (!container || !container.classList.contains('bx-form-range-controls') || !container.hidden)
+            return;
+
+        const controls = Array.from(container.querySelectorAll('input[type="range"]'));
+        const divider = field.getAttribute('range-divider') || '-';
+        const paired = controls.length === 2;
+
+        function sync() {
+            let values = [field.value];
+            if (paired) {
+                // A minus sign at the start belongs to the lower bound.
+                const index = field.value.indexOf(divider, field.value.startsWith('-') ? 1 : 0);
+                if (index !== -1)
+                    values = [field.value.slice(0, index), field.value.slice(index + divider.length)];
+            }
+
+            controls.forEach(function(control, i) {
+                control.min = field.min || '0';
+                control.max = field.max || '100';
+                control.step = field.step || '1';
+                control.disabled = field.disabled || field.readOnly;
+                control.value = values[i] || (i ? control.max : control.min);
+            });
+        }
+
+        function update(event) {
+            // Delegated form listeners should see only the named field.
+            event.stopPropagation();
+            if (field.disabled || field.readOnly)
+                return;
+
+            const [low, high] = controls;
+            if (paired && low.valueAsNumber > high.valueAsNumber)
+                event.target.value = event.target === low ? high.value : low.value;
+
+            field.value = controls.map(control => control.value).join(divider);
+            field.dispatchEvent(new Event(event.type, {bubbles: true}));
+        }
+
+        controls.forEach(function(control) {
+            control.addEventListener('input', update);
+            control.addEventListener('change', update);
+        });
+        $(field).on('input change bxRangeReset', sync);
+        new MutationObserver(sync).observe(field, {
+            attributes: true, attributeFilter: ['disabled', 'readonly', 'step', 'min', 'max', 'value']
+        });
+        sync();
+        container.hidden = false;
+    }
+
+    $(document).on('reset.bxRanges', 'form', function() {
+        // reset fires before the browser restores each field's default value.
+        setTimeout(() => $(this).find('input[type="slider"], input[type="doublerange"]').trigger('bxRangeReset'), 0);
+    });
+
     $.fn.addWebForms = function(onLoad) {
         if ('undefined' === typeof(glJsLoadOnaddWebForms) || !glJsLoadOnaddWebForms.length) {
             $.fn.processWebForms.apply(this);
@@ -279,103 +339,8 @@ function bx_form_textarea_init(e) {
         $("input", this).each(function() {
             var oInput = $(this);
 
-            var onCreateRange = function (event, ui) {
-                var eInput = $(this).parent().find('input');
-                var iSliderWidth = eInput.innerWidth() - 160;
-                $(this).css('width',  iSliderWidth + 'px').css('top', (eInput.innerHeight() - $(this).outerHeight())/2 + 1 + 'px');
-                eInput.css('padding-right', (iSliderWidth + parseFloat($(this).css('margin-right')) + 10) + 'px');                        
-            };
-
-            // DoubleRange
-            if (this.getAttribute("type") == 'doublerange') {
-
-                var cur = $(this);
-                if(!cur.is(':visible') || cur.hasClass('bx-form-doublerange-processed'))
-                    return;
-
-                cur.addClass('bx-form-doublerange-processed');
-
-                var $slider = $('<div class="bx-def-margin-right"></div>').insertAfter(cur);
-
-                var iMin = cur.attr("min") ? parseFloat(cur.attr("min"), 10) : 0;
-                var iMax = cur.attr("max") ? parseFloat(cur.attr("max"), 10) : 100;
-                var sRangeDv = cur.attr("range-divider") ? cur.attr("range-divider") : '-';
-
-                var funcGetValues = function (e) {
-
-                    var values = e.val().split(sRangeDv, 2); // get values
-
-                    if (typeof(values[0]) != 'undefined' && values[0].length)
-                        values[0] = parseFloat(values[0]);
-                    else
-                        values[0] = iMin;
-
-                    if (typeof(values[1]) != 'undefined' && values[1].length)
-                        values[1] = parseFloat(values[1]);
-                    else
-                        values[1] = iMax;
-
-                    return values;
-                };
-
-                var onChange = function(e, ui) {
-                    values = ui.values;
-                    cur.val( values[0] + sRangeDv + values[1] );
-                };
-
-                $slider.slider({
-                    range: true,
-                    min: iMin,
-                    max: iMax,
-                    step: parseFloat(cur.attr("step")) ? parseFloat(cur.attr("step")) : 1,
-                    values: funcGetValues(cur),
-                    change: onChange,
-                    slide: onChange,
-                    create: onCreateRange
-                });
-
-                cur.bind('change', function () {
-                    var values = funcGetValues($(this));
-                    $slider.slider("option", "values", values);
-                });
-
-            }
-
-            // Single range or slider
-            else if (this.getAttribute("type") == 'slider') {
-
-                var cur = $(this);
-                if(!cur.is(':visible') || cur.hasClass('bx-form-range-processed'))
-                    return;
-
-                cur.addClass('bx-form-range-processed');
-
-                var $slider = $('<div class="bx-def-margin-right"></div>').insertAfter(cur)
-
-                $slider.css('width', ($slider.parent().innerWidth() - cur.outerWidth() - 50) + 'px');
-
-                var iMin = cur.attr("min") ? parseFloat(cur.attr("min"), 10) : 0;
-                var iMax = cur.attr("max") ? parseFloat(cur.attr("max"), 10) : 100;
-
-                var onChange = function(e, ui) {
-                    cur.val( ui.value );
-                };
-
-                $slider.slider({
-                    min: iMin,
-                    max: iMax,
-                    step: parseFloat(cur.attr("step")) ? parseFloat(cur.attr("step")) : 1,
-                    value: cur.val(),
-                    change: onChange,
-                    slide: onChange,
-                    create: onCreateRange
-                });
-
-                cur.bind('change', function () {
-                    $slider.slider("option", "value", $(this).val());
-                });
-
-            }
+            if (this.getAttribute("type") === "slider" || this.getAttribute("type") === "doublerange")
+                initRange(this);
 
 			// Date/Time pickers
 			if (this.getAttribute("type") == "date" || this.getAttribute("type") == "date_calendar" || this.getAttribute("type") == "datetime" || this.getAttribute("type") == "date_time" || this.getAttribute("type") == "datepicker" || this.getAttribute("type") == "dateselect") {
