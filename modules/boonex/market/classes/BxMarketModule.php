@@ -1057,6 +1057,13 @@ class BxMarketModule extends BxBaseModTextModule
         if(empty($aItem) || !is_array($aItem))
             return array();
 
+        $iMax = max(1, (int)getParam($CNF['OPTION_RECURRING_QUANTITY_MAX']));
+        if ($iMax > 1) {
+            $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE']);
+            if (!$oPrivacy || !$oPrivacy->check((int)$aItem[$CNF['FIELD_ID']]))
+                $iMax = 1;
+        }
+
         return array (
             'id' => $aItem[$CNF['FIELD_ID']],
             'author_id' => $aItem[$CNF['FIELD_AUTHOR']],
@@ -1069,6 +1076,7 @@ class BxMarketModule extends BxBaseModTextModule
             'period_recurring' => 1,
             'period_unit_recurring' => $aItem[$CNF['FIELD_DURATION_RECURRING']],
             'trial_recurring' => $aItem[$CNF['FIELD_TRIAL_RECURRING']],
+            'quantity_max_recurring' => $iMax,
             'added' => $aItem[$CNF['FIELD_ADDED']],
         );
     }

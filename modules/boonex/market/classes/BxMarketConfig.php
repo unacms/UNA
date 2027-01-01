@@ -197,6 +197,7 @@ class BxMarketConfig extends BxBaseModTextConfig
             // global settings
             'OPTION_ENABLE_RECURRING' => 'bx_market_enable_recurring',
             'OPTION_RECURRING_RESERVE' => 'bx_market_recurring_reserve',
+            'OPTION_RECURRING_QUANTITY_MAX' => 'bx_market_recurring_quantity_max',
 
             // email templates
             'ETEMPLATE_PURCHASED' => 'bx_market_purchased',

@@ -704,15 +704,24 @@ class BxPaymentModule extends BxBaseModPaymentModule
         echoJson($this->getObjectCart()->serviceDeleteFromCart($iSellerId));
     }
 
+    public function getRequestedSubscriptionQuantity()
+    {
+        $mixedCount = bx_get('item_count');
+        if ($mixedCount === false || $mixedCount === '')
+            return 1;
+
+        return filter_var($mixedCount, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    }
+
     public function actionSubscribe()
     {
     	$iSellerId = bx_process_input(bx_get('seller_id'), BX_DATA_INT);
     	$sSellerProvider = bx_process_input(bx_get('seller_provider'));
     	$iModuleId = bx_process_input(bx_get('module_id'), BX_DATA_INT);
     	$iItemId = bx_process_input(bx_get('item_id'), BX_DATA_INT);
-    	$iItemCount = bx_process_input(bx_get('item_count'), BX_DATA_INT);
-    	if(empty($iItemCount))
-    		$iItemCount = 1;
+        $iItemCount = $this->getRequestedSubscriptionQuantity();
+        if (!$iItemCount)
+            return $this->_oTemplate->displayPageCodeError(_t('_bx_payment_err_wrong_quantity'));
 
         $sRedirect = bx_process_input(bx_get('redirect'));
         $sCustom = bx_process_input(bx_get('custom'));
@@ -754,9 +763,9 @@ class BxPaymentModule extends BxBaseModPaymentModule
     	$iModuleId = bx_process_input(bx_get('module_id'), BX_DATA_INT);
     	$iItemId = bx_process_input(bx_get('item_id'), BX_DATA_INT);
 
-    	$iItemCount = bx_process_input(bx_get('item_count'), BX_DATA_INT);
-    	if(empty($iItemCount))
-            $iItemCount = 1;
+        $iItemCount = $this->getRequestedSubscriptionQuantity();
+        if (!$iItemCount)
+            return echoJson(['code' => 1, 'msg' => _t('_bx_payment_err_wrong_quantity')]);
 
         $sItemAddons = '';
         if(bx_get('item_addons') !== false) {
@@ -1180,6 +1189,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $aInfo = $this->getObjectCart()->getInfo($sType, $this->_iUserId, $iSellerId, $aItems);
         if(empty($aInfo) || $aInfo['vendor_id'] == BX_PAYMENT_EMPTY_ID || empty($aInfo['items']))
             return $this->_sLangsPrefix . 'err_empty_order';
+
+        // Stripe checks the limit before creating the session and matches the paid cart on return.
+        if ($bTypeRecurring && $sProvider !== 'stripe_v3' && !$this->getObjectCart()->isSubscriptionQuantityAllowed($aInfo, $sProvider))
+            return $this->_sLangsPrefix . 'err_wrong_quantity';
 
         /*
          * Process FREE (price = 0) items for LOGGED IN members
@@ -2038,6 +2051,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
             $aCartInfo = $this->getObjectCart()->getInfo(BX_PAYMENT_TYPE_RECURRING, $iClientId, $iSellerId, $this->_oConfig->descriptorA2S($aCartItem));
             if(!empty($aCartInfo['items_price']) && !empty($aCartInfo['items']) && is_array($aCartInfo['items'])) {
                 $aItem = array_shift($aCartInfo['items']);
+                if ($aProvider['name'] === 'stripe_v3' && (int)$iItemCount === 1 && ($aItem['quantity_max_recurring'] ?? 1) > 1) {
+                    $aParams['iQuantityMax'] = (int)$aItem['quantity_max_recurring'];
+                    $aParams['sQuantityLabel'] = _t('_bx_payment_grid_column_title_crt_quantity');
+                }
 
                 $aParams = array_merge($aParams, array(
                     'iAmount' => (int)round(100 * (float)$aCartInfo['items_price']),

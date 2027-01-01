@@ -79,15 +79,12 @@ BxPaymentCart.prototype.subscribeWithAddons = function(oLink, iSellerId, sSeller
     	seller_provider: sSellerProvider,
     	module_id: iModuleId,
     	item_id: iItemId,
-    	item_count: 1,
+        item_count: iItemCount == null || iItemCount === '' ? 1 : iItemCount,
         item_addons: sItemAddons,
     	redirect: sRedirect ? sRedirect : '',
     	custom: sCustom ? sCustom : '',
     	_t: oDate.getTime()
     };
-
-    if(iItemCount != undefined && iItemCount.length > 0)
-    	oParams.item_count = parseInt(iItemCount);
 
     var oLoading = $(oLink).hasClass('bx-btn') ? oLink : null;
     this.loadingInButton(oLoading, true);
