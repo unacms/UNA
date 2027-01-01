@@ -71,7 +71,18 @@ class MembershipComparisonTest extends BxDolIntegrationTestCase
         $oTemplate = new BxAclTemplate($oConfig, $oDb);
         $oTemplate->init();
         $this->assertSame('', $oTemplate->displayComparison($aLevels));
-        $sHtml = $oTemplate->displayComparison($aLevels);
+        $sKey = '_bx_acl_txt_compare_permissions';
+        $sPrevious = $GLOBALS['LANG'][$sKey] ?? null;
+        try {
+            $GLOBALS['LANG'][$sKey] = 'Compare "Plus" and "Basic"';
+            $sHtml = $oTemplate->displayComparison($aLevels);
+        } finally {
+            if ($sPrevious === null)
+                unset($GLOBALS['LANG'][$sKey]);
+            else
+                $GLOBALS['LANG'][$sKey] = $sPrevious;
+        }
+        $this->assertStringContainsString('aria-label="Compare &quot;Plus&quot; and &quot;Basic&quot;"', $sHtml);
         $this->assertStringContainsString('<summary', $sHtml);
         $this->assertStringContainsString('tabindex="0"', $sHtml);
         $this->assertSame(2, substr_count($sHtml, 'scope="row"'));
