@@ -102,8 +102,10 @@ class BxDolVote extends BxDolObjectVote
             return $GLOBALS['bxDolClasses'][$sKey];
 
         $aSystems = self::getSystems();
-        if(!isset($aSystems[$sSys]))
+        // A missing form mapping is false. Maintenance calls use integer zero.
+        if (!isset($aSystems[$sSys]) || ($sSys === 'sys_form_fields_votes' && $iId === false)) {
             return null;
+        }
 
         $sClassName = 'BxTemplVoteLikes';
         if(!empty($aSystems[$sSys]['class_name'])) {

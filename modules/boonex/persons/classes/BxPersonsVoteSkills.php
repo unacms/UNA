@@ -34,8 +34,18 @@ class BxPersonsVoteSkills extends BxTemplVoteLikes
 
         $oViewer = BxDolProfile::getInstance();
         $oOwner = $this->getOwner();
-        return $oViewer && $oViewer->isActive() && $oOwner && $oViewer->getAccountId() != $oOwner->getAccountId()
-            && (isAdmin() || $this->checkAction('vote', $isPerformAction));
+        if (!$oViewer || !$oViewer->isActive() || !$oOwner || $oViewer->getAccountId() == $oOwner->getAccountId()) {
+            return false;
+        }
+
+        // Withdrawal consumes no quota, even when the member can no longer add a vote.
+        return $this->canAddEndorsement($isPerformAction)
+            || (!$isPerformAction && $this->isPerformed($this->getId(), $oViewer->id()));
+    }
+
+    protected function canAddEndorsement($isPerformAction)
+    {
+        return isAdmin() || $this->checkAction('vote', $isPerformAction);
     }
 
     public function vote($aVoteData = [], $aRequestParamsData = [])

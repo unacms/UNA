@@ -84,6 +84,30 @@ class SkillEndorsementsTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testMissingMappingDoesNotRenderAZeroIdButton(): void
+    {
+        $this->oPeople->_oDb->removeSkillFields($this->iContent, [$this->iSkill]);
+        $mixedId = BxDolFormQuery::getFormField('bx_person', 'skills', $this->iContent, $this->iSkill);
+        $this->assertFalse($mixedId);
+        $this->assertNull(BxDolVote::getObjectInstance('sys_form_fields_votes', $mixedId));
+        $this->assertInstanceOf(BxDolVote::class, BxDolVote::getObjectInstance('sys_form_fields_votes', 0, false));
+    }
+
+    public function testQuotaCannotPreventWithdrawal(): void
+    {
+        $this->assertEquals(1, $this->oVote->vote(['value' => 1])['count']);
+        $oLimited = new class('sys_form_fields_votes', $this->iField) extends BxPersonsVoteSkills {
+            protected function canAddEndorsement($isPerformAction)
+            {
+                return false;
+            }
+        };
+        $this->assertStringContainsString(_t('_bx_persons_skill_undo'), $oLimited->getElementInline());
+        $this->assertEquals(0, $oLimited->vote(['value' => 1])['count']);
+        $this->assertFalse($oLimited->isAllowedVote());
+        $this->assertSame(BX_DOL_OBJECT_ERR_ACCESS_DENIED, $oLimited->vote(['value' => 1])['code']);
+    }
+
     public function testEndorseAndUndo(): void
     {
         $this->assertInstanceOf('BxPersonsVoteSkills', $this->oVote);
