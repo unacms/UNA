@@ -283,6 +283,7 @@ class BxAclModule extends BxBaseModGeneralModule
             'title' => $sTitle,
             'description' => $sDescription,
             'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_VIEW'])),
+            'stripe_promotion_codes' => getParam('bx_acl_stripe_promotion_codes') === 'on',
             'price_single' => $aItem['price'],
             'price_recurring' => $aItem['price'],
             'period_recurring' => $aItem['period'],

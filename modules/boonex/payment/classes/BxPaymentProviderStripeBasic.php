@@ -626,7 +626,7 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if($bFirstInvoice && (int)$mixedPending['processed'] != 0)
             return true;
 
-        if($this->_bCheckAmount && ((float)$mixedPending['amount'] != $aPaid['amount'] || strcasecmp($this->_oModule->_oConfig->getDefaultCurrencyCode(), $aPaid['currency']) !== 0))
+        if (!$this->_isInvoicePaymentValid($mixedPending, $aPaid, $mixedResult[2] ?? null))
             return false;
 
         if($mixedPending['type'] == BX_PAYMENT_TYPE_RECURRING)
@@ -705,7 +705,8 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         else 
             $oEvent = \Stripe\Util\Util::convertToStripeObject($aEvent, array());
 
-        if(empty($oEvent))
+        if (empty($oEvent) || ($oEvent->type ?? '') !== 'invoice.payment_succeeded'
+            || ($oEvent->data->object->billing_reason ?? '') !== ($aEvent['data']['object']['billing_reason'] ?? ''))
             return false;
 
         /**
@@ -739,7 +740,13 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
         if($aPaid['currency'] !== '')
             $aPaid['currency'] = strtoupper($aPaid['currency']);
 
-        return [!empty($aPending) && is_array($aPending) ? $aPending : $sSubscriptionId, $aPaid];
+        return [!empty($aPending) && is_array($aPending) ? $aPending : $sSubscriptionId, $aPaid, $oEvent->data->object];
+    }
+
+    protected function _isInvoicePaymentValid($aPending, $aPaid, $oInvoice)
+    {
+        return !$this->_bCheckAmount || ((float)$aPending['amount'] == $aPaid['amount']
+            && strcasecmp($this->_oModule->_oConfig->getDefaultCurrencyCode(), $aPaid['currency']) === 0);
     }
 
     protected function _getDataChangeDetailsRecurring($iPendingId)
