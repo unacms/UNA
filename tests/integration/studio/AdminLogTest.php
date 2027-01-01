@@ -40,6 +40,9 @@ class AdminLogTest extends BxDolIntegrationTestCase
     #[TestWith([true])]
     public function testPrivateMixSavesKeepActiveValuesAndRevision(bool $bLogging): void
     {
+        if (!$this->ready())
+            $this->markTestSkipped('sys_admin_log is not installed.');
+
         $this->bxLoginAsAdmin();
         $this->mixedEnable = getParam('sys_admin_log_enable', false);
         $this->_bEnableTouched = true;
