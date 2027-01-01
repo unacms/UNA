@@ -3143,14 +3143,14 @@ function bx_script_is_on_page (sKey)
 }
 
 /**
- * Load widgets for grids and forms that arrive after the initial page.
+ * Compatibility loader for extensions which explicitly request the legacy widgets.
  */
 function bx_jquery_ui (fCallback)
 {
-    if (jQuery.fn.sortable !== undefined)
+    // Studio controls preloading. A late caller cannot opt a site into legacy widgets.
+    if (typeof jQuery.fn.sortable === 'function')
         return fCallback();
-
-    bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);
+    return false;
 }
 
 function bx_reorder(container, options) {

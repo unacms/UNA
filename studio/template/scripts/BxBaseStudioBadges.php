@@ -60,7 +60,7 @@ class BxBaseStudioBadges extends BxDolStudioBadges
             return '';
 
         $oTemplate = BxDolStudioTemplate::getInstance();
-        $oTemplate->addJs(array('BxDolGrid.js', 'jquery.form.min.js', 'jquery-ui/jquery-ui.min.js'));
+        $oTemplate->addJs(array('BxDolGrid.js', 'jquery.form.min.js'));
         $oForm = new BxTemplStudioFormView(array());
         $oTemplate->addCss('grid.css');
         $oTemplate->addJsTranslation(array('_sys_grid_search'));

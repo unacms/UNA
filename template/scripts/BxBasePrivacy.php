@@ -61,8 +61,6 @@ class BxBasePrivacy extends BxDolPrivacy
 
         if($bDynamicMode) {
             $sCode = "var " . $this->_sJsObjName . " = null;
-            if(typeof(jQuery.fn.sortable) == 'undefined')
-                $.getScript('" . bx_js_string($this->_oTemplate->getJsUrl('jquery-ui/jquery-ui.min.js'), BX_ESCAPE_STR_APOS) . "');
             if(window['" . $this->_sJsObjName . "'] === null)
                 $.getScript('" . bx_js_string($this->_oTemplate->getJsUrl('BxDolPrivacy.js'), BX_ESCAPE_STR_APOS) . "', function(data, textStatus, jqxhr) {
                     " . $sCode . "
@@ -79,10 +77,7 @@ class BxBasePrivacy extends BxDolPrivacy
         $sInclude = '';
 
         if(!$bDynamicMode)
-            $this->_oTemplate->addJs(array(
-                'jquery-ui/jquery-ui.min.js',
-                'BxDolPrivacy.js'
-            ));
+            $this->_oTemplate->addJs('BxDolPrivacy.js');
 
         $sInclude .= $this->_oTemplate->addCss(array(
             'forms.css', 

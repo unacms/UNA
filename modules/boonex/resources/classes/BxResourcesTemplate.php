@@ -157,7 +157,6 @@ class BxResourcesTemplate extends BxBaseModTextTemplate
 
         $this->addCssJs();
         $this->addJs([
-            'jquery-ui/jquery-ui.min.js',
             'main.js',
             'modules/base/general/js/|forms.js'
         ]);

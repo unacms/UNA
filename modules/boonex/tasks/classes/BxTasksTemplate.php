@@ -869,7 +869,6 @@ class BxTasksTemplate extends BxBaseModTextTemplate
 
         $this->addCssJs();
         $this->addJs([
-            'jquery-ui/jquery-ui.min.js',
             'tasks.js',
             'modules/base/general/js/|forms.js'
         ]);

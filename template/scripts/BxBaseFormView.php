@@ -12,7 +12,6 @@ class BxBaseFormView extends BxDolForm
     protected static $_isToggleJsAdded = false;
 
     protected static $_isCssJsAdded = false;
-    protected static $_isCssJsUiAdded = false;
     protected static $_isCssJsUiSortableAdded = false;
     protected static $_isCssJsMinicolorsAdded = false;
     protected static $_isCssJsCodeMirrorAdded = false;
@@ -3218,26 +3217,15 @@ BLAH;
         ];
     }
     
-    /**
-     * Forms request widgets directly, including when loaded later in a popup.
-     */
+    // Keep the public methods for older forms. Studio controls whether widgets are available.
     function addCssJsUi ()
     {
-        if (self::$_isCssJsUiAdded)
-            return;
-
-        $this->_addJs(array(
-            'jquery-ui/jquery-ui.min.js',
-        ), "'undefined' === typeof(jQuery.fn.sortable)");
-        
-        $this->_addCss('jquery-ui/jquery-ui.min.css');
-
-        self::$_isCssJsUiAdded = true;
+        $this->addCssJsUiSortable();
     }
-    
+
     function addCssJsUiSortable ()
     {
-        if (self::$_isCssJsUiSortableAdded)
+        if (self::$_isCssJsUiSortableAdded || getParam('sys_preload_jquery_ui') != 'on')
             return;
 
         $this->_addJs(array(
