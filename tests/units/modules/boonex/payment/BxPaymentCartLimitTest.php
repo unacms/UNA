@@ -66,6 +66,16 @@ class BxPaymentCartLimitTest extends BxDolTestCase
         $this->assertSame('5_7_1_7:5_7_10_7', $this->store->items);
     }
 
+    public function testBuyerCanReduceAnOlderCartAboveTheCurrentLimit(): void
+    {
+        $this->store->items = '5_7_1_10';
+        $this->assertSame(0, $this->cart->serviceAddToCart(5, 7, 1, -1)['code']);
+        $this->assertSame('5_7_1_9', $this->store->items);
+        $this->store->override = '5_7_1_11';
+        $this->assertNotSame(0, $this->cart->serviceAddToCart(5, 7, 1, -1)['code']);
+        $this->assertSame('5_7_1_9', $this->store->items);
+    }
+
     public function testOverridesCannotSplitTheQuantityToExceedTheLimit(): void
     {
         foreach (['5_7_1_6:5_7_1_2', '5_7_1_0', '5_7_1_2147483648', '5_7_1_1.5'] as $override) {

@@ -256,6 +256,7 @@ class BxPaymentCart extends BxBaseModPaymentCart
 
             'override_result' => &$sCartItemsResult,
         ]);
+        $bCheckLimit = $sCartItemsResult !== false || $iItemCount > 0;
 
         $oConfig = $this->_oModule->_oConfig;
         $sCiDsc = $oConfig->descriptorA2S([$iSellerId, $iModuleId, $iItemId]);
@@ -269,9 +270,12 @@ class BxPaymentCart extends BxBaseModPaymentCart
         if(!empty($aCustom) && is_array($aCustom))
             $aCartCustom[$sCiDsc] = !empty($aCartCustom[$sCiDsc]) && is_array($aCartCustom[$sCiDsc]) ? array_merge($aCartCustom[$sCiDsc], $aCustom) : $aCustom;
 
-        $aProduct = $this->_oModule->callGetCartItem($iModuleId, [$iItemId, $iClientId, $aCustom]);
-        if (isset($aProduct['quantity_max_single']) && !$this->_withinQuantityLimit($sCartItemsResult, $sCiDsc, $aProduct['quantity_max_single']))
-            return ['code' => 1, 'message' => _t('_bx_payment_err_wrong_quantity')];
+        // A lower Studio limit must not prevent reducing an existing quantity.
+        if ($bCheckLimit) {
+            $aProduct = $this->_oModule->callGetCartItem($iModuleId, [$iItemId, $iClientId, $aCustom]);
+            if (isset($aProduct['quantity_max_single']) && !$this->_withinQuantityLimit($sCartItemsResult, $sCiDsc, $aProduct['quantity_max_single']))
+                return ['code' => 1, 'message' => _t('_bx_payment_err_wrong_quantity')];
+        }
 
         $this->_oModule->_oDb->setCartItems($iClientId, $sCartItemsResult, $aCartCustom);
 

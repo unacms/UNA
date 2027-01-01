@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Input, Modal, NeoButton } from 'app/design/controls';
 import { Text } from 'app/design/typography';
@@ -38,7 +39,14 @@ export default function CartQuantityDialog({ quantity, request, onCancel, onConf
     };
 
     return (
-        <Modal onVisible title={children ? undefined : quantity.label} autoHeight maxWidth="max-w-sm" skipUnsavedGuard onClose={pending && !children ? undefined : onCancel}>
+        <Modal
+            onVisible
+            title={children ? undefined : quantity.label}
+            autoHeight={!children || Platform.OS !== 'web'}
+            maxWidth={children ? undefined : 'max-w-sm'}
+            skipUnsavedGuard
+            onClose={pending && !children ? undefined : onCancel}
+        >
             {children ?? <View className="gap-4">
                 <Input
                     value={value}
