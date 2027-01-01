@@ -416,7 +416,9 @@ class BxDolStudioOptions extends BxDol
         $bAdminLog = BxDolAdminLog::enabled();
         $bChanged = false;
         // A mix can have its own overrides even when another mix is active.
-        $aMixValues = (int)$iMixId > 0 ? BxDolAdminLogQuery::getInstance()->getMixValues((int)$iMixId) : [];
+        $aMixValues = [];
+        if ((int)$iMixId > 0)
+            $this->oDb->getMixesOptions(['type' => 'by_mix_id_pair_option_value', 'value' => (int)$iMixId], $aMixValues, false);
         $sEvalRenewToken = $this->getJsObject() . ".onSubmitted('" . $oForm->getId() . "', '" . $oForm->getCsrfToken() . "', oData);";
 
         foreach ($aCategories as $sCategory) {

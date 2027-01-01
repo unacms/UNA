@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Studio writes a row when a setting changes and when a Studio grid action runs.
@@ -35,9 +36,15 @@ class AdminLogTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
-    public function testUnchangedInactiveMixKeepsActiveValuesAndRevision(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testUnchangedInactiveMixKeepsActiveValuesAndRevision(bool $bLogging): void
     {
         $this->bxLoginAsAdmin();
+        $this->mixedEnable = getParam('sys_admin_log_enable', false);
+        $this->_bEnableTouched = true;
+        setParam('sys_admin_log_enable', $bLogging ? 'on' : '');
+        $this->assertSame($bLogging, BxDolAdminLog::enabled());
         $oDb = BxDolDb::getInstance();
         $aValues = $this->auditValues();
         $sActive = (string)getParam($this->_sOption);
