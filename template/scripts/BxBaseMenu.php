@@ -571,15 +571,33 @@ class BxBaseMenu extends BxDolMenu
         if (!isset($this->_aObject['menu_items']))
             $this->_aObject['menu_items'] = $this->getMenuItemsRaw ();
 
-        $aItems = array();
+        $aShown = $this->_getMenuItemsShown($this->_aObject['menu_items']);
+        $aImages = [];
+        if (is_array($aShown))
+            $this->collectMenuImageIds($aShown, $aImages);
+
+        // Keep the storage engine's normal per-item URL generation, especially for
+        // private images. Only the file rows are shared, for this menu render.
+        $iScope = null;
+        $aItems = [];
         $bHasMoreAuto = false;
-        foreach ($this->_getMenuItemsShown($this->_aObject['menu_items']) as $aItem) {
-            $aItem = $this->_getMenuItem ($aItem);
-            if($aItem !== false) {
-                if (($aItem['name'] ?? '') == BX_DEF_MENU_ITEM_MORE_AUTO)
-                    $bHasMoreAuto = true;
-                $aItems[] = $aItem;
+        try {
+            if (count($aImages) > 1 && ($oStorage = BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES))) {
+                $iScope = BxDolStorageQuery::openFileRowsScope();
+                $oStorage->primeFileRows($aImages);
             }
+
+            foreach ($aShown as $aItem) {
+                $aItem = $this->_getMenuItem($aItem);
+                if ($aItem !== false) {
+                    if (($aItem['name'] ?? '') == BX_DEF_MENU_ITEM_MORE_AUTO)
+                        $bHasMoreAuto = true;
+                    $aItems[] = $aItem;
+                }
+            }
+        } finally {
+            if ($iScope !== null)
+                BxDolStorageQuery::closeFileRowsScope($iScope);
         }
 
         if (!$bHasMoreAuto && !empty($aItems) && $this->_isSubmenuMoreAuto()) {
@@ -589,6 +607,26 @@ class BxBaseMenu extends BxDolMenu
         }
 
         return $aItems;
+    }
+
+    /** Numeric icons are uploads. Leave markers, SVG markup and visibility hooks to the renderer. */
+    private function collectMenuImageIds($aItems, &$aImages)
+    {
+        foreach ($aItems as $aItem) {
+            $bUpload = isset($aItem['icon']) && is_numeric($aItem['icon']) && (int)$aItem['icon'] > 0;
+            $bChildren = !empty($aItem['subitems']) && is_array($aItem['subitems']);
+            if (!$bUpload && !$bChildren)
+                continue;
+
+            // Only check core flags here. Leave visibility services and subclass hooks to the renderer.
+            if (!empty($aItem['visibility_custom']) || !parent::_isActive($aItem) || !parent::_isVisible($aItem))
+                continue;
+
+            if ($bUpload)
+                $aImages[] = (int)$aItem['icon'];
+            if ($bChildren)
+                $this->collectMenuImageIds($aItem['subitems'], $aImages);
+        }
     }
 
     /**
