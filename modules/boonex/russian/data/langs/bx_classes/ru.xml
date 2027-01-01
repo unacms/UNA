@@ -259,7 +259,9 @@
   <string name="_bx_classes_pre_lists_cmts"><![CDATA[Настройки комментариев]]></string>
   <string name="_bx_classes_cmts_disabled"><![CDATA[Запрещены]]></string>
   <string name="_bx_classes_cmts_all_shown"><![CDATA[Отображаются все комментарии]]></string>
+  <string name="_bx_classes_cmts_already_answered"><![CDATA[Вы уже ответили на задание. Вы можете отвечать на комментарии.]]></string>
   <string name="_bx_classes_cmts_own_and_admins"><![CDATA[Отображаются собственные комментарии и комментарии администратора]]></string>
+  <string name="_bx_classes_cmts_single_answer"><![CDATA[Один ответ на задание и неограниченное число комментариев]]></string>
 
   <string name="_bx_classes_pre_lists_completed_when"><![CDATA[Класс завершен, когда]]></string>
   <string name="_bx_classes_completed_when_viewed"><![CDATA[Просмотреть и отметить как выполненные]]></string>

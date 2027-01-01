@@ -143,6 +143,25 @@ class BxClssDb extends BxBaseModTextDb
         return $iAffected;
     }
 
+    public function hasAnswer($iClassId, $iStudentId)
+    {
+        return (bool)$this->getOne("SELECT 1 FROM `bx_classes_cmts` WHERE `cmt_object_id` = :class
+            AND `cmt_parent_id` = 0 AND `cmt_author_id` = :student LIMIT 1",
+            ['class' => (int)$iClassId, 'student' => (int)$iStudentId]);
+    }
+
+    public function lockAnswer($iClassId, $iStudentId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(CONCAT(LEFT(MD5(DATABASE()), 12), :slot), 3)",
+            ['slot' => '_bx_classes_' . (int)$iClassId . '_' . (int)$iStudentId]) === 1;
+    }
+
+    public function unlockAnswer($iClassId, $iStudentId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(CONCAT(LEFT(MD5(DATABASE()), 12), :slot))",
+            ['slot' => '_bx_classes_' . (int)$iClassId . '_' . (int)$iStudentId]);
+    }
+
     public function isClassCompleted($iClassId, $iStudentProfileId)
     {
         return $this->getClassStatus($iClassId, $iStudentProfileId, 'completed');

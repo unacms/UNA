@@ -260,7 +260,9 @@
     <string name="_bx_classes_pre_lists_cmts"><![CDATA[Comments Settings]]></string>
     <string name="_bx_classes_cmts_disabled"><![CDATA[Disabled]]></string>
     <string name="_bx_classes_cmts_all_shown"><![CDATA[All comments are shown]]></string>
+    <string name="_bx_classes_cmts_already_answered"><![CDATA[You’ve already answered. You can still reply to comments.]]></string>
     <string name="_bx_classes_cmts_own_and_admins"><![CDATA[Own and admin comments are shown]]></string>
+    <string name="_bx_classes_cmts_single_answer"><![CDATA[One answer per student, unlimited replies]]></string>
 
     <string name="_bx_classes_pre_lists_completed_when"><![CDATA[Class is completed when]]></string>
     <string name="_bx_classes_completed_when_viewed"><![CDATA[Viewed and marked as completed]]></string>

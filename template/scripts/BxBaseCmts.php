@@ -1288,6 +1288,12 @@ class BxBaseCmts extends BxDolCmts
         return $this->_getFormManual($aValues);
     }
 
+    // Both form submissions and direct adds must apply the comment object's insertion rules.
+    protected function _insertComment($oForm, $iParentId, $aFields)
+    {
+        return (int)$oForm->insert($aFields);
+    }
+
     protected function _getFormManual($aValues, $iEditedCmtId = 0)
     {
         $aCmt = []; 
@@ -1356,7 +1362,7 @@ class BxBaseCmts extends BxDolCmts
             else
                 $iTime = time();
 
-            $iCmtId = (int)$oForm->insert(array('cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => $iTime));
+            $iCmtId = $this->_insertComment($oForm, $iCmtParentId, array('cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => $iTime));
         }
 
         if(!$iCmtId) {
@@ -1483,7 +1489,7 @@ class BxBaseCmts extends BxDolCmts
                 $iCmtVisualParentId = $iLevel > $this->getMaxLevel() ? $aParent['cmt_vparent_id'] : $iCmtParentId;
             }
 
-            $iCmtId = (int)$oForm->insert(['cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => time()]);
+            $iCmtId = $this->_insertComment($oForm, $iCmtParentId, ['cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => time()]);
             if($iCmtId != 0) {
                 $iCmtUniqId = $this->_oQuery->getUniqId($this->_aSystem['system_id'], $iCmtId, [
                     'author_id' => $iCmtAuthorId,
