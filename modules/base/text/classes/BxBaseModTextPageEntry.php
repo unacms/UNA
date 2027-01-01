@@ -30,19 +30,13 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             $this->setContentId(bx_process_input($iContentId, BX_DATA_INT));
 
         $sTitle = $sUrl = $sIcon = "";
-        // checkAllowedView doesn't look at the status: a pending or scheduled entry gives its title to its author and moderators only
-        if ($this->_aContentInfo && !$this->_oModule->_oConfig->hasContentWarning($this->_aContentInfo) && $this->_oModule->isEntryActive($this->_aContentInfo) && CHECK_ACTION_RESULT_ALLOWED === $this->_oModule->checkAllowedView($this->_aContentInfo)) {
-            $sTitle = $this->_oModule->_oTemplate->getTitleAuto($this->_aContentInfo);
-            $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $this->_aContentInfo[$CNF['FIELD_ID']]));
+        // Inactive entries must not disclose their title even when checkAllowedView permits access.
+        if ($this->canDescribeEntry()) {
+            [$sTitle, $sUrl] = $this->addEntryMarkers();
             $sIcon = $CNF['ICON'];
-
-            $this->addMarkers($this->_aContentInfo); // every field can be used as marker
+        } else {
+            $this->addMarkers(['title' => '', 'entry_link' => '']);
         }
-
-        $this->addMarkers(array(
-            'title' => $sTitle,
-            'entry_link' => $sUrl,
-        ));
 
         // select view entry submenu
         $this->_setSubmenu(array(
@@ -113,9 +107,41 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
         }
     }
 
+    private function canDescribeEntry()
+    {
+        return $this->_aContentInfo && !$this->_oModule->_oConfig->hasContentWarning($this->_aContentInfo)
+            && $this->_oModule->isEntryActive($this->_aContentInfo)
+            && $this->_oModule->checkAllowedView($this->_aContentInfo) === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    private function addEntryMarkers()
+    {
+        $sTitle = $this->_oModule->_oTemplate->getTitleAuto($this->_aContentInfo);
+        $sUrl = $this->_oModule->_oConfig->getViewEntryUrl($this->_aContentInfo);
+        $this->addMarkers($this->_aContentInfo);
+        $this->addMarkers(['title' => $sTitle, 'entry_link' => $sUrl]);
+        return [$sTitle, $sUrl];
+    }
+
+    private function renderConfirmedEntry()
+    {
+        $aMarkers = $this->_aMarkers;
+        try {
+            $this->addEntryMarkers();
+            $this->bWarningAccepted = true;
+            return parent::getCode();
+        } finally {
+            // Page objects can be reused by another block in the same request.
+            $this->_aMarkers = $aMarkers;
+            $this->bWarningAccepted = false;
+        }
+    }
+
     public function getCode ()
     {
-        if ($this->needsWarning() && $this->_isAvailablePage($this->_aObject) === true) {
+        // Let the normal dynamic block handler deny an unconfirmed request without issuing a key.
+        $bDynamicBlock = bx_get('dynamic') && (int)bx_get('pageBlock');
+        if (!$bDynamicBlock && $this->needsWarning() && $this->_isAvailablePage($this->_aObject) === true) {
             $mixedVisible = $this->checkEntryVisibility($this->_aObject);
             if ($mixedVisible !== true) {
                 BxDolTemplate::getInstance()->resetPageMeta();
@@ -127,14 +153,9 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             if (!$this->acceptWarning()) {
                 return $this->getWarningPage();
             }
-            $this->bWarningAccepted = true;
-        }
-
-        try {
+            $mixedResult = $this->renderConfirmedEntry();
+        } else {
             $mixedResult = parent::getCode();
-        } finally {
-            // Page objects are reused when another block requests the same page.
-            $this->bWarningAccepted = false;
         }
 
         /*
