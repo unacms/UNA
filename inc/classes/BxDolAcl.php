@@ -258,7 +258,7 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
         // other levels
         else {
             return array(
-                'restriction_sql' => ' AND (`tlm`.DateStarts IS NULL OR `tlm`.DateStarts <= NOW()) AND (`tlm`.DateExpires IS NULL OR `tlm`.DateExpires > NOW()) AND `sys_accounts`.`email_confirmed` != 0 ',
+                'restriction_sql' => ' AND (`tlm`.DateStarts IS NULL OR `tlm`.DateStarts <= NOW()) AND (`tlm`.DateExpires IS NULL OR `tlm`.DateExpires > NOW()) AND `sys_accounts`.`email_confirmed` != 0 ' . BxDolAclQuery::continuationCondition(),
                 'restriction' => array (
                     'acl_members' => array(
                         'value' => $mixedLevelId,
@@ -891,6 +891,11 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
      * Forget every level that was read for a profile, for any moment of time: its memberships
      * changed, and what was read for a moment in the future may no longer be there.
      */
+    public function clearMembershipCache($iProfileId)
+    {
+        $this->_cleanCache($iProfileId);
+    }
+
     protected function _cleanCache($iProfileId)
     {
         $this->oDb->cleanLevelCurrentMemory($iProfileId);

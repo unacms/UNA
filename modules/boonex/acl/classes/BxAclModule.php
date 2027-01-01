@@ -674,7 +674,8 @@ class BxAclModule extends BxBaseModGeneralModule
             $aPeriod['period_reserve'] = $iReserve;
 
         $bImmediate = $bRenewal || (int)$aItemInfo['immediate'] != 0;
-        if(!$oAcl->setMembership($iClientId, $aItemInfo['level_id'], $aPeriod, $bImmediate, $sLicense))
+        $bSubscription = $sType == BX_ACL_LICENSE_TYPE_RECURRING && (float)$aItemInfo['price'] > 0;
+        if (!$this->setPurchasedLevel($iClientId, $aItemInfo['level_id'], $aPeriod, $bImmediate, $sLicense, $bSubscription ? $sOrder : ''))
             return [];
 
         $this->_oDb->insertLicense([
@@ -695,6 +696,21 @@ class BxAclModule extends BxBaseModGeneralModule
             $this->cancelSubscription($iClientId, $aMembershipInfo, $sOrder);
 
         return $aItem;
+    }
+
+    private function setPurchasedLevel($iProfileId, $iLevel, $aPeriod, $bImmediate, $sLicense, $sOrder, $iEnd = 0)
+    {
+        $oAcl = BxDolAcl::getInstance();
+        $aGrants = $sOrder && $sLicense ? $this->_oDb->getRemainingGrants($iProfileId, $sOrder) : [];
+        if (!$oAcl->setMembership($iProfileId, $iLevel, $aPeriod, $bImmediate, $sLicense, true, $iEnd)) {
+            return false;
+        }
+
+        if ($aGrants) {
+            $this->_oDb->queueRemainingGrants($iProfileId, $sLicense, $aGrants);
+            $oAcl->clearMembershipCache($iProfileId);
+        }
+        return true;
     }
 
     /**
@@ -755,6 +771,15 @@ class BxAclModule extends BxBaseModGeneralModule
          * A free level: the member gets it when the period they have paid for ends.
          */
         if((float)$aItemInfoNew['price'] == 0) {
+            if ($this->_oDb->clearPendingFreeReturn($iClientId)) {
+                $oAcl->clearMembershipCache($iClientId);
+            }
+            // An independent paid term must run out before the chosen free plan starts.
+            $iDateNext = max($iDateNext, $this->_oDb->getRemainingPaidEnd($iClientId));
+            if ((int)$aItemInfoNew['level_id'] == MEMBERSHIP_ID_STANDARD && max($iDateNext, (int)($aMembershipInfo['date_expires'] ?? 0)) > time()) {
+                // Standard is implicit when the last grant expires. Assigning it now would erase that grant.
+                return $aItemNew;
+            }
             if(!$oAcl->setMembership($iClientId, $aItemInfoNew['level_id'], $aPeriod, false, $sTransactionId, false, 0, $iDateNext))
                 return array();
 
@@ -785,7 +810,7 @@ class BxAclModule extends BxBaseModGeneralModule
 
         $sLicense = BxDolPayments::getInstance()->generateLicense();
 
-        if(!$oAcl->setMembership($iClientId, $aItemInfoNew['level_id'], $aPeriod, true, $sLicense, true, $iDateExpires))
+        if (!$this->setPurchasedLevel($iClientId, $aItemInfoNew['level_id'], $aPeriod, true, $sLicense, $sOrder, $iDateExpires))
             return array();
 
         $this->_oDb->insertLicense([
