@@ -17,14 +17,22 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
     {
         parent::__construct($sMode, $aParams);
         $this->aUnitViews = array('extended' => 'unit.html', 'gallery' => 'unit_gallery.html', 'full' => 'unit_full.html', 'showcase' => 'unit_showcase.html');
-		if (!empty($aParams['unit_views']))
+        if (!empty($aParams['unit_views']) && is_array($aParams['unit_views'])) {
             $this->aUnitViews = $aParams['unit_views'];
-        if (!empty($aParams['unit_view']))
-            $this->sUnitViewDefault = $aParams['unit_view'];
+        }
+
+        // A page can request a grid (e.g. Discussions table) that has no corresponding unit template.
+        // Keep the module default or, if an extension replaced the set, use its first available view.
+        $sConfigured = $aParams['unit_view'] ?? null;
+        if ($this->hasUnitView($sConfigured)) {
+            $this->sUnitViewDefault = $sConfigured;
+        } elseif (!$this->hasUnitView($this->sUnitViewDefault)) {
+            $this->sUnitViewDefault = array_key_first($this->aUnitViews);
+        }
+
         $this->aGetParams = array($this->sUnitViewParamName);
-        $this->sUnitTemplate = $this->aUnitViews[$this->sUnitViewDefault];
-        if (isset($this->aUnitViews[bx_get($this->sUnitViewParamName)]))
-            $this->sUnitTemplate = $this->aUnitViews[bx_get($this->sUnitViewParamName)];
+        $sRequested = bx_get($this->sUnitViewParamName);
+        $this->sUnitTemplate = $this->aUnitViews[$this->hasUnitView($sRequested) ? $sRequested : $this->sUnitViewDefault];
 		$this->addContainerClass ('bx-def-margin-bottom-neg');
         if ('unit_gallery.html' == $this->sUnitTemplate){
 			$this->removeContainerClass ('bx-def-margin-bottom-neg');		
@@ -33,6 +41,11 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
 		if ('unit_showcase.html' == $this->sUnitTemplate){
 			$this->bShowcaseView = true;
 		}
+    }
+
+    private function hasUnitView($mixedName): bool
+    {
+        return (is_string($mixedName) || is_int($mixedName)) && isset($this->aUnitViews[$mixedName]);
     }
 
     protected function checkRestrictionsForContext($sMode, $aParams, $oProfileAuthor){
