@@ -1854,9 +1854,27 @@ BLAH;
             ]);
         }
 
-        return  $this->oTemplate->parseHtmlByName('form_field_standard.html', [
+        $sInput = $this->oTemplate->parseHtmlByName('form_field_standard.html', [
             'attrs' => bx_convert_array2attrs($aAttrs, "bx-def-font-inputs bx-form-input-{$aInput['type']}"),
             'agent_button' => $sAgentButton,
+        ]);
+
+        if (!in_array($aInput['type'], ['slider', 'doublerange'], true))
+            return $sInput;
+
+        // Only the original field carries a name and participates in submission.
+        $sLabel = $aAttrs['aria-label'] ?? bx_html_attribute($aInput['name'] ?? '');
+        $aControls = [];
+        $aCaptions = $aInput['type'] === 'doublerange' ? [_t('_sys_form_range_min'), _t('_sys_form_range_max')] : [''];
+        foreach ($aCaptions as $sCaption)
+            $aControls[] = [
+                'caption' => bx_html_attribute($sCaption),
+                'label' => trim($sLabel . ' ' . bx_html_attribute($sCaption)),
+            ];
+
+        return $this->oTemplate->parseHtmlByName('form_field_range.html', [
+            'input' => $sInput,
+            'bx_repeat:controls' => $aControls,
         ]);
     }
 
@@ -1877,10 +1895,6 @@ BLAH;
             case 'date_time':
                 $this->addCssJsTimepicker ();
                 break;
-            case 'slider':
-            case 'doublerange':
-                $this->addCssJsUi ();
-                break;
             case 'dateselect':
                 if(!empty($aInput['value']) && strpos($aInput['value'], ' ') !== false)
                     list($aInput['value']) = explode(' ', $aInput['value']);
@@ -1896,7 +1910,7 @@ BLAH;
         }
 
         if ('doublerange' == $aAttrs['type'] && (!isset($aInput['value']) || !$aInput['value']) && !empty($aAttrs['min']) && !empty($aAttrs['max'])) {
-            $aInput['value'] = $aAttrs['min'] . '-' . $aAttrs['max'];
+            $aInput['value'] = $aAttrs['min'] . ($aAttrs['range-divider'] ?? '-') . $aAttrs['max'];
         }
 
         if (isset($aInput['name'])) $aAttrs['name'] = $aInput['name'];

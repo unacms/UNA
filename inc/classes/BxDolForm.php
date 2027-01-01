@@ -328,7 +328,7 @@ bx_import('BxDolPrivacy');
  *          Can be used here: Int, Float, Xss, All, Preg
  *          Make no sense to use it here: Date, DateTime, XssHtml, Boolean, Set
  *
- * slider - select some numeric value within the range using slider control. It is displayed as jQuery UI HTML control, but on background it works as regular HTML text input element.
+ * slider - select some numeric value within the range using slider control. A native range control updates the original text field, which submits the value.
  *      Parameters:
  *      - value - default value in the format, or empty if there is no default value.
  *      - values - not applicable here.

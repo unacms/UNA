@@ -3942,6 +3942,8 @@
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Manage Content Filter]]></string>
         <string name="_sys_form_ps_group_custom"><![CDATA[Privacy: Custom group]]></string>
+        <string name="_sys_form_range_max"><![CDATA[Maximum]]></string>
+        <string name="_sys_form_range_min"><![CDATA[Minimum]]></string>
         <string name="_sys_form_display_ps_gc_members"><![CDATA[Privacy: Profiles based custom group display]]></string>
         <string name="_sys_form_display_ps_gc_memberships"><![CDATA[Privacy: Memberships based custom group display]]></string>
         <string name="_sys_form_ps_gc_input_caption_system_profile_id"><![CDATA[Profile ID]]></string>
