@@ -44,6 +44,8 @@ class BxPostsConfig extends BxBaseModTextConfig
             'FIELD_MULTICAT' => 'multicat',
             'FIELD_ALLOW_VIEW_TO' => 'allow_view_to',
             'FIELD_CF' => 'cf',
+            'FIELD_CONTENT_WARNING' => 'is_sensitive',
+            'CONTENT_WARNING_PAGES' => ['bx_posts_view_entry', 'bx_posts_view_entry_comments'],
             'FIELD_COVER' => 'covers',
             'FIELD_PHOTO' => 'pictures',
             'FIELD_VIDEO' => 'videos',

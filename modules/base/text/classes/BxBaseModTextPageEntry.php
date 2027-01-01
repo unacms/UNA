@@ -18,6 +18,8 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
     protected $_bLoggedModerator;
     protected $_bLoggedContextModerator;
 
+    private bool $bWarningAccepted = false;
+
     public function __construct($aObject, $oTemplate = false)
     {
         parent::__construct($aObject, $oTemplate);
@@ -29,7 +31,7 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
 
         $sTitle = $sUrl = $sIcon = "";
         // checkAllowedView doesn't look at the status: a pending or scheduled entry gives its title to its author and moderators only
-        if ($this->_aContentInfo && $this->_oModule->isEntryActive($this->_aContentInfo) && CHECK_ACTION_RESULT_ALLOWED === $this->_oModule->checkAllowedView($this->_aContentInfo)) {
+        if (!$this->needsWarning() && $this->_aContentInfo && $this->_oModule->isEntryActive($this->_aContentInfo) && CHECK_ACTION_RESULT_ALLOWED === $this->_oModule->checkAllowedView($this->_aContentInfo)) {
             $sTitle = $this->_oModule->_oTemplate->getTitleAuto($this->_aContentInfo);
             $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $this->_aContentInfo[$CNF['FIELD_ID']]));
             $sIcon = $CNF['ICON'];
@@ -113,7 +115,26 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
 
     public function getCode ()
     {
-        $mixedResult = parent::getCode();
+        if ($this->needsWarning() && $this->_isAvailablePage($this->_aObject) === true) {
+            $mixedVisible = $this->_checkEntryVisibility($this->_aObject);
+            if ($mixedVisible !== true) {
+                BxDolTemplate::getInstance()->resetPageMeta();
+                return $this->_getPageAccessDeniedMsg($mixedVisible);
+            }
+
+            header('Cache-Control: private, no-store');
+            if (!$this->acceptWarning()) {
+                return $this->getWarningPage();
+            }
+            $this->bWarningAccepted = true;
+        }
+
+        try {
+            $mixedResult = parent::getCode();
+        } finally {
+            // Page objects are reused when another block requests the same page.
+            $this->bWarningAccepted = false;
+        }
 
         /*
          * Hide actions menu from View Page cover because 
@@ -124,6 +145,55 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             $oMenuSubmenu->setObjectActionsMenu(false);
 
         return $mixedResult;
+    }
+
+    private function needsWarning()
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        return $oConfig->hasContentWarning($this->_aContentInfo)
+            && in_array($this->_sObject, $oConfig->CNF['CONTENT_WARNING_PAGES'] ?? [], true);
+    }
+
+    protected function _isVisiblePage($a)
+    {
+        if ($this->needsWarning() && !$this->bWarningAccepted) {
+            return false;
+        }
+
+        return parent::_isVisiblePage($a);
+    }
+
+    private function warningSalt()
+    {
+        $sField = $this->_oModule->_oConfig->CNF['FIELD_ID'];
+        return 'warning:' . BxDolSession::getInstance()->getId() . ':' . $this->MODULE . ':' . (int)$this->_aContentInfo[$sField];
+    }
+
+    private function acceptWarning()
+    {
+        $sKey = $_POST['view_sensitive'] ?? '';
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !is_string($sKey) || $sKey === '' || bx_get('dynamic')) {
+            return false;
+        }
+
+        $oKeys = BxDolKey::getInstance();
+        if (!$oKeys->isKeyExists($sKey, $this->warningSalt())) {
+            return false;
+        }
+
+        return (int)$oKeys->removeKey($sKey) === 1;
+    }
+
+    private function getWarningPage()
+    {
+        $oTemplate = BxDolTemplate::getInstance();
+        $oTemplate->resetPageMeta();
+        $oTemplate->setPageHeader(_t('_sys_content_warning'));
+
+        return $this->_oModule->_oTemplate->parseHtmlByName('entry_warning.html', [
+            'key' => BxDolKey::getInstance()->getNewKey(false, (int)getParam('sys_security_form_token_lifetime'), $this->warningSalt()),
+            'home' => bx_html_attribute(BX_DOL_URL_ROOT),
+        ]);
     }
 
     protected function _isAvailablePage($a)

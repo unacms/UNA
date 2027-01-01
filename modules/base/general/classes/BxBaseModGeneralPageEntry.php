@@ -117,6 +117,16 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
 
     protected function _isVisiblePage ($a)
     {
+        $mixedResult = $this->_checkEntryVisibility($a);
+        if ($mixedResult === true) {
+            $this->_oModule->checkAllowedView($this->_aContentInfo, true);
+        }
+
+        return $mixedResult;
+    }
+
+    protected function _checkEntryVisibility($a)
+    {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         if(($mixedCheckResult = $this->_oModule->checkAllowedView($this->_aContentInfo)) !== CHECK_ACTION_RESULT_ALLOWED) 
@@ -128,12 +138,7 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
                 return false;
         }
 
-        if(!parent::_isVisiblePage($a))
-            return false;
-
-        $this->_oModule->checkAllowedView($this->_aContentInfo, true);
-
-        return true;
+        return parent::_isVisiblePage($a);
     }
 
     protected function _getPageAccessDeniedMsg ($mixedMsg = false)

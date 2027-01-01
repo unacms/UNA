@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_content_warning"><![CDATA[Sensitive content]]></string_add>
+    <string_add name="_sys_content_warning_prompt"><![CDATA[This content may be inappropriate for some audiences. Would you like to view it anyway?]]></string_add>
+</resources>

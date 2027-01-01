@@ -6170,6 +6170,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
     public function deleteCacheItem($iEventId)
     {
+        $this->_oTemplate->forgetMemoryCacheItem($iEventId);
+
         //--- Delete own item cache.
         $oCacheItem = $this->getCacheItemObject();
         $aCacheKeys = $this->_oConfig->getCacheItemKeys($iEventId);

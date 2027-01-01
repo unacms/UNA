@@ -180,6 +180,11 @@ class BxTimelineResponse extends BxBaseModNotificationsResponse
                 //--- Delete item cache.
                 $this->_oModule->deleteCacheItem($aEvent[$CNF['FIELD_ID']]);              
 
+                // The descriptor lookup updates one row. Other copies must drop the old preview too.
+                foreach ($this->_oModule->_oDb->getSiblingEventIds($aEvent) as $iSiblingId) {
+                    $this->_oModule->deleteCacheItem($iSiblingId);
+                }
+
                 //--- Update related events.
                 if($bSource && !empty($aParamsSetBySource)) {
                     $aEventsBySource = $this->_oModule->_oDb->getEvents(['browse' => 'source', 'value' => $sSource]);

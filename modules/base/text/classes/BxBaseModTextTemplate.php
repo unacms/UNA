@@ -54,6 +54,12 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     	if($sResult)
             return $sResult;            
 
+        if ($this->_oConfig->hasContentWarning($aData)) {
+            return $this->parseHtmlByName('unit_warning.html', [
+                'url' => bx_html_attribute($this->_oConfig->getViewEntryUrl($aData)),
+            ]);
+        }
+
         $aTemplateVars = $this->getUnit($aData, $aParams);
 
         /**

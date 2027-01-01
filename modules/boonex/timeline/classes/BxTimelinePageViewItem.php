@@ -122,6 +122,10 @@ class BxTimelinePageViewItem extends BxTemplPage
         if(!($oModule instanceof BxBaseModGeneralModule) || !($aContentInfo = $oModule->_oDb->getContentInfoById($iObjectId)) || $oModule->checkAllowedView($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
             return false;
 
+        if ($oModule->_oConfig->hasContentWarning($aContentInfo)) {
+            return false;
+        }
+
         return [$oModule, $aContentInfo];
     }
 
