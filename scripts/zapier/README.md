@@ -5,9 +5,9 @@ This private integration reads one UNA site through the [preview API v2](../../d
 | Operation | Result |
 | --- | --- |
 | New Public Post | Polls the newest posts. Zapier uses the post ID to [recognize previously seen items](https://docs.zapier.com/integrations/build/deduplication). Editing an existing post keeps its ID. |
-| Find Public Post | Looks up one positive post ID. A missing, forbidden or unpublished post returns no matches. |
+| Find Public Post | Looks up one positive post ID. A missing, forbidden or unpublished post returns no matches. The detail endpoint can count a view. |
 
-Both return only the ID, title, summary, post URL and publication date. Posts must be published with a public audience. Private and context-only posts stay out even when a guest can view the context. No action changes content.
+Both return only the ID, title, summary, post URL and publication date. Posts must be published with a public audience. Private and context-only posts stay out even when a guest can view the context. An unexpected payload or a generic error page fails the request. Neither operation edits content.
 
 ## Configure a private version
 

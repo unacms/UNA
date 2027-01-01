@@ -68,7 +68,12 @@ test('lookup never accepts a URL or a path as a post ID', async () => {
 })
 
 test('private, unpublished and missing records are not search matches', async () => {
-  for (const response of [{ status: 403 }, { status: 404 }, { ...post, audience: 'private' }, { ...post, state: 'hidden' }]) {
+  for (const response of [
+    { status: 403, type: 'urn:una:problem:forbidden' },
+    { status: 404, type: 'urn:una:problem:not_found' },
+    { ...post, audience: 'private' },
+    { ...post, state: 'hidden' },
+  ]) {
     assert.deepEqual(await search.perform(fixture(response), { inputData: { id: '42' } }), [])
   }
 })
@@ -84,6 +89,31 @@ test('the configured site requires HTTPS and contains no credentials or query', 
   const z = fixture()
   for (const url of ['http://example.org', 'https://example.org/?query', 'https://user@example.org']) {
     process.env.UNA_SITE_URL = url
+    await assert.rejects(trigger.perform(z), /UNA_SITE_URL/)
+  }
+  assert.deepEqual(z.urls, [])
+})
+
+test('unexpected successful payloads are not confused with private posts', async () => {
+  for (const response of [{}, [], { error: 'invalid' }, { state: 'published' }, { audience: 'public' }]) {
+    await assert.rejects(search.perform(fixture(response), { inputData: { id: '42' } }), /UNA/)
+    await assert.rejects(trigger.perform(fixture({ items: [response] })), /UNA/)
+  }
+  await assert.rejects(trigger.perform(fixture({ items: [null] })), /UNA/)
+})
+
+test('server and proxy errors are not UNA missing-post responses', async () => {
+  for (const response of [{ status: 403 }, { status: 404 }, { status: 404, type: 'urn:una:problem:forbidden' }]) {
+    await assert.rejects(search.perform(fixture(response), { inputData: { id: '42' } }), /HTTP/)
+  }
+})
+
+test('a missing or malformed site root reports which setting to fix before any request', async () => {
+  const z = fixture()
+  delete process.env.UNA_SITE_URL
+  await assert.rejects(trigger.perform(z), /UNA_SITE_URL/)
+  for (const root of ['', 'example.org', 'https://']) {
+    process.env.UNA_SITE_URL = root
     await assert.rejects(trigger.perform(z), /UNA_SITE_URL/)
   }
   assert.deepEqual(z.urls, [])

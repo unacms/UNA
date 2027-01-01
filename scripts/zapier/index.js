@@ -7,9 +7,15 @@ const postId = /^[1-9][0-9]{0,9}$/
 
 // This private integration belongs to one site. Zap fields never supply the host.
 function endpoint() {
-  const site = new URL(process.env.UNA_SITE_URL)
+  const message = 'Set UNA_SITE_URL to the HTTPS address of the UNA installation.'
+  let site
+  try {
+    site = new URL(process.env.UNA_SITE_URL)
+  } catch {
+    throw new Error(message)
+  }
   if (site.protocol !== 'https:' || site.username || site.password || site.search || site.hash) {
-    throw new Error('Set UNA_SITE_URL to the HTTPS address of the UNA installation.')
+    throw new Error(message)
   }
   if (!site.pathname.endsWith('/')) site.pathname += '/'
   return new URL('api/v2/posts', site)
@@ -22,16 +28,23 @@ async function request(z, url, lookup = false) {
     redirect: 'error',
     skipThrowForStatus: true,
   })
-  if (lookup && [403, 404].includes(response.status)) return null
+  if (lookup && (
+    (response.status === 403 && response.data?.type === 'urn:una:problem:forbidden') ||
+    (response.status === 404 && response.data?.type === 'urn:una:problem:not_found')
+  )) return null
   response.throwForStatus()
-  if (response.status !== 200 || !response.data || typeof response.data !== 'object') {
+  if (response.status !== 200 || !response.data || typeof response.data !== 'object' || Array.isArray(response.data)) {
     throw new Error('Expected a UNA API v2 response. Check the site address and API settings.')
   }
   return response.data
 }
 
 function publicPost(post, site) {
-  if (post?.state !== 'published' || post.audience !== 'public') return null
+  if (!post || typeof post !== 'object' || Array.isArray(post) ||
+      typeof post.state !== 'string' || typeof post.audience !== 'string') {
+    throw new Error('Invalid UNA post data.')
+  }
+  if (post.state !== 'published' || post.audience !== 'public') return null
   const id = String(post.id)
   if (!postId.test(id) || typeof post.title !== 'string' || !post.published_at) {
     throw new Error('Invalid UNA post data.')
@@ -80,6 +93,7 @@ async function find(z, bundle) {
   const url = endpoint()
   url.pathname += '/' + id
   const data = await request(z, url, true)
+  if (data === null) return []
   const post = publicPost(data, url)
   if (post && post.id !== id) throw new Error('The returned post ID does not match.')
   return post ? [post] : []
