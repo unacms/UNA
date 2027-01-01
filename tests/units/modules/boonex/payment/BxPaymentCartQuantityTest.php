@@ -31,6 +31,7 @@ class BxPaymentCartQuantityTest extends BxDolTestCase
 
             public function getProfileId() { return 42; }
             public function checkData(...$args) { return true; }
+            public function callGetCartItem($module, $params) { return []; }
             public function getVendorInfoProvidersSingle($seller) { return ['offline']; }
             public function getCartContent($id) { return ['items' => $this->items, 'customs' => $this->customs]; }
             public function setCartItems($id, $items, $customs)
