@@ -73,6 +73,57 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testEnableRefreshesOnlyOnceAfterSuccess(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        $sRevision = (string)getParam('sys_revision');
+        $sCss = getParam('sys_template_cache_css_enable');
+        // The installer utility defines the result codes used by the automatic disable step.
+        BxDolStudioInstallerUtils::getInstance();
+        $oInstaller = new class extends BxDolStudioInstaller {
+            public function __construct()
+            {
+                $this->_aConfig = ['home_uri' => 'revision_fixture', 'name' => 'bx_revision_fixture'];
+                $this->oDb = new class {
+                    public function getModuleByUri($sUri)
+                    {
+                        return ['uri' => $sUri, 'enabled' => 0, 'name' => 'bx_revision_fixture', 'id' => 0];
+                    }
+
+                    public function enableModuleByUri($sUri) {}
+                };
+            }
+
+            protected function _perform($sOperationName, $aParams = array())
+            {
+                if ($aParams['refresh']) {
+                    BxDolCacheUtilities::getInstance()->clearAndRefresh('css');
+                }
+                return ['result' => $aParams['success']];
+            }
+
+            protected function cleanupMemoryAfterAction($sModuleName, $sModuleUri, $iModuleId) {}
+            protected function _onEnableAfter() {}
+            protected function actionExecuteSqlAddons($sOperation) {}
+        };
+
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            foreach ([[true, true], [false, false], [true, false]] as [$bSuccess, $bRefresh]) {
+                $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+                $iBefore = (int)getParam('sys_revision', false);
+                $aResult = $oInstaller->enable(['success' => $bSuccess, 'refresh' => $bRefresh]);
+                $this->assertSame($bSuccess, $aResult['result']);
+                $this->assertSame($iBefore + (int)$bSuccess, (int)getParam('sys_revision', false));
+            }
+        } finally {
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sCss);
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
     public function testAutomaticAssetCleanupKeepsPublicUrls(): void
     {
         $sRevision = (string)getParam('sys_revision');

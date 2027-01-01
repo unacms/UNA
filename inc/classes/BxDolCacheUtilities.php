@@ -136,8 +136,17 @@ class BxDolCacheUtilities extends BxDol
      */
     protected function _bumpRevision($aResult)
     {
-        if($this->_bRevisionBumped || !isset($aResult['code']) || $aResult['code'] != 0)
+        if (isset($aResult['code']) && $aResult['code'] == 0) {
+            $this->refreshAssetRevision();
+        }
+    }
+
+    /** Published changes can also require fresh URLs when asset caching is disabled. */
+    public function refreshAssetRevision()
+    {
+        if ($this->_bRevisionBumped) {
             return;
+        }
 
         setParam('sys_revision', (int)getParam('sys_revision') + 1);
         $this->_bRevisionBumped = true;
