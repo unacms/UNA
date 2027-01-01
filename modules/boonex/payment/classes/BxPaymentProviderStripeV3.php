@@ -206,7 +206,7 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
             case BX_PAYMENT_TYPE_RECURRING:
                 $mixedResult = $this->_getSession(BX_PAYMENT_TYPE_RECURRING, $sSessionId);
-                if($mixedResult === false)
+                if($mixedResult === false || empty($mixedResult['order_id']))
                     return $this->_sLangsPrefix . 'err_cannot_perform';
                 break;
         }
@@ -601,6 +601,26 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             return false;
 
         return $mixedSession['client_secret'];
+    }
+
+    /**
+     * The same checkout on Stripe's own page, for the mobile apps, which open it in a browser.
+     * @param $aSessionParams `success_url` and `cancel_url`, where Stripe sends the browser from its page.
+     * @return array with `url` and `id` of the session, or false on error.
+     */
+    public function createSessionPaymentHosted($sType, $iClientId, $iSellerId, $sItems, $aSessionParams)
+    {
+        $aClient = $this->_oModule->getProfileInfo($iClientId);
+
+        $aCartInfo = $this->_oModule->getObjectCart()->getInfo($sType, $aClient['id'], $iSellerId, $sItems);
+        if(empty($aCartInfo) || !is_array($aCartInfo))
+            return false;
+
+        $mixedSession = $this->_createSession($sType, array_merge(['ui_mode' => 'hosted_page'], $aSessionParams), $aClient, $aCartInfo);
+        if($mixedSession === false || empty($mixedSession['url']))
+            return false;
+
+        return ['url' => $mixedSession['url'], 'id' => $mixedSession['id']];
     }
 
     public function createTax($sName, $fPercentage, $bInclusive = false)

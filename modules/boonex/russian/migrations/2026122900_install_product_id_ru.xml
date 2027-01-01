@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Shopify">
+    <string_upd name="_bx_shopify_form_entry_input_sys_code" old="ID продукта"><![CDATA[ID или handle продукта]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code" old="Идентификатор продукта"><![CDATA[ID или handle продукта]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code_inf" old="Идентификатор продукта Вы можете в секции 'Предварительный просмотр в поисковых системах', когда редактируете продукт в секции Продукты в Панели администрирования вашего Shopify магазина."><![CDATA[ID продукта — это число в конце адреса страницы продукта в панели администрирования вашего магазина Shopify. Handle продукта Вы можете найти в секции 'Предварительный просмотр в поисковых системах', когда редактируете продукт в секции Продукты.]]></string_upd>
+    <string_upd name="_bx_shopify_form_entry_input_code_err" old="Идентификатор продукта обязателен. Пожалуйста, заполните это поле."><![CDATA[ID или handle продукта обязателен. Пожалуйста, заполните это поле.]]></string_upd>
+    <string_upd name="_bx_shopify_err_load_product" old="Невозможно загрузить продукт. Пожалуйста, проверьте настройки вашего магазина и идентификатор продукта."><![CDATA[Невозможно загрузить продукт. Пожалуйста, проверьте настройки вашего магазина и ID или handle продукта.]]></string_upd>
+</resources>

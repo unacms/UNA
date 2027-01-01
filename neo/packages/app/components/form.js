@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState, useMemo, useCallback, useId, useRef } fr
 import { useForm, FormProvider } from 'react-hook-form';
 import { getFormFieldByData, isFormResponseComplete, normalizeFormResponseData, updateFormDirtyState, isFormUnsavedCloseGuardSkipped, formHasPendingUploads, clearFormPendingUploads, formResponseHasFieldErrors, FILES_FIELD_MIRRORS } from 'app/lib/form/form-helpers'
 import { dispatchFormSubmit, finishFormResponseEffect, formRedirectPath } from 'app/lib/form/submit-lifecycle'
+import { formDataValue } from 'app/lib/form/form-data-value'
 import { getDefaultPasteStorageKey } from 'app/components/form-fields/media-attachments'
 import { markFormBaseline } from 'app/lib/form/use-form-field'
 import { getFormInitialValues } from 'app/lib/form/form-initial-values'
@@ -547,7 +548,7 @@ function FormContent({
         FeedbackHaptics('Medium')
         const formData = new FormData();
         Object.keys(d).map(function (key) {
-            formData.append(key, d[key]);
+            formData.append(key, formDataValue(d[key]));
             //if (processedInputs[key])
             //      processedInputs[key].value = d[key];
         });

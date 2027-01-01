@@ -95,6 +95,19 @@ export function navbarSize(look: NavbarLook): SizeSpec {
     return { ...spec, row: COMPACT_ROWS[look.size], height, more: height };
 }
 
+/** A link's least interactive size in the header, in pixels (WCAG 2.5.5; 2.5.8 asks for 24), as NeoButton's. */
+export const NAVBAR_TARGET = 44;
+
+const HIT_AREA: Record<number, string> = { 4: 'hit-area-4', 6: 'hit-area-6', 8: 'hit-area-8', 10: 'hit-area-10' };
+
+/**
+ * The class that brings a tab's interactive area to 44px without changing its look (`hit-area-*` in
+ * design/styles/global.css), by the tab's own height; none for a tab that is 44px or taller.
+ */
+export function navbarHitArea(look: NavbarLook): string {
+    return HIT_AREA[(NAVBAR_TARGET - navbarSize(look).height) / 2] ?? '';
+}
+
 /** The tab's corners as a CSS value, for the indicator behind the current tab. */
 export function navbarRadiusValue(look: NavbarLook): string {
     return look.shape === 'capsule' ? '9999px' : NAVBAR_SIZES[look.size].radiusValue;

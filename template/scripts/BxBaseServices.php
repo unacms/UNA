@@ -109,6 +109,7 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
             'AccountSettingsPassword' => 'BxBaseServiceAccount',
             'AccountSettingsDelAccount' => 'BxBaseServiceAccount',
             'AccountSettingsInfo' => 'BxBaseServiceAccount',
+            'AccountSettingsConnectors' => 'BxBaseServiceAccount',
             'ForgotPassword' => 'BxBaseServiceAccount',
             'SwitchProfile' => 'BxBaseServiceAccount',
             'AccountProfilePromptSeen' => 'BxBaseServiceAccount',

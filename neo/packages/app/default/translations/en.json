@@ -184,6 +184,7 @@
     "payment_init_error": "PaymentSheet initialization error:",
     "payment_error": "Payment error:",
     "payment_success_message": "Payment completed successfully.",
+    "payment_failed": "The payment could not be completed. Please try again.",
     "media_permission_camera_title": "Camera access",
     "media_permission_library_title": "Photo library access",
     "media_permission_denied": "Permission was denied. You can enable it in Settings.",

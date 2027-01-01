@@ -528,38 +528,114 @@ class BxMassMailerModule extends BxBaseModGeneralModule
         return $this->sendLetter($sEmail, $iCampaignId, $aCustomHeaders, getLoggedId(), $aTemplate, false, $aCampaign['is_track_links']);
     }
           
+    /**
+     * Queue the campaign's letters for sending. The recipients are queued by a background job, not by
+     * the request which asked for it: a segment can be far larger than a request can go through.
+     * A campaign which is being queued right now is left alone, since that run queues the recipients
+     * which are still missing.
+     * @return bool whether the campaign is queued, or is being queued by a run in progress
+     */
     public function sendAll($iCampaignId)
     {
+        $iCampaignId = (int)$iCampaignId;
+        $aTmp = $this->getDataForCampaign($iCampaignId);
+        if (!$aTmp[0])
+            return false;
+
+        $oJobs = BxDolBackgroundJobs::getInstance();
+        $sJobName = $this->getQueueJobName($iCampaignId);
+
+        if (!$this->_oDb->lockCampaign($iCampaignId))
+            return true;
+
+        try {
+            //--- A job which died while it was claimed is never taken again, so it is replaced, not updated.
+            $oJobs->delete($sJobName);
+            if (!$oJobs->add($sJobName, array($this->_aModule['name'], 'queue_campaign', array($iCampaignId))))
+                return false;
+        }
+        finally {
+            $this->_oDb->unlockCampaign($iCampaignId);
+        }
+
+        return true;
+    }
+    
+    /**
+     * @page service Service Calls
+     * @section bx_massmailer Mass mailer
+     * @subsection bx_massmailer-queue_campaign queue_campaign
+     * 
+     * @code bx_srv('bx_massmailer', 'queue_campaign', [...]); @endcode
+     * 
+     * Queue a letter of the campaign for every recipient of its segment who does not have one yet.
+     * It goes through the whole segment, so it is meant for the background job Send All adds, not
+     * for a page.
+     *
+     * @param $iCampaignId campaign ID.
+     * @return true when every recipient is queued, false when there is no such campaign or template.
+     * 
+     * @see BxMassMailerModule::serviceQueueCampaign
+     */
+    public function serviceQueueCampaign($iCampaignId)
+    {
+        //--- An outside caller (the API, the OAuth API, a macro in content) must not be able to send a campaign.
+        if (BxDolService::isExternalCall($this->_aModule['name'], 'queue_campaign'))
+            return false;
+
+        $iCampaignId = (int)$iCampaignId;
         $aTmp = $this->getDataForCampaign($iCampaignId);
         $aTemplate = $aTmp[0];
         $aCustomHeaders = $aTmp[1];
         $aCampaign = $aTmp[2];
-              
+
         if (!$aTemplate)
             return false;
-        
+
         $GLOBALS['bx_profiler_disable'] = true;
         unset($GLOBALS['bx_profiler']);
 
-        $this->_oDb->deleteCampaignData($iCampaignId);
-        $aAccounts = $this->getEmailsBySegment($aCampaign['segments'], $aCampaign['is_one_per_account']);
-        foreach ($aAccounts as $aAccountInfo){
-            $this->sendLetter($aAccountInfo['email'], $iCampaignId, $aCustomHeaders, $aAccountInfo['account_id'], $aTemplate, true, $aCampaign['is_track_links']);
-            $this->_oDb->addEmailToSentListForCampaign($iCampaignId, $aAccountInfo['email']);
+        if (!$this->_oDb->lockCampaign($iCampaignId, 5))
+            throw new Exception('The campaign is being queued by another process.');
 
-            if (1 == rand(1, 300)) {
-                BxDolDb::getInstance()->cleanMemoryAll();
-                unset($GLOBALS['bxDolClasses']);
+        try {
+            $aQueued = array_flip($this->_oDb->getLetterEmailsByCampaign($iCampaignId));
+            $aAccounts = $this->getEmailsBySegment($aCampaign['segments'], $aCampaign['is_one_per_account']);
+            foreach ($aAccounts as $aAccountInfo){
+                //--- A letter of the campaign is already queued for this email: a second run must not queue it again.
+                if (isset($aQueued[$aAccountInfo['email']]))
+                    continue;
+
+                if (!$this->_oDb->isCampaignExists($iCampaignId)) {
+                    //--- The campaign was deleted while it was being queued: the letters it has go with it.
+                    $this->_oDb->deleteCampaignData($iCampaignId);
+                    return false;
+                }
+
+                $this->sendLetter($aAccountInfo['email'], $iCampaignId, $aCustomHeaders, $aAccountInfo['account_id'], $aTemplate, true, $aCampaign['is_track_links']);
+
+                if (1 == rand(1, 300)) {
+                    BxDolDb::getInstance()->cleanMemoryAll();
+                    unset($GLOBALS['bxDolClasses']);
+                }
             }
+
+            $this->_oDb->sendCampaign($iCampaignId);
+        }
+        finally {
+            $this->_oDb->unlockCampaign($iCampaignId);
         }
 
-        $this->_oDb->sendCampaign($iCampaignId);
         return true;
     }
     
+    private function getQueueJobName($iCampaignId)
+    {
+        return $this->_aModule['name'] . '_campaign_' . (int)$iCampaignId;
+    }
     private function sendLetter($sEmail, $iCampaignId, $aCustomHeaders, $iAccountId, $aTemplate, $bAddToQueue, $bTrackKinks)
     {
-        $sLetterCode = $this->_oDb->addLetter($iCampaignId, $sEmail);
+        $sLetterCode = $this->_oDb->addLetter($iCampaignId, $sEmail, $bAddToQueue);
         
         $aMarkers = $this->addMarkers($iAccountId, $sLetterCode);
         bx_alert($this->_aModule['name'], 'user_fields', $iCampaignId, $iAccountId, array('email' => $sEmail, 'markers' => &$aMarkers, 'markers_ref' => &$aMarkers));
@@ -596,6 +672,9 @@ class BxMassMailerModule extends BxBaseModGeneralModule
     {
         $aTmp = $this->getDataForCampaign($iCampaignId);
         $aCampaign = $aTmp[2];
+        if (!$aCampaign)
+            return 0;
+
         $aAccounts = $this->getEmailsBySegment($aCampaign['segments'], $aCampaign['is_one_per_account']);
         return count($aAccounts);
     }
@@ -671,6 +750,9 @@ class BxMassMailerModule extends BxBaseModGeneralModule
     private function getDataForCampaign($iCampaignId)
     {
         $aCampaign = $this->_oDb->getCampaignInfoById($iCampaignId);
+        if (!$aCampaign)
+            return array(false, array(), false);
+
         $oEmailTemplates = BxDolEmailTemplates::getInstance();
         $aTemplate = $oEmailTemplates->parseTemplate('bx_massmailer_email', array('content' => $aCampaign['body']));
         $aTemplate['Subject'] = $aCampaign['subject'];

@@ -38,16 +38,6 @@ class BxMassMailerDb extends BxBaseModGeneralDb
         $this->query("UPDATE `" . $CNF['TABLE_CAMPAIGNS'] . "` SET `" . $CNF['FIELD_DATE_SENT'] . "` = :date_sent WHERE `" . $CNF['FIELD_ID'] . "` = :campaign_id", $aBindings);
     }
     
-    public function addEmailToSentListForCampaign($iCampaignId, $sEmailList)
-    {
-        $CNF = &$this->_oConfig->CNF;
-        $aBindings = array(
-            'campaign_id' => $iCampaignId,
-            'email_list' => $sEmailList
-        );
-        $this->query("UPDATE `" . $CNF['TABLE_CAMPAIGNS'] . "` SET `" . $CNF['FIELD_EMAIL_LIST'] . "` = CONCAT(IFNULL(`" . $CNF['FIELD_EMAIL_LIST'] . "`, ''), ',', :email_list) WHERE `" . $CNF['FIELD_ID'] . "` = :campaign_id", $aBindings);
-    }
-    
     public function getCampaignInfoById ($iCampaignId)
     {
         $CNF = &$this->_oConfig->CNF;
@@ -149,10 +139,17 @@ class BxMassMailerDb extends BxBaseModGeneralDb
         return $this->getOne($sQuery, $aBindings);
     }
     
-    public function addLetter($iCampaignId, $sEmail)
+    /**
+     * The code of a new letter. The letter is stored for a queued letter only: a test letter is not
+     * a letter of the campaign, and a recipient who got one must still get the real one.
+     */
+    public function addLetter($iCampaignId, $sEmail, $bAdd = true)
     {
         $iTime = time();
         $sCode = md5($iCampaignId . $sEmail . $iTime);
+        if (!$bAdd)
+            return $sCode;
+
         $CNF = &$this->_oConfig->CNF;
         $aBindings = array(
             'campaign_id' => $iCampaignId,
@@ -180,6 +177,10 @@ class BxMassMailerDb extends BxBaseModGeneralDb
         $aBindings = array(
             'campaign_id' => $iCampaignId
         );
+        //--- The letters of the campaign which are still waiting in the email queue. The queue has no
+        //--- campaign of its own: a queued letter carries the hash of its letter in the markers it is
+        //--- stored with, and that is what ties it to the campaign.
+        $this->query("DELETE `q` FROM `sys_queue_email` AS `q` INNER JOIN `" . $CNF['TABLE_LETTERS'] . "` AS `l` ON `q`.`params` LIKE CONCAT('%', `l`.`" . $CNF['FIELD_HASH'] . "`, '%') WHERE `l`.`" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id", $aBindings);
         $this->query("DELETE FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id", $aBindings);
         $this->query("DELETE FROM `" . $CNF['TABLE_LINKS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id", $aBindings);
         $this->query("DELETE FROM `" . $CNF['TABLE_UNSUBSCRIBE'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id", $aBindings);
@@ -212,6 +213,52 @@ class BxMassMailerDb extends BxBaseModGeneralDb
         $CNF = &$this->_oConfig->CNF;
         $sQuery = $this->prepare ("SELECT * FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_HASH'] . "` = ?", $sCode);
         return $this->getRow($sQuery);
+    }
+    
+    /**
+     * The emails which already have a letter in the campaign: the recipients a run must not queue again.
+     */
+    public function getLetterEmailsByCampaign($iCampaignId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $sQuery = "SELECT `" . $CNF['FIELD_EMAIL'] . "` FROM `" . $CNF['TABLE_LETTERS'] . "` WHERE `" . $CNF['FIELD_CAMPAIGN_ID'] . "` = :campaign_id";
+        $aEmails = $this->getColumn($sQuery, array('campaign_id' => $iCampaignId));
+
+        return $aEmails ? array_unique($aEmails) : array();
+    }
+
+    public function isCampaignExists($iCampaignId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $sQuery = "SELECT COUNT(*) FROM `" . $CNF['TABLE_CAMPAIGNS'] . "` WHERE `" . $CNF['FIELD_ID'] . "` = :campaign_id";
+
+        return (int)$this->getOne($sQuery, array('campaign_id' => $iCampaignId)) > 0;
+    }
+
+    /**
+     * The name of the lock which keeps two runs of one campaign apart. Lock names belong to the
+     * database server, not to a database, so the name carries this site's database; 64 characters
+     * at most (MySQL), so 40 hex digits of the digest: a name, not a secret.
+     */
+    protected function _campaignLockName($iCampaignId)
+    {
+        return 'bx_massmailer_' . substr(hash('sha256', BX_DATABASE_NAME . "\0" . (int)$iCampaignId), 0, 40);
+    }
+
+    /**
+     * Take the campaign's lock for this connection: the server lets it go when the connection ends,
+     * however the run ended, so a run which died does not keep the campaign from being queued again.
+     * @param int $iWait seconds to wait for it
+     * @return bool whether this connection holds it now (also when it already did)
+     */
+    public function lockCampaign($iCampaignId, $iWait = 0)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(:name, :wait)", array('name' => $this->_campaignLockName($iCampaignId), 'wait' => (int)$iWait)) === 1;
+    }
+
+    public function unlockCampaign($iCampaignId)
+    {
+        return (int)$this->getOne("SELECT RELEASE_LOCK(:name)", array('name' => $this->_campaignLockName($iCampaignId))) === 1;
     }
     
     public function addLink($sLetterHash, $sLink, $sTitle, $iCampaignId)

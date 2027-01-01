@@ -166,7 +166,11 @@ class BxDolApiTokens
      */
     public static function revoke($iId, $iAccountId)
     {
-        return BxDolApiQuery::getInstance()->deleteToken($iId, $iAccountId);
+        if (!BxDolApiQuery::getInstance()->deleteToken($iId, $iAccountId))
+            return false;
+
+        BxDolAgentMark::onDisconnect($iAccountId, ['personal_id' => $iId]);
+        return true;
     }
 
     public static function revokeAll($iAccountId)
@@ -175,8 +179,9 @@ class BxDolApiTokens
     }
 
     /**
-     * The block of account settings > Connectors: where to connect, and the signed-in account's tokens
-     * (the grid sys_grid_api_tokens). Studio > Agents > Connectors draws its own (BxBaseStudioAgents).
+     * The block of account settings > Connectors: how to connect an assistant, the account's assistants, and under
+     * "Advanced" its tokens (the grid sys_grid_api_tokens) and the other apps and sites it signed in to. Studio >
+     * Agents > Connectors draws its own (BxBaseStudioAgents).
      * @param BxDolTemplate|null $oTemplate the template the grid and its popups are drawn with
      */
     public static function getBlockCode($oTemplate = null)
@@ -191,34 +196,103 @@ class BxDolApiTokens
         if (!$oGrid)
             return '';
 
-        // the apps the account connected with OAuth (an AI assistant that signed in, the desktop app)
+        // the apps (NEO) draw the page themselves
+        if (bx_is_api())
+            return [bx_api_get_block('connectors', self::getBlockDataAPI())];
+
+        // the other sites and apps the account signed in to with OAuth, without the assistants listed above them
         $bOAuth = BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth');
         $mixedApps = $bOAuth ? bx_srv('bx_oauth', 'connected_apps') : '';
-
-        // the apps (NEO): what it is for and where to connect, then the grid
-        if (bx_is_api())
-            return array_merge([
-                bx_api_get_block('msg', BxDolMcpServer::isEnabled() ? self::getInfoText() . ' ' . _t('_sys_api_tokens_txt_mcp_url') . ': ' . self::getMcpUrl() : self::getInfoText()),
-                bx_api_get_block('grid', $oGrid->getCodeAPI()),
-            ], is_array($mixedApps) ? $mixedApps : []);
+        // the assistants, signed in or with a token: their names, who sees them on what they add, and disconnecting
+        $mixedAgents = BxDolAgentMark::getBlockCode($oTemplate);
 
         if (!$oTemplate)
             $oTemplate = BxDolTemplate::getInstance();
 
+        $bMcp = BxDolMcpServer::isEnabled();
         return $oTemplate->parseHtmlByName('api_tokens_info.html', [
             'txt_info' => self::getInfoText(),
-            'txt_mcp_url' => _t('_sys_api_tokens_txt_mcp_url'),
-            'txt_copy' => _t('_sys_api_tokens_btn_copy'),
-            'mcp_url' => bx_html_attribute(self::getMcpUrl()),
-            'clients' => BxDolMcpServer::isEnabled() ? self::getMcpClientsCode($oTemplate) : '',
+            'clients' => $bMcp ? self::getMcpClientsCode($oTemplate) : '',
+            'agents' => $mixedAgents,
+            // while the MCP server is off the page is there for the tokens to revoke
+            'open' => $bMcp ? '' : 'open="open"',
+            'txt_advanced' => _t('_sys_connectors_txt_advanced'),
+            'txt_tokens' => _t('_sys_connectors_txt_tokens'),
+            'txt_tokens_info' => _t('_sys_connectors_txt_tokens_info'),
             'grid' => $oGrid->getCode(),
             'apps' => is_string($mixedApps) ? $mixedApps : '',
         ]);
     }
 
     /**
-     * What Connectors says first: how to connect an assistant (an operator's tools too), or, while the MCP server is
-     * off, that it is (and to an operator, where to turn it on).
+     * The same block for the apps (NEO), as plain texts and lists. Adding and revoking a token, renaming, showing and
+     * disconnecting an assistant are the actions of the grids it names.
+     */
+    public static function getBlockDataAPI()
+    {
+        $iAccountId = (int)getLoggedId();
+        $bMcp = BxDolMcpServer::isEnabled();
+
+        $aTokens = [];
+        foreach (BxDolApiQuery::getInstance()->getTokensByAccount($iAccountId) as $aToken) {
+            $iExpires = (int)$aToken['expires'];
+            $iProfileId = (int)$aToken['profile_id'];
+            $oProfile = $iProfileId ? BxDolProfile::getInstance($iProfileId) : false;
+
+            $aTokens[] = [
+                'id' => (int)$aToken['id'],
+                'title' => $aToken['title'],
+                'hint' => self::PREFIX . '...' . $aToken['hint'],
+                'last_used' => (int)$aToken['last_used'],
+                'expires' => $iExpires,
+                'expired' => $iExpires && $iExpires <= time(),
+                // only a token kept to one profile names it
+                'profile' => $iProfileId ? ($oProfile ? $oProfile->getDisplayName() : _t('_sys_api_tokens_txt_profile_gone')) : '',
+            ];
+        }
+
+        return [
+            'info' => self::getInfoText(),
+            'txt_copy' => _t('_sys_api_tokens_btn_copy'),
+            'clients' => $bMcp ? [
+                [
+                    'name' => 'web',
+                    'title' => _t('_sys_api_mcp_clients_txt_web_title'),
+                    'for' => _t('_sys_api_mcp_clients_txt_web_for'),
+                    'text' => _t('_sys_api_mcp_clients_txt_web'),
+                    'value' => self::getMcpUrl(),
+                ],
+                [
+                    'name' => 'app',
+                    'title' => _t('_sys_api_mcp_clients_txt_app_title'),
+                    'for' => _t('_sys_api_mcp_clients_txt_app_for'),
+                    'text' => _t('_sys_api_mcp_clients_txt_any'),
+                    'value' => self::getMcpPrompt(),
+                ],
+            ] : [],
+            'agents' => BxDolAgentMark::getBlockDataAPI(),
+            'txt_advanced' => _t('_sys_connectors_txt_advanced'),
+            // while the MCP server is off the page is there for the tokens to revoke
+            'open' => !$bMcp,
+            'tokens' => [
+                'object' => 'sys_grid_api_tokens',
+                'title' => _t('_sys_connectors_txt_tokens'),
+                'info' => _t('_sys_connectors_txt_tokens_info'),
+                'txt_add' => _t('_sys_api_tokens_btn_add'),
+                'txt_revoke' => _t('_sys_api_tokens_btn_revoke'),
+                'txt_last_used' => _t('_sys_api_tokens_txt_last_used'),
+                'txt_never_used' => _t('_sys_api_tokens_txt_never_used'),
+                'txt_expires' => _t('_sys_api_tokens_txt_expires'),
+                'txt_expired' => _t('_sys_api_tokens_txt_expired'),
+                'items' => $aTokens,
+            ],
+            'apps' => BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth') ? bx_srv('bx_oauth', 'connected_apps') : [],
+        ];
+    }
+
+    /**
+     * What Connectors says first: what a connected assistant can do (an operator's tools too), or, while the MCP
+     * server is off, that it is (and to an operator, where to turn it on).
      */
     public static function getInfoText()
     {
@@ -262,42 +336,16 @@ class BxDolApiTokens
     }
 
     /**
-     * The name an editor (Cursor, VS Code) shows for the site's server: the site's title and its host,
-     * "My Community (example-com)"; the host alone when the site has no title.
+     * What a person tells any assistant, so that it connects itself (BxDolMcpServer::serveGuide).
      */
-    public static function getMcpServerTitle()
+    public static function getMcpPrompt()
     {
-        $sHost = self::getMcpHostName();
-        $sTitle = trim(strip_tags((string)getParam('site_title')));
-        $sTitle = get_mb_substr($sTitle, 0, 60);
-        return $sTitle !== '' ? $sTitle . ' (' . $sHost . ')' : $sHost;
+        return _t('_sys_api_mcp_clients_txt_prompt', BxDolMcpServer::getGuideUrl());
     }
 
     /**
-     * Ways to add the site's MCP server to the AI clients that can be told what to add: a command to run (it then
-     * opens the sign-in) or an install link. Claude and ChatGPT on the web take the URL in their settings.
-     * @return array ['commands' => [title => command], 'links' => [title => URL]]
-     */
-    public static function getMcpClients()
-    {
-        $sUrl = self::getMcpUrl();
-        $sName = self::getMcpServerName();
-        $sTitle = self::getMcpServerTitle();
-
-        return [
-            'commands' => [
-                'Claude Code' => 'claude mcp add --transport http ' . $sName . ' ' . $sUrl,
-                'Codex' => 'codex mcp add ' . $sName . ' --url ' . $sUrl . ' && codex mcp login ' . $sName,
-            ],
-            'links' => [
-                'Cursor' => 'cursor://anysphere.cursor-deeplink/mcp/install?name=' . rawurlencode($sTitle) . '&config=' . rawurlencode(base64_encode(json_encode(['url' => $sUrl], JSON_UNESCAPED_SLASHES))),
-                'VS Code' => 'vscode:mcp/install?' . rawurlencode(json_encode(['name' => $sTitle, 'type' => 'http', 'url' => $sUrl], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
-            ],
-        ];
-    }
-
-    /**
-     * The "Connect an assistant" part of Connectors: getMcpClients() as fields to copy and buttons.
+     * How to connect an assistant, in Connectors: the address for those on the web, which take it in their settings,
+     * and a message for those on the person's computer, which then connect themselves.
      * @param BxDolTemplate|null $oTemplate the site's or Studio's
      */
     public static function getMcpClientsCode($oTemplate = null)
@@ -305,31 +353,16 @@ class BxDolApiTokens
         if (!$oTemplate)
             $oTemplate = BxDolTemplate::getInstance();
 
-        $aClients = self::getMcpClients();
-
-        $aCommands = [];
-        $i = 0;
-        foreach ($aClients['commands'] as $sTitle => $sCommand)
-            $aCommands[] = [
-                'cmd_id' => 'sys-api-mcp-client-' . (++$i),
-                'cmd_title' => bx_process_output($sTitle),
-                'command' => bx_html_attribute($sCommand),
-                'txt_copy' => _t('_sys_api_tokens_btn_copy'),
-            ];
-
-        $aLinks = [];
-        foreach ($aClients['links'] as $sTitle => $sLink)
-            $aLinks[] = [
-                'link_href' => bx_html_attribute($sLink),
-                'link_label' => bx_process_output(_t('_sys_api_mcp_clients_btn_add_to', $sTitle)),
-            ];
-
         return $oTemplate->parseHtmlByName('api_mcp_clients.html', [
-            'txt_title' => _t('_sys_api_mcp_clients_txt_title'),
-            'txt_command' => _t('_sys_api_mcp_clients_txt_command'),
+            'txt_web_title' => _t('_sys_api_mcp_clients_txt_web_title'),
+            'txt_web_for' => _t('_sys_api_mcp_clients_txt_web_for'),
             'txt_web' => _t('_sys_api_mcp_clients_txt_web'),
-            'bx_repeat:commands' => $aCommands,
-            'bx_repeat:links' => $aLinks,
+            'txt_app_title' => _t('_sys_api_mcp_clients_txt_app_title'),
+            'txt_app_for' => _t('_sys_api_mcp_clients_txt_app_for'),
+            'txt_any' => _t('_sys_api_mcp_clients_txt_any'),
+            'txt_copy' => _t('_sys_api_tokens_btn_copy'),
+            'prompt' => bx_html_attribute(self::getMcpPrompt()),
+            'mcp_url' => bx_html_attribute(self::getMcpUrl()),
         ]);
     }
 }

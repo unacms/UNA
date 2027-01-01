@@ -1120,6 +1120,29 @@ what the site is and how to sign in.
   not contact are left out when it starts (422 when nobody is left). `POST /uploads` purposes
   of other modules come from endpoint classes that define `apiV2UploadStorages()` and
   `apiV2UploadAllowed($sPurpose)` (`BxDolApiV2Router::hooks`).
+- Chats (tag `chats`, `BxMessengerApiV2`, only while the Messenger module is enabled): the
+  viewer's Messenger chats, for the MCP server's tools first. Both Messenger and Conversations may be
+  on, so nothing here shares a name with Conversations: `Chat`, `ChatMessage`, purpose `chat_message`.
+  A chat exists only for those in it (404 for others). Everything goes through the module's own
+  functions, so notifications, socket events and permissions are the site's:
+  - `GET /chats` is the module's own list (`getMyLots`); `q` searches it by title and participants'
+    names. `kind` is `direct`, `group`, `community` (a page's or group's chat) or `broadcast`, which
+    takes no messages here. `participants` has 50 at most, `participants_count` counts all.
+  - `POST /chats` sends the first message (`sendMessage` with participants): without a `title` the
+    same people's chat is used again. Each recipient is checked (`onCheckContact`, and friends only
+    where the site says so); one who may not be written to is 422 on `recipient_ids[i]` and nothing is
+    sent, unlike Conversations, which leaves such people out.
+  - `GET /chats/{id}/messages` is newest first by a keyset cursor, replies among the others, whatever
+    the chat's "replies in threads" setting; `q` searches the text (`findInHistory`, by offset). It
+    marks nothing as read: `POST /chats/{id}/read` does.
+  - `POST /chats/{id}/messages`: `body` (plain text), `reply_to_id` (a message of the same chat, else
+    422), `media_ids` (uploads of `chat_message`, any type the storage takes, up to the module's
+    limit). The chat's settings and the contact check may refuse it (403).
+  - `PATCH` and `DELETE /chats/{id}/messages/{message_id}` are for one's own messages only
+    (`can_edit`, `can_delete`), where the module's setting lets people change them. Moderating others'
+    messages is left to the site. A deleted message goes for everyone, with its files.
+  - `PUT` and `DELETE .../reaction` use the reactions of the apps (`bx_messenger_jots_rvotes`), as NEO
+    does. The emoji of the site's own Messenger page are kept apart by the module and are not here.
 - Discussions (tag `discussions`, `BxForumApiV2`, only while the Discussions module, bx_forum,
   is enabled). A `Discussion` is an entry of the module: `title` (text as typed, a `<`
   included), `body` (plain text) and `body_html` (the site's HTML), `summary` (the start of the
@@ -1523,6 +1546,15 @@ once a minute), a few hundred once after a change.
   answers 401; consenting again without the box lets an OAuth grant follow the current profile
   again, and disconnecting the app forgets it.
 
+**Which assistant did it.** What a tool call of the MCP server adds (a chat message, a task, a
+comment, a task's claim) stays the person's own and is marked with the assistant's connection:
+`agent` of ChatMessage, Task, Comment and TaskClaim (`name`, `public`), null for what no assistant
+added. Each connection of an account is a row of `sys_agents_clients`, which the person names in
+account settings > Connectors, from the moment it connects. Only they see its marks until they turn "Show to others" on there;
+the choice is kept in each mark (`sys_agents_marks`), so it changes nothing added before. Requests
+to API v2 itself leave no marks, with a token or without. See `BxDolAgentMark`; a module marks its
+own records with `BxDolAgentMark::add()` after the insert, and removes them with `remove()`.
+
 Native apps sign in with the authorization code flow and PKCE (S256) in the system browser, and
 get the code back on a loopback port (RFC 8252). `bx_oauth` has the client `una-desktop` (no
 secret) built in for this (`BxOAuthUserCredentialsStorage::NATIVE_APP_CLIENTS`: its title, its
@@ -1564,7 +1596,7 @@ the refresh token (`token_type_hint=refresh_token`) and then the access token at
 `/api/mcp` (`api_mcp.php`, `BxDolMcpServer`) is a Model Context Protocol server (protocol
 `2026-07-28`, the version `tools/` speaks too) for AI assistants: one JSON-RPC message per POST,
 answered as JSON; a notification gets 202. It has its own switch, `sys_mcp_enable` (Studio >
-Agents > Settings, off as installed; 503 while off), apart from API v2's: it runs API v2's
+Agents > Settings, on in a new install; 503 while off), apart from API v2's: it runs API v2's
 operations inside itself, with no `/api/v2` open. It needs a token: a personal access token or an
 OAuth one with the `api` scope (401 with `WWW-Authenticate` otherwise; the session cookie is not
 taken). It answers `initialize`, `server/discover`, `tools/list`, `tools/call` and `ping`. Its
@@ -1597,6 +1629,28 @@ access token is for developer tools that can't sign in.
 Clients of the versions before `2026-07-28` open with `initialize` and send no `_meta`; the server
 answers them too (`2025-11-25`, `2025-06-18`, `2025-03-26`, the `MCP-Protocol-Version` header), with
 no session.
+
+**No web server setup.** `.htaccess`, `scripts/Caddyfile` and `scripts/docker-compose/nginx.conf` have
+rewrites for `/api/mcp` and the two `/.well-known/` documents. On a server without them, `r.php`, which
+gets every path that is no file, answers them too. The file itself (`/api_mcp.php`) is an address as
+well; its metadata names that address, since a client refuses metadata for another one.
+
+**The guide.** `/api/mcp` opened with GET (`template/api_mcp_guide.html`, Markdown; a GET that accepts
+`text/event-stream` gets 405, and `api_mcp.php?_guide=1` answers too) tells an assistant how to
+connect to this site, with its address, by signing in or with a token, and how the modules' tools work.
+Connectors gives people the line to send to theirs. The starter set of the installer has `bx_oauth`, for
+signing in.
+
+The server's `instructions` are short and hold for every tool: whose name it acts in, paging, and to show
+the recipient and the text before sending. What a tool does is in its own description, so a module's
+new operations need nothing here. Only a module whose tools make one procedure adds a few lines with
+`apiV2McpInstructions()` in its ApiV2 class (Tasks: claim, ask, finish; the guide for people is
+[tasks-board.md](tasks-board.md)). Clients cut a long text, so keep it all under 3000 characters.
+
+**Files.** A message can't carry a file, so the `createUploadLink` tool (with the upload's `purpose`)
+answers a link to `api_mcp.php?_up=<key>` and a `curl` command: the file is POSTed there as
+multipart/form-data `file`, once, within ten minutes, with no token. It runs POST /uploads as the
+profile that asked (API v2 may be off) and answers its Media, whose `id` goes in `media_ids`.
 
 The tools act as the token's account, so the site's permission checks decide what they may do:
 

@@ -79,6 +79,7 @@ export default function GridModals() {
                             payment_type={stripeCheckout.payment_type}
                             seller_id={stripeCheckout.seller_id}
                             items={stripeCheckout.items}
+                            onClose={() => closeStripe()}
                         />
                     </View>
                 </Modal>

@@ -94,6 +94,9 @@ class BxTasksConfig extends BxBaseModTextConfig
             'FIELD_EXPIRED' => 'expired',
             'FIELD_COMPLETED' => 'completed',
             'FIELD_CLAIMED_BY' => 'claimed_by',
+            // whose assistant claimed a task (BxDolAgentMark): a mark of its own, besides the task's
+            'MARK_CLAIM' => $aModule['db_prefix'] . 'claims',
+            'FIELD_QUESTION' => 'question', // the comment whose answer the task waits for
             'FIELD_LEASE_UNTIL' => 'lease_until',
             'FIELD_ANONYMOUS' => 'anonymous',
             'FIELD_ALLOW_COMMENTS' => 'allow_comments',
