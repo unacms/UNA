@@ -27,18 +27,20 @@
             id, role: 'group', 'aria-label': _t('_sys_reorder'),
             class: 'bx-def-color-bg-block bx-def-border-block bx-def-round-corners bx-def-padding-sec bx-def-shadow'
         }).hide().appendTo(document.body);
+        const actions = $('<div>', {class: 'flex flex-col gap-2'}).appendTo(popup);
         function add(label, delta) {
             $('<button>', {type: 'button', class: 'bx-btn bx-btn-small', text: _t(label)})
                 .on('click', function () {
                     popup.dolPopupHide();
                     move(delta);
-                }).appendTo(popup);
+                }).appendTo(actions);
         }
         if (canMoveEarlier)
             add('_sys_move_earlier', -1);
         if (canMoveLater)
             add('_sys_move_later', 1);
         bx_menu_popup_inline('#' + id, handle, {
+            pointer: {flip: true},
             onHide: function () {
                 popup.remove();
             }

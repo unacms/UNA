@@ -90,6 +90,7 @@ class PreloaderJqueryUiTest extends BxDolTestCase
             $this->assertStringNotContainsString('bx_jquery_ui(', $source, $file);
         }
 
+        $this->assertStringNotContainsString('$this->addCssJsUiSortable()', self::read('template/scripts/BxBaseFormView.php'));
         $package = json_decode(self::read('package.json'), true);
         $this->assertArrayHasKey('sortablejs', $package['dependencies']);
         $this->assertStringContainsString('node_modules/sortablejs/Sortable.min.js', $package['scripts']['build:sortablejs']);

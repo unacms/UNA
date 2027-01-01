@@ -17,7 +17,7 @@ test('Grid, uploader and Media controls keep their PHP request formats', async (
         const area = document.createElement('div');
         area.id = 'order-test';
         area.innerHTML = '<table id="bx-grid-table-test_grid"><tbody></tbody></table><div id="files"></div><div id="media"></div>';
-        document.body.prepend(area);
+        document.body.replaceChildren(area);
         const rows = area.querySelector('tbody');
         for (const id of [7, 12, 31]) {
             const row = rows.insertRow();
@@ -31,6 +31,10 @@ test('Grid, uploader and Media controls keep their PHP request formats', async (
         grid._sObject = 'test_grid';
         grid.blink = () => {};
         grid.action = (action, data, query) => window.saved.push([action, query]);
+        window.rebindGrid = () => {
+            grid._sIdTable = 'bx-grid-table-test_grid';
+            grid.sortable();
+        };
         grid.sortable();
         grid.sortable();
         // AG Grid uses a hidden div for selection instead of a table.
@@ -69,6 +73,7 @@ test('Grid, uploader and Media controls keep their PHP request formats', async (
 
     await page.waitForFunction(() => window.Sortable?.get(document.querySelector('#order-test tbody')));
     const handle = page.locator('#test_grid_row_7 .bx-grid-drag-handle');
+    await page.evaluate(() => window.rebindGrid());
     await handle.press('ArrowUp');
     await handle.press('ArrowDown');
     await expect(handle).toBeFocused();
@@ -80,6 +85,21 @@ test('Grid, uploader and Media controls keep their PHP request formats', async (
         ['reorder_ghosts', '19', ['7', '31', '12']],
         ['reorder_ghosts', '19', ['12', '7', '31']],
     ]);
+    // The second handle has both actions. Open it against the viewport edge.
+    await handle.evaluate(el => Object.assign(el.style, {
+        position: 'fixed', bottom: '0', left: '50%',
+    }));
+    await handle.click();
+    const earlier = page.getByRole('button', {name: 'Move earlier'});
+    const later = page.getByRole('button', {name: 'Move later'});
+    await expect(earlier).toBeVisible();
+    await expect(later).toBeVisible();
+    await expect.poll(async () => {
+        const first = await earlier.boundingBox();
+        const last = await later.boundingBox();
+        return first && last && first.y + first.height < last.y && last.y + last.height <= (await handle.boundingBox()).y;
+    }).toBeTruthy();
+    await page.keyboard.press('Escape');
     expect(requests).toHaveLength(1);
     expect(await page.evaluate(() => {
         const body = document.querySelector('#order-test tbody');
