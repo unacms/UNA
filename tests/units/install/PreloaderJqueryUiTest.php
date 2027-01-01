@@ -52,7 +52,7 @@ class PreloaderJqueryUiTest extends BxDolTestCase
 
     public function testNoCodeAsksForAFileTheBuildDoesNotMake(): void
     {
-        foreach (['modules/boonex/classes/classes/BxClssModule.php', 'modules/boonex/antispam/classes/BxAntispamGridIpTable.php', 'modules/boonex/se_migration/classes/BxSEMigStudioPage.php', 'modules/boonex/dolphin_migration/classes/BxDolMStudioPage.php'] as $sFile) {
+        foreach (['modules/boonex/antispam/classes/BxAntispamGridIpTable.php', 'modules/boonex/se_migration/classes/BxSEMigStudioPage.php', 'modules/boonex/dolphin_migration/classes/BxDolMStudioPage.php'] as $sFile) {
             $s = self::read($sFile);
             $this->assertStringNotContainsString('jquery-ui.custom.min.js', $s, $sFile);
             $this->assertStringContainsString("'jquery-ui/jquery-ui.min.js'", $s, $sFile);
@@ -70,6 +70,14 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $s = self::read('inc/js/functions.js');
         $this->assertStringContainsString('function bx_jquery_ui (fCallback)', $s);
         $this->assertStringContainsString("bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);", $s);
+    }
+
+    public function testCourseListsUseOnDemandReordering(): void
+    {
+        $this->assertStringNotContainsString('jquery-ui/', self::read('modules/boonex/classes/classes/BxClssModule.php'));
+        $source = self::read('modules/boonex/classes/js/main.js');
+        $this->assertStringContainsString('bx_reorder(', $source);
+        $this->assertStringNotContainsString('.sortable(', $source);
     }
 
     public function testGridsAndUploadersUseTheOnDemandReorderControl(): void

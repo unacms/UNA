@@ -2,6 +2,16 @@
     'use strict';
 
     let sequence = 0;
+    const groups = new WeakMap();
+
+    // Share a group only between the actual lists supplied by this editor.
+    function groupFor(lists) {
+        if (!lists)
+            return;
+        if (!groups.has(lists))
+            groups.set(lists, 'bx-reorder-group-' + (++sequence));
+        return groups.get(lists);
+    }
 
     // Sortable keeps a registry of containers. Release it on jQuery removal,
     // including when a grid replaces the table or a form popup is discarded.
@@ -40,18 +50,29 @@
             const container = this;
             const list = $(container);
             const items = () => list.children(options.item);
+            const connected = options.connected || [];
+            const adjacent = delta => connected[connected.indexOf(container) + delta];
+
             function move(handle, delta) {
                 const row = $(handle).closest(options.item);
-                const index = items().index(row);
-                const target = index + delta;
-                if (index < 0 || target < 0 || target >= items().length)
+                const rows = items();
+                const index = rows.index(row);
+                if (index < 0 || list.data('dolReorder') !== options)
                     return;
 
-                const neighbor = items().eq(target);
-                if (delta < 0)
-                    row.insertBefore(neighbor);
+                const target = index + delta;
+                if (target < 0 || target >= rows.length) {
+                    const next = adjacent(delta);
+                    if (!next?.isConnected)
+                        return;
+                    if (delta < 0)
+                        row.appendTo(next);
+                    else
+                        row.prependTo(next);
+                } else if (delta < 0)
+                    row.insertBefore(rows.eq(target));
                 else
-                    row.insertAfter(neighbor);
+                    row.insertAfter(rows.eq(target));
                 handle.focus();
                 options.save(row);
             }
@@ -71,8 +92,10 @@
 
                 const rows = items();
                 const index = rows.index($(this).closest(options.item));
-                if (index >= 0 && rows.length > 1 && this.getAttribute('aria-expanded') !== 'true')
-                    menu(this, delta => move(this, delta), index > 0, index < rows.length - 1);
+                const earlier = index > 0 || adjacent(-1);
+                const later = index < rows.length - 1 || adjacent(1);
+                if (index >= 0 && (earlier || later) && this.getAttribute('aria-expanded') !== 'true')
+                    menu(this, delta => move(this, delta), earlier, later);
             });
 
             // Reloading a grid or restoring more files can initialize the same container again.
@@ -81,13 +104,14 @@
                 if (!container.isConnected || list.data('dolReorder') !== options)
                     return;
                 list.on('dolReorderCleanup.dolReorder', function () {});
+                const save = event => options.save($(event.item));
                 Sortable.create(container, {
+                    group: groupFor(options.connected),
                     draggable: '> ' + options.item,
                     handle: options.handle,
                     chosenClass: options.dragging,
-                    onUpdate: function (event) {
-                        options.save($(event.item));
-                    }
+                    onUpdate: save,
+                    onAdd: save
                 });
             }
             if (window.Sortable?.get)

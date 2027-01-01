@@ -391,7 +391,7 @@ class BxClssModule extends BxBaseModTextModule
         $this->_oTemplate->addCss('main.css');
         $this->_oTemplate->addJs('main.js');
         if ($bAdmin)
-            $this->_oTemplate->addJs('jquery-ui/jquery-ui.min.js');
+            $this->_oTemplate->addJsTranslation(['_sys_reorder', '_sys_move_earlier', '_sys_move_later', '_sys_txt_error_occured']);
 
         return $this->_oTemplate->parseHtmlByName('classes_in_context.html', array(
             'form' => $aModules ? $oForm->getCode() : MsgBox(_t('_Empty')),

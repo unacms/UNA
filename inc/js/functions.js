@@ -3224,9 +3224,16 @@ function bx_jquery_ui (fCallback)
 function bx_reorder(container, options) {
     if (!container)
         return;
+    const list = $(container);
+    if (!options) {
+        list.off('.dolReorder').removeData('dolReorder');
+        return;
+    }
+    // Done or a second initialization can supersede a pending script load.
+    list.data('dolReorder', options);
     const init = () => {
-        if (container.isConnected)
-            $(container).dolReorder(options);
+        if (container.isConnected && list.data('dolReorder') === options)
+            list.dolReorder(options);
     };
     if ($.fn.dolReorder)
         init();
