@@ -275,16 +275,20 @@ export function Conductor({
 
     // Only the URL tab is hydrated up front; the rest load their page JSON the
     // first time they are selected.
-    const loadTab = useEffectEvent((selectedIndex) => {
+    const loadTab = useEffectEvent((selectedIndex, signal) => {
         // The same-origin proxy can ask UNA for the first rows with the tab.
         // Direct cross-origin API hosts may not allow the extra header.
         const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
             && appSetting('config', 'use_proxy_web') ? { ts } : undefined
-        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab, tier, signal)
     })
     useEffect(() => {
-        loadTab(index)
-    }, [index])
+        if (!hydrated) return
+        // In-flight requests may be shared. Discard only this consumer's stale result.
+        const controller = new AbortController()
+        loadTab(index, controller.signal)
+        return () => controller.abort()
+    }, [index, hydrated, tier, activeRoute?.link])
     // `reset_routes`: the named tabs load again when opened.
     useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
     useConductorCounters({ menuObject: menu?.object, setRoutes })

@@ -32,3 +32,12 @@ export function withoutHiddenOn(shown: boolean | Tier[], hiddenOn: unknown, isAp
     if (left.length === TIERS.length) return true;
     return left.length ? left : false;
 }
+
+/** SSR and older servers send every width. A measured web tab needs another
+ * request only where a block omitted from that response becomes visible. */
+export function tabPageRequest(link: string, loaded: boolean, reloadOn?: unknown, screen?: string): string | null {
+    const measured = screen === 'phone' || screen === 'tablet' || screen === 'desktop';
+    if (loaded && (!measured || !Array.isArray(reloadOn) || !reloadOn.includes(screen))) return null;
+    const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link;
+    return measured ? path + '&neo_screen=' + screen : path;
+}

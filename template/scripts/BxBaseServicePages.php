@@ -446,6 +446,8 @@ class BxBaseServicePages extends BxDol
     protected function _getByRequest($sType, $sRequest, $sBlocks = '', $sParams = '')
     {
         $mixed = null;
+        // Read the transport hint before merging the page's own query string.
+        $sScreen = $sType === 'page' ? ($_GET['neo_screen'] ?? '') : '';
 
         if(($sK = 'page') && substr_count($sRequest, $sK . '/') > 0) {
             $_GET['i'] = str_replace($sK . '/', '', $sRequest);
@@ -485,7 +487,9 @@ class BxBaseServicePages extends BxDol
             if(!empty($sBlocks))
                 $aBlocks = explode(',', $sBlocks);
 
-            $aResult = $oPage->{'get' . bx_gen_method_name($sType) . 'API'}($aBlocks);
+            $aResult = $sScreen && $oPage instanceof BxBasePage
+                ? $oPage->getPageForScreenAPI($aBlocks, $sScreen)
+                : $oPage->{'get' . bx_gen_method_name($sType) . 'API'}($aBlocks);
 
             $aExtras = array_merge($aExtras, [
                 'page' => $oPage,

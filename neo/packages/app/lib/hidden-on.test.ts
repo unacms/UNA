@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isHiddenOn, withoutHiddenOn } from './hidden-on.ts';
+import { isHiddenOn, withoutHiddenOn, tabPageRequest } from './hidden-on.ts';
 
 test('nothing hidden keeps what shows', () => {
     assert.equal(withoutHiddenOn(true, false, false), true);
@@ -37,4 +37,23 @@ test('a menu item hidden on the mobile app is hidden in the apps only', () => {
     assert.equal(isHiddenOn(['mobile-app'], 'tablet', true), true);
     assert.equal(isHiddenOn(['mobile-app'], 'phone', false), false);
     assert.equal(isHiddenOn(['desktop', 'mobile-app'], 'desktop', false), true);
+});
+
+test('tab requests separate measured widths and leave native requests unchanged', () => {
+    const link = 'page/discussions&params[]=&params[]={"page":2}';
+    const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link;
+    assert.equal(tabPageRequest(link, false), path);
+    assert.equal(tabPageRequest(link, false, null, 'mobile-app'), path);
+    for (const screen of ['phone', 'tablet', 'desktop']) {
+        assert.equal(tabPageRequest(link, false, null, screen), path + '&neo_screen=' + screen);
+        assert.equal(tabPageRequest(link, true, undefined, screen), null);
+    }
+});
+
+test('only reload a loaded tab when an omitted block becomes visible', () => {
+    assert.equal(tabPageRequest('page/discussions', true, ['phone'], 'tablet'), null);
+    assert.equal(tabPageRequest('page/discussions', true, ['phone'], 'desktop'), null);
+    assert.ok(tabPageRequest('page/discussions', true, ['phone'], 'phone')?.endsWith('&neo_screen=phone'));
+    assert.equal(tabPageRequest('page/discussions', true, 'phone', 'phone'), null);
+    assert.equal(tabPageRequest('page/discussions', true, ['phone']), null);
 });

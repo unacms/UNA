@@ -32,6 +32,10 @@ class BxBasePage extends BxDolPage
 
     protected $_bSubPage = false;
 
+    private const WEB_SCREENS = ['phone', 'tablet', 'desktop'];
+    private $_sWebScreen = '';
+    private $_aReloadOn = [];
+
     protected $_aMetaImages = []; //--- Size and twitter card of page meta images by url, @see _getMetaImage
 
     public function __construct ($aObject, $oTemplate)
@@ -2428,6 +2432,30 @@ class BxBasePage extends BxDolPage
         return false;
     }
 
+    /**
+     * A web tab opened after hydration knows its screen. Keep the usual page overrides
+     * and restore the instance for any other caller in the same request.
+     */
+    public function getPageForScreenAPI($aBlocks, $sScreen)
+    {
+        if (!in_array($sScreen, self::WEB_SCREENS, true) || BxDolSplash::getPlatformFromRequest() !== 'web')
+            return $this->getPageAPI($aBlocks);
+
+        $sPrevious = $this->_sWebScreen;
+        $aPrevious = $this->_aReloadOn;
+        try {
+            $this->_sWebScreen = $sScreen;
+            $this->_aReloadOn = [];
+            $aPage = $this->getPageAPI($aBlocks);
+            if ($this->_aReloadOn && isset($aPage['elements']))
+                $aPage['reload_on'] = array_values($this->_aReloadOn);
+            return $aPage;
+        } finally {
+            $this->_sWebScreen = $sPrevious;
+            $this->_aReloadOn = $aPrevious;
+        }
+    }
+
     public function getPageAPI ($aBlocks = [])
     {
         if(!defined('BX_API_PAGE'))
@@ -2863,6 +2891,17 @@ class BxBasePage extends BxDolPage
                 if(!$this->_isVisibleBlock($aBlock)) {
                     unset($aCells[$sKey][$i]);
                     continue;
+                }
+
+                // Only a whole-block visibility rule can suppress the service. A title,
+                // background or padding rule still needs the content at every width.
+                if ($this->_sWebScreen && !empty($aBlock['hidden_on'])) {
+                    $aHidden = self::getHiddenOnNamesAPI($aBlock['hidden_on']);
+                    if (in_array($this->_sWebScreen, $aHidden, true)) {
+                        $this->_aReloadOn += array_diff(self::WEB_SCREENS, $aHidden);
+                        unset($aCells[$sKey][$i]);
+                        continue;
+                    }
                 }
 
                 $this->processPageBlock($aCells[$sKey][$i], true);
