@@ -15,6 +15,8 @@ require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
  */
 class BxBasePage extends BxDolPage
 {
+    private const WEB_SCREENS = ['phone', 'tablet', 'desktop'];
+
     protected $_oTemplate;
 
     protected $_sStorage; //--- Storage object for page's images like custom cover, HTML block attachments, etc.
@@ -3081,18 +3083,27 @@ class BxBasePage extends BxDolPage
         return ((int)($aBlock['hidden_on'] ?? 0) & (1 << (BX_DB_HIDDEN_MOBILE - 1))) && $this->isNexusApp();
     }
 
+    private function visibleBlockScreens($aBlock)
+    {
+        if ($this->isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
+            return [];
+        }
+
+        return array_diff(self::WEB_SCREENS, self::getHiddenOnNamesAPI($aBlock['hidden_on'] ?? 0));
+    }
+
     /** Studio width rules apply to the whole block, independently of its design box and app visibility. */
     protected function getWebBlockCode(&$aBlock)
     {
         if (!empty($aBlock['hidden_on'])) {
-            $aScreens = ['phone', 'tablet', 'desktop'];
-            $aVisible = array_diff($aScreens, self::getHiddenOnNamesAPI($aBlock['hidden_on']));
-            if (!$aVisible || $this->isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
+            $aVisible = $this->visibleBlockScreens($aBlock);
+            if (!$aVisible) {
                 return '';
             }
 
-            // Keep form submissions on this request and explicit async blocks on their own loading policy.
-            if ($aVisible !== $aScreens && !$aBlock['async'] && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+            // The host page cannot resolve a sub-page's block ID. Keep its synchronous content inline.
+            if (!$this->_bSubPage && $aVisible !== self::WEB_SCREENS && !$aBlock['async']
+                && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
                 && !in_array($_GET['bx_render_blocks'] ?? '', $aVisible, true)) {
                 return $this->getResponsiveBlockPlaceholder($aBlock, $aVisible);
             }
@@ -3139,6 +3150,18 @@ class BxBasePage extends BxDolPage
         return $this->_oTemplate->parseHtmlByName($this->_aObject['template'], $aVars);
     }
 
+    private function prepareResponsiveBlock(&$aBlock)
+    {
+        if (empty($aBlock['active']) || $aBlock['cell_id'] < 1 || $aBlock['cell_id'] > $this->_aObject['cells_number']
+            || $this->isAvailablePage() !== true || $this->isVisiblePage() !== true) {
+            return false;
+        }
+
+        // Apply the same module overrides as the initial page before deciding whether to call the service.
+        $this->processPageBlock($aBlock, false);
+        return !empty($this->visibleBlockScreens($aBlock));
+    }
+
     /**
      * Get one block code only.
      * @return string
@@ -3146,16 +3169,14 @@ class BxBasePage extends BxDolPage
     protected function _getBlockOnlyCode ($iBlockId)
     {
         $aBlock = $this->_oQuery->getPageBlock((int)$iBlockId);
-        if (!$aBlock || $this->isHiddenInApp($aBlock)) {
+        if (!$aBlock) {
             return '';
         }
+
         $bResponsive = bx_get('dynamic') === 'visible';
-        if ($bResponsive) {
-            if (empty($aBlock['active']) || $aBlock['cell_id'] < 1 || $aBlock['cell_id'] > $this->_aObject['cells_number']
-                || $this->isAvailablePage() !== true || $this->isVisiblePage() !== true || !$this->_isVisibleBlock($aBlock)) {
-                return '';
-            }
-            $this->processPageBlock($aBlock, false);
+        $bVisible = $bResponsive ? $this->prepareResponsiveBlock($aBlock) : !$this->isHiddenInApp($aBlock);
+        if (!$bVisible) {
+            return '';
         }
 
         $sCode = $this->_getBlockCodeWithCache($aBlock, 0);

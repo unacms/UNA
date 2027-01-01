@@ -81,6 +81,12 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
                 $this->assertStringNotContainsString('rendered-content', $sHtml);
             }
 
+            $oPage->setSubPage();
+            $sEmbedded = $oPage->draw();
+            $this->assertStringContainsString('rendered-content', $sEmbedded);
+            $this->assertStringNotContainsString('data-bx-responsive', $sEmbedded);
+            $oPage->setSubPage(false);
+
             $oPage->allowed = false;
             $this->assertStringNotContainsString('data-bx-responsive', $oPage->draw());
             $this->assertSame(0, $oPage->calls);
@@ -120,6 +126,19 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
                 public bool $allowed = true;
                 public int $calls = 0;
 
+                public array $overrides = [];
+                public bool $app = false;
+
+                public function processPageBlock(&$aBlock, $bApi = false)
+                {
+                    $aBlock = array_replace($aBlock, $this->overrides);
+                }
+
+                protected function isNexusApp()
+                {
+                    return $this->app;
+                }
+
                 public function isVisiblePage()
                 {
                     return $this->visible ? true : 'Access denied';
@@ -132,7 +151,7 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
 
                 protected function _isVisibleBlock($a)
                 {
-                    return $this->allowed;
+                    return $this->allowed && !empty($a['visible_for_levels']);
                 }
 
                 protected function _getBlockCodeWithCache(&$aBlock, $iAsync = 0)
@@ -149,7 +168,7 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
                 }
             };
 
-            $aBlock = ['id' => 11, 'active' => 1, 'cell_id' => 1, 'hidden_on' => 1];
+            $aBlock = ['id' => 11, 'active' => 1, 'cell_id' => 1, 'hidden_on' => 1, 'visible_for_levels' => 1];
             $oQuery = $this->createStub(BxDolPageQuery::class);
             $oQuery->method('getPageBlock')->willReturnCallback(static function () use (&$aBlock) {
                 return $aBlock;
@@ -174,6 +193,18 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
             $this->assertSame(0, $oPage->calls);
 
             $aBlock['cell_id'] = 1;
+            foreach ([7, 15] as $iMask) {
+                $oPage->overrides = ['hidden_on' => $iMask];
+                $this->assertSame('', $oPage->draw($oQuery));
+            }
+            $oPage->overrides = ['visible_for_levels' => 0];
+            $this->assertSame('', $oPage->draw($oQuery));
+            $oPage->app = true;
+            $oPage->overrides = ['hidden_on' => 9];
+            $this->assertSame('', $oPage->draw($oQuery));
+            $this->assertSame(0, $oPage->calls);
+
+            $oPage->overrides = [];
             $this->assertStringContainsString('data-bx-block-class="from-service"', $oPage->draw($oQuery));
             $this->assertSame(1, $oPage->calls);
             $_GET['dynamic'] = 'tab';
