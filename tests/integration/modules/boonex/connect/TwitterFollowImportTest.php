@@ -72,7 +72,7 @@ class TwitterFollowImportTest extends BxDolIntegrationTestCase
 
     public function testOAuthSecretIsExcludedFromStudioExports(): void
     {
-        $oQuery = BxDolStudioOptionsQuery::getInstance();
+        $oQuery = new BxDolStudioOptionsQuery();
         $aOptions = [];
         $oQuery->getOptions([
             'type' => 'by_category_id',
