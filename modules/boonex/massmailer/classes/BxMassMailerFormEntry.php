@@ -98,7 +98,7 @@ class BxMassMailerFormEntry extends BxBaseModTextFormEntry
                         'name' => $this->aInputs[$CNF['FIELD_BODY']]['name'],
                         'mjml' => BxDolEmailTemplates::getMjmlImport($this->_oModule->_oTemplate, $this->_oModule->_oConfig->getHtmlIds('campaign_body')),
                         'html_id' => $this->_oModule->_oConfig->getHtmlIds('campaign_body'),
-                        'content_html' => htmlspecialchars($sContent, ENT_QUOTES, 'UTF-8'),
+                        'content_html' => htmlspecialchars($sContent, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                         'content_data' => json_encode([
                             'pages' => [
                                 ['component' => $sContent]
