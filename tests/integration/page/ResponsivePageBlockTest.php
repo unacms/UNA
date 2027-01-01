@@ -21,7 +21,7 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
                 public bool $allowed = true;
                 public int $calls = 0;
 
-                protected function _isNexusApp()
+                protected function isNexusApp()
                 {
                     return $this->app;
                 }

@@ -298,7 +298,7 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
             return;
         }
 
-        const bResponsive = oPlaceholder.hasAttribute('data-bx-responsive');
+        const bResponsive = oPlaceholder.dataset.bxResponsive !== undefined;
         const fReveal = function(obs) {
             obs.disconnect();
             if(oPlaceholder.isConnected && oBlock.contains(oPlaceholder)) {

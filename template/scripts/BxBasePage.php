@@ -3014,7 +3014,7 @@ class BxBasePage extends BxDolPage
                 $this->processPageBlock($aBlock, false);
 
                 // Drawing a block may change it (a service that returns a class for its container): kept after.
-                $aCodes[$sKey . ':' . $i] = $this->_getWebBlockCode($aBlock);
+                $aCodes[$sKey . ':' . $i] = $this->getWebBlockCode($aBlock);
                 $aBlocks[$sKey][$i] = $aBlock;
             }
         }
@@ -3070,36 +3070,39 @@ class BxBasePage extends BxDolPage
     }
 
     /** Nexus injects its mobile-app CSS only for these web views. The user agent never grants access. */
-    protected function _isNexusApp()
+    protected function isNexusApp()
     {
         return bx_mb_strpos($_SERVER['HTTP_USER_AGENT'] ?? '', 'UNAMobileApp') !== false
             && BxDolModuleQuery::getInstance()->isEnabledByName('bx_nexus');
     }
 
-    protected function _isHiddenInApp($aBlock)
+    protected function isHiddenInApp($aBlock)
     {
-        return ((int)($aBlock['hidden_on'] ?? 0) & (1 << (BX_DB_HIDDEN_MOBILE - 1))) && $this->_isNexusApp();
+        return ((int)($aBlock['hidden_on'] ?? 0) & (1 << (BX_DB_HIDDEN_MOBILE - 1))) && $this->isNexusApp();
     }
 
     /** Studio width rules apply to the whole block, independently of its design box and app visibility. */
-    protected function _getWebBlockCode(&$aBlock)
+    protected function getWebBlockCode(&$aBlock)
     {
-        if (empty($aBlock['hidden_on'])) {
-            return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+        if (!empty($aBlock['hidden_on'])) {
+            $aScreens = ['phone', 'tablet', 'desktop'];
+            $aVisible = array_diff($aScreens, self::getHiddenOnNamesAPI($aBlock['hidden_on']));
+            if (!$aVisible || $this->isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
+                return '';
+            }
+
+            // Keep form submissions on this request and explicit async blocks on their own loading policy.
+            if ($aVisible !== $aScreens && !$aBlock['async'] && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+                && !in_array($_GET['bx_render_blocks'] ?? '', $aVisible, true)) {
+                return $this->getResponsiveBlockPlaceholder($aBlock, $aVisible);
+            }
         }
 
-        $aScreens = ['phone', 'tablet', 'desktop'];
-        $aVisible = array_diff($aScreens, self::getHiddenOnNamesAPI($aBlock['hidden_on']));
-        if (!$aVisible || $this->_isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
-            return '';
-        }
+        return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+    }
 
-        // Form submissions must run on this request. An explicit async placeholder keeps its own loading policy.
-        if ($aVisible === $aScreens || $aBlock['async'] || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
-            || in_array($_GET['bx_render_blocks'] ?? '', $aVisible, true)) {
-            return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
-        }
-
+    private function getResponsiveBlockPlaceholder($aBlock, $aVisible)
+    {
         // Without JS, a media query selects a link for the current screen. The resulting GET has its own page cache key.
         $iId = (int)$aBlock['id'];
         $aLinks = [];
@@ -3142,11 +3145,8 @@ class BxBasePage extends BxDolPage
      */
     protected function _getBlockOnlyCode ($iBlockId)
     {
-        if (!($aBlock = $this->_oQuery->getPageBlock((int)$iBlockId))) {
-            return '';
-        }
-
-        if ($this->_isHiddenInApp($aBlock)) {
+        $aBlock = $this->_oQuery->getPageBlock((int)$iBlockId);
+        if (!$aBlock || $this->isHiddenInApp($aBlock)) {
             return '';
         }
         $bResponsive = bx_get('dynamic') === 'visible';
@@ -3951,7 +3951,7 @@ class BxBasePage extends BxDolPage
         if ($isPrefixOnly)
             return $s;
         // A Nexus page can omit entire blocks. Keep invalidation by page prefix shared.
-        if ($this->_isNexusApp()) {
+        if ($this->isNexusApp()) {
             $s .= 'nexus_';
         }
         $s .= $this->_getPageCacheParams ();
