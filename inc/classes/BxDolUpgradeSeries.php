@@ -117,6 +117,8 @@ class BxDolUpgradeSeries extends BxDolUpgrader
             if (!is_string($sVersion) || !preg_match('/^\d+\.\d+\.\d+(?:-(?:A|B|RC)\d+)?$/D', $sVersion))
                 return false;
 
+        // PHP recognizes lowercase a/b as alpha/beta. Uppercase A1 and B1 otherwise compare equal.
+        [$sCurrent, $sNext, $sTarget, $sLatest] = array_map('mb_strtolower', [$sCurrent, $sNext, $sTarget, $sLatest]);
         return version_compare($sCurrent, $sNext, '<') && version_compare($sNext, $sTarget, '<=')
             && version_compare($sTarget, $sLatest, '<=');
     }

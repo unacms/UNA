@@ -94,7 +94,7 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
             // the Update button in the block caption follows the channel the site is set to
             if($bUpgrade && $sChannel === $sSelected) {
                 $bUpgradeAvailable = true;
-                if($sPatch && version_compare($sPatch, $sVersion, '<'))
+                if(is_string($sPatch) && $this->compareVersion($sPatch, $sVersion) === -1)
                     $sTarget = $sVersion;
             }
         }

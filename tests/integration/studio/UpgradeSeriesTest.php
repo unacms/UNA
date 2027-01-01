@@ -169,6 +169,16 @@ class UpgradeSeriesTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $this->series->queued);
     }
 
+    #[TestWith(['98.0.0-A1', '98.0.0-B1', false])]
+    #[TestWith(['98.0.0-B1', '98.0.0-A3', true])]
+    public function testAlphaAndBetaStepsRespectTheApprovedRelease(string $target, string $next, bool $allowed): void
+    {
+        $this->afterStep($target);
+        $this->series->info['patch']['ver'] = $next;
+        $this->assertSame($allowed, $this->series->advance(true));
+        $this->assertSame((int)$allowed, $this->series->queued);
+    }
+
     public function testStaleDashboardDoesNotApproveANewerRelease(): void
     {
         $this->series->info['latest_version'] = '100.0.0';
