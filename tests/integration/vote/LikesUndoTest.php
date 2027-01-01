@@ -16,7 +16,7 @@ class LikesUndoTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('No like objects with IsUndo = 0 are installed.');
 
         foreach ($aObjects as $sName) {
-            $oVote = BxDolVote::getObjectInstance($sName, 1, false);
+            $oVote = BxDolVote::getObjectInstance($sName, 0, false);
             if (!$oVote instanceof BxDolVoteLikes)
                 continue;
 
@@ -31,7 +31,7 @@ class LikesUndoTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('No poll answer vote objects are installed.');
 
         foreach ($aRows as $aRow) {
-            $oVote = BxDolVote::getObjectInstance($aRow['Name'], 1, false);
+            $oVote = BxDolVote::getObjectInstance($aRow['Name'], 0, false);
             if (!$oVote)
                 continue;
 

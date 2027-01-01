@@ -59,7 +59,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testReportApiHasTs(): void
     {
-        $oReport = BxDolReport::getObjectInstance('sys_cmts', 1, false);
+        $oReport = BxDolReport::getObjectInstance('sys_cmts', 1);
         $this->assertInstanceOf(BxDolReport::class, $oReport);
 
         $fBefore = microtime(true);
