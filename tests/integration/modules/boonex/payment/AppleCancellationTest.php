@@ -203,6 +203,27 @@ class AppleCancellationTest extends BxDolIntegrationTestCase
         $this->assertSame($orders, $this->orders());
     }
 
+    public function testSupersededRefundMustBelongToThisSellerAndProvider(): void
+    {
+        $renewal = ['transaction_id' => '2222', 'purchase_date_ms' => '1701000000000'] + $this->row;
+        unset($renewal['cancellation_date_ms']);
+        $other = ['original_transaction_id' => '1234', 'transaction_id' => '1234', 'product_id' => 'other'] + $this->row;
+        $this->provider->receipt['latest_receipt_info'] = [$other, $renewal, $this->row];
+
+        $db = $this->module->_oDb;
+        $db->updateOrderPending($this->id, ['seller_id' => 16]);
+        $this->assertFalse($this->provider->cancel([$this->row]));
+        $this->assertFalse($this->provider->cancel([$other, $this->row]));
+        $db->updateOrderPending($this->id, ['seller_id' => 15, 'provider' => 'other']);
+        $this->assertFalse($this->provider->cancel([$this->row, $other]));
+
+        $db->updateOrderPending($this->id, ['provider' => 'apple_in_app']);
+        $this->assertTrue($this->provider->cancel([$this->row]));
+        $this->assertSame([], $this->module->revoked);
+        $this->assertSame([], $this->module->cancelled);
+        $this->assertTrue($db->isSubscriptionByPending($this->id));
+    }
+
     public function testUnrelatedRefundDoesNotMaskLocalOrderOrFailure(): void
     {
         $other = ['original_transaction_id' => '1234', 'transaction_id' => '1234', 'product_id' => 'other'] + $this->row;

@@ -186,7 +186,7 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
         if (!$aVerified)
             return false;
 
-        $bSuperseded = false;
+        $aSuperseded = [];
         $aLatestRefunds = [];
         foreach ($aRefunds as $aRefund) {
             $sOriginal = $aRefund['original_transaction_id'];
@@ -201,19 +201,20 @@ class BxPaymentProviderAppleInApp extends BxBaseModPaymentProvider implements iB
 
             // An older payment can be refunded while a later period remains in force.
             if ($aLast['latest']['transaction_id'] !== $aRefund['transaction_id']) {
-                $bSuperseded = true;
+                $aSuperseded[$sOriginal] = true;
                 continue;
             }
             $aLatestRefunds[$sOriginal] = $aVerifiedRefund;
         }
 
-        $aOrders = $this->_oModule->_oDb->getSubscriptionOrderIds($this->_iVendor, $this->_sName, array_keys($aLatestRefunds));
+        // Even a no-op for an older period must match an order at this endpoint.
+        $aOrders = $this->_oModule->_oDb->getSubscriptionOrderIds($this->_iVendor, $this->_sName, array_keys($aLatestRefunds + $aSuperseded));
         if (!$aOrders)
-            return $bSuperseded;
+            return false;
 
         $bSuccess = true;
         foreach ($aOrders as $sOriginal => $aOrder)
-            if (!$this->_applyTransaction($aLatestRefunds[$sOriginal], true, $aOrder['id']))
+            if (isset($aLatestRefunds[$sOriginal]) && !$this->_applyTransaction($aLatestRefunds[$sOriginal], true, $aOrder['id']))
                 $bSuccess = false;
 
         return $bSuccess;
