@@ -173,7 +173,7 @@ BxDolStudioDashboard.prototype.toggleOption = function(sName, oInput) {
 
 BxDolStudioDashboard.prototype.showSeries = function(info) {
     const panel = $('#bx-dbd-version .bx-dbd-series');
-    panel.prop('hidden', !info.target).data('target', info.target || '');
+    panel.prop('hidden', !(info.target && (info.message || info.available || info.active))).data('target', info.target || '');
     panel.find('.bx-dbd-series-message').text(info.message || '').toggle(!!info.message);
     panel.find('.bx-dbd-latest').toggle(!!info.available && !info.active);
     panel.find('.bx-dbd-resume').toggle(!!info.available && !!info.active);
@@ -182,15 +182,17 @@ BxDolStudioDashboard.prototype.showSeries = function(info) {
 
 BxDolStudioDashboard.prototype.updateSeries = function(button, cancel) {
     const panel = $(button).closest('.bx-dbd-series');
+    this.loading('bx-dbd-version', true, button);
     panel.find('button').prop('disabled', true);
     $.post(this.sActionsUrl, {
         dbd_action: cancel ? 'upgrade_cancel' : 'upgrade_latest',
         dbd_target: panel.data('target')
     }, null, 'json').done(data => {
-        if (data.message)
+        if (data && data.message)
             this.popup(data.message);
     }).always(() => {
         panel.find('button').prop('disabled', false);
+        this.loading('bx-dbd-version', false, button);
         this.checkForUpgrade();
     });
 };

@@ -195,7 +195,16 @@ class UpgradeSeriesTest extends BxDolIntegrationTestCase
         $this->series->busy = false;
         $this->series->apps = false;
         $this->assertFalse($this->series->advance(false, false, '99.0.0'));
-        $this->assertSame('paused', $this->series->state()['status']);
+        $this->assertSame([], $this->series->state());
+        $this->assertSame(0, $this->series->queued);
+    }
+
+    public function testFirstPatchFailureDoesNotSuspendOtherUpdates(): void
+    {
+        $this->series->validChecksum = false;
+        $this->assertFalse($this->series->advance(false, false, '99.0.0'));
+        $this->assertSame(_t('_sys_upgrade_patch_checksum_failed'), $this->series->getError());
+        $this->assertSame([], $this->series->state());
         $this->assertSame(0, $this->series->queued);
     }
 

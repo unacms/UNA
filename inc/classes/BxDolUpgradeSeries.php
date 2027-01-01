@@ -90,10 +90,11 @@ class BxDolUpgradeSeries extends BxDolUpgrader
             if ((!$bCron && $sRequested !== $sTarget) || !$this->validStep($sCurrent, $sNext, $sTarget, $aInfo['latest_version']))
                 return $this->pause($aState, '_sys_upgrade_patch_invalid');
 
+            $bStarted = !empty($aState);
             $aState = ['channel' => $sChannel, 'target' => $sTarget, 'from' => $sCurrent, 'next' => $sNext];
             $aApps = $this->appUpdates();
             if (!is_array($aApps))
-                return $this->pause($aState, '_adm_dbd_msg_update_catalog');
+                return $this->pause($bStarted ? $aState : [], '_adm_dbd_msg_update_catalog');
             if ($aApps) {
                 $this->saveState($aState + ['status' => 'apps']);
                 return true;
@@ -101,11 +102,15 @@ class BxDolUpgradeSeries extends BxDolUpgrader
 
             // Persist the expected result before a worker can take the transient job.
             $this->saveState($aState + ['status' => 'queued']);
-            if (!$this->prepareStep(false, false, $aInfo)) {
-                $this->saveState($aState + ['status' => 'paused']);
-                return false;
+            $bPrepared = false;
+            try {
+                $bPrepared = $this->prepareStep(false, false, $aInfo);
+                return $bPrepared;
+            } finally {
+                // A failed first attempt must not suspend ordinary automatic updates.
+                if (!$bPrepared)
+                    $this->saveState($bStarted ? $aState + ['status' => 'paused'] : []);
             }
-            return true;
         } finally {
             $oCron->unlockUpgradeSeries();
         }
