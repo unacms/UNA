@@ -197,6 +197,34 @@ class BxBaseModPaymentProvider extends BxDol
         return isset($this->_aSbsStatuses[$aSubscription[$sStatusKey]]) && $this->_aSbsStatuses[$aSubscription[$sStatusKey]] == $sStatus;
     }
 
+    // An event is a reason to check the current state. Never suspend on a retry or a stale delivery.
+    protected function checkUnpaidSubscription($sId)
+    {
+        if (!is_string($sId) || $sId === '')
+            return true;
+
+        $oDb = $this->_oModule->_oDb;
+        $aPending = $oDb->getOrderPending(['type' => 'order', 'order' => $sId]);
+        if (!$aPending || $aPending['type'] !== BX_PAYMENT_TYPE_RECURRING || $aPending['provider'] !== $this->_sName
+            || (int)$aPending['seller_id'] !== (int)$this->_iVendor || $aPending['order'] !== $sId)
+            return true;
+
+        $aSubscription = $oDb->getSubscription(['type' => 'pending_id', 'pending_id' => $aPending['id']]);
+        if (!$aSubscription || $aSubscription['subscription_id'] !== $sId)
+            return true;
+
+        $aState = $this->getSubscription($aPending['id'], $aSubscription['customer_id'], $sId);
+        if (empty($aState))
+            return false;
+
+        if (($aState['payment_unpaid'] ?? false) === true)
+            $this->_oModule->alert('subscription_payment_unpaid', 0, $aPending['client_id'], [
+                'pending' => $aPending, 'subscription' => $aSubscription
+            ]);
+
+        return true;
+    }
+
     public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId)
     {
         return array();

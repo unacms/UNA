@@ -213,6 +213,101 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
         $this->assertTrue($service->lookup($remote));
     }
 
+    public function testVerifiedEventsCheckCurrentPaymentAndIgnoreDuplicateDeliveries(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        $end = time() - 8 * 86400;
+        $this->due($end);
+        $store = new class($this->buyer, $this->order) {
+            public $_oDb;
+            public $seller = 9;
+            public $provider = 'stripe_v3';
+            public $notifications = 0;
+            public function __construct(private $buyer, private $order) { $this->_oDb = $this; }
+            public function getOrderPending($params)
+            {
+                return ['id' => 73, 'order' => $this->order, 'type' => BX_PAYMENT_TYPE_RECURRING,
+                    'seller_id' => $this->seller, 'client_id' => $this->buyer, 'provider' => $this->provider];
+            }
+            public function getSubscription($params)
+            {
+                return ['subscription_id' => $this->order, 'customer_id' => 'c', 'date_next' => time() + 86400];
+            }
+            public function alert($action, $id, $buyer, $data)
+            {
+                ++$this->notifications;
+                bx_alert('system', $action, $id, $buyer, $data);
+            }
+        };
+        bx_import('ProviderStripeBasic', 'bx_payment');
+        $stripe = new class($store) extends BxPaymentProviderStripeBasic {
+            public $event;
+            public $current = [];
+            public function __construct($store)
+            {
+                $this->_oModule = $store;
+                $this->_iVendor = 9;
+                $this->_sName = 'stripe_v3';
+            }
+            protected function _retrieveEvent($sId) { return $this->event; }
+            public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId) { return $this->current; }
+            public function deliver($status)
+            {
+                return $this->checkSubscriptionUpdate(['id' => 'evt_test', 'data' => ['object' => ['status' => $status]]]);
+            }
+        };
+        $this->assertTrue($stripe->deliver('past_due'));
+        $this->assertFalse($stripe->deliver('unpaid'));
+        $stripe->event = (object)['type' => 'customer.subscription.updated',
+            'data' => (object)['object' => (object)['status' => 'unpaid', 'id' => $this->order]]];
+        $this->assertFalse($stripe->deliver('unpaid'));
+        $stripe->current = ['payment_unpaid' => false];
+        $this->assertTrue($stripe->deliver('unpaid'));
+        $stripe->current = ['payment_unpaid' => true];
+        $store->seller = 8;
+        $this->assertTrue($stripe->deliver('unpaid'));
+        $this->assertSame(0, $store->notifications);
+        $store->seller = 9;
+        $this->assertTrue($stripe->deliver('unpaid'));
+        $this->assertSame(1, $store->notifications);
+        $suspended = $this->licenses();
+        foreach ($suspended as $row) {
+            $this->assertGreaterThan(0, (int)$row['unpaid']);
+            $this->assertSame($end + 7 * 86400, (int)$row['expired']);
+        }
+        $stripe->deliver('unpaid');
+        $this->assertEquals($suspended, $this->licenses());
+
+        bx_import('ProviderChargebee', 'bx_payment');
+        $store->provider = 'chargebee_v3';
+        $chargebee = new class($store) extends BxPaymentProviderChargebee {
+            public $verified;
+            public function __construct($store)
+            {
+                $this->_oModule = $store;
+                $this->_iVendor = 9;
+                $this->_sName = $store->provider;
+            }
+            protected function retrieveInvoiceEvent($sId) { return $this->verified; }
+            public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId) { return ['payment_unpaid' => true]; }
+            public function deliver()
+            {
+                return $this->checkInvoiceUpdate(['id' => 'ev_1', 'content' => ['invoice' => ['status' => 'not_paid']]]);
+            }
+        };
+        $this->db->updateLicense(['unpaid' => 0], ['order' => $this->order]);
+        $chargebee->verified = ['event_type' => 'invoice_updated', 'content' => ['invoice' => ['status' => 'not_paid']]];
+        $this->assertTrue($chargebee->deliver());
+        $this->assertSame(0, (int)$this->licenses()[0]['unpaid']);
+        $chargebee->verified['content']['invoice']['subscription_id'] = $this->order;
+        $this->assertTrue($chargebee->deliver());
+        $this->assertGreaterThan(0, (int)$this->licenses()[0]['unpaid']);
+        $this->due(time() + 86400);
+        $this->db->updateLicense(['unpaid' => 0], ['order' => $this->order]);
+        $this->assertTrue($chargebee->deliver());
+        $this->assertSame(0, (int)$this->licenses()[0]['unpaid']);
+    }
+
     public function testLocalCreditsAndConfirmedCancellationCanExpire(): void
     {
         $this->market->expects($this->never())->method('sendUnpaidNotice');

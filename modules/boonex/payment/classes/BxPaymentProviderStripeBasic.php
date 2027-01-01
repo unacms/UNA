@@ -586,6 +586,9 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
             return 404;
 
         $sType = $aEvent['type'];
+        if ($sType === 'customer.subscription.updated')
+            return $this->checkSubscriptionUpdate($aEvent) ? 200 : 503;
+
         if(!in_array($sType, array('invoice.payment_succeeded', 'charge.refunded', 'customer.subscription.deleted')))
             return 200;
 
@@ -597,6 +600,21 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
             return 200;
 
     	return $this->$sMethod($aEvent) ? 200 : 403;
+    }
+
+    protected function checkSubscriptionUpdate($aEvent)
+    {
+        $sId = $aEvent['id'] ?? null;
+        if (($aEvent['data']['object']['status'] ?? '') !== 'unpaid' || !is_string($sId) || !preg_match('/^evt_[A-Za-z0-9_]+$/D', $sId))
+            return true;
+
+        $oEvent = $this->_retrieveEvent($sId);
+        if (!$oEvent)
+            return false;
+        if ($oEvent->type !== 'customer.subscription.updated' || $oEvent->data->object->status !== 'unpaid')
+            return true;
+
+        return $this->checkUnpaidSubscription($oEvent->data->object->id);
     }
 
     protected function _processEventInvoicePaymentSucceeded(&$aEvent)

@@ -10,7 +10,7 @@ UPDATE `sys_options` SET `value` = '10' WHERE `name` = 'bx_market_recurring_rese
 
 INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`)
 SELECT 'system', h.action, r.id FROM `sys_alerts_handlers` r
-CROSS JOIN (SELECT 'informer_permament_messages' AS action UNION ALL SELECT 'overdue_subscription') h
+CROSS JOIN (SELECT 'informer_permament_messages' AS action UNION ALL SELECT 'overdue_subscription' UNION ALL SELECT 'subscription_payment_unpaid') h
 WHERE r.name = 'bx_market' AND NOT EXISTS (
     SELECT 1 FROM `sys_alerts` a WHERE a.unit = 'system' AND a.action = h.action AND a.handler_id = r.id
 );

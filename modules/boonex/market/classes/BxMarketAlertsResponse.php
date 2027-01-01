@@ -43,6 +43,20 @@ class BxMarketAlertsResponse extends BxBaseModTextAlertsResponse
         }
     }
 
+    protected function processSystemSubscriptionPaymentUnpaid($oAlert)
+    {
+        $aSubscription = $oAlert->aExtras['subscription'] ?? [];
+        $iBuyer = (int)($oAlert->aExtras['pending']['client_id'] ?? 0);
+        if (!$iBuyer || empty($aSubscription['subscription_id']))
+            return;
+
+        $oMarket = BxDolModule::getInstance($this->MODULE);
+        $sOrder = $aSubscription['subscription_id'];
+        $iEnd = $oMarket->_oDb->getLicensePeriodEnd($iBuyer, $sOrder);
+        if ($iEnd)
+            $oMarket->suspendSubscriptionLicenses($iBuyer, $sOrder, $iEnd);
+    }
+
     protected function processSystemOverdueSubscription($oAlert)
     {
         $aSubscription = $oAlert->aExtras['subscription'] ?? [];

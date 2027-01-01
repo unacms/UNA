@@ -672,6 +672,7 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('system', 'save_setting', @iHandler),
 ('system', 'informer_permament_messages', @iHandler),
 ('system', 'overdue_subscription', @iHandler),
+('system', 'subscription_payment_unpaid', @iHandler),
 ('bx_market_files', 'file_deleted', @iHandler),
 ('bx_market_files', 'file_downloaded', @iHandler),
 ('bx_market_photos', 'file_deleted', @iHandler),

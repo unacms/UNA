@@ -486,6 +486,9 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
             return 404;
 
         $sType = $aEvent['event_type'];
+        if ($sType === 'invoice_updated')
+            return $this->checkInvoiceUpdate($aEvent) ? 200 : 503;
+
         if(!in_array($sType, array('payment_succeeded', ' payment_refunded', 'subscription_cancelled')))
             return 200;
 
@@ -497,6 +500,30 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
             return 200;
 
         return $this->$sMethod($aEvent) ? 200 : 403;
+    }
+
+    protected function retrieveInvoiceEvent($sId)
+    {
+        return \ChargeBee\ChargeBee\Models\Event::retrieve($sId)->event()->getValues();
+    }
+
+    protected function checkInvoiceUpdate($aEvent)
+    {
+        $sId = $aEvent['id'] ?? null;
+        if (($aEvent['content']['invoice']['status'] ?? '') !== 'not_paid' || !is_string($sId) || !preg_match('/^[A-Za-z0-9_-]+$/D', $sId))
+            return true;
+
+        try {
+            $aVerified = $this->retrieveInvoiceEvent($sId);
+        } catch (Exception $oException) {
+            return false;
+        }
+
+        $aInvoice = $aVerified['content']['invoice'] ?? [];
+        if (($aVerified['event_type'] ?? '') !== 'invoice_updated' || ($aInvoice['status'] ?? '') !== 'not_paid')
+            return true;
+
+        return $this->checkUnpaidSubscription($aInvoice['subscription_id'] ?? null);
     }
 
     protected function _processEventPaymentSucceeded(&$aEvent)

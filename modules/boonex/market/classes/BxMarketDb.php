@@ -545,6 +545,13 @@ class BxMarketDb extends BxBaseModTextDb
         return 86400 * max(0, (int)$this->getParam($this->_oConfig->CNF['OPTION_RECURRING_RESERVE']));
     }
 
+    public function getLicensePeriodEnd($iBuyer, $sOrder)
+    {
+        return (int)$this->getOne("SELECT MAX(`paid_until`) FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
+            WHERE `type` = :recurring AND `profile_id` = :buyer AND `order` = :order AND `unpaid` = 0",
+            ['recurring' => BX_MARKET_LICENSE_TYPE_RECURRING, 'buyer' => $iBuyer, 'order' => $sOrder]);
+    }
+
     public function getUnpaidDeadline($iProfile)
     {
         return (int)$this->getOne("SELECT MIN(`expired`) FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
