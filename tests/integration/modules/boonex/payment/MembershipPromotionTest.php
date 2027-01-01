@@ -25,6 +25,9 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
             public $registered = [];
             public $renewed = 0;
 
+            public function getProfileInfo($id = 42) { return ['id' => $id]; }
+            public function serviceFinalizeCheckout($name, $vendor, $data) { return $this->provider->finalizeCheckout($data); }
+            public $provider;
             public function getObjectCart() { return $this->cart; }
             public function getObjectSubscriptions() { return $this; }
             public function prolong($pending) { ++$this->renewed; }
@@ -37,7 +40,17 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
             public $early;
             public function getOrderPending($params) { return $this->pending; }
             public function updateOrderPending($id, $fields) { $this->pending = array_merge($this->pending, $fields); }
-            public function getStrpPaymentPending($order) { return $this->early; }
+            public function updateOrderPendingData($id, $fields)
+            {
+                $this->pending['data'] = serialize($fields);
+                return true;
+            }
+            public function getStrpPaymentPending($order)
+            {
+                $payment = $this->early;
+                $this->early = null;
+                return $payment;
+            }
             public function insertStrpPaymentPending($order, $amount, $currency)
             {
                 $this->early = compact('amount', 'currency');
@@ -46,6 +59,7 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
         };
         $this->provider = new class($this->module) extends BxPaymentProviderStripeV3 {
             public $session;
+            public $status = 'active';
             public $invoice;
             public $received = 750;
             public $intentReads = 0;
@@ -55,7 +69,7 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
                 $this->_iAmountPrecision = 2;
                 $this->_sName = 'stripe_v3';
                 $this->_bCheckAmount = true;
-                $this->_aSbsStatuses = ['active' => BX_PAYMENT_SBS_STATUS_ACTIVE];
+                $this->_aSbsStatuses = ['active' => BX_PAYMENT_SBS_STATUS_ACTIVE, 'trialing' => BX_PAYMENT_SBS_STATUS_TRIAL];
             }
 
             private function object($data)
@@ -77,7 +91,7 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
             }
             protected function _retrieveSession($id) { return $this->object($this->session); }
             protected function _retrieveCustomer($type, $id) { return $this->object(['email' => 'test@example.com']); }
-            protected function _retrieveSubscription($customer, $id) { return $this->object(['status' => 'active']); }
+            protected function _retrieveSubscription($customer, $id) { return $this->object(['status' => $this->status]); }
             protected function _retrievePaymentIntent($id)
             {
                 ++$this->intentReads;
@@ -97,6 +111,7 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
                 return $this->_getPromotionPayment($this->_getSession($pending['type'], 'cs_test'), $pending, $cart);
             }
         };
+        $this->module->provider = $this->provider;
         $this->cart = ['client_id' => 42, 'vendor_id' => 15, 'vendor_currency_code' => 'USD', 'items_price' => 10, 'items' => [[
             'id' => 4, 'module_id' => 17, 'title' => 'Membership', 'price_single' => 10, 'price_recurring' => 10,
             'period_recurring' => 1, 'period_unit_recurring' => 'month', 'trial_recurring' => 0,
@@ -206,6 +221,68 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
         $this->cart['items'][0]['quantity'] = 1;
         $this->cart['items'][] = $this->cart['items'][0];
         $this->assertFalse($this->provider->details($this->pending, $this->cart));
+    }
+
+    private function completeCheckout()
+    {
+        $get = $_GET;
+        try {
+            $_GET['api'] = 1;
+            $_GET['session_id'] = 'cs_test';
+            $this->module->_oDb->pending = $this->pending;
+            return $this->provider->initializeCheckout(1, $this->cart);
+        } finally {
+            $_GET = $get;
+        }
+    }
+
+    public function testFreeCheckoutRequiresVerifiedZeroTotal(): void
+    {
+        $this->checkout();
+        $session = &$this->provider->session;
+        $session['payment_status'] = 'no_payment_required';
+        $session['payment_intent'] = null;
+        $this->assertIsString($this->completeCheckout());
+        $session['amount_total'] = 0;
+        $session['total_details']['amount_discount'] = 1000;
+        $result = $this->completeCheckout();
+        $this->assertIsArray($result);
+        $this->assertTrue($result['paid']);
+        $this->assertEquals(0, $result['payment_details']['amount']);
+        $this->assertSame(0, $this->provider->intentReads);
+        unset($session['metadata']['una_promotion_codes']);
+        $this->assertIsString($this->completeCheckout());
+    }
+
+    public function testTrialConsumesEarlyInvoiceWithoutActivatingPaidAccess(): void
+    {
+        $this->cart['items'][0]['trial_recurring'] = 7;
+        $this->checkout(BX_PAYMENT_TYPE_RECURRING);
+        $this->provider->status = 'trialing';
+        $this->provider->session['payment_status'] = 'no_payment_required';
+        $this->provider->session['amount_total'] = $this->provider->session['amount_subtotal'] = 0;
+        $this->provider->session['total_details']['amount_discount'] = 0;
+        $this->module->_oDb->early = ['amount' => 0, 'currency' => 'USD'];
+        $result = $this->completeCheckout();
+        $this->assertTrue($result['trial']);
+        $this->assertFalse($result['paid']);
+        $this->assertArrayNotHasKey('payment_details', $result);
+        $this->assertNull($this->module->_oDb->early);
+    }
+
+    public function testFreeSubscriptionConsumesAnyEarlyInvoice(): void
+    {
+        $this->checkout(BX_PAYMENT_TYPE_RECURRING);
+        $this->provider->session['amount_total'] = 0;
+        $this->provider->session['total_details']['amount_discount'] = 1000;
+        foreach (['paid', 'no_payment_required'] as $status) {
+            $this->provider->session['payment_status'] = $status;
+            foreach ([null, ['amount' => 0, 'currency' => 'USD']] as $invoice) {
+                $this->module->_oDb->early = $invoice;
+                $this->assertTrue($this->completeCheckout()['paid']);
+                $this->assertNull($this->module->_oDb->early);
+            }
+        }
     }
 
     public function testEarlyInvoiceCannotReplaceTheCheckoutTotal(): void

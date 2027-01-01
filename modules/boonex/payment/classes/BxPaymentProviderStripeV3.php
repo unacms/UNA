@@ -200,7 +200,7 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         switch($aPending['type']) {
             case BX_PAYMENT_TYPE_SINGLE:
                 $mixedResult = $this->_getSession(BX_PAYMENT_TYPE_SINGLE, $sSessionId);
-                if($mixedResult === false || $mixedResult['status'] != 'paid')
+                if (empty($mixedResult) || empty($mixedResult['order_id']))
                     return $this->_sLangsPrefix . 'err_cannot_perform';
                 break;
 
@@ -216,8 +216,9 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             return $this->_sLangsPrefix . 'err_already_processed';
 
         $aPromotion = $this->_getPromotionPayment($mixedResult, $aPending, $aCartInfo);
-        if ($aPromotion === false || ($aPromotion !== null &&
-            !$this->_oModule->_oDb->updateOrderPendingData($iPendingId, ['stripe_promotion' => $aPromotion])))
+        if ($aPromotion === false
+            || ($aPending['type'] === BX_PAYMENT_TYPE_SINGLE && !($aPromotion['paid'] ?? ($mixedResult['status'] === 'paid')))
+            || ($aPromotion !== null && !$this->_oModule->_oDb->updateOrderPendingData($iPendingId, ['stripe_promotion' => $aPromotion])))
             return $this->_sLangsPrefix . 'err_cannot_perform';
 
         $aData = [
@@ -345,13 +346,17 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
                     'trial' => $this->isSubscriptionStatus(BX_PAYMENT_SBS_STATUS_TRIAL, $aSubscription)
                 ]);
 
+                // Consume an early invoice even when the session has already settled the balance.
+                $aPaymentPending = $this->_oModule->_oDb->getStrpPaymentPending($sOrderId);
+                if ($aResult['trial'])
+                    break;
+
                 if ($aPromotion && $aPromotion['paid'] && $aPromotion['amount'] == 0) {
                     $aResult['paid'] = true;
                     break;
                 }
 
-                $aPaymentPending = $this->_oModule->_oDb->getStrpPaymentPending($sOrderId);
-                if(empty($aPaymentPending) || !is_array($aPaymentPending)) 
+                if (empty($aPaymentPending) || !is_array($aPaymentPending))
                     break;
 
                 $fExpected = $aPromotion['amount'] ?? $aPending['amount'];
@@ -904,9 +909,13 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             || ($aSession['amount_subtotal'] ?? null) !== $iGross || $iNet + $iDiscount !== $iGross))
             return false;
 
+        $bNoPayment = $aResult['status'] === 'no_payment_required';
+        if ($bNoPayment && $iNet !== 0)
+            return false;
+
         return [
             'order' => $aResult['order_id'], 'customer' => $aResult['customer_id'], 'mode' => $aResult['mode'],
-            'amount' => $iNet / 100, 'paid' => !$bTrial && $aResult['status'] === 'paid',
+            'amount' => $iNet / 100, 'paid' => !$bTrial && ($aResult['status'] === 'paid' || $bNoPayment),
         ];
     }
 
