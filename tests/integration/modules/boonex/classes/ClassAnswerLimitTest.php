@@ -190,8 +190,39 @@ class ClassAnswerLimitTest extends BxDolIntegrationTestCase
             $this->assertCount(2, $aEvents);
             foreach (['rejected', 'approved'] as $i => $sStatus) {
                 $this->assertSame($iStudent, (int)$aEvents[$i]['object_owner_id']);
-                $this->assertSame(_t('_bx_classes_txt_notification_answer_' . $sStatus),
+                $this->assertSame('_bx_classes_txt_notification_answer_' . $sStatus,
                     $oModule->serviceGetNotificationsAnswerReviewed($aEvents[$i])['lang_key']);
+            }
+        }
+    }
+
+    public function testHiddenReviewStateStillLocksAnswersAfterChangingCompletionMode(): void
+    {
+        $iTeacher = (int)bx_get_logged_profile_id();
+        $this->bxLoginAsUser();
+        $oCmts = $this->lesson(2, $iTeacher);
+        $iReply = (int)$this->post($oCmts)['id'];
+        $aIds = [];
+        foreach (['pending', 'approved', 'rejected'] as $sState) {
+            $iId = (int)$this->post($oCmts)['id'];
+            BxDolDb::getInstance()->query("UPDATE `bx_classes_cmts` SET `cmt_answer` = :state
+                WHERE `cmt_id` = :id AND `cmt_object_id` = :class",
+                ['state' => $sState, 'id' => $iId, 'class' => $oCmts->getId()]);
+            $aIds[] = $iId;
+        }
+
+        foreach (['author', 'admin'] as $sViewer) {
+            if ($sViewer === 'admin')
+                $this->bxLoginAsAdmin();
+            $this->assertTrue($oCmts->isEditAllowed($oCmts->getCommentSimple($iReply)), $sViewer);
+            foreach ($aIds as $iId) {
+                $aPreview = $oCmts->getCommentRow($iId);
+                unset($aPreview['cmt_answer']);
+                $this->assertFalse($oCmts->isEditAllowed($aPreview), $sViewer);
+                $aRow = $oCmts->getCommentSimple($iId);
+                $this->assertArrayNotHasKey('cmt_answer', $aRow);
+                $this->assertFalse($oCmts->isEditAllowed($aRow), $sViewer);
+                $this->assertFalse($oCmts->isEditAllowed($oCmts->getCommentRow($iId)), $sViewer);
             }
         }
     }

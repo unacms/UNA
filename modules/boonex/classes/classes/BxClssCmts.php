@@ -8,6 +8,7 @@ class BxClssCmts extends BxTemplCmts
 {
     private const SINGLE_ANSWER = 4;
     private array $aReviewPermissions = [];
+    private array $aAnswerLocks = [];
 
     protected function _getFormPost($iCmtParentId = 0, $aDp = [])
     {
@@ -111,8 +112,11 @@ class BxClssCmts extends BxTemplCmts
     public function getCommentSimple($iCmtId)
     {
         $aRow = parent::getCommentSimple($iCmtId);
-        if ($aRow && !$this->answerAudience($aRow))
+        if ($aRow && !$this->answerAudience($aRow)) {
+            // Embed controls use this filtered row. Keep the edit decision private.
+            $this->aAnswerLocks[(int)$iCmtId] = !empty($aRow['cmt_answer']);
             unset($aRow['cmt_answer']);
+        }
         return $aRow;
     }
 
@@ -125,7 +129,20 @@ class BxClssCmts extends BxTemplCmts
 
     public function isEditAllowed($aCmt, $isPerformAction = false)
     {
-        return empty($aCmt['cmt_answer']) && parent::isEditAllowed($aCmt, $isPerformAction);
+        if (empty($aCmt['cmt_id']))
+            return false;
+
+        $iId = (int)$aCmt['cmt_id'];
+        if (array_key_exists('cmt_answer', $aCmt))
+            $bLocked = !empty($aCmt['cmt_answer']);
+        elseif (isset($this->aAnswerLocks[$iId]))
+            $bLocked = $this->aAnswerLocks[$iId];
+        else {
+            $aRow = parent::getCommentSimple($iId);
+            $bLocked = !$aRow || !empty($aRow['cmt_answer']);
+        }
+
+        return !$bLocked && parent::isEditAllowed($aCmt, $isPerformAction);
     }
 
     protected function _getFormDirectEdit($aValues, $iCmtId)

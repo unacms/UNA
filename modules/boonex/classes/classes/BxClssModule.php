@@ -189,7 +189,7 @@ class BxClssModule extends BxBaseModTextModule
         $aData['entry_author'] = $iStudent;
         $aData['entry_url'] = $oComments->getItemUrl($aEvent['subobject_id'], '{bx_url_root}');
         $aData['entry_summary'] = '';
-        $aData['lang_key'] = _t('_bx_classes_txt_notification_answer_' . $aAnswer['cmt_answer']);
+        $aData['lang_key'] = '_bx_classes_txt_notification_answer_' . $aAnswer['cmt_answer'];
         return $aData;
     }
 
