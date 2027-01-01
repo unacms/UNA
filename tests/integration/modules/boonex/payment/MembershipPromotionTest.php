@@ -40,8 +40,13 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
             public $early;
             public function getOrderPending($params) { return $this->pending; }
             public function updateOrderPending($id, $fields) { $this->pending = array_merge($this->pending, $fields); }
+            public $dataWrites = 0;
+            public $failWrite = false;
             public function updateOrderPendingData($id, $fields)
             {
+                ++$this->dataWrites;
+                if ($this->failWrite || ($this->pending['data'] ?? '') === serialize($fields))
+                    return false;
                 $this->pending['data'] = serialize($fields);
                 return true;
             }
@@ -234,6 +239,27 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
         } finally {
             $_GET = $get;
         }
+    }
+
+    public function testReturnCanResumeAfterSavingTheVerifiedPromotion(): void
+    {
+        $this->checkout();
+        $db = $this->module->_oDb;
+        $db->failWrite = true;
+        $this->assertIsString($this->completeCheckout());
+        $this->assertSame(1, $db->dataWrites);
+        $this->assertSame(0, $this->provider->intentReads);
+
+        // Simulate the saved session immediately before the browser follows the return redirect.
+        $db->failWrite = false;
+        $details = $this->provider->details($this->pending, $this->cart);
+        $this->pending['data'] = serialize(['stripe_promotion' => $details]);
+        $result = $this->completeCheckout();
+        $this->assertIsArray($result);
+        $this->assertTrue($result['paid']);
+        $this->assertSame(7.5, $result['payment_details']['amount']);
+        $this->assertSame(1, $db->dataWrites);
+        $this->assertSame(1, $this->provider->intentReads);
     }
 
     public function testFreeCheckoutRequiresVerifiedZeroTotal(): void

@@ -217,8 +217,12 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
         $aPromotion = $this->_getPromotionPayment($mixedResult, $aPending, $aCartInfo);
         if ($aPromotion === false
-            || ($aPending['type'] === BX_PAYMENT_TYPE_SINGLE && !($aPromotion['paid'] ?? ($mixedResult['status'] === 'paid')))
-            || ($aPromotion !== null && !$this->_oModule->_oDb->updateOrderPendingData($iPendingId, ['stripe_promotion' => $aPromotion])))
+            || ($aPending['type'] === BX_PAYMENT_TYPE_SINGLE && !($aPromotion['paid'] ?? ($mixedResult['status'] === 'paid'))))
+            return $this->_sLangsPrefix . 'err_cannot_perform';
+
+        // A return can resume after this write and before the redirect to finalization.
+        if ($aPromotion !== null && $this->_getPendingPromotion($aPending) !== $aPromotion
+            && !$this->_oModule->_oDb->updateOrderPendingData($iPendingId, ['stripe_promotion' => $aPromotion]))
             return $this->_sLangsPrefix . 'err_cannot_perform';
 
         $aData = [
