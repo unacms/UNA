@@ -1628,6 +1628,29 @@ class BxMarketModule extends BxBaseModTextModule
         return CHECK_ACTION_RESULT_ALLOWED;
     }
 
+    public function suspendSubscriptionLicenses($iBuyer, $sOrder, $iPeriodEnd)
+    {
+        if (!$this->_oDb->suspendLicenses($iBuyer, $sOrder, $iPeriodEnd))
+            return;
+
+        $iDeadline = $iPeriodEnd + $this->_oDb->getLicenseReserve();
+        if ($iDeadline > time())
+            $this->sendUnpaidNotice($iBuyer, $iDeadline);
+    }
+
+    protected function sendUnpaidNotice($iBuyer, $iDeadline)
+    {
+        // Cron has no current member. The signed-in subscriptions service would return an empty URL.
+        $oPayment = BxDolPayments::getInstance()->getActiveObject();
+        if (!$oPayment)
+            return;
+
+        sendMailTemplate('bx_market_unpaid', 0, $iBuyer, [
+            'deadline' => bx_time_js($iDeadline, BX_FORMAT_DATE_TIME, true),
+            'subscriptions_url' => $oPayment->_oConfig->getUrl('URL_SUBSCRIPTIONS')
+        ], BX_EMAIL_NOTIFY, true);
+    }
+
     protected function _getBlockLicenses($sType = '') 
     {
         $CNF = &$this->_oConfig->CNF;

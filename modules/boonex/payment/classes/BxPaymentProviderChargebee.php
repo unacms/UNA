@@ -252,6 +252,27 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
         return $oSubscription;
     }
 
+    protected function getUnpaidInvoices($sSubscriptionId)
+    {
+        return Invoice::all(['subscription_id[is]' => $sSubscriptionId, 'status[is]' => 'not_paid', 'limit' => 1]);
+    }
+
+    protected function hasUnpaidInvoice($sSubscriptionId)
+    {
+        // Only an invoice that has exhausted collection attempts can suspend access.
+        try {
+            foreach ($this->getUnpaidInvoices($sSubscriptionId) as $oResult) {
+                $oInvoice = $oResult->invoice();
+                if ($oInvoice && $oInvoice->subscriptionId === $sSubscriptionId && $oInvoice->status === 'not_paid' && $oInvoice->amountDue > 0)
+                    return true;
+            }
+            // There are outstanding invoices, but none confirmed as unpaid for this subscription.
+            return null;
+        } catch (Exception $e) {
+            return null;
+        }
+    }
+
     public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId)
     {
         $oSubscription = $this->retrieveSubscription($sSubscriptionId);
@@ -263,6 +284,7 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
 
         return array(
             'status' => $sStatus,
+            'payment_unpaid' => $oSubscription->dueInvoicesCount > 0 ? $this->hasUnpaidInvoice($sSubscriptionId) : false,
             'created' => $oSubscription->createdAt,
             'started' => $oSubscription->startedAt,
             'trial_start' => $oSubscription->trialStart,

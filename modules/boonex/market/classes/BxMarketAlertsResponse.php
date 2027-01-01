@@ -26,6 +26,32 @@ class BxMarketAlertsResponse extends BxBaseModTextAlertsResponse
         parent::response($oAlert);
     }
 
+    protected function processSystemInformerPermamentMessages($oAlert)
+    {
+        $iBuyer = (int)bx_get_logged_profile_id();
+        if (!$iBuyer || empty($oAlert->aExtras['informer']))
+            return;
+
+        $iDeadline = BxDolModule::getInstance($this->MODULE)->_oDb->getUnpaidDeadline($iBuyer);
+        if ($iDeadline) {
+            $oAlert->aExtras['informer']->add('bx-market-unpaid', _t('_bx_market_txt_unpaid_license', bx_time_js($iDeadline, BX_FORMAT_DATE_TIME, true)), BX_INFORMER_ALERT, [
+                'action_url' => BxDolPayments::getInstance()->getSubscriptionsUrl(),
+                'action_title' => _t('_bx_market_txt_manage_subscriptions')
+            ]);
+        }
+    }
+
+    protected function processSystemOverdueSubscription($oAlert)
+    {
+        $aSubscription = $oAlert->aExtras['subscription'] ?? [];
+        $aPending = $oAlert->aExtras['pending'] ?? [];
+        if (empty($aPending['client_id']) || empty($aSubscription['subscription_id']) || empty($aSubscription['date_next']))
+            return;
+
+        BxDolModule::getInstance($this->MODULE)->suspendSubscriptionLicenses(
+            (int)$aPending['client_id'], $aSubscription['subscription_id'], (int)$aSubscription['date_next']);
+    }
+
     protected function processBxMarketFilesFileDeleted(&$oAlert)
     {
 		BxDolModule::getInstance($this->MODULE)->_oDb->deassociateFileWithContent(0, $oAlert->iObject);

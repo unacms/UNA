@@ -462,12 +462,13 @@ class BxMarketDb extends BxBaseModTextDb
                     $sWhereClause .= " AND `tl`.`order`=:order";
                 }
 
-                if(isset($aParams['active']) && (int)$aParams['active'] == 1)
-                    $sWhereClause .= " AND (`tl`.`expired`='0' OR `tl`.`expired` > UNIX_TIMESTAMP())";
-
                 $sLimitClause = "1";
             break;
         }
+
+        // Keep suspended rows available to renewal, refund and administration.
+        if (in_array($aParams['type'], ['new', 'license', 'unused', 'profile_id_file_id_key'], true) || !empty($aParams['active']))
+            $sWhereClause .= " AND `tl`.`unpaid` = 0 AND (`tl`.`expired` = 0 OR `tl`.`expired` > UNIX_TIMESTAMP())";
 
         $sLimitClause = !empty($sLimitClause) ? "LIMIT " . $sLimitClause : $sLimitClause;
 
@@ -538,6 +539,40 @@ class BxMarketDb extends BxBaseModTextDb
     	return false;
     }
 
+    public function getLicenseReserve()
+    {
+        return 86400 * max(0, (int)$this->getParam($this->_oConfig->CNF['OPTION_RECURRING_RESERVE']));
+    }
+
+    public function getUnpaidDeadline($iProfile)
+    {
+        return (int)$this->getOne("SELECT MIN(`expired`) FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
+            WHERE `profile_id` = :buyer AND `unpaid` > 0 AND `expired` > UNIX_TIMESTAMP()", ['buyer' => (int)$iProfile]);
+    }
+
+    public function getDueLicenses($iAfter)
+    {
+        return $this->getAll("SELECT * FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
+            WHERE `type` = :recurring AND `expired` > 0 AND `expired` <= UNIX_TIMESTAMP() + :reserve
+            AND `id` > :after AND `paid_until` <= UNIX_TIMESTAMP() ORDER BY `id` LIMIT 100",
+            ['recurring' => BX_MARKET_LICENSE_TYPE_RECURRING, 'reserve' => $this->getLicenseReserve(), 'after' => (int)$iAfter]);
+    }
+
+    // One atomic transition for every unit. A repeated event cannot restart the reserve or send another notice.
+    public function suspendLicenses($iBuyer, $sOrder, $iPeriodEnd)
+    {
+        if (!$iBuyer || !$sOrder || $iPeriodEnd <= 0 || $iPeriodEnd > time())
+            return false;
+
+        return (int)$this->query("UPDATE `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
+            SET `unpaid` = UNIX_TIMESTAMP(), `paid_until` = :period, `expired` = :deadline
+            WHERE `type` = :recurring AND `profile_id` = :buyer AND `order` = :order AND `unpaid` = 0
+            AND `paid_until` <= :ended", [
+                'period' => $iPeriodEnd, 'deadline' => $iPeriodEnd + $this->getLicenseReserve(),
+                'recurring' => BX_MARKET_LICENSE_TYPE_RECURRING, 'buyer' => $iBuyer, 'order' => $sOrder, 'ended' => $iPeriodEnd
+            ]) > 0;
+    }
+
     public function registerLicense($iProfileId, $iProductId, $iCount, $sOrder, $sLicense, $sType, $sDuration = '', $iTrial = 0)
     {
     	$CNF = &$this->_oConfig->CNF;
@@ -556,10 +591,10 @@ class BxMarketDb extends BxBaseModTextDb
             );
 
             $sExpireParam = '';
-            if(!empty($iTrial))
-                $sExpireParam = ', `expired`=UNIX_TIMESTAMP(DATE_ADD(DATE_ADD(NOW(), INTERVAL ' . (int)$iTrial . ' DAY), INTERVAL ' . (int)$this->getParam($CNF['OPTION_RECURRING_RESERVE']) . ' DAY))';
-            else if(!empty($sDuration) && isset($this->_aRecurringDurations[$sDuration]))
-                $sExpireParam = ', `expired`=UNIX_TIMESTAMP(DATE_ADD(DATE_ADD(NOW(), ' . $this->_aRecurringDurations[$sDuration] . '), INTERVAL ' . (int)$this->getParam($CNF['OPTION_RECURRING_RESERVE']) . ' DAY))';
+            $sInterval = $iTrial ? 'INTERVAL ' . (int)$iTrial . ' DAY' : ($this->_aRecurringDurations[$sDuration] ?? '');
+            if ($sInterval) {
+                $sExpireParam = ', `paid_until`=UNIX_TIMESTAMP(DATE_ADD(NOW(), ' . $sInterval . ')), `expired`=`paid_until` + ' . $this->getLicenseReserve();
+            }
 
             if((int)$this->query("INSERT INTO `" . $CNF['TABLE_LICENSES'] . "` SET " . $this->arrayToSQL($aQueryParams) . ", `added`=UNIX_TIMESTAMP()" . $sExpireParam) == 0)
                 continue;
@@ -581,15 +616,13 @@ class BxMarketDb extends BxBaseModTextDb
     	if(empty($sDuration) || empty($this->_aRecurringDurations[$sDuration]))
     		return false;
 
-    	$sQuery = $this->prepare("UPDATE 
-    			`" . $CNF['TABLE_LICENSES'] . "` 
-    		SET 
-    			`expired`=UNIX_TIMESTAMP(DATE_ADD(FROM_UNIXTIME(`expired`), " . $this->_aRecurringDurations[$sDuration] . ")) 
-    		WHERE 
-    			`profile_id` = ? AND 
-    			`product_id` = ? AND 
-    			`order` = ? 
-    		LIMIT ?", $iProfileId, $iProductId, $sOrder, (int)$iCount);
+        // Advance the paid period itself. Adding a calendar month to the deadline can drift across February.
+        $iReserve = $this->getLicenseReserve();
+        $sQuery = $this->prepare("UPDATE `" . $CNF['TABLE_LICENSES'] . "` SET
+            `paid_until` = UNIX_TIMESTAMP(DATE_ADD(FROM_UNIXTIME(IF(`paid_until`, `paid_until`, `expired` - ?)), " . $this->_aRecurringDurations[$sDuration] . ")),
+            `expired` = `paid_until` + ?, `unpaid` = 0, `expired_notif` = 0
+            WHERE `profile_id` = ? AND `product_id` = ? AND `order` = ? AND `type` = ?
+            LIMIT ?", $iReserve, $iReserve, $iProfileId, $iProductId, $sOrder, $sType, (int)$iCount);
 
         return (int)$this->query($sQuery) > 0;
     }
@@ -629,10 +662,16 @@ class BxMarketDb extends BxBaseModTextDb
 
     function processExpiredLicense($aLicense)
     {
-        //--- Move to deleted licenses table with 'expire' as reason.  
-        $this->query("INSERT IGNORE INTO `" . $this->_oConfig->CNF['TABLE_LICENSES_DELETED'] . "` SET " . $this->arrayToSQL($aLicense));
+        // A renewal can arrive while cron waits for a provider. Never remove the renewed row.
+        $CNF = &$this->_oConfig->CNF;
+        $sWhere = "`id`=:id AND `expired`=:deadline AND `expired` > 0 AND `expired` <= UNIX_TIMESTAMP()";
+        $aParams = ['id' => $aLicense['id'], 'deadline' => $aLicense['expired']];
+        $iArchived = $this->query("INSERT IGNORE INTO `" . $CNF['TABLE_LICENSES_DELETED'] . "`
+            SELECT *, 'expire', UNIX_TIMESTAMP() FROM `" . $CNF['TABLE_LICENSES'] . "` WHERE " . $sWhere, $aParams);
+        if (!$iArchived)
+            return false;
 
-        return $this->query("DELETE FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "` WHERE `id`=:id LIMIT 1", array('id' => $aLicense['id'])) !== false;
+        return (int)$this->query("DELETE FROM `" . $CNF['TABLE_LICENSES'] . "` WHERE " . $sWhere, $aParams) > 0;
     }
 
     function processExpiredLicenses()

@@ -331,6 +331,8 @@ class BxPaymentProviderStripeBasic extends BxBaseModPaymentProvider
             return array();
 
         return array(
+            // The general status also groups pending retries and incomplete checkouts under unpaid.
+            'payment_unpaid' => ($aSubscription['status'] ?? '') === 'unpaid',
             'status' => $this->getSubscriptionStatus($aSubscription['status'] ?? ''),
             'created' => $aSubscription['created'],
             'started' => !empty($aSubscription['start']) ? $aSubscription['start'] : 0,

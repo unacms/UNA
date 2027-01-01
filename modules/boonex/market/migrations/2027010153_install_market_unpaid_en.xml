@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_market_txt_unpaid_license"><![CDATA[Your Marketplace subscription is unpaid. Pay by {0} to restore access before the licenses are removed.]]></string_add>
+    <string_add name="_bx_market_txt_manage_subscriptions"><![CDATA[Manage subscriptions]]></string_add>
+    <string_add name="_bx_market_et_txt_name_unpaid"><![CDATA[Unpaid Marketplace subscription]]></string_add>
+    <string_add name="_bx_market_et_txt_subject_unpaid"><![CDATA[Payment needed to restore your Marketplace licenses]]></string_add>
+    <string_add name="_bx_market_et_txt_body_unpaid"><![CDATA[{email_header}
+<p>We have suspended the licenses for your unpaid Marketplace subscription. Pay by {deadline} to restore access before the licenses are removed.</p>
+<p><a href="{subscriptions_url}">Manage subscriptions</a></p>
+{email_footer}]]></string_add>
+</resources>
