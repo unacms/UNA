@@ -30,6 +30,7 @@ import {
     partitionVisibleLeftColumn,
     stacksAboveList,
 } from 'app/lib/conductor-left-column'
+import { resizedTabEndpoint } from 'app/lib/conductor-filters'
 import { tabPageRequest } from 'app/lib/hidden-on'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
@@ -637,22 +638,11 @@ export function addMoreData(
             const updatedRoute = {
                 ...withFreshAddon(route, menuItems),
                 guestTab,
-                endpoint,
+                endpoint: replacing ? resizedTabEndpoint(route.endpoint, endpoint) : endpoint,
                 inited: true,
                 data: conductorBlockItems({
                     data: replacing ? newItems : (route.data || []).concat(newItems || []),
                 }),
-            }
-
-            // Preserve the reader's filters, but take the new block's other
-            // parameters even when two different lists share a service URL.
-            if (replacing && endpoint?.request_url && route.endpoint?.request_url === endpoint.request_url
-                && route.endpoint.filterFormValues != null) {
-                updatedRoute.endpoint = {
-                    ...endpoint,
-                    params: { ...endpoint.params, filters: route.endpoint.params?.filters },
-                    filterFormValues: route.endpoint.filterFormValues,
-                }
             }
 
             if (blocks && (replacing || !route.blocks)) {

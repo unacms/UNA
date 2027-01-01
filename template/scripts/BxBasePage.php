@@ -2856,6 +2856,15 @@ class BxBasePage extends BxDolPage
         return is_array($aContent) && isset($aContent['module'], $aContent['method']) ? $aContent['module'] . ':' . $aContent['method'] : '';
     }
 
+    private static function getApiBlockSource($aBlock)
+    {
+        return match ($aBlock['type']) {
+            'service' => self::getBlockServiceSource($aBlock),
+            'custom' => $aBlock['content'],
+            default => 'system:block_' . $aBlock['id']
+        };
+    }
+
     /**
      * The page's blocks for the apps, by cell.
      * @param array $aBlocks only these blocks (`module:method` of a service block, a custom block's content, `system:block_<id>`)
@@ -2898,7 +2907,8 @@ class BxBasePage extends BxDolPage
                 if ($this->_sWebScreen && !empty($aBlock['hidden_on'])) {
                     $aHidden = self::getHiddenOnNamesAPI($aBlock['hidden_on']);
                     if (in_array($this->_sWebScreen, $aHidden, true)) {
-                        $this->_aReloadOn += array_diff(self::WEB_API_SCREENS, $aHidden);
+                        if (!$bBlocks || in_array(self::getApiBlockSource($aBlock), $aBlocks, true))
+                            $this->_aReloadOn += array_diff(self::WEB_API_SCREENS, $aHidden);
                         unset($aCells[$sKey][$i]);
                         continue;
                     }
@@ -2907,15 +2917,7 @@ class BxBasePage extends BxDolPage
                 $this->processPageBlock($aCells[$sKey][$i], true);
                 $aBlock = $aCells[$sKey][$i];
 
-                $sSource = '';
-                if($aBlock['type'] == 'service') {
-                    $sSource = self::getBlockServiceSource($aBlock);
-                }
-                else if($aBlock['type'] == 'custom')
-                    $sSource = $aBlock['content'];
-                else
-                    $sSource = 'system:block_' . $aBlock['id'];
-
+                $sSource = self::getApiBlockSource($aBlock);
                 if($bBlocks && !in_array($sSource, $aBlocks)) {
                     unset($aCells[$sKey][$i]);
                     continue;

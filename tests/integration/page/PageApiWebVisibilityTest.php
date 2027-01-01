@@ -30,6 +30,11 @@ class PageApiWebVisibilityTest extends BxDolIntegrationTestCase
                 $this->assertSame($aReload, $aPage['reload_on'] ?? null);
             }
 
+            $aPage = $oPage->getPageForScreenAPI(['system:phone'], 'phone');
+            $this->assertSame([2], array_column($aPage['elements']['cell_1'], 'id'));
+            $this->assertArrayNotHasKey('reload_on', $aPage);
+            $aPage = $oPage->getPageForScreenAPI(['none'], 'phone');
+            $this->assertArrayNotHasKey('reload_on', $aPage);
             $aPage = $oPage->getPageForScreenAPI(['system:wide'], 'phone');
             $this->assertSame([], $aPage['elements']['cell_1']);
             $this->assertSame(['tablet', 'desktop'], $aPage['reload_on']);
