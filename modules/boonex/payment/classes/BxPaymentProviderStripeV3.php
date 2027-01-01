@@ -828,6 +828,88 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         return $oCustomer;
     }
 
+    protected function _getPendingPromotion($aPending)
+    {
+        $aData = !empty($aPending['data']) ? unserialize($aPending['data'], ['allowed_classes' => false]) : [];
+        return $aData['stripe_promotion'] ?? null;
+    }
+
+    /**
+     * A renewal can be discounted even after a trial or a plan change. Only the invoice
+     * retrieved from Stripe can explain a difference between the list price and the payment.
+     */
+    protected function _isInvoicePaymentValid($aPending, $aPaid, $oInvoice)
+    {
+        $oDetails = $oInvoice->parent->subscription_details ?? $oInvoice->subscription_details ?? null;
+        if (!$this->_getPendingPromotion($aPending) && empty($oDetails->metadata->una_promotion_codes))
+            return parent::_isInvoicePaymentValid($aPending, $aPaid, $oInvoice);
+
+        $iGross = (int)round(100 * $aPending['amount']);
+        $iPaid = (int)round(100 * $aPaid['amount']);
+        if ($aPaid['amount'] === false || $iPaid < 0 || ($oInvoice->status ?? '') !== 'paid'
+            || ($oInvoice->amount_paid ?? null) !== $iPaid || ($oInvoice->total ?? null) !== $iPaid
+            || ($oInvoice->subtotal ?? null) !== $iGross
+            || strcasecmp($aPending['currency'], $aPaid['currency']) !== 0
+            || strcasecmp($aPending['currency'], $oInvoice->currency ?? '') !== 0)
+            return false;
+
+        foreach ($oInvoice->total_discount_amounts ?? [] as $oDiscount) {
+            if (!is_int($oDiscount->amount ?? null) || $oDiscount->amount < 0)
+                return false;
+
+            $iPaid += $oDiscount->amount;
+        }
+        return $iPaid === $iGross;
+    }
+
+    protected function _allowsPromotionCodes($aCartInfo)
+    {
+        if (count($aCartInfo['items']) !== 1)
+            return false;
+
+        $aItem = reset($aCartInfo['items']);
+        return !empty($aItem['stripe_promotion_codes']) && empty($aItem['addons']) && (int)$aItem['quantity'] === 1;
+    }
+
+    /**
+     * Read only the retrieved Checkout session. The return URL is editable and has no authority
+     * over the price or the membership. Keep the list price for subsequent full-price renewals.
+     */
+    protected function _getPromotionPayment($aResult, $aPending, $aCartInfo)
+    {
+        $aSession = $aResult['checkout'] ?? [];
+        $aMeta = $aSession['metadata'] ?? [];
+        if (empty($aMeta['una_promotion_codes']))
+            return null;
+
+        $aItem = reset($aCartInfo['items']);
+        $bSingle = $aPending['type'] === BX_PAYMENT_TYPE_SINGLE;
+        // The opt-in is captured at session creation. Honor paid sessions even if Studio
+        // subsequently switches off new codes, but never let the return change the cart.
+        if (count($aCartInfo['items']) !== 1 || !empty($aItem['addons']) || (int)$aItem['quantity'] !== 1
+            || empty($aResult['customer_id']) || empty($aResult['order_id'])
+            || ($aSession['status'] ?? '') !== 'complete' || $aResult['mode'] !== ($bSingle ? 'payment' : 'subscription')
+            || ($aMeta['type'] ?? '') !== $aPending['type']
+            || (string)($aMeta['vendor'] ?? '') !== (string)$aPending['seller_id']
+            || (string)($aMeta['client'] ?? '') !== (string)$aPending['client_id']
+            || ($aMeta['items'] ?? '') !== $this->_oModule->_oConfig->descriptorA2S([$aItem['module_id'], $aItem['id']])
+            || strcasecmp($aSession['currency'] ?? '', $aPending['currency']) !== 0)
+            return false;
+
+        $iGross = (int)round(100 * $aPending['amount']);
+        $iNet = $aSession['amount_total'] ?? null;
+        $iDiscount = $aSession['total_details']['amount_discount'] ?? null;
+        $bTrial = !$bSingle && !empty($aItem['trial_recurring']) && $iNet === 0 && ($aSession['amount_subtotal'] ?? null) === 0;
+        if (!$bTrial && (!is_int($iNet) || !is_int($iDiscount) || $iNet < 0 || $iDiscount < 0
+            || ($aSession['amount_subtotal'] ?? null) !== $iGross || $iNet + $iDiscount !== $iGross))
+            return false;
+
+        return [
+            'order' => $aResult['order_id'], 'customer' => $aResult['customer_id'], 'mode' => $aResult['mode'],
+            'amount' => $iNet / 100, 'paid' => !$bTrial && $aResult['status'] === 'paid',
+        ];
+    }
+
     /*
      * Related Docs: https://stripe.com/docs/api/checkout/sessions/create
      */
@@ -917,15 +999,15 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
                 'items' => $this->_oModule->_oConfig->descriptorsA2S($aMetaItems)
             ];
 
+            if($bVerify) {
+                $fAmount = 100 * round((float)$aCartInfo['items_price'], $this->_iAmountPrecision);
+                $aSession['metadata']['verification'] = $this->getVerificationCodeSession($aCartInfo['vendor_id'], $aClient['id'], $fAmount, $aCartInfo['vendor_currency_code']);
+            }
+
             if ($bPromotions) {
                 $aSession['metadata']['una_promotion_codes'] = '1';
                 if ($sMode === 'subscription')
                     $aSession['subscription_data']['metadata']['una_promotion_codes'] = '1';
-            }
-
-            if($bVerify) {
-                $fAmount = 100 * round((float)$aCartInfo['items_price'], $this->_iAmountPrecision);
-                $aSession['metadata']['verification'] = $this->getVerificationCodeSession($aCartInfo['vendor_id'], $aClient['id'], $fAmount, $aCartInfo['vendor_currency_code']);
             }
         }
 
@@ -962,88 +1044,6 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             return false;
 
         return $aResult;
-    }
-
-    protected function _getPendingPromotion($aPending)
-    {
-        $aData = !empty($aPending['data']) ? unserialize($aPending['data'], ['allowed_classes' => false]) : [];
-        return $aData['stripe_promotion'] ?? null;
-    }
-
-    /**
-     * A renewal can be discounted even after a trial or a plan change. Only the invoice
-     * retrieved from Stripe can explain a difference between the list price and the payment.
-     */
-    protected function _isInvoicePaymentValid($aPending, $aPaid, $oInvoice)
-    {
-        $oDetails = $oInvoice->parent->subscription_details ?? $oInvoice->subscription_details ?? null;
-        if (!$this->_getPendingPromotion($aPending) && empty($oDetails->metadata->una_promotion_codes))
-            return parent::_isInvoicePaymentValid($aPending, $aPaid, $oInvoice);
-
-        $iGross = (int)round(100 * $aPending['amount']);
-        $iPaid = (int)round(100 * $aPaid['amount']);
-        if ($aPaid['amount'] === false || $iPaid < 0 || ($oInvoice->status ?? '') !== 'paid'
-            || ($oInvoice->amount_paid ?? null) !== $iPaid || ($oInvoice->total ?? null) !== $iPaid
-            || ($oInvoice->subtotal ?? null) !== $iGross
-            || strcasecmp($aPending['currency'], $aPaid['currency']) !== 0
-            || strcasecmp($aPending['currency'], $oInvoice->currency ?? '') !== 0)
-            return false;
-
-        foreach ($oInvoice->total_discount_amounts ?? [] as $oDiscount) {
-            if (!is_int($oDiscount->amount ?? null) || $oDiscount->amount < 0)
-                return false;
-
-            $iPaid += $oDiscount->amount;
-        }
-        return $iPaid === $iGross;
-    }
-
-    protected function _allowsPromotionCodes($aCartInfo)
-    {
-        if (count($aCartInfo['items']) !== 1)
-            return false;
-
-        $aItem = reset($aCartInfo['items']);
-        return !empty($aItem['stripe_promotion_codes']) && empty($aItem['addons']) && (int)$aItem['quantity'] === 1;
-    }
-
-    /**
-     * Read only the retrieved Checkout session. The return URL is editable and has no authority
-     * over the price or the membership. Keep the list price for subsequent full-price renewals.
-     */
-    protected function _getPromotionPayment($aResult, $aPending, $aCartInfo)
-    {
-        $aSession = $aResult['checkout'] ?? [];
-        $aMeta = $aSession['metadata'] ?? [];
-        if (empty($aMeta['una_promotion_codes']))
-            return null;
-
-        $aItem = reset($aCartInfo['items']);
-        $bSingle = $aPending['type'] === BX_PAYMENT_TYPE_SINGLE;
-        // The opt-in is captured at session creation. Honor paid sessions even if Studio
-        // subsequently switches off new codes, but never let the return change the cart.
-        if (count($aCartInfo['items']) !== 1 || !empty($aItem['addons']) || (int)$aItem['quantity'] !== 1
-            || empty($aResult['customer_id']) || empty($aResult['order_id'])
-            || ($aSession['status'] ?? '') !== 'complete' || $aResult['mode'] !== ($bSingle ? 'payment' : 'subscription')
-            || ($aMeta['type'] ?? '') !== $aPending['type']
-            || (string)($aMeta['vendor'] ?? '') !== (string)$aPending['seller_id']
-            || (string)($aMeta['client'] ?? '') !== (string)$aPending['client_id']
-            || ($aMeta['items'] ?? '') !== $this->_oModule->_oConfig->descriptorA2S([$aItem['module_id'], $aItem['id']])
-            || strcasecmp($aSession['currency'] ?? '', $aPending['currency']) !== 0)
-            return false;
-
-        $iGross = (int)round(100 * $aPending['amount']);
-        $iNet = $aSession['amount_total'] ?? null;
-        $iDiscount = $aSession['total_details']['amount_discount'] ?? null;
-        $bTrial = !$bSingle && !empty($aItem['trial_recurring']) && $iNet === 0 && ($aSession['amount_subtotal'] ?? null) === 0;
-        if (!$bTrial && (!is_int($iNet) || !is_int($iDiscount) || $iNet < 0 || $iDiscount < 0
-            || ($aSession['amount_subtotal'] ?? null) !== $iGross || $iNet + $iDiscount !== $iGross))
-            return false;
-
-        return [
-            'order' => $aResult['order_id'], 'customer' => $aResult['customer_id'], 'mode' => $aResult['mode'],
-            'amount' => $iNet / 100, 'paid' => !$bTrial && $aResult['status'] === 'paid',
-        ];
     }
 
     protected function _getSession($sType, $sId)
