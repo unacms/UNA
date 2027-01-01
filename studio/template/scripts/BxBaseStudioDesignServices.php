@@ -25,7 +25,10 @@ class BxBaseStudioDesignServices extends BxDol
         }
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
-        $oCacheUtilities->clearAndRefresh('css');
+        if(!empty($oAlert->aExtras['private_mix']))
+            $oCacheUtilities->clear('css');
+        else
+            $oCacheUtilities->clearAndRefresh('css');
         $oCacheUtilities->clear('template');
     }
 }

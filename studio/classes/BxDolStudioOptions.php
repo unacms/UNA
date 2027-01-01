@@ -415,6 +415,7 @@ class BxDolStudioOptions extends BxDol
         $aCategories = explode(',', $oForm->getCleanValue('categories'));
         $bAdminLog = BxDolAdminLog::enabled();
         $bChanged = false;
+        $bPrivateMix = false;
         // A mix can have its own overrides even when another mix is active.
         $aMixValues = [];
         if ((int)$iMixId > 0)
@@ -480,6 +481,12 @@ class BxDolStudioOptions extends BxDol
                     continue;
 
                 if($this->oDb->setParam($aOption['name'], $aData[$aOption['name']], $iMixId)) {
+                    // Only the default mix and published alternatives affect readers.
+                    if(!$bChanged && (int)$iMixId > 0) {
+                        $aMix = [];
+                        $this->oDb->getMixes(['type' => 'by_id', 'value' => (int)$iMixId], $aMix, false);
+                        $bPrivateMix = $aMix && empty($aMix['active']) && empty($aMix['published']);
+                    }
                     $bChanged = true;
                     if($bAdminLog && (string)$mixedBefore !== (string)$aData[$aOption['name']]) {
                         $aLogMix = (int)$iMixId > 0 ? ['mix_id' => (int)$iMixId] : [];
@@ -500,13 +507,16 @@ class BxDolStudioOptions extends BxDol
                         'category' => $aCategoryInfo, 
                         'option' => $aOption['name'], 
                         'value' => $aData[$aOption['name']],
+                        'private_mix' => $bPrivateMix,
                         'value_prior' => $mixedValue
                     ]);
                 }
             }
         }
 
-        if($bChanged)
+        if($bPrivateMix)
+            $this->clearOptionsCache(false);
+        elseif($bChanged)
             $this->clearCache();
 
         // The interface sound of the reply (see processJsonData): saved, subtly.
@@ -609,11 +619,19 @@ class BxDolStudioOptions extends BxDol
 
     protected function clearCache()
     {
+        $this->clearOptionsCache(true);
+    }
+
+    private function clearOptionsCache($bRefresh)
+    {
         BxDolDb::getInstance()->cacheParams(true, true);
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
         $oCacheUtilities->clear('db');
-        $oCacheUtilities->clearAndRefresh('css');
+        if($bRefresh)
+            $oCacheUtilities->clearAndRefresh('css');
+        else
+            $oCacheUtilities->clear('css');
     }
 
     protected function getCustomValueCurrencySign($aItem, $mixedValue)

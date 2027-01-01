@@ -38,7 +38,7 @@ class AdminLogTest extends BxDolIntegrationTestCase
 
     #[TestWith([false])]
     #[TestWith([true])]
-    public function testUnchangedInactiveMixKeepsActiveValuesAndRevision(bool $bLogging): void
+    public function testPrivateMixSavesKeepActiveValuesAndRevision(bool $bLogging): void
     {
         $this->bxLoginAsAdmin();
         $this->mixedEnable = getParam('sys_admin_log_enable', false);
@@ -71,6 +71,23 @@ class AdminLogTest extends BxDolIntegrationTestCase
             $this->assertSame($aIds, $oDb->getColumn($sRows, ['mix' => $iMix]));
             $this->assertSame($sRevision, (string)getParam('sys_revision', false));
             $this->assertSame($sActive, (string)getParam($this->_sOption));
+
+            // A changed private mix must be saved without publishing a new asset revision.
+            $aValues[$this->_sOption] = (string)((int)$sActive + 2);
+            $oForm = $this->form($aValues);
+            $oOptions->saveChanges($oForm);
+            $sOverride = $oDb->getOne("SELECT `value` FROM `sys_options_mixes2options` WHERE `mix_id` = :mix AND `option` = :name", ['mix' => $iMix, 'name' => $this->_sOption]);
+            $this->assertSame($aValues[$this->_sOption], $sOverride);
+            $this->assertSame($sActive, (string)getParam($this->_sOption));
+            $this->assertSame($sRevision, (string)getParam('sys_revision', false));
+
+            // A published mix is available to readers even if it is not the active default.
+            $oDb->query("UPDATE `sys_options_mixes` SET `published` = 1 WHERE `id` = :mix", ['mix' => $iMix]);
+            $aValues[$this->_sOption] = (string)((int)$sActive + 3);
+            $oForm = $this->form($aValues);
+            $oOptions->saveChanges($oForm);
+            $this->assertSame($sActive, (string)getParam($this->_sOption));
+            $this->assertSame((int)$sRevision + 1, (int)getParam('sys_revision', false));
         } finally {
             $oDb->query("DELETE FROM `sys_options_mixes2options` WHERE `mix_id` = :mix", ['mix' => $iMix]);
             $oDb->query("DELETE FROM `sys_options_mixes` WHERE `id` = :mix", ['mix' => $iMix]);

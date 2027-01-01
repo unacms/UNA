@@ -49,6 +49,30 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testDesignAlertsRefreshPublishedAssetsOnly(): void
+    {
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        $sRevision = (string)getParam('sys_revision');
+        $sEnabled = getParam('sys_template_cache_css_enable');
+        try {
+            setParam('sys_template_cache_css_enable', 'on');
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
+            $oService = new BxTemplStudioDesignServices();
+            $oAlert = (object)['aExtras' => ['category' => ['type_group' => 'templates'], 'private_mix' => true]];
+            $oService->serviceAlertResponseSettingsSave($oAlert);
+            $this->assertSame($sRevision, (string)getParam('sys_revision', false));
+
+            // Existing callers can still request a refresh without supplying mix metadata.
+            unset($oAlert->aExtras['private_mix']);
+            $oService->serviceAlertResponseSettingsSave($oAlert);
+            $this->assertSame((int)$sRevision + 1, (int)getParam('sys_revision', false));
+        } finally {
+            $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = $oPrevious;
+            setParam('sys_template_cache_css_enable', $sEnabled);
+            setParam('sys_revision', $sRevision);
+        }
+    }
+
     public function testAutomaticAssetCleanupKeepsPublicUrls(): void
     {
         $sRevision = (string)getParam('sys_revision');
