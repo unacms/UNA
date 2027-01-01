@@ -6,6 +6,42 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class ContextEntrySelectionTest extends BxDolIntegrationTestCase
 {
+    public function testUnsupportedModulesSkipQueries(): void
+    {
+        $oDb = $this->getMockBuilder(BxBaseModGeneralDb::class)
+            ->disableOriginalConstructor()->onlyMethods(['getOne', 'getColumn'])->getMock();
+        $oDb->expects($this->never())->method('getOne');
+        $oDb->expects($this->never())->method('getColumn');
+        $oConfig = new ReflectionProperty(BxBaseModGeneralDb::class, '_oConfig');
+        $aFields = ['TABLE_ENTRIES' => 'entries', 'FIELD_ID' => 'id', 'FIELD_ALLOW_VIEW_TO' => 'audience'];
+        foreach (array_keys($aFields) as $sMissing) {
+            $oConfig->setValue($oDb, (object)['CNF' => array_diff_key($aFields, [$sMissing => true])]);
+            if ($sMissing !== 'FIELD_ID') {
+                $this->assertSame(0, $oDb->getEntriesNumByContext(17));
+            }
+            $this->assertSame([], $oDb->getEntryIdsByContext(17, 0, 50, 5));
+        }
+    }
+
+    public function testRangeAppliesToBothAlternatives(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts')) {
+            $this->markTestSkipped('Posts is not installed.');
+        }
+
+        $oDb = new ContextAlternativeDb(BxDolModule::getInstance('bx_posts')->_oConfig);
+        $iContext = random_int(10000000, 99999999);
+        $aIds = [];
+        try {
+            $aIds[] = ContextEntryFixtureDb::post(1, '-' . $iContext, 'active');
+            $aIds[] = ContextEntryFixtureDb::post($iContext, '3', 'active');
+            $aIds[] = ContextEntryFixtureDb::post(1, '-' . $iContext, 'active');
+            $this->assertSame([$aIds[1]], $oDb->getEntryIdsByContext($iContext, $aIds[0], $aIds[1], 3));
+        } finally {
+            ContextEntryFixtureDb::remove('bx_posts_posts', $aIds);
+        }
+    }
+
     public function testOnlyExactContextEntriesInStableBatches(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts')) {
@@ -103,5 +139,13 @@ class ContextEntryFixtureDb
         if ($aIds) {
             $oDb->query("DELETE FROM `" . $sTable . "` WHERE `id` IN (" . $oDb->implode_escape($aIds) . ")");
         }
+    }
+}
+
+class ContextAlternativeDb extends BxBaseModGeneralDb
+{
+    protected function getContextEntryFilter($iProfileId)
+    {
+        return ['`allow_view_to` = :view OR `author` = :author', ['view' => '-' . $iProfileId, 'author' => $iProfileId]];
     }
 }

@@ -246,7 +246,7 @@ class BxBaseModGeneralDb extends BxDolModuleDb
     {
         $sField = $this->_oConfig->CNF['FIELD_ALLOW_VIEW_TO'] ?? '';
         if (!$sField) {
-            return ['0', []];
+            return ['', []];
         }
 
         $sAudience = '-' . $iProfileId;
@@ -259,12 +259,16 @@ class BxBaseModGeneralDb extends BxDolModuleDb
     public function getEntriesNumByContext ($iProfileId)
     {
         $iProfileId = self::contextNumber($iProfileId);
-        if ($iProfileId <= 0) {
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'] ?? '';
+        if ($iProfileId <= 0 || !$sTable) {
             return 0;
         }
 
         [$sFilter, $aBindings] = $this->getContextEntryFilter($iProfileId);
-        return $this->getOne("SELECT COUNT(*) FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` WHERE " . $sFilter, $aBindings);
+        if ($sFilter === '') {
+            return 0;
+        }
+        return $this->getOne("SELECT COUNT(*) FROM `$sTable` WHERE $sFilter", $aBindings);
     }
 
     /**
@@ -282,10 +286,14 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         }
 
         $CNF = &$this->_oConfig->CNF;
-        $sId = "`" . $CNF['FIELD_ID'] . "`";
         [$sFilter, $aBindings] = $this->getContextEntryFilter($iProfileId);
+        if ($sFilter === '' || empty($CNF['TABLE_ENTRIES']) || empty($CNF['FIELD_ID'])) {
+            return [];
+        }
+
+        $sId = "`" . $CNF['FIELD_ID'] . "`";
         $aBindings += ['after_id' => $iAfterId, 'through_id' => $iThroughId, 'limit' => $iLimit];
-        $sQuery = "SELECT $sId FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE $sFilter
+        $sQuery = "SELECT $sId FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE ($sFilter)
             AND $sId > :after_id AND $sId <= :through_id ORDER BY $sId LIMIT :limit";
         return array_map('intval', $this->getColumn($sQuery, $aBindings));
     }
