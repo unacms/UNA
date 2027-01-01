@@ -226,22 +226,14 @@ BxDolStudioLauncher.prototype.updateCache = function() {
 BxDolStudioLauncher.prototype.reorder = function(oDraggable) {
     var oDate = new Date();
 
-    $.post(
+    bx_reorder_studio(this,
         this.sActionsUrl + '?' + bx_reorder_values(oDraggable.parent()[0], this.aSortingConf.item, 'bx-std-widget-', 'items'),
         {
             action: 'launcher-reorder',
             page: this.sScrollCurrent,
             csrf_token: sStudioCsrfToken,
             _t:oDate.getTime()
-        },
-        function(oData) {
-            if(oData.code != 0) {
-                bx_sound('error');
-                bx_alert(oData.message);
-                return;
-            }
-        },
-        'json'
+        }
     );
 
     return true;
