@@ -2056,7 +2056,8 @@ class BxPaymentModule extends BxBaseModPaymentModule
             $aCartInfo = $this->getObjectCart()->getInfo(BX_PAYMENT_TYPE_RECURRING, $iClientId, $iSellerId, $this->_oConfig->descriptorA2S($aCartItem));
             if(!empty($aCartInfo['items_price']) && !empty($aCartInfo['items']) && is_array($aCartInfo['items'])) {
                 $aItem = array_shift($aCartInfo['items']);
-                if ($aProvider['name'] === 'stripe_v3' && (int)$iItemCount === 1 && ($aItem['quantity_max_recurring'] ?? 1) > 1) {
+                if ($iClientId && $aProvider['name'] === 'stripe_v3' && (int)$iItemCount === 1
+                    && ($aItem['quantity_max_recurring'] ?? 1) > 1) {
                     $aParams['iQuantityMax'] = (int)$aItem['quantity_max_recurring'];
                     $aParams['sQuantityLabel'] = _t('_bx_payment_grid_column_title_crt_quantity');
                 }

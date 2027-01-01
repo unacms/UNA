@@ -83,6 +83,28 @@ class MarketSubscriptionQuantityTest extends BxDolIntegrationTestCase
         $this->assertFalse($this->payment->getObjectCart()->isSubscriptionQuantityAllowed($this->cart(3), 'stripe_v3'));
     }
 
+    public function testGuestCheckoutDoesNotOfferExtraLicenses(): void
+    {
+        setParam('bx_market_recurring_quantity_max', '5');
+        $this->bxBecomeGuest();
+        [$code] = $this->payment->getProviderButtonJs($this->item(1), ['name' => 'stripe_v3']);
+        $this->assertStringNotContainsString('iQuantityMax', $code);
+        $cart = $this->cart(2);
+        $cart['client_id'] = 0;
+        $this->assertFalse($this->payment->getObjectCart()->isSubscriptionQuantityAllowed($cart, 'stripe_v3'));
+    }
+
+    public function testPurchasePrivacyUsesTheBuyerEvenInAnOperatorSession(): void
+    {
+        setParam('bx_market_recurring_quantity_max', '5');
+        $table = $this->market->_oConfig->CNF['TABLE_ENTRIES'];
+        $this->market->_oDb->query("UPDATE `$table` SET `allow_purchase_to` = :private WHERE `id` = :id",
+            ['private' => BX_DOL_PG_MEONLY, 'id' => $this->product]);
+        $this->bxLoginAsAdmin();
+        $this->assertSame(5, $this->market->serviceGetCartItem($this->product, $this->seller)['quantity_max_recurring']);
+        $this->assertFalse($this->payment->getObjectCart()->isSubscriptionQuantityAllowed($this->cart(3), 'stripe_v3'));
+    }
+
     public function testLimitOfOneKeepsTheExistingButton(): void
     {
         setParam('bx_market_recurring_quantity_max', '1');

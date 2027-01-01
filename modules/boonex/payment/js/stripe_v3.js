@@ -71,43 +71,70 @@ BxPaymentProviderStripeV3.prototype.subscribeWithAddons = function(oLink, mixedA
         return;
 
     if (this._iQuantityMax > 1) {
-        var label = this._sQuantityLabel + ' (1–' + this._iQuantityMax + ')';
-        var original = {};
-        var valid = (value) => {
-            return /^[1-9]\d*$/.test(value) && Number(value) <= this._iQuantityMax;
-        };
-        $(document).dolPopupPrompt({
-            message: $('<span>').text(label).html(),
-            value: String(this._iItemCount),
-            onShow: function(popup) {
-                var input = popup.find('[name="bx-popup-prompt-value"]');
-                var ok = popup.find('.popup_prompt_ok');
-                original = {inputmode: input.attr('inputmode') ?? null, 'aria-label': input.attr('aria-label') ?? null};
-                input.attr({inputmode: 'numeric', 'aria-label': label})
-                    .on('input.subscription', function() {
-                        ok.prop('disabled', !valid(input.val()));
-                    }).trigger('input.subscription');
-            },
-            onHide: function(popup) {
-                popup.find('[name="bx-popup-prompt-value"]').off('.subscription').attr(original);
-                popup.find('.popup_prompt_ok').prop('disabled', false);
-            },
-            onClickOk: (popup) => {
-                var value = popup.getValue();
-                if (valid(value) && !oLink.hasClass('bx-btn-disabled'))
-                    this._startSubscription(oLink, mixedAddons, Number(value));
-            }
-        });
+        const parent = oLink.closest('.bx-popup-applied:visible');
+        if (parent.length) {
+            // Finish closing the provider selector before the shared prompt takes the focus and fog.
+            const previous = parent.data('bx-popup-options')?.onHide;
+            parent.dolPopupHide({
+                onHide: (popup) => {
+                    if (typeof previous === 'function')
+                        previous(popup);
+                    this._promptQuantity(oLink, mixedAddons);
+                }
+            });
+        } else {
+            this._promptQuantity(oLink, mixedAddons);
+        }
         return;
     }
 
     this._startSubscription(oLink, mixedAddons, this._iItemCount);
 };
 
+BxPaymentProviderStripeV3.prototype._promptQuantity = function(oLink, mixedAddons) {
+    var label = this._sQuantityLabel + ' (1–' + this._iQuantityMax + ')';
+    var original = {};
+    var valid = (value) => {
+        return /^[1-9]\d*$/.test(value) && Number(value) <= this._iQuantityMax;
+    };
+    $(document).dolPopupPrompt({
+        message: $('<span>').text(label).html(),
+        value: String(this._iItemCount),
+        onBeforeShow: function(popup) {
+            var input = popup.find('[name="bx-popup-prompt-value"]');
+            var ok = popup.find('.popup_prompt_ok');
+            original = {inputmode: input.attr('inputmode') ?? null, 'aria-label': input.attr('aria-label') ?? null};
+            popup.on('keydown.subscription', function(event) {
+                if (event.key === 'Escape' && !event.isComposing) {
+                    event.preventDefault();
+                    popup.find('.popup_prompt_cancel').trigger('click');
+                }
+            });
+            input.attr({inputmode: 'numeric', 'aria-label': label})
+                .on('input.subscription', function() {
+                    const disabled = !valid(input.val());
+                    ok.prop('disabled', disabled).toggleClass('bx-btn-disabled', disabled);
+                }).trigger('input.subscription');
+        },
+        onHide: function(popup) {
+            popup.find('[name="bx-popup-prompt-value"]').off('.subscription').attr(original);
+            popup.off('keydown.subscription');
+            popup.find('.popup_prompt_ok').prop('disabled', false).removeClass('bx-btn-disabled');
+        },
+        onClickOk: (popup) => {
+            var value = popup.getValue();
+            if (valid(value) && !oLink.hasClass('bx-btn-disabled'))
+                this._startSubscription(oLink, mixedAddons, Number(value));
+        }
+    });
+};
+
 BxPaymentProviderStripeV3.prototype._startSubscription = function(oLink, mixedAddons, quantity) {
     oLink.addClass('bx-btn-disabled');
 
-    this.loadingInPopup(oLink, true);
+    const target = oLink.is(':visible') ? oLink : $();
+    const loading = target.closest('.bx-popup-content').length ? this.loadingInPopup : this.loadingInButton;
+    loading(target, true);
 
     var aParams = {
         seller_id: this._iSellerId,
@@ -121,14 +148,17 @@ BxPaymentProviderStripeV3.prototype._startSubscription = function(oLink, mixedAd
         _t: Date.now()
     };
 
-    $.post(this._sActionsUrl + 'call/' + this._sProvider + '/get_session_recurring/' + this._iSellerId + '/', aParams, function(oData) {
-        if(oData && oData.code != undefined && parseInt(oData.code) == 0)
-            oData.params = aParams;
+    $.post(this._sActionsUrl + 'call/' + this._sProvider + '/get_session_recurring/' + this._iSellerId + '/', aParams, null, 'json')
+        .always(function() {
+            loading(target, false);
+            oLink.removeClass('bx-btn-disabled');
+        })
+        .done(function(oData) {
+            if(oData && oData.code != undefined && parseInt(oData.code) == 0)
+                oData.params = aParams;
 
-        oLink.removeClass('bx-btn-disabled');
-
-        processJsonData(oData);
-    }, 'json');
+            processJsonData(oData);
+        });
 };
 
 BxPaymentProviderStripeV3.prototype.onSubscribe = function(oData) {

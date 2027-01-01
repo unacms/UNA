@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 
-test('Recurring checkout preserves the quantity and restores the shared prompt', async ({ page }) => {
+async function prepareCheckout(page) {
     const counts = [];
     await page.route('**/test-payment/**', async route => {
         counts.push(new URLSearchParams(route.request().postData()).get('item_count'));
@@ -26,6 +26,11 @@ test('Recurring checkout preserves the quantity and restores the shared prompt',
         }).subscribe(button);
     });
 
+    return counts;
+}
+
+test('Recurring checkout preserves the quantity and restores the shared prompt', async ({ page }) => {
+    const counts = await prepareCheckout(page);
     await page.evaluate(() => window.startCart());
     await expect.poll(() => counts).toEqual(['4']);
     await page.evaluate(() => window.startPurchase());
@@ -34,6 +39,12 @@ test('Recurring checkout preserves the quantity and restores the shared prompt',
     const input = page.locator('[name="bx-popup-prompt-value"]');
     const ok = page.locator('#bx-popup-prompt .popup_prompt_ok');
     const label = await input.getAttribute('aria-label');
+    // An earlier, unrelated prompt has its own close handlers.
+    await page.evaluate(() => $(document).dolPopupPrompt({ message: 'First prompt', onClickOk() {} }));
+    await expect(input).toBeFocused();
+    await page.locator('#bx-popup-prompt .popup_prompt_cancel').click();
+    await expect(input).toBeHidden();
+
     await page.evaluate(() => window.startPurchase(5));
     await expect(input).toHaveAccessibleName('Quantity (1–5)');
     await expect(input).toHaveValue('1');
@@ -41,10 +52,14 @@ test('Recurring checkout preserves the quantity and restores the shared prompt',
         await input.fill(value);
         await expect(ok).toBeDisabled();
     }
+    await input.press('Enter');
+    await expect(page.locator('#bx-popup-prompt')).toHaveAttribute('aria-modal', 'true');
+    await expect(ok).toHaveClass(/bx-btn-disabled/);
     await page.locator('#bx-popup-prompt .popup_prompt_cancel').click();
     await expect(input).toBeHidden();
     await expect.poll(() => input.getAttribute('aria-label')).toEqual(label);
     await expect(ok).toBeEnabled();
+    await expect(ok).not.toHaveClass(/bx-btn-disabled/);
     expect(counts).toEqual(['4', '1']);
 
     await page.evaluate(() => window.startPurchase(5));
@@ -53,4 +68,37 @@ test('Recurring checkout preserves the quantity and restores the shared prompt',
     await input.press('Enter');
     await expect(input).toBeHidden();
     await expect.poll(() => counts).toEqual(['4', '1', '3']);
+});
+
+test('Quantity replaces the payment provider selector and keeps the modal usable', async ({ page }) => {
+    const counts = await prepareCheckout(page);
+    await page.evaluate(() => {
+        const wrapper = $('<div>', { id: 'provider-selector', class: 'bx-popup-wrapper' }).hide().appendTo('body');
+        const content = $('<div>', { class: 'bx-popup-content' }).appendTo(wrapper);
+        const button = $('<button>', { text: 'Stripe' }).appendTo(content);
+        button.on('click', () => new BxPaymentProviderStripeV3({
+            sActionUrl: '/test-payment/', sProvider: 'stripe_v3', iItemCount: 1, iQuantityMax: 5, sQuantityLabel: 'Quantity',
+        }).subscribe(button));
+        wrapper.dolPopup({ closeOnOuterClick: true });
+    });
+    await page.locator('#provider-selector button').click();
+    const input = page.locator('[name="bx-popup-prompt-value"]');
+    await expect(input).toHaveAccessibleName('Quantity (1–5)');
+    await input.click();
+    await expect(page.locator('#provider-selector')).toBeHidden();
+    await expect(page.locator('#bx-popup-fog')).toBeVisible();
+    await input.press('Escape');
+    await expect(input).toBeHidden();
+    await expect(page.locator('#bx-popup-fog')).toBeHidden();
+    expect(counts).toEqual([]);
+
+    await page.evaluate(() => $('#provider-selector').dolPopup({ closeOnOuterClick: true }));
+    await page.locator('#provider-selector button').click();
+    await expect(input).toHaveAccessibleName('Quantity (1–5)');
+    await input.fill('3');
+    await input.press('Enter');
+    await expect.poll(() => counts).toEqual(['3']);
+    await expect(input).toBeHidden();
+    await expect(page.locator('#bx-popup-fog')).toBeHidden();
+    await expect(page.locator('#provider-selector button')).not.toHaveClass(/bx-btn-disabled/);
 });
