@@ -1,5 +1,6 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -75,8 +76,9 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         BxDolAgentMark::leave();
 
         $sBlock = BxDolAgentMark::getBlockCode();
-        $this->assertStringContainsString('Claude', $sBlock);
         $this->assertStringContainsString('sys_grid_agents_clients', $sBlock);
+        // the grid loads its rows with a request of its own
+        $this->assertSame(['Claude'], array_column(BxDolAgentMark::getBlockDataAPI()['items'], 'name'));
 
         $aClient = $this->client();
         $fSwitch = new ReflectionMethod('BxDolGridAgentsClients', '_enable');
@@ -92,6 +94,53 @@ class AgentMarksTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxDolAgentMark::updateClient($aClient['id'], $this->_iAccountId, ['name' => ' <i></i> ']));
         $this->assertTrue(BxDolAgentMark::updateClient($aClient['id'], $this->_iAccountId, ['name' => 'Claude at work']));
         $this->assertSame('Claude at work', BxDolAgentMark::get(self::OBJECT, 1)['name']);
+    }
+
+    #[DataProvider('openingRequests')]
+    public function testAnAssistantIsListedWhenItConnects(string $sMethod): void
+    {
+        $oServer = new BxDolMcpServer($this->connect('Cursor'));
+        $fSend = function (string $sMethod) use ($oServer) {
+            return $oServer->handle((object)['jsonrpc' => '2.0', 'id' => 1, 'method' => $sMethod, 'params' => (object)['_meta' => (object)[
+                'io.modelcontextprotocol/protocolVersion' => BxDolMcpServer::PROTOCOL_VERSION,
+                'io.modelcontextprotocol/clientCapabilities' => new stdClass(),
+            ]]]);
+        };
+        $fSend('ping');
+        $this->assertSame('', BxDolAgentMark::getBlockCode());
+
+        $this->assertArrayHasKey('result', $fSend($sMethod));
+        $this->assertStringContainsString('sys_grid_agents_clients', BxDolAgentMark::getBlockCode());
+        $aClient = $this->client();
+        $this->assertSame(['Cursor', 0], [$aClient['name'], (int)$aClient['public']]);
+        $this->assertFalse(BxDolAgentMark::add(self::OBJECT, 1, $this->_iProfileId), 'Connecting marks nothing.');
+
+        // the name and the switch chosen before its first tool call stay when it connects again
+        BxDolAgentMark::updateClient($aClient['id'], $this->_iAccountId, ['name' => 'Cursor at work', 'public' => 1]);
+        $fSend($sMethod);
+        $this->assertSame([$aClient['id'], 'Cursor at work', 1], [$this->client()['id'], $this->client()['name'], (int)$this->client()['public']]);
+    }
+
+    public function testAClientWhoseRequestIsRefusedIsNotListed(): void
+    {
+        $oServer = new BxDolMcpServer($this->connect('Cursor'));
+        foreach (['server/discover', 'tools/list'] as $sMethod) {
+            $oMessage = (object)['jsonrpc' => '2.0', 'id' => 1, 'method' => $sMethod, 'params' => (object)['_meta' => (object)[
+                'io.modelcontextprotocol/protocolVersion' => '1999-01-01',
+                'io.modelcontextprotocol/clientCapabilities' => new stdClass(),
+            ]]];
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage), 'A version the server does not speak.');
+
+            $oMessage->params = new stdClass();
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage, BxDolMcpServer::PROTOCOL_VERSION), 'No _meta.');
+            $this->assertArrayHasKey('error', $oServer->handle($oMessage, '1999-01-01'), 'The same in the header.');
+        }
+        $this->assertSame('', BxDolAgentMark::getBlockCode());
+    }
+
+    public static function openingRequests(): array
+    {
+        return [['initialize'], ['server/discover'], ['tools/list']];
     }
 
     public function testTheAppsGetTheNameAsItIsAndErrorsAsBlocks(): void
@@ -146,6 +195,64 @@ class AgentMarksTest extends BxDolIntegrationTestCase
             (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_agents_clients` WHERE `account_id` = :a", ['a' => $this->_iAccountId]),
             (int)$oDb->getOne("SELECT COUNT(*) FROM `sys_agents_marks` WHERE `object` = :o", ['o' => self::OBJECT]),
         ]);
+    }
+
+    public function testAnAssistantIsDisconnectedFromItsOwnListByItsAccountOnly(): void
+    {
+        $oAuth = $this->connect('Claude');
+        BxDolAgentMark::enter($oAuth);
+        BxDolAgentMark::leave();
+        $iClient = (int)$this->client()['id'];
+        $iToken = (int)$oAuth->getTokenRef()['personal_id'];
+
+        $this->assertFalse(BxDolAgentMark::disconnectClient($iClient, $this->_iAccountId + 1), 'another account\'s');
+        $this->assertNotEmpty(BxDolApiQuery::getInstance()->getTokenById($iToken));
+
+        $fDelete = new ReflectionMethod('BxDolGridAgentsClients', '_delete');
+        $this->assertTrue($fDelete->invoke(BxDolGrid::getObjectInstance('sys_grid_agents_clients'), $iClient));
+        $this->assertEmpty(BxDolApiQuery::getInstance()->getTokenById($iToken));
+        $this->assertSame('', BxDolAgentMark::getBlockCode());
+        $this->assertFalse(BxDolAgentMark::disconnectClient($iClient, $this->_iAccountId), 'It is gone.');
+    }
+
+    public function testAnAssistantThatSignedInIsNotAmongTheSitesAndLosesItsTokens(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth'))
+            $this->markTestSkipped('bx_oauth is not installed.');
+
+        $oDb = BxDolDb::getInstance();
+        $oModule = BxDolModule::getInstance('bx_oauth');
+        $aClients = [];
+        foreach (['Assistant' => 600, 'Site' => 600, 'Expired' => -600] as $sTitle => $iLeft) {
+            $aClients[$sTitle] = 'agent_marks_test_' . bin2hex(random_bytes(4));
+            $oDb->query("INSERT INTO `bx_oauth_clients` SET `title` = :n, `client_id` = :c, `redirect_uri` = 'http://localhost/'", ['n' => 'Test ' . $sTitle, 'c' => $aClients[$sTitle]]);
+            $oDb->query("INSERT INTO `bx_oauth_refresh_tokens` (`refresh_token`, `client_id`, `user_id`, `expires`, `scope`) VALUES (:t, :c, :u, :e, 'api')", ['t' => bin2hex(random_bytes(20)), 'c' => $aClients[$sTitle], 'u' => $this->_iProfileId, 'e' => date('Y-m-d H:i:s', time() + $iLeft)]);
+        }
+
+        try {
+            $oAuth = $this->createStub(BxDolApiV2Auth::class);
+            $oAuth->method('getTokenRef')->willReturn(['client_id' => $aClients['Assistant']]);
+            $oAuth->method('getProfileId')->willReturn($this->_iProfileId);
+            BxDolAgentMark::enter($oAuth);
+            BxDolAgentMark::leave();
+
+            $this->assertSame([$aClients['Assistant']], BxDolAgentMark::getClientApps($this->_iAccountId));
+            $sApps = $oModule->serviceConnectedApps();
+            $this->assertStringContainsString('Test Site', $sApps);
+            $this->assertStringNotContainsString('Test Assistant', $sApps);
+            $this->assertStringNotContainsString('Test Expired', $sApps);
+
+            $this->assertTrue(BxDolAgentMark::disconnectClient($this->client()['id'], $this->_iAccountId));
+            $this->assertSame([], BxDolAgentMark::getClientApps($this->_iAccountId));
+            $this->assertFalse($oModule->_oDb->isAppConnected($aClients['Assistant'], $this->_iProfileId));
+            $this->assertTrue($oModule->_oDb->isAppConnected($aClients['Site'], $this->_iProfileId));
+        }
+        finally {
+            foreach ($aClients as $sClient) {
+                $oDb->query("DELETE FROM `bx_oauth_refresh_tokens` WHERE `client_id` = :c", ['c' => $sClient]);
+                $oDb->query("DELETE FROM `bx_oauth_clients` WHERE `client_id` = :c", ['c' => $sClient]);
+            }
+        }
     }
 
     public function testConnectedAppsAreShownByName(): void

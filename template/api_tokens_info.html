@@ -1,12 +1,15 @@
-<div class="sys-api-tokens-info bx-def-margin-bottom">
-    <div class="bx-def-margin-sec-bottom">__txt_info__</div>
-    <label for="sys-api-tokens-info-url" class="block bx-def-font-grayed bx-def-margin-sec-bottom">__txt_mcp_url__</label>
-    <div class="flex items-center gap-2">
-        <input type="text" id="sys-api-tokens-info-url" class="bx-def-font-inputs bx-form-input-text flex-1" readonly="readonly" value="__mcp_url__" onclick="this.select()" />
-        <button type="button" class="bx-btn bx-btn-small" onclick="var o = $(this).prev('input'); o.select(); if (navigator.clipboard) navigator.clipboard.writeText(o.val());">__txt_copy__</button>
-    </div>
+<div class="sys-api-tokens-info">
+    <div>__txt_info__</div>
     __clients__
 </div>
-__grid__
 __agents__
-__apps__
+<details id="sys-connectors-advanced" class="sys-connectors-advanced mt-6" __open__>
+    <summary class="cursor-pointer py-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">__txt_advanced__</summary>
+    <div class="mt-4">
+        <h4 class="mb-1 text-base font-semibold text-gray-900 dark:text-gray-100">__txt_tokens__</h4>
+        <div class="bx-def-font-grayed mb-3">__txt_tokens_info__</div>
+        __grid__
+    </div>
+    __apps__
+    <script>if (location.hash === '#sys-connectors-advanced') document.getElementById('sys-connectors-advanced').open = true;</script>
+</details>

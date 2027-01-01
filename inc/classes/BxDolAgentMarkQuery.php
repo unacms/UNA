@@ -43,6 +43,16 @@ class BxDolAgentMarkQuery extends BxDolDb implements iBxDolSingleton
         return (bool)$this->getOne("SELECT 1 FROM `sys_agents_clients` WHERE `account_id` = :account AND `ref` IS NOT NULL LIMIT 1", ['account' => (int)$iAccountId]);
     }
 
+    public function getClients($iAccountId)
+    {
+        return $this->getAll("SELECT `id`, `name`, `public`, `last_used` FROM `sys_agents_clients` WHERE `account_id` = :account AND `ref` IS NOT NULL ORDER BY `last_used` DESC", ['account' => (int)$iAccountId]);
+    }
+
+    public function getClientRefs($iAccountId)
+    {
+        return $this->getColumn("SELECT `ref` FROM `sys_agents_clients` WHERE `account_id` = :account AND `ref` IS NOT NULL", ['account' => (int)$iAccountId]);
+    }
+
     /** Two calls at once add one row: the account and the connection are a unique key. */
     public function addClient($iAccountId, $sRef, $sName, $iNow)
     {

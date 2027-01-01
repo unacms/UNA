@@ -36,11 +36,22 @@ class BxDolAgentMark
     public static function enter(BxDolApiV2Auth $oAuth)
     {
         self::$_aClient = [];
+        self::$_aClient = self::connect($oAuth);
+    }
 
+    /**
+     * An assistant connects or calls a tool: from its first request on it is in account settings > Connectors, so
+     * the person can name it and choose who sees its marks before it adds anything.
+     * @return array its sys_agents_clients row, empty for a request that is no assistant's
+     */
+    public static function connect(BxDolApiV2Auth $oAuth)
+    {
         $sRef = self::getRef($oAuth->getTokenRef());
         $oProfile = $sRef !== '' ? BxDolProfile::getInstance($oAuth->getProfileId()) : false;
-        if ($oProfile && ($iAccountId = (int)$oProfile->getAccountId()))
-            self::$_aClient = self::_client($iAccountId, $sRef, $oAuth->getTokenRef());
+        if (!$oProfile || !($iAccountId = (int)$oProfile->getAccountId()))
+            return [];
+
+        return self::_client($iAccountId, $sRef, $oAuth->getTokenRef());
     }
 
     public static function leave()
@@ -184,6 +195,38 @@ class BxDolAgentMark
             BxDolAgentMarkQuery::getInstance()->detachClient($iAccountId, $sRef);
     }
 
+    /**
+     * Take an assistant's access away: its token is revoked, or the app it signed in with is disconnected.
+     * @return bool whether the account has the assistant and its access is gone
+     */
+    public static function disconnectClient($iId, $iAccountId)
+    {
+        $aClient = BxDolAgentMarkQuery::getInstance()->getClientById($iId, $iAccountId);
+        if (!$aClient)
+            return false;
+
+        list($sType, $sKey) = explode(':', $aClient['ref'], 2);
+        if ($sType == 'token') {
+            // a token that is gone already leaves only the assistant's row
+            if (!BxDolApiTokens::revoke((int)$sKey, $iAccountId))
+                self::onDisconnect($iAccountId, ['personal_id' => (int)$sKey]);
+            return true;
+        }
+
+        return BxDolModuleQuery::getInstance()->isEnabledByName('bx_oauth') && BxDolModule::getInstance('bx_oauth')->disconnectAccountApp($sKey, $iAccountId);
+    }
+
+    /** The apps among the account's assistants: their OAuth client ids. */
+    public static function getClientApps($iAccountId)
+    {
+        $aApps = [];
+        foreach (BxDolAgentMarkQuery::getInstance()->getClientRefs($iAccountId) as $sRef)
+            if (strncmp($sRef, 'oauth:', 6) === 0)
+                $aApps[] = explode(':', $sRef, 2)[1];
+
+        return $aApps;
+    }
+
     public static function onAccountDelete($iAccountId)
     {
         self::$_aMarks = [];
@@ -196,21 +239,40 @@ class BxDolAgentMark
      */
     public static function getBlockCode($oTemplate = null)
     {
-        $bApi = bx_is_api();
         if (!isLogged() || !BxDolAgentMarkQuery::getInstance()->hasClients((int)getLoggedId()) || !($oGrid = BxDolGrid::getObjectInstance('sys_grid_agents_clients', $oTemplate)))
-            return $bApi ? [] : '';
-
-        if ($bApi)
-            return [
-                bx_api_get_block('msg', _t('_sys_agents_clients_txt_info')),
-                bx_api_get_block('grid', $oGrid->getCodeAPI()),
-            ];
+            return '';
 
         return ($oTemplate ?: BxDolTemplate::getInstance())->parseHtmlByName('agents_clients.html', [
             'title' => _t('_sys_agents_clients'),
             'info' => _t('_sys_agents_clients_txt_info'),
             'grid' => $oGrid->getCode(),
         ]);
+    }
+
+    /** The same list for the apps (NEO), as plain texts, see BxDolApiTokens::getBlockDataAPI. Empty when there are none. */
+    public static function getBlockDataAPI()
+    {
+        $aClients = isLogged() ? BxDolAgentMarkQuery::getInstance()->getClients((int)getLoggedId()) : [];
+        if (!$aClients)
+            return [];
+
+        return [
+            'object' => 'sys_grid_agents_clients',
+            'title' => _t('_sys_agents_clients'),
+            'info' => _t('_sys_agents_clients_txt_info'),
+            'txt_public' => _t('_sys_agents_clients_txt_public'),
+            'txt_last_used' => _t('_sys_api_tokens_txt_last_used'),
+            'txt_edit' => _t('_sys_agents_clients_btn_edit'),
+            'txt_disconnect' => _t('_sys_agents_clients_btn_disconnect'),
+            'items' => array_map(function ($aClient) {
+                return [
+                    'id' => (int)$aClient['id'],
+                    'name' => $aClient['name'],
+                    'public' => (bool)$aClient['public'],
+                    'last_used' => (int)$aClient['last_used'],
+                ];
+            }, $aClients),
+        ];
     }
 
     /** The connection's row, added when it is used for the first time under the name it came with. */
