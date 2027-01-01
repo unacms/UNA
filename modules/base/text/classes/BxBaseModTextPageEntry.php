@@ -116,10 +116,11 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
     public function getCode ()
     {
         if ($this->needsWarning() && $this->_isAvailablePage($this->_aObject) === true) {
-            $mixedVisible = $this->_checkEntryVisibility($this->_aObject);
+            $mixedVisible = $this->checkEntryVisibility($this->_aObject);
             if ($mixedVisible !== true) {
                 BxDolTemplate::getInstance()->resetPageMeta();
-                return $this->_getPageAccessDeniedMsg($mixedVisible);
+                $this->_getPageAccessDeniedMsg($mixedVisible);
+                return '';
             }
 
             header('Cache-Control: private, no-store');

@@ -117,7 +117,7 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
 
     protected function _isVisiblePage ($a)
     {
-        $mixedResult = $this->_checkEntryVisibility($a);
+        $mixedResult = $this->checkEntryVisibility($a);
         if ($mixedResult === true) {
             $this->_oModule->checkAllowedView($this->_aContentInfo, true);
         }
@@ -125,7 +125,7 @@ class BxBaseModGeneralPageEntry extends BxTemplPage
         return $mixedResult;
     }
 
-    protected function _checkEntryVisibility($a)
+    protected function checkEntryVisibility($a)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
