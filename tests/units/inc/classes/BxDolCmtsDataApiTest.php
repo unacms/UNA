@@ -17,7 +17,8 @@ class BxDolCmtsDataApiTest extends BxDolTestCase
         $this->bxSetProtected($o, '_aSystem', [
             'system_id' => 1,
             'module' => 'bx_posts',
-            'table' => 'bx_posts_cmts',
+            // Marks are keyed by table and id. Never pick up marks on real comments 42 or 43.
+            'table' => 'test_cmts_data_api',
         ], BxDolCmts::class);
 
         return $o;
@@ -40,6 +41,8 @@ class BxDolCmtsDataApiTest extends BxDolTestCase
             $this->assertIsArray($aResult);
             $this->assertArrayHasKey('author_data', $aResult);
             $this->assertArrayHasKey('author_badges', $aResult);
+            $this->assertArrayHasKey('agent', $aResult);
+            $this->assertNull($aResult['agent']);
             $this->assertSame(0, $aResult['author_data']['id']);
             $this->assertSame('', $aResult['author_badges']);
         }
