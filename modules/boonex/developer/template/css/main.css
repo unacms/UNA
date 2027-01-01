@@ -87,6 +87,29 @@ div.bx-dev-menu-main div.bx-dev-mm-item i.sys-icon {
     line-height: 32px;
 }
 
+/* Studio places this menu in a horizontal scrolling bar on phones. */
+@media (max-width: 767px) {
+    div.bx-dev-menu-main {
+        width: max-content;
+    }
+    div.bx-dev-mm-cnt {
+        padding-block: 0;
+    }
+    div.bx-dev-menu-main ul.bx-menu-ver {
+        display: flex;
+        gap: 0.25rem;
+    }
+    div.bx-dev-menu-main li {
+        width: auto;
+        height: auto;
+        margin: 0;
+    }
+    div.bx-dev-menu-main li > a {
+        display: flex;
+        padding: 0.5rem;
+    }
+}
+
 /*--- Page Content ---*/
 .bx-dev-page-body-columns div.bx-std-page-column-cnt,
 div.bx-dev-page-columns-cnt {

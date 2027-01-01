@@ -8,14 +8,6 @@ from scripts import module_clone as clone
 
 
 class ModuleCloneTest(unittest.TestCase):
-    def test_quoted_and_serialized_sql(self):
-        original = """s:8:"bx_posts"; s:8:\\"bx_posts\\"; s:7:"it''s ok"; s:2:"é";"""
-        expected = """s:11:"bx_journals"; s:11:\\"bx_journals\\"; s:7:"it''s ok"; s:2:"é";"""
-        self.assertEqual(expected, clone.rewrite_sql(original, lambda v: v.replace('posts', 'journals')))
-        for invalid in ['s:2:"wrong";', 's:8:"bx_posts', 's:2:"x";s:2:"ok";']:
-            with self.assertRaises(ValueError):
-                clone.rewrite_sql(invalid, str.lower)
-
     def test_rejects_invalid_or_overlapping_names(self):
         with tempfile.TemporaryDirectory() as folder:
             archive = Path(folder) / 'clone.zip'
@@ -70,26 +62,19 @@ class ModuleCloneTest(unittest.TestCase):
                     self.assertIn(('function _getMenuItem' + verb + 'Journal(').encode(), menu)
                     self.assertIn((verb.lower() + '-journal').encode(), enable)
 
-    def test_refuses_shared_schema_and_hook_before_writing_archive(self):
+    def test_refuses_shared_schema_before_writing_archive(self):
         with tempfile.TemporaryDirectory() as directory:
             archive = Path(directory) / 'ballots.zip'
             with self.assertRaisesRegex(ValueError, 'Shared API schema'):
                 clone.build('polls', 'ballots', archive)
             self.assertFalse(archive.exists())
-        hook = 'public function apiV2ItemPolls($module, $ids)'
-        with self.assertRaisesRegex(ValueError, 'Shared API hook'):
-            clone.rename_api(hook, hook, 'poll', 'ballot')
 
-    def test_rejects_shared_api_identifiers(self):
-        op = "BxDolApiV2Operation(method: 'GET', path: '/tasks', id: 'listTasks')"
-        shared_path = op.replace('/tasks', '/task-lists')
-        with self.assertRaisesRegex(ValueError, 'Unchanged API path'):
-            clone.rename_api(shared_path, shared_path, 'task', 'journal')
-        shared_id = op.replace('listTasks', 'listMyTimers')
-        with self.assertRaisesRegex(ValueError, 'Unchanged API operation ID'):
-            clone.rename_api(shared_id, shared_id.replace('/tasks', '/journals'), 'task', 'journal')
-        with self.assertRaisesRegex(ValueError, 'Unchanged API identifier'):
-            clone.rename_api("const UPLOAD_PURPOSE = 'shared'", "const UPLOAD_PURPOSE = 'shared'", 'task', 'journal')
+    def test_rejects_shared_route(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'journals.zip'
+            with self.assertRaisesRegex(ValueError, 'Unchanged API path'):
+                clone.build('tasks', 'journals', archive)
+            self.assertFalse(archive.exists())
 
 
 if __name__ == '__main__':

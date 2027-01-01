@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_dev_clone_title"><![CDATA[Clone module]]></string_add>
+    <string_add name="_bx_dev_clone_source"><![CDATA[Source module]]></string_add>
+    <string_add name="_bx_dev_clone_target"><![CDATA[New module name]]></string_add>
+    <string_add name="_bx_dev_clone_help"><![CDATA[Use a plural name ending in s, for example journals. Use 3 to 20 lowercase English letters or digits, starting with a letter.]]></string_add>
+    <string_add name="_bx_dev_clone_info"><![CDATA[Download a preview module to review and test on a separate site. The ZIP contains source files only. It leaves your site and member data unchanged.]]></string_add>
+    <string_add name="_bx_dev_clone_download"><![CDATA[Download ZIP]]></string_add>
+    <string_add name="_bx_dev_clone_empty"><![CDATA[No installed modules support cloning.]]></string_add>
+    <string_add name="_bx_dev_clone_name_error"><![CDATA[Choose a different name. Check the format and avoid names that overlap existing modules.]]></string_add>
+    <string_add name="_bx_dev_clone_error"><![CDATA[Unable to create the ZIP. Check the source files and ZIP support on your server.]]></string_add>
+</resources>
