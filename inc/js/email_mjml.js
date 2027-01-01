@@ -3,22 +3,26 @@
  * The input deliberately has no name, so the source file stays on the device.
  */
 window.bxImportMjml = (function () {
-    const scripts = new Map();
-
-    function load(url) {
-        if (!scripts.has(url)) {
-            scripts.set(url, new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.onload = resolve;
-                script.onerror = () => {
-                    scripts.delete(url);
-                    reject();
-                };
-                script.src = url;
-                document.head.appendChild(script);
-            }));
+    async function compile(source, options) {
+        const [mrml, purifier] = await Promise.all([import(options.compiler), import(options.purifier)]);
+        const url = new URL(options.compiler, document.baseURI);
+        const wasm = new URL('mrml_wasm_bg.wasm', url);
+        wasm.search = url.search;
+        await mrml.default({module_or_path: wasm});
+        const engine = new mrml.Engine();
+        try {
+            engine.setParserOptions({includeLoader: {type: 'noop'}});
+            const result = engine.toHtml(source);
+            // Unknown components can pass through the parser as literal elements.
+            if (result.type !== 'success' || result.warnings.length || /<mj-[a-z]/i.test(result.content))
+                return null;
+            return purifier.default.sanitize(result.content, {
+                WHOLE_DOCUMENT: true, RETURN_DOM: true, USE_PROFILES: {html: true},
+                ALLOW_DATA_ATTR: false, FORBID_TAGS: ['form', 'input', 'button', 'textarea', 'base']
+            });
+        } finally {
+            engine.free();
         }
-        return scripts.get(url);
     }
 
     function setCode(field, value) {
@@ -31,16 +35,9 @@ window.bxImportMjml = (function () {
     async function apply(input, file, options) {
         const campaign = options.builder && !options.marker;
         const source = await file.text();
-        // The browser compiler silently ignores includes. Never save a partial email.
-        if (/<mj-include\b/i.test(source))
+        const doc = await compile(source, options);
+        if (!doc)
             return options.error;
-
-        await Promise.all([load(options.compiler), load(options.purifier)]);
-        const result = await window.mjml(source, {validationLevel: 'strict', ignoreIncludes: true});
-        const doc = window.DOMPurify.sanitize(result.html, {
-            WHOLE_DOCUMENT: true, RETURN_DOM: true, USE_PROFILES: {html: true},
-            ALLOW_DATA_ATTR: false, FORBID_TAGS: ['form', 'input', 'button', 'textarea', 'base']
-        });
         const body = doc.querySelector('body');
         if (campaign) {
             if (!body.querySelector('a[href="{unsubscribe_url}"]'))

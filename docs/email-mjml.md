@@ -2,7 +2,7 @@
 
 Use **Import MJML** on the Email templates page in Studio or in the visual editor for an email campaign. Choose a standalone UTF-8 file from a trusted source. Import replaces the editor contents. Review the result before saving.
 
-UNA compiles the file in the browser when you select it. The form saves HTML. Keep your MJML source separately for the next import. Resolve any `mj-include` elements before importing. The browser compiler cannot read additional files.
+UNA uses MRML, a WebAssembly implementation of MJML, to compile the file in the browser when you select it. Unsupported components or parser warnings stop the import. The form saves HTML. Keep your MJML source separately for the next import. Resolve any `mj-include` elements before importing. The browser compiler cannot read additional files.
 
 ## Site template
 
@@ -42,4 +42,4 @@ The visual editors convert layouts into editable GrapesJS components. Sanitizati
 
 ## Local assets
 
-The regular UNA build publishes both browser libraries. To rebuild them alone after installing dependencies, run `yarn build:mjml` at the repository root. Existing templates, campaigns, the mail queue and scheduled sends need no compilation service.
+The regular UNA build publishes MRML and DOMPurify. Serve the compiler’s .wasm file with the application/wasm media type. To rebuild them alone after installing dependencies, run `yarn build:mjml` at the repository root. Existing templates, campaigns, the mail queue and scheduled sends need no compilation service.

@@ -173,8 +173,8 @@ class BxMassMailerModuleTest extends BxDolTestCase
     {
         $sField = BxDolEmailTemplates::getMjmlImport($this->_oModule->_oTemplate, 'campaign');
         $this->assertStringContainsString('data-builder="campaign"', $sField);
-        $this->assertStringContainsString('data-compiler="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/mjml.js', $sField);
-        $this->assertStringContainsString('data-purifier="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/purify.min.js', $sField);
+        $this->assertStringContainsString('data-compiler="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/mrml_wasm.js', $sField);
+        $this->assertStringContainsString('data-purifier="' . BX_DOL_URL_PLUGINS_PUBLIC . 'mjml/purify.js', $sField);
         $this->assertStringContainsString('type="file"', $sField);
         $this->assertStringNotContainsString('name=', $sField);
         $this->assertStringNotContainsString('<script', $sField);

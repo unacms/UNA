@@ -104,8 +104,8 @@ class BxDolEmailTemplates extends BxDolFactory implements iBxDolSingleton
         return BxDolTemplate::getInstance()->parseHtmlByName('email_mjml.html', [
             'builder' => bx_html_attribute($sBuilder),
             'marker' => bx_html_attribute($sContentMarker),
-            'compiler' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/mjml.js')),
-            'purifier' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/purify.min.js')),
+            'compiler' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/mrml_wasm.js')),
+            'purifier' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/purify.js')),
             'hint' => _t($sBuilder && !$sContentMarker ? '_sys_email_mjml_campaign' : '_sys_email_mjml_template'),
         ]);
     }
