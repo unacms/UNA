@@ -1375,9 +1375,12 @@ class BxMarketModule extends BxBaseModTextModule
             $aProduct = $this->_oDb->getContentInfoById($iProduct);
             $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE']);
             if (!$aProduct || (int)$aProduct[$CNF['FIELD_AUTHOR']] !== $iSeller || (float)$aProduct[$CNF['FIELD_PRICE_RECURRING']] <= 0
-                || $this->checkAllowedView($aProduct) !== CHECK_ACTION_RESULT_ALLOWED || !$oPrivacy || !$oPrivacy->check($iProduct, $iBuyer)
-                || $oActive->checkData($iBuyer, $iSeller, $iModule, $iProduct, (int)$iQuantity) !== true)
+                || $this->checkAllowedView($aProduct) !== CHECK_ACTION_RESULT_ALLOWED || !$oPrivacy || !$oPrivacy->check($iProduct, $iBuyer))
                 return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
+
+            $mixedCheck = $oActive->checkData($iBuyer, $iSeller, $iModule, $iProduct, (int)$iQuantity);
+            if ($mixedCheck !== true)
+                return [bx_api_get_msg($mixedCheck['message'] ?? _t('_sys_txt_error_occured'))];
 
             return ['items' => [$oPayment->getCartItemDescriptor($iSeller, $iModule, $iProduct, (int)$iQuantity)]];
         }
