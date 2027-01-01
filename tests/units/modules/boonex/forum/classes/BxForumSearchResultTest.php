@@ -53,4 +53,34 @@ class BxForumSearchResultTest extends BxDolTestCase
             $_GET = $aGet;
         }
     }
+
+    public function testPagerOnlyEncodesScalarViews(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_forum')) {
+            $this->markTestSkipped('Discussions is not enabled.');
+        }
+
+        $oModule = BxDolModule::getInstance('bx_forum');
+        bx_import('SearchResult', $oModule->_aModule);
+        $aGet = $_GET;
+        try {
+            foreach (['gallery', ['gallery']] as $mixedView) {
+                $_GET = ['unit_view' => $mixedView];
+                $oSearch = new BxForumSearchResult('updated', ['per_page' => 6]);
+                $sUrl = (new ReflectionMethod($oSearch, 'getCurrentUrl'))->invoke($oSearch);
+                (new ReflectionProperty($oSearch, 'bForceAjaxPaginate'))->setValue($oSearch, true);
+                $sClick = (new ReflectionMethod($oSearch, 'getCurrentOnclick'))->invoke($oSearch);
+                $this->assertStringContainsString('per_page=6', $sUrl);
+                foreach ([$sUrl, $sClick] as $sPager) {
+                    if (is_array($mixedView)) {
+                        $this->assertStringNotContainsString('unit_view', $sPager);
+                    } else {
+                        $this->assertStringContainsString('unit_view=gallery', $sPager);
+                    }
+                }
+            }
+        } finally {
+            $_GET = $aGet;
+        }
+    }
 }

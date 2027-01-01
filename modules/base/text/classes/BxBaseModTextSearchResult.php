@@ -142,9 +142,8 @@ class BxBaseModTextSearchResult extends BxBaseModGeneralSearchResult
 
     protected function getCurrentOnclick($aAdditionalParams = array(), $bReplacePagesParams = true) 
     {
-        // always add UnitView as additional param
-        $sUnitView = bx_process_input(bx_get($this->sUnitViewParamName));
-        if ($sUnitView && isset($this->aUnitViews[$sUnitView]))
+        $sUnitView = bx_get($this->sUnitViewParamName);
+        if ($this->hasUnitView($sUnitView))
             $aAdditionalParams = array_merge(array($this->sUnitViewParamName => $sUnitView), $aAdditionalParams);
 
         return parent::getCurrentOnclick($aAdditionalParams, $bReplacePagesParams);

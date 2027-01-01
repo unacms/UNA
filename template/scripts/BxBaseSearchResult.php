@@ -303,7 +303,7 @@ class BxBaseSearchResult extends BxDolSearchResult
                 $sValue = $aAdditionalParams[$sGetParam];
             elseif (false !== bx_get($sGetParam))
                 $sValue = bx_get($sGetParam);
-            if (false !== $sValue)
+            if (false !== $sValue && is_scalar($sValue))
                 $sUrl = bx_append_url_params($sUrl, $sGetParam . '=' . rawurlencode($sValue));
         }
 
