@@ -76,9 +76,6 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
     public function testEnableRefreshesOnlyOnceAfterSuccess(): void
     {
         $this->bxLoginAsAdmin();
-        $oPrevious = BxDolCacheUtilities::getInstance();
-        $sRevision = (string)getParam('sys_revision');
-        $sCss = getParam('sys_template_cache_css_enable');
         // The installer utility defines the result codes used by the automatic disable step.
         BxDolStudioInstallerUtils::getInstance();
         $oInstaller = new class extends BxDolStudioInstaller {
@@ -108,12 +105,59 @@ class AssetRevisionTest extends BxDolIntegrationTestCase
             protected function actionExecuteSqlAddons($sOperation) {}
         };
 
+        $this->assertRevisionAfterOperation([$oInstaller, 'enable']);
+    }
+
+    public function testUpdateRefreshesOnlyOnceAfterSuccess(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oUpdater = new class extends BxDolStudioUpdater {
+            public function __construct()
+            {
+                $this->_aConfig = [
+                    'module_dir' => 'test/revision_fixture/', 'module_uri' => 'revision_fixture',
+                    'title' => 'Revision fixture', 'version_from' => '1.0.0', 'version_to' => '1.0.1',
+                ];
+                $this->oDb = new class {
+                    public function getModulesBy($aParams)
+                    {
+                        return ['id' => 0, 'version' => '1.0.0'];
+                    }
+
+                    public function updateModule($aSet, $aWhere) {}
+                    public function setModuleDeprecation($iId, $aConfig) {}
+                    public function setModulePreview($iId, $aConfig) {}
+                };
+            }
+
+            protected function _isCompatibleWith() { return true; }
+            public function hashFiles($sPath, &$aFiles) {}
+            public function hashCheck($aFiles, $iModuleId) { return [[], 0]; }
+            public function delete($aParams) {}
+
+            protected function _perform($sOperationName, $aParams = array())
+            {
+                if ($aParams['refresh']) {
+                    BxDolCacheUtilities::getInstance()->clearAndRefresh('css');
+                }
+                return ['result' => $aParams['success']];
+            }
+        };
+
+        $this->assertRevisionAfterOperation([$oUpdater, 'update']);
+    }
+
+    private function assertRevisionAfterOperation(callable $operation): void
+    {
+        $oPrevious = BxDolCacheUtilities::getInstance();
+        $sRevision = (string)getParam('sys_revision');
+        $sCss = getParam('sys_template_cache_css_enable');
         try {
             setParam('sys_template_cache_css_enable', 'on');
             foreach ([[true, true], [false, false], [true, false]] as [$bSuccess, $bRefresh]) {
                 $GLOBALS['bxDolClasses'][BxDolCacheUtilities::class] = new BxDolCacheUtilities();
                 $iBefore = (int)getParam('sys_revision', false);
-                $aResult = $oInstaller->enable(['success' => $bSuccess, 'refresh' => $bRefresh]);
+                $aResult = $operation(['success' => $bSuccess, 'refresh' => $bRefresh]);
                 $this->assertSame($bSuccess, $aResult['result']);
                 $this->assertSame($iBefore + (int)$bSuccess, (int)getParam('sys_revision', false));
             }
