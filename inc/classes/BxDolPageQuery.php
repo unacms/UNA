@@ -358,6 +358,23 @@ class BxDolPageQuery extends BxDolDb
         else {
             $sActiveClause = $bWithServicesOff ? "(`active_api` = 1 OR `type` = 'service')" : "`active_api` = 1";
         }
+        // Rows can have many cells. Fetch their blocks together, keeping the
+        // numbered cells (including empty ones) for both the site and apps.
+        if (!empty($this->_aObject['grid_rows'])) {
+            $aRet = [];
+            for ($i = 1; $i <= $this->_aObject['cells_number']; ++$i)
+                $aRet['cell_' . $i] = [];
+
+            $aBlocks = $this->getAll("SELECT * FROM `sys_pages_blocks` WHERE `object` = :object AND `cell_id` BETWEEN 1 AND :cells AND " . $sActiveClause . " ORDER BY `cell_id`, `order`, `id`", [
+                'object' => $this->_aObject['object'],
+                'cells' => $this->_aObject['cells_number'],
+            ]);
+            foreach ($aBlocks as $aBlock)
+                $aRet['cell_' . $aBlock['cell_id']][] = $aBlock;
+
+            return $aRet;
+        }
+
         $aLayoutColumns = $bIsApi ? $this->getPageLayoutColumns($this->_aObject['layout_id']) : [];
         
         $aRet = [];

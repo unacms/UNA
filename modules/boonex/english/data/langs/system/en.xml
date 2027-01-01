@@ -514,6 +514,7 @@
 	<string name="_adm_block_cpt_tags"><![CDATA[Hashtags]]></string>
 	<string name="_adm_block_cpt_updates"><![CDATA[Updates]]></string>
 	<string name="_adm_block_cpt_versions"><![CDATA[Versions]]></string>
+	<string name="_adm_bp_add_row"><![CDATA[Add row]]></string>
 	<string name="_adm_bp_btn_add_block"><![CDATA[Add Blocks]]></string>
 	<string name="_adm_bp_btn_block_add"><![CDATA[Add to Page]]></string>
 	<string name="_adm_bp_btn_block_cancel"><![CDATA[Cancel]]></string>
@@ -530,6 +531,7 @@
 	<string name="_adm_bp_cpt_type_custom"><![CDATA[Custom Pages]]></string>
 	<string name="_adm_bp_cpt_type_modules"><![CDATA[Apps Pages]]></string>
 	<string name="_adm_bp_cpt_type_system"><![CDATA[System Pages]]></string>
+	<string name="_adm_bp_custom_rows"><![CDATA[Custom rows]]></string>
 	<string name="_adm_bp_dsc_block_content_image_file"><![CDATA[The image will be displayed in block]]></string>
 	<string name="_adm_bp_dsc_block_content_lang"><![CDATA[Enter the content in accordance with the selected language]]></string>
 	<string name="_adm_bp_dsc_block_content_raw"><![CDATA[Enter HTML content here]]></string>
@@ -580,6 +582,12 @@
 	<string name="_adm_bp_mi_page_seo"><![CDATA[SEO]]></string>
 	<string name="_adm_bp_mi_page_title"><![CDATA[Title]]></string>
 	<string name="_adm_bp_mi_page_visibility"><![CDATA[Visibility]]></string>
+	<string name="_adm_bp_remove_row"><![CDATA[Remove row]]></string>
+	<string name="_adm_bp_row_columns"><![CDATA[Columns]]></string>
+	<string name="_adm_bp_row_full"><![CDATA[Full window width]]></string>
+	<string name="_adm_bp_row_weights"><![CDATA[Column proportions]]></string>
+	<string name="_adm_bp_rows_help"><![CDATA[Use 1 for a single column, 1:1:1 for three equal columns or 1:2 for a narrow and a wide column. Blocks keep their cell numbers. Blocks without a cell move to Inactive blocks.]]></string>
+	<string name="_adm_bp_rows_invalid"><![CDATA[Check the column proportions in Layout. Use positive whole numbers separated by colons.]]></string>
 	<string name="_adm_bp_scs_save"><![CDATA[Changes saved.]]></string>
 	<string name="_adm_bp_txt_block_active"><![CDATA[Show on the site]]></string>
         <string name="_adm_bp_txt_block_active_api"><![CDATA[Show in the apps]]></string>

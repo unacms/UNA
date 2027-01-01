@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_bp_row_columns"><![CDATA[Columns]]></string_add>
+    <string_add name="_adm_bp_custom_rows"><![CDATA[Custom rows]]></string_add>
+    <string_add name="_adm_bp_row_weights"><![CDATA[Column proportions]]></string_add>
+    <string_add name="_adm_bp_rows_help"><![CDATA[Use 1 for a single column, 1:1:1 for three equal columns or 1:2 for a narrow and a wide column. Blocks keep their cell numbers. Blocks without a cell move to Inactive blocks.]]></string_add>
+    <string_add name="_adm_bp_row_full"><![CDATA[Full window width]]></string_add>
+    <string_add name="_adm_bp_add_row"><![CDATA[Add row]]></string_add>
+    <string_add name="_adm_bp_remove_row"><![CDATA[Remove row]]></string_add>
+    <string_add name="_adm_bp_rows_invalid"><![CDATA[Check the column proportions in Layout. Use positive whole numbers separated by colons.]]></string_add>
+</resources>

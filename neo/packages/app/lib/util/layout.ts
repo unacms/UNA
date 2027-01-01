@@ -241,6 +241,11 @@ export function getLayoutName(data: any, uri: string): LayoutNameResult {
             custom: true,
         },
         {
+            // Explicit app layouts still win. A menu alone must not flatten Studio's rows.
+            cond: Array.isArray(data?.layout_rows) && data.layout_rows.length > 0,
+            name: 'layout_rows',
+        },
+        {
             cond: Boolean(data?.cover_block?.profile),
             name: 'profile',
         },

@@ -55,6 +55,9 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
             $this->sPage = $sPage;
 
             $this->aPageRebuild = $this->oDb->getPages(array('type' => 'by_object_full', 'value' => $this->sPage));
+            $aRows = BxDolPageRows::parse($this->aPageRebuild['layout_rows'] ?? '');
+            if ($aRows)
+                $this->aPageRebuild['layout_cells_number'] = BxDolPageRows::countCells($aRows);
             if(empty($this->aPageRebuild) || !is_array($this->aPageRebuild)) {
                 $this->sPage = '';
                 $this->aPageRebuild = array();

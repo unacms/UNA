@@ -425,6 +425,31 @@ div#adm-bp-settings-group-layout > .bx-std-cb {
 div#adm-bp-settings-group-layout > form {
     grid-column: 1 / -1; /* the hidden layout_id field: a zero-height row, not a cell */
 }
+.adm-bp-rows {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+.adm-bp-rows-editor[hidden] {
+    display: none;
+}
+.adm-bp-row .adm-bp-count,
+.adm-bp-row .adm-bp-weights {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+.adm-bp-row-preview {
+    display: grid;
+}
+.adm-bp-row-preview span {
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: var(--bx-radius-md);
+    text-align: center;
+}
+.adm-bp-weights[aria-invalid="true"] {
+    outline: 1px solid currentColor;
+}
 div.adm-bp-layout {
     position: relative;
     border-radius: var(--bx-radius-2xl);

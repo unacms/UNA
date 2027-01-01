@@ -512,6 +512,7 @@
 	<string name="_adm_block_cpt_tags"><![CDATA[Хэштеги]]></string>
 	<string name="_adm_block_cpt_updates"><![CDATA[Обновления]]></string>
 	<string name="_adm_block_cpt_versions"><![CDATA[Версии]]></string>
+	<string name="_adm_bp_add_row"><![CDATA[Добавить строку]]></string>
 	<string name="_adm_bp_btn_add_block"><![CDATA[Добавить блоки]]></string>
 	<string name="_adm_bp_btn_block_add"><![CDATA[Добавить на страницу]]></string>
 	<string name="_adm_bp_btn_block_cancel"><![CDATA[Отменить]]></string>
@@ -528,6 +529,7 @@
 	<string name="_adm_bp_cpt_type_custom"><![CDATA[Пользовательские страницы]]></string>
 	<string name="_adm_bp_cpt_type_modules"><![CDATA[Страницы приложений]]></string>
 	<string name="_adm_bp_cpt_type_system"><![CDATA[Системные страницы]]></string>
+	<string name="_adm_bp_custom_rows"><![CDATA[Свои строки]]></string>
 	<string name="_adm_bp_dsc_block_content_image_file"><![CDATA[Картинка будет отображена в блоке]]></string>
 	<string name="_adm_bp_dsc_block_content_lang"><![CDATA[Введите содержимое в соответствии с выбранным языком]]></string>
 	<string name="_adm_bp_dsc_block_content_raw"><![CDATA[Введите здесь HTML-содержимое]]></string>
@@ -578,6 +580,12 @@
 	<string name="_adm_bp_mi_page_seo"><![CDATA[Оптимизация для поисковых машин]]></string>
 	<string name="_adm_bp_mi_page_title"><![CDATA[Заголовок]]></string>
 	<string name="_adm_bp_mi_page_visibility"><![CDATA[Видимость]]></string>
+	<string name="_adm_bp_remove_row"><![CDATA[Удалить строку]]></string>
+	<string name="_adm_bp_row_columns"><![CDATA[Столбцы]]></string>
+	<string name="_adm_bp_row_full"><![CDATA[На всю ширину окна]]></string>
+	<string name="_adm_bp_row_weights"><![CDATA[Пропорции столбцов]]></string>
+	<string name="_adm_bp_rows_help"><![CDATA[Укажите 1 для одного столбца, 1:1:1 для трёх одинаковых или 1:2 для узкого и широкого. Блоки сохраняют номера ячеек. Блоки без ячейки станут неактивными.]]></string>
+	<string name="_adm_bp_rows_invalid"><![CDATA[Проверьте пропорции столбцов в макете. Разделите положительные целые числа двоеточиями.]]></string>
 	<string name="_adm_bp_scs_save"><![CDATA[Изменения успешно сохранены]]></string>
 	<string name="_adm_bp_txt_block_active"><![CDATA[Показывать на сайте]]></string>
         <string name="_adm_bp_txt_block_active_api"><![CDATA[Показывать в приложениях]]></string>

@@ -1,3 +1,39 @@
+<div class="adm-bp-rows grid gap-3" data-max-rows="__max_rows__">
+    <label class="flex items-center gap-2 font-medium">
+        <input type="checkbox" class="adm-bp-custom"<bx_if:custom> checked</bx_if:custom> />
+        <bx_text:_adm_bp_custom_rows />
+    </label>
+    <div class="adm-bp-rows-editor grid gap-3"<bx_if:preset> hidden</bx_if:preset>>
+        <p class="text-sm text-gray-600 dark:text-gray-400"><bx_text:_adm_bp_rows_help /></p>
+        <div class="adm-bp-rows-list grid gap-3">
+            <bx_repeat:rows>
+                <div class="adm-bp-row grid gap-2">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="flex items-center gap-2">
+                            <bx_text:_adm_bp_row_columns />
+                            <select class="adm-bp-count bx-form-input-select">
+                                <bx_repeat:counts>
+                                    <option value="__count__"<bx_if:selected> selected</bx_if:selected>>__count__</option>
+                                </bx_repeat:counts>
+                            </select>
+                        </label>
+                        <label class="flex flex-wrap items-center gap-2">
+                            <bx_text:_adm_bp_row_weights />
+                            <input class="adm-bp-weights bx-form-input-text" size="10" required value="__weights__" pattern="__pattern__" type="text" dir="ltr" />
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="checkbox" class="adm-bp-edge"<bx_if:full> checked</bx_if:full> />
+                            <bx_text:_adm_bp_row_full />
+                        </label>
+                        <button type="button" class="bx-btn bx-btn-small adm-bp-row-remove"><bx_text:_adm_bp_remove_row /></button>
+                    </div>
+                    <div class="adm-bp-row-preview grid gap-2" aria-hidden="true"></div>
+                </div>
+            </bx_repeat:rows>
+        </div>
+        <div><button type="button" class="bx-btn bx-btn-small adm-bp-row-add"><bx_text:_adm_bp_add_row /></button></div>
+    </div>
+</div>
 <bx_repeat:layouts>
     <div id="__html_id__" class="adm-bp-layout<bx_if:active> adm-bp-layout-active</bx_if:active>">
         <div class="adm-bp-layout-cnt">
