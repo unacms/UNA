@@ -3,6 +3,7 @@ import { Modal } from 'app/design/controls';
 import { ScrollView } from 'app/design/view';
 import { fetcher } from 'app/lib/fetcher';
 import Submenu from './submenu';
+import { isCartQuantityResponse } from 'app/lib/payment/cart-quantity';
 import CartQuantityDialog from './cart-quantity-dialog';
 import SubmenuShare from './submenu-share';
 import Redirect from 'app/ui/atoms/redirect';
@@ -105,7 +106,7 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
     let sResponse;
     try {
         sResponse = await fetcher(request_url);
-        if (oProps.data?.cart_quantity && !sResponse?.data?.url && sResponse?.data?.[0]?.type !== 'msg')
+        if (oProps.data?.cart_quantity && !isCartQuantityResponse(oProps.data.on_callback, sResponse?.data))
             throw new Error('Missing cart response');
     }
     catch (error) {
@@ -150,6 +151,10 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         emitter.emit(EVENTS.connections, { action: 'changed', reload: true });
     }
     if (oProps.data.on_callback == 'object') {
+        if (oProps.data.cart_quantity && sResponse.data?.[0]?.type === 'msg') {
+            setShowMsg(sResponse.data[0].data);
+            return;
+        }
         const paymentData = {
             ...oProps.data,
             ...(sResponse?.data && typeof sResponse.data === 'object' && !Array.isArray(sResponse.data) ? sResponse.data : {}),
@@ -207,7 +212,7 @@ export default function MenuItemCallback(oProps) {
 
     const onPress = (event) => {
         if (pendingTitle) return undefined;
-        if (oProps.data?.cart_quantity && oProps.data.on_callback === 'redirect') {
+        if (oProps.data?.cart_quantity && ['redirect', 'object'].includes(oProps.data.on_callback)) {
             setQuantityOpen(true);
             return;
         }
