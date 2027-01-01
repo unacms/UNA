@@ -167,6 +167,23 @@ class BxMassMailerModuleTest extends BxDolTestCase
         $this->assertStringContainsString('href="{unsubscribe_url}"', $sHtml);
         $this->assertTrue(BxMassMailerFormCheckerHelper::checkUnsubscribeUrl($sHtml));
         $this->assertFalse(BxMassMailerFormCheckerHelper::checkUnsubscribeUrl('No link'));
+
+        $aLogged = $GLOBALS['logged'] ?? null;
+        try {
+            $GLOBALS['logged']['admin'] = false;
+            $sFiltered = BxMassMailerFormCheckerHelper::passCampaignHtml(
+                '<div class="bx-email-mjml-content" style="color:red" onclick="bad()"><a href="{unsubscribe_url}">Leave</a></div>'
+            );
+            $this->assertStringContainsString('class="bx-email-mjml-content"', $sFiltered);
+            $this->assertStringContainsString('style="color:', $sFiltered);
+            $this->assertStringContainsString('href="{unsubscribe_url}"', $sFiltered);
+            $this->assertStringNotContainsString('onclick', $sFiltered);
+        } finally {
+            if ($aLogged === null)
+                unset($GLOBALS['logged']);
+            else
+                $GLOBALS['logged'] = $aLogged;
+        }
     }
 
     public function testEmailImportUsesLocalAssetsAndKeepsTheFileOutOfFormData(): void

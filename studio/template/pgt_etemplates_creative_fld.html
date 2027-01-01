@@ -19,7 +19,7 @@ __mjml__
                   const component = editor.Pages.getSelected().getMainComponent();
 
                   oStorageData.value = JSON.stringify(data);
-                  oStorageHtml.value = `<style>${editor.getCss({ component })}</style>${editor.getHtml({ component })}`;
+                  oStorageHtml.value = bxExportEmail(editor, component, true);
                 }
             });
         };

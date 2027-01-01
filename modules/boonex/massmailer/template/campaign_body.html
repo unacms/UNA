@@ -19,11 +19,7 @@ __mjml__
                   const component = editor.Pages.getSelected().getMainComponent();
 
                   oStorageData.value = JSON.stringify(data);
-                  const html = editor.getHtml({ component });
-                  // Keep MJML's layout in clients that ignore style blocks.
-                  oStorageHtml.value = html.includes('data-bx-email-format="mjml"')
-                      ? editor.runCommand('gjs-get-inlined-html')
-                      : '<style>' + editor.getCss({ component }) + '</style>' + html;
+                  oStorageHtml.value = bxExportEmail(editor, component);
                 }
             });
         };

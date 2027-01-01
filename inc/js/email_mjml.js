@@ -1,3 +1,17 @@
+// Share the same email export across campaigns and Studio's visual editor.
+window.bxExportEmail = function (editor, component, template = false) {
+    const html = editor.getHtml({ component });
+    if (!component.find('.bx-email-mjml-content').length)
+        return '<style>' + editor.getCss({ component }) + '</style>' + html;
+
+    // Inline layout for clients that discard style blocks. Studio splits on
+    // the exact content marker, so keep the original placeholder unstyled.
+    const output = editor.runCommand('gjs-get-inlined-html');
+    return template && html.includes('<pre id="etc_content">')
+        ? output.replace(/<pre id="etc_content" style="[^"]*">/g, '<pre id="etc_content">')
+        : output;
+};
+
 /**
  * Import an email locally. Only the HTML goes through UNA's ordinary save path.
  * The input deliberately has no name, so the source file stays on the device.
@@ -42,7 +56,6 @@ window.bxImportMjml = (function () {
         if (campaign) {
             if (!body.querySelector('a[href="{unsubscribe_url}"]'))
                 return options.error;
-            body.firstElementChild.setAttribute('data-bx-email-format', 'mjml');
         } else if (body.innerHTML.split('{content}').length !== 2 || !body.textContent.includes('{content}') ||
             !body.textContent.includes('{unsubscribe}'))
             return options.error;
@@ -58,6 +71,8 @@ window.bxImportMjml = (function () {
 
         // GrapesJS owns the editable fragment. Keep responsive rules in its CSS store.
         const editor = document.getElementById(options.builder).bxEmailEditor;
+        // HTML Purifier retains classes on saves by non-admin authors.
+        body.firstElementChild.classList.add('bx-email-mjml-content');
         const html = campaign ? body.innerHTML : body.innerHTML.replace('{content}', () => options.marker);
         const css = Array.from(doc.querySelectorAll('head style'), style => style.textContent).join('\n');
         if (campaign && new Blob([html, css]).size > 65535)

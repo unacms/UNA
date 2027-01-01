@@ -76,7 +76,7 @@ class BxMassMailerTemplate extends BxBaseModGeneralTemplate
 
         // Keep imported email styles and links out of the report page.
         $sBody = $aData[$CNF['FIELD_BODY']] ?? '';
-        if (bx_mb_strpos($sBody, 'data-bx-email-format="mjml"') !== false)
+        if (preg_match('/<div\b[^>]*\sclass="(?:[^"]*\s)?bx-email-mjml-content(?:\s[^"]*)?"/i', $sBody))
             $sBody = $this->parseHtmlByName('campaign_preview.html', [
                 'title' => bx_html_attribute(_t('_bx_massmailer_txt_body_title')),
                 'document' => htmlspecialchars($sBody, ENT_QUOTES, 'UTF-8'),
