@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Русский" category="Persons">
+    <string_add name="_bx_persons_skill_endorse"><![CDATA[Подтвердить навык]]></string_add>
+    <string_add name="_bx_persons_skill_undo"><![CDATA[Отменить подтверждение]]></string_add>
+    <string_add name="_bx_persons_skill_endorsed_by"><![CDATA[Навык подтвердили]]></string_add>
+</resources>

@@ -21,6 +21,62 @@ class BxPersonsModule extends BxBaseModProfileModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_AUTHOR'];
     }
 
+    public function getFormFieldVoteClass($aField)
+    {
+        if ($aField['object_form'] !== $this->_oConfig->CNF['OBJECT_FORM_ENTRY'] || $aField['field_name'] !== 'skills')
+            return '';
+
+        bx_import('VoteSkills', $this->getName());
+        return 'BxPersonsVoteSkills';
+    }
+
+    public function getVisibleSkillOwner($aField)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $iId = (int)$aField['content_id'];
+        $oProfile = BxDolProfile::getInstanceByContentAndType($iId, $this->getName());
+        if (!$oProfile || !$oProfile->isActive())
+            return false;
+
+        $aEntry = $this->_oDb->getContentInfoById($iId);
+        if (!$aEntry || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $aSkill = $this->_oDb->getSkill($aField['nested_content_id']);
+        if (!$aSkill || $aSkill['content_id'] != $iId || trim((string)$aSkill['skill_name']) === '')
+            return false;
+
+        foreach (['OBJECT_FORM_ENTRY_DISPLAY_VIEW', 'OBJECT_FORM_ENTRY_DISPLAY_VIEW_FULL'] as $sDisplay) {
+            if (empty($CNF[$sDisplay]))
+                continue;
+
+            $aForm = $this->_oDb->getSkillForm($CNF['OBJECT_FORM_ENTRY'], $CNF[$sDisplay]);
+            $aInput = $aForm['inputs']['skills'] ?? [];
+            if (!$aInput || $aInput['type'] !== 'nested_form' || $aInput['value'] !== 'bx_person_skills' || $aInput['rateable'] !== 'sys_form_fields_votes')
+                continue;
+
+            $aNested = $this->_oDb->getSkillForm($aInput['value'], $aInput['value'] . '_view');
+            if ($this->isSkillInputVisible($aForm, 'skills', $oProfile->id()) && $this->isSkillInputVisible($aNested, 'skill_name', $oProfile->id()))
+                return $oProfile;
+        }
+
+        return false;
+    }
+
+    private function isSkillInputVisible($aForm, $sName, $iProfileId)
+    {
+        $aInput = $aForm['inputs'][$sName] ?? [];
+        if (!$aInput || !BxDolForm::isVisible($aInput))
+            return false;
+
+        if (empty($aInput['privacy']))
+            return true;
+
+        $oForm = new BxTemplFormView($aForm, false);
+        $oForm->setAuthorId($iProfileId);
+        return $oForm->isInputVisible($aInput);
+    }
+
     public function servicePrepareFields ($aFieldsProfile)
     {
         $a = parent::_servicePrepareFields($aFieldsProfile, array(), array());

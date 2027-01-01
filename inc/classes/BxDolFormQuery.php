@@ -399,9 +399,32 @@ class BxDolFormQuery extends BxDolDb
         $oDb->query("INSERT `sys_form_fields_ids` SET `object_form`=:object_form, `field_name`=:field_name, `content_id`=:content_id, `author_id`=:author_id, `module`=:module, nested_content_id=:nested_content_id", $aBindings);
     }
     
+    public static function getFormFieldById($iId)
+    {
+        $aRow = [];
+        if (BxDolDb::getInstance()->_getScopedRow('sys_form_fields_ids', 'id', $iId, $aRow))
+            return $aRow;
+
+        return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_fields_ids` WHERE `id` = :id", ['id' => (int)$iId]);
+    }
+
+    public static function primeFormFields($sForm, $sName, $iContent)
+    {
+        $oDb = BxDolDb::getInstance();
+        $aRows = $oDb->getAllWithKey("SELECT * FROM `sys_form_fields_ids` WHERE `object_form` = :form AND `field_name` = :name AND `content_id` = :content",
+            'id', ['form' => $sForm, 'name' => $sName, 'content' => $iContent]);
+        $oDb->_setScopedRows('sys_form_fields_ids', 'id', $aRows);
+        $oDb->_setScopedRows('sys_form_fields_ids', "$sForm:$sName:$iContent", array_column($aRows, null, 'nested_content_id'));
+        return array_keys($aRows);
+    }
+
     static public function getFormField($sObjectForm, $sFieldName, $iContentId, $iNestedContentId = 0)
     {
         $oDb = BxDolDb::getInstance();
+        $aRow = [];
+        if ($oDb->_getScopedRow('sys_form_fields_ids', "$sObjectForm:$sFieldName:$iContentId", $iNestedContentId, $aRow))
+            return $aRow['id'];
+
         $aBindings = array(
             'object_form' => $sObjectForm,
             'field_name' => $sFieldName,

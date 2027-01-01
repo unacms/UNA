@@ -112,6 +112,17 @@ class BxDolVote extends BxDolObjectVote
                 require_once(BX_DIRECTORY_PATH_ROOT . $aSystems[$sSys]['class_file']);
         }
 
+        // The form and the vote endpoint must resolve the same field-specific permissions.
+        elseif ($sSys === 'sys_form_fields_votes' && $iId) {
+            $aField = BxDolFormQuery::getFormFieldById($iId);
+            if (!$aField || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module']))
+                return null;
+
+            $oModule = BxDolModule::getInstance($aField['module']);
+            if ($oModule && method_exists($oModule, 'getFormFieldVoteClass'))
+                $sClassName = $oModule->getFormFieldVoteClass($aField) ?: $sClassName;
+        }
+
         $o = new $sClassName($sSys, $iId, false, $oTemplate);
         if($iInit && method_exists($o, 'init'))
             $o->init($iId);

@@ -335,6 +335,9 @@
 
     <string name="_bx_persons_search_extended"><![CDATA[Поиск персональных профилей]]></string>
     <string name="_bx_persons_search_extended_cmts"><![CDATA[Поиск комментариев к персональным профилям]]></string>
+    <string name="_bx_persons_skill_endorse"><![CDATA[Подтвердить навык]]></string>
+    <string name="_bx_persons_skill_endorsed_by"><![CDATA[Навык подтвердили]]></string>
+    <string name="_bx_persons_skill_undo"><![CDATA[Отменить подтверждение]]></string>
 
     <string name="_bx_persons_alert_action_profile_cover_changed"><![CDATA[обложка изменена]]></string>
     <string name="_bx_persons_alert_action_profile_picture_changed"><![CDATA[картинка изменена]]></string>
