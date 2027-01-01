@@ -26,7 +26,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testLikesApiHasTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1);
         $this->assertInstanceOf(BxDolVote::class, $oVote);
 
         $fBefore = microtime(true);
@@ -38,7 +38,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testReactionsApiHasTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1);
         $this->assertInstanceOf(BxDolVoteReactions::class, $oVote);
 
         $fBefore = microtime(true);
@@ -50,7 +50,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testVoteSocketPayloadKeepsTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1);
         $aResult = $this->bxCallProtected($oVote, '_returnVoteData', 1, 0, '', ['value' => 1, 'reaction' => $oVote->getDefault()], false);
         $aSocket = $this->bxCallProtected($oVote, '_returnVoteDataForSocket', $aResult);
 
