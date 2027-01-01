@@ -50,9 +50,9 @@ class BxBaseModGroupsPrivacyPost extends BxBaseModProfilePrivacyPost
             return false;
 
         $aAssignment = $this->_oModule->_oDb->getAdmin($oGroup->id(), $iViewerId);
-        if(!$aAssignment)
+        if(!$aAssignment || (!empty($aAssignment['expired']) && (int)$aAssignment['expired'] <= time()))
             return $iRole === BX_BASE_MOD_GROUPS_ROLE_COMMON;
-        if($iRole === BX_BASE_MOD_GROUPS_ROLE_COMMON || (!empty($aAssignment['expired']) && (int)$aAssignment['expired'] <= time()))
+        if($iRole === BX_BASE_MOD_GROUPS_ROLE_COMMON)
             return false;
 
         return (bool)$this->_oModule->isRole((int)$aAssignment['role'], $iRole);

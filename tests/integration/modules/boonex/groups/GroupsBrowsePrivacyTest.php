@@ -433,9 +433,13 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
             $this->assertTrue($oPrivacy->isDynamicGroupMember('r1', $iOwner, $iMember, $iContent));
             $oDb->query("UPDATE `bx_groups_admins` SET `expired` = UNIX_TIMESTAMP() - 10 " . $sWhere, $aIds);
             $this->assertFalse($oPrivacy->check($iContent, $iMember));
-            $oDb->query("UPDATE `bx_groups_admins` SET `expired` = 0 " . $sWhere, $aIds);
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r1', $iOwner, $iMember, $iContent));
+            $this->assertTrue($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
             $oDb->query("DELETE FROM `bx_groups_fans` WHERE `content` = :group AND `initiator` = :member", $aIds);
             $this->bxClearCaches();
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
+            $oDb->query("UPDATE `bx_groups_admins` SET `expired` = 0 " . $sWhere, $aIds);
             $this->assertFalse($oPrivacy->check($iContent, $iMember));
         } finally {
             setParam('bx_groups_members_mode', $sMode);
