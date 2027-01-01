@@ -48,6 +48,34 @@ class DeveloperCloneTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testLinkedReleaseRootButNoLinksWithinModules(): void
+    {
+        $dir = sys_get_temp_dir() . '/clone-root-' . bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($dir . '/release/modules/boonex/texts', 0700, true));
+        $source = $dir . '/release/modules/boonex/texts';
+        $resolve = new ReflectionMethod(BxDevCloneArchive::class, 'resolve');
+        try {
+            file_put_contents($source . '/request.php', 'source');
+            $this->assertTrue(symlink($dir . '/release', $dir . '/current'));
+            $this->assertTrue(symlink($source, $dir . '/release/modules/boonex/aliases'));
+            $this->assertTrue(symlink($source . '/request.php', $source . '/link.php'));
+            $root = $dir . '/current/modules/';
+            $this->assertSame(realpath($source . '/request.php'), $resolve->invoke(null, $root, 'boonex/texts/request.php'));
+            $this->assertNull($resolve->invoke(null, $root, 'boonex/aliases/request.php'));
+            $this->assertNull($resolve->invoke(null, $root, 'boonex/texts/link.php'));
+            $this->assertNull($resolve->invoke(null, $root, 'boonex/texts/missing.php'));
+        } finally {
+            foreach ([$source . '/link.php', $source . '/request.php', dirname($source) . '/aliases', $dir . '/current'] as $path) {
+                if (is_link($path) || is_file($path)) {
+                    unlink($path);
+                }
+            }
+            foreach ([$source, dirname($source), dirname($source, 2), $dir . '/release', $dir] as $path) {
+                rmdir($path);
+            }
+        }
+    }
+
     public function testRejectsUnlistedAndDisabledSources(): void
     {
         $module = BxDolModuleQuery::getInstance()->getModuleByName('bx_posts');

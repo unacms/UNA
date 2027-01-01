@@ -43,19 +43,22 @@ div.bx-dev-menu-main {
 }
 
 div.bx-dev-mm-cnt {
-    padding: 8px 16px 16px 16px;
+    padding: 0 0.5rem 0.5rem;
 }
 
+/* Leave room for Studio's inset keyboard focus ring around the tile. */
 div.bx-dev-menu-main li {
-    width:32px;
-    height:32px;
-    margin: 0px 0px 16px 0px;
-    border-radius: 10px 10px 10px 10px;
+    width: max-content;
+    margin: 0;
+}
+div.bx-dev-menu-main li > a {
+    display: flex;
+    padding: 0.5rem;
 }
 
 
-div.bx-dev-menu-main li:hover,
-div.bx-dev-menu-main li.bx-def-color-bg-active {
+div.bx-dev-menu-main li:hover:not(:focus-within),
+div.bx-dev-menu-main li.bx-def-color-bg-active:not(:focus-within) {
     opacity:1;
     -moz-box-shadow: 0 0 9px 0px #ffffff;
     -webkit-box-shadow: 0 0 9px 0px #ffffff;
@@ -98,15 +101,6 @@ div.bx-dev-menu-main div.bx-dev-mm-item i.sys-icon {
     div.bx-dev-menu-main ul.bx-menu-ver {
         display: flex;
         gap: 0.25rem;
-    }
-    div.bx-dev-menu-main li {
-        width: auto;
-        height: auto;
-        margin: 0;
-    }
-    div.bx-dev-menu-main li > a {
-        display: flex;
-        padding: 0.5rem;
     }
 }
 

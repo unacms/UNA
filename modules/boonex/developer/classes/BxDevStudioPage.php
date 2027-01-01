@@ -31,9 +31,10 @@ class BxDevStudioPage extends BxTemplStudioModule
 
         $this->aMenuItems = [];
         $tools = $this->oModule->aTools;
-        if ($this->canCloneModule())
+        if ($this->canCloneModule()) {
             $tools[] = ['name' => BX_DEV_TOOLS_CLONE_MODULE, 'title' => '_bx_dev_clone_title', 'icon' => 'bx-dev-mi-clone.svg'];
-        foreach($tools as $aTool)
+        }
+        foreach($tools as $aTool) {
             $this->aMenuItems[] = [
                 'name' => $aTool['name'],
                 'icon' => $aTool['icon'],
@@ -41,6 +42,7 @@ class BxDevStudioPage extends BxTemplStudioModule
                 'title' => $aTool['title'],
                 'selected' => $aTool['name'] == $this->sPage
             ];
+        }
 
         $oMenu = new BxTemplStudioMenu(['template' => 'menu_main_dev.html', 'menu_items' => $this->aMenuItems], $this->oModule->_oTemplate);
 
@@ -60,16 +62,19 @@ class BxDevStudioPage extends BxTemplStudioModule
 
     private function canCloneModule(): bool
     {
-        if (!getLoggedId() || !isAdmin() || !$this->oModule->_oConfig->isEnabled())
+        if (!getLoggedId() || !isAdmin() || !$this->oModule->_oConfig->isEnabled()) {
             return false;
+        }
         $roles = BxDolStudioRolesUtils::getInstance();
         return $roles->isPageAllowed($this->sModule) && $roles->isActionAllowed(BX_SRA_MANAGE_APPS);
     }
 
     protected function getCloneModule()
     {
-        if (!$this->canCloneModule())
+        $this->oModule->_oTemplate->addStudioInjection('injection_body_style', 'text', ' bx-dev-page-body-single');
+        if (!$this->canCloneModule()) {
             return MsgBox(_t('_Access denied'));
+        }
 
         bx_import('CloneArchive', $this->aModule);
         bx_import('ModuleClone', $this->aModule);
@@ -77,8 +82,9 @@ class BxDevStudioPage extends BxTemplStudioModule
         $source = is_string($_POST['clone_source'] ?? null) ? $_POST['clone_source'] : '';
         $error = '';
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-            if (!self::isWriteRequest())
+            if (!self::isWriteRequest()) {
                 return MsgBox(_t('_sys_txt_form_submission_error_csrf_expired'));
+            }
 
             $target = is_string($_POST['clone_target'] ?? null) ? $_POST['clone_target'] : '';
             try {
@@ -91,14 +97,20 @@ class BxDevStudioPage extends BxTemplStudioModule
                 exit;
             } catch (DomainException $e) {
                 $error = _t('_bx_dev_clone_name_error');
-            } catch (Throwable $e) {
+            } catch (InvalidArgumentException | BxDevCloneException $e) {
                 $error = _t('_bx_dev_clone_error');
             }
         }
 
+        return $this->cloneForm($modules, $source, $error);
+    }
+
+    private function cloneForm(array $modules, string $source, string $error): array|string
+    {
         $sources = BxDevCloneArchive::sources($modules);
-        if (!$sources)
+        if (!$sources) {
             return MsgBox(_t('_bx_dev_clone_empty'));
+        }
 
         $form = new BxTemplStudioFormView([
             'form_attrs' => [
@@ -118,7 +130,6 @@ class BxDevStudioPage extends BxTemplStudioModule
                 'download' => ['type' => 'submit', 'name' => 'download', 'value' => _t('_bx_dev_clone_download')]
             ]
         ]);
-        $this->oModule->_oTemplate->addStudioInjection('injection_body_style', 'text', ' bx-dev-page-body-single');
         return [
             'caption' => '_bx_dev_clone_title',
             'content' => $this->oModule->_oTemplate->parseHtmlByName('clone_module.html', [
