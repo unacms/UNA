@@ -108,7 +108,7 @@ BxDolGrid.prototype.orderable = function () {
 };
 
 BxDolGrid.prototype.sortable = function () {
-    const body = document.getElementById(this._sIdTable)?.tBodies[0];
+    const body = document.getElementById(this._sIdTable)?.tBodies?.[0];
     const key = this._sObject + '_row';
     bx_reorder(body, {
         item: 'tr',

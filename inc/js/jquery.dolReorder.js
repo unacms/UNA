@@ -3,6 +3,14 @@
 
     let sequence = 0;
 
+    // Sortable keeps a registry of containers. Release it on jQuery removal,
+    // including when a grid replaces the table or a form popup is discarded.
+    $.event.special.dolReorderCleanup = {
+        teardown: function () {
+            window.Sortable?.get(this)?.destroy();
+        }
+    };
+
     function menu(handle, move, canMoveEarlier, canMoveLater) {
         const id = 'bx-reorder-' + (++sequence);
         const popup = $('<div>', {
@@ -72,10 +80,7 @@
             function init() {
                 if (!container.isConnected || list.data('dolReorder') !== options)
                     return;
-                const previous = Sortable.get(container);
-                if (previous)
-                    previous.destroy();
-
+                list.on('dolReorderCleanup.dolReorder', function () {});
                 Sortable.create(container, {
                     draggable: '> ' + options.item,
                     handle: options.handle,
