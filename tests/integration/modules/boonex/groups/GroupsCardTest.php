@@ -2,6 +2,8 @@
 
 use PHPUnit\Framework\Attributes\Group;
 
+require_once __DIR__ . '/BxGroupsTestCase.php';
+
 /**
  * A group's, an event's and a space's card in a gallery is the card people and organizations have
  * (modules/base/profile/template/unit_card.html; NEO: components/units/helpers.js UnitProfileCard): a square picture
@@ -13,10 +15,10 @@ use PHPUnit\Framework\Attributes\Group;
  * Leave; an event says "Attend" and "Going". Follow is the follow toggle. A plain Leave or Unfollow button is not
  * drawn beside them.
  *
- * The group is any active one the test admin's profile did not make; a site without one skips those cases.
+ * Card tests use a public group owned by the regular test account.
  */
 #[Group('integration')]
-class GroupsCardTest extends BxDolIntegrationTestCase
+class GroupsCardTest extends BxGroupsTestCase
 {
     protected const MENU = 'bx_groups_snippet_meta';
     protected const PROFILE = 900002;
@@ -62,6 +64,7 @@ class GroupsCardTest extends BxDolIntegrationTestCase
         $_GET = $this->_aGetBackup ?? [];
         unset($GLOBALS['bxDolClasses']['BxDolMenu!' . self::MENU]);
 
+        $this->removeGroupFixtures();
         parent::tearDown();
     }
 
@@ -91,20 +94,15 @@ class GroupsCardTest extends BxDolIntegrationTestCase
         return $oTemplate;
     }
 
-    /** An active public group the given profile did not make: its content id, or 0. */
-    protected function otherGroup(int $iProfileId): int
+    protected function otherGroup(): int
     {
-        $oModule = BxDolModule::getInstance('bx_groups');
-        $CNF = $oModule->_oConfig->CNF;
+        $iAccountId = (int)$this->bxAccount('user')->id();
+        $iOwner = (int)BxDolProfileQuery::getInstance()->getCurrentProfileByAccount($iAccountId);
+        $this->assertGreaterThan(0, $iOwner);
+        $this->assertNotSame($this->_iProfileId, $iOwner);
 
-        $aIds = BxDolDb::getInstance()->getColumn("SELECT `content_id` FROM `sys_profiles` WHERE `type` = 'bx_groups' AND `status` = 'active' ORDER BY `id` ASC");
-        foreach($aIds as $iId) {
-            $aData = $oModule->_oDb->getContentInfoById((int)$iId);
-            if($aData && (int)$aData[$CNF['FIELD_AUTHOR']] != $iProfileId && (int)$aData[$CNF['FIELD_ALLOW_VIEW_TO']] == BX_DOL_PG_ALL)
-                return (int)$iId;
-        }
-
-        return 0;
+        $aGroup = $this->createGroup($iOwner, $iAccountId, 'Group card fixture', BX_DOL_PG_ALL, time());
+        return $aGroup['content_id'];
     }
 
     /** The group's card, as the gallery draws it (the groups' gallery template is unit.html). */
@@ -284,9 +282,7 @@ class GroupsCardTest extends BxDolIntegrationTestCase
     {
         $this->assertGreaterThan(0, $this->_iProfileId, 'The test admin has no profile.');
 
-        $iContentId = $this->otherGroup($this->_iProfileId);
-        if(!$iContentId)
-            $this->markTestSkipped('The site has no group of another member.');
+        $iContentId = $this->otherGroup();
 
         $this->bxLoginAsAdmin();
         $this->viewAs($this->_iProfileId);
@@ -313,9 +309,7 @@ class GroupsCardTest extends BxDolIntegrationTestCase
 
     public function testGuestCardOpensTheGroup(): void
     {
-        $iContentId = $this->otherGroup($this->_iProfileId);
-        if(!$iContentId)
-            $this->markTestSkipped('The site has no group of another member.');
+        $iContentId = $this->otherGroup();
 
         $this->bxBecomeGuest();
         $this->viewAs(0);
@@ -331,9 +325,7 @@ class GroupsCardTest extends BxDolIntegrationTestCase
 
     public function testAppsGetTheTogglesAndNoPlainLeave(): void
     {
-        $iContentId = $this->otherGroup($this->_iProfileId);
-        if(!$iContentId)
-            $this->markTestSkipped('The site has no group of another member.');
+        $iContentId = $this->otherGroup();
 
         $_GET['api'] = 1;
         $this->bxLoginAsAdmin();
@@ -357,9 +349,7 @@ class GroupsCardTest extends BxDolIntegrationTestCase
 
     public function testAGuestGetsNoButtonInTheApps(): void
     {
-        $iContentId = $this->otherGroup($this->_iProfileId);
-        if(!$iContentId)
-            $this->markTestSkipped('The site has no group of another member.');
+        $iContentId = $this->otherGroup();
 
         $_GET['api'] = 1;
         $this->bxBecomeGuest();
