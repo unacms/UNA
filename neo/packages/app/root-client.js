@@ -1,4 +1,10 @@
 'use client'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { useHydrated, useScreenTier } from 'app/context/measure'
+import { insertDeferredBlocks } from 'app/lib/deferred-blocks'
+import { FullDocument } from 'app/lib/document-menu'
+import { fetcher } from 'app/lib/fetcher'
 import { Root } from 'app/root'
 import { appStatic } from 'app/lib/app-static'
 
@@ -6,13 +12,43 @@ export function UnavailablePage() {
     return <main id="main-content">{appStatic('page_error', { reset: () => window.location.reload() })}</main>
 }
 
-// SSR enabled for faster initial page load - server pre-renders the HTML
-// The loading fallback only shows during client-side navigation while chunk loads
-/*const RootDyn = dynamic(() => import('app/root').then(m => m.Root), {
-    ssr: false,
-    loading: () => <Loading />,
-})*/
+function DeferredPage({ data, deferred, ...props }) {
+    const hydrated = useHydrated()
+    const tier = useScreenTier()
+    const slots = hydrated && data.deferred_blocks[tier]
+    const location = usePathname() + '?' + useSearchParams().toString()
+    const initial = useRef(null)
+    const [part, setPart] = useState(null)
+    // Tablet and desktop often show the same set of blocks.
+    const key = slots && JSON.stringify(slots)
+    const loaded = part?.document === data && part.key === key
+
+    useEffect(() => {
+        // Section tabs use pushState without replacing the document. The active
+        // tab handles its own requests until the reader returns to this URL.
+        if (initial.current?.data !== data) initial.current = { data, location }
+        if (!key || loaded || initial.current.location !== location) return
+        const controller = new AbortController()
+        const path = deferred + '&neo_deferred=1&neo_screen=' + tier
+        const headers = { 'x-neo-guest-list': '1', 'x-neo-guest-paging': 'reputation_actions' }
+        fetcher([path, null, null, null, headers], false, { signal: controller.signal }).then(({ data: page }) => {
+            if (controller.signal.aborted || !page?.elements || page.page_status || page.redirect) return
+            if (page.id !== data.id || page.user?.id !== data.user?.id) return
+            setPart({ document: data, key, elements: page.elements })
+        }).catch(() => {
+            // The common blocks remain usable if a request failed or was cancelled.
+        })
+        return () => controller.abort()
+    }, [data, deferred, key, loaded, location, tier])
+
+    const page = useMemo(() => loaded
+        ? { ...data, elements: insertDeferredBlocks(data.elements, part.elements, slots) }
+        : data, [data, loaded, part, slots])
+
+    return <Root {...props} data={page} />
+}
+
 export default function RootClient(props) {
-    //return <RootDyn {...props} />
-    return <Root {...props} />
+    if (props.fullDocument) return <FullDocument.Provider value={true}><Root {...props} /></FullDocument.Provider>
+    return props.deferred ? <DeferredPage {...props} /> : <Root {...props} />
 }

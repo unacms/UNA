@@ -1,4 +1,5 @@
 import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
+import { resizedTabEndpoint } from 'app/lib/conductor-filters'
 import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
 import { navigatorBlockClass } from './layout-spacing'
@@ -219,6 +220,22 @@ export function Conductor({
         onChangeRoute,
         adapter: routesAdapter,
     })
+
+    // A screen-specific block arriving for the document updates only that tab.
+    // The reader may already be on another one, or have applied search filters.
+    const syncDocument = useEffectEvent(() => {
+        const fresh = initedTabs.find((route) => route.pageData === data)
+        const saved = storedRoutes.find((route) => route.link === fresh?.link)
+        if (!fresh || !saved || saved.pageData?.elements === data.elements) return
+        setRoutes((routes) => routes.map((route) =>
+            route.link === fresh.link && route.pageData?.deferred_blocks === data.deferred_blocks
+                ? { ...route, ...fresh, endpoint: resizedTabEndpoint(route.endpoint, fresh.endpoint) }
+                : route
+        ))
+    })
+    useEffect(() => {
+        if (data?.deferred_blocks) syncDocument()
+    }, [data?.elements, data?.deferred_blocks])
 
     // The tabs as shown at this screen size (`hideRoutesOnTier`); `storedRoutes` keep the loaded pages.
     const routes = useMemo(() => hideRoutesOnTier(storedRoutes, tier), [storedRoutes, tier])

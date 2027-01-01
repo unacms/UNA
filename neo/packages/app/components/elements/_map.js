@@ -1,3 +1,4 @@
+import { documentMenu } from 'app/lib/document-menu';
 import { Suspense, useState } from 'react';
 import { useHydrated } from 'app/context/measure';
 import dynamic from 'next/dynamic';
@@ -56,7 +57,7 @@ const ProfileSwitcher = dynamic(() => import('./profile-switcher'), { loading: D
 const ProfileContacts = dynamic(() => import('./contacts'), { loading: DynamicFallback });
 const SimpleList = dynamic(() => import('./simple-list'), { loading: DynamicFallback });
 const Lang = dynamic(() => import('./lang'), { loading: DynamicFallback });
-const Menu = dynamic(() => import('./menu'), { loading: DynamicFallback });
+const Menu = documentMenu(dynamic(() => import('./menu')));
 const Grid = dynamic(() => import('./grid'), { loading: DynamicFallback });
 const MultiPostForm = dynamic(() => import('./multi-post-form'), { loading: DynamicFallback });
 const Comments = entryRow(dynamic(() => import('./comments')));

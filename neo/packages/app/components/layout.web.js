@@ -1,3 +1,4 @@
+import { useSearchParams } from 'next/navigation'
 import { guestDenialTitle } from 'app/lib/page-recovery'
 import { compactFieldHeights } from 'app/design/controls/neo-button/control-scale'
 import { useLayoutSettings } from 'app/context/layout-settings'
@@ -29,6 +30,13 @@ import Script from 'next/script';
 
 // The layout the previous page had: a page whose data has none yet keeps the shell as it is.
 let __lastPageLayout = null;
+
+function FullPageLink() {
+    const { t } = useTranslation()
+    const query = new URLSearchParams(useSearchParams().toString())
+    query.set('neo_full', '1')
+    return <noscript><a className="relative z-10 block bg-background p-4 text-center text-primary underline" href={'?' + query}>{t('View all')}</a></noscript>
+}
 
 const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, blocks }) => {
     const [isModal, setIsModal] = useState(false);
@@ -84,7 +92,10 @@ const MemoizedContent = React.memo(({ currentUser, layoutName, data, children, b
             {!isDesktop && <Informer />}
             <HeaderOptionsProvider>
                 <PageHeader layoutName={layoutName} pageData={data} guestProfile={!currentUser && layoutName === 'profile'} />
-                <Content layoutName={layoutName} currentUser={currentUser} url={data?.url} stripInMain={isDesktop}>{children}</Content>
+                <Content layoutName={layoutName} currentUser={currentUser} url={data?.url} stripInMain={isDesktop}>
+                    {children}
+                    {data.deferred_blocks && <FullPageLink />}
+                </Content>
             </HeaderOptionsProvider>
             <Footer />
             <BottomSheet />

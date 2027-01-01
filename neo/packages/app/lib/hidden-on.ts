@@ -33,7 +33,7 @@ export function withoutHiddenOn(shown: boolean | Tier[], hiddenOn: unknown, isAp
     return left.length ? left : false;
 }
 
-/** SSR and older servers send every width. A measured web tab needs another
+/** A measured web tab needs another
  * request only where a block omitted from that response becomes visible. */
 export function tabPageRequest(link: string, loaded: boolean, reloadOn?: unknown, screen?: string): string | null {
     const measured = screen === 'phone' || screen === 'tablet' || screen === 'desktop';

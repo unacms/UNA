@@ -1,3 +1,4 @@
+import { documentMenu } from 'app/lib/document-menu';
 import { guestAction } from 'app/lib/guest-action';
 import { memo } from "react";
 import dynamic from 'next/dynamic';
@@ -27,7 +28,7 @@ const ContextSelector = dynamic(() => import('./sections/context-selector'), { l
 const Badges = dynamic(() => import('./profile/badges'), { loading: DynamicFallback });
 const Splash = dynamic(() => import('./sections/splash'), { loading: DynamicFallback });
 const ConfirmEmail = dynamic(() => import('./auth/confirm-email'), { loading: DynamicFallback });
-const CounterIndicator = dynamic(() => import('./misc/counter-indicator'), { loading: DynamicFallback });
+const CounterIndicator = documentMenu(dynamic(() => import('./misc/counter-indicator')));
 const ProfileLink = dynamic(() => import('./profile/profile-link'), { loading: DynamicFallback });
 const NoContent = dynamic(() => import('./misc/no-content'), { loading: DynamicFallback });
 const TaskTimer = dynamic(() => import('./misc/task-timer').then((m) => m.TaskTimer), { loading: DynamicFallback });
