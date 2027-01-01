@@ -22,6 +22,13 @@ test('Suggestion fields in a popup keep keyboard focus, values and selection cal
                 popup.close();
         });
         const lookup = new URL('lookup-test', document.baseURI).href;
+        const removed = document.createElement('div');
+        removed.id = 'removed-before-load';
+        removed.innerHTML = '<input type="text">';
+        popup.appendChild(removed);
+        window.removedField = removed;
+        window.bx_autocomplete_fields(removed.id, lookup, 'removed', false, false);
+        removed.remove();
         window.bx_autocomplete_fields('people', lookup, 'people', false, false);
         window.bx_autocomplete_fields('seller', lookup, 'seller', false, true, ui => {
             popup.dataset.seller = ui.item.value;
@@ -35,6 +42,15 @@ test('Suggestion fields in a popup keep keyboard focus, values and selection cal
     await people.fill('Test');
     await expect(options).toHaveCount(2);
     await expect(page.locator('#people [role=status]')).toHaveText('Results (2)');
+    expect(await page.evaluate(() => window.removedField.querySelector('[role=listbox]') === null)).toBe(true);
+    const field = await page.locator('#people').boundingBox();
+    const list = page.locator('#people [role=listbox]');
+    const box = await list.boundingBox();
+    expect(Math.abs(box.x - field.x)).toBeLessThanOrEqual(2);
+    const gap = Math.min(Math.abs(box.y - field.y - field.height), Math.abs(field.y - box.y - box.height));
+    expect(gap).toBeLessThanOrEqual(2);
+    await expect(list).toHaveCSS('padding-inline-start', '0px');
+    await expect(list).toHaveCSS('overscroll-behavior', 'contain');
     await people.press('ArrowDown');
     await expect(people).toBeFocused();
     await expect(people).toHaveAttribute('aria-activedescendant', await options.first().getAttribute('id'));

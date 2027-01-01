@@ -2029,7 +2029,10 @@ function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect)
     if (!field)
         return;
 
-    const init = () => $(field).dolSuggestions(sUrl, sName, bShowImg, bOnlyOnce, onSelect);
+    const init = () => {
+        if (field.isConnected)
+            $(field).dolSuggestions(sUrl, sName, bShowImg, bOnlyOnce, onSelect);
+    };
     if ($.fn.dolSuggestions)
         init();
     else
