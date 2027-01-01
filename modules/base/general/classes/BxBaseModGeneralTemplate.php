@@ -955,16 +955,25 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
         $iProfileId = bx_get_logged_profile_id();
 
-        if ($this->_bIsApi && !$iProfileId && !isLogged()) {
+        if ($this->_bIsApi) {
+            if ($this->getModule()->checkAllowedView($aData) !== CHECK_ACTION_RESULT_ALLOWED)
+                return [];
+
             $aItems = [];
             foreach ($aPolls as $aPoll) {
                 $aAnswers = $this->_getPollAnswers($aPoll);
-                if (is_array($aAnswers) && $aAnswers) {
-                    $aItems[] = $this->_getGuestPoll($aPoll, $aAnswers, $CNF);
-                }
+                if (!$aAnswers)
+                    continue;
+
+                // Only the question and choice labels are common to both audiences.
+                $aItem = $this->_getGuestPoll($aPoll, $aAnswers, $CNF);
+                if ($iProfileId)
+                    $aItem += $this->_getPollApiState($aPoll, $aAnswers, $iProfileId);
+                $aItems[] = $aItem;
             }
 
-            return $aItems ? [bx_api_get_block('entity_poll', ['guest_polls' => $aItems])] : [];
+            $sKey = $iProfileId ? 'attached_polls' : 'guest_polls';
+            return $aItems ? [bx_api_get_block('entity_poll', [$sKey => $aItems])] : [];
         }
 
         $sPolls = '';
@@ -998,6 +1007,24 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         ];
     }
 
+    protected function _getPollApiState($aPoll, $aAnswers, $iProfileId)
+    {
+        $oModule = $this->getModule();
+        $CNF = &$oModule->_oConfig->CNF;
+        $iPollId = (int)$aPoll[$CNF['FIELD_POLL_ID']];
+        $iValue = $iProfileId && $aAnswers ? $oModule->getPollPerformedValue($iPollId, $iProfileId) : 0;
+        $bHidden = (bool)$CNF['PARAM_POLL_HIDDEN_RESULTS'];
+
+        return [
+            'object' => $CNF['OBJECT_VOTES_POLL_ANSWERS'],
+            'request_results' => '/api.php?r=' . $oModule->getName() . '/get_block_poll_results',
+            'is_hidden_results' => $bHidden,
+            'results' => $bHidden && !$iValue ? [] : $this->_getPollResults($aPoll, ['answers' => $aAnswers]),
+            'is_performed' => (bool)$iValue,
+            'value' => $iValue
+        ];
+    }
+
     public function entryPollAnswers($aPoll, $bDynamic = false)
     {
         $sContent = $this->_getPollAnswers($aPoll, ['dynamic' => $bDynamic]);
@@ -1012,6 +1039,18 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
 
     public function entryPollResults($aPoll, $bDynamic = false)
     {
+        if ($this->_bIsApi) {
+            // The refresh request is separate from the page that checked the parent entry.
+            $oModule = $this->getModule();
+            $CNF = &$oModule->_oConfig->CNF;
+            $iContentId = (int)$aPoll[$CNF['FIELD_POLL_CONTENT_ID']];
+            $aEntry = $iContentId ? $this->_oDb->getContentInfoById($iContentId) : [];
+            if (!$aEntry || $oModule->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED)
+                return [];
+            if ($CNF['PARAM_POLL_HIDDEN_RESULTS'] && !$oModule->isPollPerformed($aPoll[$CNF['FIELD_POLL_ID']]))
+                return [];
+        }
+
         $mixedContent = $this->_getPollResults($aPoll, ['dynamic' => $bDynamic]);
         if($this->_bIsApi)
             return $mixedContent;
@@ -1086,17 +1125,12 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         $sPollText = bx_process_output($aPoll[$CNF['FIELD_POLL_TEXT']], BX_DATA_TEXT);
 
         if($this->_bIsApi) {
-            $bPerformed = $oModule->isPollPerformed($iPollId, $iProfileId);
-
+            $aAnswers = $this->_getPollAnswers($aPoll);
             return [
                 'id' => $iPollId,
                 'title' => $sPollText,
-                'object' => $CNF['OBJECT_VOTES_POLL_ANSWERS'],
-                'subentries' => $this->_getPollAnswers($aPoll),
-                'results' => $this->_getPollResults($aPoll),
-                'is_performed' => $bPerformed,
-                'value' => $bPerformed ? $oModule->getPollPerformedValue($iPollId) : 0
-            ];
+                'subentries' => $aAnswers
+            ] + $this->_getPollApiState($aPoll, $aAnswers, $iProfileId);
         }
 
         $bDynamic = isset($aParams['dynamic']) && $aParams['dynamic'] === true;
@@ -1283,7 +1317,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         $bDynamic = isset($aParams['dynamic']) && $aParams['dynamic'] === true;
         $iParentСid = isset($aParams['parent_cid']) && $aParams['parent_cid'] !== false ? (int)$aParams['parent_cid'] : false;
 
-        $aAnswers = $this->_oDb->getPollAnswers(['type' => 'poll_id', 'poll_id' => $aPoll[$CNF['FIELD_POLL_ID']]]);
+        $aAnswers = $aParams['answers'] ?? $this->_oDb->getPollAnswers(['type' => 'poll_id', 'poll_id' => $aPoll[$CNF['FIELD_POLL_ID']]]);
         if(empty($aAnswers) || !is_array($aAnswers))
             return $this->_bIsApi ? [] : '';
 

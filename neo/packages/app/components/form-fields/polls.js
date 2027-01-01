@@ -79,8 +79,8 @@ export default function FormFieldPolls(props) {
             >
                 {!!isModal && <Form {...frmData} onFormSubmit={onFormSubmit} resetOnSubmit={false} />}
             </Modal>
-            {pollSource && pollSource.map((item, index) => {
-                return <PollItem results_url='/api.php?r=bx_timeline/get_block_poll_results'  disabled = {true} onDelete={() => { deletePoll(props.request_remove, item) }} key={"att" + index} data={item} showTitle={true} />
+            {pollSource && pollSource.map((item) => {
+                return <PollItem results_url={props.request_results} disabled onDelete={() => { deletePoll(props.request_remove, item) }} key={item.id} data={item} showTitle={true} />
             })}
              {!props.hide_button && <NeoButton
                 classNames={{ root: 'mt-4' }}
