@@ -37,6 +37,19 @@ class BxDolPageRows
         return $aRows;
     }
 
+    // API v2 and service discovery also consume page rows without constructing a page.
+    public static function resolve(array $aPage): array
+    {
+        if (!empty($aPage['layout_rows']) && empty($aPage['grid_rows'])) {
+            $aRows = self::parse($aPage['layout_rows']);
+            if ($aRows) {
+                $aPage['grid_rows'] = $aRows;
+                $aPage['cells_number'] = self::countCells($aRows);
+            }
+        }
+        return $aPage;
+    }
+
     public static function countCells(array $aRows): int
     {
         return array_sum(array_map('count', array_column($aRows, 'columns')));

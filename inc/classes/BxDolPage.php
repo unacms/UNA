@@ -202,12 +202,7 @@ class BxDolPage extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if(!empty($aObject['uri']) && ($this->_sSection = BxDolPageQuery::getPageSection($aObject['uri'], isset($aObject['module']) ? $aObject['module'] : '')) !== '')
             $aSection = BxDolPageQuery::getSection($this->_sSection);
 
-        $this->_aObject = self::resolveSectionSettings($aObject, $aSection);
-        $aRows = BxDolPageRows::parse($aObject['layout_rows'] ?? '');
-        if ($aRows) {
-            $this->_aObject['grid_rows'] = $aRows;
-            $this->_aObject['cells_number'] = BxDolPageRows::countCells($aRows);
-        }
+        $this->_aObject = BxDolPageRows::resolve(self::resolveSectionSettings($aObject, $aSection));
         $this->_oQuery = new BxDolPageQuery($this->_aObject);
     }
 

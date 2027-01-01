@@ -1,3 +1,4 @@
+import { rowPadding, visibleRows } from 'app/lib/page-rows';
 import { Platform } from 'react-native';
 import { View } from 'app/design/view';
 import { appStatic } from 'app/lib/app-static';
@@ -14,26 +15,21 @@ const plainTitle = (title) => decodeTextNode(stripTags(title));
 
 // Numbered cells match UNA's API even with disabled blocks or gaps in the response.
 function PageRows({ children, data, pageClasses, titleBlockId }) {
-    const { contentWidth, padding, paddingTiers, gap } = pageClasses;
+    const { contentWidth = '', padding, paddingTiers, gap = '' } = pageClasses ?? {};
     const cells = new Map(children.map(child => [child.key, child]));
-    let cell = 0;
+    const { horizontal, vertical } = rowPadding(padding);
+    const inset = `mx-auto ${contentWidth} ${horizontal}`;
     return (
-        <View className={`w-full ${gap}`}>
-            <View className={`mx-auto ${contentWidth} ${padding}`}>
-                <PageTitle data={data} />
-            </View>
-            {data.layout_rows.map(({ columns, full }, index) => (
-                <View key={index} className={`${full ? 'w-full' : `mx-auto ${contentWidth} ${padding}`} ${gap} sm:flex-row`}>
+        <View className={`w-full ${gap} ${vertical}`}>
+            <PageTitle data={data} rowClassName={inset} />
+            {visibleRows(data.layout_rows, data.elements).map(({ columns, full }) => (
+                <View key={columns[0].key} className={`${full ? 'w-full' : inset} ${gap} sm:flex-row`}>
                     <PageChromeProvider fullRow={full} inset={full ? false : paddingTiers} titleBlockId={titleBlockId}>
-                        {columns.map(weight => {
-                            const key = `cell_${++cell}`;
-                            const visibility = data.elements[key]?.length ? '' : 'hidden sm:flex';
-                            return (
-                                <View key={key} className={`min-w-0 sm:basis-0 ${gap} ${visibility}`} style={{ flexGrow: weight }}>
-                                    {cells.get(key)}
-                                </View>
-                            );
-                        })}
+                        {columns.map(({ weight, key, populated }) => (
+                            <View key={key} className={`min-w-0 sm:basis-0 ${gap} ${populated ? '' : 'hidden sm:flex'}`} style={{ flexGrow: weight }}>
+                                {cells.get(key)}
+                            </View>
+                        ))}
                     </PageChromeProvider>
                 </View>
             ))}

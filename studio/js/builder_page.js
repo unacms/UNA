@@ -413,7 +413,7 @@ BxDolStudioBuilderPage.prototype.initRows = function(group) {
         const rows = Array.from(list.children, row => {
             const field = row.querySelector('.adm-bp-weights');
             field.disabled = !custom;
-            const valid = field.value && new RegExp('^' + field.pattern + '$').test(field.value);
+            const valid = field.value && new RegExp('^' + field.dataset.pattern + '$').test(field.value);
             field.setAttribute('aria-invalid', String(!valid));
             const full = row.querySelector('.adm-bp-edge').checked;
             const count = row.querySelector('.adm-bp-count');

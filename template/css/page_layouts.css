@@ -1,6 +1,7 @@
 
 /* A custom layout constrains each row separately using Designer's page width. */
-.bx-page-wrapper.bx-def-page-width:has(.bx-layout-rows) {
+#bx-content-wrapper.bx-def-page-width:has(.bx-layout-rows),
+.bx-page-wrapper:has(.bx-layout-rows) {
     width: 100%;
     max-width: none;
     padding-inline: 0;

@@ -70,8 +70,9 @@ class BxBaseApiV2Layout
         if (!$aPage || !(isAdmin() || BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels'])))
             throw BxDolApiV2Problem::notFound('The page');
 
-        $aAll = BxDolPageQuery::getLayoutColumnsAll();
-        list($sLayout, $aCellNames) = static::layoutOf($aAll[(int)$aPage['layout_id']] ?? [], (int)$aPage['cells_number']);
+        // V2 exposes custom grids as ordered cells. The preset's named columns no longer apply.
+        $aColumns = empty($aPage['grid_rows']) ? (BxDolPageQuery::getLayoutColumnsAll()[(int)$aPage['layout_id']] ?? []) : [];
+        list($sLayout, $aCellNames) = static::layoutOf($aColumns, (int)$aPage['cells_number']);
 
         $aCells = [];
         foreach ($aCellNames as $iIndex => $sName)
