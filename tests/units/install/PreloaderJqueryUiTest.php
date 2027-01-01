@@ -72,6 +72,18 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $this->assertStringContainsString("bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);", $s);
     }
 
+    public function testStudioReorderingDoesNotLoadOldWidgets(): void
+    {
+        foreach (['Launcher' => 'launcher', 'BuilderPage' => 'builder_page'] as $class => $script) {
+            $includes = self::read('studio/template/scripts/BxBaseStudio' . $class . '.php');
+            $this->assertStringNotContainsString('jquery-ui/', $includes);
+            $this->assertStringNotContainsString('jquery.ui.touch-punch', $includes);
+            $source = self::read('studio/js/' . $script . '.js');
+            $this->assertStringContainsString('bx_reorder_values(', $source);
+            $this->assertStringNotContainsString('.sortable(', $source);
+        }
+    }
+
     public function testCourseListsUseOnDemandReordering(): void
     {
         $this->assertStringNotContainsString('jquery-ui/', self::read('modules/boonex/classes/classes/BxClssModule.php'));

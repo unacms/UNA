@@ -19,8 +19,7 @@ function BxDolStudioBuilderPage(oOptions) {
     this.aSortingConf = {
     	parent: '.adm-bp-cell-cnt',
     	parent_prefix: 'adm-bpc-',
-        item: '.adm-bp-block',
-        placeholder: 'adm-bp-block adm-bp-block-empty'
+        item: '.adm-bp-block'
     };
 
     $('div.bx-std-pt-bp-types select').select2({
@@ -42,25 +41,16 @@ function BxDolStudioBuilderPage(oOptions) {
  * Blocks are dragged between the layout's cells by their icons.
  */
 BxDolStudioBuilderPage.prototype.initSorting = function() {
-    var $this = this;
-
-    $($this.aSortingConf.parent).sortable({
-        handle: $($this.aSortingConf.item + ' .adm-bpb-drag-handle'),
-        items: $this.aSortingConf.item, 
-        placeholder: $this.aSortingConf.placeholder,
-        connectWith: $this.aSortingConf.parent,
-        start: function(oEvent, oUi) {
-            oUi.item.addClass('adm-bp-block-dragging').width(300);
-
-            bx_sound('select'); // picked up
-        },
-        stop: function(oEvent, oUi) {
-            oUi.item.removeClass('adm-bp-block-dragging');
-
-            bx_sound('tap', {emphasis: 'strong'}); // dropped
-            $this.reorder(oUi.item);
-        }
-    });
+    const cells = $(this.aSortingConf.parent).get();
+    cells.forEach(cell => bx_reorder(cell, {
+        item: this.aSortingConf.item,
+        handle: '.adm-bpb-drag-handle',
+        dragging: 'adm-bp-block-dragging',
+        connected: cells,
+        onStart: () => bx_sound('select'),
+        onEnd: () => bx_sound('tap', {emphasis: 'strong'}),
+        save: row => this.reorder(row)
+    }));
 };
 
 /**
@@ -155,11 +145,11 @@ BxDolStudioBuilderPage.prototype.reorder = function(oDraggable) {
     var $this = this;
     var oDate = new Date();
 
-    var aParams = new Array();
-    $(this.aSortingConf.parent).each(function(iIndex, oElement){
-        var sId = $(oElement).attr('id');
-        aParams.push($('#' + sId).sortable('serialize', {key: 'bp_items_' + sId.replace($this.aSortingConf.parent_prefix, '') + '[]'}));
-    });
+    const aParams = $(this.aSortingConf.parent).map(function () {
+        const key = 'bp_items_' + this.id.slice($this.aSortingConf.parent_prefix.length);
+        // The PHP action expects an array for every cell, including the last empty one.
+        return bx_reorder_values(this, $this.aSortingConf.item, 'adm-bpb-', key) || key + '[]=';
+    }).get();
 
     $.post(
         this.sActionUrl + (this.sActionUrl.indexOf('?') == -1 ? '?' : '&') + aParams.join('&'),

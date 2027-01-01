@@ -79,26 +79,32 @@
                 options.save(row);
             }
 
-            items().find(options.handle).show().attr({
-                role: 'button', tabindex: 0, 'aria-expanded': 'false',
-                'aria-label': _t('_sys_reorder'), 'aria-keyshortcuts': 'ArrowUp ArrowDown'
-            }).css({touchAction: 'none', cursor: 'move'});
-            list.off('.dolReorder').on('keydown.dolReorder click.dolReorder', options.handle, function (event) {
-                const key = event.key;
-                if (event.type === 'keydown' && !['Enter', ' ', 'ArrowUp', 'ArrowDown'].includes(key))
-                    return;
-                event.preventDefault();
-                event.stopPropagation();
-                if (key === 'ArrowUp' || key === 'ArrowDown')
-                    return move(this, key === 'ArrowUp' ? -1 : 1);
+            list.off('.dolReorder');
+            // Studio tiles have dedicated accessible move buttons and a live region.
+            if (options.dragOnly)
+                items().find(options.handle).css('touch-action', 'none');
+            else {
+                items().find(options.handle).show().attr({
+                    role: 'button', tabindex: 0, 'aria-expanded': 'false',
+                    'aria-label': _t('_sys_reorder'), 'aria-keyshortcuts': 'ArrowUp ArrowDown'
+                }).css({touchAction: 'none', cursor: 'move'});
+                list.on('keydown.dolReorder click.dolReorder', options.handle, function (event) {
+                    const key = event.key;
+                    if (event.type === 'keydown' && !['Enter', ' ', 'ArrowUp', 'ArrowDown'].includes(key))
+                        return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (key === 'ArrowUp' || key === 'ArrowDown')
+                        return move(this, key === 'ArrowUp' ? -1 : 1);
 
-                const rows = items();
-                const index = rows.index($(this).closest(options.item));
-                const earlier = index > 0 || adjacent(-1);
-                const later = index < rows.length - 1 || adjacent(1);
-                if (index >= 0 && (earlier || later) && this.getAttribute('aria-expanded') !== 'true')
-                    menu(this, delta => move(this, delta), earlier, later);
-            });
+                    const rows = items();
+                    const index = rows.index($(this).closest(options.item));
+                    const earlier = index > 0 || adjacent(-1);
+                    const later = index < rows.length - 1 || adjacent(1);
+                    if (index >= 0 && (earlier || later) && this.getAttribute('aria-expanded') !== 'true')
+                        menu(this, delta => move(this, delta), earlier, later);
+                });
+            }
 
             // Reloading a grid or restoring more files can initialize the same container again.
             list.data('dolReorder', options);
@@ -112,6 +118,8 @@
                     draggable: '> ' + options.item,
                     handle: options.handle,
                     chosenClass: options.dragging,
+                    onStart: options.onStart,
+                    onEnd: options.onEnd,
                     onUpdate: save,
                     onAdd: save
                 });

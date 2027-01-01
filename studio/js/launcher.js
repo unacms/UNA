@@ -26,8 +26,7 @@ function BxDolStudioLauncher(oOptions) {
 
     this.aSortingConf = {
     	parent: '.bx-std-widgets',
-        item: '.bx-std-widget',
-        placeholder: 'bx-std-widget bx-std-widget-empty'
+        item: '.bx-std-widget'
     };
 
     if(this.bInit)
@@ -55,25 +54,6 @@ BxDolStudioLauncher.prototype.init = function() {
         //--- Desktop: put the cursor in the app search so typing filters straight away (no autofocus on touch, it would raise the keyboard; not while the intro tour holds focus).
         if(bx_is_mouse() && window.matchMedia('(min-width: 768px)').matches && !(typeof glTour !== 'undefined' && glTour.isActive()))
             $('li.bx-menu-tab-search:not(.bx-mt-compact) input[name="search"]').trigger('focus');
-
-    	//--- Enable Sorting for Page Edit mode ---//
-    	$($this.aSortingConf.parent).sortable({
-            disabled: true,
-            handle: '.bx-std-widget-icon-jitter',
-            items: $this.aSortingConf.item,
-            placeholder: $this.aSortingConf.placeholder,
-            start: function(oEvent, oUi) {
-                oUi.item.addClass('bx-std-widget-dragging');
-
-                bx_sound('select'); // picked up
-            },
-            stop: function(oEvent, oUi) {
-                oUi.item.removeClass('bx-std-widget-dragging');
-
-                bx_sound('tap', {emphasis: 'strong'}); // dropped
-                $this.reorder(oUi.item);
-            }
-    	});
     });
 
     //--- Escape leaves edit mode; the search field and popups handle their own Escape first.
@@ -247,7 +227,7 @@ BxDolStudioLauncher.prototype.reorder = function(oDraggable) {
     var oDate = new Date();
 
     $.post(
-        this.sActionsUrl + '?' + oDraggable.parent('.bx-std-widgets').sortable('serialize', {key: 'items[]'}),
+        this.sActionsUrl + '?' + bx_reorder_values(oDraggable.parent()[0], this.aSortingConf.item, 'bx-std-widget-', 'items'),
         {
             action: 'launcher-reorder',
             page: this.sScrollCurrent,
@@ -378,7 +358,17 @@ BxDolStudioLauncher.prototype.enableJitter = function() {
 
     $(this.aJitterConf.elements).fadeIn('fast');
     $(this.aJitterConf.item).removeClass('bx-std-widget-icon-trans');
-    $(this.aSortingConf.parent).addClass('bx-std-jitter').sortable('option', 'disabled', false);
+    $(this.aSortingConf.parent).addClass('bx-std-jitter').each((index, container) => {
+        bx_reorder(container, {
+            item: this.aSortingConf.item,
+            handle: '.bx-std-widget-icon-jitter',
+            dragging: 'bx-std-widget-dragging',
+            dragOnly: true,
+            onStart: () => bx_sound('select'),
+            onEnd: () => bx_sound('tap', {emphasis: 'strong'}),
+            save: row => this.reorder(row)
+        });
+    });
 
     this.bJitterMode = true;
     this.markJitter();
@@ -397,7 +387,9 @@ BxDolStudioLauncher.prototype.disableJitter = function() {
 
     $(this.aJitterConf.elements).fadeOut('fast');	
     $(this.aJitterConf.item).addClass('bx-std-widget-icon-trans');
-    $(this.aSortingConf.parent).removeClass('bx-std-jitter').sortable('option', 'disabled', true);
+    $(this.aSortingConf.parent).removeClass('bx-std-jitter').each(function () {
+        bx_reorder(this, null);
+    });
 
     this.bJitterMode = false;
     this.markJitter();

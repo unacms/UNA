@@ -41,8 +41,6 @@ class BxBaseStudioLauncher extends BxDolStudioLauncher
     public function getPageJs()
     {
         $aJs = array(
-            'jquery-ui/jquery-ui.min.js',
-            'jquery.ui.touch-punch.min.js',
             'jquery.easing.js',
             'jquery.cookie.min.js',
             'launcher.js',
