@@ -60,9 +60,12 @@ test('Course order stays within a course and supports empty modules and Done dur
     await handle.press('ArrowDown');
     await expect(page.locator('#module_22 #class_25')).toHaveCount(1);
     await expect(handle).toBeFocused();
+    // Real templates leave whitespace behind after the final row moves away.
+    await page.locator('#module_22 .bx-form-input-wrapper-custom').evaluate(el => el.append(' '));
     await handle.press('Enter');
     await page.getByRole('button', {name: 'Move later'}).click();
     await expect(page.locator('#module_23 #class_25')).toHaveCount(1);
+    await expect(page.locator('#module_22 .bx-form-input-wrapper-custom')).toBeVisible();
     await page.evaluate(() => {
         window.sortCourse(20, false);
         window.sortCourse(20, true, true);
