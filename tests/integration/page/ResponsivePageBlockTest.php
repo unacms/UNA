@@ -15,10 +15,21 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
             $_SERVER['REQUEST_METHOD'] = 'GET';
             $_SERVER['REQUEST_URI'] = '/about?category=2&name=%22test';
             $oPage = new class(BxDolPageQuery::getPageObject('sys_about'), false) extends BxTemplPage {
+                public bool $app = false;
                 public int $mask = 0;
                 public int $async = 0;
                 public bool $allowed = true;
                 public int $calls = 0;
+
+                protected function _isNexusApp()
+                {
+                    return $this->app;
+                }
+
+                public function cacheKey($prefix = false)
+                {
+                    return $this->_getPageCacheKey($prefix);
+                }
 
                 public function processPageBlock(&$aBlock, $bApi = false)
                 {
@@ -49,6 +60,17 @@ class ResponsivePageBlockTest extends BxDolIntegrationTestCase
                 $oPage->mask = $iMask;
                 $this->assertStringContainsString('rendered-content', $oPage->draw());
             }
+            $sKey = $oPage->cacheKey();
+            $sPrefix = $oPage->cacheKey(true);
+            $oPage->app = true;
+            $this->assertNotSame($sKey, $oPage->cacheKey());
+            $this->assertSame($sPrefix, $oPage->cacheKey(true));
+            foreach ([8, 9] as $iMask) {
+                $oPage->mask = $iMask;
+                $this->assertStringNotContainsString('bx-page-block-', $oPage->draw());
+                $this->assertSame(0, $oPage->calls);
+            }
+            $oPage->app = false;
             foreach ([1, 2, 4, 6, 9] as $iMask) {
                 $oPage->mask = $iMask;
                 $sHtml = $oPage->draw();

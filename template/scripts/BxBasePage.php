@@ -3069,6 +3069,18 @@ class BxBasePage extends BxDolPage
         return $aVars;
     }
 
+    /** Nexus injects its mobile-app CSS only for these web views. The user agent never grants access. */
+    protected function _isNexusApp()
+    {
+        return bx_mb_strpos($_SERVER['HTTP_USER_AGENT'] ?? '', 'UNAMobileApp') !== false
+            && BxDolModuleQuery::getInstance()->isEnabledByName('bx_nexus');
+    }
+
+    protected function _isHiddenInApp($aBlock)
+    {
+        return ((int)($aBlock['hidden_on'] ?? 0) & (1 << (BX_DB_HIDDEN_MOBILE - 1))) && $this->_isNexusApp();
+    }
+
     /** Studio width rules apply to the whole block, independently of its design box and app visibility. */
     protected function _getWebBlockCode(&$aBlock)
     {
@@ -3078,7 +3090,7 @@ class BxBasePage extends BxDolPage
 
         $aScreens = ['phone', 'tablet', 'desktop'];
         $aVisible = array_diff($aScreens, self::getHiddenOnNamesAPI($aBlock['hidden_on']));
-        if (!$aVisible || !$this->_isVisibleBlock($aBlock)) {
+        if (!$aVisible || $this->_isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
             return '';
         }
 
@@ -3134,6 +3146,9 @@ class BxBasePage extends BxDolPage
             return '';
         }
 
+        if ($this->_isHiddenInApp($aBlock)) {
+            return '';
+        }
         $bResponsive = bx_get('dynamic') === 'visible';
         if ($bResponsive) {
             if (empty($aBlock['active']) || $aBlock['cell_id'] < 1 || $aBlock['cell_id'] > $this->_aObject['cells_number']
@@ -3935,6 +3950,10 @@ class BxBasePage extends BxDolPage
         $s = 'page_' . $this->_aObject['object'] . '_';
         if ($isPrefixOnly)
             return $s;
+        // A Nexus page can omit entire blocks. Keep invalidation by page prefix shared.
+        if ($this->_isNexusApp()) {
+            $s .= 'nexus_';
+        }
         $s .= $this->_getPageCacheParams ();
         $s .= bx_site_hash() . '.php';
         return $s;
