@@ -47,7 +47,7 @@ async function ensureLoggedInUser() {
         const { currentUser, setCurrentUser } = useCurrentUserStore.getState();
         if (currentUser?.id) return;
         try {
-            const page = await getPageData('home', false, { maxAttempts: 1, silent: true });
+            const page = await getPageData('home', false, { maxAttempts: 1, silent: true }, 'none');
             const user = page?.data?.user;
             if (user?.id) {
                 const now = useCurrentUserStore.getState().currentUser;
