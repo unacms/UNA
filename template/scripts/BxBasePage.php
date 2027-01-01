@@ -3014,7 +3014,7 @@ class BxBasePage extends BxDolPage
                 $this->processPageBlock($aBlock, false);
 
                 // Drawing a block may change it (a service that returns a class for its container): kept after.
-                $aCodes[$sKey . ':' . $i] = $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+                $aCodes[$sKey . ':' . $i] = $this->_getWebBlockCode($aBlock);
                 $aBlocks[$sKey][$i] = $aBlock;
             }
         }
@@ -3069,6 +3069,43 @@ class BxBasePage extends BxDolPage
         return $aVars;
     }
 
+    /** Studio width rules apply to the whole block, independently of its design box and app visibility. */
+    protected function _getWebBlockCode(&$aBlock)
+    {
+        if (empty($aBlock['hidden_on'])) {
+            return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+        }
+
+        $aScreens = ['phone', 'tablet', 'desktop'];
+        $aVisible = array_diff($aScreens, self::getHiddenOnNamesAPI($aBlock['hidden_on']));
+        if (!$aVisible || !$this->_isVisibleBlock($aBlock)) {
+            return '';
+        }
+
+        // Form submissions must run on this request. An explicit async placeholder keeps its own loading policy.
+        if ($aVisible === $aScreens || $aBlock['async'] || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+            || in_array($_GET['bx_render_blocks'] ?? '', $aVisible, true)) {
+            return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+        }
+
+        // Without JS, a media query selects a link for the current screen. The resulting GET has its own page cache key.
+        $iId = (int)$aBlock['id'];
+        $aLinks = [];
+        $sTitle = htmlspecialchars(trim(strip_tags($this->getBlockTitle($aBlock))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        foreach ($aVisible as $sScreen) {
+            $sUrl = bx_append_url_params(bx_get_self_url(), ['bx_render_blocks' => $sScreen]) . '#bx-page-block-' . $iId;
+            $aLinks[] = [
+                'screen' => $sScreen,
+                'url' => htmlspecialchars($sUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'title' => $sTitle,
+            ];
+        }
+        return $this->_oTemplate->parseHtmlByName('block_responsive.html', [
+            'id' => $iId,
+            'bx_repeat:links' => $aLinks,
+        ]);
+    }
+
     /**
      * Process block values, especially if someting need to be overrided 
      */
@@ -3093,9 +3130,27 @@ class BxBasePage extends BxDolPage
      */
     protected function _getBlockOnlyCode ($iBlockId)
     {
-        if (!($aBlock = $this->_oQuery->getPageBlock((int)$iBlockId)))
+        if (!($aBlock = $this->_oQuery->getPageBlock((int)$iBlockId))) {
             return '';
-        return $this->_getBlockCodeWithCache($aBlock, 0);
+        }
+
+        $bResponsive = bx_get('dynamic') === 'visible';
+        if ($bResponsive) {
+            if (empty($aBlock['active']) || $aBlock['cell_id'] < 1 || $aBlock['cell_id'] > $this->_aObject['cells_number']
+                || $this->isAvailablePage() !== true || $this->isVisiblePage() !== true || !$this->_isVisibleBlock($aBlock)) {
+                return '';
+            }
+            $this->processPageBlock($aBlock, false);
+        }
+
+        $sCode = $this->_getBlockCodeWithCache($aBlock, 0);
+        // Service blocks may supply a class for the outer container only when drawn.
+        if ($bResponsive && $sCode && !empty($aBlock['class'])) {
+            $sCode .= $this->_oTemplate->parseHtmlByName('block_responsive_class.html', [
+                'class' => htmlspecialchars($aBlock['class'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            ]);
+        }
+        return $sCode;
     }
 
 

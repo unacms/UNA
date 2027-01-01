@@ -279,11 +279,12 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
     if(!sUrl)
         sUrl = document.location.href;
 
-    var fLoadBlock = function(iBlockID, sUrl) {
+    var fLoadBlock = function(iBlockID, sUrl, bResponsive) {
         if(fCallback == undefined || fCallback == true)
-            fCallback = onAsyncBlockLoad;
+            fCallback = bResponsive ? onResponsiveBlockLoad : onAsyncBlockLoad;
 
-        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=tab&pageBlock=' + iBlockID), fCallback, 'post', false, {
+        const sMode = bResponsive ? 'visible' : 'tab';
+        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=' + sMode + '&pageBlock=' + iBlockID), fCallback, 'post', false, {
             includedCss: JSON.stringify(aIncludedCss), 
             includedJs: JSON.stringify(aIncludedJs)
         }, (bLoading != undefined && bLoading == true));
@@ -297,14 +298,25 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
             return;
         }
 
-        const oObserver = new IntersectionObserver((aEntries, obs) => {
-            if(aEntries.some(oEntry => oEntry.isIntersecting)) {
-                obs.disconnect();
-                if(oPlaceholder.isConnected && oBlock.contains(oPlaceholder)) {
-                    fLoadBlock(iBlockID, sUrl);
-                }
+        const bResponsive = oPlaceholder.hasAttribute('data-bx-responsive');
+        const fReveal = function(obs) {
+            obs.disconnect();
+            if(oPlaceholder.isConnected && oBlock.contains(oPlaceholder)) {
+                fLoadBlock(iBlockID, sUrl, bResponsive);
             }
-        }, {threshold: 0.1});
+        };
+        // A synchronous block should load as soon as its column is displayed, even below the fold.
+        const oObserver = bResponsive && typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver((entries, obs) => {
+                if(oPlaceholder.getClientRects().length) {
+                    fReveal(obs);
+                }
+            })
+            : new IntersectionObserver((entries, obs) => {
+                if(entries.some(entry => entry.isIntersecting)) {
+                    fReveal(obs);
+                }
+            }, {threshold: 0.1});
 
         oObserver.observe(oPlaceholder);
     }
@@ -312,6 +324,16 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
         $(document).ready(function() {
             fLoadBlock(iBlockID, sUrl);
         });
+}
+
+function onResponsiveBlockLoad() {
+    const oBlock = $(this);
+    const oClass = oBlock.children('template[data-bx-block-class]');
+    if(oClass.length) {
+        oBlock.addClass(oClass.attr('data-bx-block-class'));
+        oClass.remove();
+    }
+    onAsyncBlockLoad.call(this);
 }
 
 function onAsyncBlockLoad() {

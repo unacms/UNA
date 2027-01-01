@@ -35,3 +35,40 @@ test('lazy blocks wait for their own placeholder and load once when revealed', a
     await expect(hidden).toHaveText('Loaded 10102');
     expect(requests).toEqual(['10101', '10102']);
 });
+
+test('Studio screen rules delay synchronous blocks until displayed, even below the fold', async ({ page }) => {
+    const requests = [];
+    await page.route('**/screen-block-test?*', async route => {
+        const query = new URL(route.request().url()).searchParams;
+        requests.push([query.get('pageBlock'), query.get('dynamic')]);
+        await route.fulfill({ contentType: 'text/html', body: 'Categories<template data-bx-block-class="service-class"></template>' });
+    });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('login');
+    await page.evaluate(() => {
+        for (const [id, hide] of [['10201', 'phone'], ['10202', 'desktop']]) {
+            const block = document.createElement('div');
+            block.className = 'bx-page-block-container bx-def-media-' + hide + '-hide';
+            block.id = 'bx-page-block-' + id;
+            block.style.cssText = 'position:absolute;top:300vh;left:0;width:100px';
+            const placeholder = document.createElement('div');
+            placeholder.className = 'bx-db-placeholder-async';
+            placeholder.dataset.bxResponsive = '';
+            block.append(placeholder);
+            document.body.append(block);
+            window.loadDynamicBlockAsync(id, '/screen-block-test');
+        }
+    });
+    const phone = page.locator('#bx-page-block-10202');
+    const desktop = page.locator('#bx-page-block-10201');
+    await expect(phone).toHaveText('Categories');
+    await expect(phone).toHaveClass(/service-class/);
+    await expect(desktop).toBeHidden();
+    expect(requests).toEqual([['10202', 'visible']]);
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await expect(desktop).toHaveText('Categories');
+    await expect(phone).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(phone).toBeVisible();
+    expect(requests).toEqual([['10202', 'visible'], ['10201', 'visible']]);
+});
