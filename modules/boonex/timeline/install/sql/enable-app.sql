@@ -80,6 +80,7 @@ UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_it
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_item_counters' AND `module`='bx_timeline' AND `name`='item-comment';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_item_meta' AND `module`='bx_timeline' AND `name`='date';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_item_share' AND `module`='bx_timeline' AND `name`='item-copy';
+UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_item_share' AND `module`='bx_timeline' AND `name`='item-share-via';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_post_attachments' AND `module`='bx_timeline' AND `name`='add-link';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_post_attachments' AND `module`='bx_timeline' AND `name`='add-photo-html5';
 UPDATE `sys_menu_items` SET `active_api`=1 WHERE `set_name`='bx_timeline_menu_post_attachments' AND `module`='bx_timeline' AND `name`='add-video-html5';

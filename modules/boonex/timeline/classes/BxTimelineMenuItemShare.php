@@ -19,6 +19,7 @@ class BxTimelineMenuItemShare extends BxTemplMenu
 
     protected $_iEvent;
     protected $_aEvent;
+    protected $_bCanRepost;
 
     public function __construct($aObject, $oTemplate = false)
     {
@@ -43,53 +44,58 @@ class BxTimelineMenuItemShare extends BxTemplMenu
 
     public function setEventById($iEventId, $aBrowseParams = array())
     {
-    	$this->_iEvent = $iEventId;
-    	$this->_aEvent = $this->_oModule->_oDb->getEvents(array('browse' => 'id', 'value' => $this->_iEvent));
+        $this->_iEvent = $iEventId;
+        $this->_bCanRepost = null;
+        $this->_aEvent = $this->_oModule->_oDb->getEvents(['browse' => 'id', 'value' => $this->_iEvent]);
+        if(!$this->_oModule->canViewEvent($this->_aEvent)) {
+            $this->_aEvent = [];
+            foreach(['content_id', 'content_url', 'content_url_encoded', 'repost_onclick', 'repost_with_onclick', 'repost_to_onclick', 'et_send'] as $sMarker)
+                $this->removeMarker($sMarker);
+            return;
+        }
 
         $this->_setBrowseParams($aBrowseParams);
 
-        $sRepostOnclick = $sRepostWithOnclick = $sRepostToOnclick = $sAetSend = '';
-        if(!empty($this->_aEvent) && is_array($this->_aEvent)) {
-            $sType = $this->_aEvent['type'];
-            $sAction = $this->_aEvent['action'];
-            $bSystem = $this->_oModule->_oConfig->isSystem($sType, $sAction);
+        $sRepostOnclick = $sRepostWithOnclick = $sRepostToOnclick = '';
+        $sType = $this->_aEvent['type'];
+        $sAction = $this->_aEvent['action'];
+        $bSystem = $this->_oModule->_oConfig->isSystem($sType, $sAction);
 
-            /**
-             * In API mode a system event's url is taken from the feed, which already
-             * got the event's data from the content module.
-             */
-            $sUrl = $bSystem && $this->_bIsApi ? $this->_oModule->_oTemplate->getItemUrlCached($this->_iEvent) : false;
-            if($sUrl !== false)
-                $this->_aEvent['url'] = $sUrl;
-            else {
-                $this->_aEvent['url'] = $this->_oModule->_oConfig->getItemViewUrl($this->_aEvent);
-                if($bSystem) {
-                    $aResult = $this->_oModule->_oConfig->getSystemData($this->_aEvent);
-                    if(!empty($aResult['url']))
-                        $this->_aEvent['url'] = $aResult['url'];
-                }
+        /**
+         * In API mode a system event's url is taken from the feed, which already
+         * got the event's data from the content module.
+         */
+        $sUrl = $bSystem && $this->_bIsApi ? $this->_oModule->_oTemplate->getItemUrlCached($this->_iEvent) : false;
+        if($sUrl !== false)
+            $this->_aEvent['url'] = $sUrl;
+        else {
+            $this->_aEvent['url'] = $this->_oModule->_oConfig->getItemViewUrl($this->_aEvent);
+            if($bSystem) {
+                $aResult = $this->_oModule->_oConfig->getSystemData($this->_aEvent);
+                if(!empty($aResult['url']))
+                    $this->_aEvent['url'] = $aResult['url'];
             }
-
-            //--- Repost and 'Repost To' items, API menus have no onclick handlers
-            if(!$this->_bIsApi) {
-                $iOwnerId = $this->_oModule->getUserId(); //--- in whose timeline the content will be reposted
-                $iObjectId = $bSystem ? $this->_aEvent['object_id'] : $this->_aEvent['id'];
-                $sRepostOnclick = $this->_oModule->serviceGetRepostJsClick($iOwnerId, $sType, $sAction, $iObjectId);
-                $sRepostWithOnclick = $this->_oModule->serviceGetRepostWithJsClick($iOwnerId, $sType, $sAction, $iObjectId);
-                $sRepostToOnclick = $this->_oModule->serviceGetRepostToJsClick($iOwnerId, $sType, $sAction, $iObjectId);
-            }
-
-            //--- Send item
-            $sAetSend = urlencode(base64_encode(json_encode([
-                'name' => 'bx_timeline_send',
-                'params' => [
-                    'ViewLink' => $this->_aEvent['url']
-                ]
-            ]))); 
         }
 
+        //--- Repost and 'Repost To' items, API menus have no onclick handlers
+        if(!$this->_bIsApi) {
+            $iOwnerId = $this->_oModule->getUserId(); //--- in whose timeline the content will be reposted
+            $iObjectId = $bSystem ? $this->_aEvent['object_id'] : $this->_aEvent['id'];
+            $sRepostOnclick = $this->_oModule->serviceGetRepostJsClick($iOwnerId, $sType, $sAction, $iObjectId);
+            $sRepostWithOnclick = $this->_oModule->serviceGetRepostWithJsClick($iOwnerId, $sType, $sAction, $iObjectId);
+            $sRepostToOnclick = $this->_oModule->serviceGetRepostToJsClick($iOwnerId, $sType, $sAction, $iObjectId);
+        }
+
+        //--- Send item
+        $sAetSend = urlencode(base64_encode(json_encode([
+            'name' => 'bx_timeline_send',
+            'params' => [
+                'ViewLink' => $this->_aEvent['url']
+            ]
+        ])));
+
         if($this->_bIsApi && ($sRootUrl = bx_api_get_base_url()) !== false) {
-            if(substr(BX_DOL_URL_ROOT, -1) == '/' && substr($sRootUrl, -1) != '/')
+            if(str_ends_with(BX_DOL_URL_ROOT, '/') && !str_ends_with($sRootUrl, '/'))
                 $sRootUrl .= '/';
 
             $this->_aEvent['url'] = str_replace(BX_DOL_URL_ROOT, $sRootUrl, $this->_aEvent['url']);
@@ -98,6 +104,7 @@ class BxTimelineMenuItemShare extends BxTemplMenu
         $this->addMarkers([
             'content_id' => $this->_iEvent,
             'content_url' => $this->_aEvent['url'],
+            'content_url_encoded' => rawurlencode($this->_aEvent['url']),
 
             'view_js_object' => $this->_oModule->_oConfig->getJsObjectView($aBrowseParams),
 
@@ -111,101 +118,61 @@ class BxTimelineMenuItemShare extends BxTemplMenu
 
     public function getMenuItems ()
     {
+        if(empty($this->_aEvent['url']))
+            return [];
+
         $aItems = parent::getMenuItems();
+        if(!$this->_bIsApi)
+            return $aItems;
 
-        $aMarkers = array(
-            'id' => $this->_iEvent,
-            'module' => $this->_oModule->_oConfig->getName(),
-            'url' => $this->_aEvent['url'],
-            'title' => $this->_aEvent['title'],
-            'img_url' => '',
-            'img_url_encoded' => ''
-        );
+        $aItemsApi = [];
+        foreach($aItems as $aItem) {
+            switch($aItem['name']) {
+                case 'item-repost':
+                    $aItem['data'] = $this->_getRepostData();
+                    break;
 
-        /**
-         * The image is used by the Pinterest link only. API output replaces
-         * social sharing links with the item's url, so the event's data isn't needed.
-         */
-        $aEventData = !$this->_bIsApi ? $this->_oModule->_oTemplate->getDataCached($this->_aEvent) : [];
-        if(!empty($aEventData['content']['images']) && is_array($aEventData['content']['images'])) {
-            $aImage = array_shift($aEventData['content']['images']);
+                case 'item-copy':
+                case 'item-share-via':
+                    if($aItem['name'] == 'item-share-via')
+                        $aItem['name'] = 'item-share';
+                    $aItem['link'] = $this->_aEvent['url'];
+                    break;
 
-            $sImgUrl = isset($aImage['src_medium']) ? $aImage['src_medium'] : $aImage['src'];;
-            if(!empty($sImgUrl))
-                $aMarkers = array_merge($aMarkers, array(
-                    'img_url' => $sImgUrl,
-                    'img_url_encoded' => rawurlencode($sImgUrl),
-                ));
+                default:
+                    continue 2;
+            }
+
+            $aItemsApi[] = $aItem;
         }
 
-        if(($oSocial = BxDolMenu::getObjectInstance('sys_social_sharing')) !== false) {
-            $oSocial->addMarkers($aMarkers);
+        return $aItemsApi;
+    }
 
-            $aItems = array_merge($aItems, $oSocial->getMenuItems());
+    protected function _getRepostData()
+    {
+        $iOwnerId = $this->_oModule->getUserId();
+        $sType = $this->_aEvent['type'];
+        $sAction = $this->_aEvent['action'];
+
+        $sCommonPrefix = $this->_oModule->_oConfig->getPrefix('common_post');
+        if(str_replace($sCommonPrefix, '', $sType) == BX_TIMELINE_PARSE_TYPE_REPOST) {
+            $aRepostedData = unserialize($this->_aEvent['content'], ['allowed_classes' => false]);
+
+            $sType = $aRepostedData['type'];
+            $sAction = $aRepostedData['action'];
+            $iObjectId = $aRepostedData['object_id'];
         }
+        else
+            $iObjectId = $this->_oModule->_oConfig->isSystem($sType, $sAction) ? $this->_aEvent['object_id'] : $this->_aEvent['id'];
 
-        if($this->_bIsApi) {
-            $aItemsApi = [];
-
-            foreach($aItems as $aItem)
-                switch($aItem['name']) {
-                    case 'item-repost':
-                        $iOwnerId = $this->_oModule->getUserId();
-                        $sType = $this->_aEvent['type'];
-                        $sAction = $this->_aEvent['action'];
-                        $iObjectId = 0;
-
-                        $sCommonPrefix = $this->_oModule->_oConfig->getPrefix('common_post');
-                        if(str_replace($sCommonPrefix, '', $sType) == BX_TIMELINE_PARSE_TYPE_REPOST) {
-                            $aRepostedData = unserialize($this->_aEvent['content']);
-
-                            $sType = $aRepostedData['type'];
-                            $sAction = $aRepostedData['action'];
-                            $iObjectId = $aRepostedData['object_id'];
-                        }
-                        else
-                            $iObjectId = $this->_oModule->_oConfig->isSystem($sType, $sAction) ? $this->_aEvent['object_id'] : $this->_aEvent['id'];
-
-                        $aItemsApi['item-repost'] = array_merge($aItem, [
-                            'data' => [
-                                'author_id' => $iOwnerId,
-                                'owner_id' => $iOwnerId,
-                                'type' => $sType,
-                                'action' => $sAction,
-                                'object_id' => $iObjectId
-                            ]
-                        ]);
-                        break;
-
-                    case 'item-copy':
-                        $aItemsApi['item-copy'] = array_merge($aItem, [
-                            'link' => $aMarkers['url'],
-                        ]);
-                        break;
-
-                    /**
-                     * TODO: Update when unified Share popup will be used here.
-                     */
-                    case 'social-sharing-facebook':
-                    case 'social-sharing-twitter':
-                    case 'social-sharing-pinterest':
-                    case 'social-sharing-linked_in':
-                    case 'social-sharing-whatsapp':
-                        if(isset($aItemsApi['item-share']))
-                            break;
-
-                        $aItemsApi['item-share'] = array_merge($aItem, [
-                            'name' => 'item-share',
-                            'title' => _t('_sys_menu_item_title_social_sharing'),
-                            'link' => $aMarkers['url'],
-                        ]);
-                        break;
-                }
-
-            return array_values($aItemsApi);
-        }
-
-        return $aItems;
+        return [
+            'author_id' => $iOwnerId,
+            'owner_id' => $iOwnerId,
+            'type' => $sType,
+            'action' => $sAction,
+            'object_id' => $iObjectId
+        ];
     }
 
     protected function _setBrowseParams($aBrowseParams = array())
@@ -221,37 +188,29 @@ class BxTimelineMenuItemShare extends BxTemplMenu
         ));
     }
 
-    /**
-     * Check if menu items is visible.
-     * @param $a menu item array
-     * @return boolean
-     */
     protected function _isVisible ($a)
     {
-        if(!parent::_isVisible($a))
+        if(empty($this->_aEvent) || !parent::_isVisible($a))
             return false;
 
-        if(empty($this->_aEvent) || !is_array($this->_aEvent))
-            return false;
-
-        $sCheckFuncName = '';
-        $aCheckFuncParams = array();
-        switch ($a['name']) {
+        switch($a['name']) {
             case 'item-repost':
-                $sCheckFuncName = 'isAllowedRepost';
-                $aCheckFuncParams = array($this->_aEvent);
-                break;
+            case 'item-repost-with':
+            case 'item-repost-to':
+                return $this->_bCanRepost ??= ($this->_oModule->isAllowedRepost($this->_aEvent) === true);
 
             case 'item-send':
-                $sCheckFuncName = 'isAllowedSend';
-                $aCheckFuncParams = array($this->_aEvent);
-                break;
+                return $this->_oModule->isAllowedSend($this->_aEvent) === true;
+
+            case 'item-share-via':
+                if(!$this->_bIsApi && getParam('sys_a2a_enable') == 'on')
+                    return !empty(getParam('sys_a2a_code'));
+
+                $oSocial = BxDolMenu::getObjectInstance('sys_social_sharing');
+                return $oSocial && $oSocial->isVisible();
         }
 
-        if(!$sCheckFuncName || !method_exists($this->_oModule, $sCheckFuncName))
-            return true;
-
-        return call_user_func_array(array($this->_oModule, $sCheckFuncName), $aCheckFuncParams) === true;
+        return true;
     }
 }
 

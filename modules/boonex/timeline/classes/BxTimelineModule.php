@@ -1581,7 +1581,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     public function serviceGetSearchResultUnit ($iContentId, $sUnitTemplate = '')
     {
         $aEvent = $this->_oDb->getEvents(array('browse' => 'id', 'value' => $iContentId));
-        if(empty($aEvent) || !is_array($aEvent) || !$this->_isEventAvailable($aEvent) || $this->isAllowedView($aEvent) !== true)
+        if(!$this->canViewEvent($aEvent))
             return '';
 
         if(empty($sUnitTemplate))
@@ -4817,6 +4817,11 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         }
 
         return $aCheckResult[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ? $aCheckResult[CHECK_ACTION_MESSAGE] : true;
+    }
+
+    public function canViewEvent($aEvent)
+    {
+        return !empty($aEvent) && is_array($aEvent) && $this->_isEventAvailable($aEvent) && $this->isAllowedView($aEvent) === true;
     }
 
     public function isAllowedView($aEvent, $bPerform = false)
