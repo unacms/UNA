@@ -378,7 +378,7 @@ class BxPaymentDb extends BxBaseModPaymentDb
             'seller_id' => $aCartInfo['vendor_id'],
             'type' => $sType, 
             'provider' => $sProvider,
-            'items' => $this->getOrderPendingItems($aCartInfo),
+            'items' => $this->getOrderPendingItems($aCartInfo, $sType, $sProvider),
             'customs' => !empty($aCustom) && is_array($aCustom) ? $this->_oConfig->a2s($aCustom, false) : '',
             'amount' => $aCartInfo['items_price'],
             'currency' => $sCurrency,
@@ -391,20 +391,15 @@ class BxPaymentDb extends BxBaseModPaymentDb
     /**
      * The items of a cart, with their addons, as a pending order keeps them.
      */
-    public function getOrderPendingItems($aCartInfo)
+    public function getOrderPendingItems($aCartInfo, $sType = BX_PAYMENT_TYPE_SINGLE, $sProvider = '')
     {
-        $sItems = "";
-        foreach($aCartInfo['items'] as $aItem) {
-            $sItems .= $this->_oConfig->descriptorA2S(array($aItem['author_id'], $aItem['module_id'], $aItem['id'], $aItem['quantity'])) . ':';
+        $bAddonsPerUnit = $sType === BX_PAYMENT_TYPE_RECURRING && $sProvider === 'stripe_v3';
+        $aItems = [];
+        foreach ($aCartInfo['items'] as $aItem)
+            foreach ($this->_oConfig->getOrderLines($aItem, $bAddonsPerUnit) as $aLine)
+                $aItems[] = $this->_oConfig->descriptorA2S([$aLine['author_id'], $aLine['module_id'], $aLine['id'], $aLine['quantity']]);
 
-            if(empty($aItem['addons']) || !is_array($aItem['addons']))
-                continue;
-
-            foreach($aItem['addons'] as $sAddon => $aAddon)
-                $sItems .= $this->_oConfig->descriptorA2S(array($aAddon['author_id'], $aAddon['module_id'], $aAddon['id'], $aAddon['quantity'])) . ':';
-        }
-
-        return trim($sItems, ':');
+        return $this->_oConfig->descriptorsA2S($aItems);
     }
 
     /**

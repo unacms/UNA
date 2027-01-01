@@ -13,7 +13,7 @@ class StripeRecurringQuantityTest extends BxDolTestCase
         $this->bxSetProtected($provider, '_oModule', $module);
         $this->bxSetProtected($provider, '_iAmountPrecision', 2);
         $options = ['vendor_currency_code' => 'USD'];
-        $period = ['module_id' => 15, 'period_recurring' => 1, 'period_unit_recurring' => 'month'];
+        $period = ['author_id' => 7, 'module_id' => 15, 'period_recurring' => 1, 'period_unit_recurring' => 'month'];
         $extra = ['id' => 11, 'title' => 'Extra', 'price_recurring' => 2] + $period;
 
         foreach ([1, 3] as $units) {
@@ -33,6 +33,18 @@ class StripeRecurringQuantityTest extends BxDolTestCase
 
                 $specs = $this->bxCallProtected($provider, '_getPriceSpecs', BX_PAYMENT_TYPE_RECURRING, $item, $options);
                 $this->assertSame($expected, array_column($specs, 'quantity'));
+
+                $cart = ['items' => [$item]];
+                $stored = $module->_oDb->getOrderPendingItems($cart, BX_PAYMENT_TYPE_RECURRING, 'stripe_v3');
+                $rows = $module->_oConfig->descriptorsM2A($stored);
+                $this->assertSame($expected, array_map('intval', array_column($rows, 'item_count')));
+                $this->assertSame($copies ? [10, 11] : [10], array_map('intval', array_column($rows, 'item_id')));
+
+                $single = $module->_oDb->getOrderPendingItems($cart, BX_PAYMENT_TYPE_SINGLE, 'stripe_v3');
+                $this->assertSame($single, $module->_oDb->getOrderPendingItems($cart));
+                $this->assertSame($single, $module->_oDb->getOrderPendingItems($cart, BX_PAYMENT_TYPE_RECURRING, 'other'));
+                $this->assertSame($copies ? [$units, $copies] : [$units],
+                    array_map('intval', array_column($module->_oConfig->descriptorsM2A($single), 'item_count')));
                 $this->assertEquals($total, $this->bxCallProtected($provider, '_getAmount', $specs));
             }
         }
