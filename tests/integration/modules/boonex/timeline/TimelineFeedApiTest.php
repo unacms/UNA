@@ -340,6 +340,7 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
     public function testShareMenuChecksSourceVisibility(bool $bPending): void
     {
         $this->bxBecomeGuest();
+        $oTemplate = $this->template();
         $oForum = BxDolModule::getInstance('bx_forum');
         $aChange = $bPending ? ['status_admin' => 'pending'] : ['allow_view_to' => BX_DOL_PG_MEMBERS];
         $oForum->_oDb->updateEntriesBy($aChange, ['id' => $this->_iContentId]);
@@ -354,12 +355,34 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         }
 
         $_GET['api'] = 1;
-        $oTemplate = $this->template();
         $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
         $aEvent = $this->event();
         $aParams = ['view' => BX_TIMELINE_VIEW_TIMELINE, 'type' => BX_TIMELINE_TYPE_DEFAULT, 'viewer_id' => 0];
         $this->assertSame('', $oTemplate->getPost($aEvent, $aParams));
         $this->assertFalse($oTemplate->getItemUrlCached($this->_iEventId));
+    }
+
+    #[TestWith([true], 'public source')]
+    #[TestWith([false], 'members only source')]
+    public function testApiShareChecksRepostedSource(bool $bPublic): void
+    {
+        $this->bxBecomeGuest();
+        $_GET['api'] = 1;
+        $oTemplate = $this->template();
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        if (!$bPublic) {
+            $oForum = BxDolModule::getInstance('bx_forum');
+            $oForum->_oDb->updateEntriesBy(['allow_view_to' => BX_DOL_PG_MEMBERS], ['id' => $this->_iContentId]);
+            BxDolDb::getInstance()->cleanMemoryAll();
+        }
+
+        $aEvent = $this->event();
+        $aEvent['content'] = serialize(array_intersect_key($aEvent, array_flip(['type', 'action', 'object_id'])));
+        $aEvent['object_id'] = $this->_iAuthorId;
+        $aEvent['system'] = 0;
+        $aEvent['type'] = BxDolModule::getInstance('bx_timeline')->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_REPOST;
+        $aEvent['action'] = '';
+        $this->assertSame($bPublic, (bool)$oTemplate->getShareUrl($aEvent, true));
     }
 
     public function testShareMenuChecksPrivacyWithoutTimelineOwner(): void

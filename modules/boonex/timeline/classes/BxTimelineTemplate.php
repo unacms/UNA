@@ -4008,15 +4008,14 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 if(empty($aContent) || !is_array($aContent))
                     return [];
 
-                if(!$this->_oConfig->isSystem($aContent['type'] , $aContent['action'])) {
-                    $aEventReposted = $this->_oDb->getEvents(array('browse' => 'id', 'value' => $aContent['object_id']));
-                    $aReposted = $this->_getCommonData($aEventReposted, $aBrowseParams);
-                } 
-                else {
-                    $aEventReposted = $this->_oDb->getEvents(array_merge(array('browse' => 'descriptor'), $aContent));
-                    $aReposted = $this->_getSystemData($aEventReposted, $aBrowseParams);
-                }
+                $bSystem = $this->_oConfig->isSystem($aContent['type'], $aContent['action']);
+                $aEventReposted = $this->_oDb->getEvents($bSystem
+                    ? array_merge(['browse' => 'descriptor'], $aContent)
+                    : ['browse' => 'id', 'value' => $aContent['object_id']]);
+                if(!$oModule->canViewEvent($aEventReposted))
+                    return [];
 
+                $aReposted = $bSystem ? $this->_getSystemData($aEventReposted, $aBrowseParams) : $this->_getCommonData($aEventReposted, $aBrowseParams);
                 if(empty($aReposted) || !is_array($aReposted))
                     return [];
 
@@ -4027,6 +4026,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
                 $sKey = 'allowed_view';
                 $aResult['content'][$sKey] = $this->_preparePrivacy($sKey, $aEventReposted, $aReposted);
+
+                // The API projection below removes the internal decision. Enforce it first.
+                if($this->_bIsApi && $aResult['content'][$sKey] !== CHECK_ACTION_RESULT_ALLOWED)
+                    return [];
 
                 $oObjectOwner = $oModule->getObjectUser($aReposted['object_owner_id']);
                 $aResult['content']['owner_id'] = $aReposted['object_owner_id'];
