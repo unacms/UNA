@@ -55,6 +55,45 @@ class MarketSubscriptionQuantityTest extends BxDolIntegrationTestCase
             [$this->payment->_oConfig->descriptorA2S($this->item($count))]);
     }
 
+    public function testApiPreparesOnlyTheSelectedAuthorizedLine(): void
+    {
+        $api = new ReflectionProperty(BxBaseModGeneralModule::class, '_bIsApi');
+        $old = $api->getValue($this->market);
+        $api->setValue($this->market, true);
+        try {
+            $config = $this->payment->_oConfig;
+            $descriptor = $config->descriptorA2S($this->item(1));
+            setParam('bx_market_recurring_quantity_max', '3');
+            foreach (['1', '3'] as $count)
+                $this->assertSame(['items' => [$config->descriptorA2S($this->item($count))]],
+                    $this->market->serviceSubscribeApi('stripe_v3', $descriptor, $count));
+            foreach (['', '0', '-1', '1.5', '2e0', '4', [], true] as $invalid)
+                $this->assertArrayNotHasKey('items', $this->market->serviceSubscribeApi('stripe_v3', $descriptor, $invalid));
+            $this->assertArrayNotHasKey('items', $this->market->serviceSubscribeApi('other', $descriptor, '2'));
+            $this->assertArrayNotHasKey('items', $this->market->serviceSubscribeApi('stripe_v3', $config->descriptorA2S($this->item(2)), '2'));
+            setParam('bx_market_recurring_quantity_max', '1');
+            $this->assertArrayNotHasKey('items', $this->market->serviceSubscribeApi('stripe_v3', $descriptor, '2'));
+        } finally {
+            $api->setValue($this->market, $old);
+        }
+    }
+
+    public function testApiRejectsRestrictedSubscription(): void
+    {
+        $api = new ReflectionProperty(BxBaseModGeneralModule::class, '_bIsApi');
+        $old = $api->getValue($this->market);
+        $api->setValue($this->market, true);
+        try {
+            $descriptor = $this->payment->_oConfig->descriptorA2S($this->item(1));
+            setParam('bx_market_recurring_quantity_max', '3');
+            $this->market->_oDb->query('UPDATE bx_market_products SET allow_purchase_to=:hidden WHERE id=:id',
+                ['hidden' => BX_DOL_PG_HIDDEN, 'id' => $this->product]);
+            $this->assertArrayNotHasKey('items', $this->market->serviceSubscribeApi('stripe_v3', $descriptor, '2'));
+        } finally {
+            $api->setValue($this->market, $old);
+        }
+    }
+
     public function testRequestedQuantityMustBeAPositiveInteger(): void
     {
         $get = $_GET;

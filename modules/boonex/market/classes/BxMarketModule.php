@@ -1344,18 +1344,44 @@ class BxMarketModule extends BxBaseModTextModule
             ];
     }
 
-    public function serviceSubscribeApi($sProvider, $sDescriptor)
+    public function serviceSubscribeApi($sProvider, $sDescriptor, $iQuantity = null)
     {
         if(!$this->_bIsApi)
             return;
 
         $oPayment = BxDolPayments::getInstance();
 
-        $aDescriptor = $oPayment->getActiveObject()->_oConfig->descriptorS2A($sDescriptor);
-        if(!$aDescriptor || !is_array($aDescriptor)) 
+        $oActive = $oPayment->getActiveObject();
+        $aDescriptor = $oActive && is_string($sDescriptor) ? $oActive->_oConfig->descriptorS2A($sDescriptor) : [];
+        if (!is_array($aDescriptor) || !isset($aDescriptor[0], $aDescriptor[2]))
             return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
 
         $iSeller = (int)$aDescriptor[0];
+        if ($iQuantity !== null) {
+            // NEO starts Stripe checkout separately. Prepare the selected line without creating a pending order here.
+            $iProduct = (int)$aDescriptor[2];
+            $iModule = $this->_oConfig->getId();
+            $iBuyer = (int)bx_get_logged_profile_id();
+            if (!$iBuyer || $iBuyer === $iSeller || $sProvider !== 'stripe_v3' || !is_callable([$oActive, 'getRequestedSubscriptionQuantity'])
+                || $sDescriptor !== $oPayment->getCartItemDescriptor($iSeller, $iModule, $iProduct, 1))
+                return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
+
+            $CNF = &$this->_oConfig->CNF;
+            $iMax = min(BX_DOL_INT_MAX, (int)getParam($CNF['OPTION_RECURRING_QUANTITY_MAX']));
+            if ($iMax <= 1 || (!is_string($iQuantity) && !is_int($iQuantity))
+                || !preg_match('/^[1-9][0-9]*$/D', (string)$iQuantity) || $iQuantity > $iMax)
+                return [bx_api_get_msg(_t('_bx_payment_err_wrong_quantity'))];
+
+            $aProduct = $this->_oDb->getContentInfoById($iProduct);
+            $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE']);
+            if (!$aProduct || (int)$aProduct[$CNF['FIELD_AUTHOR']] !== $iSeller || (float)$aProduct[$CNF['FIELD_PRICE_RECURRING']] <= 0
+                || $this->checkAllowedView($aProduct) !== CHECK_ACTION_RESULT_ALLOWED || !$oPrivacy || !$oPrivacy->check($iProduct, $iBuyer)
+                || $oActive->checkData($iBuyer, $iSeller, $iModule, $iProduct, (int)$iQuantity) !== true)
+                return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
+
+            return ['items' => [$oPayment->getCartItemDescriptor($iSeller, $iModule, $iProduct, (int)$iQuantity)]];
+        }
+
         $aResult = $oPayment->subscribeWithAddons($iSeller, $sProvider, $this->_oConfig->getName(), (int)$aDescriptor[2], 1, true);
         if(($iCode = $aResult['code'] ?? false) && (int)$iCode != 0)
             return [bx_api_get_msg($aResult['message'])];

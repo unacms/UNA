@@ -79,6 +79,10 @@ class BxMarketMenuViewActions extends BxBaseModTextMenuViewActions
             $iSeller = (int)$this->_aContentInfo[$CNF['FIELD_AUTHOR']];
             $sProvider = 'stripe_v3'; //TODO: Payment Provider selector should be realized.
             $sDescriptor = $oPayment->getCartItemDescriptor($iSeller, $this->_oModule->_oConfig->getId(), (int)$this->_aContentInfo[$CNF['FIELD_ID']], 1);
+            $iBuyer = (int)bx_get_logged_profile_id();
+            $iMax = min(BX_DOL_INT_MAX, (int)getParam($CNF['OPTION_RECURRING_QUANTITY_MAX']));
+            $bChoose = $iMax > 1 && $iBuyer && $iBuyer !== $iSeller
+                && is_callable([$oPayment->getActiveObject(), 'getRequestedSubscriptionQuantity']);
             return array_merge($mixedResult, [
                 'title' => _t('_bx_market_menu_item_title_subscribe', $this->_aContentInfo[$CNF['FIELD_PRICE_RECURRING']], ' ' . $oPayment->getCurrencyCode($iSeller), _t('_bx_market_txt_per_' . $this->_aContentInfo[$CNF['FIELD_DURATION_RECURRING']])),
                 'display_type' => 'callback',
@@ -88,6 +92,11 @@ class BxMarketMenuViewActions extends BxBaseModTextMenuViewActions
                     'object_name' => 'stripe_v3',
                     'payment_type' => BX_PAYMENT_TYPE_RECURRING,
                     'seller_id' => $iSeller,
+                    'cart_quantity' => $bChoose ? [
+                        'label' => _t('_bx_payment_grid_column_title_crt_quantity'),
+                        'error' => _t('_bx_payment_err_wrong_quantity'),
+                        'max' => $iMax
+                    ] : null,
                     'items' => [$sDescriptor],
                 ]
             ]);
