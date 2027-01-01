@@ -10,6 +10,7 @@ VALUES (@iTypeId, 'bx_market', '_bx_market', 1);
 SET @iCategId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `check`, `check_error`, `extra`, `order`) VALUES
+('bx_market_single_quantity_max', '100', @iCategId, '_bx_market_option_single_quantity_max', 'digit', '', '', '', 5),
 ('bx_market_enable_auto_approve', 'on', @iCategId, '_bx_market_option_enable_auto_approve', 'checkbox', '', '', '', 0),
 ('bx_market_enable_no_payments', '', @iCategId, '_bx_market_option_enable_no_payments', 'checkbox', '', '', '', 1),
 ('bx_market_enable_recurring', 'on', @iCategId, '_bx_market_option_enable_recurring', 'checkbox', '', '', '', 2),

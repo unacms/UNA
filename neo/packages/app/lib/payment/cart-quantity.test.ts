@@ -21,7 +21,7 @@ test('only a prepared line can open checkout for a selected quantity', () => {
     assert.equal(isCartQuantityResponse('redirect', { url: 'cart.php' }), true);
     for (const action of ['object', 'redirect']) {
         assert.equal(isCartQuantityResponse(action, [{ type: 'msg', data: 'Unavailable' }]), true);
-        for (const bad of [null, [], {}, { items: [''] }, { items: ['a', 'b'] }, { url: false }])
+        for (const bad of [null, [], [{ type: 'msg', data: {} }], {}, { items: [''] }, { items: ['a', 'b'] }, { url: false }])
             assert.equal(isCartQuantityResponse(action, bad), false);
     }
 });

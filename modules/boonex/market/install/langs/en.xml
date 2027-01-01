@@ -15,6 +15,7 @@
     <string name="_bx_market_option_per_page_profile"><![CDATA[Number of items on profile page]]></string>
     <string name="_bx_market_option_rss_num"><![CDATA[Number of items in RSS feed]]></string>
     <string name="_bx_market_option_searchable_fields"><![CDATA[Searchable fields for keyword search]]></string>
+    <string name="_bx_market_option_single_quantity_max"><![CDATA[Maximum units per product in the cart for one-time purchases]]></string>
     <string name="_bx_market_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
     <string name="_bx_market_option_enable_icon"><![CDATA[Enable product icon]]></string>
     <string name="_bx_market_option_visible_categories"><![CDATA[Number of visible categories]]></string>
@@ -463,6 +464,7 @@
     <string name="_bx_market_txt_msg_status_hidden"><![CDATA[This product was hidden.]]></string>
     <string name="_bx_market_txt_msg_status_pending"><![CDATA[This product is pending approval.]]></string>
     <string name="_bx_market_err_access_denied"><![CDATA[Access denied.]]></string>
+    <string name="_bx_market_err_cart_quantity"><![CDATA[Choose a whole number from 1 to {0}.]]></string>
     <string name="_bx_market_err_no_payments"><![CDATA[There is no installed payment processing module.]]></string>
     <string name="_bx_market_err_not_accept_payments"><![CDATA[To sell products, turn on at least one payment provider in your <a href="{0}">payment settings</a>.]]></string>
     <string name="_bx_market_err_not_accept_payments_single"><![CDATA[You need to activate at least one payment provider, which is working with Shopping Cart. You may do it via My Account menu -> Settings page -> <a href="{0}">Payments</a> tab.]]></string>
@@ -482,6 +484,7 @@
     <string name="_bx_market_txt_sample_score_up_single"><![CDATA[score up vote to product]]></string>
     <string name="_bx_market_txt_sample_score_down_single"><![CDATA[score down vote to product]]></string>
     <string name="_bx_market_txt_author_added_product"><![CDATA[{0} {1}]]></string>
+    <string name="_bx_market_txt_cart_quantity"><![CDATA[Quantity]]></string>
     <string name="_bx_market_txt_joined"><![CDATA[Joined:]]></string>
     <string name="_bx_market_txt_last_active"><![CDATA[Last active:]]></string>
     <string name="_bx_market_txt_price_single"><![CDATA[Buy for {0}{1}]]></string>

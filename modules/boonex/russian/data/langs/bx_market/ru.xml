@@ -15,6 +15,7 @@
     <string name="_bx_market_option_per_page_profile"><![CDATA[Количество элементов на странице профиля]]></string>
     <string name="_bx_market_option_rss_num"><![CDATA[Количество элементов в ленте RSS]]></string>
     <string name="_bx_market_option_searchable_fields"><![CDATA[Поля для поиска по ключевому слову]]></string>
+    <string name="_bx_market_option_single_quantity_max"><![CDATA[Максимальное количество единиц одного товара в корзине при разовой покупке]]></string>
     <string name="_bx_market_option_per_page_for_favorites_lists"><![CDATA[Количество списков избранного на странице]]></string>
     <string name="_bx_market_option_enable_icon"><![CDATA[Включить значок продукта]]></string>
     <string name="_bx_market_option_visible_categories"><![CDATA[Количество отображаемых категорий]]></string>
@@ -459,6 +460,7 @@
     <string name="_bx_market_txt_msg_status_hidden"><![CDATA[Данный продукт был скрыт.]]></string>
     <string name="_bx_market_txt_msg_status_pending"><![CDATA[Данный продукт ожидает утверждения.]]></string>
     <string name="_bx_market_err_access_denied"><![CDATA[Доступ запрещен.]]></string>
+    <string name="_bx_market_err_cart_quantity"><![CDATA[Выберите целое число от 1 до {0}.]]></string>
     <string name="_bx_market_err_no_payments"><![CDATA[Нет ни одного установленного модуля обработки платежей.]]></string>
     <string name="_bx_market_err_not_accept_payments"><![CDATA[Чтобы продавать продукты, включите хотя бы одну платёжную систему в <a href="{0}">настройках платежей</a>.]]></string>
     <string name="_bx_market_err_not_accept_payments_single"><![CDATA[Вам необходимо активировать хотя бы одину платежную систему, работающую с корзиной. Вы можете сделать это через меню Мой аккаунт -> страница Заказы -> <a href="{0}">вкладка Настройки</a>.]]></string>
@@ -478,6 +480,7 @@
     <string name="_bx_market_txt_sample_score_up_single"><![CDATA[голос за продукт]]></string>
     <string name="_bx_market_txt_sample_score_down_single"><![CDATA[голос против продукта]]></string>
     <string name="_bx_market_txt_author_added_product"><![CDATA[{0} {1}]]></string>
+    <string name="_bx_market_txt_cart_quantity"><![CDATA[Количество]]></string>
     <string name="_bx_market_txt_joined"><![CDATA[Зарегистрирован:]]></string>
     <string name="_bx_market_txt_last_active"><![CDATA[Последняя активность:]]></string>
     <string name="_bx_market_txt_price_single"><![CDATA[Купить за {0}{1}]]></string>

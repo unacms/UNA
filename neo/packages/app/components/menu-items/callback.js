@@ -130,6 +130,9 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
     if (oProps.data.on_callback == 'change')
         setButtonProps({ ...buttonProps, title: sResponse.data?.title, request_url: sResponse.data?.request_url });
 
+    if (oProps.data.cart_quantity && sResponse.data?.[0]?.type === 'msg')
+        return sResponse.data[0].data;
+
     if (oProps.data.on_callback == 'redirect') {
         if (sResponse.data?.[0]?.type == 'msg') {
             setShowMsg(sResponse.data?.[0]?.data);
@@ -151,10 +154,6 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
         emitter.emit(EVENTS.connections, { action: 'changed', reload: true });
     }
     if (oProps.data.on_callback == 'object') {
-        if (oProps.data.cart_quantity && sResponse.data?.[0]?.type === 'msg') {
-            setShowMsg(sResponse.data[0].data);
-            return;
-        }
         const paymentData = {
             ...oProps.data,
             ...(sResponse?.data && typeof sResponse.data === 'object' && !Array.isArray(sResponse.data) ? sResponse.data : {}),
@@ -189,12 +188,17 @@ export default function MenuItemCallback(oProps) {
         return <></>;
 
     const msgBox = <Msg onVisible={showMsg} title={showMsg} handleOk={() => { setShowMsg(false); }} />;
-    const stripeModal = showModal ? (
-        <Modal onVisible={!!showModal} onClose={() => { setShowModal(false); }} transparent={false}>
-            <ScrollView className="h-[400px]">
-                <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} onClose={() => { setShowModal(false); }} />
-            </ScrollView>
-        </Modal>
+    const closePayment = () => {
+        setShowModal(false);
+        setQuantityOpen(false);
+    };
+    const stripe = showModal ? (
+        <ScrollView className="h-[400px]">
+            <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} onClose={closePayment} />
+        </ScrollView>
+    ) : null;
+    const stripeModal = stripe && !quantityOpen ? (
+        <Modal onVisible onClose={closePayment} transparent={false}>{stripe}</Modal>
     ) : null;
     if (oProps.content_type === 'submenu') {
         return (
@@ -212,7 +216,7 @@ export default function MenuItemCallback(oProps) {
 
     const onPress = (event) => {
         if (pendingTitle) return undefined;
-        if (oProps.data?.cart_quantity && ['redirect', 'object'].includes(oProps.data.on_callback)) {
+        if (oProps.data?.cart_quantity && (oProps.data.on_callback === 'redirect' || (oProps.data.on_callback === 'object' && oProps.data.object_name === 'stripe_v3'))) {
             setQuantityOpen(true);
             return;
         }
@@ -233,13 +237,17 @@ export default function MenuItemCallback(oProps) {
                         <CartQuantityDialog
                             quantity={oProps.data.cart_quantity}
                             request={oProps.data.request_url}
-                            onCancel={() => setQuantityOpen(false)}
+                            onCancel={closePayment}
                             onConfirm={async (url) => {
-                                await handleClick(null, oProps, setBottomSheetData, redirectdRef,
+                                const message = await handleClick(null, oProps, setBottomSheetData, redirectdRef,
                                     { ...buttonProps, request_url: url }, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
-                                setQuantityOpen(false);
+                                if (message) return message;
+                                if (oProps.data.on_callback === 'redirect') setQuantityOpen(false);
                             }}
-                        />
+                        >
+                            {/* Keep the same native modal mounted when checkout replaces the picker. */}
+                            {stripe}
+                        </CartQuantityDialog>
                     )}
                     {msgBox}
                     {stripeModal}

@@ -1065,6 +1065,7 @@ class BxMarketModule extends BxBaseModTextModule
             'description' => $aItem[$CNF['FIELD_TEXT']],
             'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=view-product&id=' . $aItem[$CNF['FIELD_ID']])),
             'price_single' => $aItem[$CNF['FIELD_PRICE_SINGLE']],
+            'quantity_max_single' => $this->getSingleQuantityMax(),
             'price_recurring' => $aItem[$CNF['FIELD_PRICE_RECURRING']],
             'period_recurring' => 1,
             'period_unit_recurring' => $aItem[$CNF['FIELD_DURATION_RECURRING']],
@@ -1314,6 +1315,11 @@ class BxMarketModule extends BxBaseModTextModule
         return true;
     }
 
+    public function getSingleQuantityMax()
+    {
+        return max(1, min(BX_DOL_INT_MAX, (int)getParam($this->_oConfig->CNF['OPTION_SINGLE_QUANTITY_MAX'])));
+    }
+
     public function serviceAddToCartApi($sDescriptor, $iQuantity = 1)
     {
         if (!$this->_bIsApi)
@@ -1328,8 +1334,8 @@ class BxMarketModule extends BxBaseModTextModule
             return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
 
         if ((!is_int($iQuantity) && !is_string($iQuantity)) || !preg_match('/^[1-9][0-9]*$/D', (string)$iQuantity)
-            || $iQuantity > BX_DOL_INT_MAX || ($iQuantity != 1 && !$oPayment->supportsCartQuantity()))
-            return [bx_api_get_msg(_t('_bx_payment_err_wrong_quantity'))];
+            || $iQuantity > $this->getSingleQuantityMax() || ($iQuantity != 1 && !$oPayment->supportsCartQuantity()))
+            return [bx_api_get_msg(_t('_bx_market_err_cart_quantity', $this->getSingleQuantityMax()))];
 
         $CNF = &$this->_oConfig->CNF;
         $iSeller = (int)$aDescriptor[0];

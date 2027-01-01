@@ -18,11 +18,29 @@ class BxPaymentCart extends BxBaseModPaymentCart
     	parent::__construct();
     }
 
+    // Include separate lines with add-ons and any changes from before_add_to_cart.
+    protected function _withinQuantityLimit($sItems, $sKey, $iMax)
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        $iTotal = 0;
+        foreach ($oConfig->descriptorsM2A($sItems, true) as $sLine) {
+            $aParts = $oConfig->descriptorS2A($sLine);
+            if ($oConfig->descriptorA2S(array_slice($aParts, 0, 3)) !== $sKey)
+                continue;
+
+            $iCount = filter_var($aParts[3] ?? null, FILTER_VALIDATE_INT);
+            if ($iCount < 1 || $iCount > $iMax - $iTotal)
+                return false;
+            $iTotal += $iCount;
+        }
+        return $iTotal > 0;
+    }
+
     /*
      * Service methods
      */
     
-    public function serviceGetAddToCartQuantityJs($iVendorId, $mixedModuleId, $iItemId)
+    public function serviceGetAddToCartQuantityJs($iVendorId, $mixedModuleId, $iItemId, $iMax = 1)
     {
         $iModuleId = $this->_oModule->_oConfig->getModuleId($mixedModuleId);
         if (!$iModuleId)
@@ -37,7 +55,7 @@ class BxPaymentCart extends BxBaseModPaymentCart
                 'vendor_id' => (int)$iVendorId,
                 'module_id' => (int)$iModuleId,
                 'item_id' => (int)$iItemId,
-                'maximum' => (int)BX_DOL_INT_MAX
+                'maximum' => max(1, min(BX_DOL_INT_MAX, (int)$iMax))
             ])
         ];
     }
@@ -239,24 +257,21 @@ class BxPaymentCart extends BxBaseModPaymentCart
             'override_result' => &$sCartItemsResult,
         ]);
 
-        $sCiDsc = $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId));
-        if($sCartItemsResult === false) {            
-        if(strpos($sCartItems, $sCiDsc) !== false)
-                $sCartItemsResult = preg_replace_callback(
-                "/" . $this->_oModule->_oConfig->descriptorA2S(array(preg_quote($iSellerId, '/'), preg_quote($iModuleId, '/'), preg_quote($iItemId, '/'), '([0-9]+)')) . "/", function($aMatches) use($iSellerId, $iModuleId, $iItemId, $iItemCount) {
-                    return $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId, $aMatches[1] + $iItemCount));
-                },
-            	$sCartItems
-            );
-        else {
-            $sCartItem = $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId, $iItemCount));
-                $sCartItemsResult = empty($sCartItems) ? $sCartItem : $sCartItems . $this->_oModule->_oConfig->getDivider('DIVIDER_DESCRIPTORS') . $sCartItem;
-            }
+        $oConfig = $this->_oModule->_oConfig;
+        $sCiDsc = $oConfig->descriptorA2S([$iSellerId, $iModuleId, $iItemId]);
+        if ($sCartItemsResult === false) {
+            $sCartItemsResult = $this->_changeQuantity($sCartItems, $sCiDsc, $iItemCount);
+            if ($sCartItemsResult === false)
+                return ['code' => 1, 'message' => _t($CNF['T']['ERR_WRONG_DATA'])];
         }
 
         $aCartCustom = $aCart['customs'];
         if(!empty($aCustom) && is_array($aCustom))
             $aCartCustom[$sCiDsc] = !empty($aCartCustom[$sCiDsc]) && is_array($aCartCustom[$sCiDsc]) ? array_merge($aCartCustom[$sCiDsc], $aCustom) : $aCustom;
+
+        $aProduct = $this->_oModule->callGetCartItem($iModuleId, [$iItemId, $iClientId, $aCustom]);
+        if (isset($aProduct['quantity_max_single']) && !$this->_withinQuantityLimit($sCartItemsResult, $sCiDsc, $aProduct['quantity_max_single']))
+            return ['code' => 1, 'message' => _t('_bx_payment_err_wrong_quantity')];
 
         $this->_oModule->_oDb->setCartItems($iClientId, $sCartItemsResult, $aCartCustom);
 
@@ -272,6 +287,42 @@ class BxPaymentCart extends BxBaseModPaymentCart
 	        //TODO: Update account submenu if it's needed.  
         	'content' => '' //$this->_oModule->_oTemplate->displayToolbarSubmenu($aInfo)
         );
+    }
+
+    /**
+     * A cart key is the complete seller, module and item triple. Keep any add-ons
+     * after the quantity intact, including when another key shares the same digits.
+     */
+    protected function _changeQuantity($sItems, $sKey, $iDelta)
+    {
+        $iDelta = filter_var($iDelta, FILTER_VALIDATE_INT);
+        if (!$iDelta || $iDelta > BX_DOL_INT_MAX)
+            return false;
+
+        $oConfig = $this->_oModule->_oConfig;
+        $aLines = $sItems === '' ? [] : $oConfig->descriptorsM2A($sItems, true);
+        foreach ($aLines as $i => $sLine) {
+            $aParts = $oConfig->descriptorS2A($sLine);
+            if ($oConfig->descriptorA2S(array_slice($aParts, 0, 3)) !== $sKey)
+                continue;
+
+            $iStored = filter_var($aParts[3] ?? null, FILTER_VALIDATE_INT);
+            if ($iStored === false || $iStored < 1)
+                return false;
+            $iQuantity = $iStored + $iDelta;
+            if ($iQuantity < 1 || $iQuantity > BX_DOL_INT_MAX)
+                return false;
+
+            $aParts[3] = $iQuantity;
+            $aLines[$i] = $oConfig->descriptorA2S($aParts);
+            return $oConfig->descriptorsA2S($aLines);
+        }
+
+        if ($iDelta < 1)
+            return false;
+
+        $aLines[] = $oConfig->descriptorA2S([$sKey, $iDelta]);
+        return $oConfig->descriptorsA2S($aLines);
     }
 
     /**

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Market">
+    <string_add name="_bx_market_option_single_quantity_max"><![CDATA[Максимальное количество единиц одного товара в корзине при разовой покупке]]></string_add>
+    <string_add name="_bx_market_txt_cart_quantity"><![CDATA[Количество]]></string_add>
+    <string_add name="_bx_market_err_cart_quantity"><![CDATA[Выберите целое число от 1 до {0}.]]></string_add>
+</resources>

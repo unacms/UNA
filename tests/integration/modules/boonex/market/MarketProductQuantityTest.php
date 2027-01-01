@@ -63,8 +63,8 @@ class MarketProductQuantityTest extends BxDolIntegrationTestCase
     {
         $payment = BxDolPayments::getInstance();
         $module = $this->market->_oConfig->getId();
-        $this->assertStringContainsString(".chooseQuantity(5, $module, $this->product, " . BX_DOL_INT_MAX . ")",
-            $payment->getAddToCartQuantityJs(5, $module, $this->product)[1]);
+        $this->assertStringContainsString(".chooseQuantity(5, $module, $this->product, 7)",
+            $payment->getAddToCartQuantityJs(5, $module, $this->product, 7)[1]);
         $this->assertStringContainsString(".addToCart(5, $module, $this->product, 2, 1,",
             $payment->getAddToCartJs(5, $module, $this->product, 2, true)[1]);
     }
@@ -83,7 +83,7 @@ class MarketProductQuantityTest extends BxDolIntegrationTestCase
         $payment = BxDolPayments::getInstance();
         $module = $this->market->_oConfig->getId();
         $key = $payment->getCartItemDescriptor(5, $module, $this->product, 1);
-        foreach (['', '0', '-1', '2.1', '1e2', ' 3', BX_DOL_INT_MAX + 1, [], true] as $count)
+        foreach (['', '0', '-1', '2.1', '1e2', ' 3', $this->market->getSingleQuantityMax() + 1, BX_DOL_INT_MAX + 1, [], true] as $count)
             $this->assertArrayNotHasKey('url', $this->market->serviceAddToCartApi($key, $count));
         foreach (['', [], $payment->getCartItemDescriptor(6, $module, $this->product, 1),
                   $payment->getCartItemDescriptor('5x', $module, $this->product, 1),

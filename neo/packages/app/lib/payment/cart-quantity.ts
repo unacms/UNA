@@ -14,7 +14,7 @@ export function cartQuantityRequest(request: string, value: string, max: number)
 
 // Never fall back to the original one-unit line when the server rejects a selected quantity.
 export function isCartQuantityResponse(callback: string, data: unknown): boolean {
-    if (Array.isArray(data)) return data[0]?.type === 'msg' && !!data[0]?.data;
+    if (Array.isArray(data)) return data[0]?.type === 'msg' && typeof data[0]?.data === 'string' && !!data[0].data;
     if (!data || typeof data !== 'object') return false;
     if (callback === 'redirect') return 'url' in data && typeof data.url === 'string' && !!data.url;
     return callback === 'object' && 'items' in data && Array.isArray(data.items)

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input, Modal, NeoButton } from 'app/design/controls';
 import { Text } from 'app/design/typography';
@@ -9,34 +9,37 @@ type Props = {
     quantity: CartQuantity;
     request: string;
     onCancel: () => void;
-    onConfirm: (url: string) => Promise<void>;
+    onConfirm: (url: string) => Promise<string | undefined>;
+    children?: ReactNode;
 };
 
-export default function CartQuantityDialog({ quantity, request, onCancel, onConfirm }: Props) {
+export default function CartQuantityDialog({ quantity, request, onCancel, onConfirm, children }: Props) {
     const { t } = useTranslation();
     const [value, setValue] = useState('1');
     const submitted = useRef(false);
     const [pending, setPending] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const [error, setError] = useState('');
     const url = cartQuantityRequest(request, value, quantity.max);
 
     const confirm = async () => {
         if (!url || submitted.current) return;
         submitted.current = true;
         setPending(true);
-        setFailed(false);
+        setError('');
         try {
-            await onConfirm(url);
+            const message = await onConfirm(url);
+            if (!message) return;
+            setError(message);
         } catch {
-            setFailed(true);
-            submitted.current = false;
-            setPending(false);
+            setError(t('Something went wrong'));
         }
+        submitted.current = false;
+        setPending(false);
     };
 
     return (
-        <Modal onVisible title={quantity.label} autoHeight maxWidth="max-w-sm" skipUnsavedGuard onClose={pending ? undefined : onCancel}>
-            <View className="gap-4">
+        <Modal onVisible title={children ? undefined : quantity.label} autoHeight maxWidth="max-w-sm" skipUnsavedGuard onClose={pending && !children ? undefined : onCancel}>
+            {children ?? <View className="gap-4">
                 <Input
                     value={value}
                     onChangeText={setValue}
@@ -47,12 +50,12 @@ export default function CartQuantityDialog({ quantity, request, onCancel, onConf
                     autoFocus
                     editable={!pending}
                 />
-                {(!url || failed) && <Text className="text-destructive" accessibilityRole="alert">{!url ? quantity.error : t('Something went wrong')}</Text>}
+                {(!url || error) && <Text className="text-destructive" accessibilityRole="alert">{!url ? quantity.error : error}</Text>}
                 <Row className="justify-end gap-2">
                     <NeoButton label={t('Cancel')} disabled={pending} onPress={onCancel} />
                     <NeoButton style="borderedProminent" label={t('OK')} disabled={!url || pending} onPress={confirm} />
                 </Row>
-            </View>
+            </View>}
         </Modal>
     );
 }
