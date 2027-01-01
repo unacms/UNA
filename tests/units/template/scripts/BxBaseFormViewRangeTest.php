@@ -2,13 +2,20 @@
 
 class BxBaseFormViewRangeTest extends BxDolTestCase
 {
-    private function render(string $type, string $value, array $attrs): DOMXPath
+    private function render(string $type, string $value, array $attrs, string $caption = 'Age'): DOMXPath
     {
         $form = new BxTemplFormView(['form_attrs' => ['id' => 'range-test', 'method' => 'post'], 'inputs' => []]);
-        $field = ['name' => 'age', 'caption' => 'Age', 'type' => $type, 'value' => $value, 'attrs' => $attrs];
+        $field = ['name' => 'age', 'caption' => $caption, 'type' => $type, 'value' => $value, 'attrs' => $attrs];
         $document = new DOMDocument();
         $document->loadHTML($form->genInputStandard($field));
         return new DOMXPath($document);
+    }
+
+    public function testCallerLabelIsQuotedWhenThereIsNoCaption(): void
+    {
+        $label = 'Price "per day"';
+        $x = $this->render('slider', '5', ['aria-label' => $label], '');
+        $this->assertSame($label, $x->evaluate('string(//input[@type="range"]/@aria-label)'));
     }
 
     public function testSingleSliderKeepsNamedValueAndBounds(): void

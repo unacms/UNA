@@ -1863,7 +1863,7 @@ BLAH;
             return $sInput;
 
         // Only the original field carries a name and participates in submission.
-        $sLabel = $aAttrs['aria-label'] ?? bx_html_attribute($aInput['name'] ?? '');
+        $sLabel = bx_html_attribute($aAttrs['aria-label'] ?? $aInput['name'] ?? '');
         $aControls = [];
         $aCaptions = $aInput['type'] === 'doublerange' ? [_t('_sys_form_range_min'), _t('_sys_form_range_max')] : [''];
         foreach ($aCaptions as $sCaption)

@@ -71,12 +71,13 @@ function bx_form_textarea_init(e) {
         const paired = controls.length === 2;
 
         function sync() {
-            let values = [field.value];
+            const value = field.value.trim();
+            let values = [value];
             if (paired) {
                 // A minus sign at the start belongs to the lower bound.
-                const index = field.value.indexOf(divider, field.value.startsWith('-') ? 1 : 0);
+                const index = value.indexOf(divider, value.startsWith('-') ? 1 : 0);
                 if (index !== -1)
-                    values = [field.value.slice(0, index), field.value.slice(index + divider.length)];
+                    values = [value.slice(0, index), value.slice(index + divider.length)];
             }
 
             controls.forEach(function(control, i) {
@@ -84,7 +85,7 @@ function bx_form_textarea_init(e) {
                 control.max = field.max || '100';
                 control.step = field.step || '1';
                 control.disabled = field.disabled || field.readOnly;
-                control.value = values[i] || (i ? control.max : control.min);
+                control.value = values[i]?.trim() || (i ? control.max : control.min);
             });
         }
 
