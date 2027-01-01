@@ -16,19 +16,22 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_payment'))
             $this->markTestSkipped('Payments is not installed.');
 
-        $config = BxDolModule::getInstance('bx_payment')->_oConfig;
+        $payment = BxDolModule::getInstance('bx_payment');
         bx_import('ProviderStripeV3', 'bx_payment');
         $this->module = new class {
             public $_oConfig;
+            public $cart;
             public $_oDb;
             public $registered = [];
             public $renewed = 0;
 
+            public function getObjectCart() { return $this->cart; }
             public function getObjectSubscriptions() { return $this; }
             public function prolong($pending) { ++$this->renewed; }
             public function registerPayment($pending, $paid) { $this->registered[] = $paid; return true; }
         };
-        $this->module->_oConfig = $config;
+        $this->module->_oConfig = $payment->_oConfig;
+        $this->module->cart = $payment->getObjectCart();
         $this->module->_oDb = new class {
             public $pending;
             public $early;
@@ -94,7 +97,7 @@ class MembershipPromotionTest extends BxDolIntegrationTestCase
                 return $this->_getPromotionPayment($this->_getSession($pending['type'], 'cs_test'), $pending, $cart);
             }
         };
-        $this->cart = ['vendor_id' => 15, 'vendor_currency_code' => 'USD', 'items_price' => 10, 'items' => [[
+        $this->cart = ['client_id' => 42, 'vendor_id' => 15, 'vendor_currency_code' => 'USD', 'items_price' => 10, 'items' => [[
             'id' => 4, 'module_id' => 17, 'title' => 'Membership', 'price_single' => 10, 'price_recurring' => 10,
             'period_recurring' => 1, 'period_unit_recurring' => 'month', 'trial_recurring' => 0,
             'quantity' => 1, 'stripe_promotion_codes' => true,
