@@ -73,6 +73,10 @@ BxPaymentProviderStripeV3.prototype.subscribeWithAddons = function(oLink, mixedA
     if (this._iQuantityMax > 1) {
         const parent = oLink.closest('.bx-popup-applied:visible');
         if (parent.length) {
+            // A second click can land while the selector is still fading out.
+            if (parent.hasClass('bx-popup-inactive') && !parent.hasClass('bx-popup-active'))
+                return;
+
             // Finish closing the provider selector before the shared prompt takes the focus and fog.
             const previous = parent.data('bx-popup-options')?.onHide;
             parent.dolPopupHide({

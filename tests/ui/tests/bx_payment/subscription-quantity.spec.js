@@ -81,9 +81,22 @@ test('Quantity replaces the payment provider selector and keeps the modal usable
         }).subscribe(button));
         wrapper.dolPopup({ closeOnOuterClick: true });
     });
-    await page.locator('#provider-selector button').click();
+    const selector = page.locator('#provider-selector');
+    await expect(selector).toHaveClass(/bx-popup-active/);
+    await selector.locator('button').evaluate(button => {
+        const prompt = $.fn.dolPopupPrompt;
+        window.quantityPrompts = 0;
+        $.fn.dolPopupPrompt = function(...args) {
+            window.quantityPrompts++;
+            return prompt.apply(this, args);
+        };
+        button.click();
+        button.click();
+    });
     const input = page.locator('[name="bx-popup-prompt-value"]');
     await expect(input).toHaveAccessibleName('Quantity (1–5)');
+    await expect(input).toBeFocused();
+    expect(await page.evaluate(() => window.quantityPrompts)).toBe(1);
     await input.click();
     await expect(page.locator('#provider-selector')).toBeHidden();
     await expect(page.locator('#bx-popup-fog')).toBeVisible();
