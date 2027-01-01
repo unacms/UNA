@@ -431,6 +431,9 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $aLinks = [];
         $iPhotoEvent = 0;
         $sLinkImage = '';
+        // A preceding web request can leave the shared Timeline template in HTML mode.
+        $oTimeline = (new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject'))->getValue($oModule->_oTemplate);
+        $bApi = $this->bxGetProtected($oTimeline, '_bIsApi', BxBaseModGeneralTemplate::class);
         try {
             foreach (['empty' => '<p><br></p>', 'own' => 'Member caption', 'photo' => '', 'hidden' => ''] as $sKey => $sText) {
                 $aPost['content'] = serialize(['text' => $sText]);
@@ -449,6 +452,7 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
                     $this->assertTrue($oModule->_oDb->saveMedia($oModule->_oConfig->CNF['FIELD_PHOTO'], $iEvent, $iPhoto));
                 }
                 $oDb->cleanMemoryAll();
+                $this->bxSetProtected($oTimeline, '_bIsApi', true, BxBaseModGeneralTemplate::class);
                 $aData = $this->getPageApi('item', $iEvent);
                 $this->assertStringNotContainsString('link_preview_image', json_encode($aData));
                 if ($sKey === 'hidden') {
@@ -466,6 +470,7 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
                 $this->assertStringNotContainsString('image_transcoder.php', $sImage);
                 if ($sKey === 'empty') {
                     $sLinkImage = $sImage;
+                    $this->bxSetProtected($oTimeline, '_bIsApi', false, BxBaseModGeneralTemplate::class);
                     unset($_GET['api'], $GLOBALS['bxDolClasses']['BxDolPage!' . BxDolPageQuery::getPageObjectNameByURI('item')]);
                     $oTemplate = BxDolTemplate::getInstance();
                     $oTemplate->resetPageMeta();
@@ -481,6 +486,7 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
                 }
             }
         } finally {
+            $this->bxSetProtected($oTimeline, '_bIsApi', $bApi, BxBaseModGeneralTemplate::class);
             if ($iPhotoEvent)
                 $oModule->_oDb->deleteMedia($oModule->_oConfig->CNF['FIELD_PHOTO'], $iPhotoEvent);
             foreach ($aLinks as $iLink)
