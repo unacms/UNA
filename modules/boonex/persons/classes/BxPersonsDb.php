@@ -33,8 +33,9 @@ class BxPersonsDb extends BxBaseModProfileDb
     public function getSkill($iSkill)
     {
         $aSkill = [];
-        if ($this->_getScopedRow('bx_persons_skills', 'skill_id', $iSkill, $aSkill))
+        if ($this->_getScopedRow('bx_persons_skills', 'skill_id', $iSkill, $aSkill)) {
             return $aSkill;
+        }
 
         return $this->getNestedBy(['type' => 'id', 'id' => $iSkill, 'key_name' => 'skill_id'], 'bx_persons_skills');
     }
@@ -55,12 +56,15 @@ class BxPersonsDb extends BxBaseModProfileDb
     {
         $aAfter = $this->getSkills($iContentId);
         $aChanged = [];
-        foreach ($aBefore as $iSkill => $aSkill)
-            if (isset($aAfter[$iSkill]) && $aSkill['skill_name'] !== $aAfter[$iSkill]['skill_name'])
+        foreach ($aBefore as $iSkill => $aSkill) {
+            if (isset($aAfter[$iSkill]) && $aSkill['skill_name'] !== $aAfter[$iSkill]['skill_name']) {
                 $aChanged[] = (int)$iSkill;
+            }
+        }
 
-        if (!$aChanged)
+        if (!$aChanged) {
             return;
+        }
 
         $this->removeSkillFields($iContentId, $aChanged);
         if ($bRateable) {
@@ -73,12 +77,14 @@ class BxPersonsDb extends BxBaseModProfileDb
 
     public function deleteNestedById($iNestedId, $sTableKey, $sTableName)
     {
-        if ($sTableName !== 'bx_persons_skills' || $sTableKey !== 'skill_id')
+        if ($sTableName !== 'bx_persons_skills' || $sTableKey !== 'skill_id') {
             return parent::deleteNestedById($iNestedId, $sTableKey, $sTableName);
+        }
 
         $aSkill = $this->getNestedBy(['type' => 'id', 'id' => $iNestedId, 'key_name' => $sTableKey], $sTableName);
-        if (!$aSkill || !parent::deleteNestedById($iNestedId, $sTableKey, $sTableName))
+        if (!$aSkill || !parent::deleteNestedById($iNestedId, $sTableKey, $sTableName)) {
             return false;
+        }
 
         $this->removeSkillFields($aSkill['content_id'], [$iNestedId]);
         return true;
@@ -89,13 +95,15 @@ class BxPersonsDb extends BxBaseModProfileDb
         $sFilter = $aSkills ? " AND `nested_content_id` IN (" . implode(',', array_map('intval', $aSkills)) . ")" : '';
         $aIds = $this->getColumn("SELECT `id` FROM `sys_form_fields_ids` WHERE `object_form` = 'bx_person' AND `field_name` = 'skills'
             AND `module` = 'bx_persons' AND `content_id` = :content" . $sFilter, ['content' => $iContentId]);
-        if (!$aIds)
+        if (!$aIds) {
             return;
+        }
 
         $sIds = implode(',', array_map('intval', $aIds));
         $this->query("DELETE FROM `sys_form_fields_ids` WHERE `id` IN ($sIds)");
-        foreach (['sys_form_fields_votes', 'sys_form_fields_votes_track', 'sys_form_fields_reaction', 'sys_form_fields_reaction_track'] as $sTable)
+        foreach (['sys_form_fields_votes', 'sys_form_fields_votes_track', 'sys_form_fields_reaction', 'sys_form_fields_reaction_track'] as $sTable) {
             $this->query("DELETE FROM `$sTable` WHERE `object_id` IN ($sIds)");
+        }
     }
 }
 

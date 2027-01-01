@@ -13,8 +13,9 @@ class BxPersonsVoteSkills extends BxTemplVoteLikes
     {
         $aField = $this->_oQuery->getObjectInfo($iObjectId ?: $this->getId());
         if (!$aField || $aField['module'] !== 'bx_persons' || $aField['object_form'] !== 'bx_person' || $aField['field_name'] !== 'skills'
-            || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module']))
+            || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module'])) {
             return false;
+        }
 
         return BxDolModule::getInstance($aField['module'])->getVisibleSkillOwner($aField);
     }
@@ -27,8 +28,9 @@ class BxPersonsVoteSkills extends BxTemplVoteLikes
 
     public function isAllowedVote($isPerformAction = false)
     {
-        if (!isMember())
+        if (!isMember()) {
             return false;
+        }
 
         $oViewer = BxDolProfile::getInstance();
         $oOwner = $this->getOwner();
@@ -39,8 +41,9 @@ class BxPersonsVoteSkills extends BxTemplVoteLikes
     public function vote($aVoteData = [], $aRequestParamsData = [])
     {
         // The generic undo path skips the add-vote check.
-        if (!$this->isEnabled() || !$this->isAllowedVote())
+        if (!$this->isEnabled() || !$this->isAllowedVote()) {
             return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => $this->msgErrAllowedVote()];
+        }
 
         return parent::vote($aVoteData, $aRequestParamsData);
     }

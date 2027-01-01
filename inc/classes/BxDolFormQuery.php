@@ -402,8 +402,9 @@ class BxDolFormQuery extends BxDolDb
     public static function getFormFieldById($iId)
     {
         $aRow = [];
-        if (BxDolDb::getInstance()->_getScopedRow('sys_form_fields_ids', 'id', $iId, $aRow))
+        if (BxDolDb::getInstance()->_getScopedRow('sys_form_fields_ids', 'id', $iId, $aRow)) {
             return $aRow;
+        }
 
         return BxDolDb::getInstance()->getRow("SELECT * FROM `sys_form_fields_ids` WHERE `id` = :id", ['id' => (int)$iId]);
     }
@@ -422,8 +423,9 @@ class BxDolFormQuery extends BxDolDb
     {
         $oDb = BxDolDb::getInstance();
         $aRow = [];
-        if ($oDb->_getScopedRow('sys_form_fields_ids', "$sObjectForm:$sFieldName:$iContentId", $iNestedContentId, $aRow))
+        if ($oDb->_getScopedRow('sys_form_fields_ids', "$sObjectForm:$sFieldName:$iContentId", $iNestedContentId, $aRow)) {
             return $aRow['id'];
+        }
 
         $aBindings = array(
             'object_form' => $sObjectForm,

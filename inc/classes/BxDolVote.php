@@ -110,24 +110,33 @@ class BxDolVote extends BxDolObjectVote
             $sClassName = $aSystems[$sSys]['class_name'];
             if(!empty($aSystems[$sSys]['class_file']))
                 require_once(BX_DIRECTORY_PATH_ROOT . $aSystems[$sSys]['class_file']);
+        } elseif ($sSys === 'sys_form_fields_votes' && $iId) {
+            $sClassName = self::getFormFieldVoteClass($iId);
         }
 
-        // The form and the vote endpoint must resolve the same field-specific permissions.
-        elseif ($sSys === 'sys_form_fields_votes' && $iId) {
-            $aField = BxDolFormQuery::getFormFieldById($iId);
-            if (!$aField || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module']))
-                return null;
-
-            $oModule = BxDolModule::getInstance($aField['module']);
-            if ($oModule && method_exists($oModule, 'getFormFieldVoteClass'))
-                $sClassName = $oModule->getFormFieldVoteClass($aField) ?: $sClassName;
+        $o = null;
+        if ($sClassName) {
+            $o = new $sClassName($sSys, $iId, false, $oTemplate);
+            if ($iInit && method_exists($o, 'init')) {
+                $o->init($iId);
+            }
+            $GLOBALS['bxDolClasses'][$sKey] = $o;
         }
 
-        $o = new $sClassName($sSys, $iId, false, $oTemplate);
-        if($iInit && method_exists($o, 'init'))
-            $o->init($iId);
+        return $o;
+    }
 
-        return ($GLOBALS['bxDolClasses'][$sKey] = $o);
+    // Resolve the field on both the form and the standalone vote endpoint.
+    private static function getFormFieldVoteClass($iId)
+    {
+        $aField = BxDolFormQuery::getFormFieldById($iId);
+        if (!$aField || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module'])) {
+            return null;
+        }
+
+        $oModule = BxDolModule::getInstance($aField['module']);
+        $sClass = $oModule && method_exists($oModule, 'getFormFieldVoteClass') ? $oModule->getFormFieldVoteClass($aField) : '';
+        return $sClass ?: 'BxTemplVoteLikes';
     }
 
     public static function &getSystems()
