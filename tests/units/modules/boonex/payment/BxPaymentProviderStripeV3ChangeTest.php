@@ -60,6 +60,16 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
                 return ['id' => 1];
             }
 
+            public function getRequestedSubscriptionQuantity()
+            {
+                return 1;
+            }
+
+            public function isSubscriptionQuantityAllowed()
+            {
+                return true;
+            }
+
             public function descriptorA2S($aItem)
             {
                 return 'item';
