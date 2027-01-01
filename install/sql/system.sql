@@ -663,7 +663,6 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `info`, `value`, `ty
 (@iCategoryId, 'client_image_resize_height', '_adm_stg_cpt_option_client_image_resize_height', '', '0', 'digit', '', '', '', 43),
 
 (@iCategoryId, 'useLikeOperator', '_adm_stg_cpt_option_use_like_operator', '', 'on', 'checkbox', '', '', '', 45),
-(@iCategoryId, 'sys_preload_jquery_ui', '_adm_stg_cpt_option_sys_preload_jquery_ui', '', '', 'checkbox', '', '', '', 46),
 
 (@iCategoryId, 'sys_embed_default', '_adm_stg_cpt_option_sys_embed_default', '', 'sys_system', 'select', 'a:3:{s:6:"module";s:6:"system";s:6:"method";s:25:"get_options_embed_default";s:5:"class";s:13:"TemplServices";}', '', '', 70),
 (@iCategoryId, 'sys_embed_lifetime', '_adm_stg_cpt_option_sys_embed_lifetime', '', '30', 'digit', '', '', '', 73),
@@ -1225,6 +1224,12 @@ UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categori
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_interface'), `order` = 103 WHERE `name` = 'sys_css_tailwind_default' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'hidden');
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_interface'), `order` = 104 WHERE `name` = 'sys_css_media_classes' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'hidden');
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_interface'), `order` = 105 WHERE `name` = 'sys_viewport_meta_tag' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'hidden');
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_error`, `order`)
+SELECT c.`id`, 'sys_preload_jquery_ui', '_adm_stg_cpt_option_sys_preload_jquery_ui', '', '', 'checkbox', '', '', '', 110
+FROM `sys_options_categories` c
+JOIN `sys_options_types` t ON t.`id` = c.`type_id`
+WHERE t.`name` = 'advanced' AND c.`name` = 'sys_interface'
+  AND NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'sys_preload_jquery_ui');
 INSERT IGNORE INTO `sys_options_categories` (`type_id`, `name`, `caption`, `hidden`, `order`) SELECT `id`, 'sys_studio', '_adm_stg_cpt_category_sys_studio', 0, 3 FROM `sys_options_types` WHERE `name` = 'advanced';
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_studio'), `order` = 101 WHERE `name` = 'sys_std_show_header_left' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'hidden');
 UPDATE `sys_options` SET `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'sys_studio'), `order` = 102 WHERE `name` = 'sys_std_show_header_left_search' AND `category_id` = (SELECT `id` FROM `sys_options_categories` WHERE `name` = 'hidden');
