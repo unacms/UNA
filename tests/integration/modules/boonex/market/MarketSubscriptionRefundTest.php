@@ -67,13 +67,51 @@ class MarketSubscriptionRefundTest extends BxDolIntegrationTestCase
         $this->assertSame(3, (int)$db->getOne("SELECT COUNT(*) FROM bx_market_licenses_deleted WHERE `order` = :ref AND profile_id = 10 AND type = 'recurring' AND reason = 'refund'", ['ref' => $this->order]));
     }
 
-    private function refundOrder(int $renewalProduct): void
+    public function testOneTimeRefundArchivesAllUnitsOnlyForThePurchasedProduct(): void
+    {
+        $db = $this->market->_oDb;
+        $this->assertTrue($db->registerLicense(10, $this->product, 3, $this->order, 'original', 'single'));
+        $this->assertTrue($db->registerLicense(10, $this->product + 1, 3, $this->order, 'second', 'single'));
+        $this->assertTrue($db->registerLicense(10, $this->product, 1, $this->order, 'plan', 'recurring', 'month'));
+        $this->assertTrue($db->registerLicense(11, $this->product, 1, $this->order, 'buyer', 'single'));
+
+        $this->refundOrder();
+        $this->assertSame(5, $this->remaining());
+        $this->assertSame(3, (int)$db->getOne("SELECT COUNT(*) FROM bx_market_licenses_deleted WHERE `order` = :ref
+            AND product_id = :item AND profile_id = 10 AND type = 'single' AND reason = 'refund'",
+            ['ref' => $this->order, 'item' => $this->product]));
+    }
+
+    public function testOneTimeRefundCannotFollowAnotherProductKeyOrAcceptTheWrongCount(): void
+    {
+        $db = $this->market->_oDb;
+        $this->assertTrue($db->registerLicense(10, $this->product, 3, $this->order, 'original', 'single'));
+        $this->assertTrue($db->registerLicense(10, $this->product + 1, 3, $this->order, 'second', 'single'));
+        $this->assertFalse($this->market->serviceUnregisterCartItem(10, 12, $this->product, 3, $this->order, 'second'));
+        $this->assertFalse($this->market->serviceUnregisterCartItem(10, 12, $this->product, 2, $this->order, 'original'));
+        $this->assertSame(6, $this->remaining());
+    }
+
+    public function testOneTimeRetryRequiresACompleteMatchingArchive(): void
+    {
+        $db = $this->market->_oDb;
+        $args = [10, 12, $this->product, 3, $this->order, 'original'];
+        $this->assertFalse($this->market->serviceUnregisterCartItem(...$args));
+        $this->assertTrue($db->registerLicense(10, $this->product, 3, $this->order, 'original', 'single'));
+        $this->assertTrue($this->market->serviceUnregisterCartItem(...$args));
+        $this->assertTrue($this->market->serviceUnregisterCartItem(...$args));
+        $this->assertSame(0, $this->remaining());
+        $args[5] = 'unrelated';
+        $this->assertFalse($this->market->serviceUnregisterCartItem(...$args));
+    }
+
+    private function refundOrder(?int $renewalProduct = null): void
     {
         $paymentDb = $this->payment->_oDb;
-        $paymentDb->query("INSERT INTO bx_payment_transactions_pending SET client_id = 10, seller_id = 12, type = 'recurring', `order` = :ref, processed = 1", ['ref' => $this->order]);
+        $paymentDb->query("INSERT INTO bx_payment_transactions_pending SET client_id = 10, seller_id = 12, type = :type, `order` = :ref, processed = 1", ['ref' => $this->order, 'type' => $renewalProduct ? 'recurring' : 'single']);
         $this->pending = (int)$paymentDb->lastId();
         $this->assertGreaterThan(0, $this->pending);
-        foreach (['original', 'renewal'] as $key)
+        foreach (($renewalProduct ? ['original', 'renewal'] : ['original']) as $key)
             $this->assertSame(1, $paymentDb->insertOrderProcessed([
                 'client_id' => 10, 'seller_id' => 12, 'module_id' => $this->market->_oConfig->getId(),
                 'item_id' => $key === 'original' ? $this->product : $renewalProduct,

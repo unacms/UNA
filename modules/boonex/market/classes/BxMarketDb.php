@@ -595,7 +595,7 @@ class BxMarketDb extends BxBaseModTextDb
     }
 
     // Payment records the first key only. Market issues a separate key for each unit.
-    public function refundSubscriptionLicenses($iProfileId, $iProductId, $sOrder, $sLicense, int $iCount)
+    public function refundPurchaseLicenses($iProfileId, $iProductId, $sOrder, $sLicense, int $iCount, $sType)
     {
         if (empty($sOrder) || empty($sLicense) || $iCount < 2)
             return false;
@@ -603,17 +603,20 @@ class BxMarketDb extends BxBaseModTextDb
         $sActive = $this->_oConfig->CNF['TABLE_LICENSES'];
         $sArchive = $this->_oConfig->CNF['TABLE_LICENSES_DELETED'];
         $sWhere = "l.`profile_id` = :profile AND l.`order` = :ref AND l.`type` = :type";
-        $aParams = ['profile' => $iProfileId, 'ref' => $sOrder, 'type' => BX_MARKET_LICENSE_TYPE_RECURRING];
+        $aParams = ['profile' => $iProfileId, 'ref' => $sOrder, 'type' => $sType];
         $aKey = ['key' => $sLicense];
 
         // A plan change moves the licenses but leaves the original transaction on the old product.
-        $aProducts = $this->getColumn("SELECT l.`product_id` FROM `$sActive` l
-            WHERE $sWhere AND l.`license` = :key LIMIT 2", $aParams + $aKey);
-        if (count($aProducts) > 1)
-            return false;
+        if ($sType === BX_MARKET_LICENSE_TYPE_RECURRING) {
+            $aProducts = $this->getColumn("SELECT l.`product_id` FROM `$sActive` l
+                WHERE $sWhere AND l.`license` = :key LIMIT 2", $aParams + $aKey);
+            if (count($aProducts) > 1)
+                return false;
+            $iProductId = $aProducts[0] ?? $iProductId;
+        }
 
         $sWhere .= " AND l.`product_id` = :product";
-        $aParams['product'] = $aProducts[0] ?? $iProductId;
+        $aParams['product'] = $iProductId;
         $aBatch = $this->getRow("SELECT COUNT(*) AS units, MAX(l.`id`) AS last_id, SUM(l.`license` = :key) AS matches_key
             FROM `$sActive` l WHERE $sWhere", $aParams + $aKey);
         if (!$aBatch)
@@ -621,7 +624,7 @@ class BxMarketDb extends BxBaseModTextDb
 
         // Renewals extend the same licenses. The original refund already removed them.
         $iActive = (int)$aBatch['units'];
-        if (!$iActive)
+        if (!$iActive && $sType === BX_MARKET_LICENSE_TYPE_RECURRING)
             return true;
 
         // Include earlier removals, without counting an interrupted archive twice.
@@ -632,10 +635,10 @@ class BxMarketDb extends BxBaseModTextDb
             || (int)$aBatch['matches_key'] + (int)$aRemoved['matches_key'] !== 1)
             return false;
 
-        return $this->archiveSubscriptionLicenses($sWhere, $aParams, $aBatch['last_id'], $iActive);
+        return !$iActive || $this->archivePurchaseLicenses($sWhere, $aParams, $aBatch['last_id'], $iActive);
     }
 
-    private function archiveSubscriptionLicenses($sWhere, $aParams, $iLastId, $iCount)
+    private function archivePurchaseLicenses($sWhere, $aParams, $iLastId, $iCount)
     {
         $sActive = $this->_oConfig->CNF['TABLE_LICENSES'];
         $sArchive = $this->_oConfig->CNF['TABLE_LICENSES_DELETED'];

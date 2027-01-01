@@ -1449,8 +1449,8 @@ class BxMarketModule extends BxBaseModTextModule
 
     protected function _serviceUnregisterItem($iClientId, $iSellerId, $iItemId, $iItemCount, $sOrder, $sLicense, $sType)
     {
-        $bRefunded = $sType == BX_MARKET_LICENSE_TYPE_RECURRING && $iItemCount > 1
-            ? $this->_oDb->refundSubscriptionLicenses($iClientId, $iItemId, $sOrder, $sLicense, (int)$iItemCount)
+        $bRefunded = $iItemCount > 1
+            ? $this->_oDb->refundPurchaseLicenses($iClientId, $iItemId, $sOrder, $sLicense, (int)$iItemCount, $sType)
             : $this->_oDb->unregisterLicense($iClientId, $iItemId, $sOrder, $sLicense, $sType);
         if (!$bRefunded)
             return false;
