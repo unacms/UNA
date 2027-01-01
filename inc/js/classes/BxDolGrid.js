@@ -108,41 +108,19 @@ BxDolGrid.prototype.orderable = function () {
 };
 
 BxDolGrid.prototype.sortable = function () {
-    var $this = this;
-
-    // The whole jQuery UI is on the pages of grids with an order; a grid that arrives later loads it first.
-    if (jQuery.fn.sortable === undefined && typeof bx_jquery_ui === 'function')
-        return bx_jquery_ui(function () {
-            if (jQuery.fn.sortable !== undefined)
-                $this.sortable();
-        });
-
-    jQuery('#' + this._sIdTable + ' tbody .bx-grid-drag-handle').show();
-    jQuery('#' + this._sIdTable + ' tbody').sortable({
+    const body = document.getElementById(this._sIdTable)?.tBodies[0];
+    const key = this._sObject + '_row';
+    bx_reorder(body, {
+        item: 'tr',
         handle: '.bx-grid-drag-handle',
-        placeholder: 'bx-grid-drag-placeholder',
-        items:'tr', 
-        forcePlaceholderSize: true, 
-
-        start: function(oEvent, oUi) {
-
-            jQuery('#' + $this._sIdTable + ' tbody tr').removeClass('bx-def-color-bg-hl bx-grid-table-row-trans'); // remove rows highlighting and transitions  
-
-            oUi.placeholder.html('<td colspan="' + $this._oOptions.columns + '">&rarr;</td>'); // add placeholder with arrow
-        
-            oUi.item.addClass('bx-grid-gragging-row bx-def-color-bg-active'); // apply classes for dragged row            
-        },
-
-        stop: function(oEvent, oUi) {
-            oUi.item.removeClass('bx-grid-gragging-row'); // remove classes from dragged row
-            
-            jQuery('#' + $this._sIdTable + ' tbody tr:odd').addClass('bx-def-color-bg-hl'); // highlight odd rows            
-
-            $this.blink(oUi.item.attr('id')); // make dropped row to blink, so we clearly see where dropped row is places
-
-            // searialize current rows order and send result to the server for saving
-            var s = jQuery('#' + $this._sIdTable + ' tbody').sortable('serialize'); 
-            $this.action('reorder', {}, s, true);
+        dragging: 'bx-grid-gragging-row',
+        save: row => {
+            const order = bx_reorder_values(body, 'tr', key + '_', key);
+            if (!order)
+                return;
+            jQuery(body).children('tr').removeClass('bx-def-color-bg-hl').filter(':odd').addClass('bx-def-color-bg-hl');
+            this.blink(row.attr('id'));
+            this.action('reorder', {}, order, true);
         }
     });
 };

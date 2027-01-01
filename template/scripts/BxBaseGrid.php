@@ -2355,17 +2355,16 @@ class BxBaseGrid extends BxDolGrid
 
     protected function _addJsCss()
     {
-        if ($this->_aOptions['field_order']) {            
-            $this->_oTemplate->addJs(array(
-                'jquery-ui/jquery-ui.min.js',
-                'URI.min.js',
-            ));
-        }
+        if ($this->_aOptions['field_order'])
+            $this->_oTemplate->addJs('URI.min.js');
 
         $this->_oTemplate->addJs('BxDolGrid.js');
         $this->_oTemplate->addCss('grid.css');
 
         $this->_oTemplate->addJsTranslation([
+            '_sys_reorder',
+            '_sys_move_earlier',
+            '_sys_move_later',
             '_sys_grid_confirmation',
             '_sys_grid_secret_reveal',
             '_sys_grid_secret_hide',

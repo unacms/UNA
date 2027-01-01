@@ -463,32 +463,8 @@ BxMediaUploader.prototype.restoreGhosts = function (bInitReordering, onComplete)
 
             $('#' + $this._sResultContainerId).bx_show_more_check_overflow();
 
-            if(bInitReordering) {
-                var sClassGhost = 'bx-uploader-ghost';
-                $('#' + $this._sResultContainerId).find('.' + sClassGhost).each(function() {
-                    if($(this).find('.bx-uploader-ghost-reorder').length == 0)
-                        $(this).prepend($this._sTemplateReorder);
-                });
-
-                var fInitReordering = function() {
-                    $('#' + $this._sResultContainerId).sortable({
-                        items: '.bx-uploader-ghost', 
-                        start: function(oEvent, oUi) {
-                            oUi.item.addClass('bx-uploader-ghost-dragging');
-                        },
-                        stop: function(oEvent, oUi) {
-                            oUi.item.removeClass('bx-uploader-ghost-dragging');
-
-                            $this.reorderGhosts(oUi.item);
-                        }
-                    });
-                };
-
-                if($.sortable !== undefined)
-                    fInitReordering();
-                else
-                    setTimeout(fInitReordering, 2000);
-            }
+            if (bInitReordering)
+                bx_reorder_files($this);
         }
 
         if(typeof onComplete === 'function')
@@ -497,7 +473,10 @@ BxMediaUploader.prototype.restoreGhosts = function (bInitReordering, onComplete)
 };
 
 BxMediaUploader.prototype.reorderGhosts = function(oDraggable) {
-    var sUrl = this._getUrlWithStandardParams() + '&a=reorder_ghosts&f=json' + '&c=' + this._iContentId + '&' + $('#' + this._sResultContainerId).sortable('serialize', {key: 'ghosts[]'}) + '&_t=' + escape(new Date());
+    const order = bx_reorder_values(document.getElementById(this._sResultContainerId), '.bx-uploader-ghost', this._getFileContainerId(''), 'ghosts');
+    if (!order)
+        return;
+    var sUrl = this._getUrlWithStandardParams() + '&a=reorder_ghosts&f=json' + '&c=' + this._iContentId + '&' + order + '&_t=' + escape(new Date());
 
     $.getJSON(sUrl, function (aData) {
         processJsonData(aData);
