@@ -1288,7 +1288,7 @@ class BxBaseCmts extends BxDolCmts
         return $this->_getFormManual($aValues);
     }
 
-    // Both form submissions and direct adds must apply the comment object's insertion rules.
+    // Either the inserted ID, zero on failure, or the language key for an object-specific refusal.
     protected function _insertComment($oForm, $iParentId, $aFields)
     {
         return (int)$oForm->insert($aFields);
@@ -1363,6 +1363,8 @@ class BxBaseCmts extends BxDolCmts
                 $iTime = time();
 
             $iCmtId = $this->_insertComment($oForm, $iCmtParentId, array('cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => $iTime));
+            if (is_string($iCmtId))
+                return ['code' => 2, 'message' => $iCmtId];
         }
 
         if(!$iCmtId) {
@@ -1490,6 +1492,14 @@ class BxBaseCmts extends BxDolCmts
             }
 
             $iCmtId = $this->_insertComment($oForm, $iCmtParentId, ['cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => time()]);
+            if (is_string($iCmtId)) {
+                if (!bx_is_api())
+                    return ['msg' => _t($iCmtId)];
+
+                $oForm->aInputs['cmt_text']['error'] = _t($iCmtId);
+                $oForm->setValid(false);
+                return ['form' => $oForm, 'res' => 0];
+            }
             if($iCmtId != 0) {
                 $iCmtUniqId = $this->_oQuery->getUniqId($this->_aSystem['system_id'], $iCmtId, [
                     'author_id' => $iCmtAuthorId,

@@ -1,0 +1,14 @@
+<div class="flex flex-col gap-3">
+    <a href="__toggle_url__">__toggle_label__</a>
+    <bx_if:empty><div><bx_text:_bx_classes_answers_none /></div></bx_if:empty>
+    <bx_repeat:answers>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <a href="__url__">__student__ · __title__</a>
+            <span class="bx-def-font-small">__status__</span>
+        </div>
+    </bx_repeat:answers>
+    <div class="flex gap-2">
+        <bx_if:prev><a rel="prev" href="__url__"><bx_text:_bx_classes_answers_previous /></a></bx_if:prev>
+        <bx_if:next><a rel="next" href="__url__"><bx_text:_sys_next /></a></bx_if:next>
+    </div>
+</div>

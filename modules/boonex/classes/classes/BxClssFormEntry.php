@@ -33,6 +33,16 @@ class BxClssFormEntry extends BxBaseModTextFormEntry
 
         parent::initChecker ($aValues, $aSpecificValues);
 
+        if ($this->isSubmittedAndValid()) {
+            $iComments = (int)($this->getCleanValue('cmts') ?? $aContentInfo['cmts'] ?? 2);
+            $iCompletion = (int)($this->getCleanValue('completed_when') ?? $aContentInfo['completed_when'] ?? 1);
+            if ($iComments === 1 && $iCompletion === BX_CLASSES_COMPLETED_WHEN_APPROVED) {
+                $sInput = isset($this->aInputs['completed_when']) ? 'completed_when' : 'cmts';
+                $this->aInputs[$sInput]['error'] = _t('_bx_classes_txt_err_review_comments');
+                $this->setValid(false);
+            }
+        }
+
         // try to get context from form POST
         $iProfileId = bx_get($CNF['FIELD_ALLOW_VIEW_TO']);
 

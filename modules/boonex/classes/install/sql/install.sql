@@ -226,6 +226,7 @@ CREATE TABLE IF NOT EXISTS `bx_classes_cmts` (
   `cmt_time` int(11) unsigned NOT NULL DEFAULT '0',
   `cmt_replies` int(11) NOT NULL DEFAULT '0',
   `cmt_pinned` int(11) NOT NULL default '0',
+  `cmt_answer` enum('','pending','approved','rejected') NOT NULL DEFAULT '',
   `cmt_cf` int(11) NOT NULL default '1',
   PRIMARY KEY (`cmt_id`),
   KEY `cmt_object_id` (`cmt_object_id`,`cmt_parent_id`),
@@ -655,7 +656,8 @@ INSERT INTO `sys_form_pre_lists`(`key`, `title`, `module`, `use_for_sets`) VALUE
 
 INSERT INTO `sys_form_pre_values`(`Key`, `Value`, `Order`, `LKey`, `LKey2`) VALUES
 ('bx_classes_completed_when', '1', 1, '_bx_classes_completed_when_viewed', ''),
-('bx_classes_completed_when', '2', 2, '_bx_classes_completed_when_replied', '');
+('bx_classes_completed_when', '2', 2, '_bx_classes_completed_when_replied', ''),
+('bx_classes_completed_when', '3', 3, '_bx_classes_completed_when_approved', '');
 
 -- COMMENTS
 INSERT INTO `sys_objects_cmts` (`Name`, `Module`, `Table`, `CharsPostMin`, `CharsPostMax`, `CharsDisplayMax`, `Html`, `PerView`, `PerViewReplies`, `BrowseType`, `IsBrowseSwitch`, `PostFormPosition`, `NumberOfLevels`, `IsDisplaySwitch`, `IsRatable`, `ViewingThreshold`, `IsOn`, `RootStylePrefix`, `BaseUrl`, `ObjectVote`, `TriggerTable`, `TriggerFieldId`, `TriggerFieldAuthor`, `TriggerFieldTitle`, `TriggerFieldComments`, `ClassName`, `ClassFile`) VALUES

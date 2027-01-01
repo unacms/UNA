@@ -6,6 +6,8 @@ use PHPUnit\Framework\Attributes\Group;
 class ClassAnswerLimitTest extends BxDolIntegrationTestCase
 {
     private array $aClasses = [];
+    private int $iGroup = 0;
+    private int $iContext = 0;
 
     protected function setUp(): void
     {
@@ -23,18 +25,26 @@ class ClassAnswerLimitTest extends BxDolIntegrationTestCase
             $oCmts = BxDolCmts::getObjectInstance('bx_classes', $iClass);
             (function () { $this->_unsetFormObject(); })->call($oCmts);
             $oCmts->onObjectDelete($iClass);
+            if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_notifications'))
+                $oDb->query("DELETE FROM `bx_notifications_events` WHERE `type` = 'bx_classes' AND `object_id` = :id
+                    AND `action` = 'answer_reviewed'", ['id' => (string)$iClass]);
             $oDb->query("DELETE FROM `bx_classes_statuses` WHERE `class_id` = :id", ['id' => $iClass]);
             $oDb->query("DELETE FROM `bx_classes_classes` WHERE `id` = :id", ['id' => $iClass]);
+        }
+        if ($this->iContext) {
+            $oDb->query("DELETE FROM `bx_groups_fans` WHERE `content` = :id", ['id' => $this->iContext]);
+            $oDb->query("DELETE FROM `sys_profiles` WHERE `id` = :id", ['id' => $this->iContext]);
+            $oDb->query("DELETE FROM `bx_groups_data` WHERE `id` = :id", ['id' => $this->iGroup]);
         }
         parent::tearDown();
     }
 
-    private function lesson(int $iMode, int $iAuthor = 0)
+    private function lesson(int $iMode, int $iAuthor = 0, int $iCompletion = 2)
     {
         $oDb = BxDolDb::getInstance();
         $oDb->query("INSERT INTO `bx_classes_classes` SET `title` = 'Answer limit', `text` = 'Question',
-            `author` = :author, `avail` = 1, `cmts` = :mode, `allow_view_to` = :privacy, `completed_when` = 2",
-            ['author' => $iAuthor, 'mode' => $iMode, 'privacy' => BX_DOL_PG_ALL]);
+            `author` = :author, `avail` = 1, `cmts` = :mode, `allow_view_to` = :privacy, `completed_when` = :completion",
+            ['author' => $iAuthor, 'mode' => $iMode, 'privacy' => $this->iContext ? -$this->iContext : BX_DOL_PG_ALL, 'completion' => $iCompletion]);
         $iClass = (int)$oDb->lastId();
         $this->aClasses[] = $iClass;
         return BxDolCmts::getObjectInstance('bx_classes', $iClass);
@@ -79,6 +89,111 @@ class ClassAnswerLimitTest extends BxDolIntegrationTestCase
         $this->assertNotEmpty($this->post($oCmts, 0, $iSecond)['id']);
         $this->assertSame(2, $this->post($oCmts, 0, $iFirst)['code'] ?? null);
         $this->assertSame(2, $this->post($oCmts, 0, $iSecond)['code'] ?? null);
+    }
+
+    public function testAppCanStillReplyAfterAnAnonymousAnswer(): void
+    {
+        $aGet = $_GET;
+        $aPost = $_POST;
+        try {
+            $_GET = ['api' => 1];
+            $_POST = [];
+            $oCmts = $this->lesson(4);
+            $iStudent = (int)bx_get_logged_profile_id();
+            $iAnswer = (int)$this->post($oCmts, 0, -$iStudent)['id'];
+            $this->assertSame(-$iStudent, (int)$oCmts->getCommentSimple($iAnswer)['cmt_author_id']);
+            $this->assertSame('_bx_classes_cmts_already_answered', $this->post($oCmts)['message']);
+            $this->assertSame('_bx_classes_cmts_already_answered', $this->post($oCmts, 0, -$iStudent)['message']);
+
+            $oService = new BxTemplCmtsServices();
+            $aParams = ['module' => 'bx_classes', 'object_id' => $oCmts->getId()];
+            (function () { $this->_unsetFormObject(); })->call($oCmts);
+            $aBlock = $oService->serviceGetDataApi($aParams);
+            $this->assertNotEmpty($aBlock['form']);
+
+            // NEO sends the parent in the form body and leaves parent_id out of the URL.
+            $_POST = ['cmt_parent_id' => $iAnswer, 'cmt_text' => 'Student reply', 'cmt_submit' => 'Post',
+                'sys' => 'bx_classes', 'id' => $oCmts->getId(), 'action' => 'SubmitPostForm'];
+            (function () { $this->_unsetFormObject(); })->call($oCmts);
+            $oService->serviceGetDataApi($aParams);
+            $this->assertSame(1, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_classes_cmts`
+                WHERE `cmt_object_id` = :id AND `cmt_parent_id` = :parent", ['id' => $oCmts->getId(), 'parent' => $iAnswer]));
+        } finally {
+            $_GET = $aGet;
+            $_POST = $aPost;
+        }
+    }
+
+    public function testReviewedLessonNeedsApprovalAndARejectedStudentCanTryAgain(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups'))
+            $this->markTestSkipped('Groups is not installed.');
+
+        $oDb = BxDolDb::getInstance();
+        $iTeacher = (int)bx_get_logged_profile_id();
+        $iAccount = (int)BxDolSession::getInstance()->getUserId();
+        $this->bxLoginAsUser();
+        $iStudent = (int)bx_get_logged_profile_id();
+        $this->assertNotSame($iTeacher, $iStudent);
+        $oDb->query("INSERT INTO `bx_groups_data` SET `author` = :teacher, `group_name` = 'Review class',
+            `status` = 'active', `status_admin` = 'active', `allow_view_to` = :privacy", ['teacher' => $iTeacher, 'privacy' => BX_DOL_PG_ALL]);
+        $this->iGroup = (int)$oDb->lastId();
+        $oDb->query("INSERT INTO `sys_profiles` SET `account_id` = :account, `type` = 'bx_groups', `content_id` = :id, `status` = 'active'",
+            ['account' => $iAccount, 'id' => $this->iGroup]);
+        $this->iContext = (int)$oDb->lastId();
+        foreach ([$iTeacher, $iStudent] as $iProfile)
+            $oDb->query("INSERT INTO `bx_groups_fans` SET `initiator` = :profile, `content` = :context, `mutual` = 1, `added` = :now",
+                ['profile' => $iProfile, 'context' => $this->iContext, 'now' => time()]);
+
+        $oModule = BxDolModule::getInstance('bx_classes');
+        $oCmts = $this->lesson(4, $iTeacher, 3);
+        $iClass = (int)$oCmts->getId();
+        $aClass = $oModule->_oDb->getContentInfoById($iClass);
+        $iFirst = (int)$this->post($oCmts)['id'];
+        $fnDecide = (function ($iId, $sDecision) use ($iClass) {
+            return $this->reviewAnswer($iClass, $iId, $sDecision);
+        })->bindTo($oModule, $oModule);
+        $this->assertSame('pending', $oCmts->getCommentSimple($iFirst)['cmt_answer']);
+        $this->assertFalse($fnDecide($iFirst, 'approved'));
+        $this->assertFalse($oModule->serviceAnswerReviews($this->iContext));
+        $this->assertSame(_t('_bx_classes_txt_err_answer_required'), $oModule->checkAllowedMarkAsCompleted($aClass, false, $iStudent));
+
+        $this->bxLoginAsAdmin();
+        $this->assertStringContainsString(_t('_bx_classes_answers_pending'), $oModule->serviceAnswerReviews($this->iContext));
+        $this->assertFalse($fnDecide($iFirst, 'invalid'));
+        $this->assertTrue($fnDecide($iFirst, 'rejected'));
+        $this->assertFalse($fnDecide($iFirst, 'approved'));
+        $this->assertFalse($oModule->_oDb->hasApprovedAnswer($iClass, $iStudent));
+
+        $this->bxLoginAsUser();
+        $this->assertSame('rejected', $oCmts->getCommentSimple($iFirst)['cmt_answer']);
+        $iSecond = (int)$this->post($oCmts)['id'];
+        $this->assertNotSame($iFirst, $iSecond);
+        $this->assertSame('pending', $oCmts->getCommentSimple($iSecond)['cmt_answer']);
+        $this->bxBecomeGuest();
+        $this->assertArrayNotHasKey('cmt_answer', $oCmts->getCommentSimple($iSecond));
+        $this->assertArrayNotHasKey('cmt_answer', $oCmts->getDataAPI($oCmts->getCommentRow($iSecond)));
+        $this->assertFalse($oModule->serviceAnswerReviews($this->iContext));
+        $this->bxLoginAsAdmin();
+        $this->assertTrue($fnDecide($iSecond, 'approved'));
+        $this->assertFalse($fnDecide($iSecond, 'approved'));
+        $this->assertCount(0, $oModule->_oDb->getAnswersForReview($this->iContext, false, 0, 10));
+        $this->assertCount(2, $oModule->_oDb->getAnswersForReview($this->iContext, true, 0, 10));
+
+        $this->bxLoginAsUser();
+        $this->assertSame('approved', $oCmts->getCommentSimple($iSecond)['cmt_answer']);
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedMarkAsCompleted($aClass, false, $iStudent));
+        $this->assertSame('_bx_classes_cmts_already_answered', $this->post($oCmts)['message']);
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_notifications')) {
+            $aEvents = $oDb->getAll("SELECT * FROM `bx_notifications_events` WHERE `type` = 'bx_classes'
+                AND `object_id` = :id AND `action` = 'answer_reviewed' ORDER BY `id`", ['id' => (string)$iClass]);
+            $this->assertCount(2, $aEvents);
+            foreach (['rejected', 'approved'] as $i => $sStatus) {
+                $this->assertSame($iStudent, (int)$aEvents[$i]['object_owner_id']);
+                $this->assertSame(_t('_bx_classes_txt_notification_answer_' . $sStatus),
+                    $oModule->serviceGetNotificationsAnswerReviewed($aEvents[$i])['lang_key']);
+            }
+        }
     }
 
     public function testDefaultCommentsAndTeacherFeedbackStayUnlimited(): void

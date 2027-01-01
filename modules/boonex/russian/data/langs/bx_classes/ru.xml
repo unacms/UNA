@@ -95,6 +95,14 @@
   <string name="_bx_classes_acl_action_set_thumb"><![CDATA[Назначить изображение заголовка класса]]></string>
   <string name="_bx_classes_acl_action_edit_any_entry"><![CDATA[Редактировать любой класс]]></string>
   <string name="_bx_classes_acl_action_delete_any_entry"><![CDATA[Удалять любой класс]]></string>
+  <string name="_bx_classes_alert_action_answer_reviewed_personal"><![CDATA[Преподаватель проверил мой ответ]]></string>
+  <string name="_bx_classes_answers_all"><![CDATA[Все ответы]]></string>
+  <string name="_bx_classes_answers_approved"><![CDATA[Одобрено]]></string>
+  <string name="_bx_classes_answers_none"><![CDATA[Нет ответов для проверки.]]></string>
+  <string name="_bx_classes_answers_pending"><![CDATA[На проверке]]></string>
+  <string name="_bx_classes_answers_previous"><![CDATA[Назад]]></string>
+  <string name="_bx_classes_answers_reject"><![CDATA[Отклонить]]></string>
+  <string name="_bx_classes_answers_rejected"><![CDATA[Отклонено]]></string>
 
   <string name="_bx_classes_page_title_sys_create_entry"><![CDATA[Новый Класс]]></string>
   <string name="_bx_classes_page_title_create_entry"><![CDATA[Новый Класс]]></string>
@@ -127,6 +135,7 @@
   <string name="_bx_classes_page_block_title_entries_in_context"><![CDATA[Классы в <a href="{profile_link}">{display_name}</a>]]></string>
   <string name="_bx_classes_page_block_title_sys_entries_in_context"><![CDATA[Классы in context]]></string>
   <string name="_bx_classes_page_block_title_entries_actions"><![CDATA[Классы - действия]]></string>
+  <string name="_bx_classes_page_block_title_answer_reviews"><![CDATA[Ответы учеников]]></string>
   <string name="_bx_classes_page_block_title_browse_cmts"><![CDATA[Классы - комментарии]]></string>
   <string name="_bx_classes_page_title_sys_manage"><![CDATA[Управление собственными классами]]></string>
   <string name="_bx_classes_page_title_sys_manage_administration"><![CDATA[Управление всеми классами]]></string>
@@ -265,6 +274,7 @@
 
   <string name="_bx_classes_pre_lists_completed_when"><![CDATA[Класс завершен, когда]]></string>
   <string name="_bx_classes_completed_when_viewed"><![CDATA[Просмотреть и отметить как выполненные]]></string>
+  <string name="_bx_classes_completed_when_approved"><![CDATA[Преподаватель одобряет ответ]]></string>
   <string name="_bx_classes_completed_when_replied"><![CDATA[Отвечены и помечены как выполненные]]></string>
 
   <string name="_bx_classes_txt_all_entries_in"><![CDATA[<a href="{0}">Все классы в {1} ({2})</a>]]></string>
@@ -290,6 +300,9 @@
 
   <string name="_bx_classes_txt_msg_status_hidden"><![CDATA[Данный класс был скрыт.]]></string>
   <string name="_bx_classes_txt_msg_status_pending"><![CDATA[Данный класс ожидает утверждения.]]></string>
+  <string name="_bx_classes_txt_notification_answer_approved"><![CDATA[Ваш ответ на занятии «{entry_caption}» одобрен.]]></string>
+  <string name="_bx_classes_txt_notification_answer_rejected"><![CDATA[Ваш ответ на занятии «{entry_caption}» отклонён.]]></string>
+  <string name="_bx_classes_txt_err_answer_required"><![CDATA[Для завершения занятия нужен одобренный ответ.]]></string>
   <string name="_bx_classes_txt_err_cannot_perform_action"><![CDATA[Не удалось выполнить действие. Попробуйте ещё раз.]]></string>
   <string name="_bx_classes_txt_err_cant_add_class_without_context"><![CDATA[Класс может быть добавлен только в контекст]]></string>
   <string name="_bx_classes_txt_err_cant_add_class_without_modules"><![CDATA[Пожалуйста, сначала создайте модуль класса]]></string>
@@ -299,6 +312,7 @@
   <string name="_bx_classes_txt_err_modules_with_classes_cannot_be_deleted"><![CDATA[Модуль с классами не может быть удален]]></string>
   <string name="_bx_classes_txt_err_view_class_needed_before_completion"><![CDATA[Класс необходимо просмотреть, прежде чем отмечать его как завершенный]]></string>
   <string name="_bx_classes_txt_err_reply_in_class_needed_before_completion"><![CDATA[Ответить в комментариях класса необходимо, прежде чем отмечать его как завершенный]]></string>
+  <string name="_bx_classes_txt_err_review_comments"><![CDATA[Включите комментарии, чтобы ученики могли отправлять ответы на проверку.]]></string>
 
   <string name="_bx_classes_txt_poll_view_answers"><![CDATA[опрос]]></string>
   <string name="_bx_classes_txt_poll_view_results"><![CDATA[результаты]]></string>

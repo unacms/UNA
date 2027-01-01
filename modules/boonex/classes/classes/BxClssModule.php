@@ -19,6 +19,7 @@ define('BX_CLASSES_AVAIL_BETWEEN_START_END_DATES_PREV_CLASS_COMPLETED', 6);
 
 define('BX_CLASSES_COMPLETED_WHEN_VIEWED', 1);
 define('BX_CLASSES_COMPLETED_WHEN_REPLIED', 2);
+define('BX_CLASSES_COMPLETED_WHEN_APPROVED', 3);
 
 /**
  * Classes module
@@ -39,6 +40,159 @@ class BxClssModule extends BxBaseModTextModule
         ));
     }
 
+    public function canReviewAnswers($iContextId, $iProfileId)
+    {
+        if ($iContextId <= 0 || !$iProfileId || !($oContext = BxDolProfile::getInstance($iContextId)))
+            return false;
+
+        $oGroup = BxDolModule::getInstance($oContext->getModule());
+        if (!($oGroup instanceof BxBaseModGroupsModule))
+            return false;
+
+        if ((int)$iProfileId === (int)bx_get_logged_profile_id() && isAdmin())
+            return true;
+
+        if (!$oGroup->serviceIsAdmin($iContextId, $iProfileId))
+            return false;
+
+        $aGroup = $oGroup->_oDb->getContentInfoById($oContext->getContentId());
+        if (!$aGroup)
+            return false;
+        if (!$oGroup->_oConfig->isRoles() || (int)$aGroup[$oGroup->_oConfig->CNF['FIELD_AUTHOR']] === (int)$iProfileId)
+            return true;
+
+        $iRole = $oGroup->serviceGetAdminRole($iContextId, $iProfileId);
+        return $oGroup->isRole($iRole, BX_BASE_MOD_GROUPS_ROLE_ADMINISTRATOR)
+            || $oGroup->isRole($iRole, BX_BASE_MOD_GROUPS_ROLE_MODERATOR);
+    }
+
+    public function canSeeReviewedClass($aClass, $iProfileId)
+    {
+        return $aClass && $aClass['status'] === 'active' && $aClass['status_admin'] === 'active'
+            && (int)$aClass['completed_when'] === BX_CLASSES_COMPLETED_WHEN_APPROVED && (int)$aClass['cmts'] !== 1
+            && $this->checkAllowedViewForProfile($aClass, $iProfileId) === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    public function actionReviewAnswer()
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !isLogged()
+            || !is_string($_POST['token'] ?? null) || !BxDolForm::isCsrfTokenValid($_POST['token'])) {
+            http_response_code(403);
+            return;
+        }
+
+        $iClass = (int)($_POST['lesson'] ?? 0);
+        $iAnswer = (int)($_POST['answer'] ?? 0);
+        $sDecision = $_POST['decision'] ?? '';
+        if (!$this->reviewAnswer($iClass, $iAnswer, $sDecision)) {
+            http_response_code(403);
+            echo _t('_sys_txt_access_denied');
+            return;
+        }
+
+        $oComments = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iClass);
+        header('Location: ' . $oComments->getItemUrl($iAnswer), true, 303);
+    }
+
+    protected function reviewAnswer($iClass, $iAnswer, $sDecision)
+    {
+        $iReviewer = bx_get_logged_profile_id();
+        $aClass = $this->_oDb->getContentInfoById($iClass);
+        if (!$iReviewer || !$this->canSeeReviewedClass($aClass, $iReviewer)
+            || !$this->canReviewAnswers(-(int)$aClass['allow_view_to'], $iReviewer))
+            return false;
+
+        $oComments = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iClass);
+        if (!$oComments || $oComments->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $aAnswer = $oComments->getCommentRow($iAnswer);
+        if (!$aAnswer || $aAnswer['cmt_status_admin'] !== BX_CMT_STATUS_ACTIVE
+            || !$aAnswer['cmt_author_id'] || abs((int)$aAnswer['cmt_author_id']) === (int)$iReviewer
+            || !$this->_oDb->reviewAnswer($iClass, $iAnswer, $sDecision))
+            return false;
+
+        bx_alert($this->getName(), 'answer_reviewed', $iClass, $iReviewer, [
+            'object_author_id' => abs((int)$aAnswer['cmt_author_id']),
+            'subobject_id' => $iAnswer,
+            'privacy_view' => $aClass['allow_view_to'],
+        ]);
+        return true;
+    }
+
+    public function serviceAnswerReviews($iContextId = 0)
+    {
+        $iReviewer = bx_get_logged_profile_id();
+        $iContextId = (int)$iContextId;
+        if (!$this->canReviewAnswers($iContextId, $iReviewer))
+            return false;
+
+        $bAll = bx_get('answers') === 'all';
+        $iPage = min(2147483647, max(1, (int)bx_get('answers_page')));
+        $iLimit = 20;
+        $aRows = $this->_oDb->getAnswersForReview($iContextId, $bAll, ($iPage - 1) * $iLimit, $iLimit + 1);
+        $bMore = count($aRows) > $iLimit;
+        if ($bMore)
+            array_pop($aRows);
+
+        $aItems = [];
+        $aClasses = $this->_oDb->getContentInfoByIds(array_unique(array_column($aRows, 'cmt_object_id')));
+        $aAllowed = [];
+        foreach ($aRows as $aRow) {
+            $iClass = $aRow['cmt_object_id'];
+            if (!isset($aAllowed[$iClass])) {
+                $oCmts = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iClass);
+                $aAllowed[$iClass] = $this->canSeeReviewedClass($aClasses[$iClass] ?? [], $iReviewer)
+                    && $oCmts && $oCmts->isViewAllowed() === CHECK_ACTION_RESULT_ALLOWED;
+            }
+            if (!$aAllowed[$iClass])
+                continue;
+
+            $oCmts = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iClass);
+            $aItems[] = [
+                'url' => bx_html_attribute($oCmts->getItemUrl($aRow['cmt_id'])),
+                'student' => htmlspecialchars(BxDolProfile::getInstanceMagic((int)$aRow['cmt_author_id'])->getDisplayName()),
+                'title' => htmlspecialchars($aClasses[$iClass]['title']),
+                'status' => _t('_bx_classes_answers_' . $aRow['cmt_answer']),
+            ];
+        }
+        if (!$aItems && !$bAll && $iPage === 1 && !$bMore && !$this->_oDb->getAnswersForReview($iContextId, true, 0, 1))
+            return false;
+
+        return $this->_oTemplate->answerReviews($iContextId, $aItems, $bAll, $iPage, $bMore);
+    }
+
+    public function serviceGetNotificationsData()
+    {
+        $aData = parent::serviceGetNotificationsData();
+        $sName = $this->getName();
+        $aData['handlers'][] = ['group' => $sName . '_answer_reviewed', 'type' => 'insert',
+            'alert_unit' => $sName, 'alert_action' => 'answer_reviewed', 'module_name' => $sName,
+            'module_method' => 'get_notifications_answer_reviewed', 'module_class' => 'Module'];
+        $aData['settings'][] = ['group' => 'content', 'unit' => $sName, 'action' => 'answer_reviewed', 'types' => ['personal']];
+        $aData['alerts'][] = ['unit' => $sName, 'action' => 'answer_reviewed'];
+        return $aData;
+    }
+
+    public function serviceGetNotificationsAnswerReviewed($aEvent)
+    {
+        $iClass = (int)$aEvent['object_id'];
+        $iStudent = (int)$aEvent['object_owner_id'];
+        $oComments = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iClass);
+        $aAnswer = $oComments ? $oComments->getCommentRow($aEvent['subobject_id']) : [];
+        if (!$aAnswer || abs((int)$aAnswer['cmt_author_id']) !== $iStudent || !in_array($aAnswer['cmt_answer'], ['approved', 'rejected'], true))
+            return [];
+        $aData = parent::serviceGetNotificationsPost($aEvent);
+        if (!$aData)
+            return [];
+
+        $aData['entry_author'] = $iStudent;
+        $aData['entry_url'] = $oComments->getItemUrl($aEvent['subobject_id'], '{bx_url_root}');
+        $aData['entry_summary'] = '';
+        $aData['lang_key'] = _t('_bx_classes_txt_notification_answer_' . $aAnswer['cmt_answer']);
+        return $aData;
+    }
+
     public function actionMarkClassAsCompleted($iClassId = 0)
     {
         $iProfileId = bx_get_logged_profile_id();
@@ -48,7 +202,7 @@ class BxClssModule extends BxBaseModTextModule
             return;
         }
 
-        $mixedMsg = $this->checkAllowedMarkAsCompleted($aClass, $iProfileId);
+        $mixedMsg = $this->checkAllowedMarkAsCompleted($aClass, false, $iProfileId);
         if (CHECK_ACTION_RESULT_ALLOWED !== $mixedMsg) {
             echo $mixedMsg;
             return;
@@ -550,6 +704,9 @@ class BxClssModule extends BxBaseModTextModule
         if (CHECK_ACTION_RESULT_ALLOWED !== $mixedMsg)
             return $mixedMsg;
 
+
+        if ((int)$aClass['completed_when'] === BX_CLASSES_COMPLETED_WHEN_APPROVED && !$this->_oDb->hasApprovedAnswer($aClass['id'], $iProfileId))
+            return _t('_bx_classes_txt_err_answer_required');
 
         $a = array(
             BX_CLASSES_COMPLETED_WHEN_VIEWED => '_bx_classes_txt_err_view_class_needed_before_completion',
