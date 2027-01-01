@@ -1,5 +1,11 @@
 -- UNA-Migration-Min-System-Version: 15.0.0-RC5
 -- UNA-Migration-Scope: enable
+-- Recover the original period before changing the stock reserve. Do not rewrite legacy deadlines.
+UPDATE `bx_market_licenses` l JOIN `sys_options` o ON o.`name` = 'bx_market_recurring_reserve'
+SET l.`paid_until` = CAST(l.`expired` AS SIGNED) - 86400 * CAST(o.`value` AS SIGNED)
+WHERE l.`type` = 'recurring' AND l.`paid_until` = 0 AND l.`expired_notif` = 0
+AND o.`value` REGEXP '^[0-9]+$' AND l.`expired` > 86400 * CAST(o.`value` AS SIGNED);
+
 UPDATE `sys_options` SET `value` = '10' WHERE `name` = 'bx_market_recurring_reserve' AND `value` = '4';
 
 INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`)

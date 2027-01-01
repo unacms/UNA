@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS `bx_market_licenses` (
   KEY `product_id` (`product_id`, `profile_id`),
   KEY `license` (`license`),
   KEY `buyer_unpaid` (`profile_id`,`unpaid`),
-  KEY `renewal` (`type`,`expired`)
+  KEY `renewal` (`type`,`paid_until`,`expired`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_market_licenses_deleted` (

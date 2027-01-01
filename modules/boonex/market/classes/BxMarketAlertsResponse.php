@@ -34,7 +34,9 @@ class BxMarketAlertsResponse extends BxBaseModTextAlertsResponse
 
         $iDeadline = BxDolModule::getInstance($this->MODULE)->_oDb->getUnpaidDeadline($iBuyer);
         if ($iDeadline) {
-            $oAlert->aExtras['informer']->add('bx-market-unpaid', _t('_bx_market_txt_unpaid_license', bx_time_js($iDeadline, BX_FORMAT_DATE_TIME, true)), BX_INFORMER_ALERT, [
+            $oPayment = BxDolPayments::getInstance()->getActiveObject();
+            $sDeadline = bx_is_api() && $oPayment ? $oPayment->_oConfig->formatDateTime($iDeadline) . ' UTC' : bx_time_js($iDeadline, BX_FORMAT_DATE_TIME, true);
+            $oAlert->aExtras['informer']->add('bx-market-unpaid', _t('_bx_market_txt_unpaid_license', $sDeadline), BX_INFORMER_ALERT, [
                 'action_url' => BxDolPayments::getInstance()->getSubscriptionsUrl(),
                 'action_title' => _t('_bx_market_txt_manage_subscriptions')
             ]);

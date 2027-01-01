@@ -59,8 +59,9 @@ class BxMarketCronPruning extends BxDolCron
         if ($aSubscription && (int)$aSubscription['client_id'] !== $iBuyer)
             return;
 
-        if (!empty($aSubscription['provider']) && $aSubscription['provider'] !== 'manual'
-            && (!$sStatus || $sStatus === 'unknown' || (array_key_exists('payment_unpaid', $aData) && $aData['payment_unpaid'] === null)))
+        $bRemote = $aSubscription['remote_lookup'] ?? (!empty($aSubscription['provider']) && $aSubscription['provider'] !== 'manual');
+        $bUnknownPayment = array_key_exists('payment_unpaid', $aData) && $aData['payment_unpaid'] === null;
+        if ($bRemote && (!$sStatus || $sStatus === 'unknown' || ($bUnknownPayment && $sStatus !== 'canceled')))
             return;
 
         if (!empty($aData['payment_unpaid'])) {
@@ -73,10 +74,10 @@ class BxMarketCronPruning extends BxDolCron
                     return;
             }
         } elseif ($sStatus === 'active' && !empty($aData['cperiod_end']) && $aData['cperiod_end'] > $iNow) {
-            $iEnd = (int)$aData['cperiod_end'];
-            if ($iEnd > (int)$aLicense['paid_until'])
+            $iEnd = max((int)$aData['cperiod_end'], (int)$aLicense['paid_until']);
+            if ($iEnd > (int)$aLicense['paid_until'] || $aLicense['unpaid'])
                 $oDb->updateLicense(['paid_until' => $iEnd, 'expired' => $iEnd + $oDb->getLicenseReserve(), 'unpaid' => 0, 'expired_notif' => 0],
-                    ['id' => $aLicense['id'], 'expired' => $aLicense['expired']]);
+                    ['id' => $aLicense['id'], 'expired' => $aLicense['expired'], 'unpaid' => $aLicense['unpaid']]);
             return;
         }
 

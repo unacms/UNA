@@ -39,9 +39,9 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
                 $this->_oModule = $market;
             }
 
-            public function sync($license, $data)
+            public function sync($license, $data, $provider = 'stripe_v3', $remote = true)
             {
-                $this->reconcileLicense($license, ['client_id' => $license['profile_id'], 'provider' => 'stripe_v3', 'data' => $data]);
+                $this->reconcileLicense($license, ['client_id' => $license['profile_id'], 'provider' => $provider, 'remote_lookup' => $remote, 'data' => $data]);
             }
         };
         $this->assertTrue($this->db->registerLicense($this->buyer, $this->product, 2, $this->order, 'test', 'recurring', 'month'));
@@ -176,6 +176,111 @@ class MarketUnpaidLicenseTest extends BxDolIntegrationTestCase
         $this->assertTrue($chargebee->confirmed());
         $chargebee->status = '';
         $this->assertNull($chargebee->confirmed());
+    }
+
+    public function testSubscriptionServiceDistinguishesLocalCreditsFromAFailedLookup(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        bx_import('ProviderCredits', 'bx_payment');
+        bx_import('Subscriptions', 'bx_payment');
+        $local = new class extends BxPaymentProviderCredits {
+            public function __construct() {}
+        };
+        $remote = new class extends BxPaymentProviderCredits {
+            public function __construct() {}
+            public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId)
+            {
+                return [];
+            }
+        };
+        $service = new class extends BxPaymentSubscriptions {
+            public function __construct() {}
+            public function lookup($provider)
+            {
+                $this->_oModule = new class($provider) {
+                    public $_oDb;
+                    public function __construct(private $provider) { $this->_oDb = $this; }
+                    public function getObjectProvider($name, $seller) { return $this->provider; }
+                    public function getSubscription($conditions)
+                    {
+                        return [['provider' => 'credits', 'seller_id' => 1, 'pending_id' => 1, 'customer_id' => 'c', 'subscription_id' => 's']];
+                    }
+                };
+                return $this->serviceGetSubscriptionsInfo(['subscription_id' => 's'], true)[0]['remote_lookup'];
+            }
+        };
+        $this->assertFalse($service->lookup($local));
+        $this->assertTrue($service->lookup($remote));
+    }
+
+    public function testLocalCreditsAndConfirmedCancellationCanExpire(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        $end = time() - 8 * 86400;
+        $this->due($end);
+        $rows = $this->licenses();
+        $this->db->updateLicense(['unpaid' => $end], ['id' => $rows[0]['id']]);
+        $rows = $this->licenses();
+        foreach ($rows as $row) {
+            if ($row['unpaid'])
+                $this->cron->sync($row, [], 'credits', false);
+            else
+                $this->cron->sync($row, ['status' => 'canceled', 'payment_unpaid' => null], 'chargebee_v3');
+        }
+        $this->assertCount(0, $this->licenses());
+    }
+
+    public function testLoweringReserveDoesNotPostponeChecksAndRecoveryKeepsPaidTime(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        $this->due(time() - 10);
+        setParam('bx_market_recurring_reserve', '1');
+        $rows = $this->licenses();
+        $due = $this->db->getDueLicenses(min(array_column($rows, 'id')) - 1);
+        $this->assertContains($rows[0]['id'], array_column($due, 'id'));
+        $end = time() + 86400;
+        $this->db->updateLicense(['paid_until' => $end, 'unpaid' => time()], ['order' => $this->order]);
+        foreach ($this->licenses() as $row)
+            $this->cron->sync($row, ['status' => 'active', 'payment_unpaid' => false, 'cperiod_end' => $end - 60]);
+        foreach ($this->licenses() as $row) {
+            $this->assertSame(0, (int)$row['unpaid']);
+            $this->assertSame($end, (int)$row['paid_until']);
+        }
+    }
+
+    public function testLegacyRenewalCannotUnderflowOrLoseSixDays(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        setParam('bx_market_recurring_reserve', '10');
+        $now = time();
+        $rows = $this->licenses();
+        foreach ([0, $now + 4 * 86400] as $i => $expiry)
+            $this->db->updateLicense(['expired' => $expiry, 'paid_until' => 0], ['id' => $rows[$i]['id']]);
+        $this->assertTrue($this->db->prolongLicense($this->buyer, $this->product, 2, $this->order, 'test', 'recurring', 'month'));
+        foreach ($this->licenses() as $row) {
+            $this->assertGreaterThanOrEqual($now + 27 * 86400, (int)$row['paid_until']);
+            $this->assertSame(10 * 86400, $row['expired'] - $row['paid_until']);
+        }
+    }
+
+    public function testCatalogDoesNotAdvertiseSuspendedOrExpiredAccess(): void
+    {
+        $this->market->expects($this->never())->method('sendUnpaidNotice');
+        $this->db->query("INSERT INTO bx_market_products SET author=5, name=:name, title='Test', price_recurring=5, added=UNIX_TIMESTAMP()", ['name' => $this->order]);
+        $id = (int)$this->db->lastId();
+        try {
+            $this->db->updateLicense(['product_id' => $id], ['order' => $this->order]);
+            $filters = ['client' => $this->buyer, 'key' => '', 'include_by' => 'id', 'include_values' => [$id]];
+            foreach ([[0, time() + 600, true], [time(), time() + 600, false], [0, time() - 600, false]] as [$unpaid, $expiry, $valid]) {
+                $this->db->updateLicense(['unpaid' => $unpaid, 'expired' => $expiry], ['order' => $this->order]);
+                $latest = $this->db->getContentInfoBy(['type' => 'latest'] + $filters);
+                $this->assertCount(1, $latest);
+                $this->assertSame($valid, (bool)$latest[0]['purchased_on']);
+                $this->assertCount((int)$valid, $this->db->getContentInfoBy(['type' => 'purchased'] + $filters));
+            }
+        } finally {
+            $this->db->query('DELETE FROM bx_market_products WHERE id=:id', ['id' => $id]);
+        }
     }
 
     public function testConfirmedExpiryDoesNotRestartTheReserve(): void

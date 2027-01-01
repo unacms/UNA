@@ -9,4 +9,4 @@ foreach (['bx_market_licenses', 'bx_market_licenses_deleted'] as $sTable) {
     BxDolMigrationsHelper::addColumn($sTable, 'unpaid', 'int(11) unsigned NOT NULL DEFAULT 0 AFTER `paid_until`');
 }
 BxDolMigrationsHelper::addIndex('bx_market_licenses', 'buyer_unpaid', ['profile_id', 'unpaid']);
-BxDolMigrationsHelper::addIndex('bx_market_licenses', 'renewal', ['type', 'expired']);
+BxDolMigrationsHelper::addIndex('bx_market_licenses', 'renewal', ['type', 'paid_until', 'expired']);

@@ -1646,7 +1646,7 @@ class BxMarketModule extends BxBaseModTextModule
             return;
 
         sendMailTemplate('bx_market_unpaid', 0, $iBuyer, [
-            'deadline' => bx_time_js($iDeadline, BX_FORMAT_DATE_TIME, true),
+            'deadline' => $oPayment->_oConfig->formatDateTime($iDeadline) . ' UTC',
             'subscriptions_url' => $oPayment->_oConfig->getUrl('URL_SUBSCRIPTIONS')
         ], BX_EMAIL_NOTIFY, true);
     }

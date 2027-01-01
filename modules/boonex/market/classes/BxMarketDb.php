@@ -59,16 +59,17 @@ class BxMarketDb extends BxBaseModTextDb
     	$sFieldsClause .= " `te`.`" . $CNF['FIELD_PACKAGE'] . "` AS `file_id`, `tf`.`file_name` AS `file_name`, `tfe`.`version` AS `file_version`, ";
     	$sJoinClause .= " LEFT JOIN `" . $CNF['TABLE_FILES2ENTRIES'] . "` AS `tfe` ON `te`.`" . $CNF['FIELD_ID'] . "`=`tfe`.`content_id` AND `te`.`" . $CNF['FIELD_PACKAGE'] . "`=`tfe`.`file_id` LEFT JOIN `" . $CNF['TABLE_FILES'] . "` AS `tf` ON `te`.`" . $CNF['FIELD_PACKAGE'] . "`=`tf`.`id` ";
 
+        $sActiveLicense = " AND `tl`.`unpaid` = 0 AND (`tl`.`expired` = 0 OR `tl`.`expired` > UNIX_TIMESTAMP()) ";
     	//--- Add license checking for Public listings if Client is specified.
     	if(in_array($aParams['type'], array('latest', 'popular', 'featured', 'category', 'tag', 'vendor', 'keyword')) && isset($aParams['client']) && (int)$aParams['client'] != 0) {
     	    //--- Direct license purchase for a product
-    	    $sLicDir = $this->prepareAsString("SELECT `tl`.`added` FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` WHERE `tl`.`product_id`=`te`.`" . $CNF['FIELD_ID'] . "` AND `tl`.`profile_id`=? AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") LIMIT 1", (int)$aParams['client'], $aParams['key']);
+            $sLicDir = $this->prepareAsString("SELECT `tl`.`added` FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` WHERE `tl`.`product_id`=`te`.`" . $CNF['FIELD_ID'] . "` AND `tl`.`profile_id`=? " . $sActiveLicense . " AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") LIMIT 1", (int)$aParams['client'], $aParams['key']);
 
     	    //--- License got with package purchase
     	    $oConnnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTION_SUBENTRIES']);
             $aConnectionSql = $oConnnection->getConnectedInitiatorsAsSQLPartsMultiple('tl', 'product_id', 'te', $CNF['FIELD_ID']);
 
-    	    $sLicPack = $this->prepareAsString("SELECT `tl`.`added` FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` " . $aConnectionSql['join'] . " WHERE 1 " . $aConnectionSql['where'] . " AND `tl`.`profile_id`=? AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") LIMIT 1", (int)$aParams['client'], $aParams['key']);
+            $sLicPack = $this->prepareAsString("SELECT `tl`.`added` FROM `" . $CNF['TABLE_LICENSES'] . "` AS `tl` " . $aConnectionSql['join'] . " WHERE 1 " . $aConnectionSql['where'] . " AND `tl`.`profile_id`=? " . $sActiveLicense . " AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") LIMIT 1", (int)$aParams['client'], $aParams['key']);
 
     		$sFieldsClause .= " ((" . $sLicDir . ") OR (" . $sLicPack . ")) AS `purchased_on`, ";
     	}
@@ -218,7 +219,7 @@ class BxMarketDb extends BxBaseModTextDb
                     else
                         $sJoinClause .= " LEFT JOIN `" . $CNF['TABLE_LICENSES'] . "` AS `tl` ON `te`.`" . $CNF['FIELD_ID'] . "`=`tl`.`product_id` ";
 
-                    $sWhereClause .= $this->prepareAsString(" AND `tl`.`profile_id`=? AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") ", (int)$aParams['client'], $aParams['key']);
+                    $sWhereClause .= $this->prepareAsString(" AND `tl`.`profile_id`=? " . $sActiveLicense . " AND (`tl`.`domain`=?" . (empty($aParams['key_assigned']) ? " OR `tl`.`domain`=''" : "") . ") ", (int)$aParams['client'], $aParams['key']);
                     $sGroupClause .= "`te`.`" . $CNF['FIELD_ID'] . "`";
                     $sOrderClause = "`tl`.`added` " . (isset($aParams['order_way']) ? $aOrderWay[$aParams['order_way']] : "DESC");
                     break;
@@ -553,8 +554,8 @@ class BxMarketDb extends BxBaseModTextDb
     public function getDueLicenses($iAfter)
     {
         return $this->getAll("SELECT * FROM `" . $this->_oConfig->CNF['TABLE_LICENSES'] . "`
-            WHERE `type` = :recurring AND `expired` > 0 AND `expired` <= UNIX_TIMESTAMP() + :reserve
-            AND `id` > :after AND `paid_until` <= UNIX_TIMESTAMP() ORDER BY `id` LIMIT 100",
+            WHERE `type` = :recurring AND `expired` > 0 AND `id` > :after
+            AND `paid_until` <= UNIX_TIMESTAMP() AND (`paid_until` > 0 OR `expired` <= UNIX_TIMESTAMP() + :reserve) ORDER BY `id` LIMIT 100",
             ['recurring' => BX_MARKET_LICENSE_TYPE_RECURRING, 'reserve' => $this->getLicenseReserve(), 'after' => (int)$iAfter]);
     }
 
@@ -619,7 +620,7 @@ class BxMarketDb extends BxBaseModTextDb
         // Advance the paid period itself. Adding a calendar month to the deadline can drift across February.
         $iReserve = $this->getLicenseReserve();
         $sQuery = $this->prepare("UPDATE `" . $CNF['TABLE_LICENSES'] . "` SET
-            `paid_until` = UNIX_TIMESTAMP(DATE_ADD(FROM_UNIXTIME(IF(`paid_until`, `paid_until`, `expired` - ?)), " . $this->_aRecurringDurations[$sDuration] . ")),
+            `paid_until` = UNIX_TIMESTAMP(DATE_ADD(FROM_UNIXTIME(IF(`paid_until`, `paid_until`, GREATEST(UNIX_TIMESTAMP(), CAST(`expired` AS SIGNED) - ?))), " . $this->_aRecurringDurations[$sDuration] . ")),
             `expired` = `paid_until` + ?, `unpaid` = 0, `expired_notif` = 0
             WHERE `profile_id` = ? AND `product_id` = ? AND `order` = ? AND `type` = ?
             LIMIT ?", $iReserve, $iReserve, $iProfileId, $iProductId, $sOrder, $sType, (int)$iCount);
