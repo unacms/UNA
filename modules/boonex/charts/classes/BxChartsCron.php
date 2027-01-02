@@ -92,6 +92,8 @@ class BxChartsCron extends BxDolCron
     {
         $this->_oModule->_oDb->clearMostFollowedProfiles();
         $aModules = array_keys($this->_oModule->serviceGetProfileModules());
+        $aModulesDisabled = explode(',', getParam('bx_charts_chart_most_followed_profiles_modules_disabled'));
+        $aModules = array_diff($aModules, $aModulesDisabled);
         foreach($aModules as $sProfileModule){
             $this->_oModule->_oDb->saveMostFollowedProfiles($sProfileModule);
         }
