@@ -31,6 +31,8 @@
 	<string name="_bx_polls_form_entry_input_sys_subentries"><![CDATA[Ответы]]></string>
     <string name="_bx_polls_form_entry_input_subentries"><![CDATA[Ответы]]></string>
     <string name="_bx_polls_form_entry_input_subentries_err"><![CDATA[Голосование должно иметь как минимум 2 не пустых ответа.]]></string>
+    <string name="_bx_polls_form_entry_input_subentries_weight"><![CDATA[Баллы за голос]]></string>
+    <string name="_bx_polls_form_entry_input_subentries_weight_err"><![CDATA[Выберите значение от -5 до +5 для каждого ответа. Баллы за ответ, за который уже проголосовали, изменить нельзя.]]></string>
     <string name="_bx_polls_form_entry_input_subentries_add"><![CDATA[Добавить ещё]]></string>    
 	<string name="_bx_polls_form_entry_input_sys_delete_confirm"><![CDATA[Удалить подтверждение]]></string>
 	<string name="_bx_polls_form_entry_input_delete_confirm"><![CDATA[Я уверен(а), что хочу удалить это голосование]]></string>
@@ -261,6 +263,8 @@
     <string name="_bx_polls_txt_subentry_vote_counter_few"><![CDATA[{0} голоса]]></string>
     <string name="_bx_polls_txt_subentry_vote_counter_one"><![CDATA[{0} голос]]></string>
     <string name="_bx_polls_txt_subentry_vote_percent"><![CDATA[({0}%)]]></string>
+    <string name="_bx_polls_txt_total_points"><![CDATA[Всего баллов: {0}]]></string>
+    <string name="_bx_polls_txt_vote_points"><![CDATA[Баллы: {0}]]></string>
     <string name="_bx_polls_msg_public_voting"><![CDATA[Это публичное голосование, ваш выбор будет виден другим.]]></string>
 
     <string name="_bx_polls_txt_msg_status_hidden"><![CDATA[Данное голосование было скрыто.]]></string>

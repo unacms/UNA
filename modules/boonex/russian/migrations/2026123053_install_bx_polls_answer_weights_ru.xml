@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Polls">
+    <string_add name="_bx_polls_form_entry_input_subentries_weight"><![CDATA[Баллы за голос]]></string_add>
+    <string_add name="_bx_polls_form_entry_input_subentries_weight_err"><![CDATA[Выберите значение от -5 до +5 для каждого ответа. Баллы за ответ, за который уже проголосовали, изменить нельзя.]]></string_add>
+    <string_add name="_bx_polls_txt_vote_points"><![CDATA[Баллы: {0}]]></string_add>
+    <string_add name="_bx_polls_txt_total_points"><![CDATA[Всего баллов: {0}]]></string_add>
+</resources>
