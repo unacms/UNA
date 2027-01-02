@@ -565,6 +565,19 @@ class BxBaseServiceAccount extends BxDol
         return $aResult;
     }
 
+    /** Sign-in methods registered by installed modules, for the Account settings in Studio. */
+    public function serviceGetConnectNewsProviders(): array
+    {
+        $aAuths = array_column(BxDolAccountQuery::getInstance()->getAuthTypes(), 'Name', 'Name');
+        $aChoices = [];
+        foreach (BxDolModuleQuery::getInstance()->getModules() as $aModule) {
+            if ($aModule['enabled'] && isset($aAuths[$aModule['name']])) {
+                $aChoices[] = ['key' => $aModule['name'], 'value' => $aModule['title']];
+            }
+        }
+        return $aChoices;
+    }
+
     /**
      * Choices of "Who can join" (sys_account_join) in Studio > Settings > Account. Invitation only adds the
      * Invitations app when it isn't there yet (BxDolStudioFormCheckerHelper::checkJoinMode).

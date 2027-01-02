@@ -19,6 +19,8 @@ class BxCidaasConAlerts extends BxBaseModConnectAlerts
 
     public function response($o)
     {
+        parent::response($o);
+
         if ($o->sUnit == 'account' && $o->sAction == 'logout') {
             bx_srv('bx_cidaascon', 'logout');
         }
