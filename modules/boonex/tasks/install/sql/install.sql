@@ -883,13 +883,13 @@ INSERT INTO `sys_form_pre_lists`(`key`, `title`, `module`, `use_for_sets`) VALUE
 ('bx_tasks_estimates', '_bx_tasks_pre_lists_estimates', 'bx_tasks', '0');
 
 INSERT INTO `sys_form_pre_values`(`Key`, `Value`, `Order`, `LKey`, `LKey2`) VALUES
-('bx_tasks_estimates', '', 0, '_sys_please_select', ''),
-('bx_tasks_estimates', '2', 1, '_bx_tasks_estimate_2', ''),
-('bx_tasks_estimates', '4', 1, '_bx_tasks_estimate_4', ''),
-('bx_tasks_estimates', '8', 1, '_bx_tasks_estimate_8', ''),
-('bx_tasks_estimates', '16', 1, '_bx_tasks_estimate_16', ''),
-('bx_tasks_estimates', '32', 1, '_bx_tasks_estimate_32', ''),
-('bx_tasks_estimates', '64', 1, '_bx_tasks_estimate_64', '');
+('bx_tasks_estimates', '', 1000, '_sys_please_select', ''),
+('bx_tasks_estimates', '2', 2000, '_bx_tasks_estimate_2', ''),
+('bx_tasks_estimates', '4', 3000, '_bx_tasks_estimate_4', ''),
+('bx_tasks_estimates', '8', 4000, '_bx_tasks_estimate_8', ''),
+('bx_tasks_estimates', '16', 5000, '_bx_tasks_estimate_16', ''),
+('bx_tasks_estimates', '32', 6000, '_bx_tasks_estimate_32', ''),
+('bx_tasks_estimates', '64', 7000, '_bx_tasks_estimate_64', '');
 
 INSERT INTO `sys_form_pre_lists`(`key`, `title`, `module`, `use_for_sets`) VALUES
 ('bx_tasks_states', '_bx_tasks_pre_lists_states', 'bx_tasks', '0');

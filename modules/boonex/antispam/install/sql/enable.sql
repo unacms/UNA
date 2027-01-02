@@ -187,8 +187,8 @@ INSERT INTO `sys_form_pre_lists`(`module`, `key`, `title`, `use_for_sets`) VALUE
 ('bx_antispam', 'bx_antispam_ip_table_actions', '_bx_antispam_data_list_ip_table_actions', 0);
 
 INSERT INTO `sys_form_pre_values`(`Key`, `Value`, `LKey`, `LKey2`, `Order`) VALUES 
-('bx_antispam_ip_table_actions', 'allow', '_bx_antispam_ip_allow', '', 0),
-('bx_antispam_ip_table_actions', 'deny', '_bx_antispam_ip_deny', '', 0);
+('bx_antispam_ip_table_actions', 'allow', '_bx_antispam_ip_allow', '', 1000),
+('bx_antispam_ip_table_actions', 'deny', '_bx_antispam_ip_deny', '', 2000);
 
 -- form: IP table add/edit
 
