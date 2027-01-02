@@ -39,6 +39,7 @@ ICONS = [
     ('modules/boonex/decorous/template/images/icons/std-icon.svg', 'decorous', 'purple', 'panels-top-left', 80),
     ('modules/boonex/editor/template/images/icons/std-icon.svg', 'editor', 'gray', 'text-initial', 80),
     ('modules/boonex/lucid/template/images/icons/std-icon.svg', 'lucid', 'purple', 'layout-panel-top', 80),
+    ('modules/boonex/guides/template/images/icons/std-icon.svg', 'guides', 'green', 'book-open-text', 80),
     ('modules/boonex/mapshow/template/images/icons/std-icon.svg', 'mapshow', 'green', 'map', 80),
     ('modules/boonex/podcasts/template/images/icons/std-icon.svg', 'podcasts', 'green', 'podcast', 80),
     ('modules/boonex/media/template/images/icons/std-icon.svg', 'media', 'gray', 'images', 80),

@@ -19,7 +19,6 @@ class SearchTabsOffTest extends TestCase
 
             $sModuleDir = dirname($sFile, 3);
             foreach ($aMatches as $a) {
-                $iFound++;
                 // the module of a file that names itself `@sName`
                 if ($a[2] === '@sName' && preg_match("/SET @sName = '(bx_[a-z_]+)'/", $sSql, $aName))
                     $a[2] = $aName[1];
@@ -30,6 +29,15 @@ class SearchTabsOffTest extends TestCase
                 $sApp = @file_get_contents($sModuleDir . '/install/sql/enable-app.sql');
                 $this->assertStringNotContainsString("`name`='" . $a[3] . "'", (string)$sApp, $a[3] . ' is not turned on for the apps');
 
+                // A new app has no RC4 installation or folded RC5 update to check.
+                $sDir = dirname($sFile, 3);
+                if (!glob($sDir . '/migrations/*_baseline_15_0_0_rc5*')) {
+                    $this->assertDirectoryDoesNotExist(__DIR__ . '/../../fixtures/rc5/modules/boonex/' . basename($sDir));
+                    $this->assertSame([], glob($sDir . '/updates/*/install/config.php'));
+                    continue;
+                }
+
+                $iFound++;
                 $sMigration = @file_get_contents(__DIR__ . '/../../fixtures/rc5/modules/boonex/' . basename($sModuleDir) . '/migrations/2026112595_search_tab_off.sql');
                 $this->assertIsString($sMigration, $a[3] . ': migration');
                 $this->assertStringContainsString("SET `active` = 0 WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `name` = '" . $a[3] . "' AND `active` = 1;", $sMigration);

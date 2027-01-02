@@ -1,0 +1,14 @@
+bx-guide-reader {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+bx-guide-reader > nav[hidden],
+bx-guide-reader > div > button[hidden],
+bx-guide-reader:not(:defined) > div:has(> progress) {
+    display: none;
+}
+
+bx-guide-reader [data-guide-anchor] {
+    scroll-margin-block-start: calc(var(--bx-header-height, 0px) + var(--bx-title-gap, 1em));
+}
