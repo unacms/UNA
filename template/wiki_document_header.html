@@ -1,0 +1,12 @@
+<header class="bx-wiki-document-header bx-def-margin-bottom">
+    <div class="flex items-center gap-3">
+        <bx_if:icon><img class="bx-def-thumb-size flex-none object-contain" alt="" src="__url__" referrerpolicy="no-referrer" /></bx_if:icon>
+        <h1 class="bx-def-h1 min-w-0">__title__</h1>
+    </div>
+    <bx_if:description><p class="bx-def-font-grayed">__text__</p></bx_if:description>
+    <div class="flex flex-wrap items-center gap-2 bx-def-font-small">
+        <bx_repeat:badges><span class="bx-def-color-bg-hl bx-def-round-corners bx-def-padding-thd">__text__</span></bx_repeat:badges>
+        <bx_if:packageName><code>__text__</code></bx_if:packageName>
+        <bx_if:source><a class="min-w-0" href="__url__" rel="ugc nofollow">__url__</a></bx_if:source>
+    </div>
+</header>

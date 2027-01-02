@@ -104,3 +104,8 @@ html .stackedit-container {
 .markdown-body a[title="#"]:after {
     content:"#";
 }
+
+.bx-wiki-document-header,
+.bx-wiki-document-header :is(h1, a, span, code, p) {
+    overflow-wrap: anywhere;
+}
