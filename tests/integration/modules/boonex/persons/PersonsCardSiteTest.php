@@ -5,9 +5,8 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * A person's card on the site (the gallery unit, unit_with_cover.html) is drawn as the apps draw it
  * (modules/base/profile/template/unit_card.html, css/unit_card.css; NEO: components/units/content-list/bx-persons.js):
- * a square picture, the name, the friends and followers, then two buttons at most, the first one the main one. A card
- * with no action to offer opens the profile ("View profile"), and the viewer's own card says "You" in a slot of a
- * button's size.
+ * a square picture, the name, the friends and followers, then two buttons at most, the first one the main one. The
+ * active profile gets owner actions, falling back to "You" when both are disabled.
  *
  * The other person is any active one that isn't the test admin's; a site without one skips those cases.
  */
@@ -62,9 +61,18 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
     }
 
     /** The card of the person with that content id, as the gallery draws it. */
-    protected function card(int $iContentId): string
+    protected function card(int $iContentId, bool $bDisableOwner = false): string
     {
         unset($GLOBALS['bxDolClasses']['BxDolMenu!' . self::MENU]);
+        if($bDisableOwner) {
+            $oMenu = BxDolMenu::getObjectInstance(self::MENU);
+            $aObject = $this->bxGetProtected($oMenu, '_aObject', BxDolMenu::class);
+            $aObject['menu_items'] = $this->bxGetProtected($oMenu, '_oQuery', BxDolMenu::class)->getMenuItems();
+            foreach(['edit-persons-profile', 'persons-profile-friends'] as $sName)
+                $aObject['menu_items'][$sName]['active'] = 0;
+
+            $this->bxSetProtected($oMenu, '_aObject', $aObject, BxDolMenu::class);
+        }
 
         $oModule = BxDolModule::getInstance('bx_persons');
         $aData = $oModule->_oDb->getContentInfoById($iContentId);
@@ -295,7 +303,7 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
         $this->assertStringNotContainsString('bx-conn-counter-profiles', $sCard);
     }
 
-    public function testOwnCardOpensTheProfileAndSaysYou(): void
+    public function testOwnCardHasTwoLinksAndFallsBackToYouWhenDisabled(): void
     {
         $this->assertGreaterThan(0, $this->_iProfileId, 'The test admin has no profile.');
 
@@ -308,12 +316,18 @@ class PersonsCardSiteTest extends BxDolIntegrationTestCase
 
         $sCard = $this->card((int)$oProfile->getContentId());
 
-        // "You" stays; no "View profile" button repeats the name's link.
+        $this->assertSame(2, substr_count($sCard, 'bx-menu-item-button '));
+        $this->assertStringContainsString('bx-menu-item-edit-persons-profile bx-menu-item-button bx-menu-item-button-first', $sCard);
+        $this->assertStringContainsString('bx-menu-item-persons-profile-friends bx-menu-item-button', $sCard);
+        $this->assertStringContainsString('aria-label="' . bx_html_attribute(_t('_Edit')) . '"', $sCard);
+        $this->assertStringNotContainsString('bx-base-pofile-card-you', $sCard);
+
+        $sCard = $this->card((int)$oProfile->getContentId(), true);
         $this->assertStringContainsString('bx-base-pofile-card-view', $sCard);
         $this->assertStringNotContainsString('<u>' . _t('_sys_profile_unit_view') . '</u>', $sCard);
         $this->assertStringContainsString('bx-base-pofile-card-you', $sCard);
         $this->assertStringContainsString(_t('_sys_profile_unit_you'), $sCard);
-        $this->assertStringNotContainsString('bx-menu-item-button', $sCard, 'No action on the viewer\'s own card.');
+        $this->assertStringNotContainsString('bx-menu-item-button', $sCard, 'Disabled owner actions stay hidden.');
     }
 
     public function testGuestCardOpensTheProfile(): void

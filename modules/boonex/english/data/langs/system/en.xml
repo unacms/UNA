@@ -4549,7 +4549,7 @@
     <string name="_sys_menu_item_title_system_sm_comments"><![CDATA[Comments]]></string>
     <string name="_sys_menu_item_title_system_sm_actions"><![CDATA[Actions]]></string>
     <string name="_sys_menu_item_title_system_sm_befriend"><![CDATA[Add friend]]></string>
-    <string name="_sys_menu_item_title_system_sm_unfriend"><![CDATA[Remove Friend]]></string>
+    <string name="_sys_menu_item_title_system_sm_unfriend"><![CDATA[Unfriend]]></string>
     <string name="_sys_menu_item_title_system_sm_join_paid"><![CDATA[Pay & join]]></string>
     <string name="_sys_menu_item_title_system_sm_join"><![CDATA[Join]]></string>
     <string name="_sys_menu_item_title_system_sm_leave"><![CDATA[Leave]]></string>

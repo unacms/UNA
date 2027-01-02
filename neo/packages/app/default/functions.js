@@ -5,7 +5,7 @@ import { normalizeTiers, responsiveClasses } from 'app/lib/responsive-classes'
 import { withoutHiddenOn } from 'app/lib/hidden-on'
 import { FLUSH_LIST_MODULES } from 'app/components/units/flush-list'
 import { isUnifiedCardListEndpoint, resolveLayoutForList } from 'app/lib/list-layout'
-import { getUnitActionNames, getUnitViewAction, isProfileUnitModule, pickUnitActions } from 'app/lib/unit-actions'
+import { getUnitActionNames, getUnitViewAction, isProfileUnitModule, isUnitLinkAction, pickUnitActions } from 'app/lib/unit-actions'
 import { components } from 'app/components/registry';
 import { settingsLayout } from 'app/settings/layout'
 import i18n from 'i18next'
@@ -211,8 +211,11 @@ export function getUnitMenuItems(unitType, data, handleClick, t, moduleName, opt
         : null;
     const actions = pickUnitActions(data.meta.items, getUnitActionNames(unitType, moduleName), ownButton);
 
-    let primary = actions.primary;
-    let secondary = actions.secondary;
+    const withNavigation = (item) => isUnitLinkAction(item)
+        ? { ...item, onPress: (event) => handleClick(event, item.link) }
+        : item;
+    let primary = withNavigation(actions.primary);
+    let secondary = withNavigation(actions.secondary);
     if (!primary && data.guest_card?.show_view !== false) {
         const view = getUnitViewAction(moduleName);
         primary = {
