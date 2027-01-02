@@ -288,4 +288,22 @@ class AppointmentsTest extends BxDolIntegrationTestCase
         $this->bxBecomeGuest();
         $this->bxLoginAsAdmin();
     }
+
+    public function testEmptyPageReversesAtTheVisibleBoundary(): void
+    {
+        $this->fixture->offer($this->service, $this->provider, $this->start, $this->start + 60);
+        $slot = $this->fixture->slot($this->service);
+        $this->loginAsClient();
+        $cursor = $this->start . '.' . $slot['id'];
+        $params = [];
+        $label = htmlspecialchars($this->service);
+        foreach (['after' => 'prev', 'before' => 'next'] as $direction => $link) {
+            $_GET = [$direction => $cursor] + $params;
+            $empty = $this->module->serviceAppointments();
+            $this->assertStringNotContainsString($label, $empty);
+            $this->assertSame(1, preg_match('/href="([^"]+)" rel="' . $link . '"/', $empty, $match));
+            parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+            $this->assertStringContainsString($label, $this->module->serviceAppointments());
+        }
+    }
 }

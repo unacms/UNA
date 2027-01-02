@@ -111,6 +111,10 @@ class BxAppointmentsModule extends BxDolModule
         }
         $back = $back && $cursor;
         $hasPrevious = (bool)$cursor;
+        // A direction change on an empty page must include the last visible slot.
+        if ($cursor && ($_GET['include'] ?? '') === '1') {
+            $cursor['id'] += $back ? 1 : -1;
+        }
         $items = [];
         $allowed = [];
         $rejected = [];
@@ -140,11 +144,22 @@ class BxAppointmentsModule extends BxDolModule
             $items = array_reverse($items);
         }
         $keyFor = fn($row) => $row['starts'] . '.' . $row['id'];
-        $first = $items ? $keyFor(reset($items)) : $key;
-        $last = $items ? $keyFor(end($items)) : $key;
-        $resume = !$remaining ? $this->continuation($cursor) : '';
-        $previous = ($back ? $more || $resume : $hasPrevious) ? ['before' => ($back && $resume ? $resume : $first)] : [];
-        $next = ($back ? $hasPrevious : $more || $resume) ? ['after' => (!$back && $resume ? $resume : $last)] : [];
+        $previous = [];
+        if ($hasPrevious) {
+            $edge = $back ? end($items) : reset($items);
+            $previous = [$back ? 'after' : 'before' => $edge ? $keyFor($edge) : $key];
+            if (!$edge) {
+                $previous['include'] = 1;
+            }
+        }
+        $next = [];
+        if ($more || !$remaining) {
+            $edge = $back ? reset($items) : end($items);
+            $next = [$back ? 'before' : 'after' => $more ? $keyFor($edge) : $this->continuation($cursor)];
+        }
+        if ($back) {
+            [$previous, $next] = [$next, $previous];
+        }
         return $this->_oTemplate->listing($items, $viewer, 'open', $previous, $next, $canBook);
     }
 
