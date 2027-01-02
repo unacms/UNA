@@ -94,10 +94,35 @@ class BxStoriesDb extends BxBaseModTextDb
 
     public function getMediaListByContentId($iContentId, $iLimit = false)
     {
+        $sQuery = $this->mediaQuery((int)$iContentId);
+        if ((int)$iLimit > 0) {
+            $sQuery .= $this->prepareAsString(" LIMIT ?", (int)$iLimit);
+        }
+
+        return $this->getAll($sQuery);
+    }
+
+    // One ordered preview for each visible story. Do not fetch the entire gallery for a card.
+    public function getStoryPreviews(array $aIds)
+    {
+        $aQueries = [];
+        foreach (array_unique(array_map('intval', $aIds)) as $iId) {
+            if ($iId > 0) {
+                $aQueries[] = '(' . $this->mediaQuery($iId) . ' LIMIT 1)';
+            }
+        }
+
+        return $aQueries ? $this->getAllWithKey(implode(' UNION ALL ', $aQueries), 'content_id') : [];
+    }
+
+    public function getAdjacentMedia(array $aCurrent, bool $bNext)
+    {
+        return $this->getRow($this->mediaQuery($aCurrent['content_id'], $aCurrent, $bNext) . ' LIMIT 1');
+    }
+
+    private function mediaQuery($iContentId, array $aCurrent = [], bool $bNext = true)
+    {
         $CNF = &$this->_oConfig->CNF;
-
-        $aBindings = ['id' => $iContentId];
-
         $sSelectClause = "`f2e`.*";
         $sJoinClause = "";
         $sOrderClause = "`f2e`.`order`";
@@ -105,20 +130,17 @@ class BxStoriesDb extends BxBaseModTextDb
         if($CNF['PARAM_ORDER_BY_GHOSTS']) {
             $sSelectClause .= ", `g`.`order` as `gorder`";
             $sJoinClause .= $this->prepareAsString("INNER JOIN `sys_storage_ghosts` AS `g` ON `g`.`id`=`f2e`.`file_id` AND `g`.`content_id`=`f2e`.`content_id` AND `g`.`object`=?", $CNF['OBJECT_STORAGE']);
-            $sOrderClause = "`gorder` ASC";
+            $sOrderClause = "`g`.`order`";
         }
-
-        if($sOrderClause)
-            $sOrderClause = "ORDER BY " . $sOrderClause;
-
-        $sLimitQuery = '';
-        if((int)$iLimit) {
-            $aBindings['limit'] = (int)$iLimit;
-
-            $sLimitQuery = ' LIMIT :limit';
+        $sWhere = $this->prepareAsString(" WHERE `f2e`.`content_id` = ?", (int)$iContentId);
+        if ($aCurrent) {
+            $iPosition = (int)($CNF['PARAM_ORDER_BY_GHOSTS'] ? $aCurrent['gorder'] : $aCurrent['order']);
+            $sOperator = $bNext ? '>' : '<';
+            $sWhere .= $this->prepareAsString(" AND ($sOrderClause, `f2e`.`id`) $sOperator (?, ?)", $iPosition, (int)$aCurrent['id']);
         }
-
-        return $this->getAll("SELECT " . $sSelectClause . " FROM `" . $CNF['TABLE_ENTRIES_MEDIA'] . "` AS `f2e` " . $sJoinClause . " WHERE `f2e`.`content_id` = :id " . $sOrderClause . " " . $sLimitQuery, $aBindings);
+        $sDirection = $bNext ? 'ASC' : 'DESC';
+        return "SELECT " . $sSelectClause . " FROM `" . $CNF['TABLE_ENTRIES_MEDIA'] . "` AS `f2e` " . $sJoinClause
+            . $sWhere . " ORDER BY $sOrderClause $sDirection, `f2e`.`id` $sDirection";
     }
 
     public function getMediaBy($aParams = [])

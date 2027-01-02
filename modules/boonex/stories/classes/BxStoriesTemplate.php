@@ -180,6 +180,10 @@ class BxStoriesTemplate extends BxBaseModTextTemplate
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
 
+        if (bx_is_api()) {
+            return parent::entryText($aData, $sTemplateName);
+        }
+
         $aVars = $this->getTmplVarsText($aData);
         if(empty($aVars[$CNF['FIELD_TITLE']]) && empty($aVars[$CNF['FIELD_TEXT']]))
             return false;
@@ -190,6 +194,10 @@ class BxStoriesTemplate extends BxBaseModTextTemplate
     public function entryAttachments ($aData, $aParams = [])
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if (bx_is_api()) {
+            return $this->entryAttachmentsByStorage($CNF['OBJECT_STORAGE'], $aData, ['filter_field' => '']);
+        }
 
         return $this->getModule()->_serviceBrowse ('story', ['unit_view' => 'gallery', 'story_id' => $aData[$CNF['FIELD_ID']], 'author' => $aData[$CNF['FIELD_AUTHOR']]], BX_DB_PADDING_DEF, true, true, 'SearchResultMedia');
     }
@@ -218,8 +226,12 @@ class BxStoriesTemplate extends BxBaseModTextTemplate
             ]);
         }
 
+        if (!$aTmplsVarsMedia) {
+            return false;
+        }
+
         return BxTemplStudioFunctions::getInstance()->transBox($this->_oConfig->getHtmlIds('play_popup'), $this->parseHtmlByName('play.html', [
-            'width' => floor(100/count($aMediaList)),
+            'width' => floor(100/count($aTmplsVarsMedia)),
             'bx_repeat:media' => $aTmplsVarsMedia
         ]));
     }
@@ -321,6 +333,30 @@ class BxStoriesTemplate extends BxBaseModTextTemplate
             'title' => $sMediaTitle,
             'url' => $sUrl,
         );
+    }
+
+    // Navigation stays in the story authorized by actionGetSiblingMedia.
+    public function getNextPrevMedia($aMediaInfo, $bNext)
+    {
+        $aConfig = &$this->_oConfig->CNF;
+        $aRow = $this->getModule()->_oDb->getAdjacentMedia($aMediaInfo, $bNext);
+        if (!$aRow) {
+            return false;
+        }
+
+        $aVars = $this->mediaVars($aRow, $aConfig['OBJECT_IMAGES_TRANSCODER_BIG'], $aConfig['OBJECT_VIDEOS_TRANSCODERS']['poster']);
+        $aMedia = $aVars['bx_if:image']['content'] ?? [];
+        if (!$aMedia) {
+            $aMedia = $aVars['bx_if:video']['content'] ?? [];
+        }
+        if (!$aMedia) {
+            return false;
+        }
+
+        $aMedia['id'] = $aRow['id'];
+        $aMedia['title_js_string'] = bx_js_string($aMedia['title']);
+        $aMedia['html'] = $aMedia['video'] ?? '';
+        return $aMedia;
     }
 
     function getMediaTitle ($aMediaInfo)
