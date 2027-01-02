@@ -219,19 +219,12 @@ class BxPaymentCart extends BxBaseModPaymentCart
             'override_result' => &$sCartItemsResult,
         ]);
 
-        $sCiDsc = $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId));
-        if($sCartItemsResult === false) {            
-        if(strpos($sCartItems, $sCiDsc) !== false)
-                $sCartItemsResult = preg_replace_callback(
-                "/" . $this->_oModule->_oConfig->descriptorA2S(array(preg_quote($iSellerId, '/'), preg_quote($iModuleId, '/'), preg_quote($iItemId, '/'), '([0-9]+)')) . "/", function($aMatches) use($iSellerId, $iModuleId, $iItemId, $iItemCount) {
-                    return $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId, $aMatches[1] + $iItemCount));
-                },
-            	$sCartItems
-            );
-        else {
-            $sCartItem = $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId, $iItemCount));
-                $sCartItemsResult = empty($sCartItems) ? $sCartItem : $sCartItems . $this->_oModule->_oConfig->getDivider('DIVIDER_DESCRIPTORS') . $sCartItem;
-            }
+        $oConfig = $this->_oModule->_oConfig;
+        $sCiDsc = $oConfig->descriptorA2S([$iSellerId, $iModuleId, $iItemId]);
+        if ($sCartItemsResult === false) {
+            $sCartItemsResult = $this->_changeQuantity($sCartItems, $sCiDsc, $iItemCount);
+            if ($sCartItemsResult === false)
+                return ['code' => 1, 'message' => _t($CNF['T']['ERR_WRONG_DATA'])];
         }
 
         $aCartCustom = $aCart['customs'];
@@ -252,6 +245,42 @@ class BxPaymentCart extends BxBaseModPaymentCart
 	        //TODO: Update account submenu if it's needed.  
         	'content' => '' //$this->_oModule->_oTemplate->displayToolbarSubmenu($aInfo)
         );
+    }
+
+    /**
+     * A cart key is the complete seller, module and item triple. Keep any add-ons
+     * after the quantity intact, including when another key shares the same digits.
+     */
+    protected function _changeQuantity($sItems, $sKey, $iDelta)
+    {
+        $iDelta = filter_var($iDelta, FILTER_VALIDATE_INT);
+        if (!$iDelta || $iDelta > BX_DOL_INT_MAX)
+            return false;
+
+        $oConfig = $this->_oModule->_oConfig;
+        $aLines = $sItems === '' ? [] : $oConfig->descriptorsM2A($sItems, true);
+        foreach ($aLines as $i => $sLine) {
+            $aParts = $oConfig->descriptorS2A($sLine);
+            if ($oConfig->descriptorA2S(array_slice($aParts, 0, 3)) !== $sKey)
+                continue;
+
+            $iStored = filter_var($aParts[3] ?? null, FILTER_VALIDATE_INT);
+            if ($iStored === false || $iStored < 1)
+                return false;
+            $iQuantity = $iStored + $iDelta;
+            if ($iQuantity < 1 || $iQuantity > BX_DOL_INT_MAX)
+                return false;
+
+            $aParts[3] = $iQuantity;
+            $aLines[$i] = $oConfig->descriptorA2S($aParts);
+            return $oConfig->descriptorsA2S($aLines);
+        }
+
+        if ($iDelta < 1)
+            return false;
+
+        $aLines[] = $oConfig->descriptorA2S([$sKey, $iDelta]);
+        return $oConfig->descriptorsA2S($aLines);
     }
 
     /**
@@ -287,23 +316,18 @@ class BxPaymentCart extends BxBaseModPaymentCart
 
         $aCart = $this->_oModule->_oDb->getCartContent($iClientId);
 
-        $aCartCustom = $aCart['customs'];
-        if(!empty($iModuleId) && !empty($iItemId)) {
-            $sCiDsc = $this->_oModule->_oConfig->descriptorA2S(array($iSellerId, $iModuleId, $iItemId));
-            if(!empty($aCartCustom[$sCiDsc]))
-                unset($aCartCustom[$sCiDsc]);
-        }
-        else {
-            $aCiDscs = array_keys($aCartCustom);
-            foreach($aCiDscs as $sCiDsc)
-                if(strpos($sCiDsc, $iSellerId . '_') === 0)
-                    unset($aCartCustom[$sCiDsc]);
+        $oConfig = $this->_oModule->_oConfig;
+        $aLines = $oConfig->descriptorsM2A($aCart['items'], true);
+        $fnKeep = static function ($sLine) use ($oConfig, $iSellerId, $iModuleId, $iItemId) {
+            $aParts = $oConfig->descriptorS2A($sLine);
+            return $aParts[0] !== (string)$iSellerId
+                || ($iModuleId && ($aParts[1] ?? '') !== (string)$iModuleId)
+                || ($iItemId && ($aParts[2] ?? '') !== (string)$iItemId);
+        };
 
-            $iModuleId = $iItemId = '[0-9\-]+';
-        }
-
-        $aCart['items'] = trim(preg_replace("'" . $this->_oModule->_oConfig->descriptorA2S(array(preg_quote($iSellerId, "'"), preg_quote($iModuleId, "'"), preg_quote($iItemId, "'"), '[0-9]+:?')) . "'", "", $aCart['items']), ":");
-        $this->_oModule->_oDb->setCartItems($iClientId, $aCart['items'], $aCartCustom);
+        $sItems = $oConfig->descriptorsA2S(array_filter($aLines, $fnKeep));
+        $aCustoms = array_filter($aCart['customs'], $fnKeep, ARRAY_FILTER_USE_KEY);
+        $this->_oModule->_oDb->setCartItems($iClientId, $sItems, $aCustoms);
 
         $this->_oModule->alert('delete_from_cart', 0, 0, array(
             'seller_id' => $iSellerId,
