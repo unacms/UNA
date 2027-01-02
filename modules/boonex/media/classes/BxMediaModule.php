@@ -46,12 +46,15 @@ class BxMediaModule extends BxDolModule
         if(!$oUploader || !$oStorage)
             return;
 
+        if (!$iContentId)
+            $oUploader->setFormScope(bx_get('form_scope'));
+
         $iNewId = $this->_copyRecentFile($oStorage, $oUploader, $iFileId, $sSourceStorage, $iProfileId, $bPrivate, $iContentId);
 
         // a single file field keeps only the new file
         if($iNewId && !$bMultiple) {
             // only the member's files of this content: 0 is a new content, false would take every file
-            foreach($oStorage->getGhosts($iProfileId, $iContentId, false) as $aGhost) {
+            foreach($oStorage->getGhosts($iProfileId, $oUploader->getGhostFilter($iContentId), false) as $aGhost) {
                 if((int)$aGhost['id'] != $iNewId)
                     $oStorage->deleteFile($aGhost['id']);
             }
@@ -74,7 +77,9 @@ class BxMediaModule extends BxDolModule
             return 0;
         }
 
-        $iNewId = $aGhost['object'] == $oStorage->getObject() ? (int)$aGhost['id'] : (int)$oStorage->storeFileFromStorage(['id' => $iFileId, 'storage' => $aGhost['object']], $bPrivate, $iProfileId, $iContentId);
+        // A file selected from another pending form must remain available there.
+        $bScoped = !$iContentId && $oUploader->hasFormScope();
+        $iNewId = !$bScoped && $aGhost['object'] == $oStorage->getObject() ? (int)$aGhost['id'] : (int)$oStorage->storeFileFromStorage(['id' => $iFileId, 'storage' => $aGhost['object']], $bPrivate, $iProfileId, $iContentId);
         if(!$iNewId) {
             $oUploader->appendUploadErrorMessage(_t('_sys_uploader_err_msg', '', $oStorage->getErrorString()));
             return 0;
@@ -83,6 +88,9 @@ class BxMediaModule extends BxDolModule
         // storeFileFromStorage doesn't keep the content id: the uploader shows the ghosts of the content
         if($iContentId)
             $oStorage->updateGhostsContentId($iNewId, $iProfileId, $iContentId);
+
+        if ($bScoped)
+            $oUploader->recordUpload($oStorage, $iNewId);
 
         return $iNewId;
     }

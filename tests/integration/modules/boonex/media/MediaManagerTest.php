@@ -140,6 +140,21 @@ class MediaManagerTest extends BxDolIntegrationTestCase
         $this->assertSame('', ob_get_clean(), 'CopyFile does nothing for a GET.');
     }
 
+    public function testSameStorageCopyIntoANewFormKeepsTheOriginal(): void
+    {
+        $oStorage = BxDolStorage::getObjectInstance(self::STORAGE);
+        $iSource = $this->storeImage(self::STORAGE);
+        $oUploader = BxDolUploader::getObjectInstance('sys_html5', self::STORAGE, 'mmtest');
+        $oUploader->setFormScope('0123456789abcdef');
+        $oMethod = new ReflectionMethod($this->_oModule, '_copyRecentFile');
+        $iCopy = $oMethod->invoke($this->_oModule, $oStorage, $oUploader, $iSource, self::STORAGE, $this->_iProfileId, false, 0);
+        $this->assertGreaterThan(0, $iCopy);
+        $this->assertNotSame($iSource, $iCopy);
+        $this->_aFiles[] = [self::STORAGE, $iCopy];
+        $this->assertSame([$iCopy], array_keys($oUploader->getGhosts($this->_iProfileId, 'array')));
+        $this->assertNotEmpty($oStorage->getGhost($iSource));
+    }
+
     public function testSingleFileCopyKeepsFilesOfPublishedContent(): void
     {
         $this->bxLoginAsAdmin();

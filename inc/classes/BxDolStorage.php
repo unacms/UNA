@@ -939,7 +939,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
     /**
      * Get ghost/orphaned files for particular user.
      * @param $iProfileId profile id
-     * @param $mixedContent - int Content ID | array Content ID + Uploader ID | false to not consider content id at all
+     * @param $mixedContent - int Content ID | array [content ID, optional uploader ID, optional form_scope key] | false to not consider content id at all
      * @param $isCheckAllAccountProfiles get all files associated with all account profiles
      * @param $isAdmin if true, then don't check files ownership, it makes sense when $iContentId is provided, so it will return all files assiciated with content
      * @return array of arrays
@@ -993,11 +993,12 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
      * Update ghosts' uploader id.
      * @param $mixedFileIds array of file ids or just one file id
      * @param $iUploaderId uploader id
-     * @return true on success or false otherwise
+     * @param $sFormScope optional new-form field identifier, shared by its upload buttons
+     * @return number of affected rows or false on failure
      */
-    public function updateGhostsUploaderId($mixedFileIds, $iUploaderId)
+    public function updateGhostsUploaderId($mixedFileIds, $iUploaderId, $sFormScope = '')
     {
-        return $this->_oDb->updateGhostsUploaderId($mixedFileIds, $iUploaderId);
+        return $this->_oDb->updateGhostsUploaderId($mixedFileIds, $iUploaderId, $sFormScope);
     }
 
     /**

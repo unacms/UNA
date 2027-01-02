@@ -2321,6 +2321,17 @@ BLAH;
         $bInitGhosts = isset($aInput['init_ghosts']) && !$aInput['init_ghosts'] ? 0 : 1;
         $bInitReordering = empty($aInput['init_reordering']) ? 0 : 1;
 
+        // A retry reuses this field's uploads. Edits and explicitly configured restoration keep their own policy.
+        $sScope = '';
+        $sField = $aInput['name'] ?? '';
+        if ($sField && empty($aInput['content_id']) && !isset($aInput['init_ghosts'])) {
+            $aScopes = !empty($this->aParams['db']['submit_name']) && $this->isSubmitted() ? BxDolForm::getSubmittedValue('bx_upload_scope', $this->aFormAttrs['method'], $this->_aSpecificValues) : [];
+            $sScope = is_array($aScopes) ? ($aScopes[$sField] ?? '') : '';
+            $bInitGhosts = BxDolUploader::isFormScope($sScope);
+            if (!$bInitGhosts)
+                $sScope = bin2hex(random_bytes(8));
+        }
+
         $oUploader = null;
         $sUploadersButtons = $sUploadersJs = '';
         foreach ($aInput['uploaders'] as $sUploaderObject) {
@@ -2354,6 +2365,7 @@ BLAH;
                 [
                     'content_id' => isset($aInput['content_id']) ? $aInput['content_id'] : '',
                     'storage_private' => isset($aInput['storage_private']) ? $aInput['storage_private'] : '1',
+                    'form_scope' => $sScope,
                     'is_init_ghosts' => $bInitGhosts,
                     'is_init_reordering' => $bInitReordering
                 ]
@@ -2373,6 +2385,10 @@ BLAH;
         }
 
         return $this->oTemplate->parseHtmlByName('form_field_uploader.html', array(
+            'bx_if:scope' => [
+                'condition' => $sScope !== '',
+                'content' => ['field' => bx_html_attribute($sField), 'scope' => $sScope],
+            ],
             'uploaders_buttons' => $sUploadersButtons,
             'info' => $sInfo,
             'error' => $sError,

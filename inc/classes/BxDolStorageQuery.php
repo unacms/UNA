@@ -539,12 +539,13 @@ class BxDolStorageQuery extends BxDolDb
         return $this->res($sQuery, $aBindings);
     }
     
-    public function updateGhostsUploaderId($mixedFileIds, $iUploaderId)
+    public function updateGhostsUploaderId($mixedFileIds, $iUploaderId, $sFormScope = '')
     {
         $this->_forgetScopedGhosts();
-        return $this->query("UPDATE `sys_storage_ghosts` SET `uploader_id` = :uploader_id WHERE `object` = :object AND `id` IN (" . $this->implode_escape($mixedFileIds) . ")", [
+        return $this->query("UPDATE `sys_storage_ghosts` SET `uploader_id` = :uploader_id, `form_scope` = :form_scope WHERE `object` = :object AND `id` IN (" . $this->implode_escape($mixedFileIds) . ")", [
             'object' => $this->_aObject['object'],
-            'uploader_id' => $iUploaderId
+            'uploader_id' => $iUploaderId,
+            'form_scope' => $sFormScope
         ]);
     }
 
@@ -740,8 +741,16 @@ class BxDolStorageQuery extends BxDolDb
                     $sJoin .= " AND `g`.`content_id` = :content_id";
                 }
                 else {
-                    list($aBindings['content_id'], $aBindings['uploader_id']) = $mixedContent;
-                    $sJoin .= " AND `g`.`content_id` = :content_id AND `g`.`uploader_id` = :uploader_id";
+                    $aBindings['content_id'] = $mixedContent[0];
+                    $sJoin .= " AND `g`.`content_id` = :content_id";
+                    if (isset($mixedContent[1])) {
+                        $aBindings['uploader_id'] = $mixedContent[1];
+                        $sJoin .= " AND `g`.`uploader_id` = :uploader_id";
+                    }
+                    if (!empty($mixedContent['form_scope'])) {
+                        $aBindings['form_scope'] = $mixedContent['form_scope'];
+                        $sJoin .= " AND `g`.`form_scope` = :form_scope";
+                    }
                 }
             }
 

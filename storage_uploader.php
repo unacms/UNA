@@ -44,6 +44,9 @@ if (!$oUploader) {
     exit;
 }
 
+if (!$iContentId)
+    $oUploader->setFormScope(bx_get('form_scope'));
+
 if(($bM = bx_get('m')) !== false)
     $oUploader->setMultiple((bool)$bM);
 
