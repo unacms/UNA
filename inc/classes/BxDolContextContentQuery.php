@@ -57,16 +57,18 @@ class BxDolContextContentQuery extends BxDolDb implements iBxDolSingleton
     }
 
     // Only the request which changes the entry to active may publish it.
-    public function decide($aReview, $CNF, $bGroup)
+    public function decide($aReview, $aConfig, $bGroup)
     {
         $bEntry = $aReview['kind'] == 'entry';
-        $sTable = $CNF['TABLE_ENTRIES'];
-        $sId = $CNF['FIELD_ID'];
-        $sStatus = $CNF['FIELD_STATUS_ADMIN'];
-        $sContext = $CNF[$bEntry ? 'FIELD_ALLOW_VIEW_TO' : 'FIELD_OWNER_ID'];
-        foreach([$sTable, $sId, $sStatus, $sContext] as $sName)
-            if(!preg_match('/^[a-zA-Z0-9_]+$/D', $sName))
+        $sTable = $aConfig['TABLE_ENTRIES'];
+        $sId = $aConfig['FIELD_ID'];
+        $sStatus = $aConfig['FIELD_STATUS_ADMIN'];
+        $sContext = $aConfig[$bEntry ? 'FIELD_ALLOW_VIEW_TO' : 'FIELD_OWNER_ID'];
+        foreach([$sTable, $sId, $sStatus, $sContext] as $sName) {
+            if(!preg_match('/^[a-zA-Z0-9_]+$/D', $sName)) {
                 return false;
+            }
+        }
 
         $sJoin = "UPDATE `sys_context_content` q JOIN `$sTable` e ON e.`$sId` = q.`content_id`";
         $sGuard = "WHERE q.`id` = :id AND e.`$sStatus` = 'pending' AND e.`$sContext` = :context";
@@ -75,11 +77,13 @@ class BxDolContextContentQuery extends BxDolDb implements iBxDolSingleton
         $sNeeded = $bGroup ? 'q.`approved_datetime` = 0' : 'q.`site_pending` = 1';
         $sWaiting = $bGroup ? 'q.`site_pending` = 1' : 'q.`approved_datetime` = 0';
 
-        if($this->query("$sJoin SET $sDecision $sGuard AND $sNeeded AND $sWaiting", $aParams))
+        if($this->query("$sJoin SET $sDecision $sGuard AND $sNeeded AND $sWaiting", $aParams)) {
             return 'held';
+        }
 
-        if($this->query("$sJoin SET $sDecision, e.`$sStatus` = 'active' $sGuard AND $sNeeded AND NOT ($sWaiting)", $aParams))
+        if($this->query("$sJoin SET $sDecision, e.`$sStatus` = 'active' $sGuard AND $sNeeded AND NOT ($sWaiting)", $aParams)) {
             return 'released';
+        }
 
         return false;
     }

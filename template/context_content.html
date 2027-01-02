@@ -1,8 +1,9 @@
 <h2 class="bx-def-font-h2">__context__</h2>
-<div role="status">__message__</div>
+<output>__message__</output>
 <form method="post" class="bx-def-margin-sec-topbottom">
     <input type="hidden" name="review_token" value="__token__" />
-    <label><input type="checkbox" name="require_approval" value="1" __checked__ /> <bx_text:_sys_context_review_enable /></label>
+    <input id="bx-context-require-approval" type="checkbox" name="require_approval" value="1" __checked__ />
+    <label for="bx-context-require-approval">__approval_label__</label>
     <button class="bx-btn bx-btn-small" type="submit" name="context_action" value="configure"><bx_text:_sys_page_inplace_edit_save /></button>
 </form>
 <div>__empty__</div>

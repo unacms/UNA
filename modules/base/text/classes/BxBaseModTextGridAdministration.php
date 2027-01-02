@@ -74,8 +74,9 @@ class BxBaseModTextGridAdministration extends BxBaseModGeneralGridAdministration
 
         if($bStatusAdmin && $isChecked) {
             $mixedReview = BxDolContextContent::siteApproval($this->_oModule, $mixedId);
-            if($mixedReview !== null)
+            if($mixedReview !== null) {
                 return $mixedReview;
+            }
         }
 
         $mixedResult = parent::_enable($mixedId, $isChecked);

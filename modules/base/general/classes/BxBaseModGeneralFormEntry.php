@@ -551,12 +551,13 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         if ($bMulticatEnabled)
             $this->processMulticatBefore($CNF['FIELD_MULTICAT'], $aValsToAdd);
 
-        $aReview = $this->_prepareContextReview($aValsToAdd);
+        $aReview = $this->prepareContextReview($aValsToAdd);
         $iContentId = parent::insert ($aValsToAdd, $isIgnore);
         if(empty($iContentId))
             return $iContentId;
-        if($aReview)
+        if($aReview) {
             BxDolContextContent::save($aReview, $iContentId);
+        }
 
         foreach($this->aInputs as $aInput) {
             if ($aInput['type'] == 'nested_form') {
@@ -656,13 +657,14 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         if ($bMulticatEnabled)
             $this->processMulticatBefore($CNF['FIELD_MULTICAT'], $aValsToAdd);
 
-        $aReview = $this->_prepareContextReview($aValsToAdd, $aContentInfo);
+        $aReview = $this->prepareContextReview($aValsToAdd, $aContentInfo);
         $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
         if($mixedResult !== false) {
-            if($aReview)
+            if($aReview) {
                 BxDolContextContent::save($aReview, $iContentId);
-            else if(isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? 0) < 0)
+            } elseif(isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? 0) < 0) {
                 BxDolContextContentQuery::getInstance()->removeEntry($this->_oModule->getName(), $iContentId);
+            }
         }
 
         foreach($this->aInputs as $aInput) {
@@ -802,8 +804,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        if(!$aContentInfo)
+        if(!$aContentInfo) {
             $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        }
 
         // delete associated files
 
@@ -861,8 +864,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             BxBaseMenuProfileStats::clearCacheForProfile($aContentInfo[$CNF['FIELD_AUTHOR']]);
 
         $mixedResult = parent::delete($iContentId);
-        if($mixedResult && isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? 0) < 0)
+        if($mixedResult && isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? 0) < 0) {
             BxDolContextContentQuery::getInstance()->removeEntry($this->_oModule->getName(), $iContentId);
+        }
 
         return $mixedResult;
     }
@@ -1233,17 +1237,19 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         }
     }
 
-    protected function _prepareContextReview(&$aValues, $aOld = [])
+    protected function prepareContextReview(&$aValues, $aOld = [])
     {
-        $CNF = $this->_oModule->_oConfig->CNF;
-        if(!($this->_oModule instanceof BxBaseModTextModule) || empty($CNF['FIELD_STATUS_ADMIN']) || empty($CNF['FIELD_ALLOW_VIEW_TO']))
+        $aConfig = $this->_oModule->_oConfig->CNF;
+        if(!($this->_oModule instanceof BxBaseModTextModule) || empty($aConfig['FIELD_STATUS_ADMIN']) || empty($aConfig['FIELD_ALLOW_VIEW_TO'])) {
             return [];
+        }
 
-        $sField = $CNF['FIELD_ALLOW_VIEW_TO'];
+        $sField = $aConfig['FIELD_ALLOW_VIEW_TO'];
         $iVisibility = $aValues[$sField] ?? (isset($this->aInputs[$sField]) ? $this->getCleanValue($sField) : null);
         $iVisibility = (int)($iVisibility ?? $aOld[$sField] ?? 0);
-        if($iVisibility >= 0 && ($aOld[$sField] ?? 0) >= 0)
+        if($iVisibility >= 0 && ($aOld[$sField] ?? 0) >= 0) {
             return [];
+        }
 
         return BxDolContextContent::prepare($this->_oModule, -$iVisibility, $aValues, $aOld);
     }

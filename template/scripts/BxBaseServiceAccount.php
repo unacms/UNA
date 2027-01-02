@@ -35,8 +35,9 @@ class BxBaseServiceAccount extends BxDol
 
     public function serviceContextContent()
     {
-        if(bx_is_api())
+        if(bx_is_api()) {
             return [];
+        }
 
         return (new BxBaseContextContent())->getCode((int)bx_get('profile_id'));
     }
