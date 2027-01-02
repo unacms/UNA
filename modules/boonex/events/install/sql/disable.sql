@@ -54,7 +54,7 @@ DELETE FROM `sys_objects_privacy` WHERE `object` IN ('bx_events_allow_view_to', 
 DELETE FROM `sys_email_templates` WHERE `Module` = 'bx_events';
 
 -- UPLOADERS
-DELETE FROM `sys_objects_uploader` WHERE `object` IN ('bx_events_cover_crop', 'bx_events_picture_crop');
+DELETE FROM `sys_objects_uploader` WHERE `object` IN ('bx_events_cover_crop', 'bx_events_photos_html5', 'bx_events_picture_crop');
 
 -- CRON
 DELETE FROM `sys_cron_jobs` WHERE `name` IN ('bx_events_process_reminders', 'bx_events_pruning', 'bx_events_publishing');

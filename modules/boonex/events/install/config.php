@@ -70,7 +70,8 @@ $aConfig = array(
      * Note. Don't add storage objects used in transcoder objects.
      */
     'storages' => array(
-    	'bx_events_pics'
+        'bx_events_pics',
+        'bx_events_photos'
     ),
 
 	/**
@@ -84,7 +85,8 @@ $aConfig = array(
     	'bx_events_picture', 
     	'bx_events_cover', 
     	'bx_events_cover_thumb',
-    	'bx_events_gallery'
+        'bx_events_gallery',
+        'bx_events_photo_preview'
     ),
 
     /**

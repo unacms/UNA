@@ -34,6 +34,34 @@ class BxBaseModGroupsTemplate extends BxBaseModProfileTemplate
         $this->_bLetterAvatar = !$this->_oConfig->isUseCoverAsThumb();
     }
 
+    public function entryAttachments($aData, $aParams = [])
+    {
+        $CNF = &$this->getModule()->_oConfig->CNF;
+        if(!isset($CNF['FIELD_GALLERY']))
+            return parent::entryAttachments($aData, $aParams);
+
+        $aResult = $this->entryAttachmentsByStorage($CNF['OBJECT_STORAGE_PHOTOS'], $aData, ['filter_field' => '']);
+        return bx_is_api() && empty($aResult[0]['data']) ? false : $aResult;
+    }
+
+    protected function getAttachmentFiles($oStorage, $iContentId)
+    {
+        $oModule = $this->getModule();
+        if($oStorage->getObject() === ($oModule->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'] ?? null))
+            return $oModule->_oDb->getGalleryPhotos($iContentId);
+
+        return parent::getAttachmentFiles($oStorage, $iContentId);
+    }
+
+    protected function getAttachmentsImagesTranscoders($sStorage = '')
+    {
+        $CNF = &$this->getModule()->_oConfig->CNF;
+        if($sStorage === ($CNF['OBJECT_STORAGE_PHOTOS'] ?? null))
+            return [BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_IMAGES_TRANSCODER_GALLERY_PHOTO']), null];
+
+        return parent::getAttachmentsImagesTranscoders($sStorage);
+    }
+
     public function addLocationBase()
     {
         parent::addLocationBase();

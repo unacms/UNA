@@ -32,6 +32,58 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
             AND e.`{$CNF['FIELD_STATUS']}` = 'hidden'", ['type' => $this->_oConfig->getName()]);
     }
 
+    // Remember the edit form without claiming the file. The storage cron prunes
+    // abandoned uploads while their ghost content ID is still zero.
+    public function stageGalleryPhoto($iFileId, $iUploaderId, $iContentId)
+    {
+        $sStorage = $this->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'];
+        return $this->query("UPDATE `{$sStorage}` SET `gallery_id` = :entry
+            WHERE `id` = :file AND `profile_id` = :editor AND `gallery_id` = 0", [
+            'entry' => $iContentId, 'file' => $iFileId, 'editor' => $iUploaderId,
+        ]);
+    }
+
+    // Claim only this editor's new files on a successful save. A caller-supplied
+    // upload content ID alone must never publish a file or move a saved photo.
+    public function attachGalleryPhotos($iContentId, $iUploaderId, $iOwnerId, array $aIds)
+    {
+        $sStorage = $this->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'];
+        $aIds = array_unique(array_filter($aIds, static fn($mId) => is_scalar($mId) && ctype_digit((string)$mId) && (int)$mId > 0));
+        if(!$aIds || $iContentId <= 0 || $iUploaderId <= 0 || $iOwnerId <= 0)
+            return;
+
+        $this->query("UPDATE `{$sStorage}` f INNER JOIN `sys_storage_ghosts` g ON g.`id` = f.`id` AND g.`object` = :storage
+            SET f.`gallery_id` = :entry, g.`content_id` = :content, g.`profile_id` = :owner
+            WHERE f.`gallery_id` IN (0, :current) AND f.`private` = 1 AND g.`profile_id` = :editor
+                AND g.`content_id` = 0 AND f.`id` IN (" . $this->implode_escape($aIds) . ")", [
+            'storage' => $sStorage, 'entry' => $iContentId, 'content' => $iContentId,
+            'owner' => $iOwnerId, 'editor' => $iUploaderId, 'current' => $iContentId,
+        ]);
+    }
+
+    // Public rendering requests only saved photos. An editor may also recover
+    // their own pending uploads, including with a direct upload token.
+    public function getGalleryPhotos($iContentId, $iUploaderId = 0, $bSaved = true)
+    {
+        $sStorage = $this->_oConfig->CNF['OBJECT_STORAGE_PHOTOS'];
+        $aParams = ['storage' => $sStorage, 'entry' => $iContentId];
+        $aWhere = [];
+        if($bSaved && $iContentId > 0)
+            $aWhere[] = 'g.`content_id` = f.`gallery_id`';
+        if($iUploaderId > 0) {
+            $aWhere[] = '(g.`content_id` = 0 AND g.`profile_id` = :editor)';
+            $aParams['editor'] = $iUploaderId;
+        }
+
+        if(!$aWhere)
+            return [];
+
+        return $this->getAll("SELECT f.*, g.`uploader_id`, g.`created` FROM `{$sStorage}` f
+            INNER JOIN `sys_storage_ghosts` g ON g.`object` = :storage AND g.`id` = f.`id`
+            WHERE f.`gallery_id` = :entry AND (" . implode(' OR ', $aWhere) . ")
+            ORDER BY g.`order`, g.`created` DESC, f.`id`", $aParams);
+    }
+
     public function updateAuthorById ($iContentId, $iProfileId)
     {
         $CNF = &$this->_oConfig->CNF;

@@ -6,12 +6,13 @@ DROP TABLE IF EXISTS `bx_events_data`, `bx_events_intervals`, `bx_events_qnr_que
 DELETE FROM sys_profiles WHERE `type` = 'bx_events';
 
 -- STORAGES & TRANSCODERS
-DELETE FROM `sys_objects_storage` WHERE `object` IN('bx_events_pics', 'bx_events_pics_resized');
-DELETE FROM `sys_storage_tokens` WHERE `object` IN('bx_events_pics', 'bx_events_pics_resized');
+DROP TABLE IF EXISTS `bx_events_photos`;
+DELETE FROM `sys_objects_storage` WHERE `object` IN('bx_events_photos', 'bx_events_pics', 'bx_events_pics_resized');
+DELETE FROM `sys_storage_tokens` WHERE `object` IN('bx_events_photos', 'bx_events_pics', 'bx_events_pics_resized');
 
-DELETE FROM `sys_objects_transcoder` WHERE `object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_gallery');
-DELETE FROM `sys_transcoder_filters` WHERE `transcoder_object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_gallery');
-DELETE FROM `sys_transcoder_images_files` WHERE `transcoder_object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_gallery');
+DELETE FROM `sys_objects_transcoder` WHERE `object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_photo_preview', 'bx_events_gallery');
+DELETE FROM `sys_transcoder_filters` WHERE `transcoder_object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_photo_preview', 'bx_events_gallery');
+DELETE FROM `sys_transcoder_images_files` WHERE `transcoder_object` IN('bx_events_icon', 'bx_events_thumb', 'bx_events_avatar', 'bx_events_avatar_big', 'bx_events_picture', 'bx_events_cover', 'bx_events_cover_thumb', 'bx_events_photo_preview', 'bx_events_gallery');
 
 -- FORMS
 DELETE FROM `sys_objects_form` WHERE `module` = 'bx_events';

@@ -162,6 +162,14 @@ class BxBaseUploaderHTML5 extends BxDolUploader
         ));
     }
 
+    protected function storeUpload($oStorage, $iProfileId, $iContentId, $bPrivate)
+    {
+        if (($sFile = bx_get('file')) !== false)
+            return $oStorage->storeFileFromXhr($sFile, $bPrivate, $iProfileId, $iContentId);
+
+        return $oStorage->storeFileFromForm($_FILES['file'], $bPrivate, $iProfileId, $iContentId);
+    }
+
     /**
      * Handle uploads here.
      * @param $mixedFiles as usual $_FILES['some_name'] array, but maybe some other params depending on the uploader
@@ -174,11 +182,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
         if (!$isMultiple)
             $this->deleteGhostsForProfile($iProfileId, [$iContentId, $this->_aObject['id']]);
 
-        if (($sFile = bx_get('file')) !== false)
-            $iId = $oStorage->storeFileFromXhr($sFile, $bPrivate, $iProfileId, $iContentId);
-        else
-            $iId = $oStorage->storeFileFromForm($_FILES['file'], $bPrivate, $iProfileId, $iContentId);
-
+        $iId = $this->storeUpload($oStorage, $iProfileId, $iContentId, $bPrivate);
         if ($iId) {
             $oStorage->updateGhostsUploaderId($iId, $this->_aObject['id']);
 
