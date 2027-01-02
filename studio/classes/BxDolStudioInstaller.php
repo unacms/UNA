@@ -768,6 +768,39 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         return $bResult && $oLanguages->compileLanguage(0, true) ? BX_DOL_STUDIO_INSTALLER_SUCCESS : BX_DOL_STUDIO_INSTALLER_FAILED;
     }
 
+    protected function getRelatedModules($sOperation)
+    {
+        $aModules = (array)($this->_aConfig['relations'] ?? []);
+        $sName = $this->_aConfig['name'];
+
+        // Match actionUpdateRelationsForAll when the consumer was enabled first.
+        // Preserve the order and callbacks of all explicit relations.
+        if(in_array($sOperation, ['enable', 'disable'], true)) {
+            foreach($this->oDb->getRelationsBy(['type' => 'all']) as $aRelation) {
+                $sConsumer = $aRelation['module'];
+                if($sConsumer === $sName || !$aRelation['on_' . $sOperation] || in_array($sConsumer, $aModules, true))
+                    continue;
+
+                $aConsumer = $this->oDb->getModuleByName($sConsumer);
+                if(empty($aConsumer['enabled']))
+                    continue;
+
+                $aConfig = self::getModuleConfig($aConsumer);
+                if($this->supportsRelationHandler($sName, $aConfig['relation_handlers_method'] ?? ''))
+                    $aModules[] = $sConsumer;
+            }
+        }
+
+        return $aModules;
+    }
+
+    protected function supportsRelationHandler($sName, $sMethod)
+    {
+        // During enable the provider is installed but not yet marked active.
+        return $sMethod && ($this->oDb->isModuleContent($sName) || $this->oDb->isModuleContext($sName))
+            && bx_is_srv_ii($sName, $sMethod);
+    }
+
     /**
      * NOTE. The action is ONLY needed for dependent module to let 
      * Notifications based module(s) know that he(they) should 
@@ -778,10 +811,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
         if(!in_array($sOperation, array('install', 'uninstall', 'enable', 'disable'))) 
         	return BX_DOL_STUDIO_INSTALLER_FAILED;
 
-        if(empty($this->_aConfig['relations']) || !is_array($this->_aConfig['relations']))
-            return BX_DOL_STUDIO_INSTALLER_SUCCESS;
-
-        foreach($this->_aConfig['relations'] as $sModule) {
+        foreach($this->getRelatedModules($sOperation) as $sModule) {
             if(!$this->oDb->isModuleByName($sModule))
                 continue;
 
@@ -818,7 +848,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
             $aConfig = self::getModuleConfig($aModule);
             if(!empty($aConfig['relations']) && is_array($aConfig['relations']) && in_array($this->_aConfig['name'], $aConfig['relations']))
                 bx_srv_ii($this->_aConfig['name'], $aRelation['on_' . $sOperation], array($aModule['uri']));
-            else if($sHandlersMethod && bx_is_srv($aModule['name'], $sHandlersMethod) && (bx_srv('system', 'is_module_content', [$aModule['name']]) || bx_srv('system', 'is_module_context', [$aModule['name']])))
+            else if($this->supportsRelationHandler($aModule['name'], $sHandlersMethod))
                 bx_srv_ii($this->_aConfig['name'], $aRelation['on_' . $sOperation], array($aModule['uri']));
         }
 
@@ -1241,6 +1271,7 @@ class BxDolStudioInstaller extends BxDolInstallerUtils
 
     protected function cleanupMemoryAfterAction($sModuleName, $sModuleUri, $iModuleId)
     {
+        BxDolAlerts::cacheInvalidate();
         $this->oDb->cleanMemory('sys_modules_' . $sModuleName);
         $this->oDb->cleanMemory('sys_modules_' . $sModuleUri);
         $this->oDb->cleanMemory('sys_modules_' . $iModuleId);
