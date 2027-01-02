@@ -470,7 +470,8 @@ class BxCnvModule extends BxBaseModTextModule
         $oAcl = BxDolAcl::getInstance();
         if (($aCall['module'] ?? '') !== $this->getName() || $aCall['method'] !== 'entity_shared_draft'
             || !$oAcl->isMemberLevelInSet($aBlock['visible_for_levels'])
-            || !$oAcl->isMemberLevelInSet($aBlock['page_levels']) || !$this->canShareDraft($iContentId))
+            || (!isAdmin() && !$oAcl->isMemberLevelInSet($aBlock['page_levels']))
+            || !$this->canShareDraft($iContentId))
             return [403, []];
 
         $bSave = array_key_exists('body', $aRequest) || array_key_exists('revision', $aRequest);

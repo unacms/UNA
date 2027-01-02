@@ -53,12 +53,13 @@
                 this.panel.ontoggle = () => this.schedule();
                 this.editor.oninput = () => {
                     if (this.conflict.hidden && this.retry.hidden) {
-                        this.status.textContent = this.dataset.saving;
+                        this.status.textContent = this.dirty() || this.saving ? this.dataset.saving : '';
                         this.schedule(650);
                     }
                 };
                 this.retry.onclick = () => {
                     this.retry.hidden = true;
+                    this.status.textContent = '';
                     this.schedule();
                 };
                 this.querySelector('[data-use]').onclick = () => this.resolve(true);
