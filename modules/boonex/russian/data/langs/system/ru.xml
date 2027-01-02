@@ -3810,6 +3810,7 @@
         <string name="_sys_form_input_textarea_editor"><![CDATA[Редактор:]]></string>
         <string name="_sys_form_labels"><![CDATA[Метки]]></string>
         <string name="_sys_form_labels_display_select"><![CDATA[Выбор метки]]></string>
+        <string name="_sys_form_labels_err_limit"><![CDATA[Слишком много меток. Максимальное количество — {0}.]]></string>
         <string name="_sys_form_labels_input_caption_system_name"><![CDATA[Имя]]></string>
         <string name="_sys_form_labels_input_caption_system_action"><![CDATA[Действие]]></string>
         <string name="_sys_form_labels_input_caption_system_search"><![CDATA[Поиск]]></string>

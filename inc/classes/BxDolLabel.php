@@ -38,6 +38,28 @@ class BxDolLabel extends BxDolFactory implements iBxDolSingleton
         return $GLOBALS['bxDolClasses'][__CLASS__];
     }
 
+    public static function getSelectionLimit(): int
+    {
+        return max(0, (int)getParam('sys_metatags_hashtags_max'));
+    }
+
+    // The picker can include the same label in search, site and context lists.
+    public static function getSelectionError(array $aLabels): string
+    {
+        $iLimit = self::getSelectionLimit();
+        $aSeen = [];
+        foreach ($aLabels as $sLabel) {
+            if (!is_string($sLabel))
+                return _t('_Error');
+
+            $aSeen[$sLabel] = true;
+            if (count($aSeen) > $iLimit)
+                return _t('_sys_form_labels_err_limit', $iLimit);
+        }
+
+        return '';
+    }
+
     public function actionSelectLabels()
     {
         $sName = bx_process_input(bx_get('name'));

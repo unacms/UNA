@@ -1,15 +1,48 @@
 <div class="sys-labels-select">
     <div class="sys-labels-select-cnt">
+        <div role="alert" class="sys-labels-error" data-limit="__limit__" data-message="__limit_message__"></div>
         __form__
         <script language="javascript">
             $(document).ready(function () {
-                $("#__form_id__").ajaxForm({ 
+                const form = $("#__form_id__");
+                const error = form.closest(".sys-labels-select-cnt").find(".sys-labels-error");
+                const withinLimit = function () {
+                    const selected = new Set(form.find("input:checked, input[name='search[]']").map(function () {
+                        return this.value;
+                    }).get());
+                    const valid = selected.size <= Number(error.attr("data-limit"));
+                    error.text(valid ? "" : error.attr("data-message"));
+                    return valid;
+                };
+
+                form.on("change", "input:checkbox", function () {
+                    if (!withinLimit() && this.checked)
+                        this.checked = false;
+                });
+                form.on("superselect", "input:text", function () {
+                    if (!withinLimit())
+                        $(this).prev("b.val").remove();
+                });
+                form.on("click", ".bx-form-input-autotoken", withinLimit);
+
+                form.ajaxForm({
                     dataType: "json",
                     beforeSubmit: function (formData, jqForm, options) {
-                        bx_loading($("#__form_id__"), true);
+                        if (!withinLimit())
+                            return false;
+
+                        bx_loading(form, true);
                     },
                     success: function (oData) {
-                        $("#__form_id__").parents(".bx-popup-applied:visible:first").dolPopupHide();
+                        if (oData.selection_error) {
+                            bx_loading(form, false);
+                            if (oData.csrf_token)
+                                form.find("input[name=csrf_token]").val(oData.csrf_token);
+                            error.text(oData.selection_error);
+                            return;
+                        }
+
+                        form.parents(".bx-popup-applied:visible:first").dolPopupHide();
 
                         processJsonData(oData);
                     }
