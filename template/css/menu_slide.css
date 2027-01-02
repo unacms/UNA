@@ -1,0 +1,13 @@
+/* Keep the lock independent of modal popups. Removing the menu also releases it. */
+html:has(.bx-sliding-menu-open) {
+    scrollbar-gutter: stable;
+    overflow: hidden;
+}
+
+.bx-sliding-menu-open {
+    box-sizing: border-box;
+    max-height: calc(100vh - var(--bx-slide-top));
+    max-height: calc(100dvh - var(--bx-slide-top));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
