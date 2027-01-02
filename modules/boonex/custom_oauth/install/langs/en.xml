@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+    <string name="_sys_module_custom_oauth"><![CDATA[Custom OAuth Connect]]></string>
+    <string name="_bx_custom_oauth"><![CDATA[Custom OAuth Connect]]></string>
+    <string name="_bx_custom_oauth_failed"><![CDATA[Could not complete the request. Check your linked sign-in methods in account settings and try again.]]></string>
+    <string name="_bx_custom_oauth_hint"><![CDATA[To link a service for the first time, sign in to this site and open Linked sign-in methods in your account settings.]]></string>
+    <string name="_bx_custom_oauth_info"><![CDATA[For each provider, enter a title, the authorize, token and profile paths, and a stable subject field. Set the matching UNA_CUSTOM_OAUTH server variable first. Use an empty JSON object to turn off all providers.]]></string>
+    <string name="_bx_custom_oauth_intro"><![CDATA[Choose a service you trust.]]></string>
+    <string name="_bx_custom_oauth_invalid"><![CDATA[Check the provider names, paths and server settings. Keep client secrets on the server.]]></string>
+    <string name="_bx_custom_oauth_link"><![CDATA[Link account]]></string>
+    <string name="_bx_custom_oauth_manage"><![CDATA[Linked sign-in methods]]></string>
+    <string name="_bx_custom_oauth_manage_hint"><![CDATA[Confirm your password for this site to link or unlink a service. If you change your password, unlink the service and link it again.]]></string>
+    <string name="_bx_custom_oauth_password"><![CDATA[Password for this site]]></string>
+    <string name="_bx_custom_oauth_providers"><![CDATA[Trusted OAuth providers (JSON, without client secrets)]]></string>
+    <string name="_bx_custom_oauth_sign_in"><![CDATA[Sign in with a linked account]]></string>
+    <string name="_bx_custom_oauth_unlink"><![CDATA[Unlink account]]></string>
+</resources>

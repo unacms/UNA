@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_custom_oauth"><![CDATA[Подключение через OAuth]]></string>
+    <string name="_bx_custom_oauth"><![CDATA[Подключение через OAuth]]></string>
+    <string name="_bx_custom_oauth_failed"><![CDATA[Не удалось выполнить запрос. Проверьте связанные способы входа в настройках аккаунта и повторите попытку.]]></string>
+    <string name="_bx_custom_oauth_hint"><![CDATA[Чтобы впервые подключить сервис, войдите на сайт и откройте раздел «Связанные способы входа» в настройках аккаунта.]]></string>
+    <string name="_bx_custom_oauth_info"><![CDATA[Для каждого сервиса укажите название, пути authorize, token и profile и постоянный идентификатор subject. Сначала задайте соответствующую переменную UNA_CUSTOM_OAUTH на сервере. Чтобы отключить все сервисы, укажите пустой объект JSON.]]></string>
+    <string name="_bx_custom_oauth_intro"><![CDATA[Выберите сервис, которому вы доверяете.]]></string>
+    <string name="_bx_custom_oauth_invalid"><![CDATA[Проверьте названия сервисов, пути и настройки сервера. Храните секретные ключи клиентов на сервере.]]></string>
+    <string name="_bx_custom_oauth_link"><![CDATA[Связать аккаунт]]></string>
+    <string name="_bx_custom_oauth_manage"><![CDATA[Связанные способы входа]]></string>
+    <string name="_bx_custom_oauth_manage_hint"><![CDATA[Чтобы подключить или отключить сервис, подтвердите пароль от этого сайта. После смены пароля отключите сервис и подключите его снова.]]></string>
+    <string name="_bx_custom_oauth_password"><![CDATA[Пароль от этого сайта]]></string>
+    <string name="_bx_custom_oauth_providers"><![CDATA[Доверенные провайдеры OAuth (JSON без секретных ключей клиентов)]]></string>
+    <string name="_bx_custom_oauth_sign_in"><![CDATA[Войти через связанный аккаунт]]></string>
+    <string name="_bx_custom_oauth_unlink"><![CDATA[Отвязать аккаунт]]></string>
+</resources>

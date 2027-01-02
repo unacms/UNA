@@ -1,0 +1,18 @@
+<div class="bx-def-padding">
+    <p><bx_text:_bx_custom_oauth_intro /></p>
+    <p>__hint__</p>
+    <bx_repeat:providers>
+        <form action="__action__" method="post" class="bx-def-margin-top">
+            <input type="hidden" name="token" value="__token__" />
+            <input type="hidden" name="provider" value="__name__" />
+            <fieldset>
+                <legend class="bx-def-font-h3">__title__</legend>
+                <bx_if:manage>
+                    <label for="bx-custom-oauth-__name__"><bx_text:_bx_custom_oauth_password /></label>
+                    <input type="password" id="bx-custom-oauth-__name__" name="password" class="bx-form-input-password" autocomplete="current-password" required />
+                </bx_if:manage>
+                <button class="bx-btn bx-btn-primary bx-def-margin-sec-top" type="submit">__caption__</button>
+            </fieldset>
+        </form>
+    </bx_repeat:providers>
+</div>

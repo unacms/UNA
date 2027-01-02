@@ -115,6 +115,8 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
     {
         $aCovered = array_merge(array_keys(self::modules()), ['bx_drupal']);
         $iChecked = 0;
+        // This provider also needs credentials from the server environment.
+        $aCovered[] = 'bx_custom_oauth';
         foreach (BxDolDb::getInstance()->getColumn('SELECT `Name` FROM `sys_objects_auths`') as $sName) {
             if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName))
                 continue;
@@ -128,6 +130,31 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
 
         if (!$iChecked)
             $this->markTestSkipped('No connect module is installed.');
+    }
+
+    public function testCustomOAuthButtonRequiresAnOperatorAndServerConfiguration(): void
+    {
+        $o = $this->bxModule('bx_custom_oauth');
+        $this->bxSetParamCache('bx_custom_oauth_providers', json_encode(['testpartner' => [
+            'title' => 'Partner', 'authorize' => '/authorize', 'token' => '/token',
+            'profile' => '/me', 'subject' => 'id',
+        ]]));
+        $sKey = 'UNA_CUSTOM_OAUTH_TESTPARTNER';
+        $sPrevious = getenv($sKey);
+        try {
+            putenv($sKey);
+            $this->assertFalse($o->isConfigured());
+            $this->assertStringNotContainsString('sys-auth-bx_custom_oauth', (string)(new BxTemplServiceLogin())->serviceMemberAuthCode());
+            putenv($sKey . '=' . json_encode(['origin' => 'https://example.invalid', 'client_id' => 'test', 'client_secret' => 'fixture']));
+            $this->assertTrue($o->isConfigured());
+            $sHtml = (string)(new BxTemplServiceLogin())->serviceMemberAuthCode();
+            $this->assertStringContainsString('sys-auth-bx_custom_oauth', $sHtml);
+            $this->assertStringNotContainsString('fixture', $sHtml);
+            $this->bxSetParamCache('bx_custom_oauth_providers', '{}');
+            $this->assertFalse($o->isConfigured());
+        } finally {
+            putenv($sPrevious === false ? $sKey : $sKey . '=' . $sPrevious);
+        }
     }
 
     public function testDrupalLeavesTheLoginFormUntilItsUrlIsSet(): void
