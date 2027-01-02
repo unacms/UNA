@@ -446,6 +446,50 @@ class BxDolStudioFormsQuery extends BxDolDb
         return $this->query("INSERT INTO `sys_form_inputs` SET " . $this->arrayToSQL($aFields));
     }
     
+    /**
+     * Add only missing placements on the new input's own form. Existing permissions
+     * and custom ordering stay intact. Make room before trailing action controls.
+     */
+    public function placeNewField(string $sObject, int $iInput, array $aDisplayIds): bool
+    {
+        if (!$aDisplayIds) {
+            return true;
+        }
+
+        $aRows = $this->getAll("SELECT d.`display_name`, n.`name`,
+                COALESCE(MAX(CASE WHEN f.`type` NOT IN ('submit', 'button', 'reset', 'input_set') THEN a.`order` END), 0) + 1 AS `position`
+            FROM `sys_form_displays` d
+            JOIN `sys_form_inputs` n ON n.`object` = d.`object` AND n.`id` = :input
+            LEFT JOIN `sys_form_display_inputs` a ON a.`display_name` = d.`display_name`
+            LEFT JOIN `sys_form_inputs` f ON f.`object` = d.`object` AND f.`name` = a.`input_name`
+            WHERE d.`object` = :object AND d.`id` IN (" . $this->implode_escape($aDisplayIds) . ")
+            GROUP BY d.`display_name`, n.`name`
+            HAVING COUNT(CASE WHEN a.`input_name` = n.`name` THEN 1 END) = 0",
+            ['object' => $sObject, 'input' => $iInput]);
+
+        if (!$aRows) {
+            return false;
+        }
+
+        $aValues = $aParams = [];
+        foreach ($aRows as $i => $aRow) {
+            $aValues[] = "(:display$i, :name$i, 1, :position$i)";
+            $aParams["display$i"] = $aRow['display_name'];
+            $aParams["name$i"] = $aRow['name'];
+            $aParams["position$i"] = (int)$aRow['position'];
+        }
+        $iAdded = $this->query("INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `active`, `order`) VALUES " . implode(',', $aValues), $aParams);
+        if ((int)$iAdded !== count($aRows)) {
+            return false;
+        }
+
+        return $this->query("UPDATE `sys_form_display_inputs` a
+            JOIN `sys_form_display_inputs` n ON n.`display_name` = a.`display_name` AND n.`input_name` = :name
+            SET a.`order` = a.`order` + 1
+            WHERE a.`display_name` IN (" . $this->implode_escape(array_column($aRows, 'display_name')) . ")
+                AND a.`id` != n.`id` AND a.`order` >= n.`order`", ['name' => $aRows[0]['name']]) !== false;
+    }
+
     function addDisplayInput($aFields)
     {
         return $this->query("INSERT INTO `sys_form_display_inputs` SET " . $this->arrayToSQL($aFields));

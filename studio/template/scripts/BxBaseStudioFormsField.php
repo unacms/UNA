@@ -145,7 +145,19 @@ class BxBaseStudioFormsField extends BxDolStudioFormsField
             if ($oForm->getCleanValue('rateable') != '')
                 $this->checkRateableFiledValue($sInputName, $oForm->getCleanValue('module'), $oForm->getCleanValue('object'), $oForm->getCleanValue('value'));
             
-            $this->alterAdd($sFieldName);
+            $bAdded = $this->alterAdd($sFieldName);
+            $aSelected = $oForm->getCleanValue('field_displays');
+            if (is_array($aSelected) && isset($aForm['inputs']['field_displays'])) {
+                $aOptions = $aForm['inputs']['field_displays']['values'];
+                $aIds = array_intersect(array_keys($aOptions), array_filter($aSelected, 'is_scalar'));
+                if ($aIds) {
+                    // A successful ALTER can report zero affected rows.
+                    if (!$bAdded && !$this->isField($sFieldName)) {
+                        return false;
+                    }
+                    return $this->oDb->placeNewField($this->aParams['object'], $iId, $aIds);
+                }
+            }
             return true;
         } 
         else
@@ -212,6 +224,28 @@ class BxBaseStudioFormsField extends BxDolStudioFormsField
 
         if(($sClass = get_class($this)) && defined($sClass . '::mixedChangeFormAdd') && call_user_func_array('method_exists', $sClass::mixedChangeFormAdd))
             $aForm = call_user_func($sClass::mixedChangeFormAdd, $sAction, $aForm, $this);
+
+        // Only the final field form has controls. Leave the type chooser and edits alone.
+        if (isset($aForm['inputs']['controls'], $aForm['inputs']['object'])) {
+            $aDisplays = [];
+            $this->oDb->getDisplays(['type' => 'by_object', 'value' => $this->aParams['object']], $aDisplays, false);
+            $aChoices = [];
+            foreach ($aDisplays as $aDisplay) {
+                $aChoices[$aDisplay['id']] = _t($aDisplay['title']) ?: $aDisplay['display_name'];
+            }
+            if ($aChoices) {
+                $aForm['inputs']['field_displays'] = [
+                    'type' => 'checkbox_set',
+                    'name' => 'field_displays',
+                    'caption' => _t('_adm_form_txt_forms_gl_displays'),
+                    'value' => [],
+                    'values' => $aChoices,
+                ];
+                $aControls = $aForm['inputs']['controls'];
+                unset($aForm['inputs']['controls']);
+                $aForm['inputs']['controls'] = $aControls;
+            }
+        }
 
         return $aForm;
     }
