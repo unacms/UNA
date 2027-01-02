@@ -431,6 +431,29 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         return $this->$sFunc($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
     }
     
+    /**
+     * Narrow "country: kg" to an existing searchable field. Keep the configured
+     * identifier (including any table alias) and treat unknown prefixes as text.
+     */
+    protected function _getSearchFields($sFilter)
+    {
+        $aFields = !empty($this->_aOptions['filter_fields']) ? $this->_aOptions['filter_fields'] : [];
+        $aTranslated = !empty($this->_aOptions['filter_fields_translatable']) ? $this->_aOptions['filter_fields_translatable'] : [];
+        if(preg_match('/^\s*(\w+(?:\.\w+)?)\s*:\s*(\S.*)$/usD', $sFilter, $aMatch)) {
+            $fnMatches = static function ($sField) use ($aMatch) {
+                $sName = str_replace('`', '', $sField);
+                $aParts = explode('.', $sName);
+                return strcasecmp($aMatch[1], $sName) === 0 || strcasecmp($aMatch[1], end($aParts)) === 0;
+            };
+            $aRegularMatches = array_filter($aFields, $fnMatches);
+            $aTranslatedMatches = array_filter($aTranslated, $fnMatches);
+            if($aRegularMatches || $aTranslatedMatches)
+                return [trim($aMatch[2]), $aRegularMatches, $aTranslatedMatches, true];
+        }
+
+        return [$sFilter, $aFields, $aTranslated, false];
+    }
+
     protected function _getDataArray ($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         if ($this->_aOptions['source'] && !is_array($this->_aOptions['source'])) {
@@ -439,27 +462,20 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
         // apply filter
         if ($sFilter && (!empty($this->_aOptions['filter_fields']) || !empty($this->_aOptions['filter_fields_translatable']))) {
-            $aSource = array();
+            [$sTerm, $aFields, $aTranslated] = $this->_getSearchFields($sFilter);
+            $aSource = [];
             foreach ($this->_aOptions['source'] as $aRow) {
-                $bFound = false;
-                if (!empty($this->_aOptions['filter_fields'])) {
-                    foreach ($this->_aOptions['filter_fields'] as $sField) {
-                        if (empty($aRow[$sField]) || false === stripos($aRow[$sField], $sFilter))
-                            continue;
+                foreach ($aFields as $sField)
+                    if(isset($aRow[$sField]) && mb_stripos($aRow[$sField], $sTerm) !== false) {
                         $aSource[] = $aRow;
-                        $bFound = true;
-                        break;
+                        continue 2;
                     }
-                }
-                if (!$bFound && !empty($this->_aOptions['filter_fields_translatable'])) {
-                    foreach ($this->_aOptions['filter_fields_translatable'] as $sField) {
-                        if (empty($aRow[$sField]) || false === stripos(_t($aRow[$sField]), $sFilter))
-                            continue;
+
+                foreach ($aTranslated as $sField)
+                    if(!empty($aRow[$sField]) && mb_stripos(_t($aRow[$sField]), $sTerm) !== false) {
                         $aSource[] = $aRow;
-                        $bFound = true;
-                        break;
+                        continue 2;
                     }
-                }
             }
         } else {
             $aSource = &$this->_aOptions['source'];
@@ -566,7 +582,9 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
         $oDb = BxDolDb::getInstance();
 
-        $sMode = $this->_aOptions['filter_mode'];
+        [$sTerm, $aFields, $aTranslated, $bScoped] = $this->_getSearchFields($sFilter);
+        // A subset of a composite FULLTEXT index cannot be used with MATCH.
+        $sMode = $bScoped ? 'like' : $this->_aOptions['filter_mode'];
         if($sMode != 'like' && $sMode != 'fulltext')
             $sMode = getParam('useLikeOperator') ? 'like' : 'fulltext';
 
@@ -575,13 +593,13 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         if('like' == $sMode) { // LIKE search
 
             // condition for regular fields
-            if (!empty($this->_aOptions['filter_fields']))
-                foreach ($this->_aOptions['filter_fields'] as $sField)
-                    $sCond .= $oDb->prepareAsString("`{$sField}` LIKE ? OR ", '%' . $sFilter . '%');
+            if (!empty($aFields))
+                foreach ($aFields as $sField)
+                    $sCond .= $oDb->prepareAsString("`{$sField}` LIKE ? OR ", '%' . $sTerm . '%');
 
             // condition for translatable fields
-            if (!empty($this->_aOptions['filter_fields_translatable']))
-                $sCond .= BxDolGridQuery::getFilterTranslatableCond($this->_aOptions['filter_fields_translatable'], $sFilter, true) . ' OR ';
+            if (!empty($aTranslated))
+                $sCond .= BxDolGridQuery::getFilterTranslatableCond($aTranslated, $sTerm, true) . ' OR ';
 
             $sCond = rtrim($sCond, ' OR ');
 
@@ -589,24 +607,24 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         else { // FULLTEXT search
 
             // condition for regular fields
-            if (!empty($this->_aOptions['filter_fields'])) {
+            if (!empty($aFields)) {
 
                 $sCondFields = '';
-                foreach ($this->_aOptions['filter_fields'] as $sField)
+                foreach ($aFields as $sField)
                     $sCondFields .= "`{$sField}`,";
 
                 $sCondFields = rtrim($sCondFields, ',');
 
                 if ($sCondFields) {
-                    $sCond = $oDb->prepareAsString(" MATCH ($sCondFields) AGAINST (?) ", $sFilter);
+                    $sCond = $oDb->prepareAsString(" MATCH ($sCondFields) AGAINST (?) ", $sTerm);
                     $sOrderByFilter = $sCond;
                     $sCond .= ' > 1 OR ';
                 }
             }
 
             // condition for translatable fields
-            if (!empty($this->_aOptions['filter_fields_translatable']))
-                $sCond .= BxDolGridQuery::getFilterTranslatableCond($this->_aOptions['filter_fields_translatable'], $sFilter, false) . ' OR ';
+            if (!empty($aTranslated))
+                $sCond .= BxDolGridQuery::getFilterTranslatableCond($aTranslated, $sTerm, false) . ' OR ';
 
             $sCond = rtrim($sCond, ' OR ');
         }

@@ -55,14 +55,17 @@ class BxDolGridQuery extends BxDolDb
         $aKeys = [];
         // a field may name its table: `tm`.`title` (stored as tm`.`title, the outer quotes are added here)
         foreach ((array)$aFields as $sField)
-            $aKeys[] = "`k`.`Key` = `" . implode('`.`', explode('.', str_replace('`', '', $sField))) . "`";
+            $aKeys[] = "`matches_grid`.`bx_grid_match_key` = `" . implode('`.`', explode('.', str_replace('`', '', $sField))) . "`";
         if (!$aKeys)
             return '';
 
         $oDb = BxDolDb::getInstance();
         $sMatch = $bLike ? $oDb->prepareAsString("`s`.`String` LIKE ?", '%' . $sFilter . '%') : $oDb->prepareAsString("MATCH (`s`.`String`) AGAINST (?)", $sFilter);
 
-        return "EXISTS (SELECT 1 FROM `sys_localization_keys` AS `k` INNER JOIN `sys_localization_strings` AS `s` ON `k`.`ID` = `s`.`IDKey` WHERE (" . implode(' OR ', $aKeys) . ") AND " . $sMatch . ")";
+        // Materialize matching keys once. A grid field and the key can use different
+        // collations, making a correlated lookup scan all translations for every row.
+        $sKeys = "SELECT DISTINCT `k`.`Key` AS `bx_grid_match_key` FROM `sys_localization_keys` AS `k` INNER JOIN `sys_localization_strings` AS `s` ON `k`.`ID` = `s`.`IDKey` WHERE " . $sMatch;
+        return "EXISTS (SELECT 1 FROM (" . $sKeys . ") AS `matches_grid` WHERE " . implode(' OR ', $aKeys) . ")";
     }
 
     /**
