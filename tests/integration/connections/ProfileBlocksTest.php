@@ -337,7 +337,27 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $lot = (int)$messenger->_oDb->createNewLot($me, ['title' => 'Blocking test', 'type' => BX_IM_TYPE_PRIVATE], [$me, $other]);
         $this->assertGreaterThan(0, $lot);
         try {
+            $jot = (int)$messenger->_oDb->addJot($lot, 'Original', $me);
+            $this->assertGreaterThan(0, $jot);
             $this->assertTrue(BxDolProfile::setBlock($other, true));
+            $request = $_GET;
+            try {
+                $_GET = ['jot' => $jot, 'message' => 'Updated', 'action' => BX_JOT_REACTION_ADD, 'emoji' => ['id' => 'smile', 'native' => '🙂']];
+                foreach (['actionEditJot', 'actionJotReaction'] as $method) {
+                    ob_start();
+                    try {
+                        $messenger->$method();
+                        $json = ob_get_contents();
+                    } finally {
+                        ob_end_clean();
+                    }
+                    $this->assertSame(['code' => 1], json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+                }
+                $this->assertSame('Original', $messenger->_oDb->getJotById($jot)['message']);
+                $this->assertEmpty($messenger->_oDb->getJotReactions($jot));
+            } finally {
+                $_GET = $request;
+            }
             $this->assertFalse($messenger->onCheckContact($me, $other));
             $this->assertFalse($messenger->onCheckContact($other, $me));
             $this->assertSame(1, $messenger->saveParticipantsList([$me, $other])['code']);

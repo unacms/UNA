@@ -1794,8 +1794,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $bIsParticipant = $this->_oDb->isParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $this->_iProfileId);
         $aLotInfo = $this->_oDb->getLotInfoById($aJotInfo[$CNF['FIELD_MESSAGE_FK']]);
-        if ($this->hasBlockedParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $aLotInfo))
-            return echoJson($aResult);
+        if ($this->hasBlockedParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $aLotInfo)) {
+            echoJson($aResult);
+            return;
+        }
 
         if (!$bIsParticipant) {
             if ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
@@ -1900,8 +1902,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if (!($aJotInfo = $this->_oDb->getJotById($iJotId)))
             return echoJson($aResult);
 
-        if ($this->hasBlockedParticipant($aJotInfo[$this->_oConfig->CNF['FIELD_MESSAGE_FK']]))
-            return echoJson($aResult);
+        if ($this->hasBlockedParticipant($aJotInfo[$this->_oConfig->CNF['FIELD_MESSAGE_FK']])) {
+            echoJson($aResult);
+            return;
+        }
 
         $sMessage = $this->prepareMessageToDb($sMessageData);
         $mixedResult = $this->_oDb->isAllowedToEditJot($iJotId, $this->_iProfileId);
