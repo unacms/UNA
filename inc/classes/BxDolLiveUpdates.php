@@ -334,7 +334,7 @@ class BxDolLiveUpdates extends BxDolFactory implements iBxDolSingleton
     protected function _getPageId()
     {
         $aPageParams = array();
-        parse_str($_SERVER['QUERY_STRING'], $aPageParams);
+        parse_str($_SERVER['QUERY_STRING'] ?? '', $aPageParams);
         $aPageParams = array_diff_assoc($aPageParams, array('start', 'per_page', 'order', 'filter'));
 
         return '_' . $this->_iProfileId . '_' . md5(bx_append_url_params($_SERVER['PHP_SELF'], $aPageParams));
