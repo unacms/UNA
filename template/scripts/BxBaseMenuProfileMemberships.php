@@ -23,11 +23,7 @@ class BxBaseMenuProfileMemberships extends BxTemplMenuProfileFollowings
     protected function _getContextIds($iProfile, $sContextModule, $iStart, $iLimit)
     {
         $oConnection = $this->_getMembersConnection($sContextModule);
-        if (!$oConnection)
-            return [];
-
-        $aIds = $oConnection->getConnectedContentByType($iProfile, [$sContextModule], true, $iStart, $iLimit, BX_CONNECTIONS_ORDER_ADDED_DESC);
-        return is_array($aIds) ? $aIds : [];
+        return $this->_getConnectedContextIds($oConnection, $iProfile, $sContextModule, true, $iStart, $iLimit);
     }
 
     /**

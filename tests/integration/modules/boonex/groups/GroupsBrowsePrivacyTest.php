@@ -54,6 +54,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $this->_aCreatedCustomPrivacyIds = [];
 
         foreach ($this->_aCreatedProfileIds as $iProfileId) {
+            $oDb->query("DELETE FROM `sys_profiles_conn_subscriptions` WHERE `content` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `bx_groups_fans` WHERE `content` = :pid OR `initiator` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `bx_groups_invites` WHERE `group_profile_id` = :pid OR `invited_profile_id` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `sys_acl_levels_members` WHERE `IDMember` = :pid", ['pid' => $iProfileId]);
@@ -578,6 +579,79 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
             $oMethod->setAccessible(true);
 
             return $oMethod->invoke($oPage);
+        } finally {
+            unset($_GET['id'], $_REQUEST['id']);
+        }
+    }
+
+    public function testArchivedContextsAreFilteredBeforePagingOnSiteAndApps(): void
+    {
+        $iAuthor = $this->bxSwitchToAdmin();
+        $iAccount = (int)$this->bxAccount('admin')->id();
+        $iViewer = $this->bxSwitchToRegularUser(true)['profile_id'];
+        $oDb = BxDolDb::getInstance();
+        $aActive = [];
+        $iAdded = time() - 10;
+        foreach (['active', 'hidden', 'active', 'pending', 'hidden'] as $i => $sStatus) {
+            $aGroup = $this->createGroup($iAuthor, $iAccount, 'Menu group ' . $i, BX_DOL_PG_ALL, $iAdded + $i);
+            if ($sStatus === 'active')
+                array_unshift($aActive, $aGroup['profile_id']);
+            elseif ($sStatus === 'pending')
+                $oDb->query("UPDATE bx_groups_data SET status_admin='pending' WHERE id=:id", ['id' => $aGroup['content_id']]);
+            else
+                $oDb->query("UPDATE bx_groups_data SET status='hidden' WHERE id=:id", ['id' => $aGroup['content_id']]);
+
+            $aParams = ['viewer' => $iViewer, 'group' => $aGroup['profile_id'], 'added' => $iAdded + $i];
+            $oDb->query('INSERT INTO sys_profiles_conn_subscriptions (initiator, content, added) VALUES (:viewer, :group, :added)', $aParams);
+            $oDb->query('INSERT INTO bx_groups_fans (initiator, content, added, mutual) VALUES (:viewer, :group, :added, 1)', $aParams);
+        }
+
+        foreach (['sys_profile_followings', 'sys_profile_memberships'] as $sMenu) {
+            $oMenu = BxDolMenu::getObjectInstance($sMenu);
+            $aFirst = $this->bxCallProtected($oMenu, '_getMenuSubitems', $iViewer, 'bx_groups', 0, 1);
+            $this->assertSame(['context-' . $aActive[0], 'context-type-bx-groups-more'], array_column($aFirst, 'name'), $sMenu);
+            $aLast = $this->bxCallProtected($oMenu, '_getMenuSubitems', $iViewer, 'bx_groups', $aFirst[1]['load_more']['start'], 1);
+            $this->assertSame(['context-' . $aActive[1]], array_column($aLast, 'name'), $sMenu);
+
+            $aGroups = array_column($oMenu->getMenuItemsForApps(false, 2), null, 'module')['bx_groups'];
+            $this->assertSame($aActive, $aGroups['contexts'], $sMenu);
+            $this->assertFalse($aGroups['contexts_more']);
+        }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testOnlyConfirmedFansGetTheArchiveNoticeWithoutModerationDetails(): void
+    {
+        $iAuthor = $this->bxSwitchToAdmin();
+        $iAccount = (int)$this->bxAccount('admin')->id();
+        $iViewer = $this->bxSwitchToRegularUser(true)['profile_id'];
+        $aInformers = $this->_oGroups->_oConfig->CNF['INFORMERS'];
+        $oInformer = BxDolInformer::getInstance();
+        foreach ([0, 1] as $iMutual) {
+            $aGroup = $this->createGroup($iAuthor, $iAccount, 'Archived group ' . $iMutual, BX_DOL_PG_ALL, time());
+            BxDolDb::getInstance()->query("UPDATE bx_groups_data SET status='hidden', status_admin='pending' WHERE id=:id", ['id' => $aGroup['content_id']]);
+            $this->addFan($iViewer, $aGroup['profile_id'], $iMutual);
+            $this->openArchivedGroup($aGroup['content_id']);
+            $aMessages = $this->bxGetProtected($oInformer, '_aMessages');
+            $this->assertSame((bool)$iMutual, isset($aMessages[$aInformers['status']['name']]));
+            $this->assertArrayNotHasKey($aInformers['approving']['name'], $aMessages);
+        }
+
+        $oInformer->remove($aInformers['status']['name']);
+        $this->bxSwitchToAdmin();
+        $this->openArchivedGroup($aGroup['content_id']);
+        $aMessages = $this->bxGetProtected($oInformer, '_aMessages');
+        $this->assertArrayHasKey($aInformers['status']['name'], $aMessages);
+        $this->assertArrayHasKey($aInformers['approving']['name'], $aMessages);
+    }
+
+    private function openArchivedGroup(int $iContentId): void
+    {
+        bx_import('PageEntry', $this->_oGroups->_aModule);
+        $_GET['id'] = $_REQUEST['id'] = $iContentId;
+        try {
+            new BxGroupsPageEntry(BxDolPageQuery::getPageObject('bx_groups_view_profile'));
         } finally {
             unset($_GET['id'], $_REQUEST['id']);
         }
