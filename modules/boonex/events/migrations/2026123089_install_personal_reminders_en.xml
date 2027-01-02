@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_events_personal_reminder"><![CDATA[My reminder]]></string_add>
+    <string_add name="_bx_events_personal_reminder_default"><![CDATA[Use default reminders]]></string_add>
+    <string_add name="_bx_events_personal_reminder_when"><![CDATA[Remind me before the event]]></string_add>
+    <string_add name="_bx_events_personal_reminder_info"><![CDATA[Choose a time to receive a personal email instead of the usual reminders for this event.]]></string_add>
+    <string_add name="_bx_events_personal_reminder_saved"><![CDATA[Reminder saved.]]></string_add>
+    <string_add name="_bx_events_personal_reminder_failed"><![CDATA[Could not save this reminder. Refresh the page and try again.]]></string_add>
+</resources>

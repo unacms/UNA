@@ -294,6 +294,13 @@ CREATE TABLE IF NOT EXISTS `bx_events_fans` (
   KEY `content` (`content`)
 );
 
+CREATE TABLE IF NOT EXISTS `bx_events_personal_reminders` (
+  `fan_id` int(11) NOT NULL,
+  `hours` int(10) unsigned NOT NULL,
+  `last_start` int(10) unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`fan_id`)
+);
+
 -- TABLE: admins
 CREATE TABLE IF NOT EXISTS `bx_events_admins` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

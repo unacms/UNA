@@ -624,6 +624,12 @@
     <string name="_bx_events_period_unit_week"><![CDATA[week]]></string>
     <string name="_bx_events_period_unit_month"><![CDATA[month]]></string>
     <string name="_bx_events_period_unit_year"><![CDATA[year]]></string>
+    <string name="_bx_events_personal_reminder"><![CDATA[My reminder]]></string>
+    <string name="_bx_events_personal_reminder_default"><![CDATA[Use default reminders]]></string>
+    <string name="_bx_events_personal_reminder_failed"><![CDATA[Could not save this reminder. Refresh the page and try again.]]></string>
+    <string name="_bx_events_personal_reminder_info"><![CDATA[Choose a time to receive a personal email instead of the usual reminders for this event.]]></string>
+    <string name="_bx_events_personal_reminder_saved"><![CDATA[Reminder saved.]]></string>
+    <string name="_bx_events_personal_reminder_when"><![CDATA[Remind me before the event]]></string>
 
     <string name="_bx_events_pre_lists_repeat_year"><![CDATA[Repeat year]]></string>
     <string name="_bx_events_cat_repeat_year_every_year"><![CDATA[Every year]]></string>

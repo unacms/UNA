@@ -614,6 +614,53 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         return $oCalendar->display($sTemplate);
     }
 
+    public function servicePersonalReminder($iContentId = 0)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer || $this->_bIsApi || !(int)$iContentId)
+            return '';
+
+        $aData = $this->_oDb->getContentInfoById((int)$iContentId);
+        if (!$aData || $aData['status'] !== 'active' || $aData['status_admin'] !== 'active'
+            || $aData['profile_status'] !== 'active' || $this->checkAllowedView($aData) !== CHECK_ACTION_RESULT_ALLOWED)
+            return '';
+
+        $iEvent = (int)$aData['profile_id'];
+        $aChoice = $this->_oDb->getReminderChoice($iEvent, $iViewer);
+        if (!$aChoice)
+            return '';
+
+        $iFan = (int)$aChoice['fan_id'];
+        $aOptions = ['default' => _t('_bx_events_personal_reminder_default')];
+        // The form renderer treats a numeric zero option as an empty value.
+        foreach (BxDolForm::getDataItems('bx_events_reminder') as $mLead => $sLabel)
+            if (is_int($mLead) && $mLead >= 0)
+                $aOptions[$mLead ?: 'off'] = $sLabel;
+        $sSubmit = 'save_event_reminder_' . $iFan;
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => 'bx_events_reminder_' . $iFan, 'action' => '', 'method' => 'post'],
+            'params' => ['db' => ['submit_name' => $sSubmit]],
+            'inputs' => [
+                'reminder_hours' => [
+                    'type' => 'select', 'name' => 'reminder_hours', 'values' => $aOptions,
+                    'caption' => _t('_bx_events_personal_reminder_when'),
+                    'info' => _t('_bx_events_personal_reminder_info'),
+                    'value' => $aChoice['hours'] === null ? 'default' : ($aChoice['hours'] ?: 'off'),
+                ],
+                $sSubmit => ['type' => 'submit', 'name' => $sSubmit, 'value' => _t('_Submit')],
+            ],
+        ]);
+        $oForm->initChecker();
+        $sMessage = '';
+        if ($oForm->isSubmittedAndValid()) {
+            $sValue = $_POST['reminder_hours'] ?? null;
+            $bSaved = is_string($sValue) && array_key_exists($sValue, $aOptions)
+                && $this->_oDb->setReminderChoice($iEvent, $iViewer, $iFan, $sValue === 'default' ? null : (int)$sValue);
+            $sMessage = MsgBox(_t($bSaved ? '_bx_events_personal_reminder_saved' : '_bx_events_personal_reminder_failed'));
+        }
+        return $sMessage . $oForm->getCode();
+    }
+
     public function serviceSessions($iContentId = 0)
     {
         if(!$iContentId)
@@ -650,12 +697,15 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $bUseIn = $this->_oConfig->isInternalNotifications();
         $sModule = $this->getName();
 
-        // get all events for today and tomorrow, since the max reminder is 24 hours
-        $aEntries = $this->_oDb->getEntriesByDate('@' . time(), '@' . (time() + 3600 * getParam('bx_events_reminder_interval')));
+        $aEntries = $this->getReminderEntries($iNow);
 
+        $this->_oDb->pruneReminderChoices();
+        $aLeads = $this->_oDb->personalReminderLeads(array_column($aEntries, $CNF['FIELD_ID']));
         foreach($aEntries as $aEntry) {
-            $aReminders = $bUseIn ? [$aEntry['reminder']] : [24, 1];
-            if(!$aReminders)
+            $aReminders = $this->dueReminders($aEntry, $bUseIn, $iNow);
+            $iHours = intdiv((int)$aEntry['start_utc'] - $iNow, 3600);
+            $bPersonal = $iHours > 0 && in_array($iHours, $aLeads[$aEntry[$CNF['FIELD_ID']]] ?? [], true);
+            if(!$aReminders && !$bPersonal)
                 continue;
 
             $oEventProfile = BxDolProfile::getInstanceByContentAndType($aEntry[$CNF['FIELD_ID']], $sModule);
@@ -663,14 +713,14 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 continue;
 
             $iEventProfileId = $oEventProfile->id();
+            // A personal email must never emit a notification to all followers.
+            if (($bUseIn && $aReminders) || $bPersonal) {
+                $aEntry['default_mail'] = $bUseIn && $aReminders;
+                $aEntry['personal_hours'] = $bPersonal ? $iHours : 0;
+                $this->sendReminders($aEntry);
+            }
+
             foreach($aReminders as $iReminder) {
-                $iTimestamp = $aEntry['start_utc'] - (3600 * $iReminder);
-                if($iNow <= ($iTimestamp - 3600) || $iNow >= $iTimestamp)
-                    continue;
-
-                if($bUseIn)
-                    $this->sendReminders($aEntry);
-
                 /**
                  * @hooks
                  * @hookdef hook-bx_events-reminder 'bx_events', 'reminder' - hook on enent's reminder
@@ -689,6 +739,30 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 ));
             }
         }
+    }
+
+    protected function getReminderEntries($iNow)
+    {
+        $iHours = (int)getParam('bx_events_reminder_interval');
+        // A reminder due before the next hourly tick can start beyond midnight on the last day.
+        return $this->_oDb->getEntriesByDate('@' . $iNow, '@' . ($iNow + 3600 * ($iHours + 1)));
+    }
+
+    /**
+     * A zero lead disables internal reminders. Notifications has its own schedule.
+     * Include a reminder due at this tick, excluding it from the preceding tick.
+     */
+    protected function dueReminders($aEntry, $bInternal, $iNow)
+    {
+        $aDue = [];
+        foreach ($bInternal ? [(int)$aEntry['reminder']] : [24, 1] as $iHours) {
+            if ($iHours <= 0)
+                continue;
+            $iDue = (int)$aEntry['start_utc'] - 3600 * $iHours;
+            if ($iNow <= $iDue && $iDue < $iNow + 3600)
+                $aDue[] = $iHours;
+        }
+        return $aDue;
     }
 
     public function serviceGetNotificationsData()
@@ -945,26 +1019,37 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         return $aDataEntry['date_start'] && $aDataEntry['date_end'] ? CHECK_ACTION_RESULT_ALLOWED : _t('_sys_txt_access_denied');
     }
 
-    /**
-     * Send reminder to event's paritcipants
-     * @param $aContentInfo content info
-     * @return number of sent reminders
-     */ 
+    protected function reminderRecipients($aEntry)
+    {
+        $aEvent = $this->_oDb->getContentInfoById($aEntry['id']);
+        if (!$aEvent || $aEvent['status'] !== 'active' || $aEvent['status_admin'] !== 'active'
+            || $aEvent['profile_status'] !== 'active')
+            return;
+
+        $iAfter = 0;
+        do {
+            $aBatch = $this->_oDb->getReminderBatch($aEvent['profile_id'], $iAfter,
+                $aEntry['default_mail'], $aEntry['personal_hours']);
+            foreach ($aBatch as $aMember) {
+                $iAfter = (int)$aMember['id'];
+                $iViewer = (int)$aMember['initiator'];
+                if ($aMember['hours'] !== null) {
+                    if ($this->serviceCheckAllowedViewForProfile($aEvent, false, $iViewer) !== CHECK_ACTION_RESULT_ALLOWED)
+                        continue;
+                    if (!$this->_oDb->claimReminder($iAfter, (int)$aMember['hours'], $aEntry['start_utc']))
+                        continue;
+                }
+                yield ($aMember['hours'] === null ? 0 : $iAfter) => $iViewer;
+            }
+        } while (count($aBatch) === 100);
+    }
+
     protected function sendReminders($aContentInfo)
     {
         $CNF = $this->_oConfig->CNF;
-
-        $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
-        if (!$oConnection)
-            return false;
-
-        $oGroupProfile = BxDolProfile::getInstanceByContentAndType($aContentInfo[$CNF['FIELD_ID']], $this->getName());
-        if (!$oGroupProfile)
-            return false;
-
-        $aParticipants = $oConnection->getConnectedInitiators($oGroupProfile->id(), true);
-        if (!$aParticipants)
-            return true;
+        $aParticipants = $this->reminderRecipients($aContentInfo);
+        if (!$aParticipants->valid())
+            return 0;
 
         $oDateBegin = new DateTime();
         $oDateBegin->setTimestamp($aContentInfo['start_utc']);
@@ -978,7 +1063,7 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
         $sLocationString = $oMetatags->locationsString($aContentInfo[$CNF['FIELD_ID']], false);
 
         $iCounter = 0;
-        foreach ($aParticipants as $iProfileId) {
+        foreach ($aParticipants as $iClaim => $iProfileId) {
 
             $b = sendMailTemplate($CNF['EMAIL_REMINDER'], 0, $iProfileId, array(
                 'EntryUrl' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aContentInfo[$CNF['FIELD_ID']])),
@@ -987,8 +1072,10 @@ class BxEventsModule extends BxBaseModGroupsModule implements iBxDolCalendarServ
                 'EntryBeginShort' => $sEntryBeginShort,
                 'EntryBeginUTC' => $sEntryBeginUTC,
                 'EntryLocation' => $sLocationString ? _t('_bx_events_email_reminder_location', $sLocationString) : '',
-            ), BX_EMAIL_NOTIFY);
+            ), BX_EMAIL_NOTIFY, (bool)$iClaim);
 
+            if (!$b && $iClaim)
+                $this->_oDb->releaseReminder($iClaim, $aContentInfo['personal_hours'], $aContentInfo['start_utc']);
             $iCounter += $b ? 1 : 0;
         }
         return $iCounter;

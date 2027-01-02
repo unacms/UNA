@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Events">
+    <string_add name="_bx_events_personal_reminder"><![CDATA[Моё напоминание]]></string_add>
+    <string_add name="_bx_events_personal_reminder_default"><![CDATA[Использовать напоминания по умолчанию]]></string_add>
+    <string_add name="_bx_events_personal_reminder_when"><![CDATA[Напомнить до начала события]]></string_add>
+    <string_add name="_bx_events_personal_reminder_info"><![CDATA[Выберите время, чтобы получать личное письмо вместо обычных напоминаний об этом событии.]]></string_add>
+    <string_add name="_bx_events_personal_reminder_saved"><![CDATA[Напоминание сохранено.]]></string_add>
+    <string_add name="_bx_events_personal_reminder_failed"><![CDATA[Не удалось сохранить напоминание. Обновите страницу и попробуйте ещё раз.]]></string_add>
+</resources>

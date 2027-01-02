@@ -19,6 +19,87 @@ class BxEventsDb extends BxBaseModGroupsDb
         parent::__construct($oConfig);
     }
 
+    // The preference belongs to the confirmed RSVP, never to a posted profile ID.
+    public function getReminderChoice($iEventPid, $iViewer)
+    {
+        return $this->getRow("SELECT f.id AS fan_id, r.hours FROM bx_events_fans f
+            LEFT JOIN bx_events_personal_reminders r ON r.fan_id = f.id
+            WHERE f.content = :event AND f.initiator = :viewer AND f.mutual = 1",
+            ['event' => $iEventPid, 'viewer' => $iViewer]);
+    }
+
+    public function setReminderChoice($iEventPid, $iViewer, $iFan, $iHours)
+    {
+        $aBindings = ['event' => $iEventPid, 'viewer' => $iViewer, 'fan' => $iFan];
+        $sWhere = "f.id = :fan AND f.content = :event AND f.initiator = :viewer AND f.mutual = 1";
+        if ($iHours === null)
+            $mResult = $this->query("DELETE r FROM bx_events_personal_reminders r
+                JOIN bx_events_fans f ON f.id = r.fan_id WHERE $sWhere", $aBindings);
+        else
+            $mResult = $this->query("INSERT INTO bx_events_personal_reminders (fan_id, hours)
+                SELECT f.id, :hours FROM bx_events_fans f WHERE $sWhere
+                ON DUPLICATE KEY UPDATE last_start = IF(hours = :same, last_start, 0), hours = :lead",
+                $aBindings + ['hours' => $iHours, 'same' => $iHours, 'lead' => $iHours]);
+
+        $aSaved = $this->getReminderChoice($iEventPid, $iViewer);
+        return $mResult !== false && $aSaved && (int)$aSaved['fan_id'] === $iFan
+            && ($aSaved['hours'] === null ? null : (int)$aSaved['hours']) === $iHours;
+    }
+
+    // Resolve event profiles in batches. Do not look up individual profiles for events with no reminders.
+    public function personalReminderLeads($aIds)
+    {
+        $aLeads = [];
+        foreach (array_chunk(array_unique(array_map('intval', $aIds)), 200) as $aBatch) {
+            $sIds = $this->implode_escape($aBatch);
+            $aRows = $this->getAll("SELECT DISTINCT p.content_id, r.hours FROM bx_events_personal_reminders r
+                JOIN bx_events_fans f ON f.id = r.fan_id AND f.mutual = 1
+                JOIN sys_profiles p ON p.id = f.content AND p.type = :type AND p.status = 'active'
+                WHERE p.content_id IN ($sIds) AND r.hours > 0", ['type' => $this->_oConfig->getName()]);
+            foreach ($aRows as $aRow)
+                $aLeads[$aRow['content_id']][] = (int)$aRow['hours'];
+        }
+        return $aLeads;
+    }
+
+    public function getReminderBatch($iEventPid, $iAfter, $bDefault, $iPersonal)
+    {
+        $sFilter = $bDefault ? 'r.fan_id IS NULL' : '0';
+        $aBindings = ['pid' => $iEventPid, 'after' => $iAfter];
+        if ($iPersonal > 0) {
+            $sFilter .= ' OR r.hours = :hours';
+            $aBindings['hours'] = $iPersonal;
+        }
+        return $this->getAll("SELECT f.id, f.initiator, r.hours FROM bx_events_fans f
+            JOIN sys_profiles p ON p.id = f.initiator AND p.status = 'active'
+            LEFT JOIN bx_events_personal_reminders r ON r.fan_id = f.id
+            WHERE f.content = :pid AND f.mutual = 1 AND f.id > :after AND ($sFilter)
+            ORDER BY f.id LIMIT 100", $aBindings);
+    }
+
+    public function claimReminder($iFan, $iHours, $iStart)
+    {
+        return $this->query("UPDATE bx_events_personal_reminders r
+            JOIN bx_events_fans f ON f.id = r.fan_id AND f.mutual = 1
+            SET r.last_start = :start WHERE r.fan_id = :fan AND r.hours = :hours AND r.last_start <> :previous",
+            ['start' => $iStart, 'fan' => $iFan, 'hours' => $iHours, 'previous' => $iStart]) === 1;
+    }
+
+    public function releaseReminder($iFan, $iHours, $iStart)
+    {
+        $this->query("UPDATE bx_events_personal_reminders SET last_start = 0
+            WHERE fan_id = :fan AND hours = :hours AND last_start = :start",
+            ['fan' => $iFan, 'hours' => $iHours, 'start' => $iStart]);
+    }
+
+    public function pruneReminderChoices($iFan = 0)
+    {
+        $sFilter = $iFan ? 'fan_id = :fan AND' : '';
+        return $this->query("DELETE FROM bx_events_personal_reminders WHERE $sFilter NOT EXISTS
+            (SELECT 1 FROM bx_events_fans f WHERE f.id = bx_events_personal_reminders.fan_id AND f.mutual = 1)
+            LIMIT 500", $iFan ? ['fan' => $iFan] : []);
+    }
+
     public function getContentInfoByIntervalId ($iIntervalId)
     {
         $iContentId = $this->getOne("SELECT `event_id` FROM `bx_events_intervals` WHERE `interval_id` = :interval", array(
