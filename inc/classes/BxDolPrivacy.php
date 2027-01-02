@@ -64,6 +64,9 @@ define('BX_DOL_PG_DEFAULT', BX_DOL_PG_ALL);
  */
 class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 {
+    // Bound the number of context profiles and posting checks in one picker request.
+    public const CONTEXT_PAGE_SIZE = 20;
+
     protected $_oDb;
     protected $_sObject;
     protected $_aObject;
@@ -184,8 +187,13 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
 
         $aValues = $oPrivacy->addDynamicGroups($aValues, $iOwnerId, $aParams);
 
-        if(getParam('sys_enable_post_to_context_for_privacy') == 'on')
+        $aPickers = [];
+        if (!empty($aParams['context_picker']) && $iOwnerId == bx_get_logged_profile_id() && (int)$sValue >= 0) {
+            $aParams['pickers'] = &$aPickers;
+        }
+        if (empty($aParams['exclude_contexts']) && getParam('sys_enable_post_to_context_for_privacy') == 'on') {
             $aValues = $oPrivacy->addSpaces($aValues, $iOwnerId, $aParams);
+        }
 
         $sName = $oPrivacy->convertActionToField($sAction);
 
@@ -213,7 +221,7 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
             'db' => array(
                 'pass' => 'Int'
             ),
-            'content' => $oPrivacy->addCssJs($bDynamicMode)
+            'content' => $oPrivacy->addCssJs($bDynamicMode) . ($aPickers ? $oPrivacy->getContextPickers($aPickers, $aParams['display'] ?? '') : '')
         );
     }
 
@@ -548,6 +556,44 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
         return $aValues;
     }
 
+    public function actionContextPage()
+    {
+        $sModule = bx_get('module');
+        $sDisplay = bx_get('display');
+        $iOffset = bx_get('offset');
+        $aPage = ['items' => [], 'more' => false];
+        if (is_string($sModule) && is_string($sDisplay) && is_numeric($iOffset)) {
+            $aPage = $this->getContextPage($sModule, $sDisplay, (int)$iOffset);
+        }
+
+        header('Cache-Control: private, no-store');
+        echoJson($aPage);
+    }
+
+    public function getContextPage($sModule, $sDisplay, $iOffset)
+    {
+        $aPage = ['items' => [], 'more' => false];
+        $iOwnerId = bx_get_logged_profile_id();
+        if (!$iOwnerId || !$sModule || $iOffset < 0 || getParam('sys_enable_post_to_context_for_privacy') != 'on') {
+            return $aPage;
+        }
+
+        // Go through the privacy object's override, including display-specific exclusions.
+        $aValues = $this->addSpaces([], $iOwnerId, [
+            'display' => $sDisplay,
+            'context_module' => $sModule,
+            'offset' => $iOffset,
+            'more' => &$aPage['more'],
+        ]);
+        foreach ($aValues as $aValue) {
+            if (isset($aValue['key']) && $aValue['key'] < 0) {
+                $aPage['items'][] = $aValue;
+            }
+        }
+
+        return $aPage;
+    }
+
     public function addSpaces($aValues, $iOwnerId, $aParams)
     {
         if (!$this->_aObject['spaces'])
@@ -564,6 +610,10 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
         foreach ($aModules as $aModule) {
             if (!$aModule['enabled'])
                 continue;
+
+            if (isset($aParams['context_module']) && $aModule['name'] !== $aParams['context_module']) {
+                continue;
+            }
 
             if ('all' != $this->_aObject['spaces'] && false === stripos($this->_aObject['spaces'], $aModule['name']))
                 continue;
@@ -586,6 +636,22 @@ class BxDolPrivacy extends BxDolFactory implements iBxDolFactoryObject
             // Include the organization itself before excluding archived contexts.
             if ($aModule['name'] == 'bx_organizations' && $oProfile->getModule() == 'bx_organizations')
                 $a[] = $oProfile->id();
+
+            if (isset($aParams['pickers']) || isset($aParams['context_module'])) {
+                $a = array_unique($a);
+            }
+
+            if (isset($aParams['pickers']) && count($a) > self::CONTEXT_PAGE_SIZE) {
+                $aParams['pickers'][$aModule['name']] = BxDolService::call($aModule['name'], 'get_space_title');
+                continue;
+            }
+
+            if (isset($aParams['context_module'])) {
+                // Participation queries can return unordered IDs. Keep page boundaries stable.
+                sort($a, SORT_NUMERIC);
+                $aParams['more'] = count($a) > $aParams['offset'] + self::CONTEXT_PAGE_SIZE;
+                $a = array_slice($a, $aParams['offset'], self::CONTEXT_PAGE_SIZE);
+            }
 
             if ($a && is_object($oModule->_oDb) && method_exists($oModule->_oDb, 'getArchivedProfileIds'))
                 $a = array_diff($a, $oModule->_oDb->getArchivedProfileIds($a));

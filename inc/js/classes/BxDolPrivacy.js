@@ -76,6 +76,115 @@ BxDolPrivacy.prototype.loadGroupCustom = function(aParams)
     });
 };
 
+/** Keep the form's own select as the source of truth, including on cancel and load failure. */
+BxDolPrivacy.prototype.chooseContext = function(trigger)
+{
+    const picker = trigger.closest('.sys-privacy-contexts');
+    const select = picker.parentElement.querySelector('select.sys-privacy-group');
+    if (!select || select.matches(':disabled'))
+        return;
+
+    const dialog = picker.querySelector('dialog');
+    const search = dialog.querySelector('input');
+    const results = dialog.querySelector('[data-results]');
+    const status = dialog.querySelector('output');
+    const more = dialog.querySelector('[data-more]');
+    const size = Number(picker.dataset.pageSize);
+    const title = trigger.querySelector('span').textContent;
+    const items = new Map();
+    let offset = 0, limit = size, hasMore = true, request, timer;
+
+    const choose = (id, label) => {
+        let option = Array.from(select.options).find(item => item.value === id);
+        if (!option) {
+            option = new Option(label, id);
+            select.add(option);
+        }
+        select.value = id;
+        dialog.close();
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+
+    const render = (fetchPage = false) => {
+        const query = search.value.trim().toLocaleLowerCase();
+        let matches = 0;
+        results.replaceChildren();
+        for (const [id, label] of items) {
+            if (!label.toLocaleLowerCase().includes(query))
+                continue;
+            if (++matches > limit)
+                break;
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'bx-btn';
+            button.textContent = label;
+            button.setAttribute('aria-pressed', String(select.value === id));
+            button.onclick = () => choose(id, label);
+            results.append(button);
+        }
+
+        more.hidden = !hasMore && matches <= limit;
+        if (!request)
+            status.textContent = matches || hasMore ? '' : status.dataset.empty;
+        // One page per interaction even if every candidate was filtered out.
+        if (fetchPage && hasMore && matches < limit && !request)
+            load();
+    };
+
+    const load = () => {
+        more.disabled = true;
+        status.textContent = status.dataset.loading;
+        request = $.getJSON(this._sActionsUrl, {
+            action: 'context_page', object: this._sObject, display: picker.dataset.display,
+            module: trigger.dataset.module, offset
+        }).done(page => {
+            request = null;
+            more.disabled = false;
+            if (!Array.isArray(page?.items) || typeof page.more !== 'boolean') {
+                status.textContent = status.dataset.error;
+                return;
+            }
+            offset += size;
+            hasMore = page.more;
+            for (const item of page.items)
+                items.set(String(item.key), item.value);
+            render();
+        }).fail((xhr, reason) => {
+            request = null;
+            more.disabled = false;
+            if (reason !== 'abort')
+                status.textContent = status.dataset.error;
+        });
+    };
+
+    dialog.querySelector('strong').textContent = title;
+    dialog.setAttribute('aria-label', title);
+    dialog.querySelector('[data-close]').onclick = () => dialog.close();
+    dialog.onclose = () => {
+        clearTimeout(timer);
+        request?.abort();
+        results.replaceChildren();
+    };
+    more.onclick = () => {
+        limit += size;
+        render(true);
+    };
+    search.value = '';
+    search.onkeydown = event => {
+        if (event.key === 'Enter')
+            event.preventDefault();
+    };
+    search.oninput = () => {
+        clearTimeout(timer);
+        limit = size;
+        timer = setTimeout(() => render(true), 200);
+    };
+    dialog.showModal();
+    search.focus();
+    render(true);
+};
+
 BxDolPrivacy.prototype.selectGroup = function(oElement)
 {
     $('#' + this._aHtmlIds['group_custom_element']).remove();

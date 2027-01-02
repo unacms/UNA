@@ -92,6 +92,26 @@ class BxBasePrivacy extends BxDolPrivacy
         return $bDynamicMode ? $sInclude : '';
     }
 
+    public function getContextPickers($aModules, $sDisplay)
+    {
+        $aItems = [];
+        foreach ($aModules as $sModule => $sTitle) {
+            $aItems[] = [
+                'module' => bx_html_attribute($sModule),
+                'title' => bx_process_output(mb_convert_case($sTitle, MB_CASE_TITLE), BX_DATA_TEXT),
+                'js_object' => $this->getJsObjectName(),
+            ];
+        }
+
+        $sUrl = isset($_SERVER['REQUEST_URI']) ? bx_get_self_url() : BX_DOL_URL_ROOT;
+        return $this->_oTemplate->parseHtmlByName('privacy_context_picker.html', [
+            'bx_repeat:modules' => $aItems,
+            'display' => bx_html_attribute($sDisplay),
+            'page_size' => self::CONTEXT_PAGE_SIZE,
+            'all_url' => bx_html_attribute(bx_append_url_params($sUrl, ['all_contexts' => 1])),
+        ]);
+    }
+
     protected function getSelectGroup($aValues = array(), $aParams = array())
     {
         $sJsObject = $this->getJsObjectName();

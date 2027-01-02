@@ -1139,6 +1139,8 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         }, array(&$aSave));
 
         $aGroupChooser = $oPrivacy->getGroupChooser($sPrivacyObject, 0, array(
+            // Keep explicit contexts and app forms on the complete server list.
+            'context_picker' => !$this->_bIsApi && !bx_get('context') && !bx_get('all_contexts'),
             'object' => $this->aParams['object'],
             'display' => $this->aParams['display']
         ));
