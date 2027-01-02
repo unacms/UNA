@@ -2,19 +2,27 @@
 
 class BxAppointmentsDb extends BxDolModuleDb
 {
+    public function offers(int $viewer, array $cursor, bool $back, int $limit): array
+    {
+        $params = ['viewer' => $viewer];
+        $seek = '';
+        if ($cursor) {
+            $op = $back ? '<' : '>';
+            $seek = " AND (starts $op :start OR (starts=:same AND id $op :id))";
+            $params += ['start' => $cursor['starts'], 'same' => $cursor['starts'], 'id' => $cursor['id']];
+        }
+        $order = $back ? 'starts DESC, id DESC' : 'starts, id';
+        return $this->getAll("SELECT * FROM bx_appointments_slots WHERE provider<>:viewer
+            AND status='open' AND starts>UNIX_TIMESTAMP() $seek ORDER BY $order LIMIT $limit", $params);
+    }
+
     public function slots(int $viewer, string $view, int $offset, int $limit): array
     {
-        $where = match ($view) {
-            'open' => "status='open' AND provider<>:viewer AND starts>UNIX_TIMESTAMP()",
-            'mine' => "(provider=:viewer OR client=:client) AND status<>'cancelled' AND ends>UNIX_TIMESTAMP()",
-            'history' => "(provider=:viewer OR client=:client) AND (status='cancelled' OR ends<=UNIX_TIMESTAMP())",
-        };
-        $params = ['viewer' => $viewer];
-        if ($view !== 'open') {
-            $params['client'] = $viewer;
-        }
+        $active = "(status='booked' AND ends>UNIX_TIMESTAMP()) OR (status='open' AND starts>UNIX_TIMESTAMP())";
+        $where = $view === 'history' ? "NOT ($active)" : "($active)";
+        $params = ['viewer' => $viewer, 'client' => $viewer];
         $order = $view === 'history' ? 'starts DESC, id DESC' : 'starts, id';
-        return $this->getAll("SELECT * FROM bx_appointments_slots WHERE $where ORDER BY $order LIMIT $offset, $limit", $params);
+        return $this->getAll("SELECT * FROM bx_appointments_slots WHERE (provider=:viewer OR client=:client) AND $where ORDER BY $order LIMIT $offset, $limit", $params);
     }
 
     public function availability(int $id): array
@@ -34,7 +42,7 @@ class BxAppointmentsDb extends BxDolModuleDb
         try {
             foreach (['provider', 'client'] as $role) {
                 if ($this->getOne("SELECT 1 FROM bx_appointments_slots WHERE $role=:profile
-                    AND status<>'cancelled' AND starts<:end AND ends>:start LIMIT 1", compact('profile', 'start', 'end'))) {
+                    AND (status='booked' OR (status='open' AND starts>UNIX_TIMESTAMP())) AND starts<:end AND ends>:start LIMIT 1", compact('profile', 'start', 'end'))) {
                     return '_bx_appointments_conflict';
                 }
             }

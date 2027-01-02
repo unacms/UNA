@@ -19,6 +19,12 @@ class AppointmentFixtureQuery
             ['service' => $service]) ?: [];
     }
 
+    public function offer(string $service, int $provider, int $starts, int $ends): void
+    {
+        BxDolDb::getInstance()->query("INSERT INTO bx_appointments_slots (provider,service,starts,ends,zone,fee,currency)
+            VALUES (:provider,:service,:starts,:ends,'UTC',25.00,'USD')", compact('provider', 'service', 'starts', 'ends'));
+    }
+
     public function clear(string $service): void
     {
         BxDolDb::getInstance()->query("DELETE FROM bx_appointments_slots WHERE service=:service", compact('service'));
@@ -160,7 +166,7 @@ class AppointmentsTest extends BxDolIntegrationTestCase
         $this->assertEquals($this->client, $this->fixture->slot($this->service)['client']);
         $this->assertSame([], $this->db->availability($slot['id']));
         $booked = $this->fixture->slot($this->service);
-        $html = $this->module->_oTemplate->listing([$booked + ['other' => $this->provider]], $this->client, 'mine', 0, false, true);
+        $html = $this->module->_oTemplate->listing([$booked + ['other' => $this->provider]], $this->client, 'mine', [], [], true);
         $this->assertStringNotContainsString($this->service, $html);
         $this->assertStringContainsString(htmlspecialchars($this->service), $html);
         $this->assertStringContainsString('value="cancel"', $html);
@@ -200,5 +206,58 @@ class AppointmentsTest extends BxDolIntegrationTestCase
             $property->setValue(null, $original);
             BxDolService::cleanMemoryCache();
         }
+    }
+
+    public function testUnclaimedTimeExpiresAtStartAndCannotBlockAnotherOffer(): void
+    {
+        $this->fixture->offer($this->service, $this->provider, time() - 60, $this->start + 3600);
+        $slot = $this->fixture->slot($this->service);
+        $this->assertSame([], $this->db->availability($slot['id']));
+        $this->assertSame('', $this->submit('publish'));
+        $this->assertContains($slot['id'], array_column($this->db->slots($this->provider, 'history', 0, 100), 'id'));
+        $this->assertNotContains($slot['id'], array_column($this->db->slots($this->provider, 'mine', 0, 100), 'id'));
+        $_GET = ['show' => 'history'];
+        $this->assertStringContainsString(_t('_bx_appointments_status_ended'), $this->module->serviceAppointments());
+    }
+
+    public function testUpcomingTimesAlwaysShowLocalDateAndTime(): void
+    {
+        $this->fixture->offer($this->service, $this->provider, time() + 3600, time() + 7200);
+        $_GET = ['show' => 'mine'];
+        $this->assertStringContainsString('data-bx-autoformat="0"', $this->module->serviceAppointments());
+    }
+
+    public function testInvisibleProvidersDoNotConsumePageSlots(): void
+    {
+        $start = time() + 600;
+        for ($i = 0; $i < 25; $i++) {
+            $this->fixture->offer($this->service, 4294967294, $start, $start + 60);
+            $start += 60;
+        }
+        $this->fixture->offer($this->service, $this->provider, $start, $start + 60);
+        $this->loginAsClient();
+        $first = $this->module->serviceAppointments();
+        $this->assertStringContainsString(htmlspecialchars($this->service), $first);
+        $this->assertStringNotContainsString('rel="next"', $first);
+        for ($i = 0; $i < 12; $i++) {
+            $start += 60;
+            $this->fixture->offer($this->service, $this->provider, $start, $start + 60);
+        }
+        $first = $this->module->serviceAppointments();
+        $this->assertSame(12, substr_count($first, htmlspecialchars($this->service)));
+        $this->assertSame(1, preg_match('/href="([^"]+)" rel="next"/', $first, $match));
+        parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+        $last = $this->module->serviceAppointments();
+        $this->assertSame(1, substr_count($last, htmlspecialchars($this->service)));
+        $this->assertStringNotContainsString('rel="next"', $last);
+        $this->assertSame(1, preg_match('/href="([^"]+)" rel="prev"/', $last, $match));
+        parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+        $this->assertSame(12, substr_count($this->module->serviceAppointments(), htmlspecialchars($this->service)));
+    }
+
+    private function loginAsClient(): void
+    {
+        $this->bxBecomeGuest();
+        $this->bxLoginAsAdmin();
     }
 }

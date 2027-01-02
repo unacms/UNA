@@ -81,33 +81,33 @@ class BxAppointmentsTemplate extends BxDolModuleTemplate
         ]);
     }
 
-    public function listing(array $rows, int $viewer, string $view, int $page, bool $more, bool $canBook): string
+    public function listing(array $rows, int $viewer, string $view, array $previous, array $next, bool $canBook): string
     {
         $token = $rows && $view !== 'history' ? BxDolForm::getCsrfToken() : '';
         $items = [];
         foreach ($rows as $row) {
-            $status = $row['status'] !== 'cancelled' && $row['ends'] <= time() ? 'ended' : $row['status'];
+            $status = $view === 'history' && $row['status'] !== 'cancelled' ? 'ended' : $row['status'];
             $start = (new DateTimeImmutable('@' . $row['starts']))->setTimezone(new DateTimeZone($row['zone']));
             $items[] = [
                 'service' => $this->text($row['service']),
                 'participant' => $this->participant($row, $viewer),
                 'status' => _t('_bx_appointments_status_' . $status),
-                'local' => bx_time_js($row['starts'], BX_FORMAT_DATE_TIME),
+                'local' => bx_time_js($row['starts'], BX_FORMAT_DATE_TIME, true),
                 'source' => $this->text($start->format('Y-m-d H:i e (P)')),
                 'duration' => _t('_bx_appointments_minutes', (int)(($row['ends'] - $row['starts']) / 60)),
                 'fee' => $this->text(_t_format_currency_ext($row['fee'], ['sign' => $row['currency'] . ' '])),
                 'controls' => $this->controls($row, $viewer, $canBook, $token),
             ];
         }
-        $link = fn($p) => $this->text($this->link(['show' => $view, 'p' => $p]));
+        $link = fn($p) => $this->text($this->link(['show' => $view] + $p));
         return $this->parseHtmlByName('listing.html', [
             'bx_repeat:slots' => $items, 'empty' => $items ? '' : MsgBox(_t('_bx_appointments_empty')),
             'pages' => $this->parseHtmlByName('navigation.html', [
-                'bx_if:back' => ['condition' => $page > 0, 'content' => [
-                    'url' => $link($page - 1), 'label' => _t('_bx_appointments_previous'),
+                'bx_if:back' => ['condition' => (bool)$previous, 'content' => [
+                    'url' => $link($previous), 'label' => _t('_bx_appointments_previous'),
                 ]],
-                'bx_if:next' => ['condition' => $more, 'content' => [
-                    'url' => $link($page + 1), 'label' => _t('_bx_appointments_next'),
+                'bx_if:next' => ['condition' => (bool)$next, 'content' => [
+                    'url' => $link($next), 'label' => _t('_bx_appointments_next'),
                 ]],
             ]),
         ]);

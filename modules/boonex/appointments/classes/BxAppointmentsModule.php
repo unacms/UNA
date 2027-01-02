@@ -68,27 +68,63 @@ class BxAppointmentsModule extends BxDolModule
 
     private function listing(int $viewer, string $view, int $page, bool $canBook): string
     {
+        if ($view === 'open') {
+            return $this->offers($viewer, $canBook);
+        }
+
         $rows = $this->_oDb->slots($viewer, $view, $page * self::PAGE_SIZE, self::PAGE_SIZE + 1);
-        $more = count($rows) > self::PAGE_SIZE;
+        $previous = $page ? ['p' => $page - 1] : [];
+        $next = count($rows) > self::PAGE_SIZE ? ['p' => $page + 1] : [];
         $rows = array_slice($rows, 0, self::PAGE_SIZE);
         BxDolProfileQuery::getInstance()->primeInfos(array_unique(array_filter(array_merge(
             array_column($rows, 'provider'), array_column($rows, 'client')))));
-        $items = [];
-        foreach ($rows as $row) {
-            $provider = (int)$row['provider'];
-            if ($view === 'open') {
-                if (!$this->available($provider, $viewer)) {
-                    continue;
-                }
-                $row['other'] = $provider;
-            } else {
-                // Participants keep their own cancellation control after a privacy change.
-                $other = $provider === $viewer ? (int)$row['client'] : $provider;
-                $row['other'] = $other && $this->visible($other) ? $other : 0;
-            }
-            $items[] = $row;
+        $visible = [];
+        foreach ($rows as $index => $row) {
+            // Participants keep their own cancellation control after a privacy change.
+            $other = (int)$row['provider'] === $viewer ? (int)$row['client'] : (int)$row['provider'];
+            $visible[$other] ??= $other && $this->visible($other);
+            $rows[$index]['other'] = $visible[$other] ? $other : 0;
         }
-        return $this->_oTemplate->listing($items, $viewer, $view, $page, $more, $canBook);
+        return $this->_oTemplate->listing($rows, $viewer, $view, $previous, $next, $canBook);
+    }
+
+    private function offers(int $viewer, bool $canBook): string
+    {
+        $back = isset($_GET['before']);
+        $key = $_GET[$back ? 'before' : 'after'] ?? '';
+        $cursor = is_string($key) && preg_match('/^([0-9]{1,12})\.([1-9][0-9]{0,9})$/D', $key, $match)
+            ? ['starts' => (int)$match[1], 'id' => (int)$match[2]] : [];
+        $back = $back && $cursor;
+        $hasPrevious = (bool)$cursor;
+        $items = [];
+        $allowed = [];
+        // Seek from the last raw row, but build both navigation links from visible rows only.
+        $limit = self::PAGE_SIZE * 2;
+        do {
+            $rows = $this->_oDb->offers($viewer, $cursor, $back, $limit);
+            BxDolProfileQuery::getInstance()->primeInfos(array_unique(array_column($rows, 'provider')));
+            foreach ($rows as $row) {
+                $cursor = $row;
+                $provider = (int)$row['provider'];
+                $allowed[$provider] ??= $this->available($provider, $viewer);
+                if ($allowed[$provider]) {
+                    $items[] = $row + ['other' => $provider];
+                    if (count($items) > self::PAGE_SIZE) {
+                        break 2;
+                    }
+                }
+            }
+        } while (count($rows) === $limit);
+
+        $more = count($items) > self::PAGE_SIZE;
+        $items = array_slice($items, 0, self::PAGE_SIZE);
+        if ($back) {
+            $items = array_reverse($items);
+        }
+        $keyFor = fn($row) => $row['starts'] . '.' . $row['id'];
+        $previous = $items && ($back ? $more : $hasPrevious) ? ['before' => $keyFor(reset($items))] : [];
+        $next = $items && ($back ? $hasPrevious : $more) ? ['after' => $keyFor(end($items))] : [];
+        return $this->_oTemplate->listing($items, $viewer, 'open', $previous, $next, $canBook);
     }
 
     private function submit(int $viewer, bool $canOffer, bool $canBook, array $data): string
