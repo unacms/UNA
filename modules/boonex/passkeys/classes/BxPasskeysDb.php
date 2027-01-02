@@ -22,6 +22,17 @@ class BxPasskeysDb extends BxBaseModGeneralDb
         ]);
     }
 
+    public function replaceInvalidated(int $iAccount, int $iPrevious, int $iChanged, string $sId, string $sRecord): bool
+    {
+        // Compare the old password generation too. Another tab may already have registered a new credential.
+        return $iPrevious !== $iChanged && 1 === (int)$this->query('UPDATE IGNORE `bx_passkeys_credentials` SET
+            `credential_hash` = :hash, `record` = :record, `password_changed` = :changed, `revision` = `revision` + 1
+            WHERE `account_id` = :id AND `password_changed` = :previous', [
+            'hash' => hash('sha256', $sId), 'record' => $sRecord, 'changed' => $iChanged,
+            'id' => $iAccount, 'previous' => $iPrevious
+        ]);
+    }
+
     public function advance(array $aStored, string $sRecord): bool
     {
         // Refuse a stale verification following concurrent login or revocation, even on zero-counter devices.

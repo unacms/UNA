@@ -18,6 +18,11 @@ class BxPasskeysModule extends BxBaseModConnectModule
         return $aSite['scheme'] === 'https' || ($aSite['scheme'] === 'http' && $aSite['host'] === 'localhost');
     }
 
+    public function serviceIsConfigured()
+    {
+        return $this->isConfigured();
+    }
+
     private function origin(): string
     {
         $aSite = parse_url(BX_DOL_URL_ROOT);
@@ -47,13 +52,16 @@ class BxPasskeysModule extends BxBaseModConnectModule
         }
 
         $sMode = 'sign_in';
+        $iPrevious = null;
         if ($bManage) {
-            $sMode = $this->_oDb->byAccount($iAccount) ? 'remove' : 'add';
+            $aStored = $this->_oDb->byAccount($iAccount);
+            $iPrevious = $aStored ? (int)$aStored['password_changed'] : null;
+            $sMode = $iPrevious === BxDolAccount::getInstance($iAccount)->getPasswordChangedDate() ? 'remove' : 'add';
         }
         $sToken = bin2hex(random_bytes(32));
         BxDolSession::getInstance()->setValue(self::PAGE, [
             'token' => $sToken, 'account' => $iAccount, 'mode' => $sMode,
-            'handoff' => BxDolAuthHandoff::getPending(), 'expires' => time() + 900,
+            'previous' => $iPrevious, 'handoff' => BxDolAuthHandoff::getPending(), 'expires' => time() + 900,
         ]);
 
         $this->_oTemplate->addJs('passkeys.js');
@@ -157,7 +165,7 @@ class BxPasskeysModule extends BxBaseModConnectModule
         $aState = $this->takeChallenge($aPage['token']);
         $oCredential = $oVerifier->credential($_POST['credential']);
         if ($aPage['mode'] === 'add') {
-            return $this->registerPasskey($aPage['account'], $oVerifier, $oCredential, $aState);
+            return $this->registerPasskey($aPage, $oVerifier, $oCredential, $aState);
         }
 
         if ($aPage['mode'] !== 'sign_in' || !($aStored = $this->_oDb->byCredential($oCredential->rawId))) {
@@ -184,15 +192,19 @@ class BxPasskeysModule extends BxBaseModConnectModule
         return $aState;
     }
 
-    private function registerPasskey(int $iAccount, BxPasskeysVerifier $oVerifier, Webauthn\PublicKeyCredential $oCredential, array $aState): array
+    private function registerPasskey(array $aPage, BxPasskeysVerifier $oVerifier, Webauthn\PublicKeyCredential $oCredential, array $aState): array
     {
+        $iAccount = $aPage['account'];
         $oRecord = $oVerifier->register($oCredential, $aState['options']);
         if (bx_check_login_allowed($iAccount) || $aState['changed'] !== BxDolAccount::getInstance($iAccount)->getPasswordChangedDate()) {
             return [];
         }
 
-        return $this->_oDb->enroll($iAccount, $aState['changed'], $oRecord->publicKeyCredentialId, $oVerifier->encode($oRecord))
-            ? ['message' => _t('_bx_passkeys_added')] : [];
+        $sRecord = $oVerifier->encode($oRecord);
+        $bAdded = $aPage['previous'] === null
+            ? $this->_oDb->enroll($iAccount, $aState['changed'], $oRecord->publicKeyCredentialId, $sRecord)
+            : $this->_oDb->replaceInvalidated($iAccount, $aPage['previous'], $aState['changed'], $oRecord->publicKeyCredentialId, $sRecord);
+        return $bAdded ? ['message' => _t('_bx_passkeys_added')] : [];
     }
 
     private function signIn(array $aStored, string $sRecord): array

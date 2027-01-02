@@ -1,14 +1,14 @@
-<div class="bx-def-padding" data-passkeys="__mode__" data-token="__token__" data-base="__base__"
-    data-error="<bx_text:_bx_passkeys_failed />" data-unavailable="<bx_text:_bx_passkeys_unavailable />">
+<form method="post" class="bx-def-padding" data-passkeys="__mode__" data-token="__token__" data-base="__base__"
+    data-error="<bx_text_attribute:_bx_passkeys_failed />" data-unavailable="<bx_text_attribute:_bx_passkeys_unavailable />">
     <p><bx_text:_bx_passkeys_hint /></p>
     <bx_if:manage>
         <p><bx_text:_bx_passkeys_confirm /></p>
         <label for="bx-passkeys-password">__password_label__</label>
         <input id="bx-passkeys-password" type="password" class="bx-form-input-password" autocomplete="current-password" required />
     </bx_if:manage>
-    <button type="button" class="bx-btn bx-btn-primary bx-def-margin-sec-top" disabled>__caption__</button>
+    <button type="submit" class="bx-btn bx-btn-primary bx-def-margin-sec-top" disabled>__caption__</button>
     <output aria-live="polite" class="block"></output>
     <bx_if:signin>
         <a href="__login__"><bx_text:_bx_passkeys_fallback /></a>
     </bx_if:signin>
-</div>
+</form>

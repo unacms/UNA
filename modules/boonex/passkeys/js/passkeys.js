@@ -27,7 +27,9 @@
         }
 
         button.disabled = false;
-        button.addEventListener('click', async () => {
+        panel.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (button.disabled) return;
             if (password && !password.reportValidity()) return;
             button.disabled = true;
             status.textContent = '';
