@@ -144,7 +144,7 @@ class BxMessengerServices extends BxDol
 
         $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
 
-        if(!$iLotId || !($this->_oModule->_oDb->isAuthor($iLotId, $this->_iProfileId) || ($this->_oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true)))
+        if (!$iLotId || !$this->_isAllowedToManage($iLotId))
             return ['code' => 1, 'message' => _t('_bx_messenger_can_not_delete')];
 
         return ['code' => !$this->_oModule->_oDb->deleteLot($iLotId) ? 2 : 0];
@@ -1011,7 +1011,7 @@ class BxMessengerServices extends BxDol
         $aOptions = json_decode($sParams, true);
 
         $iLotId = isset($aOptions['lot']) ? (int)$aOptions['lot'] : 0;
-        if(!$iLotId || !($bAllowed = $this->_oModule->_oDb->isAuthor($iLotId, $this->_iProfileId) || $this->_oModule->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true))
+        if (!$iLotId || !$this->_isAllowedToManage($iLotId))
             return ['code' => 1];
         
         $aIds = $this->_oModule->_oDb->getParticipantsList($iLotId);
@@ -1435,7 +1435,8 @@ class BxMessengerServices extends BxDol
      */
     protected function _isAllowedToManage($iLotId)
     {
-        return $this->_iProfileId && ($this->_oModule->_oDb->isAuthor($iLotId, $this->_iProfileId) || $this->_isAdministrator());
+        return $this->_iProfileId && $this->_oModule->_oDb->canAccessChat($iLotId, $this->_iProfileId)
+            && ($this->_oModule->_oDb->isAuthor($iLotId, $this->_iProfileId) || $this->_isAdministrator());
     }
 
     /**

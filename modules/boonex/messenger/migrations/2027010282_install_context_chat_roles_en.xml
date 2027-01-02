@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_messenger_chat_role"><![CDATA[Required role for chats]]></string_add>
+    <string_add name="_bx_messenger_chat_any"><![CDATA[No role required]]></string_add>
+    <string_add name="_bx_messenger_chat_missing"><![CDATA[Unavailable role]]></string_add>
+</resources>

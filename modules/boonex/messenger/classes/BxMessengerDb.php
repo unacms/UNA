@@ -15,6 +15,145 @@
 class BxMessengerDb extends BxBaseModGeneralDb
 {
     private $CNF;
+
+    // Cache only the module names used to build the query. Membership, expiry and
+    // the required role are read at the time of access, including for recipients.
+    private $_aChatModules;
+
+    public function getChatRole($iContext)
+    {
+        return $this->getOne("SELECT `role` FROM `bx_messenger_context_roles` WHERE `profile_id` = :id", ['id' => (int)$iContext]);
+    }
+
+    public function setChatRole($iContext, $sModule, $iRole)
+    {
+        $this->_aChatModules = null;
+        if ($iRole === null)
+            return $this->query("DELETE FROM `bx_messenger_context_roles` WHERE `profile_id` = :id", ['id' => (int)$iContext]);
+
+        $oProfile = $iContext ? BxDolProfile::getInstance($iContext) : false;
+        if (!$oProfile || $oProfile->getModule() !== $sModule || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+            return false;
+
+        $oModule = BxDolModule::getInstance($sModule);
+        $sUrl = 'i=' . $oModule->_oConfig->CNF['URI_VIEW_ENTRY'] . '&id=' . (int)$oProfile->getContentId();
+        return $this->query("INSERT INTO `bx_messenger_context_roles` (`profile_id`, `module`, `role`, `url`)
+            VALUES (:id, :module, :role, :url) ON DUPLICATE KEY UPDATE `role` = VALUES(`role`), `url` = VALUES(`url`)",
+            ['id' => (int)$iContext, 'module' => $sModule, 'role' => (int)$iRole, 'url' => $sUrl]);
+    }
+
+    private function chatModules()
+    {
+        return $this->_aChatModules ??= $this->getColumn("SELECT DISTINCT `module` FROM `bx_messenger_context_roles`");
+    }
+
+    // Input expressions are internal column names or integer IDs only.
+    private function chatRoleSql($sViewer)
+    {
+        $aAllow = [];
+        foreach ($this->chatModules() as $sModule) {
+            if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+                continue;
+            $oModule = BxDolModule::getInstance($sModule);
+            if (!($oModule instanceof BxBaseModGroupsModule))
+                continue;
+
+            $oConfig = $oModule->_oConfig;
+            $a = $oConfig->CNF;
+            $sMember = '';
+            $aRoles = $oConfig->isRoles() ? array_keys($oConfig->getRoles()) : [];
+            if ($aRoles && !empty($a['TABLE_ADMINS']) && ($oFans = BxDolConnection::getObjectInstance($a['OBJECT_CONNECTIONS']))) {
+                $sRoles = implode(',', array_map('intval', $aRoles));
+                $sMatch = $oConfig->isMultiRoles()
+                    ? 'r.role BETWEEN 1 AND 32 AND (a.role & (1 << (NULLIF(r.role, 0) - 1))) <> 0'
+                    : 'a.role = r.role';
+                $sMember = " OR (r.role IN ($sRoles) AND EXISTS (
+                    SELECT 1 FROM `{$oFans->getTable()}` f
+                    LEFT JOIN `{$a['TABLE_ADMINS']}` a ON a.group_profile_id = f.content AND a.fan_id = f.initiator AND a.role <> 0
+                        AND (a.expired = 0 OR a.expired > UNIX_TIMESTAMP())
+                    WHERE f.content = r.profile_id AND f.initiator = $sViewer AND f.mutual = 1
+                      AND ((r.role = 0 AND a.role IS NULL) OR ($sMatch))
+                ))";
+            }
+
+            $sName = $this->prepareAsString('?', $sModule);
+            $aAllow[] = "(r.module = $sName AND EXISTS (
+                SELECT 1 FROM `sys_profiles` p JOIN `{$a['TABLE_ENTRIES']}` e ON e.`{$a['FIELD_ID']}` = p.content_id
+                WHERE p.id = r.profile_id AND p.type = r.module AND p.status = 'active'
+                  AND (e.`{$a['FIELD_AUTHOR']}` = $sViewer $sMember)
+            ))";
+        }
+
+        return $aAllow ? implode(' OR ', $aAllow) : '0';
+    }
+
+    // Apply before pagination and counts. A thread inherits its source chat's
+    // restriction even when the thread has no group link of its own.
+    private function chatAccessSql($sViewer)
+    {
+        if (!$this->chatModules())
+            return '';
+
+        $sAllowed = $this->chatRoleSql($sViewer);
+        $sDirect = $this->directChatSql('l', $sAllowed);
+        $sParent = $this->directChatSql('src', $sAllowed);
+        return " AND $sDirect AND (l.parent_jot = 0 OR EXISTS (
+            SELECT 1 FROM `{$this->CNF['TABLE_MESSAGES']}` parent_msg
+            JOIN `{$this->CNF['TABLE_ENTRIES']}` src ON src.id = parent_msg.lot_id
+            WHERE parent_msg.id = l.parent_jot AND $sParent
+        ))";
+    }
+
+    private function directChatSql($sAlias, $sAllowed)
+    {
+        // The profile shortcut in Messenger can create a chat with only
+        // its canonical page URL. Keep the two indexed lookups independent.
+        return "NOT EXISTS (
+            SELECT 1 FROM `{$this->CNF['TABLE_GROUPS_LOTS']}` link
+            JOIN `{$this->CNF['TABLE_GROUPS']}` gchat ON gchat.id = link.group_id
+            JOIN `bx_messenger_context_roles` r ON r.profile_id = gchat.profile_id
+            WHERE link.lot_id = $sAlias.id AND NOT ($sAllowed)
+        ) AND NOT EXISTS (
+            SELECT 1 FROM `bx_messenger_context_roles` r
+            WHERE r.url = $sAlias.url AND NOT ($sAllowed)
+        )";
+    }
+
+
+    public function canAccessChat($iLotId, $iViewer)
+    {
+        if (!$this->chatModules())
+            return true;
+
+        $sAccess = $this->chatAccessSql((int)$iViewer);
+        return (bool)$this->getOne("SELECT 1 FROM `{$this->CNF['TABLE_ENTRIES']}` l WHERE l.id = :id $sAccess", ['id' => (int)$iLotId]);
+    }
+
+    public function filterChatRecipients($iLotId, $aProfiles)
+    {
+        if (!$aProfiles || !$this->chatModules())
+            return $aProfiles;
+
+        $sIds = implode(',', array_map('intval', $aProfiles));
+        $sAccess = $this->chatAccessSql('recipient.id');
+        $aAllowed = $this->getColumn("SELECT recipient.id FROM `sys_profiles` recipient
+            JOIN `{$this->CNF['TABLE_ENTRIES']}` l ON l.id = :lot
+            WHERE recipient.id IN ($sIds) $sAccess", ['lot' => (int)$iLotId]);
+        return array_intersect($aProfiles, $aAllowed);
+    }
+
+    public function canUseChatGroup($iGroupId, $iViewer)
+    {
+        if (!$this->chatModules())
+            return true;
+
+        $sAllowed = $this->chatRoleSql((int)$iViewer);
+        return (bool)$this->getOne("SELECT 1 FROM `{$this->CNF['TABLE_GROUPS']}` gchat
+            LEFT JOIN `bx_messenger_context_roles` r ON r.profile_id = gchat.profile_id
+            WHERE gchat.id = :id AND (r.profile_id IS NULL OR $sAllowed)", ['id' => (int)$iGroupId]);
+    }
+
+
     // conversation id => it keeps replies in their threads (read on every message read)
     private $_aHideReplies = [];
     function __construct(&$oConfig)
@@ -55,9 +194,10 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getLotInfoById($iId)
     {
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
         $sQuery = $this->prepare("SELECT `l`.*, `g`.`{$this->CNF['FMGL_GROUP_ID']}` FROM `{$this->CNF['TABLE_ENTRIES']}` as `l`
                                            LEFT JOIN `{$this->CNF['TABLE_GROUPS_LOTS']}` as `g` ON `g`.`{$this->CNF['FMGL_LOT_ID']}` = `l`.`{$this->CNF['FIELD_ID']}`
-                                           WHERE `l`.`{$this->CNF['FIELD_ID']}` = ? LIMIT 1", (int) $iId);
+                                           WHERE `l`.`{$this->CNF['FIELD_ID']}` = ? $sAccess LIMIT 1", (int) $iId);
         return $this->getRow($sQuery);
     }
 
@@ -73,8 +213,8 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if ($iId)
             return $this->getLotInfoById($iId);
 
-        if ($sUrl)
-            return $this->getLotByUrl($sUrl);
+        if ($sUrl && ($aLot = $this->getLotByUrl($sUrl)) && $this->canAccessChat($aLot['id'], bx_get_logged_profile_id()))
+            return $aLot;
 
         return array();
     }
@@ -89,6 +229,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
     public function isAuthor($iId, $iAuthorId, $bLotAuthor = true)
     {
         if (!$iAuthorId)
+            return false;
+
+        if ($bLotAuthor && !$this->canAccessChat($iId, $iAuthorId))
             return false;
 
         if ($bLotAuthor)
@@ -447,6 +590,11 @@ class BxMessengerDb extends BxBaseModGeneralDb
     public function saveMessage($aData)
     {
         $iLotId = isset($aData['lot']) ? (int) $aData['lot'] : 0;
+        if ($iLotId && !$this->canAccessChat($iLotId, $aData['member_id']))
+            return false;
+        if (!empty($aData['group_id']) && !$this->canUseChatGroup($aData['group_id'], $aData['member_id']))
+            return false;
+
         $aLotInfo = $iLotId ? $this->getLotInfoById($iLotId) : [];
         if (empty($aLotInfo) && $aData['type'] == BX_IM_TYPE_PRIVATE && !$aData['title'])
             $aLotInfo = $this->findLotByParams($aData);
@@ -461,6 +609,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
                 $this->addLotToGroup($iLotId, $aData['group_id']);
         } else
             $iLotId = $aLotInfo[$this->CNF['FIELD_ID']];
+
+        if (!$this->canAccessChat($iLotId, $aData['member_id']))
+            return false;
 
         if (($aData['type'] != BX_IM_TYPE_PRIVATE || $this->isAuthor($iLotId, $aData['member_id'])) && !$this->isParticipant($iLotId, $aData['member_id'], true)) {
             if ($this->addMemberToParticipantsList($iLotId, $aData['member_id']))
@@ -540,7 +691,8 @@ class BxMessengerDb extends BxBaseModGeneralDb
         if ($mixedType)
             $aWhere[] = "`{$this->CNF['FIELD_TYPE']}` = " . $mixedType;
 
-        $aLots = $this->getAll("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` WHERE " . implode(' AND ', $aWhere) . " ORDER BY `{$this->CNF['FIELD_ID']}` ASC ");
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
+        $aLots = $this->getAll("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` l WHERE " . implode(' AND ', $aWhere) . " $sAccess ORDER BY `{$this->CNF['FIELD_ID']}` ASC ");
         if (empty($aLots))
             return $aResult;
 
@@ -609,6 +761,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function addJot($iLotId, $sMessage, $iProfileId)
     {
+        if (!$this->canAccessChat($iLotId, $iProfileId))
+            return false;
+
         $sQuery = $this->prepare("INSERT INTO `{$this->CNF['TABLE_MESSAGES']}` 
 												SET  `{$this->CNF['FIELD_MESSAGE']}` = ?, 
 													 `{$this->CNF['FIELD_MESSAGE_FK']}` = ?, 
@@ -622,7 +777,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
         BxDolAgentMark::add($this->CNF['TABLE_MESSAGES'], $iJotId, $iProfileId);
 
         $aParticipants = $this->getParticipantsList($iLotId, true, $iProfileId);
-        $this->markAsNewJot($aParticipants, $iLotId, $iJotId);
+        $this->markAsNewJot($this->filterChatRecipients($iLotId, $aParticipants), $iLotId, $iJotId);
         return $iJotId;
     }
 
@@ -776,6 +931,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function isParticipant($iLotId, $iParticipantId, $bAsParticipant = false)
     {
+        if (!$this->canAccessChat($iLotId, $iParticipantId))
+            return false;
+
         $aParticipants = $this->getParticipantsList($iLotId);
         if (array_search($iParticipantId, $aParticipants) !== FALSE)
             return true;
@@ -827,6 +985,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
     public function getJotsByLotId($aData)
     {  /* $iLotId, $iStart = BX_IM_EMPTY, $sMode = 'new', $iLimit = BX_IM_EMPTY, $bInclude = false */
         $iLotId = isset($aData['lot']) ? (int)$aData['lot'] : BX_IM_EMPTY;
+        if (!empty($aData['lot']) && !$this->canAccessChat($aData['lot'], bx_get_logged_profile_id()))
+            return [];
+
         $iStart = isset($aData['start']) ? (int)$aData['start'] : BX_IM_EMPTY;
         $sMode = $aData['mode'] ?? 'new';
         $iLimit = isset($aData['limit']) ? (int) $aData['limit'] : BX_IM_EMPTY;
@@ -1042,6 +1203,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getReplyThreadJots($iRootId, $iLotId)
     {
+        if (!$this->canAccessChat($iLotId, bx_get_logged_profile_id()))
+            return [];
+
         $iRootId = (int)$iRootId;
         $iLotId = (int)$iLotId;
         if (!$iRootId || !$iLotId)
@@ -1122,6 +1286,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getUnreadMessages($iProfileId, $iLotId, $mixedLimit = 10)
     {
+        if (!$this->canAccessChat($iLotId, $iProfileId))
+            return [];
+
         $sWhere = "WHERE `{$this->CNF['FIELD_MESSAGE_FK']}` = :lot_id";
         $aWhere = array('lot_id' => (int) $iLotId);
 
@@ -1202,7 +1369,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
 						FROM `{$this->CNF['TABLE_MESSAGES']}` 
 						WHERE `{$this->CNF['FIELD_MESSAGE_ID']}` = :jot LIMIT 1", array('jot' => $iJotId));
 
-        if (!$iLotId)
+        if (!$iLotId || !$this->canAccessChat($iLotId, bx_get_logged_profile_id()))
             return false;
 
         return $bIdOnly ? $iLotId : $this->getRow("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` 
@@ -1224,8 +1391,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getLotByParentId($iParentId)
     {
-        return $this->getRow("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}`
-						WHERE `{$this->CNF['FIELD_PARENT_JOT']}`=:id LIMIT 1", array('id' => $iParentId));
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
+        return $this->getRow("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` l
+						WHERE `{$this->CNF['FIELD_PARENT_JOT']}`=:id $sAccess LIMIT 1", array('id' => $iParentId));
     }
 
     /**
@@ -1237,6 +1405,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getLatestJot($iLotId, $iProfileId = 0, $bNotTrash = true)
     {
+        if (!$this->canAccessChat($iLotId, bx_get_logged_profile_id()))
+            return [];
+
         $sWhere = '';
         $aWhere['lot'] = $iLotId;
 
@@ -1280,6 +1451,11 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getJotById($iJotId)
     {
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
+        if ($sAccess)
+            return $this->getRow("SELECT j.* FROM `{$this->CNF['TABLE_MESSAGES']}` j
+                JOIN `{$this->CNF['TABLE_ENTRIES']}` l ON l.id = j.lot_id WHERE j.id = :id $sAccess", ['id' => (int)$iJotId]);
+
         $sQuery = $this->prepare("SELECT * FROM `{$this->CNF['TABLE_MESSAGES']}` WHERE `{$this->CNF['FIELD_MESSAGE_ID']}` = ?", $iJotId);
         return $this->getRow($sQuery);
     }
@@ -1373,18 +1549,22 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     function getLotsWithUnreadMessages($iProfileId)
     {
+        $sAccess = $this->chatAccessSql((int)$iProfileId);
         if (!$iProfileId)
             return false;
 
         return $this->getPairs("SELECT `n`.`{$this->CNF['FIELD_NEW_LOT']}`, `n`.`{$this->CNF['FIELD_NEW_UNREAD']}`
                                 FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` AS `n`
                                 INNER JOIN `{$this->CNF['TABLE_ENTRIES']}` AS `l` ON `l`.`{$this->CNF['FIELD_ID']}` = `n`.`{$this->CNF['FIELD_NEW_LOT']}`
-                                WHERE `n`.`{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `n`.`{$this->CNF['FIELD_NEW_UNREAD']}` > 0
+                                WHERE `n`.`{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `n`.`{$this->CNF['FIELD_NEW_UNREAD']}` > 0 $sAccess
                                 ", $this->CNF['FIELD_NEW_LOT'], $this->CNF['FIELD_NEW_UNREAD'], array('profile' => $iProfileId));
     }
 
     function getNewJots($iProfileId, $iLotId, $bCount = false)
     {
+        if (!$this->canAccessChat($iLotId, $iProfileId))
+            return 0;
+
         $aInfo = $this->getRow("SELECT * 
                                            FROM `{$this->CNF['TABLE_NEW_MESSAGES']}` 
                                            WHERE `{$this->CNF['FIELD_NEW_PROFILE']}`=:profile AND `{$this->CNF['FIELD_NEW_LOT']}`=:lot
@@ -1543,13 +1723,15 @@ class BxMessengerDb extends BxBaseModGeneralDb
         $sCriteria = implode('%', $aParams);
         $aWhere = array('criteria' => "%{$sCriteria}%");
 
+        $sWhere = $this->chatAccessSql((int)($iProfileId ?: bx_get_logged_profile_id()));
         if ($iLotId) {
-            $sWhere = " AND `j`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:id";
+            $sWhere .= " AND `j`.`{$this->CNF['FIELD_MESSAGE_FK']}`=:id";
             $aWhere['id'] = (int) $iLotId;
         }
 
         if ($iProfileId) {
-            $sWhere = " AND (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP '(^|,){$iProfileId}(,|$)' OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile)";
+            $sWhere .= " AND (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP :parts OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile)";
+            $aWhere['parts'] = '(^|,)' . (int)$iProfileId . '(,|$)';
             $aWhere['profile'] = (int) $iProfileId;
         }
 
@@ -1579,6 +1761,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
      */
     public function getMyLots($iProfileId, $aParams = [], &$aReturn = [])
     {
+        $sAccess = $this->chatAccessSql((int)$iProfileId);
         $sOrAddon = $sJoin = $sWhere = '';
         $aSWhere = array();
         $aWhere = array('profile' => (int) $iProfileId, 'parts' => '(^|,)' . (int) $iProfileId . '(,|$)');
@@ -1705,7 +1888,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
                                              FROM `{$this->CNF['TABLE_ENTRIES']}` as `l`
                                              LEFT JOIN `{$this->CNF['TABLE_GROUPS_LOTS']}` as `g` ON `g`.`{$this->CNF['FMGL_LOT_ID']}` = `l`.`{$this->CNF['FIELD_ID']}`
                                              {$sJoin}                                             
-                                             WHERE (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP :parts OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile {$sOrAddon}) {$sWhere}
+                                             WHERE (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP :parts OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile {$sOrAddon}) {$sWhere} $sAccess
                                              {$sHaving}
                                              ORDER BY `order` DESC
                                          {$sLimit}", $aWhere);
@@ -1896,6 +2079,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getJotFiles($iJot, $bCount = false, $iProfileId = 0)
     {
+        if ($this->chatModules() && !$this->getLotByJotId($iJot))
+            return $bCount ? 0 : [];
+
         $sProfileWhere = '';
         if ((int) $iProfileId)
             $sProfileWhere = "AND `t`.`{$this->CNF['FJMT_USER_ID']}`=" . (int) $iProfileId;
@@ -2067,6 +2253,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getLotFiles($iLotId, $iStart = 0, $iPerPage = 0)
     {
+        if (!$this->canAccessChat($iLotId, bx_get_logged_profile_id()))
+            return [];
+
         $aWhere = array('id' => $iLotId);
 
         $sLimit = '';
@@ -2088,6 +2277,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getLotFilesCount($iLot)
     {
+        if (!$this->canAccessChat($iLot, bx_get_logged_profile_id()))
+            return 0;
+
         return (int) $this->getOne("SELECT COUNT(*)
                                          FROM `{$this->CNF['OBJECT_STORAGE']}` as `s`
                                          LEFT JOIN `{$this->CNF['TABLE_MESSAGES']}` as `j` ON `s`.`{$this->CNF['FIELD_ST_JOT']}` = `j`.`{$this->CNF['FIELD_MESSAGE_ID']}`
@@ -2945,6 +3137,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
             $sWhere = "AND `m`.`{$CNF['FIELD_MESSAGE']}` like :criteria";
         }
 
+        $sWhere .= $this->chatAccessSql((int)$iProfileId);
         return $this->getAll("SELECT `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`,`l`.* FROM `{$this->CNF['TABLE_SAVED_JOTS']}` as `s`
                                         LEFT JOIN `{$this->CNF['TABLE_MESSAGES']}` as `m` ON `s`.`{$this->CNF['FSJ_ID']}` = `m`.`{$this->CNF['FIELD_ID']}`
                                         LEFT JOIN `{$this->CNF['TABLE_ENTRIES']}` as `l` ON `l`.`{$this->CNF['FIELD_ID']}` = `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`
@@ -2955,6 +3148,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getJotReplies($iLotId, $bCount = false)
     {
+        if (!$this->canAccessChat($iLotId, bx_get_logged_profile_id()))
+            return ($bCount ? 0 : []);
+
         $aWhere = array('id' => $iLotId);
 
         if ($bCount)
@@ -2985,6 +3181,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
             $sWhere = "AND `m`.`{$CNF['FIELD_MESSAGE']}` like :criteria";
         }
 
+        $sWhere .= $this->chatAccessSql((int)$iProfileId);
         return $this->getAll("SELECT `m`.`{$CNF['FIELD_MESSAGE_FK']}`, `l`.* 
                FROM `{$CNF['TABLE_MESSAGES']}` as `m`
                LEFT JOIN `{$CNF['TABLE_ENTRIES']}` as `l` ON `l`.`{$CNF['FIELD_ID']}` = `m`.`{$CNF['FIELD_MESSAGE_FK']}`
@@ -3012,6 +3209,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
             $sWhere = "AND `m`.`{$CNF['FIELD_MESSAGE']}` like :criteria";
         }
 
+        $sWhere .= $this->chatAccessSql((int)$iProfileId);
         return $this->getAll("SELECT `m`.`{$CNF['FIELD_MESSAGE_FK']}`, `l`.*
                                     FROM `{$this->CNF['TABLE_MESSAGES']}` as `m` 
                                     LEFT JOIN `{$this->CNF['TABLE_ENTRIES']}` as `l` ON `l`.`{$this->CNF['FIELD_ID']}` = `m`.`{$this->CNF['FIELD_MESSAGE_FK']}`
@@ -3077,6 +3275,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     function getMyLotsByGroups($iProfileId, $bCount = false)
     {
+        $sAccess = $this->chatAccessSql((int)$iProfileId);
         $aWhere = array('profile' => (int) $iProfileId, 'parts' => '(^|,)' . (int) $iProfileId . '(,|$)');
 
         if ($bCount)
@@ -3091,7 +3290,7 @@ class BxMessengerDb extends BxBaseModGeneralDb
                                              LEFT JOIN `{$this->CNF['TABLE_NEW_MESSAGES']}` as `un` ON `l`.`{$this->CNF['FIELD_ID']}` = `un`.`{$this->CNF['FIELD_NEW_LOT']}` AND `un`.`{$this->CNF['FIELD_NEW_PROFILE']}`=:profile 
                                              LEFT JOIN `{$this->CNF['TABLE_GROUPS_LOTS']}` as `gl` ON `gl`.`{$this->CNF['FMGL_LOT_ID']}` = `l`.`{$this->CNF['FIELD_ID']}`
                                              LEFT JOIN `{$this->CNF['TABLE_GROUPS']}` as `g` ON `g`.`{$this->CNF['FMG_ID']}` = `gl`.`{$this->CNF['FMGL_GROUP_ID']}`
-                                             WHERE (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP :parts OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile) AND `gl`.`{$this->CNF['FMGL_GROUP_ID']}` IS NOT NULL
+                                             WHERE (`l`.`{$this->CNF['FIELD_PARTICIPANTS']}` REGEXP :parts OR `l`.`{$this->CNF['FIELD_AUTHOR']}`=:profile) AND `gl`.`{$this->CNF['FMGL_GROUP_ID']}` IS NOT NULL $sAccess
                                              ORDER BY `g`.`{$this->CNF['FMG_MODULE']}`", $aWhere);
 
         // print_r($aGroups);
@@ -3137,10 +3336,11 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     function getTalksByGroupId($iGroupId)
     {
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
         return $this->getAllWithKey("SELECT `l`.* 
 								            FROM `{$this->CNF['TABLE_GROUPS_LOTS']}` as `gl` 
 								            LEFT JOIN `{$this->CNF['TABLE_ENTRIES']}` as `l` ON `gl`.`{$this->CNF['FMGL_LOT_ID']}` = `l`.`{$this->CNF['FIELD_ID']}`
-								            WHERE `gl`.`{$this->CNF['FMGL_GROUP_ID']}`=:id AND `l`.`id` IS NOT NULL
+								            WHERE `gl`.`{$this->CNF['FMGL_GROUP_ID']}`=:id AND `l`.`id` IS NOT NULL $sAccess
 								            ", $this->CNF['FIELD_ID'], array('id' => $iGroupId));
     }
 
@@ -3380,7 +3580,8 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     function getConvoByHash($sHash, $bIdOnly = true)
     {
-        $aConvo = $this->getRow("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` WHERE `{$this->CNF['FIELD_HASH']}`=:hash LIMIT 1", ['hash' => $sHash]);
+        $sAccess = $this->chatAccessSql((int)bx_get_logged_profile_id());
+        $aConvo = $this->getRow("SELECT * FROM `{$this->CNF['TABLE_ENTRIES']}` l WHERE `{$this->CNF['FIELD_HASH']}`=:hash $sAccess LIMIT 1", ['hash' => $sHash]);
 
         return $bIdOnly && !empty($aConvo) ? $aConvo[$this->CNF['FIELD_ID']] : $aConvo;
     }
@@ -3528,6 +3729,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
     {
         $sMode = isset($aData['mode']) ? $aData['mode'] : 'new';
         $iLot = isset($aData['lot']) ? (int) $aData['lot'] : BX_IM_EMPTY;
+        if (!empty($aData['lot']) && !$this->canAccessChat($aData['lot'], bx_get_logged_profile_id()))
+            return [];
+
         $iStart = isset($aData['start']) ? (int) $aData['start'] : BX_IM_EMPTY;
         $iLimit = isset($aData['limit']) ? (int) $aData['limit'] : BX_IM_EMPTY;
         $sArea = isset($aData['area']) ? $aData['area'] : '';

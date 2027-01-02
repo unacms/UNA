@@ -63,6 +63,9 @@
 	<string name="_bx_messenger_not_participant"><![CDATA[Вы не являетесь участником разговора!]]></string>
 	<string name="_bx_messenger_successfully_left"><![CDATA[Вы покинули разговор!]]></string>
 	<string name="_bx_messenger_cant_leave"><![CDATA[Вы не можете покинуть свой собственный разговор!]]></string>
+	<string name="_bx_messenger_chat_any"><![CDATA[Без ограничения по роли]]></string>
+	<string name="_bx_messenger_chat_missing"><![CDATA[Недоступная роль]]></string>
+	<string name="_bx_messenger_chat_role"><![CDATA[Необходимая роль для доступа к чатам]]></string>
 	<string name="_bx_messenger_leave_chat_confirm"><![CDATA[Вы уверены, что хотите покинуть разговор?]]></string>
 	<string name="_bx_messenger_menu_new_chat_sys_title"><![CDATA[Кнопка болталки]]></string>
 	<string name="_bx_messenger_menu_new_chat_action_title"><![CDATA[Сообщение]]></string>

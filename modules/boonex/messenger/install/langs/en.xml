@@ -62,6 +62,9 @@
 	<string name="_bx_messenger_not_participant"><![CDATA[You are not in this chat.]]></string>
 	<string name="_bx_messenger_successfully_left"><![CDATA[You left the chat.]]></string>	
 	<string name="_bx_messenger_cant_leave"><![CDATA[You cannot leave a chat you started.]]></string>
+	<string name="_bx_messenger_chat_any"><![CDATA[No role required]]></string>
+	<string name="_bx_messenger_chat_missing"><![CDATA[Unavailable role]]></string>
+	<string name="_bx_messenger_chat_role"><![CDATA[Required role for chats]]></string>
 	<string name="_bx_messenger_leave_chat_confirm"><![CDATA[Are you sure you want to leave the chat?]]></string>	
 	<string name="_bx_messenger_menu_new_chat_sys_title"><![CDATA[Messenger button]]></string>	
 	<string name="_bx_messenger_menu_new_chat_action_title"><![CDATA[Message]]></string>	

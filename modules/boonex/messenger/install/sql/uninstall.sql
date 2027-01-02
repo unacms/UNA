@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS `bx_messenger_jvc`;
 DROP TABLE IF EXISTS `bx_messenger_jvc_track`;
 DROP TABLE IF EXISTS `bx_messenger_public_jvc`;
 DROP TABLE IF EXISTS `bx_messenger_lots_settings`;
+DROP TABLE IF EXISTS `bx_messenger_context_roles`;
 DROP TABLE IF EXISTS `bx_messenger_groups`;
 DROP TABLE IF EXISTS `bx_messenger_groups_lots`;
 DROP TABLE IF EXISTS `bx_messenger_saved_jots`;
