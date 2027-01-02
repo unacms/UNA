@@ -2462,27 +2462,31 @@ BLAH;
            return $aInput;
        }
         
-        $this->addCssJsUi();
-
         $sJsCode = '';
         if(!$bDisabled) {
+            $aAttrs['data-results'] = _t('_sys_search_window_count', '{0}');
+            $aAttrs['data-empty'] = _t('_sys_search_window_no_results');
+            $aAttrs['data-error'] = _t('_Error');
+            $aAttrs['data-remove'] = _t('_sys_menu_item_title_sm_ignore');
+            $aAttrs['data-placeholder'] = $aInput['placeholder'] ?? _t('_sys_form_paceholder_profiles_suggestions');
             $sJsCode = $this->oTemplate->parseHtmlByName('form_field_custom_suggestions_js.html', [
-                'id' => $aAttrs['id'],
-                'name' => $aInput['name'],
-                'url_get_recipients' => $aInput['ajax_get_suggestions'],
+                'id' => json_encode($aAttrs['id'], JSON_HEX_TAG),
+                'name' => json_encode($aInput['name'], JSON_HEX_TAG),
+                'url_get_recipients' => json_encode($aInput['ajax_get_suggestions'], JSON_HEX_TAG),
                 'b_img' => isset($aInput['custom']['b_img']) ? (int)$aInput['custom']['b_img'] : 1,
-                'only_once' => isset($aInput['custom']['only_once']) ? 1 : 0,
-                'on_select' => isset($aInput['custom']['on_select']) ? $aInput['custom']['on_select']: 'null',
-                'placeholder' => bx_html_attribute(isset($aInput['placeholder']) ? $aInput['placeholder'] : _t('_sys_form_paceholder_profiles_suggestions'), BX_ESCAPE_STR_QUOTE),
+                'only_once' => !empty($aInput['custom']['only_once']) ? 1 : 0,
+                'on_select' => $aInput['custom']['on_select'] ?? 'null',
             ]);
 
+            $sFile = 'jquery.dolSuggestions.js';
+            $sCondition = "'undefined' === typeof($.fn.dolSuggestions)";
             if($this->_bDynamicMode)
-                $sJsCode = $this->oTemplate->addJsPreloadedWrapped([
-                    'jquery-ui/jquery-ui.min.js'
-                ], $sJsCode);
-            else 
+                $sJsCode = $this->oTemplate->addJsPreloadedWrapped([$sFile], $sJsCode, $sCondition, $sJsCode);
+            else {
+                $this->_addJs($sFile, $sCondition);
                 $sJsCode = $this->oTemplate->addJsCodeOnLoadWrapped($sJsCode);
-        }       
+            }
+        }
 
         return $this->oTemplate->parseHtmlByName('form_field_custom_suggestions.html', array(
             'name' => $aInput['name'],
