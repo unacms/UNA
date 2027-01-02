@@ -109,9 +109,19 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
 
             case 'favorite':
                 $oProfileAuthor = null;
-                if(!$this->_setFavoriteConditions($sMode, $aParams, $oProfileAuthor)) {
+                $oFavorite = $this->oModule->getObjectFavorite();
+                if(!$oFavorite || !$this->_setFavoriteConditions($sMode, $aParams, $oProfileAuthor)) {
                     $this->isError = true;
                     break;
+                }
+                if($oFavorite->usesPrivateLists()) {
+                    if(!isset($aParams['list_id'])) {
+                        // The original URL and app clients show each saved person once.
+                        unset($this->aCurrent['restriction']['objects_' . $CNF['OBJECT_FAVORITES'] . '_list']);
+                        $this->aCurrent['distinct'] = true;
+                    }
+                    elseif((int)$aParams['list_id'] !== 0 && !$oFavorite->getQueryObject()->getList(['type' => 'id', 'list_id' => $aParams['list_id']]))
+                        $this->isError = true;
                 }
                 break;
 

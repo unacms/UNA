@@ -177,7 +177,7 @@ class BxDolFavorite extends BxDolObject
         $iListId = (int) bx_get('list_id');
         $aList = $this->_oQuery->getList(array('type' => 'id', 'list_id' => $iListId));
          
-        if ($this->isAllowedEditList($aList['author_id'])){
+        if ($aList && $this->isAllowedEditList($aList['author_id'])){
             return echoJson($this->_getEditList($aList));
         }
         
@@ -264,6 +264,12 @@ class BxDolFavorite extends BxDolObject
     public function isUndo()
     {
         return (int)$this->_aSystem['is_undo'] == 1;
+    }
+
+    /** Private collections have no sharing or administrator access to other owners' lists. */
+    public function usesPrivateLists()
+    {
+        return false;
     }
 
     public function isPublic()

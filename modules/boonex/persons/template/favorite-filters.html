@@ -1,0 +1,9 @@
+<nav class="flex flex-wrap items-center gap-2 bx-def-margin-sec-bottom" aria-label="<bx_text:_sys_menu_title_favorite_list />">
+    <bx_repeat:lists>
+        <a class="bx-btn bx-btn-small __style__ truncate" aria-current="__current__" href="__url__">__title__</a>
+    </bx_repeat:lists>
+    <bx_if:edit>
+        <button type="button" class="bx-btn bx-btn-small bx-btn-ghost" onclick="__js_object__.cmtEdit(this, __id__)"><bx_text:_Edit /></button>
+        __script__
+    </bx_if:edit>
+</nav>
