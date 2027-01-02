@@ -1,0 +1,33 @@
+.bx-appointments {
+    overflow-wrap: anywhere;
+}
+.bx-appointments-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--bx-layout-gap, var(--bx-tab-padding));
+}
+.bx-appointments-form {
+    display: grid;
+    gap: var(--bx-form-row-gap, var(--bx-layout-gap, var(--bx-tab-padding)));
+}
+.bx-appointments-form label,
+.bx-appointments-actions label,
+.bx-appointments .bx-btn {
+    min-width: 0;
+    max-width: 100%;
+}
+.bx-appointments .bx-btn {
+    height: auto;
+    float: none;
+    justify-self: start;
+    white-space: normal;
+}
+.bx-appointments-form input:not([type="hidden"]),
+.bx-appointments-form select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
+}
+.bx-appointments-actions [aria-current="page"] { text-decoration: underline; }

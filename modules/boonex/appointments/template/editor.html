@@ -1,0 +1,24 @@
+<form method="post" class="bx-appointments-form">
+    <input type="hidden" name="viewer" value="__viewer__">
+    <input type="hidden" name="csrf_token" value="__csrf_token__">
+    <input type="hidden" name="currency" value="__currency__">
+    <label for="service-__uid__"><bx_text:_bx_appointments_service />
+        <input id="service-__uid__" class="bx-form-input-text" type="text" name="service" value="__service__" maxlength="120" required>
+    </label>
+    <label for="start-__uid__"><bx_text:_bx_appointments_start />
+        <input id="start-__uid__" class="bx-form-input-text" type="datetime-local" name="start" value="__start__" required>
+    </label>
+    <label for="zone-__uid__"><bx_text:_bx_appointments_zone />
+        <select id="zone-__uid__" name="zone" class="bx-form-input-select" required>
+            <bx_repeat:zones><option value="__zone__" __selected__>__zone__</option></bx_repeat:zones>
+        </select>
+    </label>
+    <label for="duration-__uid__"><bx_text:_bx_appointments_duration />
+        <input id="duration-__uid__" class="bx-form-input-text" type="number" name="duration" min="1" max="1440" value="__duration__" required>
+    </label>
+    <label for="fee-__uid__">__fee_label__
+        <input id="fee-__uid__" class="bx-form-input-text" type="text" inputmode="decimal" name="fee" value="__fee__" maxlength="13" required>
+    </label>
+    <div class="bx-def-font-small"><bx_text:_bx_appointments_terms /></div>
+    <button type="submit" class="bx-btn" name="appointment_action" value="publish"><bx_text:_bx_appointments_publish /></button>
+</form>

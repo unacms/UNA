@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+    <string name="_sys_module_appointments"><![CDATA[Appointments]]></string>
+    <string name="_bx_appointments"><![CDATA[Appointments]]></string>
+    <string name="_bx_appointments_acl"><![CDATA[Offer appointments]]></string>
+    <string name="_bx_appointments_ambiguous"><![CDATA[This time occurs twice when the clocks change. Choose a different time.]]></string>
+    <string name="_bx_appointments_book"><![CDATA[Book appointment]]></string>
+    <string name="_bx_appointments_book_acl"><![CDATA[Book appointments]]></string>
+    <string name="_bx_appointments_cancel"><![CDATA[Cancel appointment]]></string>
+    <string name="_bx_appointments_client"><![CDATA[Client]]></string>
+    <string name="_bx_appointments_conflict"><![CDATA[You already have an appointment or an offer at this time.]]></string>
+    <string name="_bx_appointments_duration"><![CDATA[Duration, minutes]]></string>
+    <string name="_bx_appointments_empty"><![CDATA[No appointments to show.]]></string>
+    <string name="_bx_appointments_fee"><![CDATA[Fee ({0})]]></string>
+    <string name="_bx_appointments_hidden"><![CDATA[Profile unavailable]]></string>
+    <string name="_bx_appointments_history"><![CDATA[Past and cancelled]]></string>
+    <string name="_bx_appointments_invalid"><![CDATA[Enter a service, a future start time, a duration of 1 to 1440 minutes and a valid fee.]]></string>
+    <string name="_bx_appointments_mine"><![CDATA[My schedule]]></string>
+    <string name="_bx_appointments_minutes"><![CDATA[{0} min]]></string>
+    <string name="_bx_appointments_new"><![CDATA[Offer a time]]></string>
+    <string name="_bx_appointments_next"><![CDATA[Next]]></string>
+    <string name="_bx_appointments_open"><![CDATA[Available times]]></string>
+    <string name="_bx_appointments_page"><![CDATA[Appointments]]></string>
+    <string name="_bx_appointments_previous"><![CDATA[Previous]]></string>
+    <string name="_bx_appointments_provider"><![CDATA[Provider]]></string>
+    <string name="_bx_appointments_publish"><![CDATA[Publish time]]></string>
+    <string name="_bx_appointments_remove"><![CDATA[Remove time]]></string>
+    <string name="_bx_appointments_service"><![CDATA[Service]]></string>
+    <string name="_bx_appointments_start"><![CDATA[Date and time]]></string>
+    <string name="_bx_appointments_status_booked"><![CDATA[Booked]]></string>
+    <string name="_bx_appointments_status_cancelled"><![CDATA[Cancelled]]></string>
+    <string name="_bx_appointments_status_ended"><![CDATA[Ended]]></string>
+    <string name="_bx_appointments_status_open"><![CDATA[Available]]></string>
+    <string name="_bx_appointments_terms"><![CDATA[Payment is due at the appointment. No payment is taken online.]]></string>
+    <string name="_bx_appointments_unavailable"><![CDATA[This time is unavailable. Refresh the page and try again.]]></string>
+    <string name="_bx_appointments_zone"><![CDATA[Time zone]]></string>
+</resources>
