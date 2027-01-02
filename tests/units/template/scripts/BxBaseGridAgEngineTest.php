@@ -62,6 +62,38 @@ class BxBaseGridAgEngineTest extends BxDolTestCase
         return $oGrid;
     }
 
+    public function testIconOnlyActionsUseLocalizedTooltipsWithoutAddingText(): void
+    {
+        $oGrid = $this->grid();
+        $aButton = ['title' => '', 'icon' => 'pencil', 'icon_only' => 0];
+        foreach (['edit' => '_Edit', 'delete' => '_Delete', 'import' => '_adm_btn_settings_import', 'export' => '_adm_btn_settings_export', 'view' => '_View', 'options' => '_adm_bp_mi_page_options'] as $sName => $sKey) {
+            $sLabel = _t($sKey);
+            $sButton = $this->bxCallProtected($oGrid, '_getActionDefault', 'single', $sName, $aButton);
+            $this->assertStringContainsString('aria-label="' . bx_html_attribute($sLabel) . '"', $sButton);
+            $this->assertStringContainsString('data-bx-tooltip="' . bx_html_attribute($sLabel) . '"', $sButton);
+            $this->assertStringNotContainsString(' title="', $sButton);
+            $this->assertStringNotContainsString('<u>', $sButton);
+
+            $aAg = $this->bxCallProtected($oGrid, '_agActions', [['name' => $sName] + $aButton], ['id' => 1]);
+            $this->assertSame($sLabel, $aAg[0]['label']);
+        }
+    }
+
+    public function testCustomLabelsAndVisibleTitlesSurvive(): void
+    {
+        $oGrid = $this->grid();
+        $aButton = ['title' => 'Export', 'icon' => 'download', 'icon_only' => 1, 'attr' => ['aria-label' => 'Export row', 'title' => 'Download "report"']];
+        $sButton = $this->bxCallProtected($oGrid, '_getActionDefault', 'single', 'export', $aButton);
+        $this->assertStringContainsString('aria-label="Export row"', $sButton);
+        $this->assertStringContainsString('data-bx-tooltip="Download &quot;report&quot;"', $sButton);
+        $this->assertStringNotContainsString(' title="', $sButton);
+
+        $aButton['icon_only'] = 0;
+        $sButton = $this->bxCallProtected($oGrid, '_getActionDefault', 'single', 'export', $aButton);
+        $this->assertStringContainsString('<u>Export</u>', $sButton);
+        $this->assertStringNotContainsString('data-bx-tooltip', $sButton);
+    }
+
     public function testClassicEngineRendersTheHtmlTable(): void
     {
         $oGrid = $this->grid([

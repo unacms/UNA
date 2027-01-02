@@ -34,7 +34,15 @@ class BxBaseGrid extends BxDolGrid
     protected $_iCharsLimitLinesMax = 6;
     protected $_fTextColumnsScale = null; ///< what the text columns' percent widths are multiplied by, see _getTextColumnsScale
     protected $_sCellClampText = ''; ///< the full text of the cell being built, when it is longer than one line: _getCellDefault wraps it
-    protected $_aAgActionNames = ['edit' => '_Edit', 'delete' => '_Delete']; ///< names of the icon-only row actions that have no title (engine 'ag')
+    // Localized names for stock grid actions that intentionally have no visible title.
+    protected $_aAgActionNames = [
+        'edit' => '_Edit',
+        'delete' => '_Delete',
+        'export' => '_adm_btn_settings_export',
+        'import' => '_adm_btn_settings_import',
+        'options' => '_adm_bp_mi_page_options',
+        'view' => '_View',
+    ];
     protected $_bAgRows = false; ///< _getDataAg is building rows for AG Grid (its cells take the API shape, with a little more)
     protected $_bAgSelect2 = false; ///< the filter selects of an engine 'ag' grid are select2 fields: only where the page styles select2 (Studio)
     protected $_iAgPerPageMax = 500; ///< the most rows one data_ag request returns (engine 'ag'), unless the grid's own page is larger
@@ -1261,6 +1269,31 @@ class BxBaseGrid extends BxDolGrid
     	return $this->_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
     }
 
+    protected function getActionIconLabel($sKey, $a)
+    {
+        foreach ([$a['attr']['aria-label'] ?? '', $a['attr']['title'] ?? '', $a['title'] ?? '', $a['label'] ?? '', $a['attr']['data-bx-tooltip'] ?? ''] as $sLabel) {
+            if (is_string($sLabel) && $sLabel !== '') {
+                return $sLabel;
+            }
+        }
+
+        return isset($this->_aAgActionNames[$sKey]) ? _t($this->_aAgActionNames[$sKey]) : '';
+    }
+
+    private function applyActionIconTooltip($sKey, &$a)
+    {
+        if (empty($a['icon']) || (empty($a['icon_only']) && !empty($a['title']))) {
+            return;
+        }
+
+        $sLabel = $this->getActionIconLabel($sKey, $a);
+        if ($sLabel !== '') {
+            $a['attr']['aria-label'] = $sLabel;
+            $a['attr']['data-bx-tooltip'] ??= !empty($a['attr']['title']) ? $a['attr']['title'] : $sLabel;
+            unset($a['attr']['title']);
+        }
+    }
+
     protected function _getActionDefault ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
     {
         if ($a['icon_only'] && empty($a['attr']['title']) && !empty($a['title']))
@@ -1288,6 +1321,7 @@ class BxBaseGrid extends BxDolGrid
                 . ($isDisabled ? ' bx-btn-disabled' : '')
             );
         } else {
+            $this->applyActionIconTooltip($sKey, $a);
             $sTypeClass = '';
             if ($sType === 'single' && !empty($a['icon_only']))
                 $sTypeClass = ' bx-grid-action-btn';
@@ -2003,10 +2037,8 @@ class BxBaseGrid extends BxDolGrid
 
             $aActions[$iAction]['disabled'] = (int)$bDisabled;
 
-            // An icon-only action with no title of its own (edit and delete in Studio) still needs a name.
-            $sName = isset($aAction['name']) ? $aAction['name'] : '';
-            if (empty($aAction['title']) && isset($this->_aAgActionNames[$sName])) {
-                $aActions[$iAction]['label'] = _t($this->_aAgActionNames[$sName]);
+            if (empty($aAction['title']) && !empty($aAction['icon'])) {
+                $aActions[$iAction]['label'] = $this->getActionIconLabel($aAction['name'] ?? '', $aAction);
             }
         }
 

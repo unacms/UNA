@@ -334,6 +334,14 @@ BxDolGridAg.prototype._mount = function () {
     if (this._bCardView) {
         oOptions.columnDefs = [{ colId: '_bx_card', headerName: '', flex: 1, sortable: false, resizable: false, suppressHeaderMenuButton: true }];
         oOptions.headerHeight = 0;
+        // There is no header or focusable cell in card view. AG Grid would keep
+        // looking for one when Tab enters the grid, before reaching the actions.
+        oOptions.focusGridInnerElement = ({ fromBottom }) => {
+            const aStops = this._rowStops(eGrid);
+            const eStop = aStops.at(fromBottom ? -1 : 0) || this._outsideStop(eGrid, fromBottom);
+            eStop?.focus();
+            return true;
+        };
         oOptions.isFullWidthRow = () => true;
         oOptions.fullWidthCellRenderer = BxDolGridAgCard;
         if (this._hasKind('checkbox'))
@@ -434,13 +442,13 @@ BxDolGridAg.prototype._onTab = function (ev, eGrid) {
         eTo = eAll && eAll !== eFrom ? eAll : aControls[0];
     }
     else if (ev.shiftKey)
-        eTo = iFrom > 0 ? aControls[iFrom - 1] : eGrid.querySelector('.ag-header-cell');
+        eTo = iFrom > 0 ? aControls[iFrom - 1] : this._backFromFirst(eGrid);
     else
         eTo = aControls[iFrom + 1];
 
     // Past the last control: the first one after the grid.
     if (!eTo && !ev.shiftKey)
-        eTo = this._tabStops([document.body]).find((e) => !eGrid.contains(e) && (eGrid.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
+        eTo = this._outsideStop(eGrid, false);
 
     if (!eTo)
         return;
@@ -448,6 +456,16 @@ BxDolGridAg.prototype._onTab = function (ev, eGrid) {
     ev.stopPropagation();
     ev.preventDefault();
     eTo.focus();
+};
+
+BxDolGridAg.prototype._backFromFirst = function (eGrid) {
+    return this._bCardView ? this._outsideStop(eGrid, true) : eGrid.querySelector('.ag-header-cell');
+};
+
+BxDolGridAg.prototype._outsideStop = function (eGrid, bBack) {
+    const aStops = this._tabStops([document.body]);
+    const iDirection = bBack ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    return (bBack ? aStops.reverse() : aStops).find((e) => !eGrid.contains(e) && (eGrid.compareDocumentPosition(e) & iDirection));
 };
 
 /**
@@ -2221,9 +2239,11 @@ BxDolGridAgCell.prototype._action = function (oAction, sId, oAg) {
 BxDolGridAgCell.prototype._actionLink = function (eBtn, sHref, sTarget) {
     const eLink = document.createElement('a');
     eLink.className = eBtn.className;
-    for (const sAttr of ['title', 'aria-label'])
-        if (eBtn.hasAttribute(sAttr))
+    for (const sAttr of ['title', 'aria-label', 'data-bx-tooltip']) {
+        if (eBtn.hasAttribute(sAttr)) {
             eLink.setAttribute(sAttr, eBtn.getAttribute(sAttr));
+        }
+    }
     eLink.append(...eBtn.childNodes);
     eLink.setAttribute('href', sHref);
     if (sTarget === '_blank') {
@@ -2245,14 +2265,19 @@ BxDolGridAgCell.prototype._actionButton = function (oAction, oAttr, sId) {
     const eBtn = document.createElement('button');
     eBtn.type = 'button';
     eBtn.className = 'bx-btn bx-btn-small bx-def-margin-thd';
-    const sLabel = oAction.title || oAction.label || '';
+    const bShowTitle = !Number.parseInt(oAction.icon_only, 10) && oAction.title;
+    const sLabel = oAttr['aria-label'] || oAttr.title || oAction.title || oAction.label || oAttr['data-bx-tooltip'];
     if (sLabel) {
-        eBtn.title = sLabel;
         eBtn.setAttribute('aria-label', sLabel);
+        if (bShowTitle) {
+            eBtn.title = oAttr.title || oAction.title;
+        } else {
+            eBtn.dataset.bxTooltip = oAttr['data-bx-tooltip'] ?? (oAttr.title || sLabel);
+        }
     }
     if (oAction.icon)
         this._actionIcon(eBtn, oAction.icon);
-    if (!Number.parseInt(oAction.icon_only, 10) && oAction.title) {
+    if (bShowTitle) {
         const eLabel = document.createElement('u');
         eLabel.textContent = oAction.title;
         eBtn.appendChild(eLabel);
