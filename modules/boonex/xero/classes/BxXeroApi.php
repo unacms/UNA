@@ -35,7 +35,7 @@ class BxXeroApi extends BxDol
         // Requested for the endpoints in use - Invoices (incl. email), Contacts, Organisation.
         // @see https://developer.xero.com/documentation/guides/oauth2/scopes/
         $aOptions = [
-            'scope' => ['openid email profile offline_access accounting.invoices accounting.contacts accounting.settings.read']
+            'scope' => ['openid offline_access accounting.invoices accounting.contacts accounting.settings.read']
         ];
 
         $sAuthorizationUrl = $oProvider->getAuthorizationUrl($aOptions);
