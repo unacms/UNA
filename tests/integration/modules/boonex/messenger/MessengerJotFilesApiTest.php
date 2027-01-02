@@ -100,6 +100,58 @@ class MessengerJotFilesApiTest extends BxDolIntegrationTestCase
         $this->assertSame('', $aShared['url']);
     }
 
+    public function testImagePreviewUsesTheCurrentParticipantAndFile(): void
+    {
+        $this->bxLoginAsUser();
+        $iAuthor = (int)bx_get_logged_profile_id();
+        if (!$iAuthor)
+            $this->markTestSkipped('The test member has no profile.');
+
+        $oModule = $this->bxModule();
+        $this->iLotId = (int)$oModule->_oDb->createNewLot($iAuthor, ['title' => 'Preview', 'type' => BX_IM_TYPE_PRIVATE], [$iAuthor]);
+        $iJot = (int)$oModule->_oDb->addJot($this->iLotId, '', $iAuthor);
+        $this->assertGreaterThan(0, $iJot);
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 4));
+        $iImage = $this->bxStoreFile($iJot, 'example.png', ob_get_clean(), $iAuthor);
+        $iOther = $this->bxStoreFile($iJot, 'attachment.zip', 'PK' . str_repeat('x', 1200), $iAuthor);
+
+        $sPreview = $oModule->getImagePreview($iImage);
+        $this->assertStringContainsString('alt="example.png"', $sPreview);
+        $this->assertStringContainsString('download_file/' . $iImage . '"', $sPreview);
+        $this->assertStringContainsString('data-image-delete="' . $iImage . '"', $sPreview);
+        $this->assertSame('', $oModule->getImagePreview($iOther));
+        $this->assertSame('', $oModule->getImagePreview(0));
+
+        $this->bxLoginAsAdmin();
+        $this->assertNotSame($iAuthor, (int)bx_get_logged_profile_id());
+        $this->assertSame('', $oModule->getImagePreview($iImage));
+    }
+
+    public function testOtherParticipantCanDownloadButCannotDelete(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iAuthor = (int)bx_get_logged_profile_id();
+        $this->bxLoginAsUser();
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iAuthor || !$iViewer)
+            $this->markTestSkipped('Both test accounts need a profile.');
+
+        $oModule = $this->bxModule();
+        $this->iLotId = (int)$oModule->_oDb->createNewLot($iAuthor, ['title' => 'Shared', 'type' => BX_IM_TYPE_PRIVATE], [$iAuthor, $iViewer]);
+        $iJot = (int)$oModule->_oDb->addJot($this->iLotId, '', $iAuthor);
+        $this->assertGreaterThan(0, $iJot);
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 4));
+        $iImage = $this->bxStoreFile($iJot, 'shared.png', ob_get_clean(), $iAuthor);
+        $sPreview = $oModule->getImagePreview($iImage);
+        $this->assertStringContainsString('download_file/' . $iImage . '"', $sPreview);
+        $this->assertStringNotContainsString('data-image-delete', $sPreview);
+
+        $oModule->_oDb->updateJot($iJot, $oModule->_oConfig->CNF['FIELD_MESSAGE_TRASH'], 1);
+        $this->assertSame('', $oModule->getImagePreview($iImage));
+    }
+
     protected function bxModule(): BxMessengerModule
     {
         return BxDolModule::getInstance('bx_messenger');
@@ -118,7 +170,7 @@ class MessengerJotFilesApiTest extends BxDolIntegrationTestCase
 
         $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']);
         $iFileId = (int)$oStorage->storeFileFromPath($sPath, false, $iProfileId, $iJotId);
-        $this->assertGreaterThan(0, $iFileId, 'Stored ' . $sName . ': ' . $oStorage->getErrorString());
+        $this->assertGreaterThan(0, $iFileId, $iFileId ? '' : 'Stored ' . $sName . ': ' . $oStorage->getErrorString());
         $this->aFileIds[] = $iFileId;
 
         $oStorage->afterUploadCleanup($iFileId, $iProfileId);

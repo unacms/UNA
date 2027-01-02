@@ -2359,51 +2359,65 @@ class BxMessengerModule extends BxBaseModGeneralModule
         return $oStorage->download($aFile[$CNF['FIELD_ST_REMOTE']], $sToken);
     }
 
-    /**
-     * Allow to zoom image from talk's history
-     * @param int $iStorageId file id
-     * @param int $iWidth width of the window
-     * @param int $iHeight height of the window
-     * @return string html content
-     */
-    function actionGetBigImage($iStorageId, $iWidth, $iHeight)
+    public function getImagePreview(int $iFileId): string
     {
-        if (!$iStorageId)
+        if ($iFileId <= 0)
             return '';
 
-        $iWidth = (int) $iWidth * 0.9;
-        $iHeight = (int) $iHeight * 0.9;
+        $CNF = &$this->_oConfig->CNF;
+        $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']);
+        if (!$oStorage)
+            return '';
 
-        $oStorage = BxDolStorage::getObjectInstance($this->_oConfig->CNF['OBJECT_STORAGE']);
-        $aFile = $oStorage->getFile((int) $iStorageId);
+        // Read the stored fields without fetching the original or generating a private URL.
+        $aFile = (new BxDolStorageQuery($oStorage->getObjectData()))->getFileById($iFileId);
+        if (empty($aFile[$CNF['FIELD_ST_JOT']]) || !(new BxMessengerStorage($CNF['OBJECT_STORAGE']))->isImageFile($aFile[$CNF['FIELD_ST_TYPE']]))
+            return '';
 
-        $sFileUrl = $oStorage->getFileUrlById($iStorageId);
-        if (!empty($aFile)) {
-            $aInfo = @getimagesize($sFileUrl);
-            if (empty($aInfo)) {
-                echo MsgBox(_t('_bx_messenger_post_file_not_found'));
-                exit;
-            }
+        $iJotId = (int)$aFile[$CNF['FIELD_ST_JOT']];
+        $aJot = $this->_oDb->getJotById($iJotId);
+        if (!$aJot || !empty($aJot[$CNF['FIELD_MESSAGE_TRASH']]))
+            return '';
 
-            if ($aInfo[0] <= $iWidth && $aInfo[1] <= $iHeight) {
-                $iWidth = (int) $aInfo[0];
-                $iHeight = (int) $aInfo[1];
-            } else {
-                $fXRatio = $aInfo[0] / $iWidth;
-                $fYRatio = $aInfo[1] / $iHeight;
+        $iLotId = (int)$aJot[$CNF['FIELD_MESSAGE_FK']];
+        $aLot = $this->_oDb->getLotInfoById($iLotId);
+        if (!$aLot)
+            return '';
 
-                if ($fXRatio > $fYRatio)
-                    $iHeight = 'auto';
-                else
-                    $iWidth = 'auto';
-            }
-        }
+        $iViewer = (int)bx_get_logged_profile_id();
+        if ($this->serviceCheckAllowedViewForProfile($aLot, false, $iViewer) !== CHECK_ACTION_RESULT_ALLOWED)
+            return '';
 
-        echo $this->_oTemplate->parseHtmlByName('big_image.html', array(
-            'height' => $iHeight,
-            'width' => $iWidth,
-            'url' => $oStorage->getFileUrlById((int) $iStorageId)
-        ));
+        $bParticipant = $iViewer && $this->_oDb->isParticipant($iLotId, $iViewer);
+        if (!$bParticipant && $aFile['private'])
+            return '';
+
+        $sUrl = $oStorage->getFileUrlById($iFileId);
+        if (!$sUrl)
+            return '';
+
+        return $this->_oTemplate->parseHtmlByName('big_image.html', [
+            'url' => bx_html_attribute($sUrl),
+            'name' => bx_html_attribute($aFile[$CNF['FIELD_ST_NAME']]),
+            'bx_if:download' => [
+                'condition' => $bParticipant,
+                'content' => [
+                    'href' => bx_html_attribute($this->_oConfig->getBaseUri() . 'download_file/' . $iFileId),
+                    'name' => bx_html_attribute($aFile[$CNF['FIELD_ST_NAME']]),
+                ],
+            ],
+            'bx_if:delete' => [
+                'condition' => $bParticipant && $this->_oDb->isAllowedToDeleteJot($iJotId, $iViewer),
+                'content' => ['id' => $iFileId],
+            ],
+        ]);
+    }
+
+    /** Show the selected image using the current conversation's permissions. */
+    public function actionGetBigImage($iStorageId, $iWidth = 0, $iHeight = 0)
+    {
+        $sImage = $this->getImagePreview((int)$iStorageId);
+        echo $sImage ?: MsgBox(_t('_bx_messenger_post_file_not_found'));
         exit;
     }
 
