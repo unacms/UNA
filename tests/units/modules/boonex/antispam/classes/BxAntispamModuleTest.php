@@ -67,6 +67,9 @@ class BxAntispamModuleTest extends BxDolTestCase
         );
     }
 
+    // The admin flag belongs to this request only.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     #[DataProvider('providerForServiceIsSpam')]
     public function testServiceIsSpam($isAdmin, $bIpWhitelisted, $sUriDnsblEnable, $bUriDnsblBlacklisted, $sAkismetlEnable, $bAkismetBlacklisted, $sBlock, $bRes)
     {
