@@ -2160,6 +2160,9 @@
     <string name="_adm_stg_cpt_option_sys_cf_prohibited"><![CDATA[Prohibited content]]></string>
     <string name="_adm_stg_cpt_option_sys_cf_unauthenticated"><![CDATA[Content visible to unauthenticated users]]></string>
     <string name="_adm_stg_cpt_option_sys_confirmation_before_redirect"><![CDATA[Ask user confirmation before redirecting user to the external site]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_join_url"><![CDATA[Page on this site after signing up with a connected account]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_login_url"><![CDATA[Page on this site after signing in with a connected account]]></string>
+    <string name="_adm_stg_cpt_option_sys_connect_return_page"><![CDATA[Return members to the previous page after signing in with a connected account]]></string>
     <string name="_adm_stg_cpt_option_sys_email_attachable_email_templates"><![CDATA[Attachable email templates list]]></string>
     <string name="_adm_stg_cpt_option_sys_db_cache_enable"><![CDATA[Enable DB cache]]></string>
     <string name="_adm_stg_cpt_option_sys_db_cache_engine"><![CDATA[DB cache engine (other than File option may require custom server setup)]]></string>

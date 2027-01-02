@@ -113,6 +113,8 @@ class ConnectModulesGuardTest extends BxDolIntegrationTestCase
 
     protected function bxCallSafeServices(string $sName, BxBaseModConnectModule $oModule, array $aForged, callable $fAfter): int
     {
+        // Do not leave the shared provider in API mode for subsequent site sign-ins.
+        $oModule = clone $oModule;
         $this->bxSetProtected($oModule, '_bIsApi', true, BxBaseModGeneralModule::class);
 
         $iCalls = 0;

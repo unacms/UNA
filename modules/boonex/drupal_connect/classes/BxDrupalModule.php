@@ -47,7 +47,8 @@ class BxDrupalModule extends BxBaseModConnectModule
         $mixedLogged = false;
         $sUrl2fa = '';
         if ($bLoginSuccess) {
-            $mixedLogged = $this->setLogged($oForm->getProfileId(), '', false, $oForm->getCleanValue('rememberMe') ? true : false);
+            // Drupal replaces the site's password form. Keep its SMS destination independent of social buttons.
+            $mixedLogged = $this->setLogged($oForm->getProfileId(), $this->_oConfig->sDefaultRedirectUrl, false, $oForm->getCleanValue('rememberMe') ? true : false);
             if (is_array($mixedLogged)) {
                 $sUrl2fa = $mixedLogged['redirect'];
             }
