@@ -1272,7 +1272,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             return '';
 
         // Only a source allowed for this viewer may supply the Share menu's cached URL.
-        if($this->_bIsApi && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
+        if($this->_bIsApi && empty($aEvent['browse_preview']) && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
             self::$_aMemoryCacheItemsUrl[$iEventId][$iViewerId] = $aResult['url'];
 
         self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey] = $aEvent;
@@ -1340,16 +1340,6 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     }
 
     /**
-     * Get the url of a system event which was already rendered in this request (API only).
-     * @param integer $iEventId event id
-     * @return string url or false if the event wasn't rendered yet.
-     */
-    public function getItemUrlCached($iEventId)
-    {
-        return self::$_aMemoryCacheItemsUrl[(int)$iEventId][bx_get_logged_profile_id()] ?? false;
-    }
-
-    /**
      * A direct menu request hasn't passed the source module's view check in getPost().
      */
     public function getShareUrl($aEvent, $bApi)
@@ -1378,6 +1368,16 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             return false;
 
         return $bSystem && !empty($aData['url']) ? $aData['url'] : $this->_oConfig->getItemViewUrl($aEvent);
+    }
+
+    /**
+     * Get the url of a system event which was already rendered in this request (API only).
+     * @param integer $iEventId event id
+     * @return string url or false if the event wasn't rendered yet.
+     */
+    public function getItemUrlCached($iEventId)
+    {
+        return self::$_aMemoryCacheItemsUrl[(int)$iEventId][bx_get_logged_profile_id()] ?? false;
     }
 
     public function getPosts($aParams)

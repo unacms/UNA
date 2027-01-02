@@ -320,6 +320,18 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         $this->assertContains('item-copy', $aNames);
     }
 
+    public function testBrowsePreviewDoesNotPrimeTheShareUrl(): void
+    {
+        $_GET['api'] = 1;
+        $oTemplate = $this->template();
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $aEvent = $this->event();
+        $aEvent['browse_preview'] = true;
+        $aParams = ['view' => BX_TIMELINE_VIEW_TIMELINE, 'type' => BX_TIMELINE_TYPE_DEFAULT, 'viewer_id' => $this->_iAuthorId];
+        $this->assertSame('OK', $oTemplate->getPost($aEvent, $aParams));
+        $this->assertFalse($oTemplate->getItemUrlCached($this->_iEventId));
+    }
+
     public function testShareMenuRejectsRestrictedEventsAfterPublicEvent(): void
     {
         $this->bxBecomeGuest();
