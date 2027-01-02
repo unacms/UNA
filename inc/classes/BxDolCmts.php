@@ -1404,10 +1404,12 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         $CNF = $oModule->_oConfig->CNF;
         
-        if (isset($CNF['FIELD_AUTHOR'], $aContentInfo[$CNF['FIELD_AUTHOR']]) && $aContentInfo[$CNF['FIELD_AUTHOR']] == $this->_getAuthorId() && $this->checkAction('comments remove in own content', $isPerformAction)){
+        $iViewer = (int)$this->_getAuthorId();
+        $iAuthor = isset($CNF['FIELD_AUTHOR']) ? (int)($aContentInfo[$CNF['FIELD_AUTHOR']] ?? 0) : 0;
+        if ($iViewer > 0 && ($iAuthor === $iViewer || (!empty($CNF['FIELD_ANONYMOUS']) && $iAuthor === -$iViewer))
+            && $this->checkAction('comments remove in own content', $isPerformAction))
             return true;
-        }
-        
+
         if (isset($CNF['FIELD_ALLOW_VIEW_TO'], $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']]) && $aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] < 0){
             $iGroupProfileId = -(int)$aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']];
             $oProfileContext = BxDolProfile::getInstance($iGroupProfileId);

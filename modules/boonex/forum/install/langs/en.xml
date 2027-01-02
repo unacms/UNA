@@ -66,6 +66,7 @@
     <string name="_bx_forum_form_entry_input_sys_multicat"><![CDATA[Categories]]></string>
     <string name="_bx_forum_form_entry_input_multicat"><![CDATA[Categories]]></string>
     <string name="_bx_forum_form_entry_input_multicat_err"><![CDATA[Please select category]]></string>
+    <string name="_bx_forum_form_entry_input_pause_replies"><![CDATA[Pause replies]]></string>
     <string name="_bx_forum_form_entry_input_resolvable"><![CDATA[Resolvable]]></string>
     <string name="_bx_forum_form_entry_input_sys_resolvable"><![CDATA[Resolvable]]></string>
 
@@ -459,6 +460,7 @@
     <string name="_bx_forum_txt_all_entries_in"><![CDATA[<a href="{0}">All Discussions in {1} ({2})</a>]]></string>
     <string name="_bx_forum_txt_empty_title"><![CDATA[No discussions yet]]></string>
     <string name="_bx_forum_txt_replied_ago"><![CDATA[{0} replied {1}]]></string>
+    <string name="_bx_forum_txt_replies_paused"><![CDATA[The author has paused replies to this discussion.]]></string>
     <string name="_bx_forum_txt_posted_ago"><![CDATA[{0} posted {1}]]></string>
     <string name="_bx_forum_txt_copy_link"><![CDATA[Copy link]]></string>
     <string name="_bx_forum_email_new_reply"><![CDATA[New reply]]></string>

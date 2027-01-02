@@ -177,6 +177,130 @@ class ForumApiTest extends BxDolIntegrationTestCase
         $this->assertSame((int)$this->_aContent['id'], (int)$aItem['data']['object_id']);
     }
 
+    public function testAuthorPauseAndModeratorLockAreIndependent(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iId = (int)$this->_aContent['id'];
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $oCmts = BxDolCmts::getObjectInstance('bx_forum', $iId);
+        $this->assertTrue($oCmts->isPostAllowed());
+
+        foreach ([[1, 0], [1, 1], [0, 1], [1, 1], [1, 0], [0, 0]] as [$iPaused, $iLocked]) {
+            $oModule->_oDb->updateEntries(['replies_paused' => $iPaused, 'lock' => $iLocked], ['id' => $iId]);
+            $this->assertSame(!$iPaused && !$iLocked, $oCmts->isPostAllowed());
+            $this->assertSame(!$iPaused && !$iLocked, $oCmts->isReplyAllowed(1));
+            if ($iPaused || $iLocked)
+                $this->assertSame(_t($iLocked ? '_bx_forum_txt_entry_locked' : '_bx_forum_txt_replies_paused'), $oCmts->msgErrReplyAllowed());
+        }
+    }
+
+    public function testAnonymousReplyChoiceIsScopedToItsAuthorAndStudioDisplay(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $iId = (int)$this->_aContent['id'];
+        $oDb = BxDolModule::getInstance('bx_forum')->_oDb;
+        $oCmts = BxDolCmts::getObjectInstance('bx_forum', $iId);
+        $oForm = new ReflectionMethod($oCmts, '_getForm');
+        $oFields = new ForumReplyFixtureQuery();
+        try {
+            $oFields->enableAnonymousDiscussions();
+            foreach ([-$iProfile, $iProfile, -($iProfile + 1), -$iProfile] as $iAuthor) {
+                $oDb->updateEntries(['author' => $iAuthor], ['id' => $iId]);
+                $aInputs = $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs;
+                $this->assertSame($iAuthor === -$iProfile, !empty($aInputs['cmt_anonymous']['checked']));
+            }
+            $oShared = (new ReflectionMethod($oCmts, '_getFormObject'))->invoke($oCmts, BX_CMT_ACTION_POST);
+            $aOriginal = $oShared->aInputs;
+            try {
+                unset($oShared->aInputs['cmt_submit']);
+                $this->assertArrayHasKey('cmt_anonymous', $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs);
+            } finally {
+                $oShared->aInputs = $aOriginal;
+            }
+            $oFields->disableAnonymousComments();
+            $this->assertArrayNotHasKey('cmt_anonymous', $oForm->invoke($oCmts, BX_CMT_ACTION_POST, 0)->aInputs);
+        } finally {
+            $oFields->restore();
+        }
+    }
+
+    public function testRemovingAnotherReplyNeedsOwnershipAndStudioPermission(): void
+    {
+        $this->bxLoginAsUser();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $this->assertGreaterThan(0, $iProfile);
+        $iId = (int)$this->_aContent['id'];
+        $oDb = BxDolModule::getInstance('bx_forum')->_oDb;
+        bx_import('Cmts', 'bx_forum');
+        $oCmts = new class('bx_forum', $iId) extends BxForumCmts {
+            public bool $allowOnOwn = false;
+
+            public function checkAction($sAction, $isPerformAction = false)
+            {
+                return $this->allowOnOwn && $sAction === 'comments remove in own content';
+            }
+        };
+        foreach ([$iProfile, -$iProfile, $iProfile + 1, -($iProfile + 1)] as $iAuthor) {
+            $oDb->updateEntries(['author' => $iAuthor], ['id' => $iId]);
+            // A service call caches the discussion for the request. Reload after changing the fixture.
+            BxDolService::call('bx_forum', 'get_all', [['type' => 'id', 'id' => $iId]], 'Module', true);
+            foreach ([false, true] as $bAllowed) {
+                $oCmts->allowOnOwn = $bAllowed;
+                $this->assertSame($bAllowed && abs($iAuthor) === $iProfile, $oCmts->isRemoveAllowed(['cmt_author_id' => $iProfile + 1]));
+            }
+        }
+    }
+
+    public function testServiceCreationCanPauseReplies(): void
+    {
+        $this->bxLoginAsAdmin();
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $oHelper = $oModule->getFormsHelper();
+        $CNF = $oModule->_oConfig->CNF;
+        $iId = 0;
+        try {
+            $aResult = $oHelper->addData((int)bx_get_logged_profile_id(), [
+                'title' => 'Paused service discussion',
+                'text' => 'This discussion was created by the service.',
+                'cat' => $this->_aContent['cat'],
+                'allow_view_to' => BX_DOL_PG_ALL,
+                'replies_paused' => '1',
+            ]);
+            $iId = (int)($aResult['content']['id'] ?? 0);
+            $this->assertSame(0, $aResult['code'], json_encode($aResult['errors'] ?? []));
+            $this->assertGreaterThan(0, $iId);
+            $this->assertSame(1, (int)$oModule->_oDb->getContentInfoById($iId)['replies_paused']);
+        } finally {
+            if ($iId)
+                $oHelper->deleteData($iId);
+            BxDolForm::unsetObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']);
+        }
+    }
+
+    public function testPauseRequiresTheAuthorAndAnEnabledField(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $this->assertGreaterThan(0, $iProfile);
+        $oForm = clone BxDolModule::getInstance('bx_forum')->getFormsHelper()->getObjectFormEdit();
+        $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
+        $oForm->setSpecificValue('replies_paused', '1');
+        $oMethod = new ReflectionMethod($oForm, 'prepareReplyPause');
+        foreach ([$iProfile, -$iProfile, $iProfile + 1, 0] as $iAuthor) {
+            $aValues = ['replies_paused' => 1];
+            $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iAuthor]]);
+            $this->assertSame(abs($iAuthor) === $iProfile ? ['replies_paused' => 1] : [], $aValues);
+        }
+        $aValues = [];
+        $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iProfile]]);
+        $this->assertSame([], $aValues, 'An unrelated partial edit leaves the pause unchanged.');
+        unset($oForm->aInputs['replies_paused']);
+        $aValues = ['replies_paused' => 1];
+        $oMethod->invokeArgs($oForm, [&$aValues, ['author' => $iProfile]]);
+        $this->assertSame([], $aValues);
+    }
+
     public function testCommentsCounterNamesAuthorWithoutComments(): void
     {
         $this->bxLoginAsAdmin();
@@ -293,5 +417,48 @@ class ForumApiTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('sys-icon pin', $sRepliedHtml);
         $this->assertStringContainsString('sys-icon lock', $sRepliedHtml);
         $this->assertStringContainsString('sys-icon circle-check', $sRepliedHtml);
+    }
+}
+
+
+class ForumReplyFixtureQuery
+{
+    private array $ids = [];
+    private array $saved = [];
+
+    public function enableAnonymousDiscussions(): void
+    {
+        $this->addField('bx_forum_entry_add', 'anonymous', 1);
+    }
+
+    public function disableAnonymousComments(): void
+    {
+        $this->addField('sys_comment_post', 'cmt_anonymous', 0);
+    }
+
+    private function addField(string $display, string $name, int $active): void
+    {
+        $db = BxDolDb::getInstance();
+        $row = $db->getRow('SELECT `id`, `active`, `visible_for_levels` FROM `sys_form_display_inputs` WHERE `display_name` = :display AND `input_name` = :name', [
+            'display' => $display, 'name' => $name,
+        ]);
+        if ($row) {
+            $this->saved[] = $row;
+            $db->query('UPDATE `sys_form_display_inputs` SET `active` = :active, `visible_for_levels` = 2147483647 WHERE `id` = :id', ['id' => $row['id'], 'active' => $active]);
+            return;
+        }
+
+        $db->query('INSERT INTO `sys_form_display_inputs` SET `display_name` = :display, `input_name` = :name, `active` = :active, `order` = 100', [
+            'display' => $display, 'name' => $name, 'active' => $active,
+        ]);
+        $this->ids[] = (int)$db->lastId();
+    }
+
+    public function restore(): void
+    {
+        foreach ($this->saved as $row)
+            BxDolDb::getInstance()->query('UPDATE `sys_form_display_inputs` SET `active` = :active, `visible_for_levels` = :visible_for_levels WHERE `id` = :id', $row);
+        foreach ($this->ids as $id)
+            BxDolDb::getInstance()->query('DELETE FROM `sys_form_display_inputs` WHERE `id` = :id', ['id' => $id]);
     }
 }
