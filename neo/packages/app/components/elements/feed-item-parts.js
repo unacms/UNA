@@ -656,16 +656,14 @@ export const Author = memo(({ data, url, t }) => {
         </ProfileHoverCard>
     );
 
-    const timestamp = <Time ts={data.date} className="text-secondary-foreground" />
+    const timestamp = <Time ts={data.date} className="text-secondary-foreground text-sm font-normal leading-5" />
+    const linkProps = isWeb
+        ? { emulate: false }
+        : { mode: 'text', hitSlop: { top: 8, bottom: 8, left: 8, right: 8 } }
     const TimestampLink = url ? (
         <Link
             href={url}
-            {...(isWeb
-                ? { emulate: false }
-                : {
-                      mode: 'text',
-                      hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
-                  })}
+            {...linkProps}
             size="sm"
             variant="secondary"
             // At least 24 × 24px to tap (WCAG 2.5.8; "3d" alone is 17 × 20). The padding is

@@ -245,7 +245,9 @@ function UnitCommentsDefault(props) {
           ? actionItems.filter((item) => ['score', 'scores'].includes(item?.data?.type))
           : []
 
-    const isShowReply = data?.menu_actions?.items?.find(
+    // Feed and search previews need a destination for both link and modal replies.
+    // The full thread has its own composer and needs no URL.
+    const isShowReply = (!props.handleReply || !!props.contentUrl) && data?.menu_actions?.items?.some(
         (x) => x.name === 'item-reply'
     )
 

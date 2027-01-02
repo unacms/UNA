@@ -503,14 +503,14 @@ export const PollView = memo(
                         </View>
                     )}
                     {bIsTitle && (
-                        <Link href={url} className="mb-3">
+                        <LinkOrModal href={url} showInModal={appSetting('browse', 'show_in_modal', data.type)} className="mb-3">
                             <Text
                                 numberOfLines={3}
                                 className="text-secondary-foreground web:hover:text-foreground text-lg tracking-tight font-semibold"
                             >
                                 {data.content?.title || ''}
                             </Text>
-                        </Link>
+                        </LinkOrModal>
                     )}
                     <PollItem data={data.content} />
                 </View>

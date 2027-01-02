@@ -106,12 +106,12 @@ function DefaultFeedUnit({ data, compact = false }) {
     const openModalByUrl = useOpenModalByUrl();
     const openModalWithContent = useOpenModalWithContent();
 
-    const isCommentsModal = appSetting('browse', 'show_in_modal', 'bx_timeline') // && isWeb
     const { url, commentsData, isShowMoreComments } = useMemo(
         () => prepareData(data),
         [data]
     )
 
+    const isCommentsModal = !!url && appSetting('browse', 'show_in_modal', 'bx_timeline')
     const showCommentsModal = useCallback((initFormData) => {
         // An entry about a profile ("Muha joined"): its page is the profile, which is no content
         // page to draw in the post modal. Its comments open next to a small card of the profile.
