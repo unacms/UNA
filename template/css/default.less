@@ -513,63 +513,32 @@ h3,
     overflow:hidden;
 }
 
-.bx-def-ava-big-size {
-    .width(@bx-size-avatar-big);
-    .height(@bx-size-avatar-big);
-}
-.bx-def-ava-big-size-max-height {
-    .max-height(@bx-size-avatar-big);
-}
-.bx-def-ava-big-size-min-height {
-    .min-height(@bx-size-avatar-big);
-}
-.bx-def-ava-big-size-left-indent {
-    .margin-left(@bx-size-avatar-big + @bx-margin);
+// Keep the template's rem defaults when Custom Styles supplies no size.
+// Indents and height constraints use the same value as the picture.
+.bx-avatar-dimensions(@class, @token, @size) {
+    @default: (unit(@size) / @base-font-size-px);
+    @gap: (unit(@bx-margin) / @base-font-size-px);
+    @dimension: ~"var(--bx-size-@{token}, @{default}rem)";
+
+    .bx-def-@{class}-size {
+        width: @dimension;
+        height: @dimension;
+    }
+    .bx-def-@{class}-size-max-height {
+        max-height: @dimension;
+    }
+    .bx-def-@{class}-size-min-height {
+        min-height: @dimension;
+    }
+    .bx-def-@{class}-size-left-indent {
+        margin-left: ~"calc(@{dimension} + @{gap}rem)";
+    }
 }
 
-
-.bx-def-ava-size {
-    .width(@bx-size-avatar);
-    .height(@bx-size-avatar);
-}
-.bx-def-ava-size-max-height {
-    .max-height(@bx-size-avatar);
-}
-.bx-def-ava-size-min-height {
-    .min-height(@bx-size-avatar);
-}
-.bx-def-ava-size-left-indent {
-    .margin-left(@bx-size-avatar + @bx-margin);
-}
-
-
-.bx-def-thumb-size {
-    .width(@bx-size-thumb);
-    .height(@bx-size-thumb);
-}
-.bx-def-thumb-size-max-height {
-    .max-height(@bx-size-thumb);
-}
-.bx-def-thumb-size-min-height {
-    .min-height(@bx-size-thumb);
-}
-.bx-def-thumb-size-left-indent {
-    .margin-left(@bx-size-thumb + @bx-margin);
-}
-
-.bx-def-icon-size {
-    .width(@bx-size-icon);
-    .height(@bx-size-icon);
-}
-.bx-def-icon-size-max-height {
-    .max-height(@bx-size-icon);
-}
-.bx-def-icon-size-min-height {
-    .min-height(@bx-size-icon);
-}
-.bx-def-icon-size-left-indent {
-    .margin-left(@bx-size-icon + @bx-margin);
-}
+.bx-avatar-dimensions(ava-big, avatar-big, @bx-size-avatar-big);
+.bx-avatar-dimensions(ava, avatar, @bx-size-avatar);
+.bx-avatar-dimensions(thumb, thumb, @bx-size-thumb);
+.bx-avatar-dimensions(icon, icon, @bx-size-icon);
 
 /*--- Unit ---*/
 .bx-def-unit {
