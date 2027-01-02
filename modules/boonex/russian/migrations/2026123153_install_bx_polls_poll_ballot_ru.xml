@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Polls">
+    <string_add name="_bx_polls_ballot_multiple_answers"><![CDATA[Разрешить несколько ответов]]></string_add>
+    <string_add name="_bx_polls_ballot_allow_write_in"><![CDATA[Разрешить участникам добавлять свой ответ]]></string_add>
+    <string_add name="_bx_polls_ballot_one"><![CDATA[Выберите один ответ. Проголосовать можно только один раз.]]></string_add>
+    <string_add name="_bx_polls_ballot_many"><![CDATA[Выберите один или несколько ответов. Проголосовать можно только один раз.]]></string_add>
+    <string_add name="_bx_polls_ballot_write"><![CDATA[Добавьте ответ, который увидят все, кому доступен этот опрос]]></string_add>
+    <string_add name="_bx_polls_ballot_vote"><![CDATA[Проголосовать]]></string_add>
+    <string_add name="_bx_polls_ballot_error"><![CDATA[Проверьте выбранные варианты и попробуйте ещё раз. Новый ответ не должен повторять другие варианты и может содержать до 255 символов без разметки.]]></string_add>
+</resources>

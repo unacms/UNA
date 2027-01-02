@@ -11101,7 +11101,7 @@
         "tags": [
           "polls"
         ],
-        "description": "Through the site's poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are 2 to 10 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site's form sets it by default. It shows in the feeds as the site's alerts put it there, with `Item.poll`.",
+        "description": "Through the site's poll form, after its add check (403 otherwise). A poll is an entry of its own here, not something put on another item, so it takes NewPoll with who sees it: `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may add polls there (403 otherwise; then `audience` may not be sent). `question` is plain text (each line a paragraph). `options` are at least 2 answers in their order, each at most 255 characters and none empty or given twice (422). `hidden_results` keeps the counts from those who have not voted. Who voted for what is kept from others as the site's form sets it by default. It shows in the feeds as the site's alerts put it there, with `Item.poll`.",
         "security": [
           {
             "oauth2": [
@@ -11378,11 +11378,11 @@
     "/polls/{id}/vote": {
       "put": {
         "operationId": "votePoll",
-        "summary": "Vote for one of a poll's answers",
+        "summary": "Submit one ballot",
         "tags": [
           "polls"
         ],
-        "description": "Through the site's vote of that answer: one answer per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.",
+        "description": "Send `option_id` for one answer or `option_ids` for multiple answers when enabled. A `write_in` counts as one selection and becomes visible to readers of this poll. One ballot per voter, never changed or taken back (409 `already_voted`, also for the same answer again). 409 `not_open` for a poll that is not published and approved (one its author or a moderator still sees while it is pending, hidden or rejected; `viewer.can_vote` is false there). 422 `unknown_option` for an answer of another poll; 403 when the membership level may not vote in polls; 404 and 403 for the poll as GET /polls/{id}. The answer is the poll with the vote counted, its results now shown to the viewer.",
         "security": [
           {
             "oauth2": [
@@ -24666,13 +24666,20 @@
           "options": {
             "type": "array",
             "minItems": 2,
-            "maxItems": 10,
             "items": {
               "type": "string",
               "minLength": 1,
               "maxLength": 255
             },
-            "description": "2 to 10 answers, in display order, none given twice"
+            "description": "At least two answers, in display order, none given twice"
+          },
+          "multiple_answers": {
+            "type": "boolean",
+            "default": false
+          },
+          "allow_write_in": {
+            "type": "boolean",
+            "default": false
           },
           "hidden_results": {
             "type": "boolean",
@@ -26112,7 +26119,7 @@
       },
       "Poll": {
         "type": "object",
-        "description": "A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll's), null when the Timeline shows none. One answer per voter, never changed: `voters` is the sum of the votes.",
+        "description": "A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll's), null when the Timeline shows none. One ballot per voter. Multiple answers still count as one voter.",
         "required": [
           "id",
           "content_id",
@@ -26165,6 +26172,12 @@
             "type": "integer",
             "minimum": 0,
             "description": "How many people voted; always shown"
+          },
+          "multiple_answers": {
+            "type": "boolean"
+          },
+          "allow_write_in": {
+            "type": "boolean"
           },
           "hidden_results": {
             "type": "boolean",
@@ -26310,6 +26323,12 @@
           "can_vote"
         ],
         "properties": {
+          "voted_options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
           "voted": {
             "oneOf": [
               {
@@ -26319,7 +26338,7 @@
                 "type": "null"
               }
             ],
-            "description": "The option they chose; null before they voted"
+            "description": "The first selected answer, null before voting"
           },
           "can_vote": {
             "type": "boolean",
@@ -26332,18 +26351,62 @@
         }
       },
       "PollVote": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "option_id"
-        ],
-        "description": "A vote in a poll.",
-        "properties": {
-          "option_id": {
-            "$ref": "#/components/schemas/Id",
-            "description": "One of the poll's `options`"
+        "description": "Select existing answers, add an answer, or do both when the poll allows it.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "option_id"
+            ],
+            "properties": {
+              "option_id": {
+                "$ref": "#/components/schemas/Id"
+              },
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "option_ids"
+            ],
+            "properties": {
+              "option_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "write_in"
+            ],
+            "properties": {
+              "write_in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            }
           }
-        }
+        ]
       },
       "Post": {
         "type": "object",

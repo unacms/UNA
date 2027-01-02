@@ -59,6 +59,13 @@
 	<string name="_bx_polls_acl_action_set_thumb"><![CDATA[Назначить значок голосования]]></string>
 	<string name="_bx_polls_acl_action_edit_any_entry"><![CDATA[Редактировать любое голосование]]></string>
 	<string name="_bx_polls_acl_action_delete_any_entry"><![CDATA[Удалять любое голосование]]></string>
+	<string name="_bx_polls_ballot_allow_write_in"><![CDATA[Разрешить участникам добавлять свой ответ]]></string>
+	<string name="_bx_polls_ballot_error"><![CDATA[Проверьте выбранные варианты и попробуйте ещё раз. Новый ответ не должен повторять другие варианты и может содержать до 255 символов без разметки.]]></string>
+	<string name="_bx_polls_ballot_many"><![CDATA[Выберите один или несколько ответов. Проголосовать можно только один раз.]]></string>
+	<string name="_bx_polls_ballot_multiple_answers"><![CDATA[Разрешить несколько ответов]]></string>
+	<string name="_bx_polls_ballot_one"><![CDATA[Выберите один ответ. Проголосовать можно только один раз.]]></string>
+	<string name="_bx_polls_ballot_vote"><![CDATA[Проголосовать]]></string>
+	<string name="_bx_polls_ballot_write"><![CDATA[Добавьте ответ, который увидят все, кому доступен этот опрос]]></string>
 
 	<string name="_bx_polls_page_title_sys_create_entry"><![CDATA[Новое голосование]]></string>
 	<string name="_bx_polls_page_title_create_entry"><![CDATA[Новое голосование]]></string>

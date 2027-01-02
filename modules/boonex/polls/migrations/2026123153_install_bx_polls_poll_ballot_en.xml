@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_polls_ballot_multiple_answers"><![CDATA[Allow multiple answers]]></string_add>
+    <string_add name="_bx_polls_ballot_allow_write_in"><![CDATA[Let voters add an answer]]></string_add>
+    <string_add name="_bx_polls_ballot_one"><![CDATA[Choose one answer. You can vote once.]]></string_add>
+    <string_add name="_bx_polls_ballot_many"><![CDATA[Choose one or more answers. You can vote once.]]></string_add>
+    <string_add name="_bx_polls_ballot_write"><![CDATA[Add an answer visible to everyone who can see this poll]]></string_add>
+    <string_add name="_bx_polls_ballot_vote"><![CDATA[Vote]]></string_add>
+    <string_add name="_bx_polls_ballot_error"><![CDATA[Check your choices and try again. New answers must be unique and use up to 255 characters of plain text.]]></string_add>
+</resources>

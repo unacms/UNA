@@ -243,6 +243,19 @@ class BxDolVote extends BxDolObjectVote
 
         $this->_trigger();
 
+        $this->_sendVoteAlerts($iId, $iObjectId, $iObjectAuthorId, $iAuthorId, $aVoteData, $bPerformUndo);
+
+        $aResult = $this->_returnVoteData($iObjectId, $iAuthorId, $iAuthorIp, $aVoteData, !$bPerformUndo, $aRequestParamsData);
+
+        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'voted', json_encode($this->_returnVoteDataForSocket($aResult)));
+
+        return $aResult;
+    }
+
+    /** A batched vote can dispatch the same alerts after the counters are updated. */
+    protected function _sendVoteAlerts($iId, $iObjectId, $iObjectAuthorId, $iAuthorId, $aVoteData, $bPerformUndo)
+    {
         $aAlertExtras = [
             'object_author_id' => $iObjectAuthorId,
             'source' => 'sys_vote_' . $iId,
@@ -282,13 +295,6 @@ class BxDolVote extends BxDolObjectVote
             'object_system' => $this->_sSystem, 
             'object_id' => $iObjectId
         ], $aAlertExtras, $aVoteData));
-
-        $aResult = $this->_returnVoteData($iObjectId, $iAuthorId, $iAuthorIp, $aVoteData, !$bPerformUndo, $aRequestParamsData);
-
-        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
-            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'voted', json_encode($this->_returnVoteDataForSocket($aResult)));
-
-        return $aResult;
     }
 
     public function actionGetVotedBy()

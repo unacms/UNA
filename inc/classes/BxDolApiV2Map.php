@@ -1218,7 +1218,8 @@ class BxDolApiV2Map
                 'description' => 'The viewer\'s part in a poll; null for guests.',
                 'required' => ['voted', 'can_vote'],
                 'properties' => [
-                    'voted' => $aIdOrNull + ['description' => 'The option they chose; null before they voted'],
+                    'voted_options' => ['type' => 'array', 'items' => $aId],
+                    'voted' => $aIdOrNull + ['description' => 'The first selected answer, null before voting'],
                     'can_vote' => ['type' => 'boolean', 'description' => 'They have not voted, the poll is published and approved, and their membership level may vote in polls. A vote is never changed or taken back'],
                     'can_delete' => ['type' => 'boolean', 'description' => 'v2 only: the module\'s delete check (DELETE /polls/{id})'],
                 ],
@@ -1234,7 +1235,7 @@ class BxDolApiV2Map
             ],
             'Poll' => [
                 'type' => 'object',
-                'description' => 'A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll\'s), null when the Timeline shows none. One answer per voter, never changed: `voters` is the sum of the votes.',
+                'description' => 'A poll. A poll is an entry of the Polls module, not something put on another item; `content_id` is the Item that shows it in the feeds (its comments and reactions are the poll\'s), null when the Timeline shows none. One ballot per voter. Multiple answers still count as one voter.',
                 'required' => ['id', 'content_id', 'question', 'options', 'voters', 'hidden_results', 'results_visible', 'viewer'],
                 'properties' => [
                     'id' => $aId,
@@ -1244,6 +1245,8 @@ class BxDolApiV2Map
                     'text_html' => ['type' => ['string', 'null'], 'description' => 'v2 only: the question as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers (GET /polls/{id}, a vote, a new poll); null in lists and feed items'],
                     'options' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/PollOption'], 'description' => 'In the poll\'s order'],
                     'voters' => ['type' => 'integer', 'minimum' => 0, 'description' => 'How many people voted; always shown'],
+                    'multiple_answers' => ['type' => 'boolean'],
+                    'allow_write_in' => ['type' => 'boolean'],
                     'hidden_results' => ['type' => 'boolean', 'description' => 'The counts are shown only to people who voted'],
                     'results_visible' => ['type' => 'boolean', 'description' => 'Whether the options\' `votes` are filled for this viewer'],
                     'image' => ['oneOf' => [['$ref' => '#/components/schemas/Media'], ['type' => 'null']], 'description' => 'v2 only: the picture its author chose for it, as the module\'s copies (the original for its owner only); null for none'],

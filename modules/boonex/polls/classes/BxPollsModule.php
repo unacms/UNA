@@ -21,6 +21,8 @@ class BxPollsModule extends BxBaseModTextModule
         $CNF = &$this->_oConfig->CNF;
         $this->_aSearchableNamesExcept = array_merge($this->_aSearchableNamesExcept, array(
              $CNF['FIELD_ANONYMOUS_VOTING'],
+             $CNF['FIELD_MULTIPLE_ANSWERS'],
+             $CNF['FIELD_ALLOW_WRITE_IN'],
              $CNF['FIELD_HIDDEN_RESULTS']
         ));
     }
@@ -28,6 +30,107 @@ class BxPollsModule extends BxBaseModTextModule
     /**
      * ACTION METHODS
      */
+    public function actionSubmitBallot()
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($_POST['content_id'] ?? null) || !ctype_digit($_POST['content_id'])
+            || !is_string($_POST['csrf_token'] ?? null)
+            || !BxDolForm::isCsrfTokenValid($_POST['csrf_token'])) {
+            echoJson(['code' => 403, 'message' => _t('_sys_txt_access_denied')]);
+            return;
+        }
+
+        $aResult = $this->submitBallot((int)($_POST['content_id'] ?? 0), $_POST['option_ids'] ?? [], $_POST['write_in'] ?? '');
+        if ($aResult['code'])
+            $aResult['csrf_token'] = BxDolForm::getCsrfToken();
+
+        echoJson($aResult);
+    }
+
+    /** Issue a session token only on demand. Feed entries may be cached. */
+    public function servicePollBallot()
+    {
+        $aDenied = ['code' => 403, 'message' => _t('_sys_txt_access_denied')];
+        if (!$this->_bIsApi || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !bx_get_logged_profile_id()
+            || !is_string($_POST['content_id'] ?? null) || !ctype_digit($_POST['content_id']))
+            return $aDenied;
+
+        $iId = (int)$_POST['content_id'];
+        if (($_POST['prepare'] ?? '') === '1') {
+            $aEntry = $this->_oDb->getContentInfoById($iId, true);
+            if (!$this->canSubmitBallot($aEntry) || $this->isPerformed($iId))
+                return $aDenied;
+            return ['code' => 0, 'token' => (string)BxDolForm::getCsrfToken()];
+        }
+
+        if (!is_string($_POST['csrf_token'] ?? null) || !BxDolForm::isCsrfTokenValid($_POST['csrf_token']))
+            return $aDenied;
+
+        $aResult = $this->submitBallot($iId, $_POST['option_ids'] ?? [], $_POST['write_in'] ?? '');
+        if (!$aResult['code'])
+            $aResult['results'] = $this->serviceGetBlockResults($iId);
+        return $aResult;
+    }
+
+    public function canSubmitBallot($aEntry)
+    {
+        if (!$this->usesBallot($aEntry) || $aEntry['status'] !== 'active' || $aEntry['status_admin'] !== 'active'
+            || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED || $this->isAllowedVote() !== CHECK_ACTION_RESULT_ALLOWED)
+            return false;
+
+        $oVote = BxDolVote::getObjectInstance($this->_oConfig->CNF['OBJECT_VOTES_SUBENTRIES'], 0);
+        return $oVote && $oVote->isEnabled();
+    }
+
+    public function usesBallot($aEntry)
+    {
+        return !empty($aEntry['multiple_answers']) || !empty($aEntry['allow_write_in']);
+    }
+
+    public function submitBallot($iEntry, $aChoices, $sNew)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $aDenied = ['code' => 403, 'message' => _t('_sys_txt_access_denied')];
+        $aInvalid = ['code' => 422, 'message' => _t('_bx_polls_ballot_error')];
+        $aEntry = $this->_oDb->getContentInfoById($iEntry, true);
+        if (!$this->canSubmitBallot($aEntry))
+            return $aDenied;
+
+        if (!is_array($aChoices) || !array_is_list($aChoices) || !is_string($sNew))
+            return $aInvalid;
+        $aIds = [];
+        foreach ($aChoices as $mChoice) {
+            if ((!is_string($mChoice) && !is_int($mChoice)) || !preg_match('/^[1-9][0-9]{0,9}$/D', (string)$mChoice) || isset($aIds[$mChoice]))
+                return $aInvalid;
+            $aIds[$mChoice] = (int)$mChoice;
+        }
+
+        $sNew = trim($sNew);
+        if ($sNew !== '') {
+            if (!$aEntry['allow_write_in'] || get_mb_len($sNew) > 255 || BxDolFormCheckerHelper::checkIsSpam($sNew, 'text'))
+                return $aInvalid;
+            if (!is_string($sNew) || trim($sNew) === '' || preg_match('/[<>[:cntrl:]]/u', $sNew) !== 0)
+                return $aInvalid;
+            $sNew = bx_process_input(trim($sNew));
+            if ($sNew === '' || get_mb_len($sNew) > 255)
+                return $aInvalid;
+        }
+        $iCount = count($aIds) + (int)($sNew !== '');
+        if (!$iCount || ($iCount > 1 && !$aEntry['multiple_answers']))
+            return $aInvalid;
+
+        $oVote = BxDolVote::getObjectInstance($CNF['OBJECT_VOTES_SUBENTRIES'], 0);
+        $iVoter = (int)bx_get_logged_profile_id();
+        $aResult = $this->_oDb->recordBallot($aEntry, $iVoter, bx_get_ip_hash(getVisitorIP()), array_values($aIds), $sNew, $oVote->getValue());
+        if (!$aResult)
+            return $aInvalid;
+        if (!empty($aResult['duplicate']))
+            return ['code' => 409, 'message' => _t('_vote_err_duplicate_vote')];
+
+        $this->isAllowedVote(true);
+        $oVote->notifyBallot($aResult['tracks'], (int)$aEntry['author'], $iVoter);
+        return ['code' => 0];
+    }
+
     public function actionGetBlock()
     {
         $iContentId = (int)bx_get('content_id');
@@ -55,8 +158,11 @@ class BxPollsModule extends BxBaseModTextModule
 
     public function actionEmbedEntry($iId = 0)
     {
-        list($iContentId, $aContentInfo) = $this->_getContent($iId);
-        if($iContentId === false)
+        $aContent = $this->_getContent($iId);
+        if (!$aContent)
+            return;
+        [, $aContentInfo] = $aContent;
+        if (!$this->isEntryActive($aContentInfo) || $this->checkAllowedView($aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED)
             return;
 
         $aParams = bx_get_with_prefix('param');
@@ -74,6 +180,7 @@ class BxPollsModule extends BxBaseModTextModule
     public function serviceGetSafeServices()
     {
         return array_merge(parent::serviceGetSafeServices(), [
+            'PollBallot' => '',
             'GetBlockSubentries' => '',
             'GetBlockResults' => '',
         ]);
@@ -278,8 +385,8 @@ class BxPollsModule extends BxBaseModTextModule
 
         list($iContentId, $aContentInfo) = $mixedResult;
 
-        if(bx_get('salt') !== false)
-            $aContentInfo['salt'] = bx_process_input(bx_get('salt'));
+        if (is_string(bx_get('salt')) && ctype_digit(bx_get('salt')))
+            $aContentInfo['salt'] = bx_get('salt');
     
         return array($iContentId, $aContentInfo);
     }

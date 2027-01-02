@@ -55,6 +55,21 @@ class BxPollsVoteSubentries extends BxTemplVoteLikes
         return isset($this->_aContentInfo[$sField]) ? $this->_aContentInfo[$sField] : false;
     }
 
+    public function vote($aVoteData = [], $aRequestParamsData = [])
+    {
+        // The generic single-answer endpoint cannot submit part of a ballot.
+        if ($this->getEntryField('multiple_answers') || $this->getEntryField('allow_write_in'))
+            return ['code' => BX_DOL_OBJECT_ERR_CANNOT_PERFORM, 'message' => _t('_bx_polls_ballot_error')];
+
+        return parent::vote($aVoteData, $aRequestParamsData);
+    }
+
+    public function notifyBallot($aTracks, $iOwner, $iVoter)
+    {
+        foreach ($aTracks as $iAnswer => $iTrack)
+            $this->_sendVoteAlerts($iTrack, $iAnswer, $iOwner, $iVoter, ['value' => $this->getValue()], false);
+    }
+
     public function getJsClick($iValue = 0)
     {
         $CNF = $this->_oModule->_oConfig->CNF;
@@ -112,7 +127,7 @@ class BxPollsVoteSubentries extends BxTemplVoteLikes
     {
         $CNF = $this->_oModule->_oConfig->CNF;
 
-        if((int)$this->getEntryField($CNF['FIELD_ANONYMOUS_VOTING']) == 1)
+        if ($this->getEntryField('embed') || (int)$this->getEntryField($CNF['FIELD_ANONYMOUS_VOTING']) === 1)
             return false;
 
         return parent::isAllowedVoteViewVoters($isPerformAction);

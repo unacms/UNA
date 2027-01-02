@@ -23,7 +23,7 @@ BxPollsForm.prototype.subentryAdd = function(oButton, sName) {
     var oButton = $(oButton);
 
     var oSubentry = oButton.parents('#bx-form-element-' + sName).find('.bx-form-input-subentry:first').clone();
-    oSubentry.find("input[type = 'text']").val('');
+    oSubentry.find("input[type = 'text']").prop('readOnly', false).val('');
     oSubentry.find("input[type = 'hidden']").remove();
 
     oButton.parents('.bx-form-input-subentry-add:first').before(oSubentry);

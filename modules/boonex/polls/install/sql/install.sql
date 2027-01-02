@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS `bx_polls_entries` (
   `cf` int(11) NOT NULL default '1',
   `allow_view_to` varchar(16) NOT NULL DEFAULT '3',
   `anonymous` tinyint(4) NOT NULL DEFAULT '0',
+  `multiple_answers` tinyint(4) NOT NULL DEFAULT '0',
+  `allow_write_in` tinyint(4) NOT NULL DEFAULT '0',
   `hidden_results` tinyint(4) NOT NULL DEFAULT '0',
   `status` enum('active','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
@@ -39,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `bx_polls_subentries` (
   `votes` int(11) NOT NULL default '0',
   `order` int(11) NOT NULL default '0',
   PRIMARY KEY (`id`),
+  KEY `entry_order` (`entry_id`, `order`),
   FULLTEXT KEY `title` (`title`)
 );
 
@@ -329,6 +332,8 @@ INSERT INTO `sys_form_inputs`(`object`, `module`, `name`, `value`, `values`, `ch
 ('bx_polls', 'bx_polls', 'subentries', '', '', 0, 'custom', '_bx_polls_form_entry_input_sys_subentries', '_bx_polls_form_entry_input_subentries', '', 1, 0, 0, '', '', '', 'AvailSubentries', '', '_bx_polls_form_entry_input_subentries_err', '', '', 1, 0),
 ('bx_polls', 'bx_polls', 'cat', '', '#!bx_polls_cats', 0, 'select', '_bx_polls_form_entry_input_sys_cat', '_bx_polls_form_entry_input_cat', '', 1, 0, 0, '', '', '', 'avail', '', '_bx_polls_form_entry_input_cat_err', 'Xss', '', 1, 0),
 ('bx_polls', 'bx_polls', 'anonymous', 1, '', 1, 'switcher', '_bx_polls_form_profile_input_sys_anonymous', '_bx_polls_form_profile_input_anonymous', '_bx_polls_form_profile_input_anonymous_info', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
+('bx_polls', 'bx_polls', 'multiple_answers', 1, '', 0, 'switcher', '_bx_polls_ballot_multiple_answers', '_bx_polls_ballot_multiple_answers', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
+('bx_polls', 'bx_polls', 'allow_write_in', 1, '', 0, 'switcher', '_bx_polls_ballot_allow_write_in', '_bx_polls_ballot_allow_write_in', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
 ('bx_polls', 'bx_polls', 'hidden_results', 1, '', 0, 'switcher', '_bx_polls_form_profile_input_sys_hidden_results', '_bx_polls_form_profile_input_hidden_results', '', 0, 0, 0, '', '', '', '', '', '', 'Xss', '', 1, 0),
 ('bx_polls', 'bx_polls', 'added', '', '', 0, 'datetime', '_bx_polls_form_entry_input_sys_date_added', '_bx_polls_form_entry_input_date_added', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 ('bx_polls', 'bx_polls', 'changed', '', '', 0, 'datetime', '_bx_polls_form_entry_input_sys_date_changed', '_bx_polls_form_entry_input_date_changed', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
@@ -344,8 +349,10 @@ INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`, `visible_for
 ('bx_polls_entry_add', 'cf', 2147483647, 1, 6),
 ('bx_polls_entry_add', 'anonymous', 2147483647, 1, 7),
 ('bx_polls_entry_add', 'hidden_results', 2147483647, 1, 8),
-('bx_polls_entry_add', 'location', 2147483647, 1, 9),
-('bx_polls_entry_add', 'do_publish', 2147483647, 1, 10),
+('bx_polls_entry_add', 'multiple_answers', 2147483647, 1, 9),
+('bx_polls_entry_add', 'allow_write_in', 2147483647, 1, 10),
+('bx_polls_entry_add', 'location', 2147483647, 1, 11),
+('bx_polls_entry_add', 'do_publish', 2147483647, 1, 12),
 
 ('bx_polls_entry_delete', 'delete_confirm', 2147483647, 1, 1),
 ('bx_polls_entry_delete', 'do_submit', 2147483647, 1, 2),
