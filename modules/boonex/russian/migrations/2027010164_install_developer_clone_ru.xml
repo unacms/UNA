@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="BoonEx Developer">
+    <string_add name="_bx_dev_clone_title"><![CDATA[Клонировать модуль]]></string_add>
+    <string_add name="_bx_dev_clone_source"><![CDATA[Исходный модуль]]></string_add>
+    <string_add name="_bx_dev_clone_target"><![CDATA[Название нового модуля]]></string_add>
+    <string_add name="_bx_dev_clone_help"><![CDATA[Используйте название во множественном числе с окончанием s, например journals. Введите от 3 до 20 строчных латинских букв или цифр, начиная с буквы.]]></string_add>
+    <string_add name="_bx_dev_clone_info"><![CDATA[Скачайте предварительную версию модуля для проверки на отдельном сайте. В ZIP-архив войдут только исходные файлы. Сайт и данные участников останутся без изменений.]]></string_add>
+    <string_add name="_bx_dev_clone_download"><![CDATA[Скачать ZIP-архив]]></string_add>
+    <string_add name="_bx_dev_clone_empty"><![CDATA[Ни один из установленных модулей не поддерживает клонирование.]]></string_add>
+    <string_add name="_bx_dev_clone_name_error"><![CDATA[Выберите другое название. Проверьте формат и избегайте совпадений с названиями других модулей.]]></string_add>
+    <string_add name="_bx_dev_clone_error"><![CDATA[Не удалось создать ZIP-архив. Проверьте исходные файлы и поддержку ZIP на сервере.]]></string_add>
+</resources>

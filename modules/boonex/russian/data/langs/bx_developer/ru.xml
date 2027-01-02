@@ -555,6 +555,15 @@
     <string name="_bx_dev_btn_import"><![CDATA[Импортировать]]></string>
     <string name="_bx_dev_btn_export"><![CDATA[Экспортировать]]></string>
     <string name="_bx_dev_btn_cancel"><![CDATA[Отмена]]></string>
+    <string name="_bx_dev_clone_download"><![CDATA[Скачать ZIP-архив]]></string>
+    <string name="_bx_dev_clone_empty"><![CDATA[Ни один из установленных модулей не поддерживает клонирование.]]></string>
+    <string name="_bx_dev_clone_error"><![CDATA[Не удалось создать ZIP-архив. Проверьте исходные файлы и поддержку ZIP на сервере.]]></string>
+    <string name="_bx_dev_clone_help"><![CDATA[Используйте название во множественном числе с окончанием s, например journals. Введите от 3 до 20 строчных латинских букв или цифр, начиная с буквы.]]></string>
+    <string name="_bx_dev_clone_info"><![CDATA[Скачайте предварительную версию модуля для проверки на отдельном сайте. В ZIP-архив войдут только исходные файлы. Сайт и данные участников останутся без изменений.]]></string>
+    <string name="_bx_dev_clone_name_error"><![CDATA[Выберите другое название. Проверьте формат и избегайте совпадений с названиями других модулей.]]></string>
+    <string name="_bx_dev_clone_source"><![CDATA[Исходный модуль]]></string>
+    <string name="_bx_dev_clone_target"><![CDATA[Название нового модуля]]></string>
+    <string name="_bx_dev_clone_title"><![CDATA[Клонировать модуль]]></string>
     <string name="_bx_dev_txt_import_popup"><![CDATA[Импортировать]]></string>
     <string name="_bx_dev_txt_disable_before_import"><![CDATA[Деактивировать перед импортом]]></string>
     <string name="_bx_dev_txt_disable_before_import_note"><![CDATA[Перед импортом новых элементов (пунктов меню, блоков и т. д.) существующие элементы будут деактивированы на всем сайте. Это позволяет скрывать нестандартные(отличающиеся) элементы.]]></string>

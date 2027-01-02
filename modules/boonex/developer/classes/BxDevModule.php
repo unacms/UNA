@@ -12,6 +12,7 @@
 require_once('BxDevFunctions.php');
 
 define('BX_DEV_TOOLS_SETTINGS', 'settings');
+define('BX_DEV_TOOLS_CLONE_MODULE', 'clone_module');
 define('BX_DEV_TOOLS_FORMS', 'forms');
 define('BX_DEV_TOOLS_PAGES', 'pages');
 define('BX_DEV_TOOLS_NAVIGATION', 'navigation');
