@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_form_signed_out_other_tab"><![CDATA[Вы вышли из аккаунта в другой вкладке. Скопируйте изменения перед повторным входом.]]></string_add>
+</resources>

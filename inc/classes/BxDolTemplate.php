@@ -2468,9 +2468,17 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                 $sRet = $this->_processJsImages();
                 break;
             case 'dol_lang':
+                if (isLogged()) {
+                    $this->addJsTranslation('_sys_form_signed_out_other_tab');
+                }
                 $sRet = $this->_processJsTranslations();
                 break;
             case 'dol_options':
+                if (isLogged()) {
+                    $sLogout = $_COOKIE['bxLogout'] ?? '';
+                    $this->aPage['js_options']['logoutMarker'] = is_string($sLogout) && preg_match('/^[a-f0-9]{16}$/D', $sLogout) ? $sLogout : '';
+                    $this->aPage['js_options']['canRefreshAfterLogout'] = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' ? '1' : '0';
+                }
                 $sRet = $this->_processJsOptions();
                 break;
             case 'copyright':

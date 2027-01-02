@@ -249,6 +249,11 @@ function bx_logout($bNotify = true)
         unset($_COOKIE['memberPassword']);
     }
 
+    // Signal an explicit web sign-out to other tabs without exposing the session or account.
+    if ($bNotify && !bx_is_api() && !headers_sent()) {
+        bx_setcookie('bxLogout', bin2hex(random_bytes(8)));
+    }
+
     BxDolSession::getInstance()->destroy();
     // BxDolSession::getInstance()->setUserId(0);
 }

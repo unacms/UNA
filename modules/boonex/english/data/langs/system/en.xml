@@ -4011,6 +4011,7 @@
 	<string name="_sys_form_review_input_submit"><![CDATA[Post]]></string>
 	<string name="_sys_form_secret_hide"><![CDATA[Hide]]></string>
 	<string name="_sys_form_secret_reveal"><![CDATA[Show]]></string>
+	<string name="_sys_form_signed_out_other_tab"><![CDATA[You signed out in another tab. Copy your changes before you sign in again.]]></string>
 	<string name="_sys_form_unsubscribe"><![CDATA[Unsubscribe]]></string>
 	<string name="_sys_form_unsubscribe_input_caption_system_code"><![CDATA[Security Code]]></string>
 	<string name="_sys_form_unsubscribe_input_caption_system_do_submit"><![CDATA[Submit]]></string>
