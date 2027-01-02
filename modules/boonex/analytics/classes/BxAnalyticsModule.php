@@ -916,7 +916,7 @@ class BxAnalyticsModule extends BxDolModule
         if($sTitle === '' || get_mb_len($sTitle) > 100)
             return false;
 
-        $sUri = uriGenerate(get_mb_substr($sTitle, 0, 50), 'sys_objects_page', 'uri', ['empty' => 'analytics']);
+        $sUri = uriGenerate(get_mb_substr(uriSlugTitle($sTitle), 0, 50), 'sys_objects_page', 'uri', ['empty' => 'analytics']);
 
         // the object names language keys: Latin letters, digits and _ only, whatever the title
         $sName = trim(preg_replace('/[^a-z0-9_]+/', '_', get_mb_substr($sUri, 0, 40)), '_');

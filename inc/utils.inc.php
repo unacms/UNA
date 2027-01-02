@@ -1119,6 +1119,40 @@ function clear_xss($val)
 
 //--------------------------------------- friendly permalinks --------------------------------------//
 //------------------------------------------- main functions ---------------------------------------//
+/**
+ * Prepare a title for a new public URL, before applying any length limit.
+ * Keep stored links, explicit URIs and the generic identifier filter unchanged.
+ * Use a stable Latin fold even on hosts without intl or with LC_CTYPE=C.
+ */
+function uriSlugTitle($sTitle)
+{
+    if (!preg_match('/[^\x00-\x7f]/', $sTitle))
+        return $sTitle;
+
+    static $aMap = null;
+    if ($aMap === null) {
+        $aMap = [];
+        foreach ([
+            'a' => 'àáâãäåāăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ', 'ae' => 'æǣǽ',
+            'b' => 'ḃḅḇ', 'c' => 'çćĉċčḉ', 'd' => 'ðďđḋḍḏḑḓ', 'dz' => 'ǆǳ',
+            'e' => 'èéêëēĕėęěȅȇȩḕḗḙḛḝẹẻẽếềểễệ', 'f' => 'ḟ',
+            'g' => 'ĝğġģǧǵḡ', 'h' => 'ĥħȟḣḥḧḩḫẖ', 'i' => 'ìíîïĩīĭįıǐȉȋḭḯỉị',
+            'ij' => 'ĳ', 'j' => 'ĵǰ', 'k' => 'ķǩḱḳḵ', 'l' => 'ĺļľŀłḷḹḻḽ', 'lj' => 'ǉ',
+            'm' => 'ḿṁṃ', 'n' => 'ñńņňŋǹṅṇṉṋ', 'nj' => 'ǌ',
+            'o' => 'òóôõöøōŏőơǒǫǭǿȍȏȫȭȯȱṍṏṑṓọỏốồổỗộớờởỡợ', 'oe' => 'œ',
+            'p' => 'ṕṗ', 'r' => 'ŕŗřȑȓṙṛṝṟ', 's' => 'śŝşšſșṡṣṥṧṩẛ', 'ss' => 'ß',
+            't' => 'ţťŧțṫṭṯṱẗ', 'th' => 'þ',
+            'u' => 'ùúûüũūŭůűųưǔǖǘǚǜȕȗṳṵṷṹṻụủứừửữự', 'v' => 'ṽṿ',
+            'w' => 'ŵẁẃẅẇẉẘ', 'x' => 'ẋẍ', 'y' => 'ýÿŷȳẏẙỳỵỷỹ', 'z' => 'źżžẑẓẕ',
+        ] as $sAscii => $sLetters)
+            foreach (mb_str_split($sLetters) as $sLetter)
+                $aMap[$sLetter] = $sAscii;
+    }
+
+    $sTitle = preg_replace('/(\p{Latin})\p{M}+/u', '$1', mb_strtolower($sTitle));
+    return strtr($sTitle, $aMap);
+}
+
 function uriGenerate ($sValue, $sTable, $sField, $aParams = [])
 {
     $sDivider = isset($aParams['divider']) ? $aParams['divider'] : '-';

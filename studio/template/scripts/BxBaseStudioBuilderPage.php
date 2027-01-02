@@ -1222,8 +1222,8 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 $aValues[$sName] = bx_process_input($mixedValue);
 
         $sUri = "";
-        if(($mixedValue = bx_get('uri')) !== false)
-        	$sUri = bx_process_input($mixedValue);
+        if(($mixedUri = bx_get('uri')) !== false)
+            $sUri = bx_process_input($mixedUri);
         else if(array_key_exists('en', $aValues) && $aValues['en'] != '')
             $sUri = $aValues['en'];
         else if(array_key_exists($sLanguageDef, $aValues) && $aValues[$sLanguageDef] != '')
@@ -1237,6 +1237,8 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                     break;
                 }
 
+        if ($mixedUri === false)
+            $sUri = uriSlugTitle($sUri);
         $sUri = $sUri != "" ? uriGenerate($sUri, 'sys_objects_page', 'uri') : "";
         $sUrl = BxDolPermalinks::getInstance()->permalink($this->sPageBaseUrl . $sUri);
 

@@ -1029,7 +1029,7 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
     {
         $f = &$this->aParams['db'];
         $sUri = $this->getCleanValue ($f['uri_title']);
-        return uriGenerate($sUri, $f['table'], $f['uri']);
+        return uriGenerate(uriSlugTitle($sUri), $f['table'], $f['uri']);
     }
 
     function getCleanValue ($sName)

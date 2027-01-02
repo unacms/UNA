@@ -133,6 +133,47 @@ class SeoLinkTitleTest extends BxDolIntegrationTestCase
         $this->assertStringStartsWith(uriFilter('Seo Title Test ' . $sId), $aRow['uri']);
     }
 
+    public function testNewLatinSlugsAndCollisions(): void
+    {
+        $sId = $this->newValue();
+        $this->_oSpy->sTitle = 'Élève très appliqué à cœur ' . $sId;
+        $sLink = $this->transform('id', $sId);
+        $this->assertSame(BX_DOL_URL_ROOT . $this->_sHome . '/eleve-tres-applique-a-coeur-' . $sId, $sLink);
+
+        $this->assertSame('page.php?i=home&id=' . $sId, BxDolPage::untransformSeoLink('home/' . basename($sLink), BX_DOL_URL_ROOT));
+        $this->_oSpy->sTitle = 'Eleve tres applique a coeur ' . $sId;
+        $sAnother = $this->newValue();
+        $sCollision = $this->transform('id', $sAnother);
+        $this->assertStringStartsWith($sLink . '-', $sCollision);
+        $this->assertSame($sLink, $this->transform('id', $sId));
+        $this->assertSame($sCollision, $this->transform('id', $sAnother));
+    }
+
+    public function testExistingAccentedLinksAndInternalNamesStayIntact(): void
+    {
+        $sId = $this->newValue();
+        $sUri = 'élève-' . $sId;
+        BxDolPageQuery::insertSeoLink('system', 'home', 'id', $sId, $sUri);
+        $this->assertSame(BX_DOL_URL_ROOT . $this->_sHome . '/' . $sUri, $this->transform('id', $sId));
+        $this->assertSame(0, $this->_oSpy->iTitleCalls);
+        $this->assertSame('page.php?i=home&id=' . $sId, BxDolPage::untransformSeoLink('home/' . rawurlencode($sUri), BX_DOL_URL_ROOT));
+        $this->assertSame('équipe', uriFilter('Équipe'));
+    }
+
+    public function testMixedScriptsCombiningMarksAndExpansion(): void
+    {
+        $this->_oSpy->sTitle = "東京 E\u{0301}te\u{0301} Łódź Straße Αθήνα";
+        $this->assertSame(BX_DOL_URL_ROOT . $this->_sHome . '/東京-ete-lodz-strasse-αθήνα', $this->transform('id', $this->newValue()));
+        $this->_oSpy->sTitle = '東京';
+        $this->assertSame(BX_DOL_URL_ROOT . $this->_sHome . '/東京', $this->transform('id', $this->newValue()));
+        $this->_oSpy->sTitle = str_repeat('œ', 40);
+        $sId = $this->newValue();
+        $sLink = $this->transform('id', $sId);
+        $this->assertMatchesRegularExpression('/^([a-z]+)(-[0-9]+)?$/', basename($sLink));
+        $this->assertLessThanOrEqual(50, get_mb_len(basename($sLink)));
+        $this->assertSame($sLink, $this->transform('id', $sId));
+    }
+
     public function testNewLinkWithEmptyTitleUsesHash(): void
     {
         $sId = $this->newValue();
@@ -163,7 +204,7 @@ class SeoLinkTitleTest extends BxDolIntegrationTestCase
         $this->assertNotEmpty($aRow);
         $this->assertSame('profile_id', $aRow['param_name']);
         $this->assertSame(BX_DOL_URL_ROOT . $this->_sHome . '/' . $aRow['uri'], $sLink);
-        $this->assertStringStartsWith(uriFilter(BxTemplFunctions::getInstance()->getStringWithLimitedLength($oProfile->getDisplayName(), 45)), $aRow['uri']);
+        $this->assertStringStartsWith(uriFilter(BxTemplFunctions::getInstance()->getStringWithLimitedLength(uriSlugTitle($oProfile->getDisplayName()), 45)), $aRow['uri']);
         $this->assertSame(0, $this->_oSpy->iTitleCalls);
     }
 }
