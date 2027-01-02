@@ -102,17 +102,19 @@ class BxMassMailerGridCampaigns extends BxTemplGrid
         $oForm->initChecker(array(), array());
         $oForm->aInputs['campaign_info']['value'] = _t($oForm->aInputs['campaign_info']['value'], $this->_oModule->getEmailCountInSegment($iId));
         if($oForm->isSubmittedAndValid()) {
-            $mixedResult = $this->_oModule->sendAll($iId);
-            if($mixedResult !== false)
-                return $this->_bIsApi ? [] : echoJson(['grid' => $this->getCode(false), 'toast' => _t('_bx_massmailer_txt_send_all_queued')]);
-            else {
-                $sMsg = _t('_bx_massmailer_txt_send_all_error');
-                return $this->_bIsApi ? [bx_api_get_msg($sMsg)] : echoJson(['msg' => $sMsg]);
+            $bQueued = $this->_oModule->sendAll($iId);
+            if ($this->_bIsApi) {
+                return $bQueued ? [] : [bx_api_get_msg(_t('_bx_massmailer_txt_send_all_error'))];
             }
+
+            echoJson($bQueued
+                ? ['grid' => $this->getCode(false), 'toast' => _t('_bx_massmailer_txt_send_all_queued')]
+                : ['msg' => _t('_bx_massmailer_txt_send_all_error')]);
         }
         else {
-            if($this->_bIsApi)
-                return $this->getFormBlockAPI($oForm, $sAction, $iTrackId);
+            if ($this->_bIsApi) {
+                return $this->getFormBlockAPI($oForm, $sAction, $iId);
+            }
 
             $sContent = BxTemplFunctions::getInstance()->popupBox('bx_massmailer_campaign_send_all', _t('_bx_massmailer_campaign_form_send_all_title'), $this->_oModule->_oTemplate->parseHtmlByName('manage_item.html', array(
                 'form_id' => $oForm->id,
