@@ -155,7 +155,24 @@ class BxTimelinePageViewItem extends BxTemplPage
                     return $sResult;
         }
 
-        return !empty($aEvent['content']['text']) ? $aEvent['content']['text'] : parent::_getPageMetaDesc();
+        $aLink = $this->getPreviewLink($aEvent);
+        $oFunctions = BxTemplFunctions::getInstance();
+        foreach ([$aEvent['content']['text'] ?? '', $aLink['text'] ?? '', $aLink['title'] ?? ''] as $sText)
+            if ($oFunctions->getMetaText($sText) !== '')
+                return $sText;
+
+        return parent::_getPageMetaDesc();
+    }
+
+    /** Only the visible post's own attachment. Source entries and reposts have their own visibility rules. */
+    private function getPreviewLink($aEvent)
+    {
+        $sPostType = $this->_oModule->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_POST;
+        if($aEvent['type'] !== $sPostType || empty($aEvent['content']['links'])) {
+            return false;
+        }
+
+        return reset($aEvent['content']['links']);
     }
 
     /** Only promote a public source entry. Never use a link supplied in the post body. */
@@ -238,10 +255,16 @@ class BxTimelinePageViewItem extends BxTemplPage
                 $aImage = ['id' => reset($aPhotos), 'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')];
         }
 
-        if($aImage && ($sUrl = $this->_getMetaImage($aImage)))
-            return $sUrl;
+        $sUrl = $aImage ? $this->_getMetaImage($aImage) : '';
+        // The card's thumbnail URL may expire. Transcode its locally stored image instead.
+        if(!$sUrl && !empty($aEvent['link_preview_image']) && $this->getPreviewLink($aEvent)) {
+            $sUrl = $this->_getMetaImage([
+                'id' => $aEvent['link_preview_image'],
+                'transcoder' => $this->_oModule->_oConfig->getObject('transcoder_photos_big')
+            ]);
+        }
 
-        return parent::_getPageMetaImage();
+        return $sUrl ?: parent::_getPageMetaImage();
     }
 
     public function getCode()
