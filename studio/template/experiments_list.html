@@ -1,0 +1,13 @@
+<div class="bx-def-padding">
+    <bx_if:edit><a href="__new_url__"><bx_text:_adm_exp_new /></a></bx_if:edit>
+    <ul>
+        <bx_repeat:flags>
+            <li class="flex flex-wrap items-center gap-2 bx-def-padding-sec-topbottom">
+                <a class="min-w-0 break-all" href="__link__">__name__</a>
+                <span>__mode__</span>
+                <span class="bx-def-font-grayed"><bx_text:_adm_exp_result /> · __variant__</span>
+            </li>
+        </bx_repeat:flags>
+    </ul>
+    __paginate__
+</div>

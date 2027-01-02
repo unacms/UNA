@@ -5773,4 +5773,27 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_adm_exp_beta"><![CDATA[Бета-версии]]></string>
+  <string name="_adm_exp_channel_help"><![CDATA[Эта настройка также управляет обновлениями на панели управления. Бета-версии могут работать нестабильно.]]></string>
+  <string name="_adm_exp_dev"><![CDATA[Версии для разработки]]></string>
+  <string name="_adm_exp_distribution"><![CDATA[A/B-тест · {0}% в группе B]]></string>
+  <string name="_adm_exp_duplicate"><![CDATA[Такой ключ уже существует. Выберите его, чтобы изменить функцию.]]></string>
+  <string name="_adm_exp_edit"><![CDATA[Изменить флаг функции]]></string>
+  <string name="_adm_exp_error"><![CDATA[Не удалось сохранить изменения. Проверьте значения и повторите попытку.]]></string>
+  <string name="_adm_exp_features"><![CDATA[Флаги функций и A/B-тесты]]></string>
+  <string name="_adm_exp_help"><![CDATA[Укажите ключ из приложения. Начните со строчной латинской буквы. Используйте до 64 строчных латинских букв, цифр и знаков подчёркивания.]]></string>
+  <string name="_adm_exp_key"><![CDATA[Ключ функции]]></string>
+  <string name="_adm_exp_mode"><![CDATA[Доступность]]></string>
+  <string name="_adm_exp_new"><![CDATA[Добавить флаг функции]]></string>
+  <string name="_adm_exp_off"><![CDATA[Выкл.]]></string>
+  <string name="_adm_exp_on"><![CDATA[Включено для всех]]></string>
+  <string name="_adm_exp_remove"><![CDATA[Удалить флаг и выключить функцию]]></string>
+  <string name="_adm_exp_result"><![CDATA[Ваша группа]]></string>
+  <string name="_adm_exp_saved"><![CDATA[Изменения сохранены.]]></string>
+  <string name="_adm_exp_share"><![CDATA[Аккаунты в группе B (%)]]></string>
+  <string name="_adm_exp_split"><![CDATA[Для A/B-теста укажите от 1 до 99%. Функция доступна группе B. Гости и остальные аккаунты входят в группу A. На всех устройствах аккаунт остаётся в одной группе.]]></string>
+  <string name="_adm_exp_stable"><![CDATA[Стабильные версии]]></string>
+  <string name="_adm_exp_test"><![CDATA[A/B-тест]]></string>
+  <string name="_adm_exp_title"><![CDATA[Эксперименты]]></string>
+  <string name="_adm_exp_updates"><![CDATA[Обновления системы]]></string>
 </resources>

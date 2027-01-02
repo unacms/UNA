@@ -34,6 +34,7 @@ GLYPH = {
 }
 
 ICONS = [
+    ('studio/template/images/icons/wi-experiments.svg', 'experiments', 'gray', 'flask-conical', 72),
     ('modules/boonex/api/template/images/icons/std-icon.svg', 'api', 'gray', 'webhook', 80),
     ('modules/boonex/anon_follow/template/images/icons/std-icon.svg', 'anon_follow', 'orange', 'hat-glasses', 80),
     ('modules/boonex/decorous/template/images/icons/std-icon.svg', 'decorous', 'purple', 'panels-top-left', 80),
