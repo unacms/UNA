@@ -144,8 +144,8 @@ sort($aFolders);
 // strings are folded together (foldAllStrings()), not folder by folder.
 $aXmlByFolder = [];
 foreach ($aFolders as $sFolder)
-    foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile)
-        if ($aFile['type'] === 'xml' && !(BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers']) && !is_file("$sOld/$sFolder/{$aFile['name']}"))
+    foreach (Fold::filesToFold("$sNew/$sFolder") as $sId => $aFile)
+        if ($aFile['type'] === 'xml' && !is_file("$sOld/$sFolder/{$aFile['name']}"))
             $aXmlByFolder[$sFolder][] = $aFile['path'];
 try {
     // Nothing is written yet: a covered migration is deleted, so a fold that changes a result is refused.
@@ -164,9 +164,7 @@ foreach ($aFolders as $sFolder) {
     $aCovered = [];
     $aNewPhp = [];
     $aNewSql = [];
-    foreach (is_dir("$sNew/$sFolder") ? BxDolMigrations::readFolder("$sNew/$sFolder") : [] as $sId => $aFile) {
-        if (BxDolMigrations::baselineRelease($sId) !== '' && $aFile['covers'])
-            continue; // an earlier release's baseline stays
+    foreach (Fold::filesToFold("$sNew/$sFolder") as $sId => $aFile) {
         $aCovered[$sId] = $aFile;
         if (is_file("$sOld/$sFolder/{$aFile['name']}"))
             continue; // the previous release had it

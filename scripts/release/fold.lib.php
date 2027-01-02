@@ -173,6 +173,15 @@ class Fold
         '2026112382_splash_site_description',
     ];
 
+    /** Even a release baseline with no predecessor files is permanent. */
+    public static function filesToFold(string $sFolder): array
+    {
+        if (!is_dir($sFolder))
+            return [];
+        return array_filter(BxDolMigrations::readFolder($sFolder),
+            static fn($sId) => BxDolMigrations::baselineRelease($sId) === '', ARRAY_FILTER_USE_KEY);
+    }
+
     /** Whether the code of a .php migration goes in the baseline that runs after the rows (PHP_AFTER_ROWS). */
     public static function runsAfterRows(string $sPath): bool
     {
