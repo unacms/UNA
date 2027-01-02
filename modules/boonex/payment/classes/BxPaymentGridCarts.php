@@ -54,6 +54,10 @@ class BxPaymentGridCarts extends BxBaseModPaymentGridCarts
     {
         $sUrl = bx_append_url_params($this->_oModule->_oConfig->getUrl('URL_CART'), array('seller_id' => $aRow['vendor_id']));
 
+        if ($this->_bAgRows) {
+            $a['attr']['href'] = $sUrl;
+        }
+
         if($this->_bIsApi)
             return array_merge($a, [
                 'type' => 'link',

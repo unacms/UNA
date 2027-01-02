@@ -360,6 +360,22 @@ class BxDolPayments extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * One item in a dynamically loaded grid. The page already loaded the cart scripts.
+     * Other payment modules can still supply their existing handlers.
+     */
+    public function getCartActionJs($sType, $iVendorId, $mixedModuleId, $iItemId)
+    {
+        if (BxDolRequest::serviceExists($this->_sActive, 'get_cart_action_js', 'Cart')) {
+            return bx_srv($this->_sActive, 'get_cart_action_js', [$sType, $iVendorId, $mixedModuleId, $iItemId], 'Cart');
+        }
+
+        $aJs = $sType === BX_PAYMENT_TYPE_RECURRING
+            ? $this->getSubscribeJs($iVendorId, '', $mixedModuleId, $iItemId)
+            : $this->getAddToCartJs($iVendorId, $mixedModuleId, $iItemId, 1, true);
+        return $aJs[1] ?? '';
+    }
+
+    /**
      * Adds an item to cart in background mode.
      */
 	public function addToCart($iVendorId, $mixedModuleId, $iItemId, $iItemCount, $aCustom = array())

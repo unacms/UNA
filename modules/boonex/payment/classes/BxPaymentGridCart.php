@@ -163,6 +163,17 @@ class BxPaymentGridCart extends BxBaseModPaymentGridCarts
         return '';
     }
 
+    protected function _agBulkMenu($sId)
+    {
+        // A static Checkout item has no provider. Reuse the cart's configured
+        // provider buttons, including any checkout scripts supplied by a provider.
+        if (empty($this->_aOptions['actions_bulk']['checkout']['active'])) {
+            return parent::_agBulkMenu($sId);
+        }
+
+        return BxTemplFunctions::getInstance()->transBox($sId, $this->_getActions('bulk', false, true), true);
+    }
+
     protected function _getActions ($sType, $sActionData = false, $isSmall = false, $isDisabled = false, $isPermanentState = false, $aRow = array())
     {
     	$CNF = &$this->_oModule->_oConfig->CNF;

@@ -2301,7 +2301,13 @@ class BxBaseGrid extends BxDolGrid
      */
     protected function _agActionIcon($sIcon)
     {
-        return $sIcon;
+        if (!is_string($sIcon) || !preg_match('/^[a-z0-9_ -]+$/iD', $sIcon)) {
+            return $sIcon;
+        }
+
+        $oIconset = BxDolIconset::getObjectInstance();
+        $sSvg = $oIconset ? $oIconset->getIconHtml($sIcon) : false;
+        return $sSvg ?: $sIcon;
     }
 
     /**
