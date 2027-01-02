@@ -43,6 +43,12 @@ Master needs the packs, so that the next release finds where each module's last 
 
 `scripts/manage.php -u <path> -c update -o patch=<folder>` applies an unpacked patch from that folder, without the update server. Packages do not carry `scripts/`, so this works only on a site that has the script: a checkout of the repository, or a site that the check harness copied `manage.php` into (`check/upgrade.sh` does that).
 
+## Rehearsing several releases
+
+For a release, keep using the previous release as the starting version. To inspect a longer path locally, run `php scripts/release/patch-path.php 15.0.0.RC1 15.0.0.RC5` from the repository root. The output lists the folders that Phing includes in the patch. A direct upgrade takes precedence over a sequence through pre-releases. A gap, missing check script or missing version file stops the build.
+
+For a multi-step rehearsal, check the archive with `unzip -t` and inspect each step under `files/`. Use a separate installation and a fresh PHP process for each step. Verify the installed system version and required module updates before proceeding. The current Studio updater expects a direct patch folder matching the advertised versions. Keep combined archives out of the update feed.
+
 ## Tools
 
 The image in `Dockerfile` pins PHP, Composer and Node by digest and checks Phing's published checksum, so a package built again from the same commit gets the same tools. The comment above each `FROM` says which version the digest is, and how to update it.
