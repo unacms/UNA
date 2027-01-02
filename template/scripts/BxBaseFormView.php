@@ -3206,9 +3206,7 @@ BLAH;
     }
     
     /**
-     * jQuery UI's widgets (slider, autocomplete, sortable). Every page has its position utility alone
-     * (serviceGetPreloaderContent, 'jquery_ui_js'), so a form that needs a widget adds the whole library; in a form
-     * that arrives later it is loaded when no widget is there yet (jQuery.ui.sortable).
+     * Forms request widgets directly, including when loaded later in a popup.
      */
     function addCssJsUi ()
     {
@@ -3217,7 +3215,7 @@ BLAH;
 
         $this->_addJs(array(
             'jquery-ui/jquery-ui.min.js',
-        ), "'undefined' === typeof(jQuery.ui.sortable)");
+        ), "'undefined' === typeof(jQuery.fn.sortable)");
         
         $this->_addCss('jquery-ui/jquery-ui.min.css');
 
@@ -3231,7 +3229,7 @@ BLAH;
 
         $this->_addJs(array(
             'jquery-ui/jquery-ui.min.js'
-        ), "'undefined' === typeof(jQuery.ui.sortable)");
+        ), "'undefined' === typeof(jQuery.fn.sortable)");
 
         self::$_isCssJsUiSortableAdded = true;
     }
