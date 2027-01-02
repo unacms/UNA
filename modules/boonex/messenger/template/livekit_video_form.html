@@ -1,6 +1,8 @@
 <link rel="stylesheet" type="text/css" href="__css_link__" />
 <div class="bx-messenger-jitsi-area bx-messenger-livekit">
-    <div class="bx-messenger-livekit-title">__title__</div>
+    <bx_if:show_title>
+        <div class="bx-messenger-livekit-title">__title__</div>
+    </bx_if:show_title>
     <div class="bx-messenger-livekit-grid" id="bx-messenger-jitsi" data-lot="__id__"></div>
     <template class="bx-messenger-livekit-tile-tpl">
         <div class="bx-messenger-livekit-tile">

@@ -1,0 +1,40 @@
+<div class="flex flex-col gap-3">
+    <div class="flex items-center gap-4 __layout__">
+        <bx_if:create>
+            <form action="__target__" method="post">
+                <input type="hidden" name="csrf_token" value="__token__" />
+                <button class="bx-btn bx-btn-primary" type="submit" name="bx_rooms_action" value="create">__label__</button>
+            </form>
+        </bx_if:create>
+        <bx_repeat:hosts>
+            <form action="__target__" method="post">
+                <input type="hidden" name="csrf_token" value="__token__" />
+                <input type="hidden" name="room_id" value="__id__" />
+                <button type="submit" class="flex flex-col items-center gap-1 w-24 cursor-pointer" name="bx_rooms_action" value="join" aria-label="__join__">
+                    <bx_if:photo>
+                        <img src="__src__" alt="" class="rounded-full w-14 h-14 object-cover" />
+                    </bx_if:photo>
+                    <bx_if:initial>
+                        <span class="rounded-full w-14 h-14 flex items-center justify-center text-white text-xl uppercase" style="--bx-rooms-avatar-color: __color__; background-color: var(--bx-rooms-avatar-color)" aria-hidden="true">__letter__</span>
+                    </bx_if:initial>
+                    <span class="truncate max-w-full">__name__</span>
+                </button>
+            </form>
+        </bx_repeat:hosts>
+    </div>
+    <bx_if:empty><div><bx_text:_bx_rooms_empty /></div></bx_if:empty>
+    <bx_if:notice><div class="bx-def-font-small"><bx_text:_bx_rooms_notice /></div></bx_if:notice>
+    <bx_if:footer>
+        <div class="flex items-center flex-wrap gap-3">
+            <bx_if:remove>
+                <form action="__target__" method="post">
+                    <input type="hidden" name="csrf_token" value="__token__" />
+                    <input type="hidden" name="room_id" value="__id__" />
+                    <button type="submit" class="bx-btn" name="bx_rooms_action" value="unlist"><bx_text:_bx_rooms_unlist /></button>
+                </form>
+            </bx_if:remove>
+            <bx_if:all><a href="__url__">__label__</a></bx_if:all>
+            <bx_if:more><a href="__url__"><bx_text:_bx_rooms_next /></a></bx_if:more>
+        </div>
+    </bx_if:footer>
+</div>

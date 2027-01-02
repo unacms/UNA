@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_rooms"><![CDATA[Комнаты]]></string>
+    <string name="_bx_rooms_all"><![CDATA[Все комнаты]]></string>
+    <string name="_bx_rooms_back"><![CDATA[Вернуться к комнатам]]></string>
+    <string name="_bx_rooms_closed"><![CDATA[Эта комната недоступна.]]></string>
+    <string name="_bx_rooms_configuration"><![CDATA[В Мессенджере включите звонки LiveKit и отключите ограничение звонков только для приватных чатов.]]></string>
+    <string name="_bx_rooms_create"><![CDATA[Создать комнату]]></string>
+    <string name="_bx_rooms_empty"><![CDATA[Пока нет открытых комнат.]]></string>
+    <string name="_bx_rooms_general"><![CDATA[Общие]]></string>
+    <string name="_bx_rooms_home_limit"><![CDATA[Комнат на главной странице]]></string>
+    <string name="_bx_rooms_join"><![CDATA[Войти в комнату участника {0}]]></string>
+    <string name="_bx_rooms_limit"><![CDATA[Комнат на странице]]></string>
+    <string name="_bx_rooms_next"><![CDATA[Другие комнаты]]></string>
+    <string name="_bx_rooms_notice"><![CDATA[Участники, которые могут связаться с вами, могут видеть вашу комнату и присоединяться к ней.]]></string>
+    <string name="_bx_rooms_resume"><![CDATA[Вернуться в мою комнату]]></string>
+    <string name="_bx_rooms_unlist"><![CDATA[Убрать мою комнату из списка]]></string>
+</resources>
