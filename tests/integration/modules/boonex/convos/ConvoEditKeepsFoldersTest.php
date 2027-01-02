@@ -72,13 +72,18 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
 
     public function testAnEditLeavesARecipientsFolderAndReadCountAsTheyAre(): void
     {
+        $oDb = BxDolDb::getInstance();
+
         $iInTrash = $this->addPerson('in Trash');
         $iNew = $this->addPerson('new');
         $oModule = BxDolModule::getInstance('bx_convos');
         foreach ([$iInTrash, $iNew] as $iProfile)
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedContact($iProfile), 'the author may write to the test\'s own persons');
 
-        $this->createConversation();
+        $iNow = time();
+        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoEditKeepsFoldersTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
+        $this->_iConvo = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $this->_iConvo);
 
         // the author has it in the Inbox; the recipient read three replies and moved it to Trash
         $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
@@ -98,13 +103,48 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $this->assertSame([[BX_CNV_FOLDER_INBOX, -1]], $this->foldersOf($iNew));
     }
 
+    /**
+     * An active person profile of the administrator's account, anyone may write to: its profile id.
+     */
+    protected function addPerson(string $sName): int
+    {
+        $oDb = BxDolDb::getInstance();
+        $iNow = time();
+        $oDb->query("INSERT INTO `bx_persons_data` SET `author` = 0, `added` = :now, `changed` = :now, `picture` = 0, `cover` = 0, `cover_data` = '', `fullname` = :name, `last_name` = '', `description` = '', `labels` = '', `location` = '', `settings` = ''", [
+            'now' => $iNow, 'name' => 'ConvoEditKeepsFoldersTest ' . $sName,
+        ]);
+        $iPerson = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $iPerson);
+        $this->_aPersonIds[] = $iPerson;
+
+        $oDb->query("INSERT INTO `sys_profiles` SET `account_id` = :account, `type` = 'bx_persons', `content_id` = :person, `status` = 'active'", [
+            'account' => (int)$this->bxAccount('admin')->id(), 'person' => $iPerson,
+        ]);
+        $iProfile = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $iProfile);
+        $this->_aProfileIds[] = $iProfile;
+
+        $oDb->query("UPDATE `bx_persons_data` SET `author` = :profile WHERE `id` = :person", ['profile' => $iProfile, 'person' => $iPerson]);
+        $oDb->cleanMemoryAll();
+
+        return $iProfile;
+    }
+
     public function testSharedDraftDoesNotEditMessagesOrOverwriteAnotherParticipant(): void
     {
         $oDb = BxDolDb::getInstance();
         $oModule = BxDolModule::getInstance('bx_convos');
-        $this->createConversation();
-        $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
         $iOther = $this->addPerson('draft participant');
+        // A participant has replied, but the original message is not editable by others.
+        $oDb->query("INSERT INTO bx_convos_conversations
+            (author, added, changed, text, allow_edit, last_reply_timestamp, last_reply_profile_id, last_reply_comment_id)
+            VALUES (:author, :created, :created, :text, 0, :replied, :other, 1)", [
+            'author' => $this->_iAuthor, 'created' => time() - 60, 'text' => 'Original message',
+            'replied' => time(), 'other' => $iOther,
+        ]);
+        $this->_iConvo = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $this->_iConvo);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
         $this->folderRow(BX_CNV_FOLDER_INBOX, $iOther, -1);
 
         $aRead = [
@@ -135,7 +175,10 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $this->assertTrue($oModule->_oDb->saveSharedDraft($this->_iConvo, $iOther, 1, 'other'));
         $this->assertSame([409, ['revision' => 2, 'body' => 'other']], $call(['revision' => 1, 'body' => 'late']));
         $this->assertSame([200, ['revision' => 3, 'body' => '']], $call(['revision' => 2, 'body' => '']));
-        $this->assertSame('ConvoEditKeepsFoldersTest', $oDb->getOne("SELECT text FROM bx_convos_conversations WHERE id = ?", [$this->_iConvo]));
+        $message = $oDb->getRow("SELECT text, allow_edit, last_reply_profile_id FROM bx_convos_conversations WHERE id = ?", [$this->_iConvo]);
+        $this->assertSame('Original message', $message['text']);
+        $this->assertSame(0, (int)$message['allow_edit']);
+        $this->assertSame($iOther, (int)$message['last_reply_profile_id']);
         $this->assertSame([[BX_CNV_FOLDER_INBOX, -1]], $this->foldersOf($iOther));
 
         foreach ([BX_CNV_FOLDER_DRAFTS, BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH] as $iFolder) {
@@ -148,43 +191,6 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $this->assertSame(3, $oModule->_oDb->getSharedDraft($this->_iConvo, $iOther)['revision']);
         $this->assertSame('', $oModule->deleteConvoForever($this->_iConvo, $iOther));
         $this->assertSame(0, (int)$oDb->getOne("SELECT COUNT(*) FROM bx_convos_shared_drafts WHERE conv_id = ?", [$this->_iConvo]));
-    }
-
-
-    protected function createConversation(): void
-    {
-        $oDb = BxDolDb::getInstance();
-        $iNow = time();
-        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoEditKeepsFoldersTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
-        $this->_iConvo = (int)$oDb->lastId();
-        $this->assertGreaterThan(0, $this->_iConvo);
-    }
-
-    /**
-     * An active person profile of the administrator's account, anyone may write to: its profile id.
-     */
-    protected function addPerson(string $sName): int
-    {
-        $oDb = BxDolDb::getInstance();
-        $iNow = time();
-        $oDb->query("INSERT INTO `bx_persons_data` SET `author` = 0, `added` = :now, `changed` = :now, `picture` = 0, `cover` = 0, `cover_data` = '', `fullname` = :name, `last_name` = '', `description` = '', `labels` = '', `location` = '', `settings` = ''", [
-            'now' => $iNow, 'name' => 'ConvoEditKeepsFoldersTest ' . $sName,
-        ]);
-        $iPerson = (int)$oDb->lastId();
-        $this->assertGreaterThan(0, $iPerson);
-        $this->_aPersonIds[] = $iPerson;
-
-        $oDb->query("INSERT INTO `sys_profiles` SET `account_id` = :account, `type` = 'bx_persons', `content_id` = :person, `status` = 'active'", [
-            'account' => (int)$this->bxAccount('admin')->id(), 'person' => $iPerson,
-        ]);
-        $iProfile = (int)$oDb->lastId();
-        $this->assertGreaterThan(0, $iProfile);
-        $this->_aProfileIds[] = $iProfile;
-
-        $oDb->query("UPDATE `bx_persons_data` SET `author` = :profile WHERE `id` = :person", ['profile' => $iProfile, 'person' => $iPerson]);
-        $oDb->cleanMemoryAll();
-
-        return $iProfile;
     }
 
     protected function folderRow(int $iFolder, int $iProfile, int $iRead): void
