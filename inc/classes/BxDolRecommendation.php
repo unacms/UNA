@@ -34,7 +34,7 @@ class BxDolRecommendation extends BxDolFactory implements iBxDolFactoryObject
         $this->_sObject = $this->_aObject['name'];
         $this->_aCriteria = $aObject['criteria'];
 
-        $this->_oDb = new BxDolRecommendationQuery();
+        $this->_oDb ??= new BxDolRecommendationQuery();
         $this->_oDb->init($this->_aObject);
 
         $this->_iProfileId = bx_get_logged_profile_id();
