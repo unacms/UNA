@@ -171,7 +171,7 @@ class BxPollsTemplate extends BxBaseModTextTemplate
 
         $aBlock = $this->{$oModule->isPerformed($aData[$CNF['FIELD_ID']]) ? 'entryResults' : 'entrySubentries'}($aData);
 
-        return $aBlock['content'];
+        return $aBlock['content'] ?? '';
     }
 
     protected function getUnit ($aData, $aParams = [])
