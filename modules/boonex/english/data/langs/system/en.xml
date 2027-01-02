@@ -4288,6 +4288,7 @@
     <string name="_sys_location_status_undef"><![CDATA[Choose a country to find the address]]></string>
     <string name="_sys_location_status_ok"><![CDATA[Address found]]></string>
     <string name="_sys_location_status_fail"><![CDATA[Address not found]]></string>
+    <string name="_sys_log_template"><![CDATA[System: template]]></string>
     <string name="_sys_log_debug"><![CDATA[System: debug]]></string>
     <string name="_sys_log_sms"><![CDATA[System: SMS]]></string>
     <string name="_sys_log_push"><![CDATA[System: PUSH]]></string>

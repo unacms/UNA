@@ -4260,6 +4260,7 @@
     <string name="_sys_location_status_fail"><![CDATA[Адрес не найден]]></string>
     <string name="_sys_log_debug"><![CDATA[Система: отладка]]></string>
     <string name="_sys_log_sms"><![CDATA[Система: SMS]]></string>
+    <string name="_sys_log_template"><![CDATA[Система: шаблон]]></string>
     <string name="_sys_log_push"><![CDATA[Система: PUSH]]></string>
     <string name="_sys_log_payments"><![CDATA[Система: Платежи]]></string>
     <string name="_sys_log_cron_jobs"><![CDATA[System: Задания Cron]]></string>

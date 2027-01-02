@@ -7339,6 +7339,7 @@ INSERT INTO `sys_objects_logs` (`object`, `module`, `logs_storage`, `title`, `ac
 ('sys_push', 'system', 'Auto', '_sys_log_push', 1, '', ''),
 ('sys_payments', 'system', 'Auto', '_sys_log_payments', 1, '', ''),
 ('sys_cron_jobs', 'system', 'Auto', '_sys_log_cron_jobs', 0, '', ''),
+('sys_template', 'system', 'Auto', '_sys_log_template', 1, '', ''),
 ('sys_transcoder', 'system', 'Auto', '_sys_log_transcoder', 1, '', ''),
 ('sys_background_jobs', 'system', 'Auto', '_sys_log_background_jobs', 1, '', '');
 
