@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Albums">
+    <string_add name="_bx_albums_menu_item_title_set_profile_cover"><![CDATA[Использовать как обложку профиля]]></string_add>
+</resources>

@@ -40,6 +40,13 @@ class BxBaseUploaderCrop extends BxDolUploader
         ]);
     }
 
+    public function getUploaderJs($mixedGhostTemplate, $isMultiple = true, $aParams = array(), $bDynamic = false)
+    {
+        // Every cropper shares the JS template. Unset conditionals remain literal script text.
+        $aParams['bx_if:cover_source'] ??= ['condition' => false, 'content' => []];
+        return parent::getUploaderJs($mixedGhostTemplate, $isMultiple, $aParams, $bDynamic);
+    }
+
     /**
      * Get uploader button title
      */

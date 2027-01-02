@@ -98,6 +98,13 @@ class BxAlbumsMenuViewActionsMedia extends BxAlbumsMenuViewActions
         ));
     }
 
+    protected function _getMenuItemSetProfileCover($aItem)
+    {
+        return $this->_getMenuItemByNameActions($aItem, [
+            'object_menu' => $this->_oModule->_oConfig->CNF['OBJECT_MENU_ACTIONS_VIEW_MEDIA']
+        ]);
+    }
+
     protected function _getMenuItemEditImage($aItem)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

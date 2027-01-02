@@ -23,6 +23,17 @@ class UploaderCropPreviewTest extends BxDolIntegrationTestCase
         return $oUploader;
     }
 
+    public function testOrdinaryCropsRenderWithoutAlbumSourceCode(): void
+    {
+        foreach ([false, true] as $bMultiple) {
+            $oUploader = $this->uploader('sys_crop', $bMultiple);
+            $sJs = $oUploader->getUploaderJs('', $bMultiple, ['content_id' => 0], true);
+            $this->assertStringContainsString('new BxDolUploaderCrop(', $sJs);
+            $this->assertStringNotContainsString('bx_if:cover_source', $sJs);
+            $this->assertStringNotContainsString('.openCoverSource(', $sJs);
+        }
+    }
+
     private function button(BxDolUploader $oUploader, array $aParams = []): string
     {
         return $oUploader->getUploaderButton($aParams + [

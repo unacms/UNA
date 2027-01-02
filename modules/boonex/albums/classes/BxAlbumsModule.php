@@ -1270,6 +1270,67 @@ class BxAlbumsModule extends BxBaseModTextModule
 
         return $this->_getContent($mixedContent, $sFuncGetMedia);
     }
+
+    /**
+     * The photo, the upload and the destination belong to the current profile.
+     * Neither being able to edit an album nor managing another profile grants this action.
+     */
+    public function getProfileCoverPhoto(int $iMediaId): array
+    {
+        $iProfileId = bx_get_logged_profile_id();
+        if (!$iProfileId || !$iMediaId || bx_is_api()) {
+            return [];
+        }
+
+        $aMedia = $this->_oDb->getMediaInfoById($iMediaId);
+        if (!$aMedia || (int)$aMedia['author'] !== $iProfileId) {
+            return [];
+        }
+
+        $aAlbum = $this->_oDb->getContentInfoById($aMedia['content_id']);
+        if (!$aAlbum || $this->checkAllowedView($aAlbum) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return [];
+        }
+
+        $CNF = $this->_oConfig->CNF;
+        $oStorage = BxDolStorage::getObjectInstance($CNF['OBJECT_STORAGE']);
+        $aFile = $oStorage ? $oStorage->getFile($aMedia['file_id']) : false;
+        if (!$aFile || (int)$aFile['profile_id'] !== $iProfileId ||
+            !in_array($aFile['mime_type'], ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+            return [];
+        }
+
+        $oProfile = BxDolProfile::getInstance($iProfileId);
+        if (!$oProfile || !$this->canSetProfileCover($oProfile)) {
+            return [];
+        }
+
+        return ['profile' => $oProfile, 'file_id' => (int)$aMedia['file_id']];
+    }
+
+    private function canSetProfileCover(BxDolProfile $oProfile): bool
+    {
+        $sModule = $oProfile->getModule();
+        if (!$oProfile->isActive() || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule)) {
+            return false;
+        }
+
+        $oModule = BxDolModule::getInstance($sModule);
+        if (!($oModule instanceof BxBaseModProfileModule)) {
+            return false;
+        }
+
+        $CNF = $oModule->_oConfig->CNF;
+        $aEntry = $oModule->_oDb->getContentInfoById($oProfile->getContentId());
+        if (!$aEntry || empty($CNF['OBJECT_UPLOADERS_COVER'][0]) || empty($CNF['OBJECT_STORAGE_COVER'])
+            || empty($CNF['FIELD_COVER']) || $oModule->checkAllowedChangeCover($aEntry) !== CHECK_ACTION_RESULT_ALLOWED
+            || $oModule->checkAllowedEdit($aEntry) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return false;
+        }
+
+        $oUploader = BxDolUploader::getObjectInstance($CNF['OBJECT_UPLOADERS_COVER'][0], $CNF['OBJECT_STORAGE_COVER'], 'cover_source');
+        return $oUploader instanceof BxBaseModProfileUploaderCoverCrop;
+    }
 }
 
 /** @} */

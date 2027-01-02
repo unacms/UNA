@@ -871,6 +871,8 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
         // the file was chosen in the preview: no file field, the picture is in the cropper already
         if (this._oPendingFile) {
             $("#" + this._sFormContainerId + " input[name=f]").closest('.bx-form-element-wrapper').hide();
+            if (this._oPendingFile.label)
+                $("#" + this._sFormContainerId + " .bx-crop-upload").text(this._oPendingFile.label);
             fBind(this._oPendingFile.url, this._oPendingFile.name);
             this._oPendingFile = null;
         }
@@ -939,6 +941,42 @@ BxDolUploaderCrop._aExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 BxDolUploaderCrop.prototype._isFileAllowed = function (oFile) {
     var m = oFile.name.match(/\.([A-Za-z0-9]+)$/);
     return m != null && -1 != BxDolUploaderCrop._aExtensions.indexOf(m[1].toLowerCase());
+};
+
+// An existing picture is only a starting point. The member still confirms the crop.
+BxDolUploaderCrop.prototype.openCoverSource = async function (oSource) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('cover_source');
+    url.searchParams.delete('cover_item');
+    history.replaceState(history.state, '', url);
+    try {
+        const response = await fetch(oSource.url);
+        if (!response.ok)
+            throw new Error();
+        const blob = await response.blob();
+        const ext = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp'}[blob.type];
+        if (!ext)
+            throw new Error();
+        const file = new File([blob], 'cover.' + ext, {type: blob.type});
+        if (!this._isFileAllowed(file))
+            throw new Error();
+
+        const image = new Image();
+        const source = URL.createObjectURL(file);
+        try {
+            image.src = source;
+            await image.decode();
+        } finally {
+            URL.revokeObjectURL(source);
+        }
+
+        this._readFile(file, sData => {
+            this._oPendingFile = {url: sData, name: file.name, label: oSource.label};
+            this.showUploaderForm();
+        });
+    } catch {
+        bx_alert(_t('_sys_uploader_crop_err_upload'));
+    }
 };
 
 BxDolUploaderCrop.prototype._readFile = function (oFile, onRead) {
