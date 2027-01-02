@@ -9,7 +9,7 @@ class BxAssessmentsTemplate extends BxDolModuleTemplate
 
     private function name(int $profile): string
     {
-        return $this->text(BxDolProfile::getInstance($profile)->getDisplayName());
+        return $this->text(BxDolProfile::getInstanceMagic($profile)->getDisplayName());
     }
 
     public function link(array $params): string
@@ -53,9 +53,11 @@ class BxAssessmentsTemplate extends BxDolModuleTemplate
 
     private function links(array $items, array $params, int|string $before, int|string $after): string
     {
+        $reverse = $items ? [] : ['include' => 1];
         return $this->parseHtmlByName('links.html', [
             'bx_repeat:items' => $items, 'pages' => $this->pages($params,
-                $before ? ['before' => $before] : [], $after ? ['after' => $after] : []),
+                $before ? ['before' => $before] + $reverse : [],
+                $after ? ['after' => $after] + $reverse : []),
             'empty' => $items ? '' : MsgBox(_t('_bx_assessments_empty')),
         ]);
     }

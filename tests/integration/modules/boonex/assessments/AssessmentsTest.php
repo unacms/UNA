@@ -334,4 +334,30 @@ class AssessmentsTest extends BxDolIntegrationTestCase
             BxDolModule::getInstance($module)->serviceDeleteEntity($result['content']['id']);
         }
     }
+
+    public function testEmptyPageReversesAtTheVisibleBoundary(): void
+    {
+        $id = $this->publish();
+        $this->login('user');
+        $this->assertIsArray($this->action('send', ['answers' => [['2','0'], 'Test']]));
+        $cursor = (string)$this->db->attempt($id, $this->student, $this->teacher)['id'];
+        $this->login('admin');
+        $params = ['test' => (string)$id];
+        $label = _t('_bx_assessments_submitted');
+        foreach (['after' => 'prev', 'before' => 'next'] as $direction => $link) {
+            $_GET = [$direction => $cursor] + $params;
+            $empty = $this->module->serviceAssessments();
+            $this->assertStringNotContainsString($label, $empty);
+            $this->assertSame(1, preg_match('/href="([^"]+)" rel="' . $link . '"/', $empty, $match));
+            parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+            $this->assertStringContainsString($label, $this->module->serviceAssessments());
+        }
+    }
+
+    public function testMalformedQuestionsAndMarks(): void
+    {
+        $this->assertSame([], BxAssessmentsPaper::questions(['foo']));
+        $questions = [['options' => [], 'weight' => 5]];
+        $this->assertSame([], BxAssessmentsPaper::scores($questions, ['Answer'], '5'));
+    }
 }

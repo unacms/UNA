@@ -26,6 +26,9 @@ class BxAssessmentsPaper
         }
         $questions = [];
         foreach ($items as $item) {
+            if (!is_array($item)) {
+                return [];
+            }
             $prompt = self::text($item['prompt'] ?? null, 500);
             $weight = self::number($item['weight'] ?? null, 5);
             if ($prompt === '' || $weight < 1) {
@@ -101,6 +104,9 @@ class BxAssessmentsPaper
 
     public static function scores(array $questions, array $answers, $marks): array
     {
+        if (!is_array($marks)) {
+            return [];
+        }
         $scores = [];
         foreach ($questions as $i => $question) {
             if ($question['options']) {

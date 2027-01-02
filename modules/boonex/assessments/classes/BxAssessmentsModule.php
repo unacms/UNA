@@ -153,6 +153,10 @@ class BxAssessmentsModule extends BxDolModule
         }
         $back = $back && $cursor;
         $hasOther = $cursor > 0;
+        // Reverse an empty page inclusively, keeping subsequent batch comparisons strict.
+        if ($hasOther && ($_GET['include'] ?? '') === '1') {
+            $cursor += $back ? -1 : 1;
+        }
         $items = [];
         $remaining = self::MAX_BATCHES;
         $limit = self::LIMIT * 2;
