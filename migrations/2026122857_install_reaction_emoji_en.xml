@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_vote_emoji_search"><![CDATA[Search emoji]]></string_add>
+    <string_add name="_vote_emoji_unavailable"><![CDATA[Couldn’t load emoji. Try again later.]]></string_add>
+    <string_add name="_vote_emoji_smileys_emotion"><![CDATA[Smileys & emotion]]></string_add>
+    <string_add name="_vote_emoji_people_body"><![CDATA[People & body]]></string_add>
+    <string_add name="_vote_emoji_animals_nature"><![CDATA[Animals & nature]]></string_add>
+    <string_add name="_vote_emoji_food_drink"><![CDATA[Food & drink]]></string_add>
+    <string_add name="_vote_emoji_travel_places"><![CDATA[Travel & places]]></string_add>
+    <string_add name="_vote_emoji_activities"><![CDATA[Activities]]></string_add>
+    <string_add name="_vote_emoji_objects"><![CDATA[Objects]]></string_add>
+    <string_add name="_vote_emoji_symbols"><![CDATA[Symbols]]></string_add>
+    <string_add name="_vote_emoji_flags"><![CDATA[Flags]]></string_add>
+</resources>

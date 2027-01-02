@@ -60,7 +60,7 @@ class BxBaseVoteReactions extends BxDolVoteReactions
             $iValue = $this->getValue();
 
         $sResult = '';
-        if($this->_bQuickMode || $this->_bSingleMode)
+        if($this->_bQuickMode || ($this->_bSingleMode && !$this->isFreeEmojiAllowed()))
             $sResult = $this->getJsClickDo($this->_aDataList[$this->_sDefault]['name'], $iValue);
         else
             $sResult = $this->getJsObjectName() . '.toggleDoPopup(this, ' . $iValue . ')';
@@ -494,7 +494,8 @@ class BxBaseVoteReactions extends BxDolVoteReactions
     {
         return parent::_prepareParamsData(array_merge([
             'bQuickMode' => $this->_bQuickMode,
-            'bSingleMode' => $this->_bSingleMode
+            'bSingleMode' => $this->_bSingleMode && !$this->isFreeEmojiAllowed(),
+            'bEmojiPicker' => $this->isFreeEmojiAllowed()
         ], $aParams));
     }
 

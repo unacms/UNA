@@ -15,6 +15,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
 {
     protected $_iValue;
     protected $_oObject;
+    protected $_aChosen = [];
 
     public function __construct($aObject, $oTemplate)
     {
@@ -26,9 +27,39 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
         if(empty($aParams['object']) || !is_a($aParams['object'], 'BxTemplVoteReactions'))
             return;
 
+        // The same menu instance can render several objects and viewer states in one request.
+        unset($this->_aObject['menu_items']);
+        $this->_aChosen = [];
         $this->_oObject = $aParams['object'];
 
         $this->_iValue = isset($aParams['value']) ? (int)$aParams['value'] : $this->_oObject->getValue();
+    }
+
+    public function getCode()
+    {
+        $sMenu = parent::getCode();
+        if(!$this->_oObject || !$this->_oObject->isFreeEmojiAllowed() || bx_is_api())
+            return $sMenu;
+
+        $iLimit = $this->_oObject->getPerUser();
+        $bUndo = $this->_oObject->isUndo();
+        $bFull = (!$bUndo || $iLimit > 1) && count($this->_aChosen) >= $iLimit;
+        $aEmoji = [];
+        foreach($this->_aChosen as $sName) {
+            $aItem = $this->_oObject->getReaction($sName);
+            if(!empty($aItem['emoji']))
+                $aEmoji[] = $aItem['emoji'];
+        }
+
+        return $this->_oTemplate->parseHtmlByName('vote_reaction_picker.html', [
+            'menu' => $sMenu,
+            'value' => $this->_iValue,
+            'catalog' => bx_html_attribute(BX_DOL_URL_ROOT . 'inc/js/reaction-emoji.json?v=' . (int)getParam('sys_revision')),
+            'chosen' => bx_html_attribute(json_encode($aEmoji, JSON_UNESCAPED_UNICODE)),
+            'undo' => (int)$bUndo,
+            'full' => (int)$bFull,
+            'limit' => $bFull ? _t('_vote_err_reactions_limit', $iLimit) : '',
+        ]);
     }
 
     protected function getMenuItemsRaw()
@@ -37,7 +68,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
         $aReactions = $this->_oObject->getReactions(true);
         $sDefault = $this->_oObject->getDefault();
         $iAuthorId = bx_get_logged_profile_id();
-        $aChosen = $iAuthorId ? $this->_oObject->getReactionsBy($this->_oObject->getId(), $iAuthorId) : [];
+        $this->_aChosen = $iAuthorId ? $this->_oObject->getReactionsBy($this->_oObject->getId(), $iAuthorId) : [];
 
         $aMenuItems = array();        
         foreach($aReactions as $sName => $aReaction) {
@@ -57,7 +88,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
                     break;
             }
 
-            $bChosen = in_array($sName, $aChosen, true);
+            $bChosen = in_array($sName, $this->_aChosen, true);
             $aMenuItems[] = array(
                 'id' => $sName, 
                 'name' => $sName, 
@@ -92,7 +123,7 @@ class BxBaseVoteReactionsMenuDo extends BxTemplMenu
     protected function _getMenuAttrs ($a)
     {
         $sResult = parent::_getMenuAttrs($a);
-        $sResult .= 'title = "' . bx_html_attribute(_t($a['title'])) . '" aria-pressed="' . (!empty($a['chosen']) ? 'true' : 'false') . '"';
+        $sResult .= ' title = "' . bx_html_attribute(_t($a['title'])) . '" aria-pressed="' . (!empty($a['chosen']) ? 'true' : 'false') . '"';
         return $sResult;
     }
 }

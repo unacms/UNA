@@ -11,22 +11,34 @@ use PHPUnit\Framework\Attributes\Group;
 class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 {
     protected $_aGetBackup;
+    private array $votes = [];
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->_aGetBackup = $_GET;
+        // Other tests may have cached these objects without initializing their reaction list or ID.
+        foreach (['BxDolVote!sys_cmts1', 'BxDolVote!sys_cmts_reactions1'] as $key) {
+            $this->votes[$key] = $GLOBALS['bxDolClasses'][$key] ?? null;
+            unset($GLOBALS['bxDolClasses'][$key]);
+        }
     }
 
     protected function tearDown(): void
     {
+        foreach ($this->votes as $key => $vote) {
+            if ($vote === null)
+                unset($GLOBALS['bxDolClasses'][$key]);
+            else
+                $GLOBALS['bxDolClasses'][$key] = $vote;
+        }
         $_GET = $this->_aGetBackup ?? [];
         parent::tearDown();
     }
 
     public function testLikesApiHasTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts', 1);
         $this->assertInstanceOf(BxDolVote::class, $oVote);
 
         $fBefore = microtime(true);
@@ -38,7 +50,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testReactionsApiHasTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1);
         $this->assertInstanceOf(BxDolVoteReactions::class, $oVote);
 
         $fBefore = microtime(true);
@@ -50,7 +62,7 @@ class ObjectApiTimestampTest extends BxDolIntegrationTestCase
 
     public function testVoteSocketPayloadKeepsTs(): void
     {
-        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1, false);
+        $oVote = BxDolVote::getObjectInstance('sys_cmts_reactions', 1);
         $aResult = $this->bxCallProtected($oVote, '_returnVoteData', 1, 0, '', ['value' => 1, 'reaction' => $oVote->getDefault()], false);
         $aSocket = $this->bxCallProtected($oVote, '_returnVoteDataForSocket', $aResult);
 

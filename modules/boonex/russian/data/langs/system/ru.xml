@@ -5773,4 +5773,15 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_vote_emoji_activities"><![CDATA[Занятия]]></string>
+  <string name="_vote_emoji_animals_nature"><![CDATA[Животные и природа]]></string>
+  <string name="_vote_emoji_flags"><![CDATA[Флаги]]></string>
+  <string name="_vote_emoji_food_drink"><![CDATA[Еда и напитки]]></string>
+  <string name="_vote_emoji_objects"><![CDATA[Предметы]]></string>
+  <string name="_vote_emoji_people_body"><![CDATA[Люди и тело]]></string>
+  <string name="_vote_emoji_search"><![CDATA[Поиск эмодзи]]></string>
+  <string name="_vote_emoji_smileys_emotion"><![CDATA[Смайлики и эмоции]]></string>
+  <string name="_vote_emoji_symbols"><![CDATA[Символы]]></string>
+  <string name="_vote_emoji_travel_places"><![CDATA[Путешествия и места]]></string>
+  <string name="_vote_emoji_unavailable"><![CDATA[Не удалось загрузить эмодзи. Повторите попытку позже.]]></string>
 </resources>
