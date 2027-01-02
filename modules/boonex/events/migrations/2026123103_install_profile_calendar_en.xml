@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_events_calendar_share"><![CDATA[Show public events on my profile]]></string_add>
+    <string_add name="_bx_events_calendar_share_info"><![CDATA[Visitors can see public events you joined and events from your public groups and spaces. Your tasks stay private.]]></string_add>
+    <string_add name="_bx_events_calendar_joined_color"><![CDATA[Color for events I joined]]></string_add>
+    <string_add name="_bx_events_calendar_group_color"><![CDATA[Color for events from my groups and spaces]]></string_add>
+    <string_add name="_bx_events_calendar_saved"><![CDATA[Calendar settings saved.]]></string_add>
+    <string_add name="_bx_events_calendar_failed"><![CDATA[Could not save the calendar settings. Check the colors and try again.]]></string_add>
+</resources>

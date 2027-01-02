@@ -310,6 +310,12 @@
     <string name="_bx_events_page_block_title_categories"><![CDATA[Категории событий]]></string>
     <string name="_bx_events_page_block_title_calendar"><![CDATA[Календарь событий]]></string>
     <string name="_bx_events_page_block_title_profile_calendar"><![CDATA[Календарь событий]]></string>
+    <string name="_bx_events_calendar_failed"><![CDATA[Не удалось сохранить настройки календаря. Проверьте цвета и попробуйте ещё раз.]]></string>
+    <string name="_bx_events_calendar_group_color"><![CDATA[Цвет событий из моих групп и пространств]]></string>
+    <string name="_bx_events_calendar_joined_color"><![CDATA[Цвет событий, в которых я участвую]]></string>
+    <string name="_bx_events_calendar_saved"><![CDATA[Настройки календаря сохранены.]]></string>
+    <string name="_bx_events_calendar_share"><![CDATA[Показывать общедоступные события в моём профиле]]></string>
+    <string name="_bx_events_calendar_share_info"><![CDATA[Посетители увидят общедоступные события, в которых вы участвуете, и события из ваших открытых групп и пространств. Ваши задачи останутся личными.]]></string>
     <string name="_bx_events_page_block_title_profile_sessions"><![CDATA[Сессии]]></string>
     <string name="_bx_events_page_block_title_sys_entry_context_bx_events_page_block_title_profile_calendar"><![CDATA[Опубликовано в]]></string>
     <string name="_bx_events_page_block_title_entry_context"><![CDATA[Опубликовано в]]></string>

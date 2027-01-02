@@ -1,6 +1,14 @@
 
 SET @sStorageEngine = (SELECT `value` FROM `sys_options` WHERE `name` = 'sys_storage_default');
 
+CREATE TABLE IF NOT EXISTS `bx_events_profile_calendars` (
+  `profile_id` int(10) unsigned NOT NULL,
+  `shared` tinyint(1) NOT NULL DEFAULT '0',
+  `joined_color` varchar(7) NOT NULL DEFAULT '',
+  `group_color` varchar(7) NOT NULL DEFAULT '',
+  PRIMARY KEY (`profile_id`)
+);
+
 -- TABLE: EVENTS
 CREATE TABLE IF NOT EXISTS `bx_events_data` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,

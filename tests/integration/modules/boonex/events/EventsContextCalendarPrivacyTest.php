@@ -42,6 +42,7 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
         $this->_aCreatedEventIds = [];
 
         foreach ($this->_aCreatedProfileIds as $iProfileId) {
+            $oDb->query("DELETE FROM `bx_events_fans` WHERE `content` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `bx_groups_fans` WHERE `content` = :pid OR `initiator` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `bx_groups_invites` WHERE `group_profile_id` = :pid OR `invited_profile_id` = :pid", ['pid' => $iProfileId]);
             $oDb->query("DELETE FROM `sys_profiles` WHERE `id` = :pid", ['pid' => $iProfileId]);
@@ -183,6 +184,132 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
         ]);
 
         return array_map('intval', array_column($aResult['data'] ?? [], 'id'));
+    }
+
+    public function testJoinedCalendarResolvesViewerInBothDataUrls(): void
+    {
+        $this->bxLoginAsUser();
+        $iViewer = (int)bx_get_logged_profile_id();
+        $aParams = ['profile_id' => '{profile_id}'];
+        $aGet = $_GET;
+        try {
+            unset($_GET['api']);
+            $sHtml = $this->_oEvents->serviceCalendar($aParams);
+            $this->assertStringContainsString('profile_id=' . $iViewer, $sHtml);
+
+            $_GET['api'] = 1;
+            $aResult = $this->_oEvents->serviceCalendar($aParams);
+            $sUrl = $aResult[0]['data']['request_url'];
+            $aData = json_decode(explode('&params[]=', $sUrl, 2)[1], true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame($iViewer, $aData['params']['profile_id']);
+
+            unset($_GET['api']);
+            $this->bxBecomeGuest();
+            $this->assertSame('', $this->_oEvents->serviceCalendar($aParams));
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
+    public function testProfileCalendarSharingAndConfirmedMemberships(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iAdmin = (int)bx_get_logged_profile_id();
+        $iAccount = (int)$this->bxAccount('admin')->id();
+        $aPublic = $this->createGroup($iAdmin, $iAccount, 'Calendar Open', BX_DOL_PG_ALL);
+        $aSecret = $this->createGroup($iAdmin, $iAccount, 'Calendar Secret', BX_BASE_MOD_GROUPS_PG_SECRET);
+        $aPending = $this->createGroup($iAdmin, $iAccount, 'Calendar Pending', BX_DOL_PG_ALL);
+        $iGroup = $this->createEvent($iAdmin, $iAccount, 'Open group event', $aPublic['profile_id']);
+        $iSecret = $this->createEvent($iAdmin, $iAccount, 'Secret group event', $aSecret['profile_id']);
+        $iPendingGroup = $this->createEvent($iAdmin, $iAccount, 'Pending group event', $aPending['profile_id']);
+        $iJoined = $this->createEvent($iAdmin, $iAccount, 'Joined event', -(int)BX_DOL_PG_ALL);
+        $iPending = $this->createEvent($iAdmin, $iAccount, 'Pending event', -(int)BX_DOL_PG_ALL);
+        $iBoth = $this->createEvent($iAdmin, $iAccount, 'Joined and group event', $aPublic['profile_id']);
+
+        $this->bxLoginAsUser();
+        $iOwner = (int)bx_get_logged_profile_id();
+        $oDb = $this->_oEvents->_oDb;
+        $oProfile = BxDolProfile::getInstance($iOwner);
+        $oPeople = BxDolModule::getInstance($oProfile->getModule());
+        $aOriginal = $oDb->getRow("SELECT * FROM `bx_events_profile_calendars` WHERE `profile_id` = :id", ['id' => $iOwner]);
+        $aGet = $_GET;
+        try {
+            $this->addFan($iOwner, $aPublic['profile_id']);
+            $this->addFan($iOwner, $aSecret['profile_id']);
+            $oDb->query("INSERT INTO `bx_groups_fans` SET `initiator` = :owner, `content` = :group, `mutual` = 0, `added` = UNIX_TIMESTAMP()",
+                ['owner' => $iOwner, 'group' => $aPending['profile_id']]);
+            foreach ([$iJoined, $iBoth, $iPending, $iSecret] as $iEvent) {
+                $oDb->query("INSERT INTO `bx_events_fans` SET `initiator` = :owner, `content` = :event, `mutual` = :confirmed, `added` = UNIX_TIMESTAMP()",
+                    ['owner' => $iOwner, 'event' => BxDolProfile::getInstanceByContentAndType($iEvent, 'bx_events')->id(), 'confirmed' => (int)($iEvent !== $iPending)]);
+            }
+            $this->bxClearCaches();
+            $_GET = ['start' => date('Y-m-d'), 'end' => date('Y-m-d', time() + 7 * 86400), 'profile_id' => $iOwner];
+            $aParams = ['type' => 'joined'] + $_GET;
+            $oDb->query("DELETE FROM `bx_events_profile_calendars` WHERE `profile_id` = :id", ['id' => $iOwner]);
+            $this->assertFalse($this->_oEvents->serviceCanShareProfileCalendar($iOwner));
+            $this->assertTrue($oDb->saveProfileCalendarSettings($iOwner, false, 'rgb(17, 102, 68)', '#cc3322'));
+            $this->assertFalse($oDb->saveProfileCalendarSettings($iOwner, true, 'rgb(256, 1, 1)', ''));
+            $this->assertFalse($oDb->saveProfileCalendarSettings($iOwner, true, '#116644', 'invalid'));
+            $this->assertFalse($oDb->saveProfileCalendarSettings($iOwner, true, [], ''));
+            $aRows = $this->_oEvents->serviceGetCalendarEntries($iOwner);
+            $aColors = array_column($aRows, 'color', 'id');
+            $this->assertSame('#116644', $aColors[$iJoined] ?? null);
+            $this->assertSame('white', array_column($aRows, 'contrastColor', 'id')[$iJoined]);
+            $this->assertSame('#116644', $aColors[$iBoth] ?? null);
+            $this->assertSame('#cc3322', $aColors[$iGroup] ?? null);
+            $this->assertArrayHasKey($iSecret, $aColors);
+            $this->assertArrayNotHasKey($iPending, $aColors);
+            $this->assertArrayNotHasKey($iPendingGroup, $aColors);
+            $this->assertSame(1, array_count_values(array_column($aRows, 'id'))[$iBoth]);
+            $this->assertNotContains('joined', array_keys($aRows[0]));
+            $this->assertStringContainsString('save_event_calendar_', $oPeople->serviceEntityCalendar($oProfile->getContentId()));
+
+            $this->bxBecomeGuest();
+            $this->bxClearCaches();
+            $this->assertSame('', $oPeople->serviceEntityCalendar($oProfile->getContentId()));
+            $this->assertSame('', $this->_oEvents->serviceProfileCalendarSettings($iOwner));
+            $this->assertSame([], $this->_oEvents->serviceGetCalendarEntries($iOwner));
+            $this->assertSame([], $this->_oEvents->serviceCalendarData($aParams));
+            $this->assertSame('', $this->_oEvents->serviceCalendar(['profile_id' => $iOwner]));
+            $this->assertTrue($oDb->saveProfileCalendarSettings($iOwner, true, '#116644', ''));
+            $this->assertTrue($this->_oEvents->serviceCanShareProfileCalendar($iOwner));
+            $this->assertStringContainsString('calendar_data', $this->_oEvents->serviceCalendar(['profile_id' => $iOwner]));
+            $sCalendar = $oPeople->serviceEntityCalendar($oProfile->getContentId());
+            $this->assertStringContainsString('profile_calendar_data', $sCalendar);
+            $this->assertStringNotContainsString('save_event_calendar_', $sCalendar);
+            $aShared = array_column($this->_oEvents->serviceGetCalendarEntries($iOwner), null, 'id');
+            $this->assertArrayHasKey($iGroup, $aShared);
+            $this->assertArrayNotHasKey('color', $aShared[$iGroup]);
+            $this->assertArrayHasKey($iJoined, $aShared);
+            $this->assertArrayNotHasKey($iSecret, $aShared);
+            $aJoined = array_column($this->_oEvents->serviceCalendarData($aParams)['data'], 'id');
+            $this->assertContains((string)$iJoined, array_map('strval', $aJoined));
+            $this->assertNotContains($iGroup, array_map('intval', $aJoined));
+            $this->assertNotContains($iSecret, array_map('intval', $aJoined));
+            $this->assertTrue($oDb->saveProfileCalendarSettings($iOwner, false, '', ''));
+            $this->assertSame('', $oPeople->serviceEntityCalendar($oProfile->getContentId()));
+            $this->assertSame([], $this->_oEvents->serviceGetCalendarEntries($iOwner));
+        } finally {
+            $_GET = $aGet;
+            $oDb->query("DELETE FROM `bx_events_profile_calendars` WHERE `profile_id` = :id", ['id' => $iOwner]);
+            if ($aOriginal)
+                $oDb->query("INSERT INTO `bx_events_profile_calendars` SET " . $oDb->arrayToSQL($aOriginal));
+        }
+    }
+
+    public function testRemovingAProfileClearsOnlyItsCalendarSettings(): void
+    {
+        $this->bxLoginAsAdmin();
+        $aGroup = $this->createGroup((int)bx_get_logged_profile_id(), (int)$this->bxAccount('admin')->id(), 'Calendar cleanup', BX_DOL_PG_ALL);
+        $iGroup = $aGroup['profile_id'];
+        $oDb = $this->_oEvents->_oDb;
+        try {
+            $this->assertTrue($oDb->saveProfileCalendarSettings($iGroup, true, '#110022', ''));
+            $this->_oEvents->serviceDeleteProfileFromFansAndAdmins($iGroup);
+            $this->assertSame(['shared' => 0, 'joined_color' => '', 'group_color' => ''], $oDb->getProfileCalendarSettings($iGroup));
+        } finally {
+            $oDb->deleteProfileCalendarSettings($iGroup);
+        }
     }
 
     public function testGuestGetsNoEventsOfSecretContext(): void
