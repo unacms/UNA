@@ -4839,6 +4839,16 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $oPrivacy->check($aEvent[$CNF['FIELD_ID']]);
     }
 
+    protected function _checkTimelineContextAction($oOwner, $sAction, $aEvent)
+    {
+        $oContext = BxDolModule::getInstance($oOwner->getModule());
+        // A system event can point at a different module's private content.
+        if ($oContext && method_exists($oContext, 'isAllowedModuleActionOnEntry') && $this->_oConfig->isCommon($aEvent['type'], $aEvent['action']))
+            return $oContext->isAllowedModuleActionOnEntry($oOwner->getContentId(), $this, $sAction, $aEvent);
+
+        return bx_srv($oOwner->getModule(), 'check_allowed_module_action_in_profile', [$oOwner->getContentId(), $this->getName(), $sAction]);
+    }
+
     public function isAllowedEdit($aEvent, $bPerform = false)
     {
         if(!isLogged())
@@ -4881,7 +4891,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $aCheckResult = checkActionModule($iUserId, 'edit', $this->getName(), $bPerform);
         if(!empty($iOwnerId) && ($oProfileOwner = BxDolProfile::getInstance($iOwnerId)) !== false) {
-            if(BxDolService::call($oProfileOwner->getModule(), 'check_allowed_module_action_in_profile', array($oProfileOwner->getContentId(), $this->getName(), 'edit_any')) === CHECK_ACTION_RESULT_ALLOWED)
+            if($this->_checkTimelineContextAction($oProfileOwner, 'edit_any', $aEvent) === CHECK_ACTION_RESULT_ALLOWED)
                 return true;
 
             /**
@@ -4936,7 +4946,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $aCheckResult = checkActionModule($iUserId, 'delete', $this->getName(), $bPerform);
         if(!empty($iOwnerId) && ($oProfileOwner = BxDolProfile::getInstance($iOwnerId)) !== false) {
-            if(BxDolService::call($oProfileOwner->getModule(), 'check_allowed_module_action_in_profile', array($oProfileOwner->getContentId(), $this->getName(), 'delete_any')) === CHECK_ACTION_RESULT_ALLOWED)
+            if($this->_checkTimelineContextAction($oProfileOwner, 'delete_any', $aEvent) === CHECK_ACTION_RESULT_ALLOWED)
                 return true;
 
             /**
@@ -6654,7 +6664,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
         $aCheckResult = checkActionModule($iUserId, 'pin', $this->getName(), $bPerform);
         if(!empty($aEvent['owner_id']) && ($oProfileOwner = BxDolProfile::getInstance($aEvent['owner_id'])) !== false) {
-            if(bx_srv($oProfileOwner->getModule(), 'check_allowed_module_action_in_profile', array($oProfileOwner->getContentId(), $this->getName(), 'pin')) === CHECK_ACTION_RESULT_ALLOWED)
+            if($this->_checkTimelineContextAction($oProfileOwner, 'pin', $aEvent) === CHECK_ACTION_RESULT_ALLOWED)
                 return true;
             
             /**

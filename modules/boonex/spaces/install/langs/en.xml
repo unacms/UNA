@@ -11,6 +11,7 @@
     <string name="_bx_spaces_option_num_connections_quick"><![CDATA[Number of items in friends block]]></string>
     <string name="_bx_spaces_option_per_page_browse"><![CDATA[Number of items per page]]></string>
     <string name="_bx_spaces_option_num_rss"><![CDATA[Number of items in RSS feed]]></string>
+    <string name="_bx_spaces_option_parent_moderation"><![CDATA[Let parent space moderators moderate content they can see in subspaces]]></string>
     <string name="_bx_spaces_option_searchable_fields"><![CDATA[Searchable fields]]></string>
     <string name="_bx_spaces_option_members_mode"><![CDATA[Special mode for space members]]></string>
     <string name="_bx_spaces_option_members_mode_multi_roles"><![CDATA[Multi Roles]]></string>

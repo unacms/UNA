@@ -2168,6 +2168,11 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             }
         }
 
+        return $this->_applyRoleHook($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId, $iProfileRole, $bResult);
+    }
+
+    protected function _applyRoleHook($sActionModule, $sAction, $aDataEntry, $iGroupProfileId, $iProfileId, $iProfileRole, $bResult)
+    {
         /**
          * @hooks
          * @hookdef hook-system-check_allowed_action_by_role 'system', 'check_allowed_action_by_role' - hook to override the result of checking whether an action is allowed or not to context member by his role in the context

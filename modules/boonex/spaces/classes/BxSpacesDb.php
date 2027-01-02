@@ -76,6 +76,45 @@ class BxSpacesDb extends BxBaseModGroupsDb
         ));
     }
 
+    /**
+     * Follow profile IDs, never content IDs. MySQL 5.7 has no recursive CTEs.
+     * Reuse each active hierarchy edge within a request, but read memberships
+     * and unexpired roles together on every check so revocation takes effect.
+     */
+    public function getParentSpaceRoles($iSpace, $iMember, $sFansTable)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $sType = $this->_oConfig->getName();
+        $sQuery = "SELECT s.`" . $CNF['FIELD_PARENT'] . "` FROM `sys_profiles` p
+            JOIN `" . $CNF['TABLE_ENTRIES'] . "` s ON s.`" . $CNF['FIELD_ID'] . "` = p.`content_id`
+            WHERE p.`id` = :id AND p.`type` = :type AND p.`status` = 'active'
+            AND s.`" . $CNF['FIELD_STATUS'] . "` = 'active' AND s.`" . $CNF['FIELD_STATUS_ADMIN'] . "` = 'active'";
+
+        $aParents = [];
+        $iCurrent = (int)$iSpace;
+        while ($iCurrent) {
+            if (isset($aParents[$iCurrent]) || count($aParents) > 32)
+                return [];
+
+            $aParents[$iCurrent] = $iCurrent;
+            $mParent = $this->fromMemory($sType . '_active_parent_' . $iCurrent, 'getOne', $sQuery, ['id' => $iCurrent, 'type' => $sType]);
+            if (!is_numeric($mParent))
+                return [];
+
+            $iCurrent = (int)$mParent;
+        }
+
+        unset($aParents[$iSpace]);
+        if (!$aParents)
+            return [];
+
+        return $this->getColumn("SELECT a.`role` FROM `" . $CNF['TABLE_ADMINS'] . "` a
+            JOIN `" . $sFansTable . "` f ON f.`content` = a.`group_profile_id` AND f.`initiator` = a.`fan_id` AND f.`mutual` = 1
+            JOIN `sys_profiles` m ON m.`id` = a.`fan_id` AND m.`status` = 'active'
+            WHERE a.`fan_id` = :member AND a.`group_profile_id` IN (" . $this->implode_escape($aParents) . ")
+            AND (a.`expired` = 0 OR a.`expired` > :now)", ['member' => $iMember, 'now' => time()]);
+    }
+
     public function getChildEntriesIdByProfileId ($iParentPid)
     {
         $CNF = &$this->_oConfig->CNF;
