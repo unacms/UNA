@@ -42,6 +42,23 @@ class GuestCoverLinkTest extends BxDolTestCase
             $sHtml = $oTemplate->parseHtmlByContent($sTemplate, $aVars);
             $this->assertStringContainsString(' src="/picture.png" alt="Author"', $sHtml);
             $this->assertSame($bLazy, str_contains($sHtml, ' loading="lazy" '));
+            $this->assertStringContainsString('data-image-action hidden', $sHtml);
+            $this->assertStringNotContainsString('href=', $sHtml);
+        }
+    }
+
+    public function testAttachmentPreviewWaitsForTheDisplayedImage(): void
+    {
+        foreach (['', 'bx-spf-attachment-popup-img'] as $sClass) {
+            $sHtml = BxDolTemplate::getInstance()->parseHtmlByName('popup_attachment_image.html', [
+                'image_class' => $sClass,
+                'title_attr' => bx_html_attribute('Photo "1"'),
+            ]);
+            $this->assertStringContainsString('class="' . $sClass . '"', $sHtml);
+            $this->assertStringContainsString('data-image-action hidden', $sHtml);
+            $this->assertStringContainsString('rel="noopener noreferrer"', $sHtml);
+            $this->assertStringNotContainsString('href=', $sHtml);
+            $this->assertStringNotContainsString('src=', $sHtml);
         }
     }
 

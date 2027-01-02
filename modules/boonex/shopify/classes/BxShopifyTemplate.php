@@ -87,7 +87,10 @@ class BxShopifyTemplate extends BxBaseModTextTemplate
             'html_id' => $this->_oConfig->getHtmlIds('entry_attachments'),
             'html_id_sample' => $this->_oConfig->getHtmlIds('entry_attachment_sample'),
             'popup_id' => $sPopupId,
-            'popup' => BxTemplFunctions::getInstance()->transBox($sPopupId, '<img class="bx-spf-attachment-popup-img" src="" />', true, true),
+            'popup' => BxTemplFunctions::getInstance()->transBox($sPopupId, $this->parseHtmlByName('popup_attachment_image.html', [
+                'image_class' => 'bx-spf-attachment-popup-img',
+                'title_attr' => '',
+            ]), true, true),
         ));
     }
 
