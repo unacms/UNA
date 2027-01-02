@@ -314,6 +314,30 @@ class BxPaymentCart extends BxBaseModPaymentCart
         return array('code' => 0, 'message' => _t($CNF['T']['MSG_ITEM_DELETED']));
     }
 
+    // Only products that declare a limit opt in. Other modules keep their own quantity rules.
+    public function isSubscriptionQuantityAllowed($aCartInfo, $sProvider)
+    {
+        $aSeen = [];
+        foreach ($aCartInfo['items'] as $aItem) {
+            if (!isset($aItem['quantity_max_recurring'])) {
+                continue;
+            }
+
+            $iCount = (int)$aItem['quantity'];
+            if ($iCount < 1 || $iCount > (int)$aItem['quantity_max_recurring']) {
+                return false;
+            }
+            // Each subscription product is one line. Repeating it must not bypass the limit.
+            $sItem = $aItem['module_id'] . ':' . $aItem['id'];
+            if (isset($aSeen[$sItem]) || ($iCount > 1 && ($sProvider !== 'stripe_v3' || empty($aCartInfo['client_id'])))) {
+                return false;
+            }
+            $aSeen[$sItem] = true;
+        }
+
+        return true;
+    }
+
     public function getInfo($sType, $iUserId, $iSellerId = BX_PAYMENT_EMPTY_ID, $aItems = array())
     {
         if($iSellerId != BX_PAYMENT_EMPTY_ID && !empty($aItems))
@@ -358,6 +382,11 @@ class BxPaymentCart extends BxBaseModPaymentCart
                 }
 
                 continue;
+            }
+
+            if (!$bTypeSingle && isset($aItemInfo['quantity_max_recurring'])
+                && (string)(int)$aItem['item_count'] !== (string)$aItem['item_count']) {
+                return [];
             }
 
             $aItemInfo['module_id'] = (int)$aItem['module_id'];

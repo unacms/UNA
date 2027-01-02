@@ -69,6 +69,42 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
         $this->assertFalse($this->bxCallProtected($this->_oProvider, '_isIntervalChanged', $aItemsOld, [0 => $aSame[0], 1 => $aSame[0]]));
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function testInvalidQuantityStopsBeforeSubscriptionChangeOrCheckout(): void
+    {
+        $oModule = new class {
+            public $_oConfig;
+            public $quantity = false;
+            public $cartReads = 0;
+
+            public function __construct() { $this->_oConfig = $this; }
+            public function getProfileInfo() { return ['id' => 1]; }
+            public function getRequestedSubscriptionQuantity() { return $this->quantity; }
+            public function descriptorA2S($aItem) { return 'item'; }
+            public function getObjectCart() { return $this; }
+            public function getInfo()
+            {
+                ++$this->cartReads;
+                return ['items' => [['id' => 5]]];
+            }
+            public function isSubscriptionQuantityAllowed() { return false; }
+        };
+        $this->bxSetProtected($this->_oProvider, '_oModule', $oModule);
+        foreach ([false, 3] as $iReads => $mixedQuantity) {
+            $oModule->quantity = $mixedQuantity;
+            ob_start();
+            try {
+                $this->_oProvider->actionGetSessionRecurring();
+                $sResponse = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            $this->assertSame($iReads, $oModule->cartReads);
+            $this->assertSame(['msg' => _t('_bx_payment_err_wrong_quantity')], json_decode($sResponse, true, 512, JSON_THROW_ON_ERROR));
+        }
+    }
+
     public function testGetItemsForUpdate(): void
     {
         $aItemsOld = [

@@ -32,14 +32,24 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
     public function actionGetSessionRecurring()
     {
+        echoJson($this->recurringSessionResult());
+    }
+
+    private function recurringSessionResult(): array
+    {
         $aClient = $this->_oModule->getProfileInfo();
+
+        $iCount = $this->_oModule->getRequestedSubscriptionQuantity();
+        if (!$iCount) {
+            return ['msg' => _t('_bx_payment_err_wrong_quantity')];
+        }
 
         $aParams = array(
             'seller_id' => (int)bx_get('seller_id'),
             'seller_provider' => bx_process_input(bx_get('seller_provider')),
             'module_id' => (int)bx_get('module_id'),
             'item_id' => (int)bx_get('item_id'),
-            'item_count' => (int)bx_get('item_count'),
+            'item_count' => $iCount,
             'item_addons' => '',
             'redirect' => bx_process_input(bx_get('redirect')),
             'custom' => bx_process_input(bx_get('custom')),
@@ -64,20 +74,29 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         $oCart = $this->_oModule->getObjectCart();
         $aCartInfo = $oCart->getInfo(BX_PAYMENT_TYPE_RECURRING, $aClient['id'], $aParams['seller_id'], $aItems);
         if(empty($aCartInfo) || !is_array($aCartInfo))
-            return echoJson(array('msg' => _t('_bx_payment_err_nothing_selected')));
+            return ['msg' => _t('_bx_payment_err_nothing_selected')];
 
+        if (!$oCart->isSubscriptionQuantityAllowed($aCartInfo, $this->_sName)) {
+            return ['msg' => _t('_bx_payment_err_wrong_quantity')];
+        }
         /*
          * A member who has a subscription for a module which allows one subscription only changes
          * the subscription instead of starting a second one.
          */
         $aChange = $this->_oModule->getObjectSubscriptions()->subscribeOrChange($aParams['seller_id'], $aParams['module_id'], $aParams['item_id'], $aParams['item_count'], $aParams['item_addons'], $aParams['redirect']);
-        if($aChange !== null) {
-            if((int)$aChange['code'] == 0)
-                return echoJson(array('msg' => $aChange['message'], 'reload' => 1));
-
-            return echoJson(array('msg' => $aChange['message']));
+        if ($aChange !== null) {
+            $aResult = ['msg' => $aChange['message']];
+            if ((int)$aChange['code'] === 0) {
+                $aResult['reload'] = 1;
+            }
+            return $aResult;
         }
 
+        return $this->newRecurringSession($aClient, $aCartInfo, $aParams);
+    }
+
+    private function newRecurringSession($aClient, array $aCartInfo, array $aParams): array
+    {
         $aItem = reset($aCartInfo['items']);
 
         $aSessionParams = array(
@@ -89,7 +108,7 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
         $mixedSession = $this->_createSession(BX_PAYMENT_TYPE_RECURRING, $aSessionParams, $aClient, $aCartInfo);
         if($mixedSession === false)
-            return echoJson(array('msg' => _t('_bx_payment_err_cannot_perform')));
+            return ['msg' => _t('_bx_payment_err_cannot_perform')];
 
         $sJsObject = $this->getJsObject(array(
             'iModuleId' => $aParams['module_id'],
@@ -97,11 +116,11 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
             'iItemId' => $aParams['item_id']
         ));
 
-        return echoJson(array(
-            'code' => 0, 
+        return [
+            'code' => 0,
             'session_id' => $mixedSession['id'],
             'eval' => $sJsObject . '.onSubscribe(oData);'
-        ));
+        ];
     }
 
     public function authorizeCheckout($iPendingId, $aCartInfo, $sRedirect = '')
@@ -206,8 +225,10 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
             case BX_PAYMENT_TYPE_RECURRING:
                 $mixedResult = $this->_getSession(BX_PAYMENT_TYPE_RECURRING, $sSessionId);
-                if($mixedResult === false || empty($mixedResult['order_id']))
+                if ($mixedResult === false || empty($mixedResult['order_id'])
+                    || !$this->matchesSubscriptionCart($aCartInfo, $mixedResult['subscription_cart'] ?? null)) {
                     return $this->_sLangsPrefix . 'err_cannot_perform';
+                }
                 break;
         }
 
@@ -837,6 +858,10 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
                 break;
 
             case BX_PAYMENT_TYPE_RECURRING:
+                if (!$this->_oModule->getObjectCart()->isSubscriptionQuantityAllowed($aCartInfo, $this->_sName)) {
+                    return false;
+                }
+
                 $sMode = 'subscription';
                 $iTrial = 0;
 
@@ -881,6 +906,10 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
                 'items' => $this->_oModule->_oConfig->descriptorsA2S($aMetaItems)
             ];
 
+            if ($sType === BX_PAYMENT_TYPE_RECURRING && array_column($aCartInfo['items'], 'quantity_max_recurring')) {
+                $aSession['metadata']['una_subscription_cart'] = $this->subscriptionCartReference($aCartInfo);
+            }
+
             if($bVerify) {
                 $fAmount = 100 * round((float)$aCartInfo['items_price'], $this->_iAmountPrecision);
                 $aSession['metadata']['verification'] = $this->getVerificationCodeSession($aCartInfo['vendor_id'], $aClient['id'], $fAmount, $aCartInfo['vendor_currency_code']);
@@ -922,6 +951,31 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         return $aResult;
     }
 
+    // Stripe returns this reference from the session, independently of the browser's return URL.
+    protected function subscriptionCartReference($aCartInfo)
+    {
+        return hash('sha256', json_encode([
+            (int)$aCartInfo['client_id'], (int)$aCartInfo['vendor_id'],
+            $this->_oModule->_oDb->getOrderPendingItems($aCartInfo)
+        ]));
+    }
+
+    protected function matchesSubscriptionCart($aCartInfo, $sReference)
+    {
+        if ($sReference !== null) {
+            return $sReference === $this->subscriptionCartReference($aCartInfo);
+        }
+
+        // Older sessions have no quantity reference. Never grant extra units from the return URL.
+        foreach ($aCartInfo['items'] as $aItem) {
+            if (isset($aItem['quantity_max_recurring']) && (int)$aItem['quantity'] !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     protected function _getSession($sType, $sId)
     {
         $oSession = $this->_retrieveSession($sId);
@@ -951,6 +1005,7 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
 
             case BX_PAYMENT_TYPE_RECURRING:
                 $aResult['order_id'] = $aSession['subscription'];
+                $aResult['subscription_cart'] = $aSession['metadata']['una_subscription_cart'] ?? null;
                 break;
         }
 

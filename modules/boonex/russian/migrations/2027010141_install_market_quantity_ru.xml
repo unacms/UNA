@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Market">
+    <string_add name="_bx_market_option_recurring_quantity_max"><![CDATA[Максимум лицензий на подписку (1 = без выбора количества)]]></string_add>
+</resources>
