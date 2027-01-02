@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder"><![CDATA[Напоминать сотрудникам об учётных записях, ожидающих одобрения]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_off"><![CDATA[Не отправлять]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_daily"><![CDATA[Ежедневно]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_account_pending_reminder_weekly"><![CDATA[По понедельникам]]></string_add>
+    <string_add name="_sys_et_txt_name_system_account_pending"><![CDATA[Учётные записи, ожидающие одобрения]]></string_add>
+    <string_add name="_sys_et_txt_subject_account_pending"><![CDATA[{site_name} — учётные записи, ожидающие одобрения]]></string_add>
+    <string_add name="_sys_et_txt_body_account_pending"><![CDATA[{email_header}
+<h1>Учётные записи, ожидающие одобрения</h1>
+<p>В списке до 25 учётных записей.</p>
+{pending_accounts}
+<p><a href="{pending_url}">Проверить учётные записи</a></p>
+{email_footer}]]></string_add>
+</resources>

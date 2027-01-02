@@ -552,6 +552,15 @@ class BxBaseServiceAccount extends BxDol
         return $this->_unsubscribeForm('sys_unsubscribe_updates');
     }
     
+    public function serviceGetPendingAccountReminders()
+    {
+        return [
+            'off' => _t('_adm_stg_cpt_option_sys_account_pending_reminder_off'),
+            'daily' => _t('_adm_stg_cpt_option_sys_account_pending_reminder_daily'),
+            'weekly' => _t('_adm_stg_cpt_option_sys_account_pending_reminder_weekly'),
+        ];
+    }
+
     /**
      * Display confirmation statuses list
      */

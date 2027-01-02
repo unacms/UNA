@@ -53,47 +53,78 @@ class BxDolCronAccount extends BxDolCron
             }
         }
 
-        /* new accounts email */
-        if(getParam('enable_notification_account') != 'on')
+        $this->processAccountNotifications((int)date('N'));
+    }
+
+    protected function processAccountNotifications($iWeekday)
+    {
+        if (getParam('enable_notification_account') === 'on') {
+            $this->processNewlyJoined();
+            if (!empty($this->_aParseParams['account_count']) && !empty($this->_aParseParams['account_output']))
+                $this->notifyStaff(BxDolEmailTemplates::getInstance()->parseTemplate('t_Account', $this->_aParseParams));
+        }
+
+        $sFrequency = getParam('sys_account_pending_reminder');
+        if ($sFrequency !== 'daily' && !($sFrequency === 'weekly' && $iWeekday === 1))
             return;
 
-        $this->processNewlyJoined();
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_accounts'))
+            return;
 
-        if(empty($this->_aParseParams['account_count']) || empty($this->_aParseParams['account_output']))
-			return;
-
-        $aTemplate = BxDolEmailTemplates::getInstance()->parseTemplate('t_Account', $this->_aParseParams);
-        if(empty($aTemplate))
-        	return;
-
-        $aSent = array();
-        $aProfiles = BxDolAclQuery::getInstance()->getProfilesByMembership(array(MEMBERSHIP_ID_MODERATOR, MEMBERSHIP_ID_ADMINISTRATOR));
-        foreach($aProfiles as $aProfile) {
-            $oProfile = BxDolProfile::getInstance($aProfile['id']);
-            if(!$oProfile)
+        $aItems = [];
+        foreach (BxDolAccountQuery::getInstance()->getPendingAccountIds() as $iId) {
+            // Respect the account confirmation hook before listing a candidate.
+            $oAccount = BxDolAccount::getInstance($iId);
+            if (!$oAccount || !$oAccount->isConfirmed())
                 continue;
-        	
-        	$oAccount = $oProfile->getAccountObject();
-        	if(!$oAccount || !$oAccount->isConfirmed())
-        		continue;
 
-        	// It's a notification for site staff, not a newsletter.
-        	$aAccount = $oAccount->getInfo();
-        	if((int)$aAccount['receive_updates'] != 1)
-        		continue;
-
-        	if(in_array($aAccount['email'], $aSent))
-        		continue;
-
-            if(sendMail($aAccount['email'], $aTemplate['Subject'], $aTemplate['Body'], $aProfile['id']))
-            	$aSent[] = $aAccount['email'];
+            $aItems[] = ['id' => (int)$iId, 'name' => htmlspecialchars($oAccount->getInfo()['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')];
         }
-       
-        
+        if (!$aItems)
+            return;
+
+        $sUrl = BxDolModule::getInstance('bx_accounts')->_oConfig->CNF['URL_MANAGE_ADMINISTRATION'];
+        $this->notifyStaff(BxDolEmailTemplates::getInstance()->parseTemplate('t_PendingAccounts', [
+            'pending_accounts' => BxDolTemplate::getInstance()->parseHtmlByName('et_pending_accounts.html', ['bx_repeat:items' => $aItems]),
+            'pending_url' => bx_html_attribute(bx_append_url_params(bx_absolute_url(BxDolPermalinks::getInstance()->permalink($sUrl)), ['filter1' => BX_PROFILE_STATUS_PENDING])),
+        ]), true);
+    }
+
+    protected function notifyStaff($aTemplate, $bPending = false)
+    {
+        if (empty($aTemplate))
+            return;
+
+        $aPage = $bPending ? BxDolPageQuery::getPageObject('bx_accounts_administration') : [];
+        if ($bPending && empty($aPage['visible_for_levels']))
+            return;
+
+        $aSent = [];
+        $aProfiles = BxDolAclQuery::getInstance()->getProfilesByMembership([MEMBERSHIP_ID_MODERATOR, MEMBERSHIP_ID_ADMINISTRATOR]);
+        foreach ($aProfiles as $aProfile) {
+            $oProfile = BxDolProfile::getInstance($aProfile['id']);
+            if (!$oProfile)
+                continue;
+            if ($bPending && (!$oProfile->isActive() || !BxDolAcl::getInstance()->isMemberLevelInSet($aPage['visible_for_levels'], $oProfile->id())))
+                continue;
+
+            $oAccount = $oProfile->getAccountObject();
+            if (!$oAccount || !$oAccount->isConfirmed())
+                continue;
+
+            // Staff notifications use the account's updates preference, not its newsletter subscription.
+            $aAccount = $oAccount->getInfo();
+            if ((int)$aAccount['receive_updates'] !== 1 || isset($aSent[$aAccount['email']]))
+                continue;
+
+            if (sendMail($aAccount['email'], $aTemplate['Subject'], $aTemplate['Body'], $aProfile['id']))
+                $aSent[$aAccount['email']] = true;
+        }
     }
 
     protected function processNewlyJoined()
     {
+        unset($this->_aParseParams['account_count'], $this->_aParseParams['account_output']);
         $aAccounts = BxDolAccountQuery::getInstance()->getAccounts(array('type' => 'by_join_date', 'date' => time() - 86400));
         if(empty($aAccounts) || !is_array($aAccounts))
             return;
