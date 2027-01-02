@@ -660,7 +660,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 $sMethodFilter = 'applyFilter_' . $aParams['filter'];
                 if (!method_exists($this, $sMethodFilter))
                     continue;
-                if (!$this->$sMethodFilter($sTmpFile, $aParams['filter_params'])) {
+                if (!$this->applyTranscodeFilter($sMethodFilter, $sTmpFile, $aParams['filter_params'], $mixedHandler)) {
                     unlink($sTmpFile);
                     $this->_oDb->updateQueueStatus($mixedHandler, BX_DOL_QUEUE_FAILED, "filter failed: $sMethodFilter\n" . $this->getLog());
                     $bRet = false;
@@ -1241,6 +1241,11 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             return $oStorageOriginal->getFileUrlByIdShared($mixedHandler);
 
         return $oStorageOriginal->getFileUrlById($mixedHandler);
+    }
+
+    protected function applyTranscodeFilter($sMethod, $sFile, $aParams, $mixedHandler)
+    {
+        return $this->$sMethod($sFile, $aParams);
     }
 
     protected function initFilters ()

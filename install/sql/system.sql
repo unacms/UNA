@@ -773,6 +773,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_storage_cloudinary_key', '_adm_stg_cpt_option_sys_storage_cloudinary_key', '', 'digit', '', '', '', 16),
 (@iCategoryId, 'sys_storage_cloudinary_secret', '_adm_stg_cpt_option_sys_storage_cloudinary_secret', '', 'secret', '', '', '', 17),
 (@iCategoryId, 'sys_storage_cloudinary_region', '_adm_stg_cpt_option_sys_storage_cloudinary_region', 'US', 'select', 'US,EU,AP', '', '', 18),
+(@iCategoryId, 'sys_transcoder_cloudinary', '_adm_stg_cpt_option_sys_transcoder_cloudinary', '', 'checkbox', '', '', '', 19),
 (@iCategoryId, 'sys_storage_ghost_lifetime', '_adm_stg_cpt_option_sys_storage_ghost_lifetime', '60', 'digit', '', '', '', 20);
 
 --

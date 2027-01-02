@@ -2299,6 +2299,7 @@
     <string name="_adm_stg_cpt_option_sys_template_cache_js_enable"><![CDATA[Enable cache for JS files]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_minify_css_enable"><![CDATA[Minify CSS files (needs the template cache)]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_minify_js_enable"><![CDATA[Minify JS files (needs the template cache)]]></string>
+    <string name="_adm_stg_cpt_option_sys_transcoder_cloudinary"><![CDATA[Send public audio and video files to Cloudinary for conversion (provider charges may apply)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_queue_storage"><![CDATA[Remote video transcoding (requires special setup)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Editor files uploaded before this time open by links without a signature]]></string>
     <string name="_adm_stg_cpt_option_sys_live_search_limit"><![CDATA[Live search results]]></string>

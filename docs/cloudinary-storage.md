@@ -19,3 +19,17 @@ UNA stores originals as [raw assets](https://cloudinary.com/documentation/upload
 Visibility changes use Cloudinary rename with a change of delivery type. Deletion and rename request CDN invalidation. Previously public copies can persist in caches. If a provider request times out, check both locations before retrying. If a database update fails, UNA attempts to restore the previous delivery type. Investigate any `sys_storage_cloudinary` log entry and reconcile the asset with its UNA record.
 
 Uploads use the [Upload API](https://cloudinary.com/documentation/image_upload_api_reference) and send large files in 10 MB chunks. Transfers are synchronous and provider quotas still apply. UNA keeps its configured transcoding and thumbnail generation.
+
+## Optional audio and video conversion
+
+Storage and conversion have separate controls. To use Cloudinary for conversion while keeping files on Local or S3, configure the Cloudinary credentials and region in Studio → Settings → Storage. Leave the default storage engine as it is. Enable **Send public audio and video files to Cloudinary for conversion** only after reviewing provider charges and the site's privacy policy. This checkbox starts off on both new and upgraded sites.
+
+The setting applies when UNA processes a single standard MP3, MP4 or WebM filter. **Public refers to the original file's UNA storage flag.** A file with a public storage URL can appear in content with a more restrictive audience. Keep the setting off if storage visibility alone does not authorize sharing with a processor.
+
+A private original, private output, custom encoder, custom FFmpeg option, multi-filter conversion, poster, folder source or remote queue worker uses the local encoder. Keep FFmpeg installed. Changing the setting affects subsequent conversions and does not regenerate existing files.
+
+UNA sends the source once per eligible output. A 480p and a 720p copy can therefore incur two transfers and two conversions. The worker requests an [incoming transformation](https://cloudinary.com/documentation/eager_and_incoming_transformations) on a temporary authenticated asset. It uses the filter's dimensions and [bitrate settings](https://cloudinary.com/documentation/transformation_reference#br_bitrate), downloads the result to a separate file and checks the media type and byte count before replacing the working copy. The usual UNA queue stores the result.
+
+If the conversion fails, UNA runs the local filter on the original working copy. The worker requests removal of the temporary asset even on a failed transfer. If removal fails, use the asset ID in the transcoder log to check the provider. After a worker interruption, check for remaining assets under `una/transcode/` before retrying.
+
+For staging, check a public video with two resolutions and an audio upload. Verify playback, provider usage and removal of temporary assets. Confirm a private upload produces no provider request. Disable the setting to return all new conversion work to the local encoder.

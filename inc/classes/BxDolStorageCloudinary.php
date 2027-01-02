@@ -11,12 +11,7 @@ class BxDolStorageCloudinary extends BxDolStorage
     public function __construct($aObject, ?BxDolCloudinary $oCloud = null)
     {
         parent::__construct($aObject);
-        $this->oCloud = $oCloud ?? new BxDolCloudinary(
-            trim((string)getParam('sys_storage_cloudinary_cloud')),
-            trim((string)getParam('sys_storage_cloudinary_key')),
-            trim((string)getParam('sys_storage_cloudinary_secret')),
-            (string)getParam('sys_storage_cloudinary_region')
-        );
+        $this->oCloud = $oCloud ?? BxDolCloudinary::fromSettings();
     }
 
     public function isInstalled()

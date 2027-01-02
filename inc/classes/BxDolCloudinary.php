@@ -5,7 +5,7 @@
  */
 
 /**
- * Cloudinary's raw API preserves original bytes and keeps the extension in the public ID.
+ * Cloudinary stores original files as raw assets and handles audio and video conversions separately.
  * https://cloudinary.com/documentation/image_upload_api_reference
  */
 class BxDolCloudinary
@@ -19,6 +19,16 @@ class BxDolCloudinary
         #[\SensitiveParameter] private string $sSecret,
         private string $sRegion
     ) {}
+
+    public static function fromSettings(): self
+    {
+        return new self(
+            trim((string)getParam('sys_storage_cloudinary_cloud')),
+            trim((string)getParam('sys_storage_cloudinary_key')),
+            trim((string)getParam('sys_storage_cloudinary_secret')),
+            (string)getParam('sys_storage_cloudinary_region')
+        );
+    }
 
     public function configured(): bool
     {
@@ -52,19 +62,94 @@ class BxDolCloudinary
             return false;
 
         $aFields = ['public_id' => $sId, 'type' => $this->deliveryType($bPrivate), 'overwrite' => 'false'];
-        $sName = basename($sId);
-        if ($iSize <= self::CHUNK_BYTES) {
-            $aResult = $this->request('upload', $aFields, new CURLFile($sFile, 'application/octet-stream', $sName));
-        } else {
-            $aResult = $this->uploadChunks($aFields, $sFile, $sName, $iSize);
-        }
+        $aResult = $this->uploadAsset($aFields, $sFile, basename($sId), $iSize, 'raw');
 
         return $this->matches($aResult, $sId, $bPrivate) && empty($aResult['existing'])
             && (int)($aResult['bytes'] ?? 0) === $iSize;
     }
 
-    private function uploadChunks(array $aFields, string $sFile, string $sName, int $iSize): array
+    /**
+     * Apply an incoming transformation. The working asset is authenticated even for public originals.
+     * A failed transfer never replaces the input needed by the local encoder.
+     */
+    public function convert(string $sFile, string $sFormat, string $sTransformation): bool
     {
+        if (!$this->configured() || !is_readable($sFile) || !($iSize = filesize($sFile))
+            || !in_array($sFormat, ['mp3', 'mp4', 'webm'], true) || !extension_loaded('fileinfo') || !extension_loaded('curl'))
+            return false;
+
+        $sId = 'una/transcode/' . bin2hex(random_bytes(16));
+        $aFields = [
+            'public_id' => $sId, 'type' => 'authenticated', 'overwrite' => 'false',
+            'format' => $sFormat, 'transformation' => $sTransformation,
+        ];
+        $sOutput = tempnam(dirname($sFile), 'converted_');
+        if (!$sOutput)
+            return false;
+
+        $bCleanup = true;
+        try {
+            $aAsset = $this->uploadAsset($aFields, $sFile, 'original', $iSize, 'video');
+            if (!empty($aAsset['existing'])) {
+                $bCleanup = false;
+                return false;
+            }
+            $iBytes = (int)($aAsset['bytes'] ?? 0);
+            if (($aAsset['public_id'] ?? '') !== $sId || ($aAsset['resource_type'] ?? '') !== 'video'
+                || ($aAsset['type'] ?? '') !== 'authenticated' || ($aAsset['format'] ?? '') !== $sFormat || $iBytes <= 0)
+                return false;
+
+            $aDownload = $this->signedFields([
+                'public_id' => $sId, 'type' => 'authenticated', 'format' => $sFormat,
+                'expires_at' => $this->timestamp() + BX_DOL_FILE_TRANSFER_TIMEOUT,
+            ]);
+            $sUrl = $this->endpoint('download', 'video') . '?' . http_build_query($aDownload, '', '&', PHP_QUERY_RFC3986);
+            if (!$this->downloadConversion($sUrl, $sOutput, $iBytes))
+                return false;
+
+            clearstatcache(true, $sOutput);
+            $aTypes = ['mp3' => ['audio/mpeg'], 'mp4' => ['video/mp4'], 'webm' => ['video/webm']];
+            $sType = (new finfo(FILEINFO_MIME_TYPE))->file($sOutput);
+            return filesize($sOutput) === $iBytes && in_array($sType, $aTypes[$sFormat], true) && rename($sOutput, $sFile);
+        } finally {
+            if (is_file($sOutput))
+                unlink($sOutput);
+            if ($bCleanup) {
+                $aResult = $this->request('destroy', [
+                    'public_id' => $sId, 'type' => 'authenticated', 'invalidate' => 'true',
+                ], null, [], 'video');
+                if (!in_array($aResult['result'] ?? '', ['ok', 'not found'], true))
+                    bx_log('sys_transcoder', 'Cloudinary cleanup failed for ' . $sId, BX_LOG_ERR);
+            }
+        }
+    }
+
+    protected function downloadConversion(#[\SensitiveParameter] string $sUrl, string $sFile, int $iBytes): bool
+    {
+        $rFile = fopen($sFile, 'wb');
+        if (!$rFile)
+            return false;
+
+        try {
+            $oCurl = curl_init($sUrl);
+            curl_setopt_array($oCurl, [
+                CURLOPT_FILE => $rFile,
+                CURLOPT_FAILONERROR => true,
+                CURLOPT_MAXFILESIZE => $iBytes,
+                CURLOPT_CONNECTTIMEOUT => (int)getParam('sys_default_curl_timeout'),
+                CURLOPT_TIMEOUT => BX_DOL_FILE_TRANSFER_TIMEOUT,
+            ]);
+            return curl_exec($oCurl) && curl_getinfo($oCurl, CURLINFO_RESPONSE_CODE) === 200;
+        } finally {
+            fclose($rFile);
+        }
+    }
+
+    private function uploadAsset(array $aFields, string $sFile, string $sName, int $iSize, string $sResource): array
+    {
+        if ($iSize <= self::CHUNK_BYTES)
+            return $this->request('upload', $aFields, new CURLFile($sFile, 'application/octet-stream', $sName), [], $sResource);
+
         $rFile = fopen($sFile, 'rb');
         if (!$rFile)
             return [];
@@ -78,7 +163,7 @@ class BxDolCloudinary
                     return [];
 
                 $aResult = $this->request('upload', $aFields, new CURLStringFile($sData, $sName),
-                    [$sUpload, "Content-Range: bytes $iStart-$iEnd/$iSize"]);
+                    [$sUpload, "Content-Range: bytes $iStart-$iEnd/$iSize"], $sResource);
                 if (!$aResult || ($iEnd + 1 < $iSize && ($aResult['done'] ?? null) !== false))
                     return [];
             }
@@ -117,9 +202,9 @@ class BxDolCloudinary
         return $bPrivate ? 'authenticated' : 'upload';
     }
 
-    private function endpoint(string $sAction): string
+    private function endpoint(string $sAction, string $sResource = 'raw'): string
     {
-        return 'https://' . self::HOSTS[$this->sRegion] . '/v1_1/' . $this->sCloud . '/raw/' . $sAction;
+        return 'https://' . self::HOSTS[$this->sRegion] . '/v1_1/' . $this->sCloud . '/' . $sResource . '/' . $sAction;
     }
 
     protected function timestamp(): int
@@ -140,7 +225,7 @@ class BxDolCloudinary
         return $aFields;
     }
 
-    private function request(string $sAction, array $aFields, CURLFile|CURLStringFile|null $oFile = null, array $aHeaders = []): array
+    private function request(string $sAction, array $aFields, CURLFile|CURLStringFile|null $oFile = null, array $aHeaders = [], string $sResource = 'raw'): array
     {
         if (!$this->configured())
             return [];
@@ -148,7 +233,7 @@ class BxDolCloudinary
         $aForm = $this->signedFields($aFields);
         if ($oFile)
             $aForm['file'] = $oFile;
-        return $this->post($this->endpoint($sAction), $aForm, $aHeaders);
+        return $this->post($this->endpoint($sAction, $sResource), $aForm, $aHeaders);
     }
 
     protected function post(string $sUrl, #[\SensitiveParameter] array $aForm, array $aHeaders): array
