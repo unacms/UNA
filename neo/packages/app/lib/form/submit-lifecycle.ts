@@ -37,6 +37,28 @@ function normalizeItems(responseData: unknown): any[] {
     return Array.isArray(responseData) ? responseData : [responseData];
 }
 
+/** Item types that still need client handling (keep form open / set formBundle.extra). */
+const FORM_RESPONSE_ACTIONABLE_TYPES = new Set(['form', 'redirect', 'msg', 'logout']);
+
+/** True when the server response means the form flow is finished (close modal, refresh parent). */
+export function isFormResponseComplete(responseData: any) {
+    if (responseData == null) return true;
+
+    if (Array.isArray(responseData)) {
+        if (responseData.length === 0) return true;
+        if (responseData.some((item) => item?.reload)) return true;
+        return !responseData.some((item) => FORM_RESPONSE_ACTIONABLE_TYPES.has(item?.type));
+    }
+
+    if (typeof responseData === 'object') {
+        if (responseData.reload) return true;
+        if (FORM_RESPONSE_ACTIONABLE_TYPES.has(responseData.type)) return false;
+        return true;
+    }
+
+    return true;
+}
+
 /** True when a UNA form response carries at least one non-empty field error. */
 export function responseHasFieldErrors(responseData: unknown): boolean {
     const formItem = normalizeItems(responseData).find((item) => item?.type === 'form');

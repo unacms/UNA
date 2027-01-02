@@ -359,6 +359,67 @@ class BxBaseServiceAccount extends BxDol
         return $mixedResult;
     }
 
+    public function serviceAccountSessions()
+    {
+        $bApi = bx_is_api();
+        $iAccount = (int)getLoggedId();
+        if (!$iAccount)
+            return $bApi ? [] : '';
+
+        if (!getParam('sys_session_auth')) {
+            $sMessage = _t('_sys_account_sessions_legacy');
+            return $bApi ? [bx_api_get_msg($sMessage)] : MsgBox($sMessage);
+        }
+
+        $oSession = BxDolSession::getInstance();
+        if ($iAccount !== (int)$oSession->getUserId())
+            return $bApi ? [] : '';
+
+        // The API does not use web form CSRF tokens. Bind this action to the originating session on both clients.
+        $oKeys = BxDolKey::getInstance();
+        $sSalt = 'account_sessions:' . $iAccount . ':' . $oSession->getId();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['sign_out_everywhere'])) {
+            $sKey = $_POST['end_sessions_key'] ?? '';
+            $sCsrf = $_POST['csrf_token'] ?? '';
+            if (!is_string($sKey) || !$sKey || !$oKeys->isKeyExists($sKey, $sSalt)
+                || (!$bApi && (!is_string($sCsrf) || !BxDolForm::isCsrfTokenValid($sCsrf)))) {
+                $sMessage = _t('_sys_txt_form_submission_error_csrf_expired');
+                return $bApi ? [bx_api_get_msg($sMessage)] : MsgBox($sMessage);
+            }
+
+            $oKeys->removeKey($sKey);
+            bx_end_other_sessions($iAccount, false);
+            bx_logout();
+            if ($bApi)
+                return [bx_api_get_block('logout', ['uri' => '/'])];
+
+            header('Location: ' . BX_DOL_URL_ROOT, true, 303);
+            exit;
+        }
+
+        $sKey = $oKeys->getNewKey(false, (int)getParam('sys_security_form_token_lifetime'), $sSalt);
+        if (!$sKey)
+            return $bApi ? [] : '';
+
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => 'sys_account_sessions', 'name' => 'sys_account_sessions', 'method' => 'post'],
+            'params' => ['db' => ['submit_name' => 'sign_out_everywhere']],
+            'inputs' => [
+                'end_sessions_key' => ['type' => 'hidden', 'name' => 'end_sessions_key', 'value' => $sKey],
+                'notice' => ['type' => 'value', 'name' => 'notice', 'value' => _t('_sys_account_sessions_notice')],
+                'sign_out_everywhere' => ['type' => 'submit', 'name' => 'sign_out_everywhere', 'value' => _t('_sys_account_sessions_submit')],
+            ],
+        ]);
+
+        if ($bApi)
+            return [bx_api_get_block('form', $oForm->getCodeAPI(), [
+                'ext' => ['request' => ['url' => '/api.php?r=system/account_sessions/TemplServiceAccount', 'immutable' => true]],
+            ])];
+
+        return $oForm->getCode();
+    }
+
+
     public function serviceAccountSettingsPassword ($iAccountId = false)
     {
         if (false === $iAccountId || !isAdmin())

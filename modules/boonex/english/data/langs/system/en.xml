@@ -2919,6 +2919,10 @@
 	<string name="_sys_access_denied_to_private_content"><![CDATA[Access denied. This is private content.]]></string>
 	<string name="_sys_actions"><![CDATA[Actions]]></string>
 	<string name="_sys_active"><![CDATA[Active]]></string>
+  <string name="_sys_account_sessions_legacy"><![CDATA[Change your password to sign out on other devices.]]></string>
+  <string name="_sys_account_sessions_notice"><![CDATA[This ends all your sessions on this site, including this one. You’ll need to sign in again.]]></string>
+  <string name="_sys_account_sessions_submit"><![CDATA[Sign out everywhere]]></string>
+  <string name="_sys_account_sessions_title"><![CDATA[Signed-in devices]]></string>
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Email settings saved.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Password changed.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Account settings saved.]]></string>

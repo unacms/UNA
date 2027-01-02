@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_account_sessions_title"><![CDATA[Signed-in devices]]></string_add>
+    <string_add name="_sys_account_sessions_submit"><![CDATA[Sign out everywhere]]></string_add>
+    <string_add name="_sys_account_sessions_notice"><![CDATA[This ends all your sessions on this site, including this one. You’ll need to sign in again.]]></string_add>
+    <string_add name="_sys_account_sessions_legacy"><![CDATA[Change your password to sign out on other devices.]]></string_add>
+</resources>

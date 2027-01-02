@@ -57,6 +57,7 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_confirm_email' 
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_confirm_phone' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_confirm_phone';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_email' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_account_settings_email';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_pwd' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_account_settings_pwd';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_pwd' AND `module`='system' AND `title_system`='' AND `title`='_sys_account_sessions_title';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_info' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_account_settings_info';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_delete' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_account_settings_delete';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_account_settings_connectors' AND `module`='system' AND `title_system`='' AND `title`='_sys_page_block_title_account_settings_connectors';

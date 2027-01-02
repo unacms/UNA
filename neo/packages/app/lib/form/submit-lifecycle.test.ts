@@ -6,6 +6,7 @@ import {
     dispatchFormSubmit,
     finishFormResponseEffect,
     getSubmitClearDelay,
+    isFormResponseComplete,
     formRedirectPath,
     responseHasFieldErrors,
     type FormSubmitEvent,
@@ -279,4 +280,15 @@ test('login returns to the configured inbox only on a default success redirect',
     for (const search of ['', '?relocate=/other', '?relocate=//example.org', query + '&relocate=/other']) {
         assert.equal(formRedirectPath('/', 'sys_login', search, '/my-inbox'), '/home');
     }
+});
+
+test('a logout response must mount the logout element before closing a form', () => {
+    const logout = { type: 'logout', data: { uri: '/' } };
+    assert.equal(isFormResponseComplete([logout]), false);
+    assert.equal(isFormResponseComplete(logout), false);
+    assert.equal(isFormResponseComplete([{ type: 'form' }]), false);
+    assert.equal(isFormResponseComplete([{ type: 'redirect' }]), false);
+    assert.equal(isFormResponseComplete([{ type: 'msg' }]), false);
+    assert.equal(isFormResponseComplete([{ reload: true }]), true);
+    assert.equal(isFormResponseComplete([]), true);
 });

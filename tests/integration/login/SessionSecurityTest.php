@@ -143,6 +143,40 @@ class SessionSecurityTest extends BxDolIntegrationTestCase
         $this->assertFalse($this->bxRow($sId), 'The ended session stays ended.');
     }
 
+    public function testSignOutEverywhereRequiresTheCurrentSessionAndItsOwnForm(): void
+    {
+        $oService = new BxTemplServiceAccount();
+        $this->assertSame('', $oService->serviceAccountSessions());
+        $this->bxLoginAs('admin', false);
+        $oSession = BxDolSession::getInstance();
+        $iAccount = (int)$oSession->getUserId();
+        $sOther = $this->bxOtherSession($iAccount);
+        $sKey = BxDolKey::getInstance()->getNewKey(false, 60, 'account_sessions:' . $iAccount . ':' . $sOther);
+        $aPost = $_POST;
+        $sMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        try {
+            $_SERVER['REQUEST_METHOD'] = 'GET';
+            $_POST = [];
+            $sForm = $oService->serviceAccountSessions();
+            $this->assertStringContainsString('name="sign_out_everywhere"', $sForm);
+            $this->assertStringContainsString('name="end_sessions_key"', $sForm);
+
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_POST = ['sign_out_everywhere' => '1', 'end_sessions_key' => $sKey, 'csrf_token' => BxDolForm::getCsrfToken()];
+            $this->assertStringContainsString(_t('_sys_txt_form_submission_error_csrf_expired'), $oService->serviceAccountSessions());
+            $this->assertNotEmpty($this->bxRow($sOther));
+            $this->assertSame($iAccount, (int)$oSession->getUserId());
+        } finally {
+            $_POST = $aPost;
+            if ($sMethod === null)
+                unset($_SERVER['REQUEST_METHOD']);
+            else
+                $_SERVER['REQUEST_METHOD'] = $sMethod;
+            BxDolKey::getInstance()->removeKey($sKey);
+            (new BxDolSessionQuery())->delete($sOther);
+        }
+    }
+
     public function testPasswordResetEndsEverySession(): void
     {
         $iId = (int)$this->bxAccount('admin')->id();
