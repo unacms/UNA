@@ -5773,4 +5773,8 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_content_translation_hint"><![CDATA[Оставьте поле пустым, чтобы показать оригинал. Обновляйте переводы при изменении оригинала.]]></string>
+  <string name="_sys_content_translation_language"><![CDATA[Перевод на язык «{0}»]]></string>
+  <string name="_sys_content_translation_outdated"><![CDATA[Оригинал изменился. Обновите перевод, чтобы он снова отображался.]]></string>
+  <string name="_sys_content_translation_tag"><![CDATA[Тег «{0}»]]></string>
 </resources>

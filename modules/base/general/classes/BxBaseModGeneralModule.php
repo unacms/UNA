@@ -3255,6 +3255,7 @@ class BxBaseModGeneralModule extends BxDolModule
             return [];
 
         // the rows, and only the entries serviceGetTimelinePost shows (there and active) further
+        BxDolContentTranslation::prime($this, $aIds);
         $this->_oDb->primeContentInfos($aIds);
         $aRows = [];
         foreach($aIds as $iId) {
@@ -3387,6 +3388,8 @@ class BxBaseModGeneralModule extends BxDolModule
                 'object_id' => $aContentInfo[$CNF['FIELD_ID']],
                 'count' => $aContentInfo['comments']
             );
+
+        $aContentInfo = BxDolContentTranslation::display($this, $aContentInfo);
 
         //--- Title & Description
         $sTitle = !empty($aContentInfo[$CNF['FIELD_TITLE']]) ? $aContentInfo[$CNF['FIELD_TITLE']] : '';

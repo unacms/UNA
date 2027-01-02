@@ -54,6 +54,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     	if($sResult)
             return $sResult;            
 
+        $aData = BxDolContentTranslation::display($this->getModule(), $aData);
         $aTemplateVars = $this->getUnit($aData, $aParams);
 
         /**

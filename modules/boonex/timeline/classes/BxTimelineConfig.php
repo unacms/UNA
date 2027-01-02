@@ -768,16 +768,24 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
 
     public function getCacheItemKey($iId, $sPostfix = '')
     {
-        return $this->getPrefix('cache_item') . $iId . (bx_is_mobile() ? '_m' : '') . '_r' . bx_get_device_pixel_ratio() . (!empty($sPostfix) ? '_' . $sPostfix : '') . '_' . bx_site_hash() . '.php';
+        $iLanguage = (int)BxDolLanguages::getInstance()->getCurrentLangId();
+        return $this->getPrefix('cache_item') . $iId . (bx_is_mobile() ? '_m' : '') . '_r' . bx_get_device_pixel_ratio() . (!empty($sPostfix) ? '_' . $sPostfix : '') . '_l' . $iLanguage . '_' . bx_site_hash() . '.php';
     }
 
     public function getCacheItemKeys($iId, $sPostfix = '')
     {
         $aVariants = ['_r1', '_r2', '_m_r1', '_m_r2'];
 
-        return array_map(function($sValue) use ($iId, $sPostfix) {
-            return $this->getPrefix('cache_item') . $iId . $sValue . (!empty($sPostfix) ? '_' . $sPostfix : '') . '_' . bx_site_hash() . '.php';
-        }, $aVariants);
+        // Invalidate disabled languages too, so re-enabling one cannot restore old text.
+        static $aLanguages;
+        $aLanguages ??= array_keys(BxDolLanguages::getInstance()->getLanguages(true));
+        $aKeys = [];
+        foreach ($aVariants as $sVariant) {
+            $sPrefix = $this->getPrefix('cache_item') . $iId . $sVariant . (!empty($sPostfix) ? '_' . $sPostfix : '');
+            foreach ($aLanguages as $iLanguage)
+                $aKeys[] = $sPrefix . '_l' . (int)$iLanguage . '_' . bx_site_hash() . '.php';
+        }
+        return $aKeys;
     }
 
     public function getCacheHotKey()

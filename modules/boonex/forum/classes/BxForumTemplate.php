@@ -236,6 +236,7 @@ class BxForumTemplate extends BxBaseModTextTemplate
         $oProfileAuthor = BxDolProfile::getInstanceMagic((int)($aRow[$CNF['FIELD_AUTHOR']] ?? 0));
         $sAuthorAvatar = $oProfileAuthor->getUnit(0, ['template' => ['name' => 'unit_wo_info', 'size' => 'thumb']]);
 
+        $aRow = BxDolContentTranslation::display($this->_oModule, $aRow);
         $sRawTitle = (string)($aRow[$CNF['FIELD_TITLE']] ?? '');
         $sTitleText = $sRawTitle !== '' ? $sRawTitle : _t('_Empty');
         $sTitle = $sRawTitle !== '' ? bx_process_output($sRawTitle) : _t('_Empty');

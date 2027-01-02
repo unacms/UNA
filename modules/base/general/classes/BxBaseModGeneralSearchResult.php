@@ -568,11 +568,18 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
         return str_replace('_', '-', $this->aCurrent['name'] . '-search-result-block-' . $this->_sMode);
     }
 
+    protected function _displaySearchUnits($aData)
+    {
+        BxDolContentTranslation::primeRows($this->getMain(), $aData);
+        return parent::_displaySearchUnits($aData);
+    }
+
     function decodeDataAPI($a, $sMethod = 'getDataAPI')
     {
         if(!is_array($a))
             return $a;
 
+        BxDolContentTranslation::primeRows($this->oModule, $a);
         $bExtendedUnits = getParam('sys_api_extended_units') == 'on';
 
         foreach($a as $i => $r)

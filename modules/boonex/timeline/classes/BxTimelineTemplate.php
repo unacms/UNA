@@ -1223,7 +1223,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $iEventId = (int)$aEvent[$CNF['FIELD_ID']];
         $iViewerId = isset($aBrowseParams['viewer_id']) ? (int)$aBrowseParams['viewer_id'] : bx_get_logged_profile_id();
 
-        $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId);
+        $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId) . '_' . bx_lang_name();
         if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItems)) {
             if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItemsData))
                 $aEvent = self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey];

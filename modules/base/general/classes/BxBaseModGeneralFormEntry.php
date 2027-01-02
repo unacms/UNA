@@ -18,6 +18,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         
     protected $MODULE;
 
+    protected $_oTranslationEditor;
     protected $_oModule;
 
     protected $_aMetatagsFieldsWithKeywords = array();
@@ -451,6 +452,16 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                 $aValues[$CNF['FIELD_AUTHOR']] = bx_get_logged_profile_id();
         }
 
+        if ($this->_oTranslationEditor) {
+            $this->_oTranslationEditor->clearInputs($this);
+            $this->_oTranslationEditor = null;
+        }
+
+        if ($this->_iContentId && !empty($CNF['TRANSLATABLE_FIELDS']) && $this->_isModeEdit()) {
+            $this->_oTranslationEditor = new BxDolContentTranslationEditor($this->_oModule, $this->_iContentId);
+            $this->_oTranslationEditor->addInputs($this);
+        }
+
         parent::initChecker ($aValues, $aSpecificValues);
 
         $this->_processContextBeforeAdd();
@@ -702,6 +713,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                     ], $aAllowViewToItems);
                 }
             }
+
+            if ($this->_oTranslationEditor)
+                $mixedResult = $this->_oTranslationEditor->save($this, $iContentId, $mixedResult);
         }
 
         return $mixedResult;
@@ -847,7 +861,10 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         if (isset($aContentInfo[$CNF['FIELD_AUTHOR']]))
             BxBaseMenuProfileStats::clearCacheForProfile($aContentInfo[$CNF['FIELD_AUTHOR']]);
 
-        return parent::delete($iContentId);
+        $mixedResult = parent::delete($iContentId);
+        if ($mixedResult && !empty($CNF['TRANSLATABLE_FIELDS']))
+            BxDolContentTranslation::remove($this->_oModule, $iContentId);
+        return $mixedResult;
     }
 
     protected function _isAdmin ($iContentId = 0)

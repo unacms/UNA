@@ -37,6 +37,8 @@ class BxAlbumsTemplate extends BxBaseModTextTemplate
         if ($s = $this->checkPrivacy ($aData, $isCheckPrivateContent, $oModule))
             return $s;
 
+        $aData = BxDolContentTranslation::display($oModule, $aData);
+
         // get entry url        
         $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aData[$CNF['FIELD_ID']]));
 
