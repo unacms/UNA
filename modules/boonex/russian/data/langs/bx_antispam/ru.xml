@@ -220,6 +220,7 @@ URI DNSBL - это DNSBL, которые перечисляют доменные
     <string name="_bx_antispam_option_lasso_moderation_threshold_threat"><![CDATA[Порог угрозы (от 0 до 100)]]></string>
     <string name="_bx_antispam_option_lasso_moderation_threshold_identity_attack"><![CDATA[Порог атаки на личность (от 0 до 100)]]></string>
     <string name="_bx_antispam_option_lasso_moderation_threshold_profanity"><![CDATA[Порог ненормативной лексики (от 0 до 100)]]></string>
+    <string name="_bx_antispam_option_openai_report"><![CDATA[Отправлять заголовок и текст новых общедоступных публикаций в OpenAI для проверки. Включите отчёты для администратора выше и задайте UNA_OPENAI_MODERATION_KEY на сервере.]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_name"><![CDATA[Сообщение о размещенном вредоносном контенте]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_subject"><![CDATA[Размещен вредоносный контент]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_body"><![CDATA[{email_header}

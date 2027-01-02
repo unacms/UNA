@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_antispam_option_openai_report"><![CDATA[Send the title and text of new public entries to OpenAI for moderation reports. Enable admin reports above and set UNA_OPENAI_MODERATION_KEY on the server.]]></string_add>
+</resources>

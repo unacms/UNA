@@ -219,6 +219,7 @@ This antispam method scan submitted content for the URLs and check them if any o
     <string name="_bx_antispam_option_lasso_moderation_threshold_threat"><![CDATA[Threat threshold (0 to 100)]]></string>
     <string name="_bx_antispam_option_lasso_moderation_threshold_identity_attack"><![CDATA[Identity attack threshold (0 to 100)]]></string>
     <string name="_bx_antispam_option_lasso_moderation_threshold_profanity"><![CDATA[Profanity threshold (0 to 100)]]></string>
+    <string name="_bx_antispam_option_openai_report"><![CDATA[Send the title and text of new public entries to OpenAI for moderation reports. Enable admin reports above and set UNA_OPENAI_MODERATION_KEY on the server.]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_name"><![CDATA[Harmful content posted report message]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_subject"><![CDATA[Harmful content has been posted]]></string>
     <string name="_bx_antispam_et_lasso_moderation_report_body"><![CDATA[{email_header}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Antispam">
+    <string_add name="_bx_antispam_option_openai_report"><![CDATA[Отправлять заголовок и текст новых общедоступных публикаций в OpenAI для проверки. Включите отчёты для администратора выше и задайте UNA_OPENAI_MODERATION_KEY на сервере.]]></string_add>
+</resources>

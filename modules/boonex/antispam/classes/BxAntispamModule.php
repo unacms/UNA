@@ -274,9 +274,44 @@ class BxAntispamModule extends BxDolModule
         return $this->_oDb->setCommentStatus($iCmtId, BX_CMT_STATUS_PENDING);
     }
 
+    private function checkNewPublicEntry($sModule, $iEntry, $sAction, $oForm): bool
+    {
+        if ($sAction !== 'insert' || !$iEntry || !($oForm instanceof BxBaseModTextFormEntry)
+            || $this->_oConfig->getAntispamOption('openai_report') !== 'on'
+            || $this->_oConfig->getAntispamOption('toxicity_report') !== 'on') {
+            return false;
+        }
+
+        $sKey = getenv('UNA_OPENAI_MODERATION_KEY');
+        if (!$sKey || defined('BX_DOL_CRON_EXECUTE') || isAdmin() || $this->serviceIsIpWhitelisted()
+            || getParam('sys_lock_from_unauthenticated') || getParam('sys_maintenance_mode')
+            || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule)) {
+            return false;
+        }
+
+        $oModule = BxDolModule::getInstance($sModule);
+        return $oModule instanceof BxBaseModTextModule
+            && ($oForm->aParams['module'] ?? '') === $sModule
+            && ($oForm->aParams['object'] ?? '') === ($oModule->_oConfig->CNF['OBJECT_FORM_ENTRY'] ?? null)
+            && ($oForm->aParams['display'] ?? '') === ($oModule->_oConfig->CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'] ?? null)
+            && $this->isFlaggedPublicEntry($oModule, (int)$iEntry, $sKey);
+    }
+
+    private function isFlaggedPublicEntry(BxBaseModTextModule $oModule, int $iEntry, #[\SensitiveParameter] string $sKey): bool
+    {
+        $aEntry = $oModule->_oDb->getContentInfoById($iEntry, true);
+        if (!$aEntry) {
+            return false;
+        }
+
+        $oModeration = bx_instance('BxAntispamOpenAiModeration', [], $this->_aModule);
+        $sText = $oModeration->publicText($oModule, $aEntry);
+        return $sText !== '' && $oModeration->isFlagged($sKey, $sText) === true;
+    }
+
     public function serviceOnFormSubmitted($sModule, $iEntry, $sAction, &$oForm)
     {
-        if ($this->_bLastSubmittedFormWasToxic) {
+        if ($this->_bLastSubmittedFormWasToxic || $this->checkNewPublicEntry($sModule, $iEntry, $sAction, $oForm)) {
             $this->serviceOnToxicContentPosted($sModule, $iEntry);
         }
 

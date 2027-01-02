@@ -26,6 +26,11 @@ class BxPostsModule extends BxBaseModTextModule
         ));
     }
 
+    public function supportsPublicModeration(array $aEntry): bool
+    {
+        return true;
+    }
+
     /**
      * Entry post for Timeline module
      */

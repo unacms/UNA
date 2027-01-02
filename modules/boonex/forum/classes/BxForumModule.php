@@ -18,6 +18,18 @@ class BxForumModule extends BxBaseModTextModule
         parent::__construct($aModule);
     }
 
+    public function supportsPublicModeration(array $aEntry): bool
+    {
+        $iCategory = (int)($aEntry[$this->_oConfig->CNF['FIELD_CATEGORY']] ?? -1);
+        if ($iCategory === 0) {
+            return true;
+        }
+
+        // Only unrestricted categories, independent of who submitted the discussion.
+        $aCategory = $this->getCategories()[$iCategory] ?? null;
+        return $aCategory && empty($aCategory['visible_for_levels']);
+    }
+
     /**
      * The categories of the discussions, as the categories table has them: category id => row.
      */
