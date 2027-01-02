@@ -130,6 +130,25 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('No connect module is installed.');
     }
 
+    public function testOktaAuthorizationServerPaths(): void
+    {
+        $this->bxSetParamCache('bx_oktacon_domain', 'example.okta.com');
+        $this->bxSetParamCache('bx_oktacon_client_id', 'fixture');
+        $this->bxSetParamCache('bx_oktacon_secret', 'fixture');
+
+        foreach (['default' => '/default', 'org' => '', 'ausAb_12-c' => '/ausAb_12-c'] as $sServer => $sPath) {
+            $this->bxSetParamCache('bx_oktacon_server', $sServer);
+            $oModule = $this->bxModule('bx_oktacon');
+            $this->assertTrue($oModule->isConfigured());
+            $this->assertSame('https://example.okta.com/oauth2' . $sPath . '/v1', $oModule->_oConfig->getOAuthBaseUrl());
+        }
+
+        foreach (['', '..', 'custom/id', 'org?query', 'https://example.com'] as $sInvalid) {
+            $this->bxSetParamCache('bx_oktacon_server', $sInvalid);
+            $this->assertFalse($this->bxModule('bx_oktacon')->isConfigured());
+        }
+    }
+
     public function testDrupalLeavesTheLoginFormUntilItsUrlIsSet(): void
     {
         $this->bxSetParamCache('bx_drupal_login_url', '');

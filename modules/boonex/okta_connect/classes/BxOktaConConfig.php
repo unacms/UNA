@@ -12,6 +12,7 @@
 class BxOktaConConfig extends BxBaseModConnectConfig
 {
     public $sDomain;
+    public $sAuthorizationServer;
     public $sClientID;
     public $sSecret;
     public $sScope = 'openid profile email'; // 'okta.users.read'; 
@@ -30,6 +31,8 @@ class BxOktaConConfig extends BxBaseModConnectConfig
         $this -> bSendPasswordGenerated = false;
 
         $this -> sDomain = getParam('bx_oktacon_domain');
+        $sServer = getParam('bx_oktacon_server');
+        $this->sAuthorizationServer = $sServer === false ? 'default' : trim((string)$sServer);
         $this -> sClientID = getParam('bx_oktacon_client_id');
         $this -> sSecret = getParam('bx_oktacon_secret');
         $this -> sScope = getParam('bx_oktacon_scope');
@@ -48,6 +51,18 @@ class BxOktaConConfig extends BxBaseModConnectConfig
         bx_import('Custom', $aModule);
         $oCustom = new BxOktaConCustom($aModule);
         $oCustom->onConfig($this);
+    }
+
+    /**
+     * The organization server has no ID segment. A custom server is a single identifier, never a URL.
+     */
+    public function getOAuthBaseUrl()
+    {
+        if (!$this->sDomain || !preg_match('/^[a-zA-Z0-9_-]+$/D', $this->sAuthorizationServer))
+            return false;
+
+        $sPath = $this->sAuthorizationServer === 'org' ? '' : '/' . $this->sAuthorizationServer;
+        return 'https://' . $this->sDomain . '/oauth2' . $sPath . '/v1';
     }
 }
 

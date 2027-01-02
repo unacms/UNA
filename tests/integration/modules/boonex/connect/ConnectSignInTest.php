@@ -138,6 +138,60 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->assertIsString($this->bxModule('bx_drupal')->serviceHandleUser(['user' => []]), 'No uid: an error.');
     }
 
+    public function testOktaSignInAndLocalSignOutUseTheConfiguredServer(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxParam('sys_account_activation_2fa_enable', '');
+        $this->bxParam('bx_oktacon_remember_session', '');
+        $this->bxParam('bx_oktacon_domain', 'tenant.example.com');
+        $this->bxParam('bx_oktacon_client_id', 'fixture');
+        $this->bxParam('bx_oktacon_secret', 'fixture');
+        $this->bxParam('bx_oktacon_server', 'ausFixture');
+        $this->bxLink('bx_oktacon', $iProfileId, '00uFixture');
+        $aModule = BxDolModuleQuery::getInstance()->getModuleByName('bx_oktacon');
+        $o = new class($aModule) extends BxOktaConModule {
+            public $sStart;
+            public $aCalls = [];
+
+            protected function _redirect($sUrl, $iStatus = 302)
+            {
+                $this->sStart = $sUrl;
+            }
+
+            protected function _redirectAfterLogin($sUrl)
+            {
+                // Keep the test process alive after the real local session starts.
+                return true;
+            }
+
+            protected function requestOkta($sUrl, $aParams, $sMethod, $aHeaders)
+            {
+                $this->aCalls[] = [$sUrl, $sMethod];
+                return json_encode($sMethod === 'post'
+                    ? ['access_token' => 'fixture', 'expires_in' => 60]
+                    : ['sub' => '00uFixture']);
+            }
+        };
+        $o->_oConfig->bGetUserInfoFromIdToken = false;
+        $sBase = 'https://tenant.example.com/oauth2/ausFixture/v1';
+        $aGet = $_GET;
+        try {
+            $_GET = [];
+            $o->actionStart();
+            $this->assertStringStartsWith($sBase . '/authorize?', $o->sStart);
+            parse_str(parse_url($o->sStart, PHP_URL_QUERY), $aParams);
+            $this->assertNotEmpty($aParams['state']);
+            $_GET = ['state' => $aParams['state'], 'code' => 'fixture'];
+            $o->actionHandle();
+            $this->assertSame([[$sBase . '/token', 'post'], [$sBase . '/userinfo', 'get']], $o->aCalls);
+            $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getUserId());
+            bx_logout();
+            $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
     public function testOktaFindsMembersBySub(): void
     {
         $o = $this->bxModule('bx_oktacon');
