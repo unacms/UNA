@@ -131,7 +131,7 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $this->assertNull($oForm->genViewRowValue($aDateEndInput));
 
         // Timeline post omits date_end instead of returning 0.
-        $aTimelinePost = $oModule->serviceGetTimelinePost([
+        $aEvent = [
             'id' => 0,
             'object_id' => $iEventId,
             'owner_id' => $iAdminProfileId,
@@ -140,10 +140,14 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
             'title' => '',
             'description' => '',
             'action' => 'added',
-        ]);
+        ];
+        $aTimelinePost = $oModule->serviceGetTimelinePost($aEvent);
         $this->assertIsArray($aTimelinePost);
         $this->assertArrayHasKey('date_start', $aTimelinePost['content']);
         $this->assertArrayNotHasKey('date_end', $aTimelinePost['content']);
+
+        $iStart = (int)$aContentInfo['date_start'];
+        $this->assertTimelineDates($aTimelinePost, [$iStart]);
 
         // Unit vars leave date_end_f empty instead of formatting Unix epoch 0.
         $aUnitVars = $oModule->_oTemplate->unitVars($aContentInfo);
@@ -151,22 +155,26 @@ class EventsStartOnlyDateAndCoverTest extends BxDolIntegrationTestCase
         $this->assertSame('', $aUnitVars['date_end']);
         $this->assertSame('', $aUnitVars['date_end_f']);
 
-        // An event with neither date_start nor date_end must not crash the site timeline or unitVars.
         $oDb = BxDolDb::getInstance();
+        $iEnd = $iStart + 3600;
+        $oDb->query("UPDATE `bx_events_data` SET `date_end` = :end WHERE `id` = :id", ['end' => $iEnd, 'id' => $iEventId]);
+        $this->assertTimelineDates($oModule->serviceGetTimelinePost($aEvent), [$iStart, $iEnd]);
+
+        // An event with neither date_start nor date_end must not crash the site timeline or unitVars.
         $oDb->query("UPDATE `bx_events_data` SET `date_start` = 0, `date_end` = 0 WHERE `id` = :id", ['id' => $iEventId]);
-        $aUndatedPost = $oModule->serviceGetTimelinePost([
-            'id' => 0,
-            'object_id' => $iEventId,
-            'owner_id' => $iAdminProfileId,
-            'date' => time(),
-            'content' => '',
-            'title' => '',
-            'description' => '',
-            'action' => 'added',
-        ]);
+        $aUndatedPost = $oModule->serviceGetTimelinePost($aEvent);
+        $this->assertTimelineDates($aUndatedPost, []);
         $this->assertIsArray($aUndatedPost);
         $this->assertArrayNotHasKey('date_start', $aUndatedPost['content']);
         $this->assertArrayNotHasKey('date_end', $aUndatedPost['content']);
+    }
+
+    private function assertTimelineDates(array $aPost, array $aExpected): void
+    {
+        $sHtml = $aPost['content']['raw'] ?? '';
+        $this->assertDoesNotMatchRegularExpression('/\b(?:dtstart|dtend)\b/i', $sHtml);
+        preg_match_all('/<time\b[^>]*\bdatetime="([^"]+)"/i', $sHtml, $aMatches);
+        $this->assertSame($aExpected, array_map('strtotime', $aMatches[1]));
     }
 
     public function testEventAppIncludesDescriptionAndTimelineBlocks(): void
