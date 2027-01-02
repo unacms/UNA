@@ -70,6 +70,27 @@ class BxBaseModGeneralMenuSnippetMeta extends BxTemplMenuUnitMeta
             $this->addMarkers(array('content_id' => (int)$this->_iContentId));
     }
 
+    protected function _getMenuItemAudience($aItem)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        if (!$this->_isVisibleInContext($aItem) || empty($CNF['OBJECT_PRIVACY_VIEW']) || empty($CNF['FIELD_ALLOW_VIEW_TO']))
+            return false;
+
+        $mixedGroupId = $this->_aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] ?? null;
+        if (!$mixedGroupId)
+            return false;
+
+        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']);
+        $sTitle = $oPrivacy ? $oPrivacy->getGroupLabel($mixedGroupId) : '';
+        if ($sTitle === '')
+            return false;
+
+        if ($this->_bIsApi)
+            return $this->_getMenuItemAPI($aItem, 'text', ['title' => $sTitle]);
+
+        return $this->getUnitMetaItemText(bx_process_output($sTitle));
+    }
+
     protected function _getMenuItemAuthor($aItem)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

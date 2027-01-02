@@ -93,7 +93,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             $this->aInputs[$CNF['FIELD_PHOTO']]['ghost_template'] = '';
         }
 
-        $aPrivacyFields = $this->_getPrivacyFields();
+        $aPrivacyFields = $this->isViewMode() ? [] : $this->_getPrivacyFields();
         foreach($aPrivacyFields as $sField => $sObject)
             $this->_preparePrivacyField($sField, $sObject);
         
@@ -142,7 +142,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         if($this->isViewMode() && !$sResult)
             return $sResult;
 
-        $aPrivacyFields = $this->_getPrivacyFields();
+        $aPrivacyFields = $this->isViewMode() ? [] : $this->_getPrivacyFields();
         foreach($aPrivacyFields as $sField => $sObject)
             $this->_addCssJsPrivacyField($sField, $sObject, $bDynamicMode);
 
@@ -441,8 +441,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         }
 
         $aPrivacyFields = $this->_getPrivacyFields();
-        foreach($aPrivacyFields as $sField => $sObject)
-            $this->_preloadPrivacyField($sField, $sObject, $aValues);
+        if (!$this->isViewMode())
+            foreach ($aPrivacyFields as $sField => $sObject)
+                $this->_preloadPrivacyField($sField, $sObject, $aValues);
         
         if(isset($CNF['FIELD_AUTHOR'], $this->aInputs[$CNF['FIELD_AUTHOR']])) {
             if (isset($aValues[$CNF['FIELD_AUTHOR']]) && $aValues[$CNF['FIELD_AUTHOR']])
@@ -452,6 +453,12 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         }
 
         parent::initChecker ($aValues, $aSpecificValues);
+
+        if ($this->isViewMode()) {
+            foreach ($aPrivacyFields as $sField => $sObject)
+                $this->_displayPrivacyField($sField, $sObject, $aValues[$sField] ?? null);
+            return;
+        }
 
         $this->_processContextBeforeAdd();
 
@@ -1124,6 +1131,24 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             return;
 
         $this->aInputs[$sField]['content'] = $oPrivacy->addCssJs($bDynamicMode) . $this->aInputs[$sField]['content'];
+    }
+
+    protected function _displayPrivacyField($sField, $sPrivacyObject, $mixedGroupId)
+    {
+        if (!isset($this->aInputs[$sField]))
+            return;
+
+        $oPrivacy = BxDolPrivacy::getObjectInstance($sPrivacyObject);
+        $sLabel = $oPrivacy ? $oPrivacy->getGroupLabel($mixedGroupId) : '';
+        if ($sLabel === '') {
+            unset($this->aInputs[$sField]);
+            return;
+        }
+
+        $aInput = &$this->aInputs[$sField];
+        $aInput['type'] = 'value';
+        $aInput['value'] = $sLabel;
+        unset($aInput['values'], $aInput['subvalue'], $aInput['checker'], $aInput['content']);
     }
 
     protected function _preparePrivacyField($sField, $sPrivacyObject)
