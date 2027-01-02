@@ -2824,6 +2824,7 @@
 	<string name="_adm_wgt_cpt_storages"><![CDATA[Storage]]></string>
 	<string name="_adm_wgt_cpt_store"><![CDATA[App Store]]></string>
         <string name="_cmt_err_not_enabled"><![CDATA[The feature is not available right now. Please try again later.]]></string>
+    <string name="_cmt_author_thread_count"><![CDATA[Comments here ({0})]]></string>
 	<string name="_cmt_block_comments_title"><![CDATA[Comments ({0})]]></string>
 	<string name="_cmt_browse_all"><![CDATA[All]]></string>
 	<string name="_cmt_browse_friends"><![CDATA[Friends]]></string>
@@ -4339,6 +4340,7 @@
     <string name="_sys_menu_item_title_public_menu"><![CDATA[Browse]]></string>
     <string name="_sys_menu_item_title_add_content"><![CDATA[Add...]]></string>
     <string name="_sys_menu_item_title_cart"><![CDATA[Shopping cart]]></string>
+    <string name="_sys_menu_item_title_cmt_author_comments"><![CDATA[Comments by this author in this thread]]></string>
     <string name="_sys_menu_item_title_cmts_administration"><![CDATA[Comments]]></string>
     <string name="_sys_menu_item_title_audit_administration"><![CDATA[Audit]]></string>
     <string name="_sys_menu_item_title_cmts_item_delete"><![CDATA[Delete]]></string>

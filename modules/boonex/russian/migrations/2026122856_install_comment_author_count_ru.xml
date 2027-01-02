@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_menu_item_title_cmt_author_comments"><![CDATA[Комментарии автора в этой ветке]]></string_add>
+    <string_add name="_cmt_author_thread_count"><![CDATA[Комментарии здесь ({0})]]></string_add>
+</resources>

@@ -2796,6 +2796,7 @@
 	<string name="_adm_wgt_cpt_storages"><![CDATA[Хранилище]]></string>
 	<string name="_adm_wgt_cpt_store"><![CDATA[Магазин приложений]]></string>
         <string name="_cmt_err_not_enabled"><![CDATA[Действие не доступно в данный момент. Пожалуйста, попробуйте позднее.]]></string>
+  <string name="_cmt_author_thread_count"><![CDATA[Комментарии здесь ({0})]]></string>
 	<string name="_cmt_block_comments_title"><![CDATA[Комментарии ({0})]]></string>
 	<string name="_cmt_browse_all"><![CDATA[Все]]></string>
 	<string name="_cmt_browse_friends"><![CDATA[Друзья]]></string>
@@ -4309,6 +4310,7 @@
     <string name="_sys_menu_item_title_public_menu"><![CDATA[Обзор]]></string>
     <string name="_sys_menu_item_title_add_content"><![CDATA[Добавить...]]></string>
     <string name="_sys_menu_item_title_cart"><![CDATA[Корзина]]></string>
+    <string name="_sys_menu_item_title_cmt_author_comments"><![CDATA[Комментарии автора в этой ветке]]></string>
     <string name="_sys_menu_item_title_cmts_administration"><![CDATA[Комментарии]]></string>
     <string name="_sys_menu_item_title_audit_administration"><![CDATA[Аудит]]></string>
     <string name="_sys_menu_item_title_cmts_item_delete"><![CDATA[Удалить]]></string>
