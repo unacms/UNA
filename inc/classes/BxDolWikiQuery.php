@@ -88,6 +88,38 @@ class BxDolWikiQuery extends BxDolDb
         return $aRow ? $aRow : false;
     }
 
+    // Choose the current translation before looking for image references. Otherwise an
+    // older revision or a different language may supply a picture no longer on the page.
+    public static function getPreviewBlocks($sObject, $iCells, $sLang, $bApi, $iGuest)
+    {
+        $sActive = $bApi ? 'active_api' : 'active';
+        return BxDolDb::getInstance()->getAll("SELECT b.`visible_for_levels`, w.`content`
+            FROM `sys_pages_blocks` b
+            JOIN `sys_pages_wiki_blocks` w ON w.`id` = (
+                SELECT v.`id` FROM `sys_pages_wiki_blocks` v
+                WHERE v.`block_id` = b.`id` AND (v.`language` = :lang OR v.`main_lang` = 1)
+                ORDER BY (v.`language` = :preferred) DESC, v.`revision` DESC LIMIT 1
+            )
+            WHERE b.`object` = :object AND b.`cell_id` BETWEEN 1 AND :cells AND b.`type` = 'wiki'
+                AND b.`$sActive` = 1 AND (b.`visible_for_levels` & :guest) <> 0 AND LOCATE('sys_wiki_files/', w.`content`) > 0
+            ORDER BY b.`cell_id`, b.`order`", [
+            'object' => $sObject, 'cells' => (int)$iCells, 'lang' => $sLang, 'preferred' => $sLang, 'guest' => $iGuest,
+        ]);
+    }
+
+    public static function getPreviewFileId($aRemoteIds)
+    {
+        if (!$aRemoteIds) {
+            return 0;
+        }
+
+        $oDb = BxDolDb::getInstance();
+        $sIds = $oDb->implode_escape($aRemoteIds);
+        return (int)$oDb->getOne("SELECT `id` FROM `sys_wiki_files`
+            WHERE `remote_id` IN ($sIds) AND `private` = 0 AND `mime_type` LIKE 'image/%' AND `mime_type` NOT LIKE 'image/svg%'
+            ORDER BY FIELD(`remote_id`, $sIds) LIMIT 1");
+    }
+
     public function getBlockLangs ($iBlockId)
     {
         return $this->getColumn("SELECT `language` FROM `{$this->_sTableBlocksWithRevisions}` WHERE `block_id` = :block GROUP BY `language`", array('block' => $iBlockId));

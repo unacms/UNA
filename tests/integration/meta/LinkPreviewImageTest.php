@@ -52,6 +52,10 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         // the transcoded copies too: the site images have no handlers which delete them with the original
         $aTranscoders = [BX_DOL_TRANSCODER_OBJ_COVER, BX_DOL_TRANSCODER_OBJ_ICON_ANDROID_SPLASH, 'bx_posts_cover'];
         foreach ($this->_aFiles as list($sStorage, $iId)) {
+            if ($sStorage === 'sys_wiki_files') {
+                BxDolStorage::getObjectInstance($sStorage)->deleteFile($iId, 0);
+                continue;
+            }
             foreach ($aTranscoders as $sTranscoder)
                 if (($oTranscoder = BxDolTranscoder::getObjectInstance($sTranscoder)) !== false)
                     $oTranscoder->onDeleteFileOrig($iId);
@@ -205,6 +209,55 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
         $aData = $this->getPageApi('home');
 
         $this->assertSame('summary_large_image', $aData['meta']['card'], 'The home page shows the site cover, not the app icon.');
+    }
+
+    public function testWikiShowsOnlyPublicImagesFromCurrentVisibleBlocks(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_wiki')) {
+            $this->markTestSkipped('Wiki is not installed.');
+        }
+
+        $oStorage = BxDolStorage::getObjectInstance('sys_wiki_files');
+        $iPrivate = $this->addImage('sys_wiki_files', 420, 300, true);
+        $iPublic = $this->addImage('sys_wiki_files', 960, 540, false);
+        $sPrivate = $oStorage->getFile($iPrivate)['remote_id'];
+        $sPublic = $oStorage->getFile($iPublic)['remote_id'];
+        $sExpected = $oStorage->getFileUrlById($iPublic);
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `sys_pages_blocks` SET `object` = 'bx_wiki_home', `module` = 'bx_wiki', `type` = 'wiki',
+            `cell_id` = 2, `order` = -1, `active` = 1, `active_api` = 1, `visible_for_levels` = 2147483647,
+            `title_system` = '', `title` = '', `icon` = '', `header_icon` = '', `content` = '', `text` = '', `text_updated` = 0, `help` = '', `config_api` = ''");
+        $iBlock = (int)$oDb->lastId();
+        try {
+            $sContent = "![Private](sys_wiki_files/$sPrivate)\n\n![Photo](sys_wiki_files/$sPublic)";
+            $oDb->query("INSERT INTO `sys_pages_wiki_blocks` SET `block_id` = :id, `language` = :language, `revision` = 1,
+                `main_lang` = 1, `profile_id` = 0, `content` = :content, `unsafe` = 0, `notes` = '', `added` = 1",
+                ['id' => $iBlock, 'language' => bx_lang_name(), 'content' => $sContent]);
+            $this->assertSame($sExpected, $this->getPageApi('wiki-home')['image']);
+            $this->assertNotEmpty(BxDolWikiQuery::getPreviewBlocks('bx_wiki_home', 2, 'zz', true, 1), 'Fall back to the main language.');
+
+            $oDb->query('UPDATE `sys_pages_blocks` SET `active_api` = 0 WHERE `id` = :id', ['id' => $iBlock]);
+            $sDefault = $this->getPageApi('wiki-home')['image'];
+            $this->assertNotSame($sExpected, $sDefault);
+            unset($_GET['api'], $GLOBALS['bxDolClasses']['BxDolPage!bx_wiki_home']);
+            $oTemplate = BxDolTemplate::getInstance();
+            $oTemplate->resetPageMeta();
+            $oPage = BxDolPage::getObjectInstanceByURI('wiki-home');
+            (new ReflectionMethod($oPage, '_addSysTemplateVars'))->invoke($oPage);
+            $this->assertStringContainsString('<meta property="og:image" content="' . $sExpected . '" />', $oTemplate->getMetaInfo());
+
+            $oDb->query('UPDATE `sys_pages_blocks` SET `active_api` = 1, `visible_for_levels` = 0 WHERE `id` = :id', ['id' => $iBlock]);
+            $this->assertSame($sDefault, $this->getPageApi('wiki-home')['image']);
+            $oDb->query('UPDATE `sys_pages_blocks` SET `visible_for_levels` = 2147483647 WHERE `id` = :id', ['id' => $iBlock]);
+            $oDb->query("INSERT INTO `sys_pages_wiki_blocks` SET `block_id` = :id, `language` = :language, `revision` = 2,
+                `main_lang` = 1, `profile_id` = 0, `content` = :content, `unsafe` = 0, `notes` = '', `added` = 2",
+                ['id' => $iBlock, 'language' => bx_lang_name(), 'content' => "`![Example](sys_wiki_files/$sPublic)`\n\n![Private](sys_wiki_files/$sPrivate)"]);
+            $this->assertSame($sDefault, $this->getPageApi('wiki-home')['image']);
+        } finally {
+            $oDb->query('DELETE FROM `sys_pages_wiki_blocks` WHERE `block_id` = :id', ['id' => $iBlock]);
+            $oDb->query('DELETE FROM `sys_pages_blocks` WHERE `id` = :id', ['id' => $iBlock]);
+            unset($GLOBALS['bxDolClasses']['BxDolPage!bx_wiki_home'], $GLOBALS['bxDolClasses']['BxDolWiki!bx_wiki']);
+        }
     }
 
     public function testPostShowsItsCoverInHeadAndApi(): void
