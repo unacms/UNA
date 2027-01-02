@@ -9,6 +9,19 @@
             <a class="bx-btn bx-btn-small flex-none" href="__action_url__">__action_title__</a>
         </bx_if:show_action>
     </div>
+    <bx_if:show_upcoming>
+        <div class="bx-pms-upcoming">
+            <div class="font-semibold">__title__</div>
+            <ol class="flex flex-col gap-2 mt-2 p-0 list-none">
+                <bx_repeat:periods>
+                    <li>
+                        <div class="text-sm font-medium">__name__</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">__start__ &ndash; __end__</div>
+                    </li>
+                </bx_repeat:periods>
+            </ol>
+        </div>
+    </bx_if:show_upcoming>
     <ul class="bx-pms-stats flex flex-col gap-3 m-0 p-0 list-none">
         <bx_repeat:stat_items>
             <li class="bx-pms-stat-item">

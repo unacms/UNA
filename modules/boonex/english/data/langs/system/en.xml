@@ -5852,6 +5852,7 @@
     <string name="_sys_membership_stats_see_plans"><![CDATA[See memberships]]></string>
     <string name="_sys_membership_stats_unlimited"><![CDATA[Unlimited]]></string>
     <string name="_sys_membership_stats_until"><![CDATA[Active until {0}]]></string>
+    <string name="_sys_membership_stats_upcoming"><![CDATA[Upcoming memberships]]></string>
     <string name="_sys_membership_stats_used"><![CDATA[{0} used]]></string>
     <string name="_favorite_popup_title_do"><![CDATA[Add to favorites]]></string>
     <string name="_favorite_popup_title_edit_list"><![CDATA[Edit list]]></string>

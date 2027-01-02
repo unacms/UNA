@@ -277,6 +277,18 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
         return $this->fromMemory(self::getLevelCurrentKey($iProfileId, $iTime), 'getRow', $sSql);
     }
 
+    /** Scheduled periods only. Keep payment identifiers out of the dashboard. */
+    public function getUpcomingLevels($iProfileId)
+    {
+        return $this->getAll("SELECT m.IDLevel AS id, l.Name AS name,
+                UNIX_TIMESTAMP(m.DateStarts) AS date_starts, UNIX_TIMESTAMP(m.DateExpires) AS date_expires
+            FROM `sys_acl_levels_members` AS m
+            INNER JOIN `sys_acl_levels` AS l ON l.ID = m.IDLevel
+            WHERE m.IDMember = :profile AND m.DateStarts > NOW()
+                AND (m.DateExpires IS NULL OR m.DateExpires > m.DateStarts)
+            ORDER BY m.DateStarts, m.IDLevel", ['profile' => (int)$iProfileId]);
+    }
+
     /**
      * The memory key getLevelCurrent keeps a profile's level for a moment of time under.
      */
