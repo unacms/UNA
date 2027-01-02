@@ -122,6 +122,7 @@ function DefaultFeedUnit({ data, compact = false }) {
             });
             return;
         }
+        if (!url) return;
         const url2 = (url.startsWith('/') ? url.slice(1) : url) + (initFormData?.cmt_id > 0 ? '#cmt_id=' + initFormData?.cmt_id : '#cmts');
         // #cmts (scroll + focus the comment form) is only for the click, not for reopening after reload
         openModalByUrl(url2, isFeedModalHash() ? getFeedModalHistoryUrl(url2.replace(/#cmts$/, '')) : '');
