@@ -14,9 +14,9 @@ Only accounts with a confirmed address, newsletter consent and an active system 
 
 ## Delivery and testing
 
-Review both letters in Studio's email templates before enabling them. Keep the standard footer with the `{unsubscribe}` marker. An invalid template stops the run before that event is claimed. The English and Russian templates use the recipient's language.
+Review both letters in Studio's email templates before enabling them. Keep the standard footer with the `{unsubscribe}` marker. An invalid template stops its rule before the event is claimed. The other rule still runs and cron reports the failure. The English and Russian templates use the recipient's language.
 
-The module uses UNA's email queue. Each new letter is bound to its original account. A changed address, missing account, lock, loss of confirmation or withdrawal of newsletter consent before dispatch cancels that letter. Turning a rule off stops new scheduling. It leaves already queued letters in the queue. The queue accepts one address per letter, up to its 64-character column limit.
+The module uses UNA's email queue. Each new letter is bound to its original account. A changed address, missing account, suspended or missing system profile, lock, loss of confirmation or withdrawal of newsletter consent before dispatch cancels that letter. Turning a rule off stops new scheduling. It leaves already queued letters in the queue. The queue accepts one address per letter, up to its 64-character column limit.
 
 The module stores the last timestamp and account ID per rule. A conditional update claims each event before queue insertion, even when workers overlap. This favors avoiding duplicates. An interruption after the claim can lose that letter. A failed insertion raises a cron error. Check the queue and cron log before any manual resend.
 

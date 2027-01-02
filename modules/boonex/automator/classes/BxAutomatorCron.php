@@ -14,9 +14,18 @@ class BxAutomatorCron extends BxDolCron
 
         $oDb = BxDolModule::getInstance('bx_automator')->_oDb;
         $iLimit = min(100, max(1, (int)getParam('bx_automator_batch')));
+        $oFailure = null;
         foreach (['welcome', 'inactive'] as $sRule) {
-            $iDays = (int)getParam('bx_automator_' . $sRule);
-            $this->runRule($oDb, $sRule, $iDays, $iLimit, time());
+            try {
+                $iDays = (int)getParam('bx_automator_' . $sRule);
+                $this->runRule($oDb, $sRule, $iDays, $iLimit, time());
+            } catch (Throwable $oError) {
+                $oFailure ??= $oError;
+            }
+        }
+        // Give each rule a turn and still report failure to the cron monitor.
+        if ($oFailure) {
+            throw $oFailure;
         }
     }
 

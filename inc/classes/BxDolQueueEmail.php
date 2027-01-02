@@ -85,6 +85,11 @@ class BxDolQueueEmail extends BxDolQueue implements iBxDolSingleton
                 || !$aAccount['receive_news'] || $aAccount['locked']) {
                 return true;
             }
+            $iAccount = (int)$aParams['subscriber'];
+            $aProfile = BxDolProfileQuery::getInstance()->getProfileByContentTypeAccount($iAccount, 'system', $iAccount);
+            if (!$aProfile || $aProfile['status'] !== BX_PROFILE_STATUS_ACTIVE) {
+                return true;
+            }
             $aParams = $aParams['args'];
         }
 

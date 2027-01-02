@@ -75,6 +75,28 @@ class AutomatorTest extends BxDolIntegrationTestCase
             $this->db->implode_escape(array_values($this->accounts)) . ") ORDER BY `id`");
     }
 
+    public function testRuleFailureStillRunsTheOtherRuleAndFailsTheJob(): void
+    {
+        $cron = new class extends BxAutomatorCron {
+            public array $runs = [];
+
+            protected function runRule($oDb, $sRule, $iDays, $iLimit, $iNow)
+            {
+                $this->runs[] = $sRule;
+                if ($sRule === 'welcome') {
+                    throw new RuntimeException('Invalid welcome template');
+                }
+            }
+        };
+        try {
+            $cron->processing();
+            $this->fail('Cron must report the failed rule.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Invalid welcome template', $error->getMessage());
+        }
+        $this->assertSame(['welcome', 'inactive'], $cron->runs);
+    }
+
     public function testTiedEventsRespectBatchAndCannotBeClaimedTwice(): void
     {
         $first = $this->account();

@@ -30,6 +30,10 @@ class SubscriberQueueTest extends BxDolAccountMailTestCase
             $this->assertStringContainsString('href=', $messages[$before]['body']);
 
             // The queue removes these cancelled items instead of retrying them forever.
+            $db->query("UPDATE `sys_profiles` SET `status` = 'suspended' WHERE `account_id` = :id AND `type` = 'system'", ['id' => $id]);
+            $this->assertTrue($this->bxCallProtected($queue, '_send', $email, $subject, 'News', $params));
+            $this->assertCount($before + 1, $this->bxMailsTo($email), 'Suspension must also stop already queued mail.');
+            $db->query("UPDATE `sys_profiles` SET `status` = 'active' WHERE `account_id` = :id AND `type` = 'system'", ['id' => $id]);
             $other = 'other-' . $email;
             $this->assertTrue($this->bxCallProtected($queue, '_send', $other, $subject, 'News', $params));
             $this->assertEmpty($this->bxMailsTo($other));
