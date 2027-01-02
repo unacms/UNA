@@ -37,6 +37,57 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
         $this->sEtcContent = '<pre id="etc_content">' . _t('_adm_pgt_txt_et_c_content') . '</pre>';
     }
 
+    protected function downloadLanguage($sId)
+    {
+        if (!is_string($sId) || !ctype_digit($sId) || !extension_loaded('xmlwriter')) {
+            return;
+        }
+
+        $aLanguage = [];
+        $this->oDb->getLanguagesBy(['type' => 'by_id', 'value' => (int)$sId], $aLanguage, false);
+        if (empty($aLanguage)) {
+            return;
+        }
+
+        $sName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $aLanguage['name']);
+        header('Content-Type: application/xml; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="language-' . $sName . '.xml"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        foreach ($this->languageXml($aLanguage, $this->oDb->getExportStrings($aLanguage['id'])) as $sChunk) {
+            echo $sChunk;
+        }
+        exit;
+    }
+
+    // XMLWriter escapes markup. XML 1.0 also excludes certain control characters.
+    private function xmlText($sValue)
+    {
+        return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x{FFFE}\x{FFFF}]/u', "\u{FFFD}", (string)$sValue);
+    }
+
+    protected function languageXml($aLanguage, iterable $aStrings)
+    {
+        $oXml = new XMLWriter();
+        $oXml->openMemory();
+        $oXml->setIndent(true);
+        $oXml->startDocument('1.0', 'UTF-8');
+        $oXml->startElement('resources');
+        $oXml->writeAttribute('name', $this->xmlText($aLanguage['name']));
+        $oXml->writeAttribute('title', $this->xmlText($aLanguage['title']));
+        foreach ($aStrings as $aString) {
+            $oXml->startElement('string');
+            $oXml->writeAttribute('name', $this->xmlText($aString['name']));
+            $oXml->writeAttribute('category', $this->xmlText($aString['category']));
+            $oXml->text($this->xmlText($aString['value_text']));
+            $oXml->endElement();
+            yield $oXml->flush();
+        }
+        $oXml->endElement();
+        $oXml->endDocument();
+        yield $oXml->flush();
+    }
+
     public function checkAction()
     {
         $sAction = bx_get('pgt_action');
@@ -49,6 +100,10 @@ class BxDolStudioPolyglot extends BxTemplStudioWidget
 
         $aResult = array('code' => 1, 'message' => _t('_adm_pgt_err_cannot_process_action'));
         switch($sAction) {
+            case 'download-language':
+                $this->downloadLanguage(bx_get('pgt_value'));
+                break;
+
             case 'get-page-by-type':
                 $sValue = bx_process_input(bx_get('pgt_value'));
                 if(empty($sValue))

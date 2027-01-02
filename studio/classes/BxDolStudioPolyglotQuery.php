@@ -14,6 +14,24 @@ class BxDolStudioPolyglotQuery extends BxDolStudioLanguagesUtilsQuery
         parent::__construct();
     }
 
+    // Read only translations actually saved in this language, with no fallback to the default.
+    public function getExportStrings($iLanguage)
+    {
+        $iAfter = 0;
+        do {
+            $aRows = $this->getAll("SELECT s.`IDKey` AS id, k.`Key` AS name, c.`Name` AS category, s.`String` AS value_text
+                FROM `sys_localization_strings` s
+                INNER JOIN `sys_localization_keys` k ON k.`ID` = s.`IDKey`
+                LEFT JOIN `sys_localization_categories` c ON c.`ID` = k.`IDCategory`
+                WHERE s.`IDLanguage` = :language AND s.`IDKey` > :after_id
+                ORDER BY s.`IDKey` LIMIT 500", ['language' => $iLanguage, 'after_id' => $iAfter]);
+            foreach ($aRows as $aRow) {
+                $iAfter = (int)$aRow['id'];
+                yield $aRow;
+            }
+        } while (count($aRows) === 500);
+    }
+
     function getKeyFullInfo($iId, $iPreviewLength = 10)
     {
         $sSql = $this->prepare("SELECT
