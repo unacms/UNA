@@ -179,7 +179,7 @@ class BxHelpToursDb extends BxDolModuleDb
     public function trackTourSeen($iAccount, $iTour)
     {
         return $this->query("INSERT IGNORE INTO `bx_help_tours_track_views` (`account`, `tour`) VALUES(:account, :tour)", [
-            'account' => $iAccount, 
+            'account' => $iAccount,
             'tour' => $iTour
         ]) !== false;
     }
