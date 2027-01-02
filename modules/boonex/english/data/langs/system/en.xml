@@ -4740,6 +4740,8 @@
     <string name="_sys_menu_item_title_wiki_delete_block"><![CDATA[Delete block]]></string>
     <string name="_sys_menu_item_title_wiki_translate"><![CDATA[Translate]]></string>
     <string name="_sys_menu_item_title_wiki_history"><![CDATA[History]]></string>
+    <string name="_sys_menu_scroll_next"><![CDATA[Show next menu items]]></string>
+    <string name="_sys_menu_scroll_previous"><![CDATA[Show previous menu items]]></string>
     <string name="_sys_menu_title_favorite_list"><![CDATA[Favorite list]]></string>
     <string name="_sys_menu_set_title_sys_favorite_list"><![CDATA[Favorite list]]></string>
     <string name="_sys_menu_item_title_favorite_list_edit"><![CDATA[Edit]]></string>

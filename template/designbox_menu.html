@@ -1,3 +1,13 @@
 <div class="bx-db-menu">
+    <bx_if:scroll_previous>
+        <button type="button" hidden class="bx-db-scroll bx-btn bx-btn-small bx-btn-icon" aria-label="<bx_text_attribute:_sys_menu_scroll_previous />">
+            <i class="sys-icon chevron-left" aria-hidden="true"></i>
+        </button>
+    </bx_if:scroll_previous>
     <div class="bx-db-menu-tab bx-db-menu-tab-btn__class__ space-x-2">__content__</div>
+    <bx_if:scroll_next>
+        <button type="button" hidden class="bx-db-scroll bx-btn bx-btn-small bx-btn-icon" aria-label="<bx_text_attribute:_sys_menu_scroll_next />">
+            <i class="sys-icon chevron-right" aria-hidden="true"></i>
+        </button>
+    </bx_if:scroll_next>
 </div>

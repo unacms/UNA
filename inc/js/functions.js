@@ -3911,9 +3911,67 @@ function bx_menu_highlight_list(eList)
         });
     }) : null;
 
+    // Studio's More menus handle overflow themselves. Other block tabs keep
+    // their native scroller, with buttons only when the full row cannot fit.
+    var initScroll = function() {
+        var oBox = this;
+        var oPrev = oBox.previousElementSibling;
+        var oNext = oBox.nextElementSibling;
+        if(oBox.bxScroll || !oPrev || !oNext || !oPrev.matches('.bx-db-scroll') || !oNext.matches('.bx-db-scroll'))
+            return;
+
+        // Keep keyboard focus on the button when it reaches an edge.
+        var disable = function(oButton, bDisabled) {
+            oButton.setAttribute('aria-disabled', String(bDisabled));
+            oButton.classList.toggle('bx-btn-disabled', bDisabled);
+        };
+        var edges = function() {
+            var iOffset = Math.abs(oBox.scrollLeft);
+            disable(oPrev, iOffset < 1);
+            disable(oNext, iOffset >= oBox.scrollWidth - oBox.clientWidth - 1);
+        };
+        var update = function() {
+            if(!oBox.isConnected)
+                return;
+            // Add the buttons' widths back so widening the box can remove them.
+            var iWidth = oBox.clientWidth + oPrev.offsetWidth + oNext.offsetWidth;
+            // In an extremely narrow column leave room for the menu itself.
+            var iButton = parseFloat(getComputedStyle(oPrev).minWidth) || 0;
+            var bOverflow = iWidth > 0 && iWidth >= 3 * iButton && oBox.scrollWidth > iWidth + 1;
+            oBox.parentElement.toggleAttribute('data-bx-overflow', bOverflow);
+            oPrev.hidden = oNext.hidden = !bOverflow;
+            if(bOverflow)
+                edges();
+        };
+        var move = function() {
+            if(this.getAttribute('aria-disabled') === 'true')
+                return;
+            var iDirection = getComputedStyle(oBox).direction === 'rtl' ? -1 : 1;
+            oBox.scrollBy(iDirection * (this === oNext ? 1 : -1) * oBox.clientWidth, 0);
+        };
+
+        oPrev.addEventListener('click', move);
+        oNext.addEventListener('click', move);
+        oBox.addEventListener('scroll', edges, {passive: true});
+        var oSize = new ResizeObserver(update);
+        var observe = function() {
+            oSize.disconnect();
+            oSize.observe(oBox);
+            Array.from(oBox.children).forEach(function(oChild) { oSize.observe(oChild); });
+        };
+        observe();
+        new MutationObserver(observe).observe(oBox, {childList: true});
+        oBox.bxScroll = true;
+    };
+
     var init = function(oRoot) {
         if(!oRoot || document.body.classList.contains('bx-std'))
             return;
+
+        if(oResize) {
+            var sBoxes = '.bx-db-menu-tab:not(.bx-db-menu-tab-more-auto)';
+            $(oRoot).find(sBoxes).addBack(sBoxes).each(initScroll);
+        }
 
         $(oRoot).find(sTrackSel).addBack(sTrackSel).each(function() {
             if(this.bxSeg || !isTabTrack(this))

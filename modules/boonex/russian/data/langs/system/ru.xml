@@ -4696,6 +4696,8 @@
     <string name="_sys_menu_item_title_wiki_delete_block"><![CDATA[Удалить блок]]></string>
     <string name="_sys_menu_item_title_wiki_translate"><![CDATA[Перевести]]></string>
     <string name="_sys_menu_item_title_wiki_history"><![CDATA[История]]></string>
+    <string name="_sys_menu_scroll_next"><![CDATA[Показать следующие пункты меню]]></string>
+    <string name="_sys_menu_scroll_previous"><![CDATA[Показать предыдущие пункты меню]]></string>
     <string name="_sys_menu_dashboard_manage_tools_addon_counter1_caption_default"><![CDATA[спрятано]]></string>
     <string name="_sys_menu_dashboard_manage_tools_addon_counter1_caption_profile_default"><![CDATA[неодобрено]]></string>
     <string name="_sys_menu_dashboard_manage_tools_addon_counter2_caption_default"><![CDATA[жалоб]]></string>

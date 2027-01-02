@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_menu_scroll_previous"><![CDATA[Показать предыдущие пункты меню]]></string_add>
+    <string_add name="_sys_menu_scroll_next"><![CDATA[Показать следующие пункты меню]]></string_add>
+</resources>
