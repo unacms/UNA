@@ -211,9 +211,15 @@ class BxDolConnectionRelation extends BxTemplConnection
     /**
      * Check whether connection between Initiator and Content can be established.
      */
+    // The add action dispatches to this method, while the profile menu calls checkAllowedConnect.
+    public function checkAllowedAddConnection($iInitiator, $iContent, $isPerformAction = false, $isMutual = false, $isInvertResult = false, $isSwap = false, $isCheckExists = true)
+    {
+        return $this->checkAllowedConnect($iInitiator, $iContent, $isPerformAction, $isMutual, $isInvertResult, $isSwap, $isCheckExists);
+    }
+
     public function checkAllowedConnect($iInitiator, $iContent, $isPerformAction = false, $isMutual = false, $isInvertResult = false, $isSwap = false, $isCheckExists = true)
     {
-        if(!$this->isRelationAvailable($iInitiator, $iContent))
+        if(!self::isEnabled() || !$this->isRelationAvailable($iInitiator, $iContent))
             return _t('_sys_txt_access_denied');
 
         $mixedResult = $this->checkAllowedConnectCustom($iInitiator, $iContent, $isPerformAction, $isMutual, $isInvertResult, $isSwap, $isCheckExists);
@@ -225,10 +231,14 @@ class BxDolConnectionRelation extends BxTemplConnection
 
     /**
      * Custom check action method which can be overwritten.
-     * Currently only friends can establish relations.
+     * Keep the friendship requirement until Studio explicitly turns it off.
      */
     public function checkAllowedConnectCustom($iInitiator, $iContent, $isPerformAction = false, $isMutual = false, $isInvertResult = false, $isSwap = false, $isCheckExists = true)
     {
+        // A change of policy must not prevent ending an existing relationship.
+        if($isInvertResult || getParam('sys_relations_require_friendship') === '')
+            return CHECK_ACTION_RESULT_ALLOWED;
+
         if(!BxDolConnection::getObjectInstance('sys_profiles_friends')->isConnected($iInitiator, $iContent, true))
             return _t('_sys_txt_access_denied');
 
