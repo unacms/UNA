@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+        <string_add name="_sys_block_profile"><![CDATA[Block profile]]></string_add>
+        <string_add name="_sys_block_profile_confirm"><![CDATA[Block {0}? This removes friendship requests, friendships and follows in both directions. Unblocking won’t restore them.]]></string_add>
+    <string_add name="_sys_unblock_profile"><![CDATA[Unblock profile]]></string_add>
+    <string_add name="_sys_blocked_profile_removed"><![CDATA[Unavailable profile]]></string_add>
+    <string_add name="_sys_blocked_profiles"><![CDATA[Blocked profiles]]></string_add>
+    <string_add name="_sys_blocked_profiles_more"><![CDATA[More blocked profiles]]></string_add>
+</resources>

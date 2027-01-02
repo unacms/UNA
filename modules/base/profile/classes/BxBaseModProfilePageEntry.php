@@ -237,6 +237,9 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
 
     protected function _isAvailablePage($a)
     {
+        if ($this->_oProfile && BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), (int)$this->_oProfile->id()))
+            return false;
+
         // check if profile is active
         if(!$this->_oProfile || (!$this->_oProfile->isActive() && $this->_oProfile->id() != bx_get_logged_profile_id() && $this->_oModule->checkAllowedEditAnyEntry() !== CHECK_ACTION_RESULT_ALLOWED))
             return false;

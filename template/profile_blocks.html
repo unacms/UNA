@@ -1,0 +1,13 @@
+<div id="profile-blocks" class="flex flex-col gap-3">
+    <bx_if:error><div role="alert">__error__</div></bx_if:error>
+    <bx_repeat:profiles>
+        <form method="post" action="__url__#profile-blocks" class="flex items-center gap-3 justify-between">
+            <input type="hidden" name="block_viewer" value="__viewer__">
+            <input type="hidden" name="block_token" value="__token__">
+            <input type="hidden" name="block_target" value="__target__">
+            <span>__name__</span>
+            <button type="submit" name="profile_block_action" value="__action__" class="bx-btn">__label__</button>
+        </form>
+    </bx_repeat:profiles>
+    <bx_if:more><a href="__next__#profile-blocks"><bx_text:_sys_blocked_profiles_more /></a></bx_if:more>
+</div>

@@ -2086,6 +2086,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
     public function serviceGetInfo ($iContentId, $bSearchableFieldsOnly = true)
     {
         $aComment = $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iContentId));
+        if (!$aComment || $this->isCommentAuthorBlockingViewer($aComment))
+            return [];
+
         $this->init($aComment['cmt_object_id']);
 
         return BxDolContentInfo::formatFields($aComment);
@@ -2780,8 +2783,16 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         }
     }
 
+    protected function isCommentAuthorBlockingViewer(array $aComment): bool
+    {
+        return BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), (int)($aComment['cmt_author_id'] ?? 0));
+    }
+
     public function getDataAPI($aData, $aParams = [])
     {
+        if ($aData && $this->isCommentAuthorBlockingViewer($aData))
+            return [];
+
         $iAuthorId = (int)($aData['cmt_author_id'] ?? 0);
         $aDataApi = array_merge($aData, [
             'cmt_url' => bx_api_get_relative_url($this->getItemUrlApi($aData['cmt_id'])),

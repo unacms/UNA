@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+        <string_add name="_sys_block_profile"><![CDATA[Заблокировать профиль]]></string_add>
+        <string_add name="_sys_block_profile_confirm"><![CDATA[Заблокировать профиль {0}? Запросы в друзья, дружба и подписки в обоих направлениях будут удалены. Разблокировка их не восстановит.]]></string_add>
+  <string_add name="_sys_unblock_profile"><![CDATA[Разблокировать профиль]]></string_add>
+  <string_add name="_sys_blocked_profile_removed"><![CDATA[Недоступный профиль]]></string_add>
+  <string_add name="_sys_blocked_profiles"><![CDATA[Заблокированные профили]]></string_add>
+  <string_add name="_sys_blocked_profiles_more"><![CDATA[Другие заблокированные профили]]></string_add>
+</resources>

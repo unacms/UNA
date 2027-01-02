@@ -4823,6 +4823,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     {
         $CNF = $this->_oConfig->CNF;
 
+        $iAuthor = (int)($aEvent[$CNF['FIELD_AUTHOR']] ?? 0);
+        if (BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), $iAuthor))
+            return false;
+
         if((int)$aEvent[$CNF['FIELD_OWNER_ID']] == 0)
             return true;
 

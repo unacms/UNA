@@ -3644,6 +3644,12 @@ class BxBaseModGeneralModule extends BxDolModule
      */
     public function serviceCheckAllowedViewForProfile ($aDataEntry, $isPerformAction = false, $iProfileId = false)
     {
+        // A profile is its own identity, even when another profile created it.
+        $sAuthor = $this->_oConfig->CNF['FIELD_AUTHOR'] ?? '';
+        if (!($this instanceof BxBaseModProfileModule) && $sAuthor && !empty($aDataEntry[$sAuthor])
+            && BxDolProfile::isBlockedBy((int)($iProfileId ?: $this->_iProfileId), abs((int)$aDataEntry[$sAuthor])))
+            return _t('_sys_txt_access_denied');
+
         $mixedResult = $this->_serviceCheckAllowedViewForProfile ($aDataEntry, $isPerformAction, $iProfileId);
 
         /**

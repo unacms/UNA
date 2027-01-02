@@ -1223,6 +1223,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $iEventId = (int)$aEvent[$CNF['FIELD_ID']];
         $iViewerId = isset($aBrowseParams['viewer_id']) ? (int)$aBrowseParams['viewer_id'] : bx_get_logged_profile_id();
 
+        if (BxDolProfile::isBlockedBy((int)$iViewerId, (int)($aEvent['object_owner_id'] ?? 0)))
+            return '';
+
         $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId);
         if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItems)) {
             if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItemsData))
@@ -2617,6 +2620,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     protected function _getPostApi(&$aEvent, $aParams = [])
     {
+        if (BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), (int)$aEvent['object_owner_id']))
+            return [];
+
         $oModule = $this->getModule();
         $bViewItem = isset($aParams['view']) && $aParams['view'] == BX_TIMELINE_VIEW_ITEM;
 

@@ -77,6 +77,8 @@ class BxBaseModProfileSearchResult extends BxBaseModGeneralSearchResult
 
     protected function _setAccountConfirmationConditions($aParams)
     {
+        $this->excludeBlockedProfiles();
+
         $sConfirmationType = getParam('sys_account_confirmation_type');
         $bHideUnconfirmed = getParam('sys_account_hide_unconfirmed_accounts') == 'on';
         if($sConfirmationType == BX_ACCOUNT_CONFIRMATION_NONE || !$bHideUnconfirmed) 

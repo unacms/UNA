@@ -341,10 +341,28 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
         return true;
     }
 
+    protected function excludeBlockedProfiles()
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer)
+            return;
+
+        $aBlocked = BxDolProfileQuery::getInstance()->getBlockList($iViewer)['incoming'];
+        if ($aBlocked)
+            $this->aCurrent['restriction']['blockedAuthors'] = [
+                'value' => array_keys($aBlocked),
+                'field' => 'id',
+                'operator' => 'not in',
+                'table' => 'sys_profiles'
+            ];
+    }
+
     protected function addConditionsForAuthorStatus($CNF)
     {
         if (empty($CNF['FIELD_AUTHOR']))
             return;
+
+        $this->excludeBlockedProfiles();
 
         $this->aCurrent['restriction']['statusAuthor'] = [
             'value' => 'active',

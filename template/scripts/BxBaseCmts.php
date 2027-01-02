@@ -439,7 +439,7 @@ class BxBaseCmts extends BxDolCmts
     {
         $iUserId = $this->_getAuthorId();
         $aCmt = !is_array($mixedCmt) ? $this->getCommentRow((int)$mixedCmt) : $mixedCmt;
-        if (!$aCmt)
+        if (!$aCmt || $this->isCommentAuthorBlockingViewer($aCmt))
             return '';
 
         list($sAuthorName, $sAuthorLink, $sAuthorIcon) = $this->_getAuthorInfo($aCmt['cmt_author_id']);
@@ -579,6 +579,8 @@ class BxBaseCmts extends BxDolCmts
     function getCommentLiveSearch($mixedCmt, $aParams = array())
     {
         $aCmt = !is_array($mixedCmt) ? $this->getCommentRow((int)$mixedCmt) : $mixedCmt;
+        if (!$aCmt || $this->isCommentAuthorBlockingViewer($aCmt))
+            return '';
 
         list($sAuthorName, $sAuthorLink, $sAuthorIcon) = $this->_getAuthorInfo($aCmt['cmt_author_id']);
         $bAuthorIcon = !empty($sAuthorIcon);

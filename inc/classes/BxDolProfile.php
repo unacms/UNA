@@ -262,6 +262,46 @@ class BxDolProfile extends BxDolFactory implements iBxDolProfile
         return $aRv;
     }
 
+    // Viewing is directional. Contact and connection checks use both directions.
+    public static function isBlockedBy(int $iViewer, int $iAuthor, bool $bEither = false): bool
+    {
+        if ($iViewer <= 0 || $iAuthor <= 0 || $iViewer === $iAuthor)
+            return false;
+
+        $aBlocks = BxDolProfileQuery::getInstance()->getBlockList($iViewer);
+        return isset($aBlocks['incoming'][$iAuthor]) || ($bEither && isset($aBlocks['outgoing'][$iAuthor]));
+    }
+
+    public function canBeBlocked(): bool
+    {
+        return getLoggedId() && $this->getAccountId() && $this->getAccountId() != getLoggedId()
+            && $this->isActive() && $this->isActAsProfile()
+            && $this->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    public static function setBlock(int $iTarget, bool $bBlock): bool
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer || $iTarget <= 0 || $iTarget === $iViewer)
+            return false;
+
+        if ($bBlock && (!($oTarget = self::getInstance($iTarget)) || !$oTarget->canBeBlocked()))
+            return false;
+
+        if (!BxDolProfileQuery::getInstance()->setProfileBlock($iViewer, $iTarget, $bBlock))
+            return false;
+
+        if ($bBlock) {
+            // Remove confirmed edges and one-sided requests through their normal hooks.
+            foreach (['sys_profiles_friends', 'sys_profiles_subscriptions'] as $sObject) {
+                $oConnection = BxDolConnection::getObjectInstance($sObject);
+                $oConnection->removeConnection($iViewer, $iTarget);
+                $oConnection->removeConnection($iTarget, $iViewer);
+            }
+        }
+        return true;
+    }
+
     /**
      * Get profile id
      */

@@ -566,6 +566,17 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         // prepare participants list
         $aParticipants = $this->getParticipantsList($aParticipants, $iSender !== $this->_iProfileId);
+        if ((int)$iType === BX_IM_TYPE_PRIVATE) {
+            $aTargets = $aParticipants;
+            if ($iLotId)
+                $aTargets = array_merge($aTargets, $aPartList ?? $this->_oDb->getParticipantsList($iLotId, true, $iSender));
+            if ($iRecipient)
+                $aTargets[] = $iRecipient;
+            foreach ($aTargets as $iTarget)
+                if (BxDolProfile::isBlockedBy((int)$iSender, (int)$iTarget, true))
+                    return _t('_bx_messenger_contact_privacy_not_allowed');
+        }
+
         if (!$iLotId && empty($aParticipants) && $iType === BX_IM_TYPE_PRIVATE)
             return _t('_bx_messenger_save_part_failed');
 
@@ -2796,6 +2807,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
     public function onCheckContact($iSender, $iRecipient)
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if (BxDolProfile::isBlockedBy((int)$iSender, (int)$iRecipient, true))
+            return false;
 
         $oSenderProfile = BxDolProfile::getInstance($iSender);
         $oRecipientProfile = BxDolProfile::getInstance($iRecipient);

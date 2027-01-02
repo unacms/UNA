@@ -547,8 +547,13 @@ class BxDolCmtsQuery extends BxDolDb
 
     protected function getCommentsCheckStatus($iAuthorId, $sStatus = BX_CMT_STATUS_ACTIVE)
     {
-        if($this->_oMain->isModerator()) 
-            return '';
+        $sBlocks = '';
+        if (($iViewer = (int)bx_get_logged_profile_id()) && BxDolProfileQuery::getInstance()->getBlockList($iViewer)['incoming'])
+            $sBlocks = $this->prepareAsString(" AND NOT EXISTS (SELECT 1 FROM `sys_profile_blocks` AS `pb`
+                WHERE `pb`.`blocked`=? AND `pb`.`profile`=`{$this->_sTable}`.`cmt_author_id`)", $iViewer);
+
+        if ($this->_oMain->isModerator())
+            return $sBlocks;
 
         //--- Check viewer as comment author.
         $sWhereClause = $this->prepareAsString("`{$this->_sTable}`.`cmt_author_id`=?", $iAuthorId);
@@ -570,7 +575,7 @@ class BxDolCmtsQuery extends BxDolDb
         if(!empty($aGroups))
             $sWhereClause .= " OR `{$this->_sTable}`.`cmt_author_id` IN (" . $this->implode_escape($aGroups) . ")";
 
-        return $this->prepareAsString(" AND IF(" . $sWhereClause . ", 1, `{$this->_sTableIds}`.`status_admin`=?) ", $sStatus);
+        return $sBlocks . $this->prepareAsString(" AND IF(" . $sWhereClause . ", 1, `{$this->_sTableIds}`.`status_admin`=?) ", $sStatus);
     }
 
     function getCommentsBy($aParams = array())

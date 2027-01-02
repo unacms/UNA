@@ -1224,6 +1224,8 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
         }
 
         $aMetas = array_unique($a[1]);
+        if ($sAlertName === 'mention' && ($iViewer = bx_get_logged_profile_id()))
+            $aMetas = array_values(array_filter($aMetas, static fn($iId) => !BxDolProfile::isBlockedBy($iViewer, (int)$iId, true)));
         $aMetas = array_slice($aMetas, 0, $iMaxItems);
 
         // check if keywords/mentions were changed

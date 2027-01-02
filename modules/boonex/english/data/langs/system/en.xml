@@ -3382,6 +3382,8 @@
 
 	<string name="_sys_agents_agents_popup_edit"><![CDATA[Edit "{0}" agent]]></string>
 
+        <string name="_sys_block_profile"><![CDATA[Block profile]]></string>
+        <string name="_sys_block_profile_confirm"><![CDATA[Block {0}? This removes friendship requests, friendships and follows in both directions. Unblocking won’t restore them.]]></string>
         <string name="_sys_block_type_custom"><![CDATA[custom]]></string>
 	<string name="_sys_block_type_html"><![CDATA[html]]></string>
 	<string name="_sys_block_type_image"><![CDATA[image]]></string>
@@ -5862,4 +5864,8 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_unblock_profile"><![CDATA[Unblock profile]]></string>
+    <string name="_sys_blocked_profile_removed"><![CDATA[Unavailable profile]]></string>
+    <string name="_sys_blocked_profiles"><![CDATA[Blocked profiles]]></string>
+    <string name="_sys_blocked_profiles_more"><![CDATA[More blocked profiles]]></string>
 </resources>

@@ -3354,6 +3354,8 @@
 
 	<string name="_sys_agents_agents_popup_edit"><![CDATA[Редактирование агента "{0}"]]></string>
 
+        <string name="_sys_block_profile"><![CDATA[Заблокировать профиль]]></string>
+        <string name="_sys_block_profile_confirm"><![CDATA[Заблокировать профиль {0}? Запросы в друзья, дружба и подписки в обоих направлениях будут удалены. Разблокировка их не восстановит.]]></string>
         <string name="_sys_block_type_custom"><![CDATA[индивидуальный]]></string>
 	<string name="_sys_block_type_html"><![CDATA[html]]></string>
 	<string name="_sys_block_type_image"><![CDATA[изображение]]></string>
@@ -5773,4 +5775,8 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_unblock_profile"><![CDATA[Разблокировать профиль]]></string>
+  <string name="_sys_blocked_profile_removed"><![CDATA[Недоступный профиль]]></string>
+  <string name="_sys_blocked_profiles"><![CDATA[Заблокированные профили]]></string>
+  <string name="_sys_blocked_profiles_more"><![CDATA[Другие заблокированные профили]]></string>
 </resources>
