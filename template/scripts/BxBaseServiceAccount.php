@@ -33,6 +33,15 @@ class BxBaseServiceAccount extends BxDol
         $this->_oAccountQuery = BxDolAccountQuery::getInstance();
     }
 
+    public function serviceContextContent()
+    {
+        if(bx_is_api()) {
+            return [];
+        }
+
+        return (new BxBaseContextContent())->getCode((int)bx_get('profile_id'));
+    }
+
     /**
      * Whether an introduction tour is there for the viewer to start: the "Introduction Tour" menu items use it.
      * @param $sTour BxDolTours::HOME or BxDolTours::STUDIO

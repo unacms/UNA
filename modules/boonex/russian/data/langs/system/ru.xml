@@ -5773,4 +5773,11 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_context_review_body"><![CDATA[Новая публикация ожидает вашего одобрения. <a href="{review_url}">Проверить публикации</a>]]></string>
+  <string name="_sys_context_review_changed"><![CDATA[Публикация изменилась или больше не требует проверки.]]></string>
+  <string name="_sys_context_review_empty"><![CDATA[Нет публикаций на проверке.]]></string>
+  <string name="_sys_context_review_enable"><![CDATA[Проверять новые публикации перед размещением]]></string>
+  <string name="_sys_context_review_site"><![CDATA[Также требуется одобрение администрации сайта.]]></string>
+  <string name="_sys_context_review_subject"><![CDATA[Новая публикация на проверке]]></string>
+  <string name="_sys_context_review_title"><![CDATA[Проверка публикаций]]></string>
 </resources>

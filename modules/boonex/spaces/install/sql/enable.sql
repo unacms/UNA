@@ -744,3 +744,5 @@ INSERT INTO `sys_objects_uploader` (`object`, `active`, `override_class_name`, `
 -- CRON
 INSERT INTO `sys_cron_jobs` (`name`, `time`, `class`, `file`, `service_call`) VALUES
 ('bx_spaces_pruning', '0 0 * * *', 'BxSpacesCronPruning', 'modules/boonex/spaces/classes/BxSpacesCronPruning.php', '');
+
+INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `title`, `link`, `icon`, `visible_for_levels`, `active`, `copyable`, `order`) SELECT 'bx_spaces_view_submenu', 'bx_spaces', 'manage-context-posts', '_sys_context_review_title', '_sys_context_review_title', 'page.php?i=manage-context-posts&profile_id={profile_id}', 'list-checks', 2147483646, 1, 0, 900 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_items` WHERE `set_name` = 'bx_spaces_view_submenu' AND `name` = 'manage-context-posts');

@@ -48,6 +48,21 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             ));
     }
 
+    public function isMenuItemVisible($sObject, &$aItem, &$aContentInfo)
+    {
+        if(!parent::isMenuItemVisible($sObject, $aItem, $aContentInfo)) {
+            return false;
+        }
+
+        if($aItem['name'] != 'manage-context-posts') {
+            return true;
+        }
+
+        $iId = (int)($aContentInfo[$this->_oConfig->CNF['FIELD_ID']] ?? 0);
+        $oProfile = $iId ? BxDolProfile::getInstanceByContentAndType($iId, $this->getName()) : false;
+        return $oProfile && BxDolContextContent::canReview($oProfile->id());
+    }
+
     /**
      * Get possible recipients for start conversation form
      */

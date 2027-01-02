@@ -1,0 +1,22 @@
+<h2 class="bx-def-font-h2">__context__</h2>
+<output>__message__</output>
+<form method="post" class="bx-def-margin-sec-topbottom">
+    <input type="hidden" name="review_token" value="__token__" />
+    <input id="bx-context-require-approval" type="checkbox" name="require_approval" value="1" __checked__ />
+    <label for="bx-context-require-approval">__approval_label__</label>
+    <button class="bx-btn bx-btn-small" type="submit" name="context_action" value="configure"><bx_text:_sys_page_inplace_edit_save /></button>
+</form>
+<div>__empty__</div>
+<bx_repeat:items>
+    <article class="bx-def-padding-sec-topbottom bx-def-border-top">
+        <h3 class="bx-def-font-h3">__title__</h3>
+        <p>__summary__</p>
+        <div class="bx-def-font-grayed">__site__</div>
+        <form method="post">
+            <input type="hidden" name="review_token" value="__token__" />
+            <input type="hidden" name="review_id" value="__id__" />
+            <button type="submit" name="context_action" value="approve" class="bx-btn"><bx_text:_sys_form_manage_input_do_submit_approve /></button>
+        </form>
+    </article>
+</bx_repeat:items>
+<bx_if:next><a href="__url__"><bx_text:_sys_paginate_next /></a></bx_if:next>

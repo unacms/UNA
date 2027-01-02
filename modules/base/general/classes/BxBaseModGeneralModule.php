@@ -186,6 +186,12 @@ class BxBaseModGeneralModule extends BxDolModule
 
         if($oForm->getCleanValue('do_submit')) {
             $aResult = [];
+            $mixedReview = BxDolContextContent::siteApproval($this, $iContentId);
+            if($mixedReview !== null) {
+                echoJson($mixedReview ? ['reload' => true] : ['msg' => _t('_sys_context_review_changed')]);
+                return;
+            }
+
             if($this->_oDb->updateEntriesBy([$CNF['FIELD_STATUS_ADMIN'] => BX_BASE_MOD_GENERAL_STATUS_ACTIVE], [$CNF['FIELD_ID'] => $iContentId])) {
                 $this->checkAllowedApprove($aContentInfo, true);
 
@@ -223,6 +229,13 @@ class BxBaseModGeneralModule extends BxDolModule
 
         if(!in_array($sStatus, $aStatuses))
             return false;
+
+        if($sValue == BX_BASE_MOD_GENERAL_STATUS_ACTIVE && $sStatus == ($CNF['FIELD_STATUS_ADMIN'] ?? '')) {
+            $mixedReview = BxDolContextContent::siteApproval($this, $iId);
+            if($mixedReview !== null) {
+                return $mixedReview;
+            }
+        }
 
         if((int)$this->_oDb->updateEntriesBy([$sStatus => $sValue], [$CNF['FIELD_ID'] => $iId]) == 0)
             return false;
@@ -3945,6 +3958,10 @@ class BxBaseModGeneralModule extends BxDolModule
         if(!empty($iProfileId) && abs($aDataEntry[$CNF['FIELD_AUTHOR']]) == (int)$iProfileId)
             return CHECK_ACTION_RESULT_ALLOWED;
 
+        if($this->isContextReviewRestricted($aDataEntry, $iProfileId)) {
+            return _t('_sys_txt_access_denied');
+        }
+
         // below goes mem cached response for current page load
 
         $sCacheKey = $this->getName() . ':' . __CLASS__ . ':_checkAllowedViewForProfile:' . $aDataEntry[$CNF['FIELD_ID']] . ':' . $iProfileId;        
@@ -3970,6 +3987,15 @@ class BxBaseModGeneralModule extends BxDolModule
         return $mixedRet;
     }
     
+    // A direct view must honor a group hold even when the group's own page is public.
+    protected function isContextReviewRestricted($aEntry, $iProfileId)
+    {
+        $aConfig = $this->_oConfig->CNF;
+        return isset($aConfig['FIELD_STATUS_ADMIN']) && ($aEntry[$aConfig['FIELD_STATUS_ADMIN']] ?? '') == 'pending'
+            && BxDolContextContentQuery::getInstance()->getEntry($this->getName(), $aEntry[$aConfig['FIELD_ID']])
+            && (!$iProfileId || !$this->_isModeratorForProfile(false, $iProfileId));
+    }
+
     public function getObjectBrowse ($sMode, $aParams = false, $sClass = 'SearchResult')
     {
         $oObject = null;
