@@ -1,0 +1,13 @@
+<div class="bx-profile-completion">
+    <bx_if:progress><p class="bx-def-margin-sec-bottom">__progress__</p></bx_if:progress>
+    <ul>
+        <bx_repeat:questions>
+            <li><a class="block bx-def-padding-sec-topbottom" href="__url__">__label__</a></li>
+        </bx_repeat:questions>
+    </ul>
+    <form method="post" class="bx-def-margin-top" onsubmit="return !loadDynamicBlockAuto(this, location.href, $(this).serialize());">
+        <input type="hidden" name="dismiss_profile_completion" value="__profile_id__" />
+        <input type="hidden" name="csrf_token" value="__csrf_token__" />
+        <button type="submit" class="bx-btn bx-btn-small"><bx_text:_sys_profile_completion_dismiss /></button>
+    </form>
+</div>

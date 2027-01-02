@@ -40,6 +40,20 @@ class BxBaseServiceProfiles extends BxDol
         return $aTypes;
     }
 
+    public function serviceGetProfileCompletionModes()
+    {
+        return [
+            'required' => _t('_sys_profile_completion_required'),
+            'all' => _t('_sys_profile_completion_all'),
+            'selected' => _t('_sys_profile_completion_selected')
+        ];
+    }
+
+    public function serviceProfileCompletion()
+    {
+        return $this->_bIsApi ? '' : BxDolProfileCompletion::getBlock();
+    }
+
     public function serviceProfileAvatar ($iProfileId = 0)
     {
         if (!$iProfileId && !($iProfileId = bx_get_logged_profile_id()))

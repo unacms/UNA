@@ -808,7 +808,14 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_account_switch_to_profile_redirect', '_adm_stg_cpt_option_sys_account_switch_to_profile_redirect', 'back', 'select', 'a:3:{s:6:"module";s:6:"system";s:6:"method";s:38:"get_options_switch_to_profile_redirect";s:5:"class";s:18:"BaseServiceAccount";}', '', '', 60),
 (@iCategoryId, 'sys_account_switch_to_profile_redirect_custom', '_adm_stg_cpt_option_sys_account_switch_to_profile_redirect_custom', '', 'digit', '', '', '', 61),
 
-(@iCategoryId, 'sys_account_remember_me', '_adm_stg_cpt_option_sys_account_remember_me', 'on', 'checkbox', '', '', '', 70);
+(@iCategoryId, 'sys_account_remember_me', '_adm_stg_cpt_option_sys_account_remember_me', 'on', 'checkbox', '', '', '', 70),
+
+(@iCategoryId, 'sys_profile_completion_mode', '_adm_stg_cpt_option_sys_profile_completion_mode', 'selected', 'select', 'a:3:{s:6:"module";s:6:"system";s:6:"method";s:28:"get_profile_completion_modes";s:5:"class";s:20:"TemplServiceProfiles";}', '', '', 80),
+(@iCategoryId, 'sys_profile_completion_fields', '_adm_stg_cpt_option_sys_profile_completion_fields', 'bx_persons:picture,description', 'digit', '', '', '', 81),
+(@iCategoryId, 'sys_profile_completion_limit', '_adm_stg_cpt_option_sys_profile_completion_limit', '2', 'digit', '', '', '', 82),
+(@iCategoryId, 'sys_profile_completion_random', '_adm_stg_cpt_option_sys_profile_completion_random', '', 'checkbox', '', '', '', 83),
+(@iCategoryId, 'sys_profile_completion_delay', '_adm_stg_cpt_option_sys_profile_completion_delay', '604800', 'digit', '', '', '', 84),
+(@iCategoryId, 'sys_profile_completion_progress', '_adm_stg_cpt_option_sys_profile_completion_progress', 'on', 'checkbox', '', '', '', 85);
 --
 -- CATEGORY: ACL
 --
@@ -7032,6 +7039,10 @@ INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `
 ('', 0, 'system', '_sys_page_block_title_sys_invitations', '_sys_page_block_title_invitations', 11, 1, 0, 2147483647, 'service', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:18:"browse_invitations";s:6:"params";a:0:{}s:5:"class";s:20:"TemplServiceProfiles";}', 0, 1, 1, @iBlockOrder + 9),
 
 ('', 0, 'system', '_sys_page_block_title_sys_ai_agent', '_sys_page_block_title_ai_agent', 11, 0, 0, 2147483647, 'service', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:18:"get_block_ai_agent";s:6:"params";a:1:{i:0;i:1;}s:5:"class";s:13:"TemplServices";}', 0, 1, 1, @iBlockOrder + 10);
+
+INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `tabs`, `async`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `active`, `order`) VALUES
+('', 0, 'system', '', '_sys_page_block_title_profile_completion', 11, 0, 0, 2147483644, 'service', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:18:"profile_completion";s:6:"params";a:0:{}s:5:"class";s:20:"TemplServiceProfiles";}', 0, 1, 1, @iBlockOrder + 11),
+('sys_home', 4, 'system', '', '_sys_page_block_title_profile_completion', 11, 0, 0, 2147483644, 'service', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:18:"profile_completion";s:6:"params";a:0:{}s:5:"class";s:20:"TemplServiceProfiles";}', 1, 1, 1, 1);
 
 -- content blocks
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `tabs`, `async`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `active`, `active_api`, `order`) VALUES

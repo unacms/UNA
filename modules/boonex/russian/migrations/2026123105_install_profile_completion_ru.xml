@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_page_block_title_profile_completion"><![CDATA[Заполните профиль]]></string_add>
+    <string_add name="_sys_profile_completion_progress"><![CDATA[Профиль заполнен на {0}%]]></string_add>
+    <string_add name="_sys_profile_completion_dismiss"><![CDATA[Скрыть]]></string_add>
+    <string_add name="_sys_profile_completion_required"><![CDATA[Обязательные поля]]></string_add>
+    <string_add name="_sys_profile_completion_all"><![CDATA[Все доступные для изменения поля]]></string_add>
+    <string_add name="_sys_profile_completion_selected"><![CDATA[Выбранные поля]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_mode"><![CDATA[Подсказки для заполнения профиля]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_fields"><![CDATA[Выбранные поля профиля (имя модуля, двоеточие и имена полей через запятую)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_limit"><![CDATA[Максимальное количество подсказок для профиля (0 = без ограничений)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_random"><![CDATA[Показывать подсказки для профиля в случайном порядке]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_delay"><![CDATA[На сколько секунд скрывать подсказки для профиля после закрытия (0 = навсегда)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_profile_completion_progress"><![CDATA[Показывать процент заполнения профиля]]></string_add>
+</resources>
