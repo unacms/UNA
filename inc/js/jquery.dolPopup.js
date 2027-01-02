@@ -687,6 +687,100 @@
     };
 
 
+    // The browser sends a click for a tap, but touchend also fires after pinching and panning.
+    function closeTappedImage(e) {
+        e.stopPropagation();
+        e.data.popup.dolPopupHide();
+    }
+
+    // Reuse the gallery viewer without loading it for readers who never open a picture.
+    let imageViewerAssets;
+    function loadImageViewer() {
+        // Comments and galleries bundle the stylesheet with both PhotoSwipe scripts.
+        if (window.PhotoSwipe && window.PhotoSwipeLightbox) {
+            return;
+        }
+        if (!imageViewerAssets) {
+            const base = sUrlRoot + 'plugins_public/photo-swipe/';
+            const css = base + 'photoswipe.css';
+            const style = new Promise(function (resolve, reject) {
+                if (Array.from(document.styleSheets).some(sheet => sheet.href === css)) {
+                    resolve();
+                    return;
+                }
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = css;
+                link.onload = resolve;
+                link.onerror = function () {
+                    link.remove();
+                    reject(new Error('PhotoSwipe stylesheet unavailable'));
+                };
+                document.head.appendChild(link);
+            });
+            imageViewerAssets = Promise.all([style, window.PhotoSwipe || $.bxGetCachedScript(base + 'photoswipe.umd.min.js')]);
+        }
+        return imageViewerAssets;
+    }
+
+    let openingImage = false;
+    async function openTextImage(event) {
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+        const image = event.currentTarget;
+        if (!image.naturalWidth || image.isContentEditable || event.defaultPrevented || event.repeat || openingImage) {
+            return;
+        }
+        event.preventDefault();
+        openingImage = true;
+        try {
+            await loadImageViewer();
+            if (!image.isConnected || document.querySelector('.pswp--open')) {
+                return;
+            }
+            const viewer = new window.PhotoSwipe({
+                dataSource: [{
+                    src: image.currentSrc || image.src,
+                    width: image.naturalWidth,
+                    height: image.naturalHeight,
+                    alt: image.alt
+                }],
+                closeTitle: image.closest('[data-bx-image-viewer]').dataset.closeTitle
+            });
+            viewer.init();
+        } catch (error) {
+            imageViewerAssets = null;
+            console.warn('PhotoSwipe unavailable', error);
+        } finally {
+            openingImage = false;
+        }
+    }
+
+    function prepareTextImages(root) {
+        const selector = '[data-bx-image-viewer]';
+        $(root).find(selector).addBack(selector).find('img').each(function () {
+            // Let links, editor controls, decorative images and existing galleries keep their behavior.
+            const excluded = 'a, button, [role=button], [role=link], [onclick], [usemap], .pswp-gallery, .fr-element, .emoji, [aria-hidden=true]';
+            if (this.isContentEditable || this.matches('[role], [tabindex]') || this.closest(excluded)) {
+                return;
+            }
+            const body = this.closest('[data-bx-image-viewer]');
+            this.setAttribute('role', 'button');
+            this.tabIndex = 0;
+            this.setAttribute('aria-label', this.alt || body.dataset.bxImageViewer);
+            this.style.cursor = 'zoom-in';
+            this.addEventListener('click', openTextImage);
+            this.addEventListener('keydown', openTextImage);
+        });
+    }
+
+    $(function () {
+        prepareTextImages(document);
+        window.glOnProcessHtml = window.glOnProcessHtml || [];
+        window.glOnProcessHtml.push(prepareTextImages);
+    });
+
     $.fn.dolPopupImage = function(sUrl, sLoadingElement) {
 
         return this.each(function() {
@@ -737,15 +831,7 @@
                 // show popup
                 ePopup.dolPopup();
 
-                // hide popup upon clicking/tapping on the image
-                var fCallback = function (e) {
-                    e.stopPropagation();
-                    ePopup.dolPopupHide();
-                };
-                ePopup.find('img').on({
-                    click: fCallback,
-                    touchend: fCallback
-                });
+                ePopup.find('img').off('click.bxPopupImage').on('click.bxPopupImage', {popup: ePopup}, closeTappedImage);
 
             });
         });
