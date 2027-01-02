@@ -148,6 +148,12 @@ export const useFooterHeight = () => {
     return useHydrated() ? height : 0;
 };
 
+// The strip under the content's block in the Application layout (web, wide screens; set by app-sidebar.web.tsx), for
+// pages sized to the window in JavaScript. Styles have it as --neo-app-bottom.
+const appBottomGapAtom = atom<number>(0);
+export const useSetAppBottomGap = () => useSetAtom(appBottomGapAtom);
+export const useAppBottomGap = () => useAtomValue(appBottomGapAtom);
+
 // The informer strip's height (components/elements/informer.tsx, web), for what is fixed to the window under the
 // header (Home's side columns).
 const informerStripHeightAtom = atom<number>(0);

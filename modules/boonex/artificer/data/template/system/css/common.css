@@ -59,7 +59,7 @@ html {
     padding-top: 0;
 }
 /*
- * The header is a strip over the page with no surface of its own, 8px above and below what it holds (16px while empty); the sidebar is the page's left column under it, with the logo and its button on top,
+ * The header is a strip over the page with no surface of its own, 4px above and below what it holds (8px while empty); the sidebar is the page's left column under it, with the logo and its button on top,
  * the context switcher and the Application toolbar under them, the menus, and the member's account at the foot; the content
  * starts beside it.
  *   wide (1280px and up): expanded, --bx-sidebar-width 16rem, or narrow, 4rem with icons only (.bx-app-sidebar-narrow on .bx-main)
@@ -70,9 +70,9 @@ html {
 .bx-main.bx-pt-application {
     --bx-sidebar-width: var(--bx-sidebar-width-expanded, 16rem); /* the width the member dragged it to (js/sidebar.js), or 16rem */
     --bx-sidebar-width-narrow: 4rem;
-    --bx-sidebar-head: 3.5rem; /* the sidebar's top row: the logo and the 36px button */
-    --bx-app-header: 1rem; /* the header strip: 16px while it is empty; js/sidebar.js sets its height */
-    --bx-app-footer: 1rem; /* the footer strip, the same */
+    --bx-sidebar-head: 3.25rem; /* the sidebar's top row, as tall as the content's tabs beside it: the logo and the 36px buttons */
+    --bx-app-header: 0.5rem; /* the header strip: 8px while it is empty; js/sidebar.js sets its height */
+    --bx-app-footer: 0.5rem; /* the footer strip, the same */
 }
 /* The content between the header strip and the footer strip. */
 .bx-main.bx-pt-application .bx-main-content {
@@ -82,13 +82,13 @@ html {
     padding-top: var(--bx-app-header);
     padding-bottom: var(--bx-app-footer);
 }
-/* It is one block (pt_application.html: the blocks' fill, edge, shadow and corners), 16px from the window's sides as the strips
+/* It is one block (pt_application.html: the blocks' fill, edge, shadow and corners), 8px from the window's sides as the strips
    are from its top and bottom; wide, its left side is the sidebar's. */
 .bx-main.bx-pt-application .bx-app-content {
     flex: 1 1 auto;
     width: auto;
     min-width: 0;
-    margin: 0 1rem;
+    margin: 0 0.5rem;
 }
 /* Its footer at Page width (Designer > Settings > Footer width; pt_application.html) lines up with the page's blocks: the
    side padding of .bx-page-wrapper (px-3 md:px-4 lg:px-6) as the footer's side margins. */
@@ -145,20 +145,25 @@ html {
     gap: 0.5rem;
     padding: 0 0.875rem 0.5rem;
 }
-/* The Application toolbar's buttons (Search, Add) at the end of the logo's row: 44px, the header toolbar's size. */
+/* The Application toolbar's buttons (Search, Add) at the end of the logo's row: 36px, the small button size, with a 44px target. */
 .bx-main.bx-pt-application .bx-app-sidebar-head .bx-ti-right {
     margin: 0;
     margin-inline-start: auto;
 }
 .bx-main.bx-pt-application .bx-app-sidebar-head .bx-menu-toolbar {
     display: flex;
-    gap: 0.75rem; /* 12px between the buttons, in the row and stacked */
+    gap: 0.5rem; /* 8px between the buttons, in the row and stacked: their 44px targets meet */
     padding: 0;
 }
 .bx-main.bx-pt-application .bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
     margin: 0;
+}
+.bx-main.bx-pt-application .bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item > a::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
 }
 /* The button's link and its icon box fill the item, so the icon stays in the middle. */
 .bx-main.bx-pt-application .bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item > a,
@@ -168,6 +173,17 @@ html {
     justify-content: center;
     width: 100%;
     height: 100%;
+}
+/* The drawer's close button, at the end of the same row: the same size and target. */
+.bx-main.bx-pt-application .bx-app-sidebar-head #toggleSidebar {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+}
+.bx-main.bx-pt-application .bx-app-sidebar-head #toggleSidebar::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
 }
 /* The sidebar's edge (wide screens): an 8px handle over the line between the sidebar and the content, showing a 2px line while
    it is hovered, focused or dragged. Dragged, it sizes the sidebar; pressed, it narrows or widens it (js/sidebar.js). */
@@ -269,7 +285,7 @@ html {
     .bx-main.bx-pt-application .bx-app-sidebar-notices {
         display: flex;
     }
-    /* The window does not scroll here, so it keeps no gutter for a scrollbar: the block is 16px from its right edge. */
+    /* The window does not scroll here, so it keeps no gutter for a scrollbar: the block is 8px from its right edge. */
     html:has(.bx-main.bx-pt-application) {
         overflow: hidden;
         scrollbar-gutter: auto;
@@ -341,9 +357,9 @@ html {
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-head {
         flex-direction: column;
         justify-content: center;
-        gap: 0.5rem; /* with the mark's 44px link round its 36px: the mark, Search and Add 12px apart, as in the row */
+        gap: 0.25rem; /* with the mark's 44px link round its 36px: the mark, Search and Add 8px apart, as in the row */
         height: auto;
-        padding-top: 0.75rem;
+        padding-top: 0.25rem; /* the mark on the line of the content's tabs */
         padding-bottom: 0;
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-body {
@@ -444,7 +460,7 @@ html {
 /* Below the breakpoint: a page of the Standard layout (its header, the window scrolling the content, no footer strip) whose
    sidebar is a drawer that slides in over the page and its header. */
 @media (max-width: 1279.98px) {
-    /* The drawer's first row also holds Search, Add and its close button (44px each): the logo's mark, as the narrow sidebar
+    /* The drawer's first row also holds Search, Add and its close button (36px each): the logo's mark, as the narrow sidebar
        shows it. */
     .bx-main.bx-pt-application .bx-app-sidebar-logo:not(:has(#bx-mark)) img {
         width: var(--bx-app-logo-size) !important;

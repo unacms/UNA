@@ -39,7 +39,7 @@
             return;
 
         // The header and footer strips' heights, which the sidebar and the content start under and end above (css/common.css,
-        // --bx-app-header and --bx-app-footer): 16px while a strip is empty, more where it holds something (the header: the
+        // --bx-app-header and --bx-app-footer): 8px while a strip is empty, more where it holds something (the header: the
         // drawer's button, a guest's Log in and Join).
         [['bx-toolbar', '--bx-app-header'], ['bx-app-footer', '--bx-app-footer']].forEach(function(aStrip) {
             var oStrip = document.getElementById(aStrip[0]);

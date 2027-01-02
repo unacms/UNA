@@ -172,7 +172,10 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-tools">\s*__sys_app_context_switcher__\s*<\/div>/', $sApp);
         $this->assertTrue(strpos($sApp, '<bx_menu:sys_toolbar_application />') > strpos($sApp, '__main_logo__') && strpos($sApp, '<bx_menu:sys_toolbar_application />') < strpos($sApp, 'id="toggleSidebar"'), 'Search and Add on the logo\'s row.');
         $this->assertMatchesRegularExpression('/<div class="bx-app-sidebar-foot">\s*__sys_app_tools__\s*__sys_app_account__/', $sApp, 'Notifications and Messenger over the account.');
-        $this->assertStringContainsString(".bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item {\n    width: 2.75rem;\n    height: 2.75rem;", self::read('modules/boonex/artificer/data/template/system/css/common.css'), 'Search and Add are 44px, as the header toolbar\'s buttons and NEO\'s.');
+        $sCss = self::read('modules/boonex/artificer/data/template/system/css/common.css');
+        $this->assertStringContainsString(".bx-app-sidebar-head .bx-menu-toolbar .bx-menu-toolbar-item {\n    width: 2.25rem;\n    height: 2.25rem;", $sCss, 'Search and Add are 36px, the small button size, as NEO\'s.');
+        $this->assertStringContainsString(".bx-menu-toolbar-item > a::after {\n    content: '';\n    position: absolute;\n    inset: -0.25rem;", $sCss, 'Their targets are 44px.');
+        $this->assertStringContainsString('--bx-sidebar-head: 3.25rem;', $sCss, 'The top row is as tall as the content\'s tabs beside it, so they are on one line.');
 
         $sSql = self::read('install/sql/system.sql');
         foreach (['search', 'add-content'] as $sName)
@@ -226,7 +229,7 @@ class ApplicationSidebarTest extends BxDolTestCase
 
         $sCss = self::read('modules/boonex/artificer/data/template/system/css/common.css');
         $this->assertStringContainsString("height: 100dvh; /* the window: the content block scrolls inside it, between the strips */", $sCss);
-        $this->assertStringContainsString("    margin: 0 1rem;\n}", $sCss, '16px from the window\'s sides, as the strips are from its top and bottom.');
+        $this->assertStringContainsString("    margin: 0 0.5rem;\n}", $sCss, '8px from the window\'s sides, as the strips are from its top and bottom.');
         $this->assertStringContainsString("html:has(.bx-main.bx-pt-application) {\n        overflow: hidden;\n        scrollbar-gutter: auto;", substr($sCss, strpos($sCss, '@media (min-width: 1280px) {')), 'Wide, the window does not scroll, so no scrollbar gutter.');
         // below the breakpoint: a page of the Standard layout, the window scrolling it, no frame and no footer strip
         $sNarrow = substr($sCss, strpos($sCss, '@media (max-width: 1279.98px) {'));

@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { View } from 'app/design/view';
 import { useWindowHeight } from 'app/context/measure';
-import { useHeaderHeight, useFooterHeight } from 'app/context/jotai/layout';
+import { useAppBottomGap, useHeaderHeight, useFooterHeight } from 'app/context/jotai/layout';
 import { appSetting } from 'app/lib/util';
 import * as ResizablePanels from 'app/ui/molecules/page/resizable-panels';
 
@@ -17,7 +17,7 @@ const PanelHandler = ResizablePanels.PanelHandler as unknown as ComponentType<{
 
 /** Window height minus the page header and footer: the room a full-height chat page has. */
 export function usePageContentHeight(): number {
-    return useWindowHeight() - useHeaderHeight() - useFooterHeight();
+    return useWindowHeight() - useHeaderHeight() - useFooterHeight() - useAppBottomGap();
 }
 
 type ChatPanelsProps = {
