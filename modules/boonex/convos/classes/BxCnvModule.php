@@ -19,6 +19,8 @@ define('BX_CNV_FOLDER_TRASH', 4);
  */
 class BxCnvModule extends BxBaseModTextModule
 {
+    public const DRAFT_LIMIT = 10000;
+
     function __construct(&$aModule)
     {
         parent::__construct($aModule);
@@ -407,6 +409,93 @@ class BxCnvModule extends BxBaseModTextModule
 
         return parent::serviceEntityCreate();
     }
+
+    public function serviceEntitySharedDraft($iContentId = 0)
+    {
+        $iContentId = (int)($iContentId ?: bx_get('id'));
+        $iBlock = (int)(BxDolPage::getBlockProcessing()['id'] ?? 0);
+        if (bx_is_api() || !$iBlock || !$this->canShareDraft($iContentId))
+            return false;
+
+        return $this->_oTemplate->sharedDraft($iContentId, $iBlock);
+    }
+
+    protected function canShareDraft($iContentId)
+    {
+        if (!$iContentId || !isLogged() || !($aEntry = $this->_oDb->getContentInfoById($iContentId))
+            || CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aEntry))
+            return false;
+
+        $iFolder = (int)$this->_oDb->getConversationFolder($iContentId, bx_get_logged_profile_id());
+        if (!$iFolder || in_array($iFolder, [BX_CNV_FOLDER_DRAFTS, BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH]))
+            return false;
+
+        $oComments = BxDolCmts::getObjectInstance($this->_oConfig->CNF['OBJECT_COMMENTS'], $iContentId);
+        return $oComments && $oComments->isEnabled() && $oComments->isPostAllowed();
+    }
+
+    public function actionSharedDraft($iContentId = 0)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Allow: POST');
+            http_response_code(405);
+            return;
+        }
+
+        if (!preg_match('~^application/json(?:;|$)~i', $_SERVER['CONTENT_TYPE'] ?? '')) {
+            http_response_code(415);
+            return;
+        }
+
+        $aRequest = json_decode(file_get_contents('php://input', false, null, 0, 131072), true, 4);
+        [$iStatus, $aResponse] = $this->sharedDraftRequest((int)$iContentId, $aRequest);
+        http_response_code($iStatus);
+        echo json_encode($aResponse);
+    }
+
+    protected function sharedDraftRequest($iContentId, $aRequest)
+    {
+        $iProfile = (int)bx_get_logged_profile_id();
+        if (!$iProfile || !is_array($aRequest) || ($aRequest['profile'] ?? null) !== $iProfile
+            || !is_int($aRequest['block'] ?? null) || !is_string($aRequest['token'] ?? null))
+            return [403, []];
+        if (!BxDolForm::isCsrfTokenValid($aRequest['token'], false))
+            return [400, []];
+
+        // An open tab can outlive a Studio change, a profile switch or a removal.
+        $aBlock = $this->_oDb->getSharedDraftBlock($aRequest['block']);
+        $aCall = BxDolService::decodeServiceCall($aBlock['content'] ?? '');
+        $oAcl = BxDolAcl::getInstance();
+        if (($aCall['module'] ?? '') !== $this->getName() || $aCall['method'] !== 'entity_shared_draft'
+            || !$oAcl->isMemberLevelInSet($aBlock['visible_for_levels'])
+            || !$oAcl->isMemberLevelInSet($aBlock['page_levels']) || !$this->canShareDraft($iContentId))
+            return [403, []];
+
+        $bSave = array_key_exists('body', $aRequest) || array_key_exists('revision', $aRequest);
+        if ($bSave) {
+            $iRevision = $aRequest['revision'] ?? null;
+            $sBody = $aRequest['body'] ?? null;
+            if (!is_int($iRevision) || $iRevision < 0 || $iRevision >= 4294967295
+                || !is_string($sBody) || get_mb_len($sBody) > self::DRAFT_LIMIT || str_contains($sBody, "\0"))
+                return [422, []];
+
+            if ($this->_oDb->saveSharedDraft($iContentId, $iProfile, $iRevision, $sBody))
+                return [200, ['revision' => $iRevision + 1, 'body' => $sBody]];
+        }
+
+        $aDraft = $this->_oDb->getSharedDraft($iContentId, $iProfile);
+        if (!$aDraft)
+            return [403, []];
+        if ($bSave && $aDraft['revision'] === $iRevision)
+            return [500, []];
+        if (!$bSave && ($aRequest['since'] ?? null) === $aDraft['revision'])
+            unset($aDraft['body']);
+
+        return [$bSave ? 409 : 200, $aDraft];
+    }
+
 
     /**
      * Entry collaborators block

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Conversations">
+    <string_add name="_bx_cnv_shared_conflict"><![CDATA[Другой участник изменил тот же фрагмент. Сравните версии и выберите, какую сохранить.]]></string_add>
+    <string_add name="_bx_cnv_shared_denied"><![CDATA[Общий черновик недоступен. Перезагрузите страницу, чтобы проверить доступ.]]></string_add>
+    <string_add name="_bx_cnv_shared_failed"><![CDATA[Не удалось синхронизировать черновик. Скопируйте несохранённые изменения перед перезагрузкой.]]></string_add>
+    <string_add name="_bx_cnv_shared_help"><![CDATA[Все участники переписки могут видеть и редактировать черновик. Изменения сохраняются автоматически. Черновик не отправляется как сообщение.]]></string_add>
+    <string_add name="_bx_cnv_shared_keep"><![CDATA[Сохранить мою версию]]></string_add>
+    <string_add name="_bx_cnv_shared_latest"><![CDATA[Последняя общая версия]]></string_add>
+    <string_add name="_bx_cnv_shared_leave"><![CDATA[В черновике есть несохранённые изменения.]]></string_add>
+    <string_add name="_bx_cnv_shared_retry"><![CDATA[Повторить попытку]]></string_add>
+    <string_add name="_bx_cnv_shared_saved"><![CDATA[Сохранено]]></string_add>
+    <string_add name="_bx_cnv_shared_saving"><![CDATA[Сохранение…]]></string_add>
+    <string_add name="_bx_cnv_shared_title"><![CDATA[Общий черновик]]></string_add>
+    <string_add name="_bx_cnv_shared_updated"><![CDATA[Другой участник обновил черновик]]></string_add>
+    <string_add name="_bx_cnv_shared_use"><![CDATA[Принять общую версию]]></string_add>
+</resources>

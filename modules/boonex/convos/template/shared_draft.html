@@ -1,0 +1,19 @@
+<bx-conversation-draft data-url="__url__" data-block="__block__" data-profile="__profile__" data-token="__token__"
+    data-saving="__saving__" data-saved="__saved__" data-updated="__updated__"
+    data-denied="__denied__" data-failed="__failed__" data-leave="__leave__">
+    <details>
+        <summary class="bx-def-font-semibold"><bx_text:_bx_cnv_shared_title /></summary>
+        <p class="bx-def-font-small"><bx_text:_bx_cnv_shared_help /></p>
+        <textarea aria-label="<bx_text_attribute:_bx_cnv_shared_title />" class="bx-form-input-textarea w-full" rows="6" maxlength="__limit__" autocomplete="off" disabled></textarea>
+        <div role="status" class="bx-def-font-small"></div>
+        <div data-retry hidden><button type="button" class="bx-btn bx-btn-small"><bx_text:_bx_cnv_shared_retry /></button></div>
+        <div data-conflict hidden>
+            <p role="alert"><bx_text:_bx_cnv_shared_conflict /></p>
+            <label><bx_text:_bx_cnv_shared_latest />
+                <textarea class="bx-form-input-textarea w-full" rows="6" readonly></textarea>
+            </label>
+            <button type="button" class="bx-btn bx-btn-small" data-use><bx_text:_bx_cnv_shared_use /></button>
+            <button type="button" class="bx-btn bx-btn-small" data-keep><bx_text:_bx_cnv_shared_keep /></button>
+        </div>
+    </details>
+</bx-conversation-draft>

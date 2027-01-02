@@ -117,6 +117,19 @@
 
     <string name="_bx_cnv_read_by_all"><![CDATA[Read by all]]></string>
     <string name="_bx_cnv_see_all"><![CDATA[See all conversations...]]></string>
+    <string name="_bx_cnv_shared_conflict"><![CDATA[Someone edited the same passage. Compare both versions, then choose which to keep.]]></string>
+    <string name="_bx_cnv_shared_denied"><![CDATA[The shared draft is unavailable. Reload the page to check your access.]]></string>
+    <string name="_bx_cnv_shared_failed"><![CDATA[Cannot sync the draft. Copy any unsaved changes before reloading.]]></string>
+    <string name="_bx_cnv_shared_help"><![CDATA[Everyone in this conversation can see and edit this draft. Changes save automatically. Nothing is sent as a message.]]></string>
+    <string name="_bx_cnv_shared_keep"><![CDATA[Save my version]]></string>
+    <string name="_bx_cnv_shared_latest"><![CDATA[Latest shared version]]></string>
+    <string name="_bx_cnv_shared_leave"><![CDATA[The draft has unsaved changes.]]></string>
+    <string name="_bx_cnv_shared_retry"><![CDATA[Try again]]></string>
+    <string name="_bx_cnv_shared_saved"><![CDATA[Saved]]></string>
+    <string name="_bx_cnv_shared_saving"><![CDATA[Saving…]]></string>
+    <string name="_bx_cnv_shared_title"><![CDATA[Shared draft]]></string>
+    <string name="_bx_cnv_shared_updated"><![CDATA[Updated by another participant]]></string>
+    <string name="_bx_cnv_shared_use"><![CDATA[Use shared version]]></string>
     <string name="_bx_cnv_you_are_last_replier"><![CDATA[You are last replier]]></string>
 
     <string name="_bx_cnv_draft_saving_error"><![CDATA[The draft could not be saved. Please try again.]]></string>
