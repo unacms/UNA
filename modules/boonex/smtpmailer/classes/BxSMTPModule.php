@@ -18,123 +18,149 @@ class BxSMTPModule extends BxDolModule
 
     function serviceSend ($sRecipientEmail, $sMailSubject, $sMailBody, $sMailHeader, $sMailParameters, $isHtml, $aRecipientInfo = array(), $aCustomHeaders = array())
     {
-        $iRet = true;
+        return $this->sendMessage([
+            'email' => $sRecipientEmail, 'subject' => $sMailSubject, 'body' => $sMailBody,
+            'header' => $sMailHeader, 'params' => $sMailParameters, 'html' => $isHtml,
+            'recipient' => $aRecipientInfo, 'custom_headers' => $aCustomHeaders,
+        ], getParam('bx_smtp_on') == 'on');
+    }
+
+    protected function createMailer()
+    {
+        return new PHPMailer\PHPMailer\PHPMailer(true);
+    }
+
+    private function configureMailer($mail)
+    {
+        $mail->CharSet = 'UTF-8';
+
+        // smtp server auth or not
+        $mail->SMTPAuth = 'on' == getParam('bx_smtp_auth');
+
+        // from settings, smtp server secure ssl/tls
+        $sParamSecure = getParam('bx_smtp_secure');
+        if ('SSL' == $sParamSecure || 'TLS' == $sParamSecure) {
+
+            $mail->SMTPSecure = mb_strtolower($sParamSecure);
+
+            if ('on' == getParam('bx_smtp_allow_selfsigned')) {
+                $mail->SMTPOptions = array(
+                    'ssl' => array(
+                        'verify_peer' => false,
+                        'verify_peer_name' => false,
+                        'allow_self_signed' => true
+                    )
+                );
+            }
+        }
+
+        // from settings, smtp server
+        $sParamHost = getParam('bx_smtp_host');
+        if ($sParamHost) {
+            $mail->Host = $sParamHost;
+        }
+
+        // smtp port 25, 465
+        $sParamPort = getParam('bx_smtp_port');
+        if ((int)$sParamPort > 0) {
+            $mail->Port = $sParamPort;
+        }
+
+        // from settings, username and password of smtp server
+        if (getParam('bx_smtp_oauth_on')) {
+            $mail->AuthType = 'XOAUTH2';
+            bx_import('MailAuthorization', $this->_aModule);
+            bx_import('MailAuthorizationPHPMailer', $this->_aModule);
+            $mail->setOAuth(BxSMTPMailAuthorizationPHPMailer::getInstance([
+                'mailAddress' => getParam('bx_smtp_from_email'),
+                'clientId' => getParam('bx_smtp_oauth_client_id'),
+                'tenantId' => getParam('bx_smtp_oauth_tenant_id'),
+                'tenantName' => getParam('bx_smtp_oauth_tenant_name'),
+                'x509Cert' => getParam('bx_smtp_oauth_cert_public'),
+                'x509Key' => getParam('bx_smtp_oauth_cert_private'),
+            ]));
+        }
+        else {
+            $mail->Username = getParam ('bx_smtp_username');
+            $mail->Password = getParam ('bx_smtp_password');
+        }
+    }
+
+    private function prepareMessage($mail, $sRecipientEmail, $sMailSubject, $sMailBody, $isHtml, &$aCustomHeaders)
+    {
+        if (!isset($aCustomHeaders['From'])) {
+            $sParamSender = trim(getParam('bx_smtp_from_email'));
+            if ($sParamSender) {
+                $mail->From = $sParamSender;
+            } else {
+                $mail->From = getParam('site_email_notify');
+            }
+
+            // get site name or some other name as sender's name
+            $mail->FromName = getParam ('bx_smtp_from_name');
+        }
+
+        if (!isset($aCustomHeaders['Subject'])) {
+            $mail->Subject = $sMailSubject;
+        }
+
+        $mail->Body = $sMailBody;
+        if ($isHtml) {
+            $mail->AltBody = bx_html_to_plain_text($sMailBody);
+        }
+
+        $mail->WordWrap = 50; // set word wrap
+
+        if (getParam('bx_smtp_test_mode')) {
+            $aCustomHeaders['X-Original-To'] = $sRecipientEmail;
+            if (isset($aCustomHeaders['Subject'])) {
+                $aCustomHeaders['Subject'] = getParam('bx_smtp_test_subj') . $aCustomHeaders['Subject'];
+            } else {
+                $mail->Subject = getParam('bx_smtp_test_subj') . $mail->Subject;
+            }
+        }
+
+        $mail->AddAddress(getParam('bx_smtp_test_mode') ? getParam('bx_smtp_test_email') : $sRecipientEmail);
+
+        $mail->IsHTML((bool)$isHtml);
+    }
+
+    private function applyHeaders($mail, $aCustomHeaders)
+    {
+        foreach ($aCustomHeaders as $sHeaderName => $sHeaderValue) {
+            if ('From' != $sHeaderName) {
+                $mail->addCustomHeader($sHeaderName, $sHeaderValue);
+            } elseif (preg_match('/(.+)<(.+)>/', $sHeaderValue, $m)) {
+                $mail->setFrom($m[2], trim($m[1]), false);
+            } else {
+                $mail->setFrom($sHeaderValue, '', false);
+            }
+        }
+    }
+
+    private function sendMessage($aMessage, $bSmtp)
+    {
+        [
+            'email' => $sRecipientEmail, 'subject' => $sMailSubject, 'body' => $sMailBody,
+            'header' => $sMailHeader, 'params' => $sMailParameters, 'html' => $isHtml,
+            'recipient' => $aRecipientInfo, 'custom_headers' => $aCustomHeaders,
+        ] = $aMessage;
+
+        $iRet = false;
         $sErrorMessage = '';
 
         if ($sRecipientEmail) {
 
             try {
-
-                $mail = new PHPMailer\PHPMailer\PHPMailer(true);
-
-                if ('on' == getParam('bx_smtp_on'))
+                $mail = $this->createMailer();
+                if ($bSmtp) {
                     $mail->IsSMTP();
-                // $mail->SMTPDebug = 2;
-
-                $mail->CharSet = 'UTF-8';
-
-                // smtp server auth or not
-                $mail->SMTPAuth = 'on' == getParam('bx_smtp_auth') ? true : false;
-
-                // from settings, smtp server secure ssl/tls
-                $sParamSecure = getParam('bx_smtp_secure');
-                if ('SSL' == $sParamSecure || 'TLS' == $sParamSecure) {
-
-                    $mail->SMTPSecure = strtolower($sParamSecure);
-
-                    if ('on' == getParam('bx_smtp_allow_selfsigned')) {
-                        $mail->SMTPOptions = array(
-                            'ssl' => array(
-                                'verify_peer' => false,
-                                'verify_peer_name' => false,
-                                'allow_self_signed' => true
-                            )
-                        );
-                    }
                 }
-
-                // from settings, smtp server
-                $sParamHost = getParam('bx_smtp_host');
-                if ($sParamHost)
-                    $mail->Host = $sParamHost;
-
-                // smtp port 25, 465
-                $sParamPort = getParam('bx_smtp_port');
-                if ((int)$sParamPort > 0)
-                    $mail->Port = $sParamPort;
-
-                // from settings, username and passord of smtp server
-                if (getParam('bx_smtp_oauth_on')) {
-                    $mail->AuthType = 'XOAUTH2';
-                    bx_import('MailAuthorization', $this->_aModule);
-                    bx_import('MailAuthorizationPHPMailer', $this->_aModule);
-                    $mail->setOAuth(BxSMTPMailAuthorizationPHPMailer::getInstance([
-                        'mailAddress' => getParam('bx_smtp_from_email'),
-                        'clientId' => getParam('bx_smtp_oauth_client_id'),
-                        'tenantId' => getParam('bx_smtp_oauth_tenant_id'),
-                        'tenantName' => getParam('bx_smtp_oauth_tenant_name'),
-                        'x509Cert' => getParam('bx_smtp_oauth_cert_public'),
-                        'x509Key' => getParam('bx_smtp_oauth_cert_private'),
-                    ]));
-                }
-                else {
-                    $mail->Username = getParam ('bx_smtp_username');
-                    $mail->Password = getParam ('bx_smtp_password');
-                }
-
-                if (!isset($aCustomHeaders['From'])) {
-                    $sParamSender = trim(getParam('bx_smtp_from_email'));
-                    if ($sParamSender)
-                        $mail->From = $sParamSender;
-                    else
-                        $mail->From = getParam('site_email_notify');
-
-                    // get site name or some other name as sender's name
-                    $mail->FromName = getParam ('bx_smtp_from_name');
-                } 
-
-                if (!isset($aCustomHeaders['Subject']))
-                    $mail->Subject = $sMailSubject;
-
-                if ($isHtml) {
-                    $mail->Body = $sMailBody;
-                    $mail->AltBody = bx_html_to_plain_text($sMailBody);
-                } else {
-                    $mail->Body = $sMailBody;
-                }
-
-                $mail->WordWrap = 50; // set word wrap
-
-                if (getParam('bx_smtp_test_mode')) {
-                    $aCustomHeaders['X-Original-To'] = $sRecipientEmail;
-                    if (isset($aCustomHeaders['Subject']))
-                        $aCustomHeaders['Subject'] = getParam('bx_smtp_test_subj') . $aCustomHeaders['Subject'];
-                    else
-                        $mail->Subject = getParam('bx_smtp_test_subj') . $mail->Subject;
-                }
-
-                $mail->AddAddress(getParam('bx_smtp_test_mode') ? getParam('bx_smtp_test_email') : $sRecipientEmail);
-
-                $mail->IsHTML($isHtml ? true : false);
-
-                foreach ($aCustomHeaders as $sHeaderName => $sHeaderValue) {
-                    if ('From' == $sHeaderName) {
-                        if (preg_match('/(.+)<(.+)>/', $sHeaderValue, $m)) {
-                            $mail->setFrom($m[2], trim($m[1]), false);
-                        }
-                        else {
-                            $mail->setFrom($sHeaderValue, '', false);
-                        }
-                    } 
-                    else {
-                        $mail->addCustomHeader($sHeaderName, $sHeaderValue);
-                    }
-                }
-
-                $mail->Send();
-                
+                $this->configureMailer($mail);
+                $this->prepareMessage($mail, $sRecipientEmail, $sMailSubject, $sMailBody, $isHtml, $aCustomHeaders);
+                $this->applyHeaders($mail, $aCustomHeaders);
+                $iRet = $mail->send();
             } catch (PHPMailer\PHPMailer\Exception $e) {
-                $iRet = false;
                 $sErrorMessage = $e->getMessage();
                 $this->log("Mailer Error ($sRecipientEmail): " . $sErrorMessage);
             }
@@ -179,23 +205,39 @@ class BxSMTPModule extends BxDolModule
         return $iRet;
     }
 
-    function formTester()
+    // The test is synchronous and never enters the ordinary transport selection or queue.
+    private function sendTest($sRecipients, $sSubject, $sBody, $bHtml)
     {
-        $sMsg  = '';
-        if (isset($_POST['tester_submit']) && $_POST['tester_submit']) {
-
-            $isHTML = bx_get('html') == 'on' ? true : false;
-            $sRecipient = bx_process_pass(bx_get('recipient'));
-            $sSubj = bx_get('subject');
-            $sBody = bx_process_pass(bx_get('body'), $isHTML ? BX_DATA_HTML : BX_DATA_TEXT);
-
-            if (sendMail($sRecipient, $sSubj, $sBody, 0, array(), BX_EMAIL_SYSTEM, $isHTML ? 'html' : ''))
-                $sMsg = MsgBox(_t('_bx_smtp_send_ok'));
-            else
-                $sMsg = MsgBox(_t('_bx_smtp_send_fail'));
+        if (!$sBody) {
+            return false;
         }
 
+        $bSent = false;
+        foreach (explode(',', $sRecipients) as $sAddress) {
+            $sAddress = trim($sAddress);
+            if (!PHPMailer\PHPMailer\PHPMailer::validateAddress($sAddress)) {
+                continue;
+            }
+
+            $bOverride = null;
+            $aMessage = [
+                'email' => $sAddress, 'subject' => $sSubject, 'body' => $sBody, 'html' => $bHtml,
+                'header' => '', 'params' => '', 'recipient' => [], 'custom_headers' => [],
+                'email_type' => BX_EMAIL_SYSTEM, 'override_result' => &$bOverride,
+            ];
+            bx_alert('system', 'check_send_mail', 0, '', $aMessage);
+            if ($bOverride === null && $this->sendMessage($aMessage, true)) {
+                $bSent = true;
+            }
+        }
+
+        return $bSent;
+    }
+
+    function formTester()
+    {
         $aForm = array(
+            'params' => ['db' => ['submit_name' => 'tester_submit']],
             'form_attrs' => array(
                 'method'   => 'post',
             ),
@@ -224,7 +266,7 @@ class BxSMTPModule extends BxDolModule
                     'caption' => _t('_bx_smtp_is_html'),
                     'checked' => false,
                 ),
-                'Submit' => array(
+                'tester_submit' => array(
                     'type' => 'submit',
                     'name' => 'tester_submit',
                     'value' => _t("_Submit"),
@@ -233,6 +275,21 @@ class BxSMTPModule extends BxDolModule
         );
 
         $oForm = new BxTemplFormView($aForm);
+        $oForm->initChecker();
+        $sMsg = '';
+        if ($oForm->isSubmittedAndValid()) {
+            $bHtml = bx_get('html', 'post') == 'on';
+            $sRecipient = bx_get('recipient', 'post');
+            $sSubject = bx_get('subject', 'post');
+            $sBody = bx_get('body', 'post');
+
+            // Exercise SMTP even before the operator enables it for site mail.
+            $bSent = is_string($sRecipient) && is_string($sSubject) && is_string($sBody)
+                && $this->sendTest(bx_process_pass($sRecipient), $sSubject,
+                    bx_process_pass($sBody, $bHtml ? BX_DATA_HTML : BX_DATA_TEXT), $bHtml);
+            $sMsg = MsgBox(_t($bSent ? '_bx_smtp_send_ok' : '_bx_smtp_send_fail'));
+        }
+
         return $sMsg . $oForm->getCode();
     }
 
