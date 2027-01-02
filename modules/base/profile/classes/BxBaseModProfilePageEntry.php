@@ -29,7 +29,7 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
         $iContentId = 0;
         if ('mine' == bx_get('id')) {
             $o = BxDolProfile::getInstance();
-            if ($o && $iContentId = $o->getContentId())
+            if ($o && $o->getModule() === $this->MODULE && $iContentId = $o->getContentId())
                 $_GET['id'] = $_REQUEST['id'] = $iContentId;
         } else {
             $iContentId = bx_process_input(bx_get('id'), BX_DATA_INT);
@@ -48,20 +48,11 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
             $this->_aContentInfo = $this->_oModule->_oDb->getContentInfoById($this->_aProfileInfo['content_id']);
         }
 
-        if (!$this->_oProfile && isLogged() && !defined('BX_DOL_STUDIO_BUILDER_PAGE')) { // if no params are given, then redirect to own profile pages
-            $a = [];
-            if (isset($CNF['URI_VIEW_ENTRY']))
-                $a[$CNF['URI_VIEW_ENTRY']] = ['id', 'getContentId'];
-            if (isset($CNF['URI_VIEW_FRIENDS']))
-                $a[$CNF['URI_VIEW_FRIENDS']] = ['profile_id', 'id'];
-            if (isset($CNF['URI_VIEW_RELATIONS']))
-                $a[$CNF['URI_VIEW_RELATIONS']] = ['profile_id', 'id'];
-
-            foreach ($a as $sUri => $r) {
-                if ($this->_aObject['uri'] == $sUri && ($oProfile = BxDolProfile::getInstance()) !== false) {
-                    $this->setForceRedirect(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sUri . '&' . $r[0] . '=' . $oProfile->{$r[1]}())));
-                    return;
-                }
+        if (!$this->_oProfile && !defined('BX_DOL_STUDIO_BUILDER_PAGE') && bx_get('id') === false && bx_get('profile_id') === false) {
+            $sTarget = self::ownProfileTarget($this->MODULE, $this->_aObject['uri'], $CNF);
+            if ($sTarget) {
+                $this->setForceRedirect(bx_absolute_url(BxDolPermalinks::getInstance()->permalink($sTarget)));
+                return;
             }
         }
 
@@ -149,6 +140,41 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
 
         // set cover
         $this->_oModule->_oTemplate->setCover($this, $this->_aContentInfo);
+    }
+
+    /** A bare profile route needs an owner. Keep explicit, operator-provided destinations. */
+    protected static function hasStudioPreviewTarget($aPage)
+    {
+        $sUrl = $aPage['url'] ?? '';
+        if (!str_starts_with($sUrl, 'page.php?')) {
+            return parent::hasStudioPreviewTarget($aPage);
+        }
+
+        parse_str(parse_url($sUrl, PHP_URL_QUERY), $aQuery);
+        if (!empty($aQuery['id']) || !empty($aQuery['profile_id'])) {
+            return true;
+        }
+
+        $sModule = $aPage['module'];
+        return ($aQuery['i'] ?? '') === $aPage['uri']
+            && BxDolModuleQuery::getInstance()->isEnabledByName($sModule)
+            && self::ownProfileTarget($sModule, $aPage['uri'], BxDolModule::getInstance($sModule)->_oConfig->CNF) !== '';
+    }
+
+    private static function ownProfileTarget($sModule, $sUri, $aConfig)
+    {
+        $oProfile = isLogged() ? BxDolProfile::getInstance() : false;
+        if (!$oProfile || $oProfile->getModule() !== $sModule) {
+            return '';
+        }
+
+        $sUrl = 'page.php?i=' . $sUri;
+        if ($sUri === ($aConfig['URI_VIEW_ENTRY'] ?? null)) {
+            return $sUrl . '&id=' . $oProfile->getContentId();
+        }
+
+        $bConnections = $sUri === ($aConfig['URI_VIEW_FRIENDS'] ?? null) || $sUri === ($aConfig['URI_VIEW_RELATIONS'] ?? null);
+        return $bConnections ? $sUrl . '&profile_id=' . $oProfile->id() : '';
     }
 
     /**
