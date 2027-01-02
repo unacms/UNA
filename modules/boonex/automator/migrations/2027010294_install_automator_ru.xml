@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_automator"><![CDATA[Автоматизация рассылок]]></string_add>
+    <string_add name="_bx_automator_batch"><![CDATA[Максимальное число аккаунтов для проверки по каждому правилу раз в пять минут]]></string_add>
+    <string_add name="_bx_automator_error_batch"><![CDATA[Введите целое число от 1 до 100.]]></string_add>
+    <string_add name="_bx_automator_error_days"><![CDATA[Введите целое число дней от 0 до 9999.]]></string_add>
+    <string_add name="_bx_automator_et_inactive_body"><![CDATA[{email_header}
+<p class="bx-email-text">Загляните на <a href="{site_url}">{site_name}</a>, чтобы узнать, чем делились участники после вашего последнего визита.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_automator_et_inactive_name"><![CDATA[Напоминание после последнего входа]]></string_add>
+    <string_add name="_bx_automator_et_inactive_subject"><![CDATA[Что нового на {site_name}]]></string_add>
+    <string_add name="_bx_automator_et_welcome_body"><![CDATA[{email_header}
+<p class="bx-email-text">Спасибо за регистрацию. Загляните на <a href="{site_url}">{site_name}</a>, чтобы познакомиться с другими участниками и рассказать о себе.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_automator_et_welcome_name"><![CDATA[Приветствие после регистрации]]></string_add>
+    <string_add name="_bx_automator_et_welcome_subject"><![CDATA[Добро пожаловать на {site_name}]]></string_add>
+    <string_add name="_bx_automator_inactive"><![CDATA[Через сколько дней после последнего входа отправить напоминание (0 = отключено)]]></string_add>
+    <string_add name="_bx_automator_rules"><![CDATA[Правила для подписчиков рассылки]]></string_add>
+    <string_add name="_bx_automator_welcome"><![CDATA[Через сколько дней после регистрации отправить приветственное письмо (0 = отключено)]]></string_add>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_bx_automator"><![CDATA[Автоматизация рассылок]]></string>
+    <string name="_bx_automator_batch"><![CDATA[Максимальное число аккаунтов для проверки по каждому правилу раз в пять минут]]></string>
+    <string name="_bx_automator_error_batch"><![CDATA[Введите целое число от 1 до 100.]]></string>
+    <string name="_bx_automator_error_days"><![CDATA[Введите целое число дней от 0 до 9999.]]></string>
+    <string name="_bx_automator_et_inactive_body"><![CDATA[{email_header}
+<p class="bx-email-text">Загляните на <a href="{site_url}">{site_name}</a>, чтобы узнать, чем делились участники после вашего последнего визита.</p>
+{email_footer}]]></string>
+    <string name="_bx_automator_et_inactive_name"><![CDATA[Напоминание после последнего входа]]></string>
+    <string name="_bx_automator_et_inactive_subject"><![CDATA[Что нового на {site_name}]]></string>
+    <string name="_bx_automator_et_welcome_body"><![CDATA[{email_header}
+<p class="bx-email-text">Спасибо за регистрацию. Загляните на <a href="{site_url}">{site_name}</a>, чтобы познакомиться с другими участниками и рассказать о себе.</p>
+{email_footer}]]></string>
+    <string name="_bx_automator_et_welcome_name"><![CDATA[Приветствие после регистрации]]></string>
+    <string name="_bx_automator_et_welcome_subject"><![CDATA[Добро пожаловать на {site_name}]]></string>
+    <string name="_bx_automator_inactive"><![CDATA[Через сколько дней после последнего входа отправить напоминание (0 = отключено)]]></string>
+    <string name="_bx_automator_rules"><![CDATA[Правила для подписчиков рассылки]]></string>
+    <string name="_bx_automator_welcome"><![CDATA[Через сколько дней после регистрации отправить приветственное письмо (0 = отключено)]]></string>
+</resources>

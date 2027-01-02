@@ -42,11 +42,25 @@ class BxDolQueueEmail extends BxDolQueue implements iBxDolSingleton
      */
     public function add($sEmail, $sSubject, $sBody, $iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders)
     {
+        return $this->enqueue($sEmail, $sSubject, $sBody, [$iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders]);
+    }
+
+    // Keep the expected account separate from the profile id and template variables.
+    public function addForSubscriber($iAccount, $sEmail, $sSubject, $sBody)
+    {
+        return $this->enqueue($sEmail, $sSubject, $sBody, [
+            'subscriber' => (int)$iAccount,
+            'args' => [0, [], BX_EMAIL_MASS, 'html', false, []],
+        ]);
+    }
+
+    protected function enqueue($sEmail, $sSubject, $sBody, $aParams)
+    {
         return (int)$this->_oQuery->insertItem(array(
-        	'email' => $sEmail,
+            'email' => $sEmail,
             'subject' => $sSubject,
             'body' => $sBody,
-        	'params' => serialize(array($iRecipientID, $aPlus, $iEmailType, $sEmailFlag, $isDisableAlert, $aCustomHeaders))
+            'params' => serialize($aParams)
         )) > 0;
     }
 
@@ -63,6 +77,21 @@ class BxDolQueueEmail extends BxDolQueue implements iBxDolSingleton
             $aParams = unserialize($sParams);
         if (false === $aParams)
             return false;
+
+        if (isset($aParams['subscriber'])) {
+            $aAccount = BxDolAccountQuery::getInstance()->getInfoById($aParams['subscriber']);
+            // A cancelled message is finished. Leaving it at the front would starve the queue.
+            if (!$aAccount || $aAccount['email'] !== $sEmail || !$aAccount['email_confirmed']
+                || !$aAccount['receive_news'] || $aAccount['locked']) {
+                return true;
+            }
+            $iAccount = (int)$aParams['subscriber'];
+            $aProfile = BxDolProfileQuery::getInstance()->getProfileByContentTypeAccount($iAccount, 'system', $iAccount);
+            if (!$aProfile || $aProfile['status'] !== BX_PROFILE_STATUS_ACTIVE) {
+                return true;
+            }
+            $aParams = $aParams['args'];
+        }
 
         if(!call_user_func_array('sendMail', array_merge(array($sEmail, $sSubject, $sBody), $aParams)))
             return false;

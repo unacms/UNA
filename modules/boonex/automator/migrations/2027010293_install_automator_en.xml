@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_automator"><![CDATA[Email automation]]></string_add>
+    <string_add name="_bx_automator_batch"><![CDATA[Maximum accounts to check per rule every five minutes]]></string_add>
+    <string_add name="_bx_automator_error_batch"><![CDATA[Enter a whole number from 1 to 100.]]></string_add>
+    <string_add name="_bx_automator_error_days"><![CDATA[Enter a whole number of days from 0 to 9999.]]></string_add>
+    <string_add name="_bx_automator_et_inactive_body"><![CDATA[{email_header}
+<p class="bx-email-text">Catch up on <a href="{site_url}">{site_name}</a> and see what members have shared since your last visit.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_automator_et_inactive_name"><![CDATA[Reminder after the last sign-in]]></string_add>
+    <string_add name="_bx_automator_et_inactive_subject"><![CDATA[See what’s new on {site_name}]]></string_add>
+    <string_add name="_bx_automator_et_welcome_body"><![CDATA[{email_header}
+<p class="bx-email-text">Thanks for signing up. Visit <a href="{site_url}">{site_name}</a> to meet other members and introduce yourself.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_automator_et_welcome_name"><![CDATA[Welcome after sign-up]]></string_add>
+    <string_add name="_bx_automator_et_welcome_subject"><![CDATA[Welcome to {site_name}]]></string_add>
+    <string_add name="_bx_automator_inactive"><![CDATA[Send a reminder this many days after the last sign-in (0 = off)]]></string_add>
+    <string_add name="_bx_automator_rules"><![CDATA[Email rules for newsletter subscribers]]></string_add>
+    <string_add name="_bx_automator_welcome"><![CDATA[Send a welcome email this many days after sign-up (0 = off)]]></string_add>
+</resources>
