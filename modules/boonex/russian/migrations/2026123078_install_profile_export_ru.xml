@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_profile_export_all"><![CDATA[Экспортировать все профили]]></string_add>
+    <string_add name="_sys_profile_export_selected"><![CDATA[Экспортировать выбранные профили]]></string_add>
+    <string_add name="_sys_profile_export_profile"><![CDATA[Поля профиля]]></string_add>
+    <string_add name="_sys_profile_export_account"><![CDATA[Поля аккаунта]]></string_add>
+    <string_add name="_sys_profile_export_download"><![CDATA[Скачать CSV]]></string_add>
+    <string_add name="_sys_profile_export_empty"><![CDATA[Выберите хотя бы одно поле.]]></string_add>
+</resources>

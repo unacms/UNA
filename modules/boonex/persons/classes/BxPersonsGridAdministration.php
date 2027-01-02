@@ -11,6 +11,8 @@
 
 class BxPersonsGridAdministration extends BxBaseModProfileGridAdministration
 {
+    use BxBaseModProfileGridExport;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
     	$this->MODULE = 'bx_persons';

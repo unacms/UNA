@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_profile_export_all"><![CDATA[Export all profiles]]></string_add>
+    <string_add name="_sys_profile_export_selected"><![CDATA[Export selected profiles]]></string_add>
+    <string_add name="_sys_profile_export_profile"><![CDATA[Profile fields]]></string_add>
+    <string_add name="_sys_profile_export_account"><![CDATA[Account fields]]></string_add>
+    <string_add name="_sys_profile_export_download"><![CDATA[Download CSV]]></string_add>
+    <string_add name="_sys_profile_export_empty"><![CDATA[Select at least one field.]]></string_add>
+</resources>

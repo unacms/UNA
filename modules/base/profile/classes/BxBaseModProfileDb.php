@@ -19,6 +19,89 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
         parent::__construct($oConfig);
     }
 
+    /**
+     * Only scalar inputs enabled on this module's edit form can add columns.
+     * Account fields have a separate, closed list regardless of form customizations.
+     */
+    public function getProfileExportFields(): array
+    {
+        $aConfig = $this->_oConfig->CNF;
+        $aFields = [
+            'profile.id' => ['p.id', '_sys_form_ps_gc_input_caption_system_profile_id'],
+            'profile.status' => ['p.status', '_sys_status'],
+        ];
+        $aColumns = $this->getFields($aConfig['TABLE_ENTRIES'])['original'];
+        $aTypes = ['text', 'textarea', 'select', 'radio_set', 'checkbox', 'switcher', 'datepicker', 'datetime', 'number'];
+        $aInputs = $this->getAll("SELECT i.`name`, i.`caption`, i.`type` FROM `sys_form_inputs` i
+            INNER JOIN `sys_form_display_inputs` d ON d.`input_name` = i.`name`
+            WHERE i.`object` = :object AND d.`display_name` = :display AND d.`active` = 1
+            ORDER BY d.`order`, d.`id`", [
+            'object' => $aConfig['OBJECT_FORM_ENTRY'], 'display' => $aConfig['OBJECT_FORM_ENTRY_DISPLAY_EDIT'],
+        ]);
+        foreach ($aInputs as $aInput) {
+            $sName = $aInput['name'];
+            if (empty($aInput['caption']) || !in_array($aInput['type'], $aTypes, true)
+                || !in_array($sName, $aColumns, true) || !preg_match('/^[a-zA-Z_]\w*$/D', $sName)) {
+                continue;
+            }
+
+            $aFields['profile.' . $sName] ??= ["c.`$sName`", $aInput['caption']];
+        }
+
+        return $aFields + [
+            'account.id' => ['a.id', '_sys_form_unsubscribe_input_caption_system_id'],
+            'account.name' => ['a.name', '_Name'],
+            'account.email' => ['a.email', '_sys_form_account_input_email'],
+            'account.phone' => ['a.phone', '_sys_form_login_input_phone'],
+        ];
+    }
+
+    // Resolve the request against server-owned columns before any download headers are sent.
+    public function getProfileExport(array $aKeys, ?array $aIds): ?Generator
+    {
+        if (!$aKeys || $aIds === []) {
+            return null;
+        }
+
+        $aFields = $this->getProfileExportFields();
+        $aColumns = [];
+        foreach ($aKeys as $sKey) {
+            if (!is_string($sKey) || !isset($aFields[$sKey]) || isset($aColumns[$sKey])) {
+                return null;
+            }
+
+            $aColumns[$sKey] = $aFields[$sKey][0];
+        }
+
+        return $this->fetchProfileExport($aColumns, $aIds);
+    }
+
+    private function fetchProfileExport(array $aColumns, ?array $aIds): Generator
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'];
+        $sSelect = implode(', ', $aColumns);
+        $sFilter = $aIds === null ? '' : ' AND c.id IN (' . $this->implode_escape($aIds) . ')';
+        $aBindings = [
+            'type' => $this->_oConfig->getName(),
+            'last' => 0,
+            'end' => (int)$this->getOne("SELECT MAX(id) FROM `$sTable`"),
+        ];
+
+        yield array_keys($aColumns);
+        do {
+            $aRows = $this->getAll("SELECT c.id, $sSelect
+                FROM `$sTable` c
+                INNER JOIN sys_profiles p ON p.content_id = c.id AND p.type = :type
+                INNER JOIN sys_accounts a ON a.id = p.account_id
+                WHERE c.id > :last AND c.id <= :end $sFilter
+                ORDER BY c.id LIMIT 250", $aBindings, PDO::FETCH_NUM);
+            foreach ($aRows as $aRow) {
+                $aBindings['last'] = (int)array_shift($aRow);
+                yield $aRow;
+            }
+        } while (count($aRows) === 250);
+    }
+
     public function getContentInfoById ($iContentId, $bForceGet = false)
     {
         $sQuery = "SELECT `c`.*, `p`.`account_id`, `p`.`id` AS `profile_id`, `a`.`email` AS `profile_email`, `a`.`active` AS `profile_last_active`, `a`.`ip` AS `profile_ip`, `p`.`status` AS `profile_status` FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` AS `c` INNER JOIN `sys_profiles` AS `p` ON (`p`.`content_id` = `c`.`id` AND `p`.`type` = :type) INNER JOIN `sys_accounts` AS `a` ON (`p`.`account_id` = `a`.`id`) WHERE `c`.`id` = :id";
