@@ -1,0 +1,65 @@
+/* Google Identity button colors, type and spacing. The site controls the hit area and corner radius.
+   https://developers.google.com/identity/branding-guidelines
+   Google Sans Medium from https://fonts.googleapis.com/css2?family=Google+Sans:wght@500
+   Local unicode subsets, SIL OFL 1.1 in template/fonts/google-sans/OFL.txt. */
+@font-face {
+  font-family: 'Google Sans';
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500;
+  src: url(../fonts/google-sans/medium-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500;
+  src: url(../fonts/google-sans/medium-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Google Sans';
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500;
+  src: url(../fonts/google-sans/medium-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.sys-auth.bx-btn.sys-auth-bx_googlecon {
+    --google-auth-surface: #fff;
+    --google-auth-border: #747775;
+    --google-auth-text: #1f1f1f;
+    --google-auth-font: 500 0.875rem/1.25rem 'Google Sans', sans-serif;
+    --google-auth-gap: 10px;
+    --google-auth-padding: 12px;
+
+    background: var(--google-auth-surface);
+    border: 1px solid var(--google-auth-border);
+    color: var(--google-auth-text);
+    padding-inline: var(--google-auth-padding);
+    column-gap: var(--google-auth-gap);
+    font: var(--google-auth-font);
+    letter-spacing: normal;
+}
+
+.dark .sys-auth.bx-btn.sys-auth-bx_googlecon {
+    --google-auth-surface: #131314;
+    --google-auth-border: #8e918f;
+    --google-auth-text: #e3e3e3;
+}
+
+.sys-auth-bx_googlecon .sys-auth-icon {
+    margin-inline: 0;
+}
+
+.sys-auth-bx_googlecon .sys-auth-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.sys-auth-bx_googlecon .sys-auth-text {
+    font: var(--google-auth-font);
+}
