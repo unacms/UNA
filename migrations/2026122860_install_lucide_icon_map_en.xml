@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_stg_cpt_option_lucide_icon_map"><![CDATA[Lucide icon replacements]]></string_add>
+    <string_add name="_adm_stg_inf_option_lucide_icon_map"><![CDATA[Enter one pair per line, for example search=binoculars. Use lowercase icon names. Template replacements take priority over site settings. Leave blank to inherit.]]></string_add>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_lucide_icon_map"><![CDATA[Замена значков Lucide]]></string_add>
+    <string_add name="_adm_stg_inf_option_lucide_icon_map"><![CDATA[Укажите по одной паре в строке, например search=binoculars. Используйте названия значков в нижнем регистре. Замены в шаблоне имеют приоритет над настройками сайта. Оставьте поле пустым для наследования настроек.]]></string_add>
+</resources>

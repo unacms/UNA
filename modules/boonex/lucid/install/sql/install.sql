@@ -21,6 +21,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, CONCAT(@sName, '_default_mix'), '_bx_lucid_stg_cpt_option_default_mix', '', 'select', 'a:2:{s:6:"module";s:8:"bx_lucid";s:6:"method";s:23:"get_options_default_mix";}', '', '', 10);
 
 
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_error`, `order`) SELECT `id`, 'bx_lucid_lucide_icon_map', '_adm_stg_cpt_option_lucide_icon_map', '_adm_stg_inf_option_lucide_icon_map', '', 'text', '', '', '', 20 FROM `sys_options_categories` WHERE `name` = 'bx_lucid_system' AND NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_lucid_lucide_icon_map');
 -- SETTINGS: Lucid template Styles General
 INSERT INTO `sys_options_categories`(`type_id`, `name`, `caption`, `order`) VALUES 
 (@iTypeId, CONCAT(@sName, '_styles_general'), '_bx_lucid_stg_cpt_category_styles_general', 20);

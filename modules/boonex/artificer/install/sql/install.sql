@@ -22,6 +22,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 
 (@iCategoryId, CONCAT(@sName, '_use_htmx'), '_bx_artificer_stg_cpt_option_use_htmx', 'on', 'checkbox', '', '', '', 30);
 
+INSERT INTO `sys_options` (`category_id`, `name`, `caption`, `info`, `value`, `type`, `extra`, `check`, `check_error`, `order`) SELECT `id`, 'bx_artificer_lucide_icon_map', '_adm_stg_cpt_option_lucide_icon_map', '_adm_stg_inf_option_lucide_icon_map', '', 'text', '', '', '', 20 FROM `sys_options_categories` WHERE `name` = 'bx_artificer_system' AND NOT EXISTS (SELECT 1 FROM `sys_options` WHERE `name` = 'bx_artificer_lucide_icon_map');
 -- SETTINGS: Artificer template Custom Styles
 INSERT INTO `sys_options_categories`(`type_id`, `name`, `caption`, `order`) VALUES 
 (@iTypeId, CONCAT(@sName, '_styles_custom'), '_bx_artificer_stg_cpt_category_styles_custom', 20);
