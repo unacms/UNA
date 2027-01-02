@@ -93,6 +93,10 @@ class BxThreadsModule extends BxDolModule
     {
         $start = $cursor = $this->id($_GET['before'] ?? $_GET['after'] ?? '');
         $back = $cursor && isset($_GET['before']);
+        // The reverse link from an empty page includes the boundary post.
+        if ($start && ($_GET['include'] ?? '') === '1') {
+            $cursor += (bool)$parent !== (bool)$back ? -1 : 1;
+        }
         $items = [];
         $access = [];
         $limit = self::LIMIT * 2;

@@ -158,4 +158,20 @@ class ThreadsTest extends BxDolIntegrationTestCase
         $this->assertSame('', $this->db->post($root)['body']);
         $this->assertStringContainsString('Keep this reply', $this->module->serviceThreads());
     }
+
+    public function testEmptyPageReversesAtTheVisibleBoundary(): void
+    {
+        $root = $this->submit('publish');
+        $label = $this->key();
+        $cursor = (string)$this->submit('reply', $root, ['body' => $label]);
+        $params = ['post' => (string)$root];
+        foreach (['after' => 'prev', 'before' => 'next'] as $direction => $link) {
+            $_GET = [$direction => $cursor] + $params;
+            $empty = $this->module->serviceThreads();
+            $this->assertStringNotContainsString($label, $empty);
+            $this->assertSame(1, preg_match('/href="([^"]+)" rel="' . $link . '"/', $empty, $match));
+            parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+            $this->assertStringContainsString($label, $this->module->serviceThreads());
+        }
+    }
 }
