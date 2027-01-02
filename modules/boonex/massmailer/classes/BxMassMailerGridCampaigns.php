@@ -192,11 +192,21 @@ class BxMassMailerGridCampaigns extends BxTemplGrid
         return parent::_getActionDefault ($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
     }
 
+    protected function _getActionTemplate($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
+    {
+        return $this->_getActionAdd($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+    }
+
     protected function _getActionAdd ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_ADD_CAMPAIGN']));
+        if ($sKey === 'template') {
+            $sUrl = bx_append_url_params($sUrl, ['from_campaign' => (int)$aRow[$CNF['FIELD_ID']]]);
+            if ($this->_bAgRows)
+                $a['attr']['href'] = $sUrl;
+        }
         if($this->_bIsApi)
             return array_merge($a, [
                 'name' => $sKey, 
@@ -205,7 +215,7 @@ class BxMassMailerGridCampaigns extends BxTemplGrid
                 'link' => bx_api_get_relative_url($sUrl)
             ]);
 
-        unset($a['attr']['bx_grid_action_independent']);
+        unset($a['attr']['bx_grid_action_' . $sType]);
         $a['attr'] = array_merge($a['attr'], array(
             "onclick" => "window.open('" . $sUrl . "','_self');"
         ));

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="MassMailer">
+    <string_add name="_bx_massmailer_grid_action_title_adm_template"><![CDATA[Использовать как шаблон]]></string_add>
+</resources>
