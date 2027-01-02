@@ -251,6 +251,69 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testCidaasLinksTheCreatedProfileAndForgetsItOnDeletion(): void
+    {
+        $o = $this->bxModule('bx_cidaascon');
+        [, $iProfileId] = $this->bxUser([]);
+        $sRemote = 'phpunit-cidaas-' . bin2hex(random_bytes(8));
+        $this->assertEmpty($o->_oDb->getRemoteProfileId($iProfileId));
+        $this->_aRemoteLinks[] = [$o->_oConfig->getDbPrefix(), $iProfileId, $sRemote];
+        bx_import('Alerts', $o->_aModule);
+        $oHandler = new BxCidaasConAlerts();
+        $sKey = $o->_oConfig->sSessionUid;
+        $oSession = BxDolSession::getInstance();
+        $mixedOld = $oSession->getValue($sKey);
+        try {
+            $oSession->setValue($sKey, $sRemote);
+            $oHandler->response((object)['sUnit' => 'profile', 'sAction' => 'add', 'iObject' => $iProfileId]);
+            $this->assertSame($sRemote, $o->_oDb->getRemoteProfileId($iProfileId));
+            $this->assertFalse($oSession->getValue($sKey));
+            $oHandler->response((object)['sUnit' => 'profile', 'sAction' => 'delete', 'iObject' => $iProfileId]);
+            $this->assertEmpty($o->_oDb->getRemoteProfileId($iProfileId));
+        } finally {
+            if ($mixedOld === false)
+                $oSession->unsetValue($sKey);
+            else
+                $oSession->setValue($sKey, $mixedOld);
+        }
+    }
+
+    public function testDrupalJoinRedirectUsesOnlyThePendingSessionOnce(): void
+    {
+        $o = $this->bxModule('bx_drupal');
+        $oSession = BxDolSession::getInstance();
+        $sName = $o->_oConfig->sSessionProfile;
+        $mixedOld = $oSession->getValue($sName);
+        $sRemote = 'test' . bin2hex(random_bytes(6));
+        $aFields = ['email' => 'news@example.invalid', 'receive_news' => 1];
+        try {
+            $sUrl = $this->bxCall($o, 'prepareJoin', $aFields + ['password' => 'excluded'], $sRemote);
+            $this->assertStringStartsWith(BX_DOL_URL_ROOT . $o->_oConfig->getBaseUri() . 'join/', $sUrl);
+            $this->assertStringNotContainsString($sRemote, $sUrl);
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', basename($sUrl));
+            $this->assertNull($this->bxCall($o, 'takeJoin', 'wrong'));
+            $aJoin = $this->bxCall($o, 'takeJoin', basename($sUrl));
+            $this->assertSame($sRemote, $aJoin['id']);
+            $this->assertSame($aFields, $aJoin['fields']);
+            $this->assertNull($this->bxCall($o, 'takeJoin', basename($sUrl)));
+            $aJoin['expires'] = time() - 1;
+            $oSession->setValue($sName, $aJoin);
+            $this->assertNull($this->bxCall($o, 'takeJoin', basename($sUrl)));
+            $this->assertFalse($oSession->getValue($sName));
+
+            $sUrl = $this->bxCall($o, 'prepareJoin', $aFields, $sRemote);
+            [, $iProfileId] = $this->bxUser([]);
+            $this->bxLink('bx_drupal', $iProfileId, $sRemote);
+            $this->assertNull($this->bxCall($o, 'takeJoin', basename($sUrl)));
+            $this->assertSame($iProfileId, (int)$o->_oDb->getProfileId($sRemote));
+        } finally {
+            if ($mixedOld === false)
+                $oSession->unsetValue($sName);
+            else
+                $oSession->setValue($sName, $mixedOld);
+        }
+    }
+
     public function testDrupalAndLinkedInKeepSeparateRegistrationSessions(): void
     {
         $oDrupal = $this->bxModule('bx_drupal');

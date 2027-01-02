@@ -149,6 +149,13 @@ class BxDrupalModule extends BxBaseModConnectModule
     {
         $mixed = $this->_createProfileRaw($aRemoteProfileInfo, '', true, false);
         if (is_array($mixed) && isset($mixed['join_page_redirect'])) {
+            if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
+                $sUrl = $this->prepareJoin($mixed['profile_fields'], $mixed['remote_profile_info']['id']);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['redirect' => $sUrl]);
+                exit;
+            }
+
             $this->_getJoinPage($mixed['profile_fields'], $mixed['remote_profile_info']['id']);
             exit;
         }
@@ -158,6 +165,50 @@ class BxDrupalModule extends BxBaseModConnectModule
         }
 
         return is_string($mixed) && $mixed !== '' ? $mixed : _t('_sys_txt_error_account_creation');
+    }
+
+    // The login form expects JSON. Keep the verified ID and sign-up fields in this
+    // browser session, never the submitted password or the full Drupal response.
+    private function prepareJoin(array $aFields, $mixedId): string
+    {
+        $sKey = bin2hex(random_bytes(16));
+        unset($aFields['password'], $aFields['password_confirm']);
+        BxDolSession::getInstance()->setValue($this->_oConfig->sSessionProfile, [
+            'key' => $sKey,
+            'expires' => time() + 600,
+            'fields' => $aFields,
+            'id' => $mixedId,
+        ]);
+        return BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'join/' . $sKey;
+    }
+
+    private function takeJoin(string $sKey): ?array
+    {
+        $oSession = BxDolSession::getInstance();
+        $sName = $this->_oConfig->sSessionProfile;
+        $aJoin = $oSession->getValue($sName);
+        if (empty($aJoin['key']) || !hash_equals($aJoin['key'], $sKey))
+            return null;
+
+        $oSession->unsetValue($sName);
+        if ($aJoin['expires'] <= time() || isLogged() || $this->_oDb->getProfileId($aJoin['id']))
+            return null;
+
+        return $aJoin;
+    }
+
+    public function actionJoin($sKey = '')
+    {
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
+        header('Cache-Control: private, no-store');
+        header('Referrer-Policy: no-referrer');
+        $aJoin = $this->takeJoin($sKey);
+        if (!$aJoin) {
+            header('Location: ' . BX_DOL_URL_ROOT);
+            return;
+        }
+
+        $this->_getJoinPage($aJoin['fields'], $aJoin['id']);
     }
 
     /**
