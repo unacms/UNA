@@ -861,7 +861,8 @@ class BxOAuthModule extends BxDolModule
             'response_types_supported' => array('code'),
             'grant_types_supported' => array('authorization_code', 'refresh_token'),
             'code_challenge_methods_supported' => array('S256'),
-            'token_endpoint_auth_methods_supported' => array('none', 'client_secret_post', 'client_secret_basic'),
+            // what checkRegistration accepts: a client registers with a method it finds here (claude.ai prefers one with a secret)
+            'token_endpoint_auth_methods_supported' => array('none'),
             'scopes_supported' => array(BxDolApiV2Auth::SCOPE),
             'service_documentation' => BX_DOL_URL_ROOT . 'page.php?i=account-settings-connectors',
         );

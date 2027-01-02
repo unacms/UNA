@@ -469,6 +469,26 @@ class OAuthAuthorizeTest extends BxDolIntegrationTestCase
 
     // an MCP client that registers itself (RFC 7591)
 
+    /**
+     * A client registers with a method the metadata lists (claude.ai takes client_secret_post when it is there), so
+     * the metadata lists only what /register accepts.
+     */
+    public function testMcpClientRegistersWithEveryAuthMethodTheMetadataLists(): void
+    {
+        $this->mcpOn(true);
+
+        $a = $this->request('GET', '/api_mcp.php?_wk=authorization-server');
+        $this->assertSame(200, $a['status'], $a['body']);
+        $aMethods = $a['json']['token_endpoint_auth_methods_supported'] ?? [];
+        $this->assertContains('none', $aMethods);
+
+        foreach ($aMethods as $sMethod) {
+            $a = $this->register(['redirect_uris' => ['https://assistant.example/api/mcp/auth_callback'], 'client_name' => 'Assistant', 'token_endpoint_auth_method' => $sMethod, 'grant_types' => ['authorization_code', 'refresh_token'], 'response_types' => ['code']]);
+            $this->assertSame(201, $a['status'], $sMethod . ': ' . $a['body']);
+            $this->assertSame($sMethod, $a['json']['token_endpoint_auth_method'], $sMethod);
+        }
+    }
+
     public function testMcpClientRegistersItselfAndSignsInWithPkce(): void
     {
         $this->mcpOn(true);
