@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_photos_remove_coordinates"><![CDATA[Remove the saved coordinates ({0}, {1})]]></string_add>
+    <string_add name="_bx_photos_option_share_gps"><![CDATA[Let uploaders share an approximate location from each photo]]></string_add>
+    <string_add name="_bx_photos_share_gps"><![CDATA[Share the approximate location from this photo, if available. People who can see it may find it on maps and in search.]]></string_add>
+</resources>

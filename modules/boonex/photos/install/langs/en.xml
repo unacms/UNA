@@ -4,6 +4,7 @@
     <string name="_bx_photos"><![CDATA[Photos]]></string>
     <string name="_bx_photos_cmts"><![CDATA[Photos' Comments]]></string>
     <string name="_bx_photos_reactions"><![CDATA[Photos' Reactions]]></string>
+    <string name="_bx_photos_remove_coordinates"><![CDATA[Remove the saved coordinates ({0}, {1})]]></string>
 
     <string name="_bx_photos_option_enable_auto_approve"><![CDATA[Approve new photos automatically]]></string>
     <string name="_bx_photos_option_summary_chars"><![CDATA[Number of characters in auto-cropped photo summary]]></string>
@@ -12,6 +13,7 @@
     <string name="_bx_photos_option_per_page_profile"><![CDATA[Number of items on profile/group page]]></string>
     <string name="_bx_photos_option_rss_num"><![CDATA[Number of items in RSS feed]]></string>
     <string name="_bx_photos_option_searchable_fields"><![CDATA[Searchable fields for keyword search]]></string>
+    <string name="_bx_photos_option_share_gps"><![CDATA[Let uploaders share an approximate location from each photo]]></string>
     <string name="_bx_photos_option_per_page_for_favorites_lists"><![CDATA[Number of favorite lists per page]]></string>
 
     <string name="_bx_photos_form_entry"><![CDATA[Photos]]></string>
@@ -230,6 +232,7 @@
 
     <string name="_bx_photos_search_extended"><![CDATA[Photos Search]]></string>
     <string name="_bx_photos_search_extended_cmts"><![CDATA[Photos Comments Search]]></string>
+    <string name="_bx_photos_share_gps"><![CDATA[Share the approximate location from this photo, if available. People who can see it may find it on maps and in search.]]></string>
 
     <string name="_bx_photos_pre_lists_cats"><![CDATA[Photo categories]]></string>
     <string name="_bx_photos_cat_animals_and_pets"><![CDATA[Animals & Pets]]></string>
