@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_drupal_register"><![CDATA[Create an account with Drupal]]></string_add>
+    <string_add name="_bx_drupal_send_code"><![CDATA[Send verification code]]></string_add>
+    <string_add name="_bx_drupal_enter_code"><![CDATA[Enter the code we sent to your email to continue.]]></string_add>
+    <string_add name="_bx_drupal_verify"><![CDATA[Verify email]]></string_add>
+    <string_add name="_bx_drupal_subject"><![CDATA[Verify your email to sign up with Drupal]]></string_add>
+    <string_add name="_bx_drupal_body"><![CDATA[Your verification code is {0}. Enter it in the browser where you signed in with Drupal. If you didn’t request this code, ignore this email.]]></string_add>
+    <string_add name="_bx_drupal_expired"><![CDATA[This code is incorrect or has expired. Try again or sign in with Drupal to start over.]]></string_add>
+</resources>

@@ -118,6 +118,114 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Checking the password signs nobody in.');
     }
 
+    public function testDrupalCoreUsesOnlyTheLinkedRemoteIdentity(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/community/user/login?lang=en&_format=json');
+        [, $iProfileId] = $this->bxUser(['locked' => 0]);
+        $this->bxLink('bx_drupal', $iProfileId, '812345');
+
+        $oForm = $this->bxDrupalForm(['current_user' => ['uid' => 812345, 'name' => 'reader']]);
+        $this->assertSame('', $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(['name', 'pass'], $oForm->aKeys);
+        $this->assertSame($iProfileId, (int)$oForm->getProfileId());
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+
+        foreach ([null, false, [], '0', -1, '812345suffix', '12345678901234567'] as $mixedId) {
+            $oForm->aDrupalUser = ['current_user' => ['uid' => $mixedId], 'user' => ['uid' => '812345']];
+            $this->assertNotSame('', $oForm->checkPassword('reader', 'fixture'));
+            $this->assertSame(0, (int)$oForm->getProfileId());
+        }
+    }
+
+    public function testDrupalCoreCannotLinkByClaimingAnExistingEmail(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/user/login?_format=json');
+        $oForm = $this->bxDrupalForm(['current_user' => ['uid' => '9273648139645378', 'mail' => $this->bxTestEmail('admin')]]);
+        $this->assertSame(_t('_bx_drupal_register'), $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(0, (int)$oForm->getProfileId());
+        $this->assertEmpty($this->bxModule('bx_drupal')->_oDb->getProfileId('9273648139645378'));
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+    }
+
+    public function testNewDrupalCoreIdentityIsOfferedRegistrationOnly(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/user/login?_format=json');
+        $oForm = $this->bxDrupalForm(['current_user' => ['uid' => '987650001', 'mail' => 'other@example.org']]);
+        $this->assertSame(_t('_bx_drupal_register'), $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame('987650001', $oForm->getRegistrationUid());
+        $this->assertSame(0, (int)$oForm->getProfileId());
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+        $this->assertEmpty($this->bxModule('bx_drupal')->_oDb->getProfileId('987650001'));
+
+        $oForm->aDrupalUser = ['current_user' => ['uid' => '0']];
+        $this->assertNotSame('', $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame('', $oForm->getRegistrationUid());
+    }
+
+    public function testDrupalRegistrationNeedsFreshEmailProofAndRejectsReplays(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/user/login?_format=json');
+        $oModule = $this->bxModule('bx_drupal');
+        bx_import('Registration', BxDolModuleQuery::getInstance()->getModuleByName('bx_drupal'));
+        $o = new class($oModule) extends BxDrupalRegistration {
+            public $sCode;
+            public $bDeliver = true;
+            protected function sendVerificationEmail(string $sEmail, string $sCode): bool
+            {
+                $this->sCode = $sCode;
+                return $this->bDeliver;
+            }
+        };
+
+        try {
+            $o->begin('987650002');
+            $sEmail = 'drupal-' . bin2hex(random_bytes(6)) . '@example.org';
+            $this->assertSame('_sys_txt_error_account_creation', $this->bxCall($o, 'sendCode', $this->bxAccount('user')->getEmail()));
+            $this->assertSame('_sys_txt_error_account_creation', $this->bxCall($o, 'sendCode', 'a@example.com,b@example.com'));
+            $this->assertNull($o->sCode);
+            $o->bDeliver = false;
+            $this->assertSame('_sys_txt_confirm_email_sent_failed', $this->bxCall($o, 'sendCode', $sEmail));
+            $this->assertSame('_bx_drupal_expired', $this->bxCall($o, 'verify', $o->sCode));
+            $o->bDeliver = true;
+            $this->assertSame('', $this->bxCall($o, 'sendCode', $sEmail));
+            for ($i = 0; $i < 5; ++$i) {
+                $this->assertSame('_bx_drupal_expired', $this->bxCall($o, 'verify', '00000000'));
+            }
+            $this->assertFalse($this->bxCall($o, 'pending'));
+            $this->assertSame('_bx_drupal_expired', $this->bxCall($o, 'verify', $o->sCode));
+
+            $o->begin('987650002');
+            $this->assertSame('', $this->bxCall($o, 'sendCode', $sEmail));
+            $this->assertSame('', $this->bxCall($o, 'verify', $o->sCode));
+            $this->assertSame('_bx_drupal_expired', $this->bxCall($o, 'verify', $o->sCode));
+            $this->assertEmpty($oModule->_oDb->getProfileId('987650002'));
+            $this->bxParam('bx_drupal_login_url', 'https://example.org/user/login?_format=json');
+            $this->assertFalse($this->bxCall($o, 'pending'));
+        } finally {
+            $this->bxCall($o, 'clear');
+        }
+    }
+
+    public function testDrupalRegistrationCannotMoveEitherEndOfAnExistingLink(): void
+    {
+        [, $iProfile] = $this->bxUser(['locked' => 0]);
+        $this->bxLink('bx_drupal', $iProfile, '987650003');
+        $oDb = $this->bxModule('bx_drupal')->_oDb;
+        $this->assertFalse($oDb->linkNewAccount($iProfile, '987650004'));
+        $this->assertFalse($oDb->linkNewAccount($iProfile + 1, '987650003'));
+        $this->assertSame('987650003', $oDb->getRemoteProfileId($iProfile));
+    }
+
+
+    public function testDrupalCustomLoginKeepsItsPayloadAndOwnSession(): void
+    {
+        $this->bxParam('bx_drupal_login_url', 'https://example.com/custom/login?_format=json');
+        $oForm = $this->bxDrupalForm(['user' => []]);
+        $this->assertNotSame('', $oForm->checkPassword('reader', 'fixture'));
+        $this->assertSame(['username', 'password'], $oForm->aKeys);
+        $this->assertSame('drupal_session', $this->bxModule('bx_drupal')->_oConfig->sSessionUid);
+    }
+
     public function testDrupalSignInOfLockedAccountIsRefused(): void
     {
         [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 1]);
@@ -179,7 +287,11 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
 
         $o = new class($aObject, false) extends BxDrupalFormLogin {
             public $aDrupalUser = [];
-            function call($aData) { return $this->aDrupalUser; }
+            public $aKeys = [];
+            function call($aData) {
+                $this->aKeys = array_keys($aData);
+                return $this->aDrupalUser;
+            }
         };
         $o->aDrupalUser = $aDrupalUser;
         return $o;

@@ -3,18 +3,25 @@
 	<string name="_sys_module_drupal"><![CDATA[Drupal Connect]]></string>
 	<string name="_bx_drupal"><![CDATA[Drupal Connect]]></string>
 	<string name="_bx_drupal_settings"><![CDATA[Drupal Connect]]></string>
+	<string name="_bx_drupal_subject"><![CDATA[Verify your email to sign up with Drupal]]></string>
+	<string name="_bx_drupal_username"><![CDATA[Drupal username]]></string>
+	<string name="_bx_drupal_verify"><![CDATA[Verify email]]></string>
 	<string name="_bx_drupal_information_block"><![CDATA[
         <p>This module can be used to sign in to this site using Drupal credentials.</p>]]></string>
 	<string name="_bx_drupal_profile_error_api_keys"><![CDATA[Please configure the module in admin panel (can't define Client ID and Secret)]]></string>
+    <string name="_bx_drupal_register"><![CDATA[Create an account with Drupal]]></string>
+    <string name="_bx_drupal_send_code"><![CDATA[Send verification code]]></string>
     <string name="_bx_drupal_auth_title"><![CDATA[Continue with Drupal]]></string>
     <string name="_bx_drupal_json_decode_failed"><![CDATA[JSON decode failed]]></string>	
     <string name="_bx_drupal_wrong_username_or_pass"><![CDATA[Wrong username or password]]></string>	
 
 	<string name="_bx_drupal_form_login"><![CDATA[Drupal sign-in form]]></string>
     <string name="_bx_drupal_display_login"><![CDATA[Drupal sign-in form]]></string>
+	<string name="_bx_drupal_enter_code"><![CDATA[Enter the code we sent to your email to continue.]]></string>
 
 	<string name="_bx_drupal_block_system_title_login"><![CDATA[Drupal sign-in form]]></string>
 	<string name="_bx_drupal_block_title_login"><![CDATA[Sign in]]></string>
+    <string name="_bx_drupal_body"><![CDATA[Your verification code is {0}. Enter it in the browser where you signed in with Drupal. If you didn’t request this code, ignore this email.]]></string>
 
     <string name="_bx_drupal_adm_stg_cpt_type"><![CDATA[Drupal Connect]]></string>
     <string name="_bx_drupal_option_login_url"><![CDATA[Drupal JSON API login URL]]></string>
@@ -25,4 +32,5 @@
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Temporary password - <b>{password}</b></p>
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Change it after logging-in.</p>
 {email_footer}]]></string>
+	<string name="_bx_drupal_expired"><![CDATA[This code is incorrect or has expired. Try again or sign in with Drupal to start over.]]></string>
 </resources>

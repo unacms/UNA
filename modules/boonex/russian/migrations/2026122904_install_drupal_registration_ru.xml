@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Drupal Connect">
+    <string_add name="_bx_drupal_register"><![CDATA[Создать аккаунт через Drupal]]></string_add>
+    <string_add name="_bx_drupal_send_code"><![CDATA[Отправить код подтверждения]]></string_add>
+    <string_add name="_bx_drupal_enter_code"><![CDATA[Чтобы продолжить, введите код из письма.]]></string_add>
+    <string_add name="_bx_drupal_verify"><![CDATA[Подтвердить адрес эл. почты]]></string_add>
+    <string_add name="_bx_drupal_subject"><![CDATA[Подтвердите адрес эл. почты для регистрации через Drupal]]></string_add>
+    <string_add name="_bx_drupal_body"><![CDATA[Ваш код подтверждения — {0}. Введите его в браузере, где вы вошли через Drupal. Если вы не запрашивали код, проигнорируйте это письмо.]]></string_add>
+    <string_add name="_bx_drupal_expired"><![CDATA[Код неверен или истёк. Повторите попытку или войдите через Drupal ещё раз.]]></string_add>
+</resources>
