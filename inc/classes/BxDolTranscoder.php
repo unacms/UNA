@@ -173,8 +173,8 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 $sHttpCode = null;
                 $sFileData = bx_file_get_contents ($aQueue['file_url_result'], [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
                 if (false === $sFileData) {
-                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "download file failed: {$aQueue['file_url_result']}\n");
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, get transcoded file from URL ({$aQueue['file_url_result']}) failed", BX_LOG_ERR);
+                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "download file failed\n");
+                    bx_log('sys_transcoder', "[{$r['transcoder_object']}] ERROR: processCompleted failed, could not read result for file ({$aQueue['file_id_source']})", BX_LOG_ERR);
                     continue;   
                 }
                 
@@ -182,7 +182,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 if (!file_put_contents($sTmpFile, $sFileData)) {
                     $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "store downloaded file failed\n");
                     @unlink($sTmpFile);
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, store transcoded file to tmp file ({$sTmpFile}) failed", BX_LOG_ERR);
+                    bx_log('sys_transcoder', "[{$r['transcoder_object']}] ERROR: processCompleted failed, store transcoded file to tmp file ({$sTmpFile}) failed", BX_LOG_ERR);
                     continue;
                 }
                 
@@ -191,7 +191,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_DELETE); // mark to delete it (deletion is performed on the server where it was transcoded)
                 } else {
                     $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "store file failed:\n" . $o->getLog());
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, store transcoded file ({$aQueue['file_id_source']}) in final storage failed: " . $o->getLog(), BX_LOG_ERR);
+                    bx_log('sys_transcoder', "[{$r['transcoder_object']}] ERROR: processCompleted failed, store transcoded file ({$aQueue['file_id_source']}) in final storage failed: " . $o->getLog(), BX_LOG_ERR);
                 }
 
                 // delete tmp local file
@@ -1179,7 +1179,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         $sHttpCode = null;
         $sFileData = bx_file_get_contents ($sUrl, [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
         if (false === $sFileData) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Storage failed, getting file from URL({$sUrl}) failed", BX_LOG_ERR);
+            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Storage failed, could not read file " . (int)$mixedHandler . " from storage ({$this->_aObject['source_params']['object']})", BX_LOG_ERR);
             return false;
         }
 
@@ -1202,7 +1202,7 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
         $sHttpCode = null;
         $sFileData = bx_file_get_contents ($aQueue['file_url_source'], [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
         if (false === $sFileData) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Queue failed, getting file from URL({$aQueue['file_url_source']}) failed", BX_LOG_ERR);
+            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Queue failed, could not read queued source ({$aQueue['id']})", BX_LOG_ERR);
             return false;
         }
 

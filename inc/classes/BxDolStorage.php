@@ -561,7 +561,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         $bFileAdded = $this->_oDb->addFile($iProfileId, $sLocalId, $sRemoteNamePath, $oHelper->getName(), $sMimeType, $sExt, $iSize, $iTime, $isPrivate, $aAdditionalFields);
         $iId = $this->_oDb->lastId();
         if (!$bFileAdded || !$iId) {
-            $this->deleteFileFromEngine($sPath . $sLocalId, $isPrivate);
+            $this->deleteFileFromEngine($sRemoteNamePath, $isPrivate);
             $this->setErrorCode(BX_DOL_STORAGE_ERR_DB);
             return false;
         }
@@ -579,7 +579,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             'size' => $iSize,
             'private' => $isPrivate ? 1 : 0,
         ))) {
-            $this->deleteFileFromEngine($sPath . $sLocalId, $isPrivate);
+            $this->deleteFileFromEngine($sRemoteNamePath, $isPrivate);
             $this->_oDb->deleteFile($iId);
             return false;
         }
