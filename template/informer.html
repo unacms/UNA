@@ -12,6 +12,11 @@
                     </div>
                     <div class="bx-informer-body">
                         <div class="bx-informer-content">__msg__</div>
+                        <bx_if:dismiss_notice>
+                            <template data-bx-dismiss-cookie-notice="__path__">
+                                <button type="button" class="bx-informer-action bx-btn bx-btn-small bx-btn-primary"><bx_text:_sys_cookie_notice_dismiss /></button>
+                            </template>
+                        </bx_if:dismiss_notice>
                         <bx_if:action>
                             <a class="bx-informer-action bx-btn bx-btn-small bx-btn-primary" href="__action_url__">__action_title__</a>
                         </bx_if:action>

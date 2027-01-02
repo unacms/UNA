@@ -74,6 +74,25 @@ class ProfilePromptTest extends BxDolAccountTestCase
         $this->assertStringContainsString('id="sys-account-profile-system"', $sInformer, 'Later pages keep the informer.');
     }
 
+    public function testCookieNoticeDoesNotConsumeTheProfilePrompt(): void
+    {
+        $sOriginal = getParam('sys_cookie_notice');
+        $aCookies = $_COOKIE;
+        try {
+            $this->bxSetParamCache('sys_cookie_notice', 'on');
+            unset($_COOKIE['bx_cookie_notice']);
+            $this->bxSetParamCache('sys_account_require_profile', BxDolAccount::PROFILE_PROMPT);
+            $this->bxSignInMemberWithoutProfile();
+            $sHtml = $this->bxInformer();
+            $this->assertStringContainsString('id="sys-cookie-notice"', $sHtml);
+            $this->assertStringContainsString('id="sys-account-profile-prompt"', $sHtml);
+            $this->assertStringNotContainsString('sys-account-profile-prompt', $this->bxInformer());
+        } finally {
+            $this->bxSetParamCache('sys_cookie_notice', $sOriginal);
+            $_COOKIE = $aCookies;
+        }
+    }
+
     public function testNotOnProfileCreationOrAccountPages(): void
     {
         $this->bxSetParamCache('sys_account_require_profile', BxDolAccount::PROFILE_PROMPT);

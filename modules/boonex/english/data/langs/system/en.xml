@@ -2165,6 +2165,7 @@
     <string name="_adm_stg_cpt_option_sys_db_cache_engine"><![CDATA[DB cache engine (other than File option may require custom server setup)]]></string>
     <string name="_adm_stg_cpt_option_sys_content_cache_enable"><![CDATA[Enable content cache]]></string>
     <string name="_adm_stg_cpt_option_sys_content_cache_engine"><![CDATA[Content cache engine (other than File option may require custom server setup)]]></string>
+    <string name="_adm_stg_cpt_option_sys_cookie_notice"><![CDATA[Show a cookie notice on the website]]></string>
     <string name="_adm_stg_cpt_option_sys_default_payment"><![CDATA[Payment module]]></string>
     <string name="_adm_stg_cpt_option_sys_editor_default"><![CDATA[Default HTML editor]]></string>
     <string name="_adm_stg_cpt_option_sys_player_default"><![CDATA[Default Player]]></string>
@@ -5862,4 +5863,6 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_cookie_notice_dismiss"><![CDATA[Dismiss]]></string>
+    <string name="_sys_cookie_notice_text"><![CDATA[We use cookies to keep you signed in and remember your preferences.]]></string>
 </resources>

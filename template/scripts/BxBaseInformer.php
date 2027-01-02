@@ -54,8 +54,10 @@ class BxBaseInformer extends BxDolInformer
             return '';
 
         // a page the browser shows, not an API answer, takes the message the previous page left for it
-        if (!bx_is_api())
+        if (!bx_is_api()) {
             $this->_addNextPageMessage();
+            $this->addCookieNotice();
+        }
 
         // "Accounts without a profile" set to "Ask after sign-in": the first page after sign-in opens the "Create your
         // profile" window, and the informer leaves out its own "create a profile" message under it.
@@ -89,7 +91,7 @@ class BxBaseInformer extends BxDolInformer
 
         $this->_addJsCss();
 
-        return $this->_oTemplate->parseHtmlByName('informer.html', [
+        return $sProfilePrompt . $this->_oTemplate->parseHtmlByName('informer.html', [
             'bx_repeat:messages' => array_map(function($a) use($oIconset) {
                 $sIconHtml = $oIconset ? $oIconset->getIconHtml($a['icon']) : false;
 
@@ -106,6 +108,12 @@ class BxBaseInformer extends BxDolInformer
                             'icon' => $a['icon'],
                         ],
                     ],
+                    'bx_if:dismiss_notice' => [
+                        'condition' => $a['id'] === 'sys-cookie-notice',
+                        'content' => $a['id'] === 'sys-cookie-notice' ? [
+                            'path' => bx_html_attribute(parse_url(BX_DOL_URL_ROOT, PHP_URL_PATH) ?: '/'),
+                        ] : [],
+                    ],
                     'bx_if:action' => [
                         'condition' => !empty($a['action_url']) && !empty($a['action_title']),
                         'content' => [
@@ -118,6 +126,34 @@ class BxBaseInformer extends BxDolInformer
         ]);
     }
 
+    protected function isPageResponse()
+    {
+        return !in_array($this->_oTemplate->getPageNameIndex(), [BX_PAGE_TRANSITION, BX_PAGE_POPUP, BX_PAGE_EMBED, BX_PAGE_CLEAR])
+            && (!isset($_SERVER['HTTP_ACCEPT']) || bx_mb_strpos($_SERVER['HTTP_ACCEPT'], 'text/html') !== false);
+    }
+
+    protected function addCookieNotice()
+    {
+        if ($this->_oTemplate instanceof BxDolStudioTemplate || !getParam('sys_cookie_notice')
+            || !$this->isPageResponse() || ($_COOKIE['bx_cookie_notice'] ?? '') === 'hidden') {
+            return;
+        }
+
+        $oPage = BxDolPage::getObjectInstance('sys_privacy');
+        $sUri = $oPage ? $oPage->getObject()['uri'] : '';
+        $bLink = $sUri && $oPage->isPage() && !BxDolPage::isLockedFromUnauthenticated($sUri)
+            && !BxDolPage::isLockedFromNoProfile($sUri);
+        $this->add('sys-cookie-notice', $this->_oTemplate->parseHtmlByName('informer_cookie_notice.html', [
+            'bx_if:privacy' => [
+                'condition' => $bLink,
+                'content' => [
+                    'url' => $bLink ? bx_html_attribute(bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sUri))) : '',
+                ],
+            ],
+        ]));
+        $this->_oTemplate->addJs(['BxDolCookieNotice.js']);
+    }
+
     /**
      * The "Create your profile" window: the profile types of the `sys_add_profile` menu, as on the account's profile
      * switcher, in a popup that opens with the page. Not on the account's own pages or a profile creation page, where
@@ -127,13 +163,7 @@ class BxBaseInformer extends BxDolInformer
      */
     protected function _getProfilePrompt()
     {
-        if (in_array($this->_oTemplate->getPageNameIndex(), [BX_PAGE_TRANSITION, BX_PAGE_POPUP, BX_PAGE_EMBED, BX_PAGE_CLEAR]))
-            return '';
-
-        if (isset($_SERVER['HTTP_ACCEPT']) && bx_mb_strpos($_SERVER['HTTP_ACCEPT'], 'text/html') === false)
-            return '';
-
-        if (!BxDolAccount::isProfilePromptDue())
+        if (!$this->isPageResponse() || !BxDolAccount::isProfilePromptDue())
             return '';
 
         $sPageUri = (string)bx_get('i');
