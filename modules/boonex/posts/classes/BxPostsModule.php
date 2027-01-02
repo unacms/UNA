@@ -44,6 +44,17 @@ class BxPostsModule extends BxBaseModTextModule
         return $aResult;
     }
 
+    protected function _getImagesForTimelinePost($aEvent, $aContentInfo, $sUrl, $aBrowseParams = [])
+    {
+        $aImages = parent::_getImagesForTimelinePost($aEvent, $aContentInfo, $sUrl, $aBrowseParams);
+
+        // Timeline supplies a photo popup when onclick is absent. Only the cover links to the post.
+        if (!empty($aImages[0]) && $sUrl && !$this->_bIsApi && !bx_is_api() && !bx_is_api_v2())
+            $aImages[0] += ['url' => $sUrl, 'onclick' => ''];
+
+        return $aImages;
+    }
+
     public function serviceCheckAllowedCommentsPost($iContentId, $sObjectComments) 
     {
         $CNF = &$this->_oConfig->CNF;
