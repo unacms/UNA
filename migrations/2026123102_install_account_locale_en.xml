@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_form_account_input_preferred_language"><![CDATA[Language]]></string_add>
+    <string_add name="_sys_form_account_input_preferred_timezone"><![CDATA[Time zone]]></string_add>
+    <string_add name="_sys_form_account_input_device_language"><![CDATA[Use device language]]></string_add>
+    <string_add name="_sys_form_account_input_device_timezone"><![CDATA[Use device time zone]]></string_add>
+    <string_add name="_sys_form_account_input_locale_invalid"><![CDATA[Choose an available option.]]></string_add>
+</resources>

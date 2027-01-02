@@ -127,6 +127,7 @@ class BxBaseFormAccount extends BxTemplFormView
     static $FIELD_PHONE = 'phone';
 
     protected $_bSetPendingApproval = false;
+    private $_aSubmittedLocale = [];
 
     protected $_sGhostTemplate = 'account_form_ghost_template.html';
 
@@ -140,6 +141,17 @@ class BxBaseFormAccount extends BxTemplFormView
 
         $this->_setAutocomplete(['email' => 'email', 'name' => 'name', 'password' => 'new-password', 'password_confirm' => 'new-password', 'password_current' => 'current-password', 'phone' => 'tel']);
         $this->_setEmailInputs(['email']);
+
+        if (isset($this->aInputs['preferred_language'])) {
+            $aLanguages = ['' => _t('_sys_form_account_input_device_language')];
+            foreach (BxDolLanguagesQuery::getInstance()->getSwitcherLanguages() as $sLanguage => $aLanguage)
+                $aLanguages[$sLanguage] = $aLanguage['native_title'] ?: $aLanguage['Title'];
+            $this->aInputs['preferred_language']['values'] = $aLanguages;
+        }
+        if (isset($this->aInputs['preferred_timezone'])) {
+            $aZones = timezone_identifiers_list();
+            $this->aInputs['preferred_timezone']['values'] = ['' => _t('_sys_form_account_input_device_timezone')] + array_combine($aZones, $aZones);
+        }
 
         // changing a password asks for the new one, where signing up asks to create one
         if($this->aParams['display'] == 'sys_account_settings_pwd')
@@ -230,6 +242,25 @@ class BxBaseFormAccount extends BxTemplFormView
         }
 
         parent::initChecker($aValues, $aSpecificValues);
+
+        // Older clients submit just the name. Missing and disabled fields keep their saved value.
+        $this->_aSubmittedLocale = [];
+        if (!$this->isSubmitted() || $this->aParams['display'] !== 'sys_account_settings_info')
+            return;
+
+        foreach (['preferred_language', 'preferred_timezone'] as $sField) {
+            if (!isset($this->aInputs[$sField]) || !self::isVisible($this->aInputs[$sField]))
+                continue;
+            $sValue = self::getSubmittedValue($sField, $this->aFormAttrs['method'], $aSpecificValues);
+            if ($sValue === false)
+                continue;
+            if (!is_string($sValue) || !array_key_exists($sValue, $this->aInputs[$sField]['values'])) {
+                $this->aInputs[$sField]['error'] = _t('_sys_form_account_input_locale_invalid');
+                $this->_isValid = false;
+                continue;
+            }
+            $this->_aSubmittedLocale[$sField] = $sValue;
+        }
     }
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
@@ -288,9 +319,23 @@ class BxBaseFormAccount extends BxTemplFormView
         }
 
         $aInfoOld = $oDb->getInfoById($val);
+        $_aValsToAdd += $this->_aSubmittedLocale;
+        if (isset($this->_aSubmittedLocale['preferred_language'])) {
+            $sLanguage = $this->_aSubmittedLocale['preferred_language'];
+            $oLanguages = BxDolLanguages::getInstance();
+            $_aValsToAdd['lang_id'] = $oLanguages->getLangId($sLanguage ?: $oLanguages->getSystemLangName());
+        }
 
         $bResult = parent::update($val, array_merge($aValsToAdd, $_aValsToAdd), $aTrackTextFieldsChanges);
         if($bResult) {
+            if ($this->_aSubmittedLocale) {
+                BxDolAccount::getInstance($val, true);
+                if (isset($sLanguage) && (int)$val === (int)getLoggedId() && !bx_is_api()) {
+                    BxDolSession::getInstance()->unsetValue('lang_override_' . $val);
+                    if ($sLanguage === '' && !empty($aInfoOld['preferred_language']))
+                        bx_setcookie('lang', '', time() - 3600);
+                }
+            }
             $aInfoNew = $oDb->getInfoById($val);
 
             /**

@@ -3717,11 +3717,14 @@
         <string name="_sys_form_account_input_delete_confirm_wo_content"><![CDATA[I'm sure that I want to delete the account.]]></string>
 	<string name="_sys_form_account_input_delete_confirm_error"><![CDATA[Please check this checkbox if you really want to delete account.]]></string>
 	<string name="_sys_form_account_input_delete_confirm_info"><![CDATA[This action cannot be undone.]]></string>
+	<string name="_sys_form_account_input_device_language"><![CDATA[Use device language]]></string>
+	<string name="_sys_form_account_input_device_timezone"><![CDATA[Use device time zone]]></string>
 	<string name="_sys_form_account_input_email"><![CDATA[Email]]></string>
 	<string name="_sys_form_account_input_email_error"><![CDATA[Email is not valid]]></string>
 	<string name="_sys_form_account_input_email_info_pending"><![CDATA[Waiting for confirmation: {0}. Open the link we sent there. To cancel, save your current email.]]></string>
 	<string name="_sys_form_account_input_email_uniq_error"><![CDATA[This email address is already registered. Please use <a href="{0}">Forgot password</a> to restore access to your account.]]></string>
 	<string name="_sys_form_account_input_email_uniq_error_loggedin"><![CDATA[This email is already used by someone.]]></string>
+        <string name="_sys_form_account_input_locale_invalid"><![CDATA[Choose an available option.]]></string>
         <string name="_sys_form_account_input_phone_uniq_error_loggedin"><![CDATA[This phone number is already used by someone.]]></string>
 	<string name="_sys_form_account_input_name"><![CDATA[Your name]]></string>
 	<string name="_sys_form_account_input_name_error"><![CDATA[Enter your name. It can't start with @.]]></string>
@@ -3741,6 +3744,8 @@
         <string name="_sys_form_account_input_publish"><![CDATA[Sign up]]></string>
         <string name="_sys_form_account_input_caption_system_picture"><![CDATA[Account Picture]]></string>
         <string name="_sys_form_account_input_picture"><![CDATA[Upload an account picture]]></string>
+	<string name="_sys_form_account_input_preferred_language"><![CDATA[Language]]></string>
+	<string name="_sys_form_account_input_preferred_timezone"><![CDATA[Time zone]]></string>
 	<string name="_sys_form_checkbox_value_off"><![CDATA[No]]></string>
 	<string name="_sys_form_checkbox_value_on"><![CDATA[Yes]]></string>
         <string name="_sys_form_input_caption_author"><![CDATA[Author]]></string>

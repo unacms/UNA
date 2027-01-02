@@ -35,7 +35,7 @@ bx_import('Config', $GLOBALS['bx_profiler_module']);
 
 class BxProfiler extends BxDol
 {
-    protected $oConfig, $oTemplate, $oTemplateAdmin;
+    protected $oConfig, $oTemplate;
 
     protected $aConf = [];
 
@@ -72,10 +72,6 @@ class BxProfiler extends BxDol
     {
         parent::__construct();
 
-        $this->oConfig = new BxProfilerConfig ($GLOBALS['bx_profiler_module']);
-        $this->oTemplate = new BxProfilerTemplate ($this->oConfig);
-        $this->oTemplateAdmin = BxDolStudioTemplate::getInstance();
-
         if (getParam ('bx_profiler_long_sql_queries_log'))
             $this->aConf['long_query'] = getParam ('bx_profiler_long_sql_queries_time');
         if (getParam ('bx_profiler_long_module_query_log'))
@@ -105,6 +101,16 @@ class BxProfiler extends BxDol
             return;
         }
 
+        // The profiler starts before sign-in. Loading templates then would select
+        // the guest language before the account preference is available.
+        $this->oConfig = new BxProfilerConfig($GLOBALS['bx_profiler_module']);
+        $this->oTemplate = new BxProfilerTemplate($this->oConfig);
+
+        $sContentType = $this->oTemplate->getHeaderContentType();
+        if (!in_array($sContentType, ['text/html', 'application/json'], true))
+            return;
+
+        BxDolLanguages::getInstance();
         $aCss = array (
 			'profiler.css',
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'jush/|jush.css',
@@ -132,7 +138,6 @@ class BxProfiler extends BxDol
 
         echo ob_get_clean();
 
-        $sContentType = $this->oTemplate->getHeaderContentType();
         if ('text/html' == $sContentType) {            
             echo $sJsCss . $sPlanks;
         } 

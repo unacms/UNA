@@ -3688,11 +3688,14 @@
         <string name="_sys_form_account_input_delete_confirm_wo_content"><![CDATA[Я уверен, что хочу удалить аккаунт.]]></string>
 	<string name="_sys_form_account_input_delete_confirm_error"><![CDATA[Пожалуйста, отметьте этот флажок, если Вы действительно хотите удалить аккаунт.]]></string>
 	<string name="_sys_form_account_input_delete_confirm_info"><![CDATA[Это действие не может быть отменено.]]></string>
+	<string name="_sys_form_account_input_device_language"><![CDATA[Использовать язык устройства]]></string>
+	<string name="_sys_form_account_input_device_timezone"><![CDATA[Использовать часовой пояс устройства]]></string>
 	<string name="_sys_form_account_input_email"><![CDATA[Email]]></string>
 	<string name="_sys_form_account_input_email_error"><![CDATA[Введите правильный адрес электронной почты]]></string>
 	<string name="_sys_form_account_input_email_info_pending"><![CDATA[Ждёт подтверждения: {0}. Откройте ссылку, которую мы туда отправили. Чтобы отменить, сохраните текущий email.]]></string>
 	<string name="_sys_form_account_input_email_uniq_error"><![CDATA[Этот эл. адрес уже зарегистрирован. Пожалуйста, воспользуйтесь ссылкой <a href="{0}">Забыли пароль?</a>, чтобы восстановить доступ к своему аккаунту.]]></string>
 	<string name="_sys_form_account_input_email_uniq_error_loggedin"><![CDATA[Этот эл. адрес уже кем-то используется.]]></string>
+        <string name="_sys_form_account_input_locale_invalid"><![CDATA[Выберите доступное значение.]]></string>
         <string name="_sys_form_account_input_phone_uniq_error_loggedin"><![CDATA[Этот номер телефона уже кем-то используется.]]></string>
 	<string name="_sys_form_account_input_name"><![CDATA[Ваше имя]]></string>
 	<string name="_sys_form_account_input_name_error"><![CDATA[Введите ваше имя. Оно не может начинаться с @.]]></string>
@@ -3713,6 +3716,8 @@
         <string name="_sys_form_account_input_publish"><![CDATA[Зарегистрироваться]]></string>
         <string name="_sys_form_account_input_caption_system_picture"><![CDATA[Изображение аккаунта]]></string>
         <string name="_sys_form_account_input_picture"><![CDATA[Загрузить изображение аккаунта]]></string>
+	<string name="_sys_form_account_input_preferred_language"><![CDATA[Язык]]></string>
+	<string name="_sys_form_account_input_preferred_timezone"><![CDATA[Часовой пояс]]></string>
 	<string name="_sys_form_checkbox_value_off"><![CDATA[Нет]]></string>
 	<string name="_sys_form_checkbox_value_on"><![CDATA[Да]]></string>
         <string name="_sys_form_input_caption_author"><![CDATA[Автор]]></string>

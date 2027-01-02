@@ -29,6 +29,7 @@ echo "\n#RESULT#" . json_encode([
     'module' => $GLOBALS['bx_profiler_module'] ?? null,
     'template' => class_exists('BxProfilerTemplate', false),
     'config' => class_exists('BxProfilerConfig', false),
+    'panel' => (new ReflectionProperty(BxProfiler::class, 'oTemplate'))->getValue($GLOBALS['bx_profiler']) !== null,
 ]);
 PHP);
 
@@ -51,5 +52,6 @@ PHP);
         $this->assertSame('BxProfiler', $aResult['module']['class_prefix']);
         $this->assertTrue($aResult['template'], 'Its template class is loaded from the module folder.');
         $this->assertTrue($aResult['config']);
+        $this->assertFalse($aResult['panel'], 'The panel must not select a language before authentication.');
     }
 }

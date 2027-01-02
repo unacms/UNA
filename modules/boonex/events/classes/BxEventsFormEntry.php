@@ -150,6 +150,18 @@ class BxEventsFormEntry extends BxBaseModGroupsFormEntry
 
     function initChecker ($aValues = array (), $aSpecificValues = array())
     {        
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sField = $CNF['FIELD_TIMEZONE'];
+        if ($this->aParams['display'] === $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']
+            && isset($this->aInputs[$sField]) && !$this->isSubmitted() && empty($aValues[$sField])
+            && ($this->aInputs[$sField]['value'] ?? '') === 'UTC') {
+            $sPreferred = BxDolAccount::getPreferredTimezone();
+            if ($sPreferred !== '')
+                $this->aInputs[$sField]['value'] = $sPreferred;
+            else
+                $this->aInputs[$sField]['attrs']['data-bx-device-zone'] = '1';
+        }
+
         $this->fixTimezone($aValues, true);
 
         if (isset($aValues[$this->_oModule->_oConfig->CNF['FIELD_ID']]))

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_form_account_input_preferred_language"><![CDATA[Язык]]></string_add>
+    <string_add name="_sys_form_account_input_preferred_timezone"><![CDATA[Часовой пояс]]></string_add>
+    <string_add name="_sys_form_account_input_device_language"><![CDATA[Использовать язык устройства]]></string_add>
+    <string_add name="_sys_form_account_input_device_timezone"><![CDATA[Использовать часовой пояс устройства]]></string_add>
+    <string_add name="_sys_form_account_input_locale_invalid"><![CDATA[Выберите доступное значение.]]></string_add>
+</resources>

@@ -993,6 +993,14 @@ class BxDolAccount extends BxDolFactory implements iBxDolSingleton
         return $aAccountInfo['email'];
     }
 
+    /** An empty preference leaves local timestamps in the device time zone. */
+    public static function getPreferredTimezone()
+    {
+        $oAccount = isLogged() ? self::getInstance() : false;
+        $sZone = $oAccount ? ($oAccount->getInfo()['preferred_timezone'] ?? '') : '';
+        return $sZone !== '' && in_array($sZone, timezone_identifiers_list(), true) ? $sZone : '';
+    }
+
     /**
      * Get language ID
      */

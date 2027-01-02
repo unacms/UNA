@@ -225,7 +225,10 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
      */
     public function updateLoggedIn($iID)
     {
-        return $this->query("UPDATE `sys_accounts` SET `logged` = :ts, `ip` = :ip, `login_attempts` = 0, `lang_id` = :lang WHERE `id`= :id", ['ts' => time(), 'ip' => getVisitorIP(), 'lang' => BxDolLanguages::getInstance()->getCurrentLangId(), 'id' => $iID]);
+        $sPreferred = $this->getInfoById($iID)['preferred_language'] ?? '';
+        $oLanguages = BxDolLanguages::getInstance();
+        $iLanguage = $sPreferred !== '' ? $oLanguages->getLangId($sPreferred) : 0;
+        return $this->query("UPDATE `sys_accounts` SET `logged` = :ts, `ip` = :ip, `login_attempts` = 0, `lang_id` = :lang WHERE `id`= :id", ['ts' => time(), 'ip' => getVisitorIP(), 'lang' => $iLanguage ?: $oLanguages->getCurrentLangId(), 'id' => $iID]);
     }
     
     /**
