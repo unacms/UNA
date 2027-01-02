@@ -349,6 +349,9 @@
 
     <string name="_bx_persons_search_extended"><![CDATA[People search]]></string>
     <string name="_bx_persons_search_extended_cmts"><![CDATA[People comments search]]></string>
+    <string name="_bx_persons_skill_endorse"><![CDATA[Endorse skill]]></string>
+    <string name="_bx_persons_skill_endorsed_by"><![CDATA[Endorsed by]]></string>
+    <string name="_bx_persons_skill_undo"><![CDATA[Remove endorsement]]></string>
 
     <string name="_bx_persons_alert_action_profile_cover_changed"><![CDATA[cover changed]]></string>
     <string name="_bx_persons_alert_action_profile_picture_changed"><![CDATA[picture changed]]></string>

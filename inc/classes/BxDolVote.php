@@ -102,21 +102,43 @@ class BxDolVote extends BxDolObjectVote
             return $GLOBALS['bxDolClasses'][$sKey];
 
         $aSystems = self::getSystems();
-        if(!isset($aSystems[$sSys]))
+        // A missing form mapping is false. Maintenance calls use integer zero.
+        if (!isset($aSystems[$sSys]) || ($sSys === 'sys_form_fields_votes' && $iId === false)) {
             return null;
+        }
 
         $sClassName = 'BxTemplVoteLikes';
         if(!empty($aSystems[$sSys]['class_name'])) {
             $sClassName = $aSystems[$sSys]['class_name'];
             if(!empty($aSystems[$sSys]['class_file']))
                 require_once(BX_DIRECTORY_PATH_ROOT . $aSystems[$sSys]['class_file']);
+        } elseif ($sSys === 'sys_form_fields_votes' && $iId) {
+            $sClassName = self::getFormFieldVoteClass($iId);
         }
 
-        $o = new $sClassName($sSys, $iId, false, $oTemplate);
-        if($iInit && method_exists($o, 'init'))
-            $o->init($iId);
+        $o = null;
+        if ($sClassName) {
+            $o = new $sClassName($sSys, $iId, false, $oTemplate);
+            if ($iInit && method_exists($o, 'init')) {
+                $o->init($iId);
+            }
+            $GLOBALS['bxDolClasses'][$sKey] = $o;
+        }
 
-        return ($GLOBALS['bxDolClasses'][$sKey] = $o);
+        return $o;
+    }
+
+    // Resolve the field on both the form and the standalone vote endpoint.
+    private static function getFormFieldVoteClass($iId)
+    {
+        $aField = BxDolFormQuery::getFormFieldById($iId);
+        if (!$aField || !BxDolModuleQuery::getInstance()->isEnabledByName($aField['module'])) {
+            return null;
+        }
+
+        $oModule = BxDolModule::getInstance($aField['module']);
+        $sClass = $oModule && method_exists($oModule, 'getFormFieldVoteClass') ? $oModule->getFormFieldVoteClass($aField) : '';
+        return $sClass ?: 'BxTemplVoteLikes';
     }
 
     public static function &getSystems()
