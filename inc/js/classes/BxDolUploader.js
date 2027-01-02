@@ -526,6 +526,106 @@ BxDolUploaderBase.prototype.getMimeTypefromString  = function (ext) {
     return mimeTypes[ext.replace('.', '')];
 }
 
+// Read the image in the visitor's browser. Only a File reaches the regular uploader.
+async function bxReadImageLink(value, extensions, limit, signal) {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password)
+        throw new Error();
+
+    const response = await fetch(url, {
+        signal, mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error'
+    });
+    const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const extension = extensions.get(type);
+    if (!response.ok || !extension || !response.body)
+        throw new Error();
+
+    if (Number(response.headers.get('content-length')) > limit)
+        throw new RangeError();
+
+    // Count actual bytes as well, including streamed responses with no Content-Length.
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    while (true) {
+        const chunk = await reader.read();
+        if (chunk.done)
+            break;
+        size += chunk.value.byteLength;
+        if (size > limit)
+            throw new RangeError();
+        chunks.push(chunk.value);
+    }
+
+    const file = new File(chunks, 'image.' + extension, {type});
+    const image = await createImageBitmap(file);
+    image.close();
+    return file;
+}
+
+function bxInitImageLink(id, pond, options) {
+    const panel = document.getElementById(id + '-url');
+    if (!panel || !window.createImageBitmap || !window.AbortController || !window.ReadableStream || !window.fetch)
+        return;
+
+    const allowed = options.acceptedFiles && options.acceptedFiles.toLowerCase().split(/\s*,\s*/);
+    const extensions = new Map();
+    for (const ext of ['jpg', 'jpeg', 'jpe', 'png', 'gif', 'webp']) {
+        const type = ['jpg', 'jpeg', 'jpe'].includes(ext) ? 'image/jpeg' : 'image/' + ext;
+        if (!extensions.has(type) && (!allowed || allowed.includes('.' + ext)))
+            extensions.set(type, ext);
+    }
+    // FilePond parses rounded KB/MB limits. Enforce the smaller of its byte limit and storage's.
+    const storageLimit = options.maxFilesize * 1024 * 1024;
+    const limit = pond.maxFileSize > 0 ? Math.min(storageLimit, pond.maxFileSize) : storageLimit;
+    if (!extensions.size || !(limit > 0))
+        return;
+
+    const input = panel.querySelector('input');
+    const button = panel.querySelector('button');
+    const status = panel.querySelector('[role=status]');
+    let pending;
+    panel.hidden = false;
+    panel.ontoggle = () => {
+        if (!panel.open && pending)
+            pending.abort();
+    };
+    input.onkeydown = event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            button.click();
+        }
+    };
+    button.onclick = async () => {
+        if (pending)
+            return;
+        pending = new AbortController();
+        let handedOff = false;
+        button.disabled = input.readOnly = true;
+        status.textContent = panel.dataset.loading;
+        try {
+            const file = await bxReadImageLink(input.value.trim(), extensions, limit, pending.signal);
+            if (pending.signal.aborted || !panel.isConnected || !panel.open)
+                return;
+            handedOff = true;
+            await pond.addFile(file);
+            input.value = '';
+            panel.open = false;
+            panel.querySelector('summary').focus();
+        } catch (error) {
+            // FilePond displays its own validation errors in the regular upload error area.
+            if (!pending.signal.aborted && !handedOff)
+                status.textContent = error instanceof RangeError ? panel.dataset.size : panel.dataset.failure;
+        } finally {
+            pending.abort();
+            pending = null;
+            button.disabled = input.readOnly = false;
+            if (status.textContent === panel.dataset.loading)
+                status.textContent = '';
+        }
+    };
+}
+
 /**
  * HTML5 Uploader js class
  */
@@ -698,6 +798,8 @@ function BxDolUploaderHTML5 (sUploaderObject, sStorageObject, sUniqId, options) 
 
         if (typeof(glFilepondLocale) !== 'undefined');
             this._uploader.setOptions(glFilepondLocale);
+
+        bxInitImageLink(this._sDivId, this._uploader, o);
 
         // need to be activated if catch paste needed
         //this.initPasteEditor();
