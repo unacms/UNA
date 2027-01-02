@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS `bx_apple_connect_links` (
+    `account_id` int unsigned NOT NULL,
+    `identity_hash` char(64) NOT NULL,
+    `password_changed` int unsigned NOT NULL,
+    PRIMARY KEY (`account_id`),
+    UNIQUE KEY `identity_hash` (`identity_hash`)
+);
+
+SET @sOAuthIcon := 'bx_apple_connect@modules/boonex/apple_connect/|std-icon.svg';
+INSERT INTO `sys_std_pages` (`index`, `name`, `header`, `caption`, `icon`) SELECT 3, 'bx_apple_connect', '_bx_apple_connect', '_bx_apple_connect', @sOAuthIcon WHERE NOT EXISTS (SELECT 1 FROM `sys_std_pages` WHERE `name` = 'bx_apple_connect');
+SET @iPage := (SELECT `id` FROM `sys_std_pages` WHERE `name` = 'bx_apple_connect');
+INSERT INTO `sys_std_widgets` (`page_id`, `module`, `type`, `url`, `click`, `icon`, `caption`, `cnt_notices`, `cnt_actions`) SELECT @iPage, 'bx_apple_connect', 'integrations', '{url_studio}module.php?name=bx_apple_connect', '', @sOAuthIcon, '_bx_apple_connect', '', 'a:4:{s:6:"module";s:6:"system";s:6:"method";s:11:"get_actions";s:6:"params";a:0:{}s:5:"class";s:18:"TemplStudioModules";}' WHERE NOT EXISTS (SELECT 1 FROM `sys_std_widgets` WHERE `module` = 'bx_apple_connect');
+SET @iWidget := (SELECT `id` FROM `sys_std_widgets` WHERE `module` = 'bx_apple_connect' AND `page_id` = @iPage LIMIT 1);
+SET @iHome := (SELECT `id` FROM `sys_std_pages` WHERE `name` = 'home');
+SET @iOrder := (SELECT IFNULL(MAX(`order`), 0) FROM `sys_std_pages_widgets` WHERE `page_id` = @iHome);
+INSERT INTO `sys_std_pages_widgets` (`page_id`, `widget_id`, `order`) SELECT @iHome, @iWidget, @iOrder + 1 WHERE NOT EXISTS (SELECT 1 FROM `sys_std_pages_widgets` WHERE `widget_id` = @iWidget);

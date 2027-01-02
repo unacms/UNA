@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_apple_connect"><![CDATA[Вход через Apple]]></string>
+    <string name="_bx_apple_connect"><![CDATA[Вход через Apple]]></string>
+    <string name="_bx_apple_connect_client_id"><![CDATA[Идентификатор сервиса Apple]]></string>
+    <string name="_bx_apple_connect_failed"><![CDATA[Не удалось выполнить запрос. Проверьте раздел «Аккаунт Apple» в настройках аккаунта и повторите попытку.]]></string>
+    <string name="_bx_apple_connect_info"><![CDATA[Зарегистрируйте сайт и адрес возврата в Apple. Задайте UNA_APPLE_CLIENT_SECRET на сервере.]]></string>
+    <string name="_bx_apple_connect_link"><![CDATA[Связать аккаунт Apple]]></string>
+    <string name="_bx_apple_connect_link_hint"><![CDATA[Подтвердите пароль и войдите через Apple, чтобы связать аккаунты.]]></string>
+    <string name="_bx_apple_connect_manage"><![CDATA[Аккаунт Apple]]></string>
+    <string name="_bx_apple_connect_new"><![CDATA[Войдите на сайт или создайте аккаунт. Затем откройте раздел «Аккаунт Apple» в настройках аккаунта.]]></string>
+    <string name="_bx_apple_connect_password"><![CDATA[Пароль от этого сайта]]></string>
+    <string name="_bx_apple_connect_sign_in"><![CDATA[Войти через Apple]]></string>
+    <string name="_bx_apple_connect_unlink"><![CDATA[Отвязать аккаунт Apple]]></string>
+    <string name="_bx_apple_connect_unlink_hint"><![CDATA[Подтвердите пароль, чтобы отвязать аккаунт Apple. После смены пароля отвяжите аккаунт и свяжите его заново для входа через Apple.]]></string>
+</resources>

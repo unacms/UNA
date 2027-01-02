@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+    <string name="_sys_module_apple_connect"><![CDATA[Apple Connect]]></string>
+    <string name="_bx_apple_connect"><![CDATA[Apple Connect]]></string>
+    <string name="_bx_apple_connect_client_id"><![CDATA[Apple Services ID]]></string>
+    <string name="_bx_apple_connect_failed"><![CDATA[Could not complete your request. Check your Apple Account in account settings and try again.]]></string>
+    <string name="_bx_apple_connect_info"><![CDATA[Register this site and its return URL with Apple. Set UNA_APPLE_CLIENT_SECRET on the server.]]></string>
+    <string name="_bx_apple_connect_link"><![CDATA[Link Apple Account]]></string>
+    <string name="_bx_apple_connect_link_hint"><![CDATA[Confirm your password, then sign in with Apple to link your accounts.]]></string>
+    <string name="_bx_apple_connect_manage"><![CDATA[Apple Account]]></string>
+    <string name="_bx_apple_connect_new"><![CDATA[To link your Apple Account, sign in or sign up on this site first. Then open Apple Account in your account settings.]]></string>
+    <string name="_bx_apple_connect_password"><![CDATA[Password for this site]]></string>
+    <string name="_bx_apple_connect_sign_in"><![CDATA[Sign in with Apple]]></string>
+    <string name="_bx_apple_connect_unlink"><![CDATA[Unlink Apple Account]]></string>
+    <string name="_bx_apple_connect_unlink_hint"><![CDATA[Confirm your password to unlink Apple. If you changed your password, unlink Apple and link it again to sign in with Apple.]]></string>
+</resources>

@@ -121,7 +121,8 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
 
             $oModule = BxDolModule::getInstance($sName);
             if ($oModule instanceof BxBaseModConnectModule) {
-                $this->assertContains($sName, $aCovered, $sName . ' is checked above.');
+                // Apple also needs a server secret and HTTPS. Its configuration test covers both.
+                $this->assertContains($sName, [...$aCovered, 'bx_apple_connect'], $sName . ' is checked above.');
                 $iChecked++;
             }
         }
@@ -147,6 +148,35 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
         BxDolForm::unSetObjectInstance('sys_login', 'sys_login');
         $sHtml = (string)(new BxTemplServiceLogin())->serviceLoginForm();
         $this->assertStringContainsString('bx_drupal_login', $sHtml, 'Drupal\'s login form once its URL is set.');
+    }
+
+    public function testAppleRequiresMatchingServerCredentialsAndHttps(): void
+    {
+        $oModule = $this->bxModule('bx_apple_connect');
+        bx_import('Provider', $oModule->_aModule);
+        $sKey = 'UNA_APPLE_CLIENT_SECRET';
+        $sPrevious = getenv($sKey);
+        $this->bxSetParamCache('bx_apple_connect_client_id', 'com.example.site');
+        try {
+            putenv($sKey);
+            $this->assertFalse($oModule->isConfigured());
+            $this->assertStringNotContainsString('sys-auth-bx_apple_connect', (string)(new BxTemplServiceLogin())->serviceMemberAuthCode());
+            foreach ([['other', 900], ['com.example.site', -1], ['com.example.site', 900]] as [$sId, $iTtl]) {
+                $sClaims = json_encode(['sub' => $sId, 'aud' => 'https://appleid.apple.com', 'exp' => time() + $iTtl]);
+                putenv($sKey . '=test.' . base64_encode($sClaims) . '.fixture');
+                $bValid = $iTtl > 0 && $sId === 'com.example.site';
+                $this->assertSame($bValid, BxAppleConnectProvider::configured() !== null);
+                $bVisible = $bValid && parse_url(BX_DOL_URL_ROOT, PHP_URL_SCHEME) === 'https';
+                $this->assertSame($bVisible, $oModule->isConfigured());
+                $sHtml = (string)(new BxTemplServiceLogin())->serviceMemberAuthCode();
+                $this->assertSame($bVisible, str_contains($sHtml, 'sys-auth-bx_apple_connect'));
+                $this->assertStringNotContainsString('.fixture', $sHtml);
+            }
+            $this->bxSetParamCache('bx_apple_connect_client_id', '');
+            $this->assertNull(BxAppleConnectProvider::configured());
+        } finally {
+            putenv($sPrevious === false ? $sKey : $sKey . '=' . $sPrevious);
+        }
     }
 
     public function testDrupalHasNoContinueWithButton(): void
