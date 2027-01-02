@@ -46,7 +46,7 @@ class BxBaseStudioPolyglotEtemplates extends BxDolStudioPolyglotEtemplates
         $aForm = array(
             'form_attrs' => array(
                 'id' => 'adm-pgt-etemplate-edit',
-                'action' => BX_DOL_URL_ROOT . 'grid.php?o=' . $this->_sObject . '&a=' . $sAction,
+                'action' => $this->getEditUrl($sAction),
                 'method' => BX_DOL_STUDIO_METHOD_DEFAULT
             ),
             'params' => array (
@@ -158,6 +158,19 @@ class BxBaseStudioPolyglotEtemplates extends BxDolStudioPolyglotEtemplates
 
             echoJson(array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false))));
         }
+    }
+
+    // The classic grid rebuilds the list in the save request itself.
+    protected function getEditUrl($sAction)
+    {
+        $aQuery = array('o' => $this->_sObject, 'a' => $sAction);
+        foreach (array('filter_get', 'order_get_field', 'order_get_dir', 'paginate_get_start', 'paginate_get_per_page') as $sOption) {
+            $sName = $this->_aOptions[$sOption] ?? '';
+            if ($sName !== '' && is_string($sValue = bx_get($sName)))
+                $aQuery[$sName] = $sValue;
+        }
+
+        return BX_DOL_URL_ROOT . 'grid.php?' . http_build_query($aQuery, '', '&', PHP_QUERY_RFC3986);
     }
 
     function getJsObject()
