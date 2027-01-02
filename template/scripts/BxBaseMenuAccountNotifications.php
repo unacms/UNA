@@ -342,6 +342,12 @@ class BxBaseMenuAccountNotifications extends BxTemplMenu
             $a['name'] = self::ITEM_SWITCH_PROFILE;
         }
 
+        if ($a['name'] === 'cart' && $a['module'] === 'system' && $a['link'] !== 'cart.php' && isLogged()) {
+            $oPayment = BxDolPayments::getInstance()->getActiveObject();
+            if ($oPayment && is_callable([$oPayment, 'getCartMenuLink']))
+                $a['link'] = $oPayment->getCartMenuLink($a['link'], !$this->_bIsApi);
+        }
+
         if($a['name'] == 'sounds')
             $a['attrs_add'] = trim((!empty($a['attrs_add']) ? $a['attrs_add'] : '') . ' role="button" data-bx-sounds-switch="1"');
 
