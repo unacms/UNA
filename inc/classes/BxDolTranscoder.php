@@ -168,34 +168,24 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
                 continue;
             
             if ($aQueue['file_url_result'] && $aQueue['file_id_result']) {
-  
-                // get transcoded file from provided URL              
-                $sHttpCode = null;
-                $sFileData = bx_file_get_contents ($aQueue['file_url_result'], [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
-                if (false === $sFileData) {
-                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "download file failed: {$aQueue['file_url_result']}\n");
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, get transcoded file from URL ({$aQueue['file_url_result']}) failed", BX_LOG_ERR);
-                    continue;   
-                }
-                
-                $sTmpFile = $o->getTmpFilename ('.' . $aQueue['file_ext_result']);
-                if (!file_put_contents($sTmpFile, $sFileData)) {
-                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "store downloaded file failed\n");
-                    @unlink($sTmpFile);
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, store transcoded file to tmp file ({$sTmpFile}) failed", BX_LOG_ERR);
+                $sTmpFile = $o->getTmpFilename('.' . $aQueue['file_ext_result']);
+                if (!self::downloadToFile($aQueue['file_url_result'], $sTmpFile)) {
+                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "download file failed\n");
+                    bx_log('sys_transcoder', "[{$r['transcoder_object']}] ERROR: processCompleted failed to download result for {$aQueue['file_id_source']}", BX_LOG_ERR);
                     continue;
                 }
-                
-                // store downloaded file in final storage
-                if ($o->storeTranscodedFile($aQueue['file_id_source'], $sTmpFile, $aQueue['profile_id'])) {
-                   $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_DELETE); // mark to delete it (deletion is performed on the server where it was transcoded)
-                } else {
-                    $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "store file failed:\n" . $o->getLog());
-                    bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: processCompleted failed, store transcoded file ({$aQueue['file_id_source']}) in final storage failed: " . $o->getLog(), BX_LOG_ERR);
-                }
 
-                // delete tmp local file
-                @unlink($sTmpFile);
+                try {
+                    if ($o->storeTranscodedFile($aQueue['file_id_source'], $sTmpFile, $aQueue['profile_id'])) {
+                        // The transcoding server deletes the queued copy.
+                        $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_DELETE);
+                    } else {
+                        $o->getDb()->updateQueueStatus($aQueue['file_id_source'], BX_DOL_QUEUE_FAILED, "store file failed:\n" . $o->getLog());
+                        bx_log('sys_transcoder', "[{$r['transcoder_object']}] ERROR: processCompleted failed to store result for {$aQueue['file_id_source']}: " . $o->getLog(), BX_LOG_ERR);
+                    }
+                } finally {
+                    @unlink($sTmpFile);
+                }
             }
         }
     }
@@ -1176,15 +1166,8 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             return false;
         }
 
-        $sHttpCode = null;
-        $sFileData = bx_file_get_contents ($sUrl, [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
-        if (false === $sFileData) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Storage failed, getting file from URL({$sUrl}) failed", BX_LOG_ERR);
-            return false;
-        }
-
-        if (!file_put_contents($sTmpFile, $sFileData)) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Storage failed, file save failed ({$sTmpFile})", BX_LOG_ERR);
+        if (!self::downloadToFile($sUrl, $sTmpFile)) {
+            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Storage failed to download file ({$mixedHandler})", BX_LOG_ERR);
             return false;
         }
 
@@ -1199,20 +1182,27 @@ class BxDolTranscoder extends BxDolFactory implements iBxDolFactoryObject
             return false;
         }
 
-        $sHttpCode = null;
-        $sFileData = bx_file_get_contents ($aQueue['file_url_source'], [], 'get', [], $sHttpCode, [], BX_DOL_FILE_TRANSFER_TIMEOUT);
-        if (false === $sFileData) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Queue failed, getting file from URL({$aQueue['file_url_source']}) failed", BX_LOG_ERR);
-            return false;
-        }
-
-        $sTmpFile = $this->getTmpFilename ($mixedHandler);
-        if (!file_put_contents($sTmpFile, $sFileData)) {
-            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Queue failed, file save failed ({$sTmpFile})", BX_LOG_ERR);
+        $sTmpFile = $this->getTmpFilename($mixedHandler);
+        if (!self::downloadToFile($aQueue['file_url_source'], $sTmpFile)) {
+            bx_log('sys_transcoder', "[{$this->_aObject['object']}] ERROR: storeFileLocally_Queue failed to download file ({$mixedHandler})", BX_LOG_ERR);
             return false;
         }
 
         return $sTmpFile;
+    }
+
+    // Stream both originals and results. A successful transfer can still be an HTTP error page.
+    private static function downloadToFile($sUrl, $sTmpFile)
+    {
+        $iStatus = 0;
+        $bSaved = bx_file_get_contents($sUrl, [], 'get', [], $iStatus, [], BX_DOL_FILE_TRANSFER_TIMEOUT, [], false, $sTmpFile);
+        // The fallback stream wrapper returns false on HTTP errors but does not set the status.
+        if ($bSaved === true && ($iStatus === 200 || !function_exists('curl_init')) && filesize($sTmpFile) > 0) {
+            return true;
+        }
+
+        @unlink($sTmpFile);
+        return false;
     }
 
     protected function getOrigFileUrl_Folder ($mixedHandler)
