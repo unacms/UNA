@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_bx_stream_acl_action_delete_any_entry" old="Delete Any Account"><![CDATA[Delete Any Stream]]></string_upd>
+</resources>
