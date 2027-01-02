@@ -182,7 +182,7 @@ function bx_form_textarea_init(e) {
             };
             fSyncExpanded();
 
-            var fCallback = function() {
+            var fCallback = function(iDuration) {
 
                 if (eFormSection.hasClass('bx-form-collapsed')) {
                     // show
@@ -193,7 +193,7 @@ function bx_form_textarea_init(e) {
                         eFormSection.removeClass('bx-form-section-hidden');
                     }
 
-                    $('.bx-form-section-content:first', eFormSection).slideDown(function () {
+                    $('.bx-form-section-content:first', eFormSection).slideDown(iDuration, function () {
                         eFormSection.removeClass('bx-form-section-hidden');
 
                         $(this).addWebForms();
@@ -209,7 +209,7 @@ function bx_form_textarea_init(e) {
                     // hide
                     eFormSection.addClass('bx-form-collapsed');
 
-                    $('.bx-form-section-content:first', eFormSection).slideUp(function () {                    
+                    $('.bx-form-section-content:first', eFormSection).slideUp(iDuration, function () {
                         eFormSection.addClass('bx-form-collapsed bx-form-section-hidden');
 
                         //--- fire custom event 'bx_hide'
@@ -218,6 +218,16 @@ function bx_form_textarea_init(e) {
                 }
 
             };
+
+            // Let a filter reveal matches through the same initialization and ARIA
+            // updates, without playing a sound or queuing animations for each key.
+            eFormSection.on('bx_set_expanded', function(event, bExpanded) {
+                $('.bx-form-section-content:first', eFormSection).stop(true, true);
+                if (eFormSection.hasClass('bx-form-collapsed') === bExpanded) {
+                    fCallback(0);
+                    fSyncExpanded();
+                }
+            });
 
             $('.bx-form-section-title:first', eFormSection).click(function() {
                 // an accordion: a subtle open or close (interface sounds, see bx_sound)

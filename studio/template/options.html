@@ -64,4 +64,11 @@
     </div>
 </bx_if:show_mixes>
 <iframe name="adm-settings-iframe" class="bx-std-hidden"></iframe>
+<bx_if:show_style_search>
+    <div class="bx-std-style-search px-4 py-2" hidden>
+        <input type="search" class="bx-form-input-text w-full" autocomplete="off" spellcheck="false"
+            placeholder="<bx_text_attribute:_Search />" aria-label="<bx_text_attribute:_Search />" />
+        <div role="status" class="py-2" hidden><bx_text:_sys_search_window_no_results /></div>
+    </div>
+</bx_if:show_style_search>
 __form__
