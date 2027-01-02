@@ -16,6 +16,12 @@ class BxAccntDb extends BxBaseModGeneralDb
         parent::__construct($oConfig);
     }
 
+    public function getProfileOwnerCondition($iProfileId, $sCondition)
+    {
+        $sOwner = $this->prepareAsString("`ta`.`id` = (SELECT `account_id` FROM `sys_profiles` WHERE `id` = ?)", $iProfileId);
+        return $sCondition ? $sCondition . ' OR ' . $sOwner : $sOwner;
+    }
+
     public function getAccountFields()
     {
         return $this->getFields('sys_accounts');

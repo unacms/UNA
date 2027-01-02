@@ -559,6 +559,12 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
             return array_sum($oDb->getColumn($sQuery));
     }
    
+    // Let a grid extend the search expression before hooks, totals and paging.
+    protected function _getGridSearchCondition($sFilter, $sCondition)
+    {
+        return $sCondition;
+    }
+
     protected function _modifyDataSqlWhereClause($sQuery, $sFilter, &$sOrderByFilter)
     {
         if(!$sFilter || (empty($this->_aOptions['filter_fields']) && empty($this->_aOptions['filter_fields_translatable']))) 
@@ -610,6 +616,8 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
             $sCond = rtrim($sCond, ' OR ');
         }
+
+        $sCond = $this->_getGridSearchCondition($sFilter, $sCond);
 
         /**
          * @hooks
