@@ -16,6 +16,8 @@ type Tiers = boolean | InsetTier[];
  */
 export type PageChrome = {
     inset?: Tiers | null;
+    /** A window-wide Studio row can exceed the default block width. */
+    fullRow?: boolean;
     designbox?: Record<string, unknown> | null;
     titleBlockId?: string | null;
 };
@@ -25,14 +27,15 @@ const PageChromeContext = createContext<PageChrome>({});
 type PageChromeProviderProps = PageChrome & { children?: ReactNode };
 
 /** Sets what it's given and keeps the rest from the enclosing provider. */
-export function PageChromeProvider({ inset, designbox, titleBlockId, children }: Readonly<PageChromeProviderProps>) {
+export function PageChromeProvider({ inset, designbox, titleBlockId, fullRow, children }: Readonly<PageChromeProviderProps>) {
     const parent = useContext(PageChromeContext);
+    const nextFullRow = fullRow ?? parent.fullRow;
     const nextInset = inset === undefined ? parent.inset : inset;
     const nextDesignbox = designbox === undefined ? parent.designbox : designbox;
     const nextTitleBlockId = titleBlockId === undefined ? parent.titleBlockId : titleBlockId;
     const value = useMemo(
-        () => ({ inset: nextInset, designbox: nextDesignbox, titleBlockId: nextTitleBlockId }),
-        [nextInset, nextDesignbox, nextTitleBlockId],
+        () => ({ fullRow: nextFullRow, inset: nextInset, designbox: nextDesignbox, titleBlockId: nextTitleBlockId }),
+        [nextFullRow, nextInset, nextDesignbox, nextTitleBlockId],
     );
     return <PageChromeContext.Provider value={value}>{children}</PageChromeContext.Provider>;
 }

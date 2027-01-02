@@ -1,4 +1,5 @@
 export type PageTitleProps = {
+    rowClassName?: string;
     data?: {
         name?: string;
         /** The title UNA shows: its custom title (Studio → Pages → page → Title), else the page's name. */

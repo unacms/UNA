@@ -1610,6 +1610,13 @@ class BxBasePage extends BxDolPage
      */
     protected function _getInplaceCells()
     {
+        if (!empty($this->_aObject['grid_rows'])) {
+            $aResult = [];
+            for ($i = 1; $i <= $this->_aObject['cells_number']; ++$i)
+                $aResult['bx-layout-cell-' . $i] = $i;
+            return $aResult;
+        }
+
         $sHtml = (string)$this->_oTemplate->getHtml($this->_aObject['template']);
         $sHtml = preg_replace_callback('/<bx_include_auto:([^\s\/>]+)\s*\/>/', function($a) {
             return (string)$this->_oTemplate->getHtml($a[1]);
@@ -2529,6 +2536,7 @@ class BxBasePage extends BxDolPage
             // The other sign-in methods turned on in Studio, for the apps' sign-in buttons (empty for a member).
             'auths' => BxDolService::call('system', 'get_auths_api', [], 'TemplServiceLogin'),
             'layout' => $bSplash ? 'splash' : str_replace('.html', '', $this->_aObject['template']),
+            ...(!$bSplash && $bIsAllowed && !empty($this->_aObject['grid_rows']) ? ['layout_rows' => $this->_aObject['grid_rows']] : []),
             'layout_parsed' => !is_numeric(trim(current(array_keys($aElements)), 'cell_')),
             'cover_block' => '',
             'cover' => $this->_aObject['cover'],
@@ -3084,6 +3092,9 @@ class BxBasePage extends BxDolPage
     protected function _getPageCode ()
     {
         $aVars = $this->_getPageCodeVars ();
+        if (!empty($this->_aObject['grid_rows']))
+            return BxDolPageRows::render($this->_oTemplate, $this->_aObject['grid_rows'], $aVars);
+
         return $this->_oTemplate->parseHtmlByName($this->_aObject['template'], $aVars);
     }
 

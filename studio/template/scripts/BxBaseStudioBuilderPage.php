@@ -223,9 +223,14 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                     'content' => array()
                 )
             );
+            // Load the whole page once, including the inactive blocks in cell zero.
+            $aPageBlocks = $aByCell = [];
+            $this->oDb->getBlocks(['type' => 'by_object', 'value' => $this->aPageRebuild['object']], $aPageBlocks, false);
+            foreach ($aPageBlocks as $aBlock)
+                $aByCell[$aBlock['cell_id']][] = $aBlock;
+
             for($i = 0; $i <= $this->aPageRebuild['layout_cells_number']; $i++) {
-                $aBlocks = array();
-                $this->oDb->getBlocks(array('type' => 'by_object_cell', 'object' => $this->aPageRebuild['object'], 'cell' => $i), $aBlocks, false);
+                $aBlocks = $aByCell[$i] ?? [];
 
                 $aTmplVarsCell = array('id' => $i, 'bx_repeat:blocks' => array());
                 foreach($aBlocks as $aBlock) {
@@ -283,7 +288,9 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                     $aTmplVars['cell_' . $i] = $sCell;
             }
 
-            $sContent = $oTemplate->parseHtmlByName($this->aPageRebuild['layout_template'], $aTmplVars);
+            $aRows = BxDolPageRows::parse($this->aPageRebuild['layout_rows'] ?? '');
+            $sContent = $aRows ? BxDolPageRows::render($oTemplate, $aRows, $aTmplVars)
+                : $oTemplate->parseHtmlByName($this->aPageRebuild['layout_template'], $aTmplVars);
         }
 
         return $sContent;
@@ -348,6 +355,9 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 'added' => time()
             ];
 
+            if ($this->submittedRows($oForm) === false)
+                return ['msg' => _t('_adm_bp_rows_invalid')];
+
             $this->onSavePage($oForm, $aValsToAdd);
 
             $iId = (int)$oForm->insert($aValsToAdd);
@@ -366,6 +376,17 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         )));
 
         return array('popup' => $sContent);
+    }
+
+    private function submittedRows($oForm)
+    {
+        $sRows = BxDolForm::getSubmittedValue('layout_rows', $oForm->aFormAttrs['method']);
+        if ($sRows === false) {
+            unset($oForm->aInputs['layout_rows']);
+            return $this->aPageRebuild['layout_rows'] ?? '';
+        }
+
+        return $sRows === '' || BxDolPageRows::parse($sRows) ? $sRows : false;
     }
 
     protected function actionPageEdit()
@@ -389,6 +410,10 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 unset($oForm->aInputs['visible_for']);
             }
 
+            $sRows = $this->submittedRows($oForm);
+            if ($sRows === false)
+                return ['msg' => _t('_adm_bp_rows_invalid')];
+
             $this->onSavePage($oForm, $this->aPageRebuild);
 
             // "Same as section" alone changes no other field: the update then counts no rows, and still saves.
@@ -397,14 +422,11 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             if($mixedUpdated || ($bToSection && $mixedUpdated !== false)) {
                 $this->onPageChanged($oForm, $this->aPageRebuild);
                 $iLevelId = $oForm->getCleanValue('layout_id');
-                if(!empty($iLevelId) && $iLevelId != $this->aPageRebuild['layout_id']) {
-                    $aLayoutOld = array();
-                    $this->oDb->getLayouts(array('type' => 'by_id', 'value' => $this->aPageRebuild['layout_id']), $aLayoutOld, false);
-
-                    $aLayoutNew = array();
-                    $this->oDb->getLayouts(array('type' => 'by_id', 'value' => $iLevelId), $aLayoutNew, false);
-
-                    if($aLayoutOld['cells_number'] > $aLayoutNew['cells_number'] && $this->oDb->resetBlocksByPage($this->sPage, $aLayoutNew['cells_number']) === false)
+                if ($sRows !== ($this->aPageRebuild['layout_rows'] ?? '') || ($iLevelId && $iLevelId != $this->aPageRebuild['layout_id'])) {
+                    $aLayoutNew = [];
+                    $this->oDb->getLayouts(['type' => 'by_id', 'value' => $iLevelId], $aLayoutNew, false);
+                    $iCells = $sRows !== '' ? BxDolPageRows::countCells(BxDolPageRows::parse($sRows)) : (int)($aLayoutNew['cells_number'] ?? 0);
+                    if (!$iCells || ($this->aPageRebuild['layout_cells_number'] > $iCells && $this->oDb->resetBlocksByPage($this->sPage, $iCells) === false))
                         return array('msg' => _t('_adm_bp_err_save'));
 
                     return array('eval' => $sJsObject . '.onSaveSettingsLayout()');
@@ -1979,8 +2001,26 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
         $aTmplParams = array(
             'bx_repeat:layouts' => array(),
+            'max_rows' => BxDolPageRows::MAX_ROWS,
+            'bx_repeat:rows' => [],
+            'bx_if:custom' => ['condition' => false, 'content' => []],
+            'bx_if:preset' => ['condition' => true, 'content' => []],
             'form' => ''
         );
+
+        $aRows = BxDolPageRows::parse($aPage['layout_rows'] ?? '');
+        $aTmplParams['bx_if:custom']['condition'] = !empty($aRows);
+        $aTmplParams['bx_if:preset']['condition'] = !$aRows;
+        foreach ($aRows ?: [['columns' => [1], 'full' => false]] as $aRow)
+            $aTmplParams['bx_repeat:rows'][] = [
+                'bx_repeat:counts' => array_map(static fn($iCount) => [
+                    'count' => $iCount,
+                    'bx_if:selected' => ['condition' => $iCount === count($aRow['columns']), 'content' => []],
+                ], range(1, BxDolPageRows::MAX_COLUMNS)),
+                'weights' => implode(':', $aRow['columns']),
+                'pattern' => BxDolPageRows::weightsPattern(),
+                'bx_if:full' => ['condition' => $aRow['full'], 'content' => []],
+            ];
 
         foreach($aLayouts as $aLayout)
             $aTmplParams['bx_repeat:layouts'][] = array(
@@ -1988,7 +2028,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 'html_id' => $this->aHtmlIds['layout_id'] . $aLayout['id'],
                 'js_object' => $sJsObject,
                 'bx_if:active' => array(
-                    'condition' => (int)$aLayout['id'] == $iLayout,
+                    'condition' => !$aRows && (int)$aLayout['id'] == $iLayout,
                     'content' => array()
                 ),
                 'icon' => $oTemplate->getImageUrl($aLayout['icon']),
@@ -2006,6 +2046,12 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 )
             ),
             'inputs' => array (
+                'layout_rows' => [
+                    'type' => 'hidden',
+                    'name' => 'layout_rows',
+                    'value' => $aRows ? $aPage['layout_rows'] : '',
+                    'db' => ['pass' => 'Xss'],
+                ],
                 'layout_id' => array(
                     'type' => 'hidden',
                     'name' => 'layout_id',

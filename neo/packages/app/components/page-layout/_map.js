@@ -51,6 +51,7 @@ export const componentsMapDefault = {
     'notif': PageCustomNotif,
     'create-account': PageCustomCreateAccount,
     'login': PageCustomLogin,
+    'layout_rows': PageLayoutDefault,
     'layout_1_column': PageLayoutDefault,
     'layout_1_column_wiki': PageWiki,
     'layout_1_column_thin': PageLayoutDefault,

@@ -133,6 +133,39 @@ class ApiV2LayoutTest extends ApiV2TestCase
             $this->assertArrayNotHasKey($iId, $aGuest);
     }
 
+    public function testCustomRowsOverridePresetCellsAndKeepVisibility(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sUri = 'test-rows-' . bin2hex(random_bytes(6));
+        $iPreset = (int)$oDb->getOne("SELECT `id` FROM `sys_pages_layouts` WHERE `cells_number` = 3 LIMIT 1");
+        $this->assertGreaterThan(0, $iPreset);
+        $sMarker = 'service_' . bin2hex(random_bytes(6));
+        try {
+            $oDb->query("INSERT INTO `sys_objects_page` SET `object` = :object, `uri` = :uri, `module` = 'system',
+                `layout_id` = :layout, `layout_rows` = '1;1:1:1;!1;1:2', `title` = 'Rows', `visible_for_levels` = 2147483647",
+                ['object' => $sUri, 'uri' => $sUri, 'layout' => $iPreset]);
+            $oDb->cleanCache('sys_pages_objects_data');
+            $oDb->cleanCache('sys_pages_uri_object_map');
+            $iLast = $this->addBlock(7, 'Last', ['object' => $sUri, 'type' => 'html']);
+            $iOff = $this->addBlock(6, 'Off', ['object' => $sUri, 'type' => 'html', 'active_api' => 0]);
+            $iPast = $this->addBlock(8, 'Outside', ['object' => $sUri, 'type' => 'html']);
+            foreach ([0, 7, 8] as $iCell)
+                $this->addBlock($iCell, $sMarker . '_' . $iCell, ['object' => $sUri, 'active' => 1, 'active_api' => 0]);
+
+            $aPage = $this->resolve([], '/page/' . $sUri);
+            $this->assertCount(7, $aPage['cells']);
+            $aBlocks = self::blocks($aPage);
+            $this->assertSame('cell_7', $aBlocks[$iLast]['cell']);
+            $this->assertArrayNotHasKey($iOff, $aBlocks);
+            $this->assertArrayNotHasKey($iPast, $aBlocks);
+            $this->assertSame([['uri' => $sUri, 'content' => $sMarker . '_7']], BxDolPageQuery::getServiceBlocksWithPage($sMarker));
+        } finally {
+            $oDb->query("DELETE FROM `sys_objects_page` WHERE `object` = :object", ['object' => $sUri]);
+            $oDb->cleanCache('sys_pages_objects_data');
+            $oDb->cleanCache('sys_pages_uri_object_map');
+        }
+    }
+
     public function testTextBlocks(): void
     {
         [, $sToken] = $this->userToken();

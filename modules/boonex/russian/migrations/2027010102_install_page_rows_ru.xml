@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_bp_row_columns"><![CDATA[Столбцы]]></string_add>
+    <string_add name="_adm_bp_custom_rows"><![CDATA[Свои строки]]></string_add>
+    <string_add name="_adm_bp_row_weights"><![CDATA[Пропорции столбцов]]></string_add>
+    <string_add name="_adm_bp_rows_help"><![CDATA[Укажите 1 для одного столбца, 1:1:1 для трёх одинаковых или 1:2 для узкого и широкого. Блоки сохраняют номера ячеек. Блоки без ячейки станут неактивными.]]></string_add>
+    <string_add name="_adm_bp_row_full"><![CDATA[На всю ширину окна]]></string_add>
+    <string_add name="_adm_bp_add_row"><![CDATA[Добавить строку]]></string_add>
+    <string_add name="_adm_bp_remove_row"><![CDATA[Удалить строку]]></string_add>
+    <string_add name="_adm_bp_rows_invalid"><![CDATA[Проверьте пропорции столбцов в макете. Разделите положительные целые числа двоеточиями.]]></string_add>
+</resources>

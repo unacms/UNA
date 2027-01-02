@@ -6737,6 +6737,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_page` (
   `title_hidden_on` varchar(255) DEFAULT NULL,
   `type_id` int(11) NOT NULL DEFAULT '1',
   `layout_id` int(11) NOT NULL,
+  `layout_rows` text NULL,
   `sticky_columns` tinyint(4) NOT NULL DEFAULT '0',
   `submenu` varchar(64) NOT NULL DEFAULT '',
   `visible_for_levels` int(11) NOT NULL DEFAULT '2147483647',

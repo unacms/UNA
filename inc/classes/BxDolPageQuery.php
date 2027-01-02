@@ -30,10 +30,10 @@ class BxDolPageQuery extends BxDolDb
         $oDb = BxDolDb::getInstance();
 
         $a = $oDb->fromCache('sys_pages_objects_data', 'getAllWithKey', "SELECT `o`.*, `l`.`template`, `l`.`cells_number` FROM `sys_objects_page` AS `o` INNER JOIN `sys_pages_layouts` AS `l` ON (`l`.`id` = `o`.`layout_id`)", 'object');
-        if (isset($a[$sObject]))
-            return $a[$sObject];
+        if (!isset($a[$sObject]))
+            return false;
 
-        return false;
+        return BxDolPageRows::resolve($a[$sObject]);
     }
 
     /**
@@ -285,7 +285,18 @@ class BxDolPageQuery extends BxDolDb
     static public function getServiceBlocksWithPage($sMethod)
     {
         $oDb = BxDolDb::getInstance();
-        return $oDb->getAll("SELECT `tp`.`uri`, `tb`.`content` FROM `sys_pages_blocks` AS `tb` INNER JOIN `sys_objects_page` AS `tp` ON `tp`.`object` = `tb`.`object` INNER JOIN `sys_pages_layouts` AS `tl` ON `tl`.`id` = `tp`.`layout_id` WHERE `tb`.`type` = 'service' AND `tb`.`active` = 1 AND `tb`.`cell_id` > 0 AND `tb`.`cell_id` <= `tl`.`cells_number` AND `tb`.`content` LIKE " . $oDb->escape('%' . $sMethod . '%') . " ORDER BY `tb`.`id`");
+        $aBlocks = $oDb->getAll("SELECT `tp`.`uri`, `tb`.`content`, `tb`.`cell_id`, `tl`.`cells_number`, `tp`.`layout_rows`
+            FROM `sys_pages_blocks` AS `tb`
+            INNER JOIN `sys_objects_page` AS `tp` ON `tp`.`object` = `tb`.`object`
+            INNER JOIN `sys_pages_layouts` AS `tl` ON `tl`.`id` = `tp`.`layout_id`
+            WHERE `tb`.`type` = 'service' AND `tb`.`active` = 1 AND `tb`.`cell_id` > 0
+              AND `tb`.`content` LIKE :method ORDER BY `tb`.`id`", ['method' => '%' . $sMethod . '%']);
+        $aResult = [];
+        foreach ($aBlocks as $aBlock)
+            if ($aBlock['cell_id'] <= BxDolPageRows::resolve($aBlock)['cells_number'])
+                $aResult[] = ['uri' => $aBlock['uri'], 'content' => $aBlock['content']];
+
+        return $aResult;
     }
 
     public function getPageLayoutColumns($iLayoutId, $sKey = 'index')
@@ -358,6 +369,23 @@ class BxDolPageQuery extends BxDolDb
         else {
             $sActiveClause = $bWithServicesOff ? "(`active_api` = 1 OR `type` = 'service')" : "`active_api` = 1";
         }
+        // Rows can have many cells. Fetch their blocks together, keeping the
+        // numbered cells (including empty ones) for both the site and apps.
+        if (!empty($this->_aObject['grid_rows'])) {
+            $aRet = [];
+            for ($i = 1; $i <= $this->_aObject['cells_number']; ++$i)
+                $aRet['cell_' . $i] = [];
+
+            $aBlocks = $this->getAll("SELECT * FROM `sys_pages_blocks` WHERE `object` = :object AND `cell_id` BETWEEN 1 AND :cells AND " . $sActiveClause . " ORDER BY `cell_id`, `order`, `id`", [
+                'object' => $this->_aObject['object'],
+                'cells' => $this->_aObject['cells_number'],
+            ]);
+            foreach ($aBlocks as $aBlock)
+                $aRet['cell_' . $aBlock['cell_id']][] = $aBlock;
+
+            return $aRet;
+        }
+
         $aLayoutColumns = $bIsApi ? $this->getPageLayoutColumns($this->_aObject['layout_id']) : [];
         
         $aRet = [];

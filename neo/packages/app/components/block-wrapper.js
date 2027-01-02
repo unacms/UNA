@@ -121,7 +121,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
     const [showHelp, setShowHelp] = useState(false)
     const pathname = usePathname()
     const searchParams = useLocalSearchParams()
-    const { inset, designbox: pageDesignbox, titleBlockId } = usePageChrome()
+    const { inset, fullRow, designbox: pageDesignbox, titleBlockId } = usePageChrome()
     const { densityPref } = useLayoutSettings()
     // The operator's edit mode marks the block and its title for its overlay (inplace-overlay.web.tsx), as UNA's site.
     const inplacePage = useInplacePage()
@@ -327,7 +327,7 @@ function BlockWrapperContent({ config, block, wrapperClassses, showTitle, showBg
                         fill ? "flex h-full min-h-0 flex-1 flex-col" : "",
                         // Content runs to the block's edges: keep it inside the rounded corners.
                         overlayHeader ? "overflow-hidden" : "",
-                        (!fullWidth && !cssClasses.includes("max-w-") ? appSetting('layout', 'max_width_block') : ""),
+                        (!fullWidth && !fullRow && !cssClasses.includes("max-w-") ? appSetting('layout', 'max_width_block') : ""),
                         cssClasses,
                     ].filter(Boolean).join(" ")}
 

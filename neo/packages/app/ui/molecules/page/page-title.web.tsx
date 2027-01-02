@@ -11,7 +11,7 @@ import type { PageTitleProps } from './page-title.types';
  * Below `lg`, and on pages whose visible title is off without their own heading (e.g. `/contact`),
  * keep an `sr-only` `<h1>` so assistive technology always has a page-level heading.
  */
-export function PageTitle({ data }: Readonly<PageTitleProps>) {
+export function PageTitle({ data, rowClassName }: Readonly<PageTitleProps>) {
     const { currentUser } = useCurrentUser();
     const inplace = !!useInplacePage();
     const isMember = Boolean(currentUser);
@@ -26,7 +26,7 @@ export function PageTitle({ data }: Readonly<PageTitleProps>) {
     }
 
     // The operator's edit mode edits the heading in place (inplace-overlay.web.tsx).
-    return (
+    const heading = (
         <h1
             className="sr-only lg:not-sr-only lg:block font-main text-4xl font-bold tracking-tight leading-tight text-foreground"
             data-inplace-text={inplace ? JSON.stringify({ t: 'page' }) : undefined}
@@ -34,4 +34,6 @@ export function PageTitle({ data }: Readonly<PageTitleProps>) {
             {title}
         </h1>
     );
+    // Below desktop the screen-reader heading must not reserve a row or a gap.
+    return rowClassName ? <div className={`contents lg:block ${rowClassName}`}>{heading}</div> : heading;
 }

@@ -349,7 +349,10 @@ BxDolStudioBuilderPage.prototype.onChangeSettingGroup = function(sName, oLink) {
     $(oLink).parents('.bx-std-pmen-item:first').addClass(sClass).siblings('.bx-std-pmen-item').removeClass(sClass);
 
     $('#' + this.oHtmlIds['settings_groups_id'] + ' > div:visible').bx_anim('hide', this.sAnimationEffect, 0, function() {
-        $('#' + $this.oHtmlIds['settings_group_id'] + sName).show(function() {
+        const group = $('#' + $this.oHtmlIds['settings_group_id'] + sName);
+        if (sName === 'layout' && group.length)
+            $this.initRows(group[0]);
+        group.show(function() {
             $(this).find('.CodeMirror').each(function() {
                 this.CodeMirror.refresh();
             });
@@ -390,12 +393,88 @@ BxDolStudioBuilderPage.prototype.onEditSectionCancel = function(oButton) {
     });
 };
 
+// The layout picker is part of either the new page form or the edit form.
+BxDolStudioBuilderPage.prototype.initRows = function(group) {
+    const editor = group.querySelector('.adm-bp-rows');
+    if (!editor || editor.dataset.ready)
+        return;
+
+    const list = editor.querySelector('.adm-bp-rows-list');
+    const toggle = editor.querySelector('.adm-bp-custom');
+    const add = editor.querySelector('.adm-bp-row-add');
+    const saved = group.querySelector('[name="layout_rows"]');
+    const refresh = () => {
+        const custom = toggle.checked;
+        editor.querySelector('.adm-bp-rows-editor').hidden = !custom;
+        group.querySelectorAll('.adm-bp-layout').forEach(item => {
+            item.classList.toggle('adm-bp-layout-active', !custom && item.id === this.oHtmlIds.layout_id + group.querySelector('[name="layout_id"]').value);
+        });
+        let cell = 0;
+        const rows = Array.from(list.children, row => {
+            const field = row.querySelector('.adm-bp-weights');
+            field.disabled = !custom;
+            const valid = field.value && new RegExp('^' + field.dataset.pattern + '$').test(field.value);
+            field.setAttribute('aria-invalid', String(!valid));
+            const full = row.querySelector('.adm-bp-edge').checked;
+            const count = row.querySelector('.adm-bp-count');
+            count.disabled = !custom;
+            const preview = row.querySelector('.adm-bp-row-preview');
+            preview.replaceChildren();
+            preview.classList.toggle('px-4', !full);
+            row.querySelector('.adm-bp-row-remove').disabled = list.children.length === 1;
+            if (!valid)
+                return '?';
+
+            const weights = field.value.split(':');
+            count.value = weights.length;
+            preview.style.gridTemplateColumns = weights.map(n => 'minmax(0,' + n + 'fr)').join(' ');
+            for (let i = 0; i < weights.length; i++) {
+                const column = document.createElement('span');
+                column.textContent = String(++cell);
+                preview.append(column);
+            }
+            return (full ? '!' : '') + field.value;
+        });
+        add.disabled = rows.length >= Number(editor.dataset.maxRows);
+        saved.value = custom ? rows.join(';') : '';
+    };
+
+    editor.addEventListener('input', event => {
+        if (event.target.matches('.adm-bp-count')) {
+            const field = event.target.closest('.adm-bp-row').querySelector('.adm-bp-weights');
+            field.value = Array(Number(event.target.value)).fill(1).join(':');
+        }
+        refresh();
+    });
+    editor.addEventListener('click', event => {
+        if (event.target.closest('.adm-bp-row-add') && !add.disabled) {
+            const row = list.firstElementChild.cloneNode(true);
+            row.querySelector('.adm-bp-weights').value = '1';
+            row.querySelector('.adm-bp-edge').checked = false;
+            list.append(row);
+            refresh();
+            row.querySelector('.adm-bp-weights').select();
+        } else if (event.target.closest('.adm-bp-row-remove') && list.children.length > 1) {
+            event.target.closest('.adm-bp-row').remove();
+            refresh();
+            add.focus();
+        }
+    });
+    editor.dataset.ready = '1';
+    refresh();
+};
+
 BxDolStudioBuilderPage.prototype.onChangeLayout = function(iId, oLink) {
     bx_sound('select');
 
     $('#' + this.oHtmlIds['settings_group_id'] + 'layout > .adm-bp-layout-active').removeClass('adm-bp-layout-active');
     $('#' + this.oHtmlIds['layout_id'] + iId).addClass('adm-bp-layout-active');
-    $("[name = 'layout_id']").val(iId);
+    const group = oLink.closest('.adm-bp-settings');
+    group.querySelector('[name="layout_id"]').value = iId;
+    group.querySelector('[name="layout_rows"]').value = '';
+    const toggle = group.querySelector('.adm-bp-custom');
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('input', { bubbles: true }));
 };
 
 BxDolStudioBuilderPage.prototype.onSaveSettingsLayout = function() {

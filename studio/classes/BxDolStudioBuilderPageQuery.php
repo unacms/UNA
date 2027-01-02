@@ -128,7 +128,7 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
                     'object' => $aParams['value']
                 );
 
-                $sSelectClause .= ", `tpl`.`name` AS `layout_name`, `tpl`.`icon` AS `layout_icon`, `tpl`.`title` AS `layout_title`, `tpl`.`template` AS `layout_template`, `tpl`.`cells_number` AS `layout_cells_number`";
+                $sSelectClause .= ", `tp`.`layout_rows`, `tpl`.`name` AS `layout_name`, `tpl`.`icon` AS `layout_icon`, `tpl`.`title` AS `layout_title`, `tpl`.`template` AS `layout_template`, `tpl`.`cells_number` AS `layout_cells_number`";
                 $sJoinClause = "LEFT JOIN `sys_pages_layouts` AS `tpl` ON `tp`.`layout_id`=`tpl`.`id`";
                 $sWhereClause = " AND `tp`.`object`=:object ";
                 break;

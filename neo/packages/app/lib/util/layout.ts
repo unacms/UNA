@@ -1,3 +1,4 @@
+import { layoutBeforeMenu } from 'app/lib/page-rows'
 import { Platform } from 'react-native'
 import { components, coreLayouts, isComponent } from 'app/components/registry'
 import { isIntroItem } from 'app/lib/intro-block'
@@ -219,6 +220,8 @@ export function getLayoutName(data: any, uri: string): LayoutNameResult {
     const customLayout = pageSettings.layout || '';
     const customBlocks = pageSettings.blocks || '';
     const isCustom = Boolean(customLayout);
+    const beforeMenu = layoutBeforeMenu(uri, Boolean(data?.cover_block?.profile),
+        uri === 'create-account' && hasOwnCreateAccountLayout(), data?.layout_rows);
 
     const checks: Array<{ cond: boolean; name: string; blocks?: any; custom?: boolean; columnLayout?: string }> = [
         {
@@ -241,22 +244,9 @@ export function getLayoutName(data: any, uri: string): LayoutNameResult {
             custom: true,
         },
         {
-            cond: Boolean(data?.cover_block?.profile),
-            name: 'profile',
-        },
-        {
-            cond: uri === 'home',
-            name: 'home',
-            custom: true,
-        },
-        {
-            // UNA's Sign up page is drawn from its blocks, in UNA's own layout (the last check). A project
-            // that put its own component under the `create-account` layout key keeps its page; so does a
-            // UNA that names that layout in the page's config (`isCustom` above), as UNA did before it
-            // sent the page's picture and words as a block.
-            cond: uri === 'create-account' && hasOwnCreateAccountLayout(),
-            name: 'create-account',
-            custom: true,
+            cond: Boolean(beforeMenu),
+            name: beforeMenu,
+            custom: beforeMenu === 'home' || beforeMenu === 'create-account',
         },
         {
             cond: data?.menu?.items?.length > 0 && !uri.includes('create-'),
