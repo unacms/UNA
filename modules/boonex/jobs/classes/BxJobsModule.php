@@ -69,24 +69,18 @@ class BxJobsModule extends BxBaseModGroupsModule
         return parent::checkAllowedFans($aDataEntry, $isPerformAction);
     }
 
-    public function decodeDataAPI($aData, $aParams = [])
+    // The profile decoder calls this only for a full, permitted profile.
+    protected function decodeDataAPICommonFields(&$aResult, $aData, $aParams)
     {
-        $aResult = parent::decodeDataAPI($aData, $aParams);
+        parent::decodeDataAPICommonFields($aResult, $aData, $aParams);
 
-        if(isset($aParams['template']) && $aParams['template'] == 'unit_wo_info')
-            return $aResult;
-
-        $aResult = array_merge($aResult, [
-            'description' =>  strip_tags($aData['desc']),
-            'date_start ' =>  $aData['date_start'],
-            'date_end' =>  $aData['date_end'],
-            'pay_hourly' =>  $aData['pay_hourly'],
-            'pay_total' =>  $aData['pay_total'],
-            'votes' => $aData['votes'],
-            'votes_avg' => $aData['rate']
-        ]);
-
-        return $aResult;
+        $aResult['description'] = strip_tags($aData['desc'] ?? '');
+        $aResult['date_start'] = $aData['date_start'] ?? null;
+        $aResult['date_end'] = $aData['date_end'] ?? null;
+        $aResult['pay_hourly'] = $aData['pay_hourly'] ?? null;
+        $aResult['pay_total'] = $aData['pay_total'] ?? null;
+        $aResult['votes'] = $aData['votes'] ?? null;
+        $aResult['votes_avg'] = $aData['rate'] ?? null;
     }
 }
 

@@ -563,7 +563,7 @@ class BxBaseFormView extends BxDolForm
 
             if ($bType && 'price' == $aInput['type']) {
                 $aInput['value'] = [
-                    'value' => $aInput['value'],
+                    'value' => $aInput['value'] ?? null,
                     'currency' => BxDolPayments::getInstance()->getOption('default_currency_sign') ?: getParam('currency_sign')
                 ];
             }

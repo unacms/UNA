@@ -21,7 +21,7 @@ DELETE FROM `sys_transcoder_images_files` WHERE `transcoder_object` IN('bx_jobs_
 DELETE FROM `sys_objects_form` WHERE `module` = 'bx_jobs';
 DELETE FROM `sys_form_displays` WHERE `module` = 'bx_jobs';
 DELETE FROM `sys_form_inputs` WHERE `module` = 'bx_jobs';
-DELETE FROM `sys_form_display_inputs` WHERE `display_name` IN('bx_job_add', 'bx_job_delete', 'bx_job_edit', 'bx_job_edit_cover', 'bx_job_view', 'bx_job_view_full', 'bx_job_invite', 'bx_jobs_price_add', 'bx_jobs_price_edit', 'bx_jobs_question_add', 'bx_jobs_question_edit');
+DELETE FROM `sys_form_display_inputs` WHERE `display_name` IN('bx_job_add', 'bx_job_delete', 'bx_job_edit', 'bx_job_edit_cover', 'bx_job_edit_status', 'bx_job_view', 'bx_job_view_full', 'bx_job_invite', 'bx_jobs_price_add', 'bx_jobs_price_edit', 'bx_jobs_question_add', 'bx_jobs_question_edit');
 
 -- PRE-VALUES
 
