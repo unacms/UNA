@@ -7,6 +7,31 @@
  * @{
  */
 
+class BxBaseCmtsFormCheckerHelper extends BxDolFormCheckerHelper
+{
+    public static function passCommentMultiline($s)
+    {
+        if (is_string($s))
+            $s = preg_replace('/(\R)(?:\h*\R)+/u', '$1', $s) ?? $s;
+
+        return parent::passXssMultiline($s);
+    }
+
+    public static function passCommentHtml($s)
+    {
+        if (is_string($s)) {
+            // Quill uses empty paragraphs for blank lines. Leave code and preformatted text alone.
+            $sSkip = '<(pre|code)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|';
+            $sSpace = '(?:\s|&nbsp;|&#160;|&#xa0;)*+';
+            $sBreak = '<br\s*/?>';
+            $s = preg_replace('~' . $sSkip . '<p>' . $sSpace . '(?:' . $sBreak . $sSpace . ')*+</p>~isu', '', $s) ?? $s;
+            $s = preg_replace('~' . $sSkip . '(' . $sBreak . ')(?:' . $sSpace . $sBreak . ')+~isu', '$2', $s) ?? $s;
+        }
+
+        return parent::passXssHtml($s);
+    }
+}
+
 class BxBaseCmtsForm extends BxTemplFormView
 {
     protected static $_sAttributeMaskId;
@@ -119,6 +144,15 @@ class BxBaseCmtsForm extends BxTemplFormView
         if (isset($this->aInputs['cmt_anonymous']) && isset($aValues['cmt_author_id']))
             $this->aInputs['cmt_anonymous']['checked'] = $aValues['cmt_author_id'] < 0;
         
+        // Both getCleanValue and the database writer use the field's pass.
+        if (empty($this->_sCheckerHelper) || $this->_sCheckerHelper === BxBaseCmtsFormCheckerHelper::class) {
+            $sPass = $this->aInputs['cmt_text']['db']['pass'] ?? '';
+            if (in_array($sPass, ['XssHtml', 'XssMultiline'], true)) {
+                $this->_sCheckerHelper = BxBaseCmtsFormCheckerHelper::class;
+                $this->aInputs['cmt_text']['db']['pass'] = $sPass === 'XssHtml' ? 'CommentHtml' : 'CommentMultiline';
+            }
+        }
+
         parent::initChecker ($aValues, $aSpecificValues);
     }
     
