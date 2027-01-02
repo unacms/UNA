@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_channels_import_button"><![CDATA[Import existing hashtags]]></string_add>
+    <string_add name="_bx_channels_import_info"><![CDATA[Create channels and link existing public content using saved hashtags and labels. Members keep their original permissions. This can create many channels. You can run the import again without duplicating links.]]></string_add>
+    <string_add name="_bx_channels_import_busy"><![CDATA[Another import is running. Try again later.]]></string_add>
+    <string_add name="_bx_channels_import_progress"><![CDATA[Importing… Links added:]]></string_add>
+    <string_add name="_bx_channels_import_done"><![CDATA[Import complete. Links added:]]></string_add>
+</resources>

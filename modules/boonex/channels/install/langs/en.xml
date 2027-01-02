@@ -249,6 +249,11 @@
 	<string name="_bx_channels_grid_action_title_adm_audit_content"><![CDATA[Audit actions with content]]></string>
 	<string name="_bx_channels_grid_action_err_delete"><![CDATA[Cannot delete the selected channel(s).]]></string>
 	<string name="_bx_channels_grid_txt_account_manager"><![CDATA[Redirect to manage account.]]></string>
+	<string name="_bx_channels_import_busy"><![CDATA[Another import is running. Try again later.]]></string>
+	<string name="_bx_channels_import_button"><![CDATA[Import existing hashtags]]></string>
+	<string name="_bx_channels_import_done"><![CDATA[Import complete. Links added:]]></string>
+	<string name="_bx_channels_import_info"><![CDATA[Create channels and link existing public content using saved hashtags and labels. Members keep their original permissions. This can create many channels. You can run the import again without duplicating links.]]></string>
+	<string name="_bx_channels_import_progress"><![CDATA[Importing… Links added:]]></string>
 	
 	<string name="_bx_channels_chart_growth"><![CDATA[Channels: Growth]]></string>
 	<string name="_bx_channels_chart_growth_speed"><![CDATA[Channels: Growth Speed]]></string>

@@ -186,7 +186,7 @@ class BxDolMetatagsQuery extends BxDolDb
 
         $sJoin .= " INNER JOIN `{$CNF['TABLE_ENTRIES']}` AS `ce` ON `ce`.`{$CNF['FIELD_ID']}` = {$sContentLink}";
 
-        $sWhere = $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BX_DOL_PG_ALL);
+        $sWhere = $this->prepareAsString(" AND `ce`.`{$sPrivacyField}` = ?", BxDolPrivacy::GROUP_ALL);
 
         if(!empty($CNF['FIELD_STATUS']))
             $sWhere .= " AND `ce`.`{$CNF['FIELD_STATUS']}` = 'active'";
@@ -215,9 +215,6 @@ class BxDolMetatagsQuery extends BxDolDb
     {
         $oDb = BxDolDb::getInstance();
         $sLike = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $sTerm) . '%';
-
-        // BX_DOL_PG_ALL, which getPublicContentSQLParts reads, is declared with this class
-        bx_import('BxDolPrivacy');
 
         $aParts = [];
         $aBindings = [];
