@@ -101,10 +101,11 @@ class BxTasksCmts extends BxTemplCmts
      */
     public function getCommentStructure($iCmtId, $aBp = [], $aDp = [])
     {
-        if($this->_isTimeCommentHidden($this->getCommentRow((int)$iCmtId)))
+        $aRoot = $this->getCommentRow((int)$iCmtId);
+        if($this->_isTimeCommentHidden($aRoot))
             return false;
 
-        return parent::getCommentStructure($iCmtId, $aBp, $aDp);
+        return $this->_getCommentStructureFromRow($aRoot, $aBp, $aDp);
     }
 
     public function getViewText($mixedItem)
