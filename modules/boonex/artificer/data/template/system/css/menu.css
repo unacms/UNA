@@ -105,6 +105,11 @@ ul.bx-menu-pf-subitems > li.bx-def-color-bg-active {
     padding-right: 1rem;
 }
 
+.bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+
 /*--- Page Main menu ---*/
 .bx-menu-main .bx-menu-item.bx-menu-item-more-auto {
     display: none;
@@ -118,6 +123,13 @@ ul.bx-menu-pf-subitems > li.bx-def-color-bg-active {
 .bx-menu-main-submenu.bx-menu-more-auto:not(.bx-mma-ready) {
     opacity: 0;
     animation: bx-mma-reveal 0s linear 1.5s forwards;
+}
+@media (scripting: none) {
+    #bx-toolbar .bx-menu-main.bx-menu-more-auto:not(.bx-mma-ready),
+    .bx-menu-more-auto-wrapper > ul.bx-menu-more-auto:not(.bx-mma-ready) {
+        opacity: 1;
+        animation: none;
+    }
 }
 @keyframes bx-mma-reveal {
     to {
