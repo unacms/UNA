@@ -230,16 +230,17 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         bx_import('Template', $oModule->_aModule);
         $oTemplate = new BxAlbumsTemplate($oConfig, $oDb);
 
-        $iStart = time();
         $sBrowse = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_TRANSCODER_BROWSE'])->getFileUrl($aMedia['file_id']);
         $sPreview = BxDolTranscoderImage::getObjectInstance($oConfig->CNF['OBJECT_IMAGES_TRANSCODER_PREVIEW'])->getFileUrl($aMedia['file_id']);
         foreach (['unit_media.html', 'unit_media_gallery.html', 'unit_showcase.html'] as $sName) {
+            $iStart = time();
             $sHtml = $oTemplate->unitMedia($aMedia, true, $sName);
             $this->assertMediaUrl($sBrowse, $sHtml, $iStart, $sName);
             $this->assertStringContainsString('object-contain', $sHtml, $sName);
         }
 
         $sName = 'unit_media_live_search.html';
+        $iStart = time();
         $this->assertMediaUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $iStart, $sName);
     }
 
