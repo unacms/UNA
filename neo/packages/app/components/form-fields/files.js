@@ -25,7 +25,7 @@ const ImageCropModal = lazyComponent(() => import('app/lib/image/crop-modal'), {
 import { getImageCropKind, isSvgAsset, getAssetImageSize } from 'app/lib/image/crop';
 import { getCoverAspectClass, getImageUploadLimits, shouldSkipImageCrop } from 'app/lib/image/upload-settings';
 import { useTranslation } from 'react-i18next'
-import emitter, { EVENTS } from 'app/context/emitter';
+import emitter, { EVENTS, listenToField } from 'app/context/emitter';
 import { CaptionForFileInput } from 'app/customization/functions';
 import i18n from 'i18next';
 import { useFormInstanceId } from 'app/context/form-instance';
@@ -703,8 +703,7 @@ export default function (props) {
     }, [name, props.ext_deny, props.ext_allow, props.source, props.image_type, hasPermissionCamera, hasPermissionLibrary, requestPermissionCamera, requestPermissionLibrary, selectImage1]);
 
     useEffect(() => {
-        const subscription = emitter.addListener(EVENTS.fieldFiles(name), (data) => {
-            if (data.form_instance_id != null && data.form_instance_id !== formInstanceId) return;
+        const subscription = listenToField(EVENTS.fieldFiles(name), formInstanceId, (data) => {
             if (data.action == 'add') {
                 // Let the composer Plus remount finish before presenting a picker.
                 setTimeout(() => selectImage(data.source, data.mediaTypes), 50);
@@ -739,7 +738,7 @@ export default function (props) {
             clearFieldImages(scope ? persistKey : `${formName}:`);
             setImages(props?.values_src);
         };
-        const subscription = emitter.addListener(EVENTS.form(formName), (data) => {
+        const subscription = listenToField(EVENTS.form(formName), formInstanceId, (data) => {
             if (scope && data.formInstanceId != null && data.formInstanceId !== scope) return;
             if (data.action == 'submited') {
                 // Wait for UNA's reply: on validation errors the uploaded files must stay.
@@ -751,9 +750,7 @@ export default function (props) {
                 // No data = request failed; keep the files so the user can retry.
                 if (data.data !== undefined && !formResponseHasFieldErrors(data.data)) resetImages();
             }
-            // `form_instance_id`: the same form can be mounted twice (edit-comment popup + composer).
-            const isOtherInstance = data.form_instance_id != null && data.form_instance_id !== formInstanceId
-            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length && !isOtherInstance) {
+            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length) {
                 const inlinePaste = typeof data.inlinePaste === 'boolean' ? data.inlinePaste : isInlineImagePaste(formName)
                 const assets = data.images.map((img) => ({ ...img, inlinePaste }))
                 uploadImages(assets).then((k) => setImageSource({ images: k }));

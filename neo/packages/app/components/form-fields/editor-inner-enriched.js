@@ -11,7 +11,7 @@ import { useThemeValue } from 'app/design/theme'
 import { appSetting, cn } from 'app/lib/util'
 import { commitEditorHtml, normalizeEditorHtml } from 'app/lib/editor/editor-form'
 import { useEditorFormField } from 'app/lib/form/use-form-field'
-import emitter, { EVENTS } from 'app/context/emitter'
+import emitter, { EVENTS, listenToField } from 'app/context/emitter'
 import { mentionsToUnaLinks, unaLinksToMentions, linkifyHtml, schemeBareLinks, EDITOR_LINK_RE } from './editor-mention-html'
 import { alignClassesToStyles } from 'app/lib/html-helpers'
 import { useEditorMentions } from 'app/lib/editor/use-editor-mentions'
@@ -183,8 +183,7 @@ export default function RftTextEnriched(props) {
 
     // ---- emitter (focus/blur/set_content/insert_inline_image), same as tentap ----
     useEffect(() => {
-        const sub = emitter.addListener(EVENTS.editor, (data) => {
-            if (data.form_instance_id != null && data.form_instance_id !== formInstanceId) return
+        const sub = listenToField(EVENTS.editor, formInstanceId, (data) => {
             if (!editorRef.current) return
             switch (data.action) {
                 case 'blur':

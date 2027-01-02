@@ -934,7 +934,10 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
     ), [isSmallScreen, isChatOpen, listSearch.open, listSearch.toggle, addButtons]);
     const listSubHeader = useMemo(() => (
         isSmallScreen && !isChatOpen
-            ? <MobileListSubHeader searchOpen={listSearch.open} searchValue={listSearch.value} onSearchChange={listSearch.setValue} menuItems={menuItems} menuIndex={menuIndex} onMenuChange={onMenuChange} />
+            ? <>
+                <MobileListSubHeader searchOpen={listSearch.open} searchValue={listSearch.value} onSearchChange={listSearch.setValue} menuItems={menuItems} menuIndex={menuIndex} onMenuChange={onMenuChange} />
+                {!isWeb && <ShareNotice />}
+            </>
             : null
     ), [isSmallScreen, isChatOpen, listSearch.open, listSearch.value, listSearch.setValue, menuItems, menuIndex, onMenuChange]);
 
@@ -983,7 +986,6 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     ? <PageHeaderOptions main={chatHeader} ownBackButton />
                     : <PageHeaderOptions title={t('Messages')} actions={listActions} sub={listSubHeader} backButton={appSetting('messenger', 'back_button') ? true : undefined} />}
                 {panelsVisible.convos && <View className='w-full'>
-                    {!isWeb && <ShareNotice />}
                     <ConvosList
                         {...convosListProps}
                         data={visibleConvos}

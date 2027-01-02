@@ -44,3 +44,11 @@ test('reject empty, oversized and partially unsupported shares as a whole', () =
         for (const platform of ['ios', 'android'])
             assert.equal(sharedMessage([{ ...photo, value }], platform), null)
 })
+
+test('normalize MIME parameters and JPEG aliases before checking the media type', () => {
+    for (const mimeType of ['IMAGE/JPG', ' Image/JPEG; name=file.jpg']) {
+        const message = sharedMessage([{ ...photo, mimeType }], 'android')
+        assert.equal(message?.media[0]?.mimeType, 'image/jpeg')
+    }
+    assert.equal(sharedMessage([{ ...photo, mimeType: 'text/html; image/jpeg' }], 'android'), null)
+})

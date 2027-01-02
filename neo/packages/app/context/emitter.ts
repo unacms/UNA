@@ -15,6 +15,16 @@ import { EventEmitter } from 'fbemitter';
 const emitter = new EventEmitter();
 export default emitter;
 
+/** Fields in stacked chats share event names. Keep legacy broadcasts, but
+ * a command aimed at one form must never change another mounted draft. */
+export function listenToField<T extends { form_instance_id?: string | null }>(
+    event: string, instance: string | null, handle: (data: T) => void,
+) {
+    return emitter.addListener(event, (data: T) => {
+        if (data.form_instance_id == null || data.form_instance_id === instance) handle(data);
+    });
+}
+
 export const EVENTS = {
     // ************************ editor & forms ********************************
 

@@ -13,10 +13,15 @@ const extensions: Record<string, string> = {
     'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-m4v': 'm4v',
 }
 
+function isLocalMedia(value: string, platform: string) {
+    if (platform === 'android') return /^content:\/\/[^/]+\/.+/.test(value)
+    return platform === 'ios' && /^file:\/\/\/.+\/Library\/Caches\/expo-sharing\/[\da-f-]+\/[^/]+$/i.test(value)
+}
+
 export function sharedMessage(payloads: Payload[], platform: string): SharedMessage | null {
     const text: string[] = []
     const media: SharedMedia[] = []
-    for (const { shareType, value, mimeType } of payloads) {
+    for (const { shareType, value, mimeType: rawType } of payloads) {
         if (shareType === 'text' || shareType === 'url') {
             if (value.trim()) text.push(value)
             continue
@@ -24,12 +29,10 @@ export function sharedMessage(payloads: Payload[], platform: string): SharedMess
         // Android grants a content URI. iOS copies into the extension's app group.
         // Reject the entire share if any item is unsupported, including remote files.
         if (shareType !== 'image' && shareType !== 'video') return null
+        const baseType = rawType?.split(';')[0]?.trim().toLowerCase()
+        const mimeType = baseType === 'image/jpg' ? 'image/jpeg' : baseType
         if (!mimeType?.startsWith(shareType + '/') || !extensions[mimeType] || media.length >= 10) return null
-        if (platform === 'android') {
-            if (!/^content:\/\/[^/]+\/.+/.test(value)) return null
-        } else if (platform !== 'ios' || !/^file:\/\/\/.+\/Library\/Caches\/expo-sharing\/[\da-f-]+\/[^/]+$/i.test(value)) {
-            return null
-        }
+        if (!isLocalMedia(value, platform)) return null
         media.push({ uri: value, type: shareType, mimeType, fileName: 'shared-' + (media.length + 1) + '.' + extensions[mimeType] })
     }
     return text.length || media.length ? { text: text.join('\n'), media } : null
@@ -37,6 +40,6 @@ export function sharedMessage(payloads: Payload[], platform: string): SharedMess
 
 export function messageValue(text: string, rich: boolean) {
     if (!rich) return text
-    return '<p>' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    return '<p>' + text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
         .replace(/\r\n?|\n/g, '<br>') + '</p>'
 }

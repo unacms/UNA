@@ -87,10 +87,11 @@ export default function FormMessenger(props) {
     const hasContent = !!hasText || !!imagesValue
 
     return (
+        <>
+        {!isWeb && <IncomingMessage attach={attach} name={props.name} inputs={props.data.inputs} />}
         <MessageInput
             expanded={hasContent}
             header={<>
-                {!isWeb && <IncomingMessage attach={attach} name={props.name} inputs={props.data.inputs} />}
                 {getFormFieldByData(props.data.inputs['action'], props.handleSubmit, 'custom')}
                 {getFormFieldByData(props.data.inputs['cf'], props.handleSubmit, 'custom')}
                 {getFormFieldByData(props.data.inputs['payload'], props.handleSubmit, 'custom')}
@@ -172,5 +173,6 @@ export default function FormMessenger(props) {
                 }
             )}
         </MessageInput>
+        </>
     )
 }

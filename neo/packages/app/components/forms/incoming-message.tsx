@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { useFormContext } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { NeoButton } from 'app/design/controls'
 import { Text } from 'app/design/typography'
 import { Row, View } from 'app/design/view'
 import { useFormInstanceId } from 'app/context/form-instance'
 import emitter, { EVENTS } from 'app/context/emitter'
-import { formHasPendingUploads } from 'app/lib/form/form-helpers'
+import { formHasPendingUploads, useFormUploading } from 'app/lib/form/form-helpers'
 import { useIsFocused } from 'app/lib/hooks/router'
 import { dismissShare, usePendingShare, type PendingShare } from 'app/lib/navigation/pending-share'
 import { messageValue, type SharedMedia } from 'app/lib/navigation/shared-message'
@@ -39,14 +39,14 @@ type Props = {
     }
 }
 
-export function IncomingMessage(props: Props) {
+export function IncomingMessage(props: Readonly<Props>) {
     const share = usePendingShare()
     const focused = useIsFocused()
     if (!share || !focused) return null
     return <Preview {...props} share={share} />
 }
 
-function Preview({ name, inputs, share, attach }: Props & { share: PendingShare }) {
+function Preview({ name, inputs, share, attach }: Readonly<Props & { share: PendingShare }>) {
     const { t } = useTranslation()
     const instance = useFormInstanceId()
     const form = useFormContext()
@@ -55,7 +55,9 @@ function Preview({ name, inputs, share, attach }: Props & { share: PendingShare 
     const active = useRef(false)
     const message = share.message
     const { files } = inputs
-    const chat = form.watch('id')
+    const [chat, draft, attachments] = useWatch({ control: form.control, name: ['id', 'message', 'files'] })
+    const uploading = useFormUploading(name)
+    const hasDraft = uploading || editorHtmlHasContent(draft) || hasFiles(attachments)
     useEffect(() => {
         active.current = true
         return () => { active.current = false }
@@ -98,16 +100,16 @@ function Preview({ name, inputs, share, attach }: Props & { share: PendingShare 
     }
 
     return (
-        <View className="gap-2 p-2">
+        <View className="w-full rounded-2xl bg-popover p-3 mb-2 gap-2">
             {unavailable || failed === share ? <Text>{t('share_unavailable')}</Text> : <>
                 {message.text ? <Text numberOfLines={2}>{message.text}</Text> : null}
                 {message.media.length ? <Text>{t('share_media', { total: message.media.length })}</Text> : null}
-                {occupied() ? <Text>{t('share_finish_draft')}</Text> : null}
+                {hasDraft ? <Text>{t('share_finish_draft')}</Text> : null}
             </>}
             <Row className="items-center justify-end flex-wrap gap-2">
                 <NeoButton style="borderless" label={t('Cancel')} onPress={() => dismissShare(share)} />
                 {!unavailable && failed !== share && (
-                    <NeoButton label={t('share_add')} disabled={busy || occupied()} onPress={add} />
+                    <NeoButton label={t('share_add')} disabled={busy || hasDraft} onPress={add} />
                 )}
             </Row>
         </View>
