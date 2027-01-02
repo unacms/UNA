@@ -1,0 +1,64 @@
+<article>
+    <h2 class="bx-def-font-h2 text-xl font-semibold">__title__</h2>
+    <div class="block bx-def-font-small bx-def-font-grayed"><bx_text:_bx_traveler_by /> __name__ · __access__ · <a href="__link__"><bx_text:_bx_traveler_link /></a></div>
+    <h3 class="bx-def-font-h3 text-lg font-semibold bx-def-margin-top"><bx_text:_bx_traveler_route /></h3>
+    <ol class="bx-traveler-route">
+        <bx_repeat:stops><li class="bx-def-margin-sec-top">__place__</li></bx_repeat:stops>
+    </ol>
+    <bx_if:story>
+        <h3 class="bx-def-font-h3 text-lg font-semibold bx-def-margin-top"><bx_text:_bx_traveler_story /></h3>
+        <p class="bx-traveler-note">__story__</p>
+    </bx_if:story>
+    <bx_if:manage>
+        <a class="bx-btn bx-btn-outline bx-def-margin-top" href="__edit__"><bx_text:_bx_traveler_edit /></a>
+        <form method="post" class="bx-traveler-actions bx-def-margin-top">
+            __identity__
+            __friends__
+        </form>
+    </bx_if:manage>
+    <bx_if:group>
+        <h3 class="bx-def-font-h3 text-lg font-semibold bx-def-margin-top"><bx_text:_bx_traveler_people /></h3>
+        <bx_repeat:members>
+            <div class="bx-def-margin-sec-top">
+                <strong>__name__</strong>
+                <p class="bx-traveler-note">__note__</p>
+                <bx_if:remove>
+                    <form method="post">
+                        __identity__
+                        <input type="hidden" name="other" value="__other__">
+                        <button type="submit" class="bx-btn bx-btn-small bx-btn-outline" name="traveler_action" value="remove">__label__</button>
+                    </form>
+                </bx_if:remove>
+            </div>
+        </bx_repeat:members>
+        __pages__
+    </bx_if:group>
+    <bx_if:write>
+        <form method="post" class="bx-traveler-form bx-def-margin-top">
+            __identity__
+            <label><bx_text:_bx_traveler_note />
+                <span class="block bx-def-font-small bx-def-font-grayed"><bx_text:_bx_traveler_note_hint /></span>
+                <textarea name="note" maxlength="2000" rows="4" class="bx-form-input-textarea">__note__</textarea>
+            </label>
+            <button type="submit" class="bx-btn" name="traveler_action" value="note"><bx_text:_bx_traveler_write /></button>
+        </form>
+    </bx_if:write>
+    <bx_if:respond>
+        <form method="post" class="bx-traveler-actions bx-def-margin-top">
+            __identity__
+            <bx_if:accept><button type="submit" class="bx-btn" name="traveler_action" value="accept"><bx_text:_bx_traveler_accept /></button></bx_if:accept>
+            <button type="submit" class="bx-btn bx-btn-outline" name="traveler_action" value="leave">__leave__</button>
+        </form>
+    </bx_if:respond>
+    <bx_if:delete>
+        <details class="bx-def-margin-top">
+            <summary><bx_text:_bx_traveler_delete /></summary>
+            <form method="post" class="bx-traveler-form bx-def-margin-top">
+                __identity__
+                <strong><bx_text:_bx_traveler_confirm /></strong>
+                <label><input type="checkbox" name="confirm" value="1" required> <bx_text:_bx_traveler_ack /></label>
+                <button type="submit" class="bx-btn" name="traveler_action" value="delete"><bx_text:_bx_traveler_delete /></button>
+            </form>
+        </details>
+    </bx_if:delete>
+</article>

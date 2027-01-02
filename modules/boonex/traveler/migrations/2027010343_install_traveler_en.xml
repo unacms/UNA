@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_module_traveler"><![CDATA[Traveler]]></string_add>
+    <string_add name="_bx_traveler"><![CDATA[Traveler]]></string_add>
+    <string_add name="_bx_traveler_accept"><![CDATA[Join trip]]></string_add>
+    <string_add name="_bx_traveler_ack"><![CDATA[I understand that this removes the trip for everyone.]]></string_add>
+    <string_add name="_bx_traveler_back"><![CDATA[Previous friends]]></string_add>
+    <string_add name="_bx_traveler_by"><![CDATA[Organized by]]></string_add>
+    <string_add name="_bx_traveler_cancel"><![CDATA[Cancel invitation]]></string_add>
+    <string_add name="_bx_traveler_confirm"><![CDATA[Delete the route, invitations and notes for everyone?]]></string_add>
+    <string_add name="_bx_traveler_create"><![CDATA[Plan a trip]]></string_add>
+    <string_add name="_bx_traveler_decline"><![CDATA[Decline]]></string_add>
+    <string_add name="_bx_traveler_delete"><![CDATA[Delete trip]]></string_add>
+    <string_add name="_bx_traveler_edit"><![CDATA[Edit trip]]></string_add>
+    <string_add name="_bx_traveler_empty"><![CDATA[No trips to show.]]></string_add>
+    <string_add name="_bx_traveler_failed"><![CDATA[The change could not be saved. Reload the trip and check your permissions.]]></string_add>
+    <string_add name="_bx_traveler_friend"><![CDATA[Choose a friend]]></string_add>
+    <string_add name="_bx_traveler_group"><![CDATA[Share trips and invite friends]]></string_add>
+    <string_add name="_bx_traveler_invite"><![CDATA[Invite a friend]]></string_add>
+    <string_add name="_bx_traveler_invites"><![CDATA[Invitations]]></string_add>
+    <string_add name="_bx_traveler_leave"><![CDATA[Leave trip and remove my note]]></string_add>
+    <string_add name="_bx_traveler_limits"><![CDATA[Enter a trip name and up to 50 stops with up to 200 characters each.]]></string_add>
+    <string_add name="_bx_traveler_link"><![CDATA[Trip link]]></string_add>
+    <string_add name="_bx_traveler_missing"><![CDATA[This trip is unavailable.]]></string_add>
+    <string_add name="_bx_traveler_more"><![CDATA[More friends]]></string_add>
+    <string_add name="_bx_traveler_next"><![CDATA[Next]]></string_add>
+    <string_add name="_bx_traveler_no_friends"><![CDATA[Only confirmed friends who allow contact can be invited.]]></string_add>
+    <string_add name="_bx_traveler_note"><![CDATA[My note for the group]]></string_add>
+    <string_add name="_bx_traveler_note_hint"><![CDATA[Only the organizer and companions can read these notes. Save a blank note to remove it.]]></string_add>
+    <string_add name="_bx_traveler_notes"><![CDATA[Notes for the group]]></string_add>
+    <string_add name="_bx_traveler_open"><![CDATA[Public]]></string_add>
+    <string_add name="_bx_traveler_pending"><![CDATA[Invited]]></string_add>
+    <string_add name="_bx_traveler_people"><![CDATA[Travel companions]]></string_add>
+    <string_add name="_bx_traveler_personal"><![CDATA[My trips]]></string_add>
+    <string_add name="_bx_traveler_previous"><![CDATA[Previous]]></string_add>
+    <string_add name="_bx_traveler_private"><![CDATA[By invitation]]></string_add>
+    <string_add name="_bx_traveler_public"><![CDATA[Public trips]]></string_add>
+    <string_add name="_bx_traveler_remove"><![CDATA[Remove companion and their note]]></string_add>
+    <string_add name="_bx_traveler_route"><![CDATA[Route]]></string_add>
+    <string_add name="_bx_traveler_route_hint"><![CDATA[Enter one place per line in travel order. Include dates if you like.]]></string_add>
+    <string_add name="_bx_traveler_save"><![CDATA[Save trip]]></string_add>
+    <string_add name="_bx_traveler_share"><![CDATA[Publish this route and experience for everyone, including visitors]]></string_add>
+    <string_add name="_bx_traveler_story"><![CDATA[Travel experience]]></string_add>
+    <string_add name="_bx_traveler_title"><![CDATA[Trip name]]></string_add>
+    <string_add name="_bx_traveler_trips"><![CDATA[Trips]]></string_add>
+    <string_add name="_bx_traveler_write"><![CDATA[Save note]]></string_add>
+</resources>

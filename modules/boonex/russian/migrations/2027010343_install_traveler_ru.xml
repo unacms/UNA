@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources category="Traveler" name="ru" flag="ru" title="Russian">
+    <string_add name="_sys_module_traveler"><![CDATA[Путешествия]]></string_add>
+    <string_add name="_bx_traveler"><![CDATA[Путешествия]]></string_add>
+    <string_add name="_bx_traveler_accept"><![CDATA[Присоединиться]]></string_add>
+    <string_add name="_bx_traveler_ack"><![CDATA[Я понимаю, что поездка будет удалена для всех.]]></string_add>
+    <string_add name="_bx_traveler_back"><![CDATA[Предыдущие друзья]]></string_add>
+    <string_add name="_bx_traveler_by"><![CDATA[Организатор]]></string_add>
+    <string_add name="_bx_traveler_cancel"><![CDATA[Отменить приглашение]]></string_add>
+    <string_add name="_bx_traveler_confirm"><![CDATA[Удалить маршрут, приглашения и заметки для всех участников?]]></string_add>
+    <string_add name="_bx_traveler_create"><![CDATA[Запланировать поездку]]></string_add>
+    <string_add name="_bx_traveler_decline"><![CDATA[Отклонить]]></string_add>
+    <string_add name="_bx_traveler_delete"><![CDATA[Удалить поездку]]></string_add>
+    <string_add name="_bx_traveler_edit"><![CDATA[Изменить поездку]]></string_add>
+    <string_add name="_bx_traveler_empty"><![CDATA[Пока нет поездок.]]></string_add>
+    <string_add name="_bx_traveler_failed"><![CDATA[Не удалось сохранить изменения. Обновите страницу и проверьте права доступа.]]></string_add>
+    <string_add name="_bx_traveler_friend"><![CDATA[Выберите друга]]></string_add>
+    <string_add name="_bx_traveler_group"><![CDATA[Делиться поездками и приглашать друзей]]></string_add>
+    <string_add name="_bx_traveler_invite"><![CDATA[Пригласить друга]]></string_add>
+    <string_add name="_bx_traveler_invites"><![CDATA[Приглашения]]></string_add>
+    <string_add name="_bx_traveler_leave"><![CDATA[Покинуть поездку и удалить мою заметку]]></string_add>
+    <string_add name="_bx_traveler_limits"><![CDATA[Укажите название поездки и до 50 остановок длиной до 200 символов каждая.]]></string_add>
+    <string_add name="_bx_traveler_link"><![CDATA[Ссылка на поездку]]></string_add>
+    <string_add name="_bx_traveler_missing"><![CDATA[Поездка недоступна.]]></string_add>
+    <string_add name="_bx_traveler_more"><![CDATA[Другие друзья]]></string_add>
+    <string_add name="_bx_traveler_next"><![CDATA[Далее]]></string_add>
+    <string_add name="_bx_traveler_no_friends"><![CDATA[Приглашать можно только тех друзей, которые разрешили связаться с ними.]]></string_add>
+    <string_add name="_bx_traveler_note"><![CDATA[Моя заметка для группы]]></string_add>
+    <string_add name="_bx_traveler_note_hint"><![CDATA[Заметки видны только организатору и попутчикам. Сохраните пустую заметку, чтобы удалить её.]]></string_add>
+    <string_add name="_bx_traveler_notes"><![CDATA[Заметки для группы]]></string_add>
+    <string_add name="_bx_traveler_open"><![CDATA[Для всех]]></string_add>
+    <string_add name="_bx_traveler_pending"><![CDATA[Приглашение отправлено]]></string_add>
+    <string_add name="_bx_traveler_people"><![CDATA[Попутчики]]></string_add>
+    <string_add name="_bx_traveler_personal"><![CDATA[Мои поездки]]></string_add>
+    <string_add name="_bx_traveler_previous"><![CDATA[Назад]]></string_add>
+    <string_add name="_bx_traveler_private"><![CDATA[По приглашению]]></string_add>
+    <string_add name="_bx_traveler_public"><![CDATA[Открытые поездки]]></string_add>
+    <string_add name="_bx_traveler_remove"><![CDATA[Удалить попутчика и его заметку]]></string_add>
+    <string_add name="_bx_traveler_route"><![CDATA[Маршрут]]></string_add>
+    <string_add name="_bx_traveler_route_hint"><![CDATA[Укажите каждое место с новой строки в порядке посещения. Можно добавить даты.]]></string_add>
+    <string_add name="_bx_traveler_save"><![CDATA[Сохранить поездку]]></string_add>
+    <string_add name="_bx_traveler_share"><![CDATA[Открыть маршрут и впечатления для всех, включая гостей]]></string_add>
+    <string_add name="_bx_traveler_story"><![CDATA[Впечатления о поездке]]></string_add>
+    <string_add name="_bx_traveler_title"><![CDATA[Название поездки]]></string_add>
+    <string_add name="_bx_traveler_trips"><![CDATA[Поездки]]></string_add>
+    <string_add name="_bx_traveler_write"><![CDATA[Сохранить заметку]]></string_add>
+</resources>
