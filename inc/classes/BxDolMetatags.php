@@ -736,7 +736,15 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
 
 
     /**
-     * Checks if locations enabled for current metatags object
+     * Bounded candidates in descending ID order. The caller must check access before publishing any location.
+     */
+    public function locationsGetMapCandidates($iLimit)
+    {
+        return $this->locationsIsEnabled() ? $this->_oQuery->getMapCandidates($iLimit) : [];
+    }
+
+    /**
+     * Checks if locations are enabled for this object.
      */
     public function locationsIsEnabled()
     {

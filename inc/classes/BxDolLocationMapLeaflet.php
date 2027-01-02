@@ -38,6 +38,18 @@ class BxDolLocationMapLeaflet extends BxDolLocationMap
         )));
     }
 
+    public function getContentMap($aPoints)
+    {
+        $this->addCssJs();
+        $this->_oTemplate->addJs('BxDolContentMap.js');
+        return $this->_oTemplate->parseHtmlByName('location_map_content.html', [
+            'id' => bin2hex(random_bytes(8)),
+            'provider' => htmlspecialchars(getParam('sys_location_leaflet_provider'), ENT_QUOTES),
+            'zoom' => (int)getParam('sys_location_map_zoom_default'),
+            'points' => bx_html_attribute(json_encode($aPoints, JSON_HEX_AMP | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE)),
+        ]);
+    }
+
     public function addCssJs()
     {
         parent::addCssJs();

@@ -72,6 +72,119 @@ class BxBaseServiceMetatags extends BxDol
     }
 
     /**
+     * Latest located entries on enabled detail pages, grouped by proximity in Leaflet.
+     * The optional service parameters narrow the sources and the candidate budget per source.
+     */
+    public function serviceContentMap($aObjects = [], $iPerObject = 10)
+    {
+        // Page and block cache keys are shared between viewers.
+        $aBlock = BxDolPage::getBlockProcessing();
+        if (bx_is_api() || !is_array($aObjects) || !empty($aBlock['cache_lifetime']))
+            return '';
+        if (!empty($aBlock['object'])) {
+            $aPage = BxDolPageQuery::getPageObject($aBlock['object']);
+            if (!$aPage || !empty($aPage['cache_lifetime']))
+                return '';
+        }
+
+        $oMap = BxDolLocationMap::getObjectInstance(getParam('sys_location_map_default'), BxDolTemplate::getInstance());
+        if (!$oMap || !is_callable([$oMap, 'getContentMap']))
+            return '';
+
+        $aPoints = $aSeen = [];
+        foreach (BxDolPageQuery::getServiceBlocksWithPage('locations_map') as $aSource) {
+            $sObject = $this->_getMapSource($aSource);
+            if (!$sObject || isset($aSeen[$sObject]) || ($aObjects && !in_array($sObject, $aObjects, true)))
+                continue;
+
+            $aSeen[$sObject] = true;
+            $oMetatags = BxDolMetatags::getObjectInstance($sObject);
+            $sModule = $aSource['module'];
+            if (!$oMetatags || $oMetatags->getModule() !== $sModule)
+                continue;
+
+            $aRows = $oMetatags->locationsGetMapCandidates(max(1, min(25, (int)$iPerObject)));
+            if (!$aRows || !bx_is_srv($sModule, 'forms_helper'))
+                continue;
+            $oContent = BxDolContentInfo::getObjectInstance($sModule);
+            $oHelper = bx_srv($sModule, 'forms_helper');
+            $oView = $oHelper ? $oHelper->getObjectFormView() : false;
+            if (!$oContent || !$oView)
+                continue;
+
+            $oModule = BxDolModule::getInstance($sModule);
+            $sField = $oModule->_oConfig->CNF['FIELD_LOCATION'];
+            $aInput = BxDolFormQuery::getInputByName($oView->aParams['object'], $sField);
+            if (!$aInput)
+                continue;
+
+            $iScope = BxDolDb::openRowScope();
+            try {
+                if (is_callable([$oModule->_oDb, 'primeContentInfos']))
+                    $oModule->_oDb->primeContentInfos(array_column($aRows, 'object_id'));
+
+                foreach ($aRows as $aRow) {
+                    $iId = (int)$aRow['object_id'];
+                    if (!$oContent->isViewAllowed($iId) || !$this->_canSeeMapLocation($oContent, $iId, $oView, $aInput))
+                        continue;
+
+                    $sLink = $oContent->getContentLink($iId);
+                    $sTitle = $oContent->getContentTitle($iId);
+                    if (!is_string($sLink) || !str_starts_with($sLink, BX_DOL_URL_ROOT) || !is_string($sTitle) || trim($sTitle) === '')
+                        continue;
+                    $aPoints[] = ['lat' => (float)$aRow['lat'], 'lng' => (float)$aRow['lng'], 'title' => $sTitle, 'url' => $sLink];
+                }
+            } finally {
+                BxDolDb::closeRowScope($iScope);
+            }
+        }
+
+        return $aPoints ? $oMap->getContentMap($aPoints) : '';
+    }
+
+    protected function _canSeeMapLocation($oContent, $iId, $oView, $aInput)
+    {
+        if (empty($aInput['privacy']))
+            return $oView->isInputVisible($aInput);
+
+        $aEntry = $oContent->getContentInfo($iId, false);
+        if (empty($aEntry) || !is_array($aEntry))
+            return false;
+
+        // A shared view may already hold the author of a different entry.
+        $oForm = clone $oView;
+        $oForm->setAuthorId(0);
+        $oForm->initChecker($aEntry);
+        return $oForm->getAuthorId() && $oForm->isInputVisible($aInput);
+    }
+
+    protected function _getMapSource($aSource)
+    {
+        $oAcl = BxDolAcl::getInstance();
+        // HTML is shared across breakpoints. Do not disclose a pin hidden on any web layout.
+        $aHidden = BxBasePage::getHiddenOnNamesAPI($aSource['hidden_on']);
+        if (array_diff($aHidden, ['mobile-app']) || !$oAcl->isMemberLevelInSet($aSource['visible_for_levels'])
+            || (!isAdmin() && !$oAcl->isMemberLevelInSet($aSource['page_levels']))
+            || BxDolPage::isLockedFromUnauthenticated($aSource['uri']))
+            return false;
+
+        $aCall = BxDolService::decodeServiceCall($aSource['content']);
+        if (($aCall['module'] ?? '') !== 'system' || ($aCall['class'] ?? '') !== 'TemplServiceMetatags'
+            || ($aCall['method'] ?? '') !== 'locations_map' || !in_array($aCall['params'][1] ?? '', ['{id}', '{content_id}'], true))
+            return false;
+
+        $sModule = $aSource['module'];
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+            return false;
+        $CNF = BxDolModule::getInstance($sModule)->_oConfig->CNF ?? [];
+        if (empty($CNF['FIELD_LOCATION']) || ($CNF['URI_VIEW_ENTRY'] ?? '') !== $aSource['uri']
+            || empty($CNF['OBJECT_METATAGS']) || $CNF['OBJECT_METATAGS'] !== ($aCall['params'][0] ?? ''))
+            return false;
+
+        return $CNF['OBJECT_METATAGS'];
+    }
+
+    /**
      * Get location map.
      * @param $sObject metatgs object to get keywords cloud for
      * @param $iId content id

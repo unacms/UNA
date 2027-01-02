@@ -4796,6 +4796,7 @@
         <string name="_sys_page_block_title_audit_administration"><![CDATA[Аудит]]></string>
 	<string name="_sys_page_block_title_confirm_email"><![CDATA[Email - Подтверждение]]></string>
 	<string name="_sys_page_block_title_confirm_phone"><![CDATA[Телефон - Подтверждение]]></string>
+        <string name="_sys_page_block_title_content_map"><![CDATA[Карта материалов]]></string>
         <string name="_sys_page_block_title_system_cooperator"><![CDATA[Соавтор (только для App-а)]]></string>
         <string name="_sys_page_block_title_system_create_profile"><![CDATA[Создать профиль (аккаунты без профиля)]]></string>
         <string name="_sys_page_block_title_cooperator"><![CDATA[Соавтор]]></string>

@@ -1,3 +1,27 @@
 .bx-location-map-leaflet-map {
     height:12rem;
 }
+
+.bx-location-map-leaflet-map[data-points] {
+    --bx-content-map-height: 20rem;
+    min-height: var(--bx-content-map-height);
+}
+
+.bx-location-map-leaflet-map .leaflet-marker-icon.bx-content-map-pin {
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+.bx-location-map-leaflet-map[data-points] .leaflet-popup-content ul {
+    margin: 0;
+    padding: 0;
+    max-height: calc(var(--bx-content-map-height) / 2);
+    overflow: auto;
+    list-style: none;
+}
+
+.bx-location-map-leaflet-map[data-points] .leaflet-popup-content a {
+    display: block;
+    overflow-wrap: anywhere;
+}
