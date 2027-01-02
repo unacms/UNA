@@ -757,7 +757,7 @@ class BxDolDb extends BxDolFactory implements iBxDolSingleton
 
         self::$_aParams = $this->getPairs("SELECT `name`, `value` FROM `sys_options`", "name", "value");
 
-        list($sTmplCode, $sTmplName) = BxDolTemplate::retrieveCode();
+        list($sTmplCode, $sTmplName) = BxDolTemplate::retrieveCode() ?: [null, null];
         if(!empty($sTmplCode) && !empty($sTmplName)) {
             $iTmplMix = 0;
             if(is_array($sTmplCode))
