@@ -1834,12 +1834,23 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
                 'where' => 'redirect'
             ));
 
-            $sLangKey = $bSpam ? '_sys_redirect_confirmation_harmful' : '_sys_redirect_confirmation';
-            return BxDolTemplate::getInstance()->parseHtmlByName('redirect.html', [
-                'text' => _t($sLangKey, bx_process_output($sUrl), getParam('site_title')),
-                'url' => bx_js_string($sUrl, BX_ESCAPE_STR_APOS),
-            ]);
+            return $this->_getRedirectConfirmation($sUrl, $bSpam);
         }
+    }
+
+    protected function _getRedirectConfirmation($sUrl, $bSpam)
+    {
+        $sLangKey = $bSpam ? '_sys_redirect_confirmation_harmful' : '_sys_redirect_confirmation';
+        $iProfile = (int)bx_get_logged_profile_id();
+        return BxDolTemplate::getInstance()->parseHtmlByName('redirect.html', [
+            'text' => _t($sLangKey, bx_process_output($sUrl), getParam('site_title')),
+            'url' => htmlspecialchars($sUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            'profile' => $iProfile,
+            'bx_if:remember' => [
+                'condition' => !$bSpam && $iProfile > 0 && !bx_is_api(),
+                'content' => [],
+            ],
+        ]);
     }
 
     public function serviceSetBadges($iContentId, $sBadgesIds, $sModule)

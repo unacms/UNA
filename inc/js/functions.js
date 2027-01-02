@@ -3381,20 +3381,89 @@ function bx_redirect_for_external_links (e)
         $(this).on('contextmenu', function(e) {
             e.preventDefault();
         });
-        $(this).on('click', function() {
-        	var $this = $(this);
-            bx_redirect_for_external_links_open($this.attr('href'));
-	        return false;
+        $(this).on('click', function(e) {
+            bx_redirect_for_external_links_open(this.href, e.originalEvent && e.originalEvent.isTrusted);
+            return false;
         });
     });
 }
 
-function bx_redirect_for_external_links_open (sHref)
+function bx_redirect_for_external_links_open(sHref, bUserClick)
 {
-    //bx_confirm(_t('_sys_redirect_confirmation', sHref).replace(/\&quot;/g, ''), function () {
-    //    window.open(sHref, '_blank').focus();
-    //});
-    window.open(sUrlRoot + 'page.php?i=redirect&url=' + encodeURIComponent(sHref), '_blank').focus();
+    var sPage = sUrlRoot + 'page.php?i=redirect&url=' + encodeURIComponent(sHref);
+    var oTab = window.open('', '_blank');
+    if (!oTab)
+        return;
+
+    oTab.opener = null;
+    if (bUserClick) {
+        // Only the new tab gets this one-use marker. A copied confirmation link always asks again.
+        try {
+            oTab.sessionStorage.setItem('bxExternalClick', sHref);
+        } catch (e) {
+            // Storage can be unavailable. The confirmation page still works.
+        }
+    }
+    oTab.location.replace(sPage);
+}
+
+function bx_external_link_confirmation(oBlock)
+{
+    var oUrl;
+    try {
+        oUrl = new URL(oBlock.dataset.url);
+    } catch (e) {
+        return;
+    }
+    if (oUrl.protocol !== 'https:' && oUrl.protocol !== 'http:')
+        return;
+
+    var oRemember = oBlock.querySelector('input[type="checkbox"]');
+    var sKey = 'bxExternalLink:' + sUrlRoot + ':' + oBlock.dataset.profile + ':' + oUrl.origin;
+    if (bx_external_link_remembered(oRemember, sKey, oUrl)) {
+        location.replace(oUrl.href);
+        return;
+    }
+
+    oBlock.querySelector('.bx-btn-primary').addEventListener('click', function () {
+        if (oRemember && !oRemember.parentElement.hidden)
+            bx_external_link_save(sKey, oRemember.checked);
+        location.assign(oUrl.href);
+    });
+    oBlock.querySelector('.bx-btn:not(.bx-btn-primary)').addEventListener('click', function () {
+        window.close();
+    });
+}
+
+function bx_external_link_remembered(oRemember, sKey, oUrl)
+{
+    try {
+        // Compare destinations. UNA can rewrite the confirmation page's own URL.
+        var bClicked = sessionStorage.getItem('bxExternalClick') === oUrl.href;
+        sessionStorage.removeItem('bxExternalClick');
+        if (!oRemember || oUrl.username || oUrl.password)
+            return false;
+
+        oRemember.checked = localStorage.getItem(sKey) === '1';
+        var oCaption = oRemember.nextElementSibling;
+        oCaption.textContent = oCaption.textContent.replace('{0}', oUrl.origin);
+        oRemember.parentElement.hidden = false;
+        return bClicked && oRemember.checked;
+    } catch (e) {
+        return false;
+    }
+}
+
+function bx_external_link_save(sKey, bRemember)
+{
+    try {
+        if (bRemember)
+            localStorage.setItem(sKey, '1');
+        else
+            localStorage.removeItem(sKey);
+    } catch (e) {
+        // An explicit confirmation works even when this browser blocks writes.
+    }
 }
 
 function bx_agents_action(oElement, sTool, sAction, aParams)
