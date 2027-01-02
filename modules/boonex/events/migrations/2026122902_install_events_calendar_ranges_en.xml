@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_events_calendar_two_weeks"><![CDATA[2 weeks]]></string_add>
+    <string_add name="_bx_events_calendar_three_months"><![CDATA[3 months]]></string_add>
+    <string_add name="_bx_events_calendar_six_months"><![CDATA[6 months]]></string_add>
+</resources>

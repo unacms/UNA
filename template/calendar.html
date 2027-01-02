@@ -30,6 +30,46 @@
         };
         var oOptions = __options__;
 
+        // Only sources with a server-side day limit need paging. FullCalendar
+        // supplies local date strings. Step by calendar dates even across DST.
+        var iPageDays = oOptions.eventPageDays;
+        delete oOptions.eventPageDays;
+        if (Number.isInteger(iPageDays) && iPageDays > 0) {
+            oOptions.eventSources = oOptions.eventSources.map(function(sSource) {
+                var oActive;
+                return async function(oRange) {
+                    if (oActive)
+                        oActive.abort();
+                    var oRequest = new AbortController();
+                    oActive = oRequest;
+                    var oUrl = new URL(sSource, document.baseURI);
+                    var oEvents = new Map();
+                    var oStart = new Date(oRange.startStr.slice(0, 10));
+                    var oEnd = new Date(oRange.endStr.slice(0, 10));
+
+                    try {
+                        while (oStart < oEnd) {
+                            oUrl.searchParams.set('start', oStart.toISOString().slice(0, 10));
+                            oStart.setUTCDate(oStart.getUTCDate() + iPageDays);
+                            oUrl.searchParams.set('end', (oStart < oEnd ? oStart : oEnd).toISOString().slice(0, 10));
+                            var oResponse = await fetch(oUrl, {signal: oRequest.signal});
+                            if (!oResponse.ok)
+                                throw new Error('Calendar request failed: ' + oResponse.status);
+
+                            // The timezone buffer overlaps pages. Repeating events share an ID.
+                            for (var oEvent of await oResponse.json())
+                                oEvents.set(oEvent.id + ':' + oEvent.start, oEvent);
+                        }
+                    } catch (oError) {
+                        if (!oRequest.signal.aborted)
+                            throw oError;
+                        return [];
+                    }
+                    return Array.from(oEvents.values());
+                };
+            });
+        }
+
         bx_sync_theme_color();
         var oCalendar = new FullCalendar.Calendar(oElement, bx_calendar_options(oDefaults, oOptions));
         window.oBxFullCalendar = oCalendar;
