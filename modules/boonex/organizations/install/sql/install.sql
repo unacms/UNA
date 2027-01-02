@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS `bx_organizations_data` (
   `allow_contact_to` varchar(16) NOT NULL DEFAULT '3',
   `status` enum('active','awaiting','hidden') NOT NULL DEFAULT 'active',
   `settings` text NOT NULL,
+  `obfuscate_faces` tinyint(4) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   FULLTEXT KEY `search_fields` (`org_name`,`org_desc`)
 );

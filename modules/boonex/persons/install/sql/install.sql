@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `bx_persons_data` (
   `allow_post_to` varchar(16) NOT NULL DEFAULT '5',
   `allow_contact_to` varchar(16) NOT NULL DEFAULT '3',
   `settings` text NOT NULL,
+  `obfuscate_faces` tinyint(4) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   FULLTEXT KEY `search_fields` (`fullname`,`description`)
 );
