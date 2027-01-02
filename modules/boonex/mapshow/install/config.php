@@ -16,14 +16,14 @@ $aConfig = array(
      */
     'type' => BX_DOL_MODULE_TYPE_MODULE,
     'name' => 'bx_mapshow',
-    'title' => 'Map',
-    'note' => 'Maps, locations shown on a map',
-    'version' => '1.0.0.DEV',
+    'title' => 'Members Map',
+    'note' => 'Anonymous counts by approximate area for members who choose to share their location',
+    'version' => '15.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '9.0.x'
+        '15.0.x'
     ),
 
     /**

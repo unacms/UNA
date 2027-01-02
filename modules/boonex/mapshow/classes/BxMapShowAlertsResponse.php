@@ -3,7 +3,7 @@
  * Copyright (c) UNA, Inc - https://una.io
  * MIT License - https://opensource.org/licenses/MIT
  *
- * @defgroup    MapShow Display last sign up users on map
+ * @defgroup    MapShow Members Map
  * @ingroup     UnaModules
  *
  * @{
@@ -11,17 +11,14 @@
 
 class BxMapShowAlertsResponse extends BxDolAlertsResponse
 {
-    public function __construct()
-    {
-        parent::__construct();
-    }
-    
     public function response($oAlert)
     {
-        if ($oAlert->sUnit == 'account' && $oAlert->sAction == 'added'){
-            $oModule = BxDolModule::getInstance('bx_mapshow');
-            $oModule->addIpInfoToDb($oAlert->iObject, getVisitorIP());
-        }
+        if ($oAlert->sUnit != 'profile' || !in_array($oAlert->sAction, ['delete', 'edit'], true))
+            return;
+
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_mapshow'))
+            BxDolModule::getInstance('bx_mapshow')->_oDb->withdraw((int)$oAlert->iObject);
     }
 }
+
 /** @} */

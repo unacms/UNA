@@ -3,7 +3,7 @@
  * Copyright (c) UNA, Inc - https://una.io
  * MIT License - https://opensource.org/licenses/MIT
  *
- * @defgroup    MapShow Display last sign up users on map
+ * @defgroup    MapShow Members Map
  * @ingroup     UnaModules
  *
  * @{
@@ -11,38 +11,38 @@
 
 class BxMapShowDb extends BxBaseModGeneralDb
 {
-    function __construct(&$oConfig)
+    public function share($iProfile, $aArea, $iExpires)
     {
-        parent::__construct($oConfig);
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'];
+        $this->query("DELETE FROM `{$sTable}` WHERE `expires` <= :now LIMIT 100", ['now' => time()]);
+        return $this->query("INSERT INTO `{$sTable}` (`profile_id`, `lat`, `lng`, `expires`)
+            VALUES (:profile, :lat, :lng, :expires)
+            ON DUPLICATE KEY UPDATE `lat` = VALUES(`lat`), `lng` = VALUES(`lng`), `expires` = VALUES(`expires`)",
+            ['profile' => $iProfile, 'lat' => $aArea['lat'], 'lng' => $aArea['lng'], 'expires' => $iExpires]) !== false;
     }
-    
-    public function getLngLatData($iLastId)
+
+    public function withdraw($iProfile)
     {
-        $CNF = &$this->_oConfig->CNF;
-        $iIntervalInHour = intval(getParam('bx_mapshow_initial_timeframe_users_shown_in_hours'));
-        $sSql = "";
-        $aBindings = array();
-        if ($iLastId == 0) {
-            $aBindings['interval'] = time() - $iIntervalInHour * 3600;
-            $sSql = "`sys_accounts`.`added` > :interval "  ;
-        }
-        else{
-            $aBindings['id'] = $iLastId;
-            $sSql = "`" . $CNF['TABLE_ENTRIES'] . "`.`" . $CNF['FIELD_ID'] . "` > :id";
-        }
-        
-        return $this->getAll("SELECT `" . $CNF['TABLE_ENTRIES'] . "`." . $CNF['FIELD_LNG'] . ", `" . $CNF['TABLE_ENTRIES'] . "`." . $CNF['FIELD_LAT'] . ", `" . $CNF['TABLE_ENTRIES'] . "`." . $CNF['FIELD_ID'] . " FROM `" . $CNF['TABLE_ENTRIES'] . "` LEFT JOIN `sys_accounts` ON `sys_accounts`.`id` = `" . $CNF['TABLE_ENTRIES'] . "`." . $CNF['FIELD_ACCOUNT_ID'] . "  WHERE " . $sSql, $aBindings);
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'];
+        return $this->query("DELETE FROM `{$sTable}` WHERE `profile_id` = :profile", ['profile' => $iProfile]) !== false;
     }
-    
-    public function addIpInfo($iAccountId, $sIp, $sLng, $sLat)
+
+    public function isSharing($iProfile, $iCutoff)
     {
-        $CNF = &$this->_oConfig->CNF;
-        $aBindings = array(
-            'account_id' => $iAccountId,
-            'lng' => $sLng,
-            'lat' => $sLat
-        );
-        $this->query("INSERT INTO " . $CNF['TABLE_ENTRIES'] . " (" . $CNF['FIELD_ACCOUNT_ID'] . ", " . $CNF['FIELD_LNG'] . ", " . $CNF['FIELD_LAT'] . ") VALUES (:account_id, :lng, :lat)", $aBindings);
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'];
+        return (bool)$this->getOne("SELECT 1 FROM `{$sTable}` WHERE `profile_id` = :profile AND `expires` > :cutoff",
+            ['profile' => $iProfile, 'cutoff' => $iCutoff]);
+    }
+
+    public function getAreas($iCutoff)
+    {
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'];
+        return $this->getAll("SELECT `s`.`lat`, `s`.`lng`, COUNT(*) AS `members` FROM `{$sTable}` AS `s`
+            INNER JOIN `sys_profiles` AS `p` ON `p`.`id` = `s`.`profile_id`
+            INNER JOIN `sys_modules` AS `m` ON `m`.`name` = `p`.`type`
+            WHERE `s`.`expires` > :cutoff AND `p`.`status` = 'active' AND `m`.`enabled` = 1
+            GROUP BY `s`.`lat`, `s`.`lng` ORDER BY `members` DESC, `s`.`lat`, `s`.`lng` LIMIT 500",
+            ['cutoff' => $iCutoff]);
     }
 }
 
