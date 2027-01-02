@@ -51,6 +51,7 @@
     "jush": "https://github.com/vrana/jush",
     "leaflet": "^1.9.4",
     "leaflet-providers": "^4.0.0",
+    "libphonenumber-js": "1.13.19",
     "livekit-client": "^2.26.3",
     "marka": "github:fians/marka",
     "masonry-layout": "^4.2.2",
@@ -84,6 +85,7 @@
   },
   "scripts": {
     "install-bower-components": "bower install",
+    "build:phone": "cp node_modules/libphonenumber-js/bundle/libphonenumber-min.js plugins_public/",
     "build:ag-grid": "node scripts/build-ag-grid.mjs",
     "build:at.js": "mkdir -p plugins_public/at.js; cd node_modules/at.js; cp -r dist/* ../../plugins_public/at.js",
     "build:codemirror": "mkdir -p plugins_public/codemirror; cd node_modules/codemirror; cp -r lib/* ../../plugins_public/codemirror; uglifyjs lib/codemirror.js mode/clike/clike.js mode/css/css.js mode/diff/diff.js mode/htmlembedded/htmlembedded.js mode/htmlmixed/htmlmixed.js mode/javascript/javascript.js  mode/markdown/markdown.js mode/php/php.js mode/properties/properties.js mode/shell/shell.js mode/sql/sql.js mode/xml/xml.js mode/xquery/xquery.js mode/yaml/yaml.js addon/edit/matchbrackets.js -c -m > ../../plugins_public/codemirror/codemirror-ext.min.js; uglifyjs lib/codemirror.js -c -m > ../../plugins_public/codemirror/codemirror.min.js",

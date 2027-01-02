@@ -2863,6 +2863,11 @@ libnpmversion@^9.0.0:
     proc-log "^7.0.0"
     semver "^7.3.7"
 
+libphonenumber-js@1.13.19:
+  version "1.13.19"
+  resolved "https://registry.yarnpkg.com/libphonenumber-js/-/libphonenumber-js-1.13.19.tgz#5dc675708041d832ec63699e8761029a99b27dc8"
+  integrity sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==
+
 lie@3.1.1:
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/lie/-/lie-3.1.1.tgz#9a436b2cc7746ca59de7a41fa469b3efb76bd87e"

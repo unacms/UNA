@@ -40,7 +40,7 @@
     "app": "*",
     "babel-plugin-transform-inline-environment-variables": "^0.4.4",
     "blueimp-md5": "^2.19.0",
-    "country-codes-flags-phone-codes": "^1.1.1",
+    "libphonenumber-js": "1.13.19",
     "date-fns": "^2.30.0",
     "eslint": "^9.17.0",
     "expo": "^58.0.22",

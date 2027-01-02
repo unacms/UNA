@@ -57,6 +57,66 @@ function bx_form_textarea_init(e) {
     }
 }
 
+// The original input remains the only submitted value. A saved phone is used
+// for exact account lookups, so only format a number the member has edited.
+function bx_form_phone_init(wrapper, phones) {
+    const input = wrapper.querySelector('input[type="tel"]');
+    const picker = wrapper.querySelector('select');
+    if (!input || !picker || !picker.parentElement.hidden || input.readOnly || input.disabled)
+        return;
+
+    let names;
+    try {
+        names = new Intl.DisplayNames(document.documentElement.lang.replace(/_/g, '-') || undefined, {type: 'region'});
+    } catch {
+        // Keep country codes usable with unsupported languages and older browsers.
+    }
+    const options = phones.getCountries().map(code => ({
+        code,
+        name: names ? names.of(code) : code,
+        dial: '+' + phones.getCountryCallingCode(code),
+    }));
+    options.sort((a, b) => a.name.localeCompare(b.name));
+    for (const option of options)
+        picker.add(new Option(option.name + ' (' + option.dial + ')', option.code));
+
+    function parse(value, country) {
+        if (!/^\+?[\d\s().-]+$/.test(value)) return;
+        const number = new phones.AsYouType(country || undefined);
+        number.input(value);
+        return number.getNumber();
+    }
+
+    function format(changeCountry) {
+        const raw = input.value.trim();
+        let number = parse(raw, picker.value);
+        if (!number) return;
+        if (picker.value && phones.getCountryCallingCode(picker.value) !== number.countryCallingCode) {
+            if (changeCountry && raw.startsWith('+')) {
+                input.value = '+' + phones.getCountryCallingCode(picker.value) + ' ' + number.nationalNumber;
+                number = parse(input.value);
+            } else
+                picker.value = '';
+        }
+        if (!number || !number.isPossible()) return;
+        picker.value = number.country || picker.value;
+        input.value = number.formatInternational().replace(/[^\d+]+/g, ' ').trim();
+    }
+
+    const saved = parse(input.value.trim());
+    picker.value = saved?.country || '';
+    picker.parentElement.hidden = false;
+    picker.addEventListener('change', () => {
+        format(true);
+        input.focus();
+    });
+    input.addEventListener('change', () => format(false));
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && input.value !== input.defaultValue)
+            format(false);
+    });
+}
+
 (function($) {
 
     $.fn.addWebForms = function(onLoad) {
@@ -112,6 +172,9 @@ function bx_form_textarea_init(e) {
                 if(eFirstField && eFirstField.is(':visible'))
                     eFirstField.get(0).focus({preventScroll: true});
             });
+
+        if (typeof libphonenumber !== 'undefined')
+            $('[data-bx-phone]', this).each(function() { bx_form_phone_init(this, libphonenumber); });
 
         // plain textareas
         $('textarea.bx-form-input-textarea:not(.bx-form-input-html, .bx-form-input-code)', this).each(function() {
