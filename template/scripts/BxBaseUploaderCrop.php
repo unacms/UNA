@@ -61,10 +61,12 @@ class BxBaseUploaderCrop extends BxDolUploader
      */
     public function getUploaderButton($aParams = array())
     {
-        if(!$this->isPreview())
-            return parent::getUploaderButton($aParams);
-
         $sJsObject = $this->getNameJsInstanceUploader();
+        if(!$this->isPreview()) {
+            $aParams['uploader_instance_name'] = $sJsObject;
+            return parent::getUploaderButton($aParams);
+        }
+
         $sPreviewId = $this->getIdPreview();
         $sMenuId = $sPreviewId . '-menu';
         $bDisabled = !empty($aParams['btn_class']) && strpos($aParams['btn_class'], 'bx-btn-disabled') !== false;
