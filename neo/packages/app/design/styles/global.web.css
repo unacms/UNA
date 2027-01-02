@@ -1449,7 +1449,40 @@ webview {
 .neo-app-sidebar-body {
     overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none; /* SidebarScrollbar is drawn over it */
+}
+.neo-app-sidebar-body::-webkit-scrollbar {
+    display: none;
+}
+/* The items' scrollbar, as in UNA's menus and Studio (svg.bx-scrollbar): 4px wide, 2px clear of the rows, shown while the
+   pointer is over the sidebar or the items scroll. */
+.neo-app-sidebar-scrollbar {
+    position: absolute;
+    top: 0.125rem;
+    bottom: 0.125rem;
+    inset-inline-end: 0.125rem;
+    width: 0.25rem;
+    border-radius: 9999px;
+    background: rgb(var(--foreground) / 0.05);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms;
+}
+.neo-app-sidebar:hover .neo-app-sidebar-scrollbar[data-scrollable],
+.neo-app-sidebar-scrollbar[data-scrollable][data-scrolling] {
+    opacity: 1;
+}
+.neo-app-sidebar-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(var(--foreground) / 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+    html:not([data-motion='full']) .neo-app-sidebar-scrollbar {
+        transition: none;
+    }
+}
+html[data-motion='reduce'] .neo-app-sidebar-scrollbar {
+    transition: none;
 }
 .neo-app-sidebar-menu + .neo-app-sidebar-menu {
     border-top: 1px solid rgb(var(--foreground) / 0.08);
@@ -1628,9 +1661,6 @@ webview {
         position: absolute;
         top: 0;
         inset-inline-end: 0;
-    }
-    html[data-neo-sidebar="narrow"] .neo-app-sidebar-body {
-        scrollbar-width: none;
     }
 }
 

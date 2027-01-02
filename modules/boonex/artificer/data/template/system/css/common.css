@@ -243,7 +243,7 @@ html {
     padding-bottom: 0.5rem;
     overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none; /* js/sidebar.js draws the overlay scrollbar over it (svg.bx-scrollbar) */
 }
 .bx-main.bx-pt-application .bx-app-sidebar-foot {
     display: flex;
@@ -416,12 +416,6 @@ html {
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-icon-open {
         display: flex;
-    }
-    .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-body {
-        scrollbar-width: none;
-    }
-    .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar-body::-webkit-scrollbar {
-        display: none;
     }
     .bx-main.bx-pt-application.bx-app-sidebar-narrow .bx-app-sidebar .bx-mc-cnt {
         padding: 0 0.5rem; /* as expanded: a row is 48px wide with its 32px icon in the middle, so its hover plate is a near square, not a sliver */

@@ -65,7 +65,8 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertStringContainsString("#main-content {\n        margin-inline-start: var(--bx-sidebar-width);", $sWide);
         $this->assertStringContainsString(".bx-app-sidebar-narrow {\n        --bx-sidebar-width: var(--bx-sidebar-width-narrow);", $sWide);
         $this->assertStringContainsString('.bx-app-sidebar-narrow .bx-app-sidebar [sidebar-toggle-item] {', $sWide, 'Labels hide by a rule, not by classes added per element.');
-        $this->assertStringContainsString('scrollbar-width: none;', $sWide, 'No scrollbar pushes the narrow sidebar\'s icons off centre.');
+        $this->assertMatchesRegularExpression('/\.bx-app-sidebar-body \{[^}]*scrollbar-width: none;/', $s, 'No native scrollbar takes room from the items or pushes the narrow sidebar\'s icons off centre.');
+        $this->assertStringContainsString("bx_scrollbar_overlay(oBody, oSidebar, {inset: 4});", self::read('modules/boonex/artificer/js/sidebar.js'), 'They scroll with the menus\' overlay scrollbar.');
 
         $sDrawer = substr($s, $iDrawer);
         $this->assertStringContainsString('visibility: hidden;', $sDrawer, 'A closed drawer takes no focus.');

@@ -63,6 +63,11 @@
                 window.dispatchEvent(new Event('scroll'));
             }, {passive: true});
 
+        // The items scroll with the overlay scrollbar of the menu popups and Studio's blocks, 2px clear of the rows.
+        var oBody = document.getElementById('sidebar-content');
+        if(oBody && typeof(bx_scrollbar_overlay) == 'function')
+            bx_scrollbar_overlay(oBody, oSidebar, {inset: 4});
+
         var oToggle = document.getElementById('toggleSidebar');
         var oOpen = document.getElementById('toggleSidebarMobile');
         var oBackdrop = document.getElementById('sidebarBackdrop');

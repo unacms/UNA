@@ -26,6 +26,7 @@ import MenuAccount from 'app/components/nav/menu-account';
 import NotificationButton from 'app/ui/molecules/misc/notif';
 import { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
 import AppScrollbar from './app-scrollbar';
+import SidebarScrollbar from './sidebar-scrollbar';
 import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-sidebar-entries';
 
@@ -495,8 +496,11 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
                         <ContextSelector url={pageData?.url} uri={pageData?.uri} data={context} />
                     </View>
                 )}
-                <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
-                    {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
+                <View className="relative min-h-0 flex-1">
+                    <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
+                        {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
+                    </View>
+                    <SidebarScrollbar />
                 </View>
                 <SidebarFoot uri={pageData?.uri} />
                 <SidebarResizer sidebarRef={sidebarRef} />
