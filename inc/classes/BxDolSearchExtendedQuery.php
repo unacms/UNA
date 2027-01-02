@@ -29,6 +29,117 @@ class BxDolSearchExtendedQuery extends BxDolDb
         return $aObject;
     }
 
+    /**
+     * Resolve an opt-in against the registered forms, never against request metadata.
+     * Recheck the view displays for the current reader, outside the shared search field cache.
+     */
+    public static function getNestedFields(array $aConfig): array
+    {
+        $sParent = $aConfig['OBJECT_FORM_ENTRY'] ?? '';
+        if (!$sParent || empty($aConfig['OBJECT_FORM_ENTRY_DISPLAY_VIEW']))
+            return [];
+
+        $aParent = BxDolFormQuery::getFormObject($sParent);
+        if (empty($aParent['active']) || empty($aParent['params']) || $aParent['table'] !== ($aConfig['TABLE_ENTRIES'] ?? '')
+            || $aParent['key'] !== ($aConfig['FIELD_ID'] ?? '')
+            || !BxDolDb::getInstance()->isValidFieldName($aParent['table'], true)
+            || !BxDolDb::getInstance()->isValidFieldName($aParent['key'], true))
+            return [];
+
+        $aParams = unserialize($aParent['params'], ['allowed_classes' => false]);
+        $aNames = $aParams['searchable_nested_forms'] ?? [];
+        if (!$aNames || !is_array($aNames))
+            return [];
+
+        $aView = BxDolFormQuery::getFormArray($sParent, $aConfig['OBJECT_FORM_ENTRY_DISPLAY_VIEW']);
+        $aFields = [];
+        foreach ($aView['inputs'] ?? [] as $sName => $aInput) {
+            if ($aInput['type'] !== 'nested_form' || (!in_array($sName, $aNames, true) && !in_array($aInput['value'], $aNames, true))
+                || !empty($aInput['privacy']) || !BxDolForm::isVisible($aInput))
+                continue;
+
+            $sObject = $aInput['value'];
+            $aChild = BxDolFormQuery::getFormObject($sObject);
+            if (empty($aChild['active']) || $aChild['parent_form'] !== $sParent || $aChild['module'] !== $aParent['module'])
+                continue;
+
+            $oForm = self::nestedObject($aConfig, $sName, $aChild);
+            if (!$oForm)
+                continue;
+
+            $aFields += self::getChildFields($sName, $aInput, $aChild, $oForm);
+        }
+        return $aFields;
+    }
+
+    private static function nestedObject(array $aConfig, string $sName, array $aChild): ?BxDolForm
+    {
+        $oRegistered = BxDolForm::getObjectInstance($aChild['object'], $aChild['object']);
+        if (!$oRegistered)
+            return null;
+
+        foreach (['OBJECT_FORM_ENTRY_DISPLAY_ADD', 'OBJECT_FORM_ENTRY_DISPLAY_EDIT'] as $sDisplay) {
+            if (empty($aConfig[$sDisplay]))
+                continue;
+            $oParent = BxDolForm::getObjectInstance($aChild['parent_form'], $aConfig[$sDisplay], false, 'nested_search');
+            $aInput = $oParent->aInputs[$sName] ?? [];
+            if (($aInput['type'] ?? '') !== 'nested_form' || $aInput['value'] !== $aChild['object'] || !empty($aInput['privacy']))
+                continue;
+
+            // The entry form represents a ghost either as a form or as the registered
+            // child form's definition. Reject markup, unrelated forms and stale mappings.
+            $oGhost = $aInput['ghost_template'] ?? null;
+            if (is_array($oGhost) && ($oGhost['params']['db']['table'] ?? '') === $aChild['table']
+                && ($oGhost['params']['db']['key'] ?? '') === $aChild['key'])
+                $oGhost = $oRegistered;
+
+            if ($oGhost instanceof BxDolForm && ($oGhost->aParams['object'] ?? '') === $aChild['object']
+                && ($oGhost->aParams['db']['table'] ?? '') === $aChild['table']
+                && ($oGhost->aParams['db']['key'] ?? '') === $aChild['key'])
+                return $oGhost;
+        }
+        return null;
+    }
+
+    private static function getChildFields(string $sName, array $aInput, array $aChild, BxDolForm $oForm): array
+    {
+        $oDb = BxDolDb::getInstance();
+        $sTable = $aChild['table'];
+        if (!$oDb->isValidFieldName($sName, true) || str_contains($sName, '__') || !$oDb->isValidFieldName($sTable, true)
+            || !$oDb->isTableExists($sTable))
+            return [];
+
+        $aColumns = $oDb->getFields($sTable)['original'];
+        if (!in_array('content_id', $aColumns, true) || !in_array($aChild['key'], $aColumns, true))
+            return [];
+
+        $aView = BxDolFormQuery::getFormArray($aChild['object'], $aChild['object'] . '_view');
+        $aFields = [];
+        foreach ($aView['inputs'] ?? [] as $sColumn => $aField) {
+            $aEdit = $oForm->aInputs[$sColumn] ?? [];
+            if (!$aEdit || $aField['type'] === 'hidden' || !empty($aField['privacy']) || !empty($aEdit['privacy']) || !BxDolForm::isVisible($aField)
+                || !$oDb->isValidFieldName($sColumn, true) || !in_array($sColumn, $aColumns, true)
+                || in_array($sColumn, ['content_id', $aChild['key']], true))
+                continue;
+
+            $sType = $aEdit['type'];
+            if (!isset(BxDolSearchExtended::$TYPE_TO_OPERATOR[$sType], BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$sType]) || !in_array($sType, BxDolSearchExtended::$SEARCHABLE_TYPES, true)
+                || BxDolSearchExtended::$TYPE_TO_OPERATOR[$sType][0] === 'locate')
+                continue;
+
+            $sField = 'nested__' . $sName . '__' . $sColumn;
+            $aFields[$sField] = [
+                'group' => $sName, 'heading' => $aInput['caption'], 'table' => $sTable, 'column' => $sColumn,
+                'name' => $sField, 'active' => 1, 'caption' => $aField['caption_src'], 'info' => $aField['info_src'],
+                'search_type' => BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$sType][0],
+                'search_operator' => BxDolSearchExtended::$TYPE_TO_OPERATOR[$sType][0],
+                'search_value' => in_array($sType, ['checkbox', 'switcher'], true) ? $aEdit['value'] : '',
+                'values' => $aEdit['values'] ?? [], 'pass' => $aEdit['db']['pass'] ?? '',
+            ];
+        }
+        return $aFields;
+    }
+
     static public function getSearchSortableFields($aObject)
     {
         $oDb = BxDolDb::getInstance();
