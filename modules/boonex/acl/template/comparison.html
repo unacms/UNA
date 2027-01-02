@@ -1,0 +1,26 @@
+<details class="bx-acl-comparison">
+    <summary class="min-h-11 cursor-pointer font-medium bx-def-padding-sec"><bx_text:_bx_acl_txt_compare_permissions /></summary>
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="<bx_text_attribute:_bx_acl_txt_compare_permissions />">
+        <table class="w-full text-sm">
+            <caption class="sr-only"><bx_text:_bx_acl_txt_compare_permissions /></caption>
+            <thead>
+                <tr>
+                    <th class="px-1 py-2" scope="col"><bx_text:_bx_acl_txt_action_title /></th>
+                    <bx_repeat:levels>
+                        <th class="px-1 py-2" scope="col">__level__</th>
+                    </bx_repeat:levels>
+                </tr>
+            </thead>
+            <tbody>
+                <bx_repeat:differences>
+                    <tr>
+                        <th class="px-1 py-2" scope="row">__action__</th>
+                        <bx_repeat:permissions>
+                            <td class="px-1 py-2">__permission__</td>
+                        </bx_repeat:permissions>
+                    </tr>
+                </bx_repeat:differences>
+            </tbody>
+        </table>
+    </div>
+</details>

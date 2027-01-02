@@ -19,6 +19,8 @@ class BxAclGridView extends BxAclGridLevels
      */
     protected $_aJsCodes;
 
+    protected $_aComparisonRows = [];
+
     protected $_iLogged;
     protected $_iOwner;
     protected $_oPayment;
@@ -131,7 +133,32 @@ class BxAclGridView extends BxAclGridLevels
 
     public function getCode($isDisplayHeader = true)
     {
-    	return parent::getCode($isDisplayHeader) . $this->getJsCode();
+        $this->_aComparisonRows = [];
+        $sGrid = parent::getCode($isDisplayHeader) . $this->getJsCode();
+        if(!$isDisplayHeader || $this->_bIsApi || (!isLogged() && !$this->_oModule->_oConfig->isShowToUnauthenticated()))
+            return $sGrid;
+
+        // AG loads the offers later. Read the initial page through the same
+        // grid source and profile restrictions as its data request.
+        if($this->_isAgEngine()) {
+            [, , $iStart, $iPerPage] = $this->_agWindow();
+            $this->_aComparisonRows = $this->_getData($this->_getFilterValue(), $this->_getOrderValue(), $this->_agOrderDir(), $iStart, $iPerPage);
+        }
+
+        // Multiple billing periods for a level share the same permissions.
+        $aLevels = [];
+        foreach((array)$this->_aComparisonRows as $aRow)
+            if(!empty($aRow['level_id']) && isset($aRow['level_name']))
+                $aLevels[(int)$aRow['level_id']] = $aRow['level_name'];
+
+        return $sGrid . $this->_oModule->_oTemplate->displayComparison($aLevels);
+    }
+
+    protected function _getRowsDataDesign(&$aData)
+    {
+        // The classic grid has already removed its pagination lookahead row.
+        $this->_aComparisonRows = $aData;
+        return parent::_getRowsDataDesign($aData);
     }
 
     public function getJsCode()
@@ -264,10 +291,15 @@ class BxAclGridView extends BxAclGridLevels
 
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
-        if($this->_iLogged && ($oLogged = BxDolProfile::getInstance($this->_iLogged)) !== false)
-            $this->_aOptions['source'] .= "AND `tl`.`UnavailableTo` NOT LIKE " . $this->_oModule->_oDb->escape('%|' . $oLogged->getModule() . '|%') . " ";
+        $sSource = $this->_aOptions['source'];
+        try {
+            if($this->_iLogged && ($oLogged = BxDolProfile::getInstance($this->_iLogged)) !== false)
+                $this->_aOptions['source'] .= "AND `tl`.`UnavailableTo` NOT LIKE " . $this->_oModule->_oDb->escape('%|' . $oLogged->getModule() . '|%') . " ";
 
-        return parent::_getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);;
+            return parent::_getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
+        } finally {
+            $this->_aOptions['source'] = $sSource;
+        }
     }
 
     protected function _isLifetime($aRow)

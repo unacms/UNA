@@ -125,6 +125,7 @@
     <string name="_bx_acl_txt_cart_item_title"><![CDATA[{0} ({1} {2})]]></string>
     <string name="_bx_acl_txt_cart_item_title_lifetime"><![CDATA[{0} (пожизненно)]]></string>
     <string name="_bx_acl_txt_cart_item_description"><![CDATA[Членство на сайте {0}.]]></string>
+    <string name="_bx_acl_txt_compare_permissions"><![CDATA[Сравнить права и ограничения]]></string>
     <string name="_bx_acl_txt_upgrade"><![CDATA[Улучшить]]></string>
     <string name="_bx_acl_txt_manage"><![CDATA[Изменить]]></string>
     <string name="_bx_acl_txt_n_unit"><![CDATA[{0} ({1})]]></string>
