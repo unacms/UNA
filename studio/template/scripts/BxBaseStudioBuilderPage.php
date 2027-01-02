@@ -1401,8 +1401,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         $iOwner = $this->_getPageOwnerCoverMode($aPage);
         $bSame = $aSection && (!isset($aPage['cover']) || $aPage['cover'] === '');
 
-        $sJsObject = $this->getPageJsObject();
-        $aValues = $this->_getAudienceValues();
+        $aValues = $this->_getCoverAudiences();
         if($aSection)
             array_unshift($aValues, array('key' => 'section', 'value' => _t('_adm_bp_txt_page_same_as_section')));
 
@@ -1417,7 +1416,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             'info' => '',
             'value' => $bSame ? 'section' : (int)$aResolved['cover'],
             'values' => $aValues,
-            'attrs' => $aSection ? array('onchange' => $sJsObject . '.onChangeSameAsSection(this)') : array(),
+            'attrs' => $this->_getCoverAudienceAttrs(),
             'db' => array (
                 'pass' => 'Int',
             )
@@ -1425,6 +1424,8 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
         if($aSection)
             $aInputs['cover_section'] = $this->_getSettingsSectionSummary('cover', $aSection, $this->_getSectionCoverSummary($aSection['resolved']), $bSame);
+
+        $aInputs['cover_levels'] = $this->_getCoverLevelsInput($aResolved, $bSame);
 
         // Per screen size, as a block's "Hidden on": the cover stays off there. The title has its own (Title tab).
         $aInputs['cover_hidden_on'] = array(
@@ -1511,6 +1512,12 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         if($iOwner != BX_PAGE_OWNER_COVER_ALWAYS) {
             list($iTitleMode, $iTitleHiddenOn) = self::getTitleResolved($aResolved);
 
+            // An unset title follows the cover. Never submit a cover-only mode as a title audience.
+            if(!$aSection && $iTitleMode === BxDolPage::COVER_SELECTED_LEVELS) {
+                $aValues[] = array('key' => 'cover', 'value' => _t('_adm_bp_txt_section_title_as_cover'));
+                $iTitleMode = 'cover';
+            }
+
             $aInputs['title_show'] = array(
                 'type' => 'select',
                 'name' => 'title_show',
@@ -1525,7 +1532,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             );
 
             if($aSection)
-                $aInputs['title_section'] = $this->_getSettingsSectionSummary('title', $aSection, $this->_getAudienceSummary($iTitleMode, $iTitleHiddenOn), $bSame);
+                $aInputs['title_section'] = $this->_getSettingsSectionSummary('title', $aSection, $this->_getAudienceSummary($iTitleMode, $iTitleHiddenOn, (int)$aResolved['cover_levels']), $bSame);
 
             // Per screen size, as the cover's: the title row on the site, the header's title in the apps.
             $aInputs['title_hidden_on'] = array(
@@ -1638,6 +1645,46 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         );
     }
 
+    protected function _getCoverAudiences()
+    {
+        $aValues = $this->_getAudienceValues();
+        $aValues[] = array('key' => BxDolPage::COVER_SELECTED_LEVELS, 'value' => _t('_adm_bp_txt_block_visible_for_selected'));
+        return $aValues;
+    }
+
+    protected function _getCoverAudienceAttrs()
+    {
+        return array('onchange' => $this->getPageJsObject() . '.onChangeSameAsSection(this)', 'data-selected-levels' => BxDolPage::COVER_SELECTED_LEVELS);
+    }
+
+    protected function _getCoverLevelsInput($aResolved, $bSame = false)
+    {
+        $aValues = $aSelected = array();
+        BxDolStudioUtils::getVisibilityValues($aResolved['cover_levels'], $aValues, $aSelected);
+        return array(
+            'type' => 'checkbox_set',
+            'name' => 'cover_levels',
+            'caption' => _t('_adm_bp_txt_page_visible_for_levels'),
+            'value' => $aSelected,
+            'values' => $aValues,
+            'tr_attrs' => array(
+                'class' => 'adm-bp-cover-levels',
+                'style' => !$bSame && (int)$aResolved['cover'] === BxDolPage::COVER_SELECTED_LEVELS ? '' : 'display:none'
+            ),
+            'db' => array('pass' => 'Int')
+        );
+    }
+
+    protected function _getSubmittedCoverLevels($oForm)
+    {
+        if((int)$oForm->getCleanValue('cover') !== BxDolPage::COVER_SELECTED_LEVELS)
+            return 0;
+
+        $aSelected = array_filter((array)$oForm->getCleanValue('cover_levels'), 'is_scalar');
+        $aIds = array_intersect(array_keys($oForm->aInputs['cover_levels']['values']), $aSelected);
+        return BxDolStudioUtils::getVisibilityValue(BX_DOL_STUDIO_VISIBLE_SELECTED, $aIds);
+    }
+
     protected function _getHiddenOnValues()
     {
         return array(
@@ -1651,9 +1698,10 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
     /**
      * "Enabled for all", "Enabled for all, hidden on Phone, Tablet": who sees a cover or a title, and where it is hidden.
      */
-    protected function _getAudienceSummary($iMode, $iHiddenOn)
+    protected function _getAudienceSummary($iMode, $iHiddenOn, $iLevels = 0)
     {
-        $sResult = _t('_adm_bp_txt_page_cover_' . ((int)$iMode >= 0 && (int)$iMode <= 3 ? (int)$iMode : 0));
+        $sResult = $iMode === BxDolPage::COVER_SELECTED_LEVELS ? BxDolStudioUtils::getVisibilityTitle($iLevels) :
+            _t('_adm_bp_txt_page_cover_' . ((int)$iMode >= 0 && (int)$iMode <= 3 ? (int)$iMode : 0));
         if(!(int)$iMode)
             return $sResult;
 
@@ -1667,7 +1715,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
     protected function _getSectionCoverSummary($aResolved)
     {
-        $sResult = $this->_getAudienceSummary((int)$aResolved['cover'], (int)$aResolved['cover_hidden_on']);
+        $sResult = $this->_getAudienceSummary((int)$aResolved['cover'], (int)$aResolved['cover_hidden_on'], (int)$aResolved['cover_levels']);
         if((int)$aResolved['cover'] && (int)$aResolved['cover_image'])
             $sResult = _t('_adm_bp_txt_page_section_with_picture', $sResult);
 
@@ -1725,12 +1773,17 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
         $this->aPageFieldsToSection = array();
         $sMethod = $oForm->aFormAttrs['method'];
+        if(isset($oForm->aInputs['cover_levels']))
+            BxDolForm::setSubmittedValue('cover_levels', $this->_getSubmittedCoverLevels($oForm), $sMethod);
+
         $aGroups = array(
-            'cover' => array('cover', 'cover_image', 'cover_hidden_on'),
+            'cover' => array('cover', 'cover_levels', 'cover_image', 'cover_hidden_on'),
             'title_show' => array('title_show', 'title_hidden_on'),
         );
         foreach($aGroups as $sSelect => $aFields) {
-            if(!isset($oForm->aInputs[$sSelect]) || BxDolForm::getSubmittedValue($sSelect, $sMethod) !== 'section')
+            $sAudience = BxDolForm::getSubmittedValue($sSelect, $sMethod);
+            $bAsCover = $sSelect === 'title_show' && $sAudience === 'cover';
+            if(!isset($oForm->aInputs[$sSelect]) || (!$bAsCover && $sAudience !== 'section'))
                 continue;
 
             foreach($aFields as $sField)
@@ -1796,8 +1849,10 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                     'name' => 'cover',
                     'caption' => _t('_adm_bp_txt_page_cover'),
                     'value' => (int)$aSection['resolved']['cover'],
-                    'values' => $this->_getAudienceValues(),
+                    'values' => $this->_getCoverAudiences(),
+                    'attrs' => $this->_getCoverAudienceAttrs(),
                 ),
+                'cover_levels' => $this->_getCoverLevelsInput($aSection['resolved']),
                 'cover_hidden_on' => array(
                     'type' => 'select_multiple',
                     'name' => 'cover_hidden_on',
@@ -1867,7 +1922,8 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
 
         if($oForm->isSubmittedAndValid()) {
             $aValues = array(
-                'cover' => max(0, min(3, (int)$oForm->getCleanValue('cover'))),
+                'cover' => max(0, min(BxDolPage::COVER_SELECTED_LEVELS, (int)$oForm->getCleanValue('cover'))),
+                'cover_levels' => $this->_getSubmittedCoverLevels($oForm),
                 'cover_hidden_on' => $this->_getSubmittedHiddenOn($oForm->getCleanValue('cover_hidden_on')),
                 'cover_image' => $this->_getSubmittedFileId($oForm->getCleanValue('cover_image')),
                 'search' => $oForm->getCleanValue('search') ? 1 : 0,

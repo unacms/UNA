@@ -367,6 +367,8 @@ BxDolStudioBuilderPage.prototype.onChangeSameAsSection = function(oSelect) {
     var oForm = $(oSelect).parents('form:first');
     oForm.find('.adm-bp-section-same-' + sGroup).toggle(bSame);
     oForm.find('.adm-bp-section-own-' + sGroup).toggle(!bSame);
+    if (sGroup == 'cover')
+        oForm.find('.adm-bp-cover-levels').toggle(oSelect.value === oSelect.dataset.selectedLevels);
 };
 
 BxDolStudioBuilderPage.prototype.editSection = function() {

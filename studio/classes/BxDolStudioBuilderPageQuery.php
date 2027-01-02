@@ -66,6 +66,7 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
             `tp`.`title` AS `title`,
             `tp`.`module` AS `module`,
             `tp`.`cover` AS `cover`,
+            `tp`.`cover_levels` AS `cover_levels`,
             `tp`.`cover_image` AS `cover_image`,
             `tp`.`cover_title` AS `cover_title`,
             `tp`.`cover_hidden_on` AS `cover_hidden_on`,

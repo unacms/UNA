@@ -62,7 +62,7 @@ class PageSectionsTest extends BxDolIntegrationTestCase
     {
         $oDb = BxDolDb::getInstance();
         if (!isset($this->_aPagesBackup[$sObject]))
-            $this->_aPagesBackup[$sObject] = $oDb->getRow("SELECT `cover`, `cover_image`, `cover_hidden_on`, `title_show`, `title_hidden_on` FROM `sys_objects_page` WHERE `object` = :object", ['object' => $sObject]);
+            $this->_aPagesBackup[$sObject] = $oDb->getRow("SELECT `cover`, `cover_levels`, `cover_image`, `cover_hidden_on`, `title_show`, `title_hidden_on` FROM `sys_objects_page` WHERE `object` = :object", ['object' => $sObject]);
 
         $aSet = [];
         foreach ($aFields as $sField => $mixedValue)
@@ -93,6 +93,49 @@ class PageSectionsTest extends BxDolIntegrationTestCase
         $this->assertSame('persons-home', $aSections['bx_persons_submenu']['home']);
         $this->assertContains('persons-active', $aSections['bx_persons_submenu']['pages']);
         $this->assertNotContains('view-persons-profile', $aSections['bx_persons_submenu']['pages']);
+    }
+
+    public function testCoverLevelsFollowTheSectionOrTheExplicitPageAudience(): void
+    {
+        $iGuest = BxDolAcl::getInstance()->getMemberLevelBit();
+        $this->setPage('bx_persons_active', ['cover' => null, 'cover_levels' => null, 'title_show' => null]);
+        BxDolPageQuery::setSection('bx_persons_submenu', 'bx_persons', ['cover' => 4, 'cover_levels' => $iGuest, 'cover_hidden_on' => '1', 'title_show' => null]);
+        $this->reset();
+
+        $oPage = BxDolPage::getObjectInstance('bx_persons_active');
+        $this->assertTrue($oPage->isPageCover());
+        $this->assertTrue($oPage->isPageTitle());
+        $aData = $this->api('page/persons-active');
+        $this->assertSame(1, (int)$aData['cover']);
+        $this->assertArrayHasKey('cover_band', $aData);
+        $this->assertSame(['phone'], $aData['cover_hidden_on']);
+        $this->assertArrayNotHasKey('cover_levels', $aData);
+
+        $this->bxLoginAsAdmin();
+        $this->reset();
+        $oPage = BxDolPage::getObjectInstance('bx_persons_active');
+        $this->assertFalse($oPage->isPageCover());
+        $this->assertFalse($oPage->isPageTitle());
+        $this->assertArrayNotHasKey('cover_band', $this->api('page/persons-active'));
+
+        $iMember = BxDolAcl::getInstance()->getMemberLevelBit();
+        $this->setPage('bx_persons_active', ['cover' => 4, 'cover_levels' => $iMember]);
+        $this->assertTrue(BxDolPage::getObjectInstance('bx_persons_active')->isPageCover());
+        $this->assertArrayHasKey('cover_band', $this->api('page/persons-active'));
+
+        $this->bxBecomeGuest();
+        $this->setPage('bx_persons_active', ['title_show' => 1]);
+        $oPage = BxDolPage::getObjectInstance('bx_persons_active');
+        $this->assertFalse($oPage->isPageCover());
+        $this->assertTrue($oPage->isPageTitle(), 'The explicit title is independent.');
+        $aData = $this->api('page/persons-active');
+        $this->assertSame(0, (int)$aData['cover']);
+        $this->assertArrayNotHasKey('cover_band', $aData);
+
+        $this->setPage('bx_persons_active', ['cover_levels' => 0]);
+        $this->assertFalse(BxDolPage::getObjectInstance('bx_persons_active')->isPageCover());
+        $this->setPage('bx_persons_active', ['cover' => 1]);
+        $this->assertTrue(BxDolPage::getObjectInstance('bx_persons_active')->isPageCover());
     }
 
     public function testPagesTakeTheSectionsCover(): void

@@ -132,6 +132,23 @@ class StudioPagesBuilderTest extends BxDolIntegrationTestCase
         $this->assertSame('', (new BxTemplStudioBuilderPage('custom', ''))->getPageLayout(), 'No page, no layout.');
     }
 
+    public function testCoverLevelSelectionRoundTripsWithoutChangingTheTitleAudience(): void
+    {
+        $oBuilder = $this->builder();
+        $iGuest = BxDolAcl::getInstance()->getMemberLevelBit();
+        $aPage = ['cover' => BxDolPage::COVER_SELECTED_LEVELS, 'cover_levels' => $iGuest];
+        $aInputs = $this->invoke($oBuilder, 'getSettingsCoverFields', $aPage);
+        $this->assertSame(BxDolPage::COVER_SELECTED_LEVELS, $aInputs['cover']['value']);
+        $this->assertSame('', $aInputs['cover_levels']['tr_attrs']['style']);
+        $this->assertSame([$iGuest], array_map(fn($iId) => 1 << ($iId - 1), $aInputs['cover_levels']['value']));
+
+        $aInputs = $this->invoke($oBuilder, 'getSettingsCoverFields', ['cover' => 1]);
+        $this->assertSame('display:none', $aInputs['cover_levels']['tr_attrs']['style']);
+        $aTitle = $this->invoke($oBuilder, 'getSettingsTitleFields', $aPage + ['title_show' => 2]);
+        $this->assertSame(2, $aTitle['title_show']['value']);
+        $this->assertNotContains(BxDolPage::COVER_SELECTED_LEVELS, array_column($aTitle['title_show']['values'], 'key'));
+    }
+
     public function testGuestsLevelName(): void
     {
         if (BxDolLanguages::getInstance()->getCurrentLangName() != 'en')

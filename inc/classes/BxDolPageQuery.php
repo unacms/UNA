@@ -98,7 +98,7 @@ class BxDolPageQuery extends BxDolDb
     /**
      * Pages' own section settings as stored (NULL: as the section), uncached.
      * @param array $aObjects page objects
-     * @return array page object => id, cover, cover_image, cover_hidden_on, title_show, title_hidden_on
+     * @return array page object => id, cover, cover_levels, cover_image, cover_hidden_on, title_show, title_hidden_on
      */
     static public function getPagesSectionSettings($aObjects)
     {
@@ -106,11 +106,11 @@ class BxDolPageQuery extends BxDolDb
             return [];
 
         $oDb = BxDolDb::getInstance();
-        return $oDb->getAllWithKey("SELECT `object`, `id`, `cover`, `cover_image`, `cover_hidden_on`, `title_show`, `title_hidden_on` FROM `sys_objects_page` WHERE `object` IN (" . $oDb->implode_escape($aObjects) . ")", 'object');
+        return $oDb->getAllWithKey("SELECT `object`, `id`, `cover`, `cover_levels`, `cover_image`, `cover_hidden_on`, `title_show`, `title_hidden_on` FROM `sys_objects_page` WHERE `object` IN (" . $oDb->implode_escape($aObjects) . ")", 'object');
     }
 
     /**
-     * A section's own settings (sys_pages_sections), as a page's: cover, cover_image, cover_hidden_on, title_show,
+     * A section's own settings (sys_pages_sections), as a page's: cover, cover_levels, cover_image, cover_hidden_on, title_show,
      * title_hidden_on.
      * @param string $sSection the section's submenu object
      * @return array the row, [] where the section has none (it has the defaults then)
@@ -133,7 +133,7 @@ class BxDolPageQuery extends BxDolDb
      * Store a section's settings, adding its row where it has none.
      * @param string $sSection the section's submenu object
      * @param string $sModule the section's module
-     * @param array $aValues field => value: cover, cover_image, cover_hidden_on, title_show, title_hidden_on (null for
+     * @param array $aValues field => value: cover, cover_levels, cover_image, cover_hidden_on, title_show, title_hidden_on (null for
      *        the title's ones: as the cover), search (the section's Search, 1 or 0)
      * @return bool
      */
@@ -143,7 +143,7 @@ class BxDolPageQuery extends BxDolDb
 
         $aBind = ['object' => $sSection, 'module' => $sModule];
         $aSet = [];
-        foreach(['cover', 'cover_image', 'cover_hidden_on', 'title_show', 'title_hidden_on', 'search'] as $sField) {
+        foreach(['cover', 'cover_levels', 'cover_image', 'cover_hidden_on', 'title_show', 'title_hidden_on', 'search'] as $sField) {
             if(!array_key_exists($sField, $aValues))
                 continue;
 
@@ -160,7 +160,7 @@ class BxDolPageQuery extends BxDolDb
     }
 
     /**
-     * Set a page's section settings back to its section's (NULL): the cover's (cover, cover_image, cover_hidden_on) or
+     * Set a page's section settings back to its section's (NULL): the cover's (cover, cover_levels, cover_image, cover_hidden_on) or
      * the title's (title_show, title_hidden_on).
      * @param int $iPageId the page's id
      * @param array $aFields fields of those
@@ -168,7 +168,7 @@ class BxDolPageQuery extends BxDolDb
      */
     static public function setPageFieldsToSection($iPageId, $aFields)
     {
-        $aFields = array_intersect($aFields, ['cover', 'cover_image', 'cover_hidden_on', 'title_show', 'title_hidden_on']);
+        $aFields = array_intersect($aFields, ['cover', 'cover_levels', 'cover_image', 'cover_hidden_on', 'title_show', 'title_hidden_on']);
         if(empty($aFields))
             return true;
 
