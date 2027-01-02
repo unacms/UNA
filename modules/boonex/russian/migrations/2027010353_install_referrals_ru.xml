@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources category="Referrals" name="ru" flag="ru" title="Russian">
+    <string_add name="_sys_module_referrals"><![CDATA[Деловые рекомендации]]></string_add>
+    <string_add name="_bx_referrals"><![CDATA[Деловые рекомендации]]></string_add>
+    <string_add name="_bx_referrals_accept"><![CDATA[Принять]]></string_add>
+    <string_add name="_bx_referrals_accepted"><![CDATA[Принята]]></string_add>
+    <string_add name="_bx_referrals_acl"><![CDATA[Отправлять рекомендации]]></string_add>
+    <string_add name="_bx_referrals_cancel"><![CDATA[Отозвать]]></string_add>
+    <string_add name="_bx_referrals_consent"><![CDATA[У меня есть разрешение поделиться этими сведениями с этим участником.]]></string_add>
+    <string_add name="_bx_referrals_decline"><![CDATA[Отклонить]]></string_add>
+    <string_add name="_bx_referrals_declined"><![CDATA[Отклонена]]></string_add>
+    <string_add name="_bx_referrals_details"><![CDATA[Подробности и дальнейшие шаги]]></string_add>
+    <string_add name="_bx_referrals_empty"><![CDATA[Нет рекомендаций.]]></string_add>
+    <string_add name="_bx_referrals_failed"><![CDATA[Рекомендация недоступна или изменилась. Обновите страницу и повторите попытку.]]></string_add>
+    <string_add name="_bx_referrals_groups"><![CDATA[Мои группы]]></string_add>
+    <string_add name="_bx_referrals_help"><![CDATA[Рекомендацию видите только вы и выбранный участник. Не включайте в описание конфиденциальную информацию.]]></string_add>
+    <string_add name="_bx_referrals_inbox"><![CDATA[Полученные]]></string_add>
+    <string_add name="_bx_referrals_invalid"><![CDATA[Выберите участника, заполните оба поля и подтвердите разрешение на передачу данных.]]></string_add>
+    <string_add name="_bx_referrals_lose"><![CDATA[Отметить как неуспешную]]></string_add>
+    <string_add name="_bx_referrals_lost"><![CDATA[Неуспешная]]></string_add>
+    <string_add name="_bx_referrals_new"><![CDATA[Новая рекомендация]]></string_add>
+    <string_add name="_bx_referrals_next"><![CDATA[Далее]]></string_add>
+    <string_add name="_bx_referrals_no_groups"><![CDATA[Вступите в группу для обмена рекомендациями.]]></string_add>
+    <string_add name="_bx_referrals_no_members"><![CDATA[На этой странице нет доступных получателей.]]></string_add>
+    <string_add name="_bx_referrals_page"><![CDATA[Рекомендации]]></string_add>
+    <string_add name="_bx_referrals_pick"><![CDATA[Выберите группу для просмотра рекомендаций.]]></string_add>
+    <string_add name="_bx_referrals_previous"><![CDATA[Назад]]></string_add>
+    <string_add name="_bx_referrals_recipient"><![CDATA[Кому]]></string_add>
+    <string_add name="_bx_referrals_send"><![CDATA[Отправить рекомендацию]]></string_add>
+    <string_add name="_bx_referrals_sent"><![CDATA[На рассмотрении]]></string_add>
+    <string_add name="_bx_referrals_sentbox"><![CDATA[Отправленные]]></string_add>
+    <string_add name="_bx_referrals_title"><![CDATA[Предложение]]></string_add>
+    <string_add name="_bx_referrals_totals"><![CDATA[Итоги группы]]></string_add>
+    <string_add name="_bx_referrals_win"><![CDATA[Отметить как успешную]]></string_add>
+    <string_add name="_bx_referrals_withdrawn"><![CDATA[Отозвана]]></string_add>
+    <string_add name="_bx_referrals_won"><![CDATA[Успешная]]></string_add>
+</resources>

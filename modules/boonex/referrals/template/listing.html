@@ -1,0 +1,19 @@
+<h3 class="bx-def-font-h3 text-lg font-semibold">__heading__</h3>
+<bx_repeat:items>
+    <article class="bx-def-margin-top">
+        <h4 class="bx-def-font-h4 font-semibold">__title__</h4>
+        <div class="bx-def-font-small bx-def-font-grayed">__name__ · __status__ · __date__</div>
+        <p class="bx-referrals-note bx-def-margin-sec-top">__details__</p>
+        <bx_if:actions>
+            <form method="post" class="bx-referrals-actions bx-def-margin-sec-top">
+                <input type="hidden" name="csrf_token" value="__csrf_token__">
+                <input type="hidden" name="viewer" value="__viewer__">
+                <input type="hidden" name="group" value="__group__">
+                <input type="hidden" name="entry" value="__entry__">
+                <bx_repeat:buttons><button type="submit" name="referral_action" value="__value__" class="bx-btn bx-btn-outline">__label__</button></bx_repeat:buttons>
+            </form>
+        </bx_if:actions>
+    </article>
+</bx_repeat:items>
+__empty__
+__pages__

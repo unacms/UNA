@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_module_referrals"><![CDATA[Business referrals]]></string_add>
+    <string_add name="_bx_referrals"><![CDATA[Business referrals]]></string_add>
+    <string_add name="_bx_referrals_accept"><![CDATA[Accept]]></string_add>
+    <string_add name="_bx_referrals_accepted"><![CDATA[Accepted]]></string_add>
+    <string_add name="_bx_referrals_acl"><![CDATA[Send referrals]]></string_add>
+    <string_add name="_bx_referrals_cancel"><![CDATA[Withdraw]]></string_add>
+    <string_add name="_bx_referrals_consent"><![CDATA[I have permission to share these details with this member.]]></string_add>
+    <string_add name="_bx_referrals_decline"><![CDATA[Decline]]></string_add>
+    <string_add name="_bx_referrals_declined"><![CDATA[Declined]]></string_add>
+    <string_add name="_bx_referrals_details"><![CDATA[Details and next steps]]></string_add>
+    <string_add name="_bx_referrals_empty"><![CDATA[No referrals to show.]]></string_add>
+    <string_add name="_bx_referrals_failed"><![CDATA[This referral is unavailable or has changed. Refresh the page and try again.]]></string_add>
+    <string_add name="_bx_referrals_groups"><![CDATA[My groups]]></string_add>
+    <string_add name="_bx_referrals_help"><![CDATA[Only you and the selected member can read this referral. Keep sensitive information out of the description.]]></string_add>
+    <string_add name="_bx_referrals_inbox"><![CDATA[Received]]></string_add>
+    <string_add name="_bx_referrals_invalid"><![CDATA[Select a member, fill in both fields and confirm permission to share.]]></string_add>
+    <string_add name="_bx_referrals_lose"><![CDATA[Mark as lost]]></string_add>
+    <string_add name="_bx_referrals_lost"><![CDATA[Lost]]></string_add>
+    <string_add name="_bx_referrals_new"><![CDATA[New referral]]></string_add>
+    <string_add name="_bx_referrals_next"><![CDATA[Next]]></string_add>
+    <string_add name="_bx_referrals_no_groups"><![CDATA[Join a group to exchange referrals with other members.]]></string_add>
+    <string_add name="_bx_referrals_no_members"><![CDATA[No eligible recipients on this page.]]></string_add>
+    <string_add name="_bx_referrals_page"><![CDATA[Referrals]]></string_add>
+    <string_add name="_bx_referrals_pick"><![CDATA[Choose a group to see your referrals.]]></string_add>
+    <string_add name="_bx_referrals_previous"><![CDATA[Previous]]></string_add>
+    <string_add name="_bx_referrals_recipient"><![CDATA[Send to]]></string_add>
+    <string_add name="_bx_referrals_send"><![CDATA[Send referral]]></string_add>
+    <string_add name="_bx_referrals_sent"><![CDATA[Pending]]></string_add>
+    <string_add name="_bx_referrals_sentbox"><![CDATA[Sent]]></string_add>
+    <string_add name="_bx_referrals_title"><![CDATA[Opportunity]]></string_add>
+    <string_add name="_bx_referrals_totals"><![CDATA[Group totals]]></string_add>
+    <string_add name="_bx_referrals_win"><![CDATA[Mark as won]]></string_add>
+    <string_add name="_bx_referrals_withdrawn"><![CDATA[Withdrawn]]></string_add>
+    <string_add name="_bx_referrals_won"><![CDATA[Won]]></string_add>
+</resources>
