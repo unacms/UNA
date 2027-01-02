@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Moment is in the scripts every page loads through the preloader's service ('datetime_js'), which picks the
- * viewer's locale, not as the build with every locale; the build script makes the split files it reads.
+ * The existing date preloader service picks the viewer's locale and keeps
+ * split Moment assets available to extensions.
  */
 class PreloaderMomentSqlTest extends BxDolTestCase
 {
@@ -43,6 +43,9 @@ class PreloaderMomentSqlTest extends BxDolTestCase
     public function testTheBuildMakesTheSplitFilesAndKeepsTheFullOne(): void
     {
         $a = json_decode(self::read('package.json'), true);
+        $this->assertSame('node scripts/build-dates.mjs', $a['scripts']['build:dayjs']);
+        $this->assertArrayHasKey('dayjs', $a['dependencies']);
+        $this->assertArrayNotHasKey('moment-timezone', $a['dependencies']);
         $s = $a['scripts']['build:moment'];
 
         $this->assertStringContainsString('cp node_modules/moment/min/moment.min.js plugins_public/moment', $s);

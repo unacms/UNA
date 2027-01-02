@@ -15,10 +15,7 @@ function BxEventsMain(oOptions) {
 
     this._oBrowsingFiltersPopupOptionsDefaults = jQuery.extend(this._oBrowsingFiltersPopupOptionsDefaults,  {
         onShow: function(oPopup) {
-            var oTimezone = $(oPopup).find("[name = 'timezone']");
-            if(oTimezone && oTimezone.length != 0)
-                oTimezone.val(moment.tz.guess());
-        
+            bx_set_browser_timezone(oPopup);
             $(oPopup).find("[name = 'cancel']").focus();
         }
     });   

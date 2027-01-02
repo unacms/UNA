@@ -23,8 +23,7 @@ BxJobsEntry.prototype = Object.create(BxBaseModGroupsEntry.prototype);
 BxJobsEntry.prototype.constructor = BxJobsEntry;
 
 BxJobsEntry.prototype.init = function() {
-    if ('UTC' == $("[name = 'timezone']").val())
-        $("[name = 'timezone']").val(moment.tz.guess());
+    bx_set_browser_timezone();
 };
 
 /** @} */

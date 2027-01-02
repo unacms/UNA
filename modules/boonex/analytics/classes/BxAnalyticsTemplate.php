@@ -47,8 +47,10 @@ class BxAnalyticsTemplate extends BxBaseModGeneralTemplate
 
         $iDaysBefore = getParam('bx_analytics_default_interval_day');
         $sDate = date('d/m/Y', time() - $iDaysBefore * 86400) . ' - ' . date('d/m/Y');
-        $aJs = ['chart.umd.min.js', 'chartjs-adapter-moment.min.js', 'analytics.js', BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/daterangepicker/|daterangepicker.js', BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/datatables/|datatables.min.js'];
-        $aCss = ['main.css', BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/daterangepicker/|daterangepicker.css', BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/datatables/|datatables.min.css'];
+        list($aCss, $aJs) = BxBaseFormView::getCssJsCalendar();
+        $aJs = array_merge($aJs, ['chart.umd.min.js', 'chartjs-adapter-dayjs.min.js', 'BxDolReportRange.js', 'analytics.js',
+            BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/datatables/|datatables.min.js']);
+        $aCss = array_merge($aCss, ['main.css', BX_DIRECTORY_PATH_MODULES . 'boonex/analytics/plugins/datatables/|datatables.min.css']);
         $this->_addAssets($aJs, $aCss);
 
         return $this->getJsCode('analytics') . $this->parseHtmlByName('canvas.html', [

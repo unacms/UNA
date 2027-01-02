@@ -245,6 +245,12 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
                 break;
 
             case 'datetime_js':
+                $sResult = $this->getPreloaderDates(bx_lang_code_with_country(), [
+                    getParam('sys_format_date'), getParam('sys_format_time'), getParam('sys_format_datetime')
+                ]);
+                break;
+
+            case 'moment_js':
                 $sResult = $this->_getPreloaderMoment(bx_lang_code_with_country());
                 break;
 
@@ -275,38 +281,54 @@ class BxBaseServices extends BxDol implements iBxDolProfileService
         return $sResult;
     }
             
-    /**
-     * Moment for the scripts every page loads: its core and the locale of the viewer's language only, where the
-     * build with every locale (about 79 KB compressed, 21 KB this way) was loaded for all. English is in the core.
-     * The locale is the language's code with its country ("pt-BR" is pt-br.js), else the language alone, else none:
-     * Moment then writes in English, as it did for a language it has no locale for. A site whose plugins_public was
-     * built before the split files keeps the build with every locale.
-     * @param string $sLangCode the language's code, with a country or not (bx_lang_code_with_country)
-     * @return array|string files for the preloader
-     */
-    protected function _getPreloaderMoment($sLangCode)
+    /** The locale file registers itself with the library loaded immediately before it. */
+    protected function getPreloaderDateFiles($sLibrary, $sLangCode)
     {
-        $sDir = BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'moment/';
-        if(!file_exists($sDir . 'moment.min.js')) {
-            return 'moment-with-locales.min.js';
-        }
-
-        $aResult = ['{dir_plugins_public}moment/|moment.min.js'];
-
+        $sCore = $sLibrary . '/|' . $sLibrary . '.min.js';
+        $aResult = ['{dir_plugins_public}' . $sCore];
         $sCode = mb_strtolower(str_replace('_', '-', (string)$sLangCode));
-        if(!preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/', $sCode)) {
+        if(!preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/D', $sCode)) {
             return $aResult;
         }
 
-        $aCodes = array_unique([$sCode, explode('-', $sCode)[0]]);
-        foreach($aCodes as $sLocale) {
-            if($sLocale != 'en' && file_exists($sDir . 'locale/' . $sLocale . '.js')) {
-                $aResult[] = '{dir_plugins_public}moment/locale/|' . $sLocale . '.js';
+        foreach(array_unique([$sCode, explode('-', $sCode)[0]]) as $sLocale) {
+            if($sLocale != 'en' && file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . $sLibrary . '/locale/' . $sLocale . '.js')) {
+                $aResult[] = '{dir_plugins_public}' . $sLibrary . '/locale/|' . $sLocale . '.js';
                 break;
             }
         }
 
         return $aResult;
+    }
+
+    /** Compatibility for modules requesting Moment and sites awaiting a rebuild of plugins_public. */
+    protected function _getPreloaderMoment($sLangCode)
+    {
+        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'moment/moment.min.js')) {
+            return 'moment-with-locales.min.js';
+        }
+
+        return $this->getPreloaderDateFiles('moment', $sLangCode);
+    }
+
+    protected function getPreloaderDates($sLangCode, $aFormats)
+    {
+        if(!file_exists(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'dayjs/dayjs.min.js')) {
+            return $this->_getPreloaderMoment($sLangCode);
+        }
+
+        $aFiles = $this->getPreloaderDateFiles('dayjs', $sLangCode);
+        // Existing Studio settings use Moment syntax. Keep the exact formatter for
+        // unsupported tokens (day of year, eras, fractions, named zones, etc.).
+        foreach($aFormats as $sFormat) {
+            $sTokens = preg_replace('/\[[^\]]*\]|\\\\./u', '', (string)$sFormat);
+            $sOther = preg_replace('/LTS?|SSS|GGGG|gggg|[YMDdHhmsZAaLlWwQXx]/', '', $sTokens);
+            if(preg_match('/[a-zA-Z]/', $sOther) || preg_match('/D{3}|Y{5}|S{4}/', $sTokens)) {
+                return array_merge($aFiles, (array)$this->_getPreloaderMoment($sLangCode));
+            }
+        }
+
+        return $aFiles;
     }
 
     /**

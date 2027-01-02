@@ -32,17 +32,10 @@ BxAnalytics.prototype.init = function () {
     $($this._sReportSelector).change(function () {
         $this.reloadData();
     });
-    $this.reloadReports();
-
-    $($this._sDatePickerSelector).daterangepicker({
-        opens: 'left',
-        locale: {
-            "format": "DD/MM/YYYY"
-        },
-    }, function (start, end, label) {
+    this._range = bx_report_range($($this._sDatePickerSelector)[0], function () {
         $this.reloadData();
     });
-
+    $this.reloadReports();
 }
 
 BxAnalytics.prototype.reloadReports = function () {
@@ -59,7 +52,7 @@ BxAnalytics.prototype.reloadReports = function () {
 BxAnalytics.prototype.reloadData = function () {
     var $this = this;
     bx_loading($($this._sContainerDataSelector), true);
-    $sUrl = $this._sActionsUri + 'GetReportsData/' + $($this._sModuleSelector).val() + '/' + $($this._sReportSelector).val() + '/' + $($this._sDatePickerSelector).data('daterangepicker').startDate.format('YYYY-MM-DD') + '/' + $($this._sDatePickerSelector).data('daterangepicker').endDate.format('YYYY-MM-DD') + '/';
+    const $sUrl = $this._sActionsUri + 'GetReportsData/' + $($this._sModuleSelector).val() + '/' + $($this._sReportSelector).val() + '/' + $this._range.start + '/' + $this._range.end + '/';
     $($this._sExportUrlSelector).attr('href', $sUrl + 'csv/');
     $.getJSON($sUrl, function (oData) {
         if(Chart.defaults.global == undefined)

@@ -1882,12 +1882,13 @@ BLAH;
                 $this->addCssJsUi ();
                 break;
             case 'dateselect':
-                if(!empty($aInput['value']) && strpos($aInput['value'], ' ') !== false)
+                if(!empty($aInput['value']))
                     list($aInput['value']) = explode(' ', $aInput['value']);
 
-                $this->_addJs(array(
-                    'combodate/combodate.js',
-                ), "'undefined' === typeof($.combodate)");
+                $aAttrs['data-day'] = bx_html_attribute(_t('_duration_day'));
+                $aAttrs['data-month'] = bx_html_attribute(_t('_duration_month'));
+                $aAttrs['data-year'] = bx_html_attribute(_t('_duration_year'));
+                $this->_addJs('BxDolDateSelect.js', "'undefined' === typeof(bx_date_select)");
                 break;
             case 'text':
                 if (isset($aAttrs['class']) && false !== strpos($aAttrs['class'], 'bx-form-input-rgb'))
