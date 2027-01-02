@@ -1047,8 +1047,9 @@ class BxForumModule extends BxBaseModTextModule
         if(!$this->_oDb->updateLastCommentTimeProfile((int)$iContentId, (int)$iProfileId, $iCommentId, $iTimestamp))
 			return false;
 
-        // send notification to author
-        if($iProfileId != $aContentInfo[$CNF['FIELD_AUTHOR']]) {
+        // Notifications handles commentPost and replyPost with the recipient's
+        // delivery and digest settings. Only standalone Discussions sends directly.
+        if ($iProfileId != $aContentInfo[$CNF['FIELD_AUTHOR']] && !BxDolModuleQuery::getInstance()->isEnabledByName('bx_notifications')) {
 	        $oProfile = BxDolProfile::getInstanceMagic($iProfileId);
 	        if($oProfile) 
                 sendMailTemplate('bx_forum_new_reply', 0, $aContentInfo[$CNF['FIELD_AUTHOR']], array(
