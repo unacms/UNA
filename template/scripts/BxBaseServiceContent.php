@@ -312,6 +312,9 @@ class BxBaseServiceContent extends BxDol
      */
     public function serviceSearch (string $sKeyword, array|string $mixedSections = '', ?int $per_page = 5, ?int $start = 0): array
     {
+        if (BxDolSearchAccess::keyword($sKeyword) !== '')
+            return [];
+
         $sClass = bx_get_search_class_name();
         $o = new $sClass($mixedSections);
 

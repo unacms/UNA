@@ -328,6 +328,12 @@ INSERT INTO `sys_objects_privacy` (`object`, `module`, `action`, `title`, `defau
 ('bx_photos_allow_view_to', 'bx_photos', 'view', '_bx_photos_form_entry_input_allow_view_to', '3', 'bx_photos_entries', 'id', 'author', 'BxPhotosPrivacy', 'modules/boonex/photos/classes/BxPhotosPrivacy.php'),
 ('bx_photos_allow_view_favorite_list', 'bx_photos', 'view_favorite_list', '_bx_photos_form_entry_input_allow_view_favorite_list', '3', 'bx_photos_favorites_lists', 'id', 'author_id', 'BxPhotosPrivacy', 'modules/boonex/photos/classes/BxPhotosPrivacy.php');
 -- ACL
+SET @newSearchAction = NOT EXISTS (SELECT 1 FROM `sys_acl_actions` WHERE `Module` = 'bx_photos' AND `Name` = 'custom search');
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `Title`, `Desc`, `Countable`, `DisabledForLevels`)
+SELECT 'bx_photos', 'custom search', '_sys_acl_action_custom_search', '', 1, 0 FROM DUAL WHERE @newSearchAction;
+INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+SELECT `ID`, LAST_INSERT_ID() FROM `sys_acl_levels` WHERE @newSearchAction;
+
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('bx_photos', 'create entry', NULL, '_bx_photos_acl_action_create_entry', '', 1, 3);
 SET @iIdActionEntryCreate = LAST_INSERT_ID();

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_acl_action_keyword_search"><![CDATA[Search by keyword]]></string_add>
+    <string_add name="_sys_acl_action_custom_search"><![CDATA[Use custom search]]></string_add>
+</resources>

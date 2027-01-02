@@ -373,6 +373,12 @@ INSERT INTO `sys_objects_privacy` (`object`, `module`, `action`, `title`, `defau
 
 -- ACL
 
+SET @newSearchAction = NOT EXISTS (SELECT 1 FROM `sys_acl_actions` WHERE `Module` = 'bx_reviews' AND `Name` = 'custom search');
+INSERT INTO `sys_acl_actions` (`Module`, `Name`, `Title`, `Desc`, `Countable`, `DisabledForLevels`)
+SELECT 'bx_reviews', 'custom search', '_sys_acl_action_custom_search', '', 1, 0 FROM DUAL WHERE @newSearchAction;
+INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+SELECT `ID`, LAST_INSERT_ID() FROM `sys_acl_levels` WHERE @newSearchAction;
+
 INSERT INTO `sys_acl_actions` (`Module`, `Name`, `AdditionalParamName`, `Title`, `Desc`, `Countable`, `DisabledForLevels`) VALUES
 ('bx_reviews', 'create entry', NULL, '_bx_reviews_acl_action_create_entry', '', 1, 3);
 SET @iIdActionEntryCreate = LAST_INSERT_ID();

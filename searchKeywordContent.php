@@ -22,6 +22,12 @@ if (bx_get('window')) {
 if (bx_get('keyword')){
     bx_import('BxDolLanguages');
 
+    if ($sDenial = BxDolSearchAccess::keyword(bx_get('keyword'))) {
+        header('Content-type: text/html; charset=utf-8');
+        echo MsgBox($sDenial);
+        exit;
+    }
+
     $sClass = bx_get_search_class_name();
 
     $o = new $sClass(bx_get('section'));

@@ -2948,6 +2948,7 @@
 	<string name="_sys_acl_action_connect"><![CDATA[Connect (befriend, follow, etc)]]></string>
 	<string name="_sys_acl_action_create_account"><![CDATA[Create account]]></string>
 	<string name="_sys_acl_action_create_account_desc"><![CDATA[It make sense for guests only, you can temporary disable it or set limit by time for example.]]></string>
+	<string name="_sys_acl_action_custom_search"><![CDATA[Use custom search]]></string>
 	<string name="_sys_acl_action_delete_account"><![CDATA[Delete Account]]></string>
 	<string name="_sys_acl_action_delete_account_desc"><![CDATA[Delete account also deletes account's content.]]></string>
 	<string name="_sys_acl_action_every_period"><![CDATA[ every {4} hours, new period begins {8}]]></string>
@@ -2995,6 +2996,7 @@
 	<string name="_sys_acl_action_delete_version"><![CDATA[Wiki: Delete Version]]></string>
 	<string name="_sys_acl_action_delete_block"><![CDATA[Wiki: Delete Block]]></string>
 	<string name="_sys_acl_action_history"><![CDATA[Wiki: History]]></string>
+	<string name="_sys_acl_action_keyword_search"><![CDATA[Search by keyword]]></string>
 	<string name="_sys_acl_action_unsafe"><![CDATA[Wiki: Unsafe HTML]]></string>
 	<string name="_sys_acl_start"><![CDATA[Started: ]]></string>
 	<string name="_sys_acl_expire"><![CDATA[Expires: ]]></string>
