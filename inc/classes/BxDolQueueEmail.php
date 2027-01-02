@@ -51,17 +51,17 @@ class BxDolQueueEmail extends BxDolQueue implements iBxDolSingleton
     }
 
     /**
-     * Internal method which performs sending using predefined list of params.
+     * @return bool|null True on success, false on failure, null when deferred by the per-run limit.
      */
     protected function _send($sEmail, $sSubject, $sBody, $sParams = '')
     {           
         if(isset($this->_aSentTo[$sEmail]) && (int)$this->_aSentTo[$sEmail] >= $this->_iLimitSendPerRecipient)
-            return false;
+            return null;
             
         $aParams = array();
         if(!empty($sParams))
             $aParams = unserialize($sParams);
-        if (false === $aParams)
+        if (!is_array($aParams))
             return false;
 
         if(!call_user_func_array('sendMail', array_merge(array($sEmail, $sSubject, $sBody), $aParams)))

@@ -48,14 +48,15 @@ class BxDolQueuePush extends BxDolQueue implements iBxDolSingleton
     }
 
     /**
-     * Internal method which performs sending using predefined list of params.
+     * @return bool|null True on success, false on failure, null when deferred by the per-run limit.
      */
     protected function _send($iProfileId, $sMessage)
     {
         if(isset($this->_aSentTo[$iProfileId]) && (int)$this->_aSentTo[$iProfileId] >= $this->_iLimitSendPerRecipient)
-            return false;
+            return null;
 
-        if(!($oPush = BxDolPush::getObjectInstance()) || !$oPush->send($iProfileId, unserialize($sMessage)))
+        $aMessage = unserialize($sMessage);
+        if (!is_array($aMessage) || !($oPush = BxDolPush::getObjectInstance()) || !$oPush->send($iProfileId, $aMessage))
             return false;
 
         if(!isset($this->_aSentTo[$iProfileId]))

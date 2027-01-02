@@ -25,24 +25,21 @@ class BxDolQueueQuery extends BxDolDb
         if(empty($this->_sTable))
             return array();
 
-    	$aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));
+        $sLimit = isset($aParams['start']) && !empty($aParams['per_page'])
+            ? ' LIMIT ' . max(0, (int)$aParams['start']) . ', ' . max(0, (int)$aParams['per_page']) : '';
+        $sSelect = "SELECT * FROM `" . $this->_sTable . "`";
+        if (($aParams['type'] ?? '') === 'to_send') {
+            return $this->getAllWithKey($sSelect . " WHERE `ready_at` <= NOW() ORDER BY `ready_at`, `id`" . $sLimit, 'id');
+        }
 
-    	$sSelectClause = '*';
-    	$sWhereClause = '';
-    	$sLimitClause = isset($aParams['start']) && !empty($aParams['per_page']) ? "LIMIT " . $aParams['start'] . ", " . $aParams['per_page'] : "";
+        return $this->getAll($sSelect . $sLimit);
+    }
 
-    	if(!empty($aParams['type']))
-            switch($aParams['type']) {
-                case 'to_send':
-                    $aMethod['name'] = 'getAllWithKey';
-                    $aMethod['params'][1] = 0;
-                    $aMethod['params'][2] = array();
-                    $aMethod['params'][3] = PDO::FETCH_NUM;
-                    break;
-            }
-
-        $aMethod['params'][0] = "SELECT " . $sSelectClause . " FROM `" . $this->_sTable . "` WHERE 1 " . $sWhereClause . $sLimitClause;
-        return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
+    public function retryLater($iId, $iFailures, $iMinutes)
+    {
+        return $this->query("UPDATE `" . $this->_sTable . "`
+            SET `failures`=:failures, `ready_at`=DATE_ADD(NOW(), INTERVAL :minutes MINUTE)
+            WHERE `id`=:id", ['failures' => (int)$iFailures, 'minutes' => (int)$iMinutes, 'id' => (int)$iId]);
     }
 
     public function insertItem($aValues)
