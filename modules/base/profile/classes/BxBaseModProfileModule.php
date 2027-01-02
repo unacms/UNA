@@ -170,6 +170,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         $CNF = &$this->_oConfig->CNF;
         
         if(bx_is_api()){
+            if (empty($CNF['FIELD_PICTURE']))
+                return false;
+
             $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
             return bx_api_get_image($CNF['OBJECT_STORAGE'], $aContentInfo[$CNF['FIELD_PICTURE']]);
         }
@@ -186,6 +189,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         $CNF = &$this->_oConfig->CNF;
         
         if(bx_is_api()){
+            if (empty($CNF['FIELD_COVER']))
+                return false;
+
             $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
             $aTmp = bx_api_get_image($CNF['OBJECT_STORAGE'], $aContentInfo[$CNF['FIELD_COVER']]);
             if (!$aTmp){
@@ -2081,6 +2087,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
      */
     public function checkAllowedChangeCover ($aDataEntry, $isPerformAction = false)
     {
+        if (empty($this->_oConfig->CNF['FIELD_COVER']))
+            return _t('_sys_txt_access_denied');
+
         // moderator always has access
         if ($this->_isModerator($isPerformAction))
             return CHECK_ACTION_RESULT_ALLOWED;
@@ -2813,8 +2822,7 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             'added' => $aData[$CNF['FIELD_ADDED']],
             'author' => $aData[$CNF['FIELD_AUTHOR']],
             'author_data' => $oProfile !== false ? BxDolProfile::getData($oProfile->id()) : '',
-            'title' => $aData[$CNF['FIELD_TITLE']],
-            $CNF['FIELD_TITLE'] => $aData[$CNF['FIELD_TITLE']],
+            'title' => $aData[$CNF['FIELD_TITLE']] ?? ($oProfile ? $oProfile->getDisplayName() : ''),
             'url' => bx_api_get_relative_url($this->serviceGetLink($iId)),
             'image' => $this->serviceGetThumb($iId),
             'cover' => $this->serviceGetCover($iId),
@@ -2822,10 +2830,14 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             'online' => $oProfile !== false ? $oProfile->isOnline() : false,
         ];
 
+        // A workspace takes its name from the base profile and has no title column.
+        if (!empty($CNF['FIELD_TITLE']))
+            $aResult[$CNF['FIELD_TITLE']] = $aResult['title'];
+
         if(isset($aParams['template']) && $aParams['template'] == 'unit_wo_info')
             return $aResult;
 
-        if ($bAllowedView && isset($aParams['extended']) && $aParams['extended'] === true) {
+        if ($bAllowedView && !empty($CNF['FIELD_TEXT']) && isset($aParams['extended']) && $aParams['extended'] === true) {
             $aResult['text'] = $aData[$CNF['FIELD_TEXT']];
         }
 
