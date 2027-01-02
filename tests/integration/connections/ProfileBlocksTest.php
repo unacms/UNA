@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[Group('integration')]
 class ProfileBlocksTest extends BxDolIntegrationTestCase
@@ -77,6 +78,32 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $this->assertTrue(BxDolProfile::setBlock($other, false));
         $this->bxBecomeGuest();
         $this->assertFalse(BxDolProfile::setBlock($other, true));
+    }
+
+    #[TestWith([true], 'outgoing request')]
+    #[TestWith([false], 'incoming request')]
+    public function testUnblockingRequiresANewFriendRequestAndAcceptance(bool $outgoing): void
+    {
+        $other = $this->createMember('Pending friend request');
+        $this->bxLoginAsUser();
+        $me = (int)bx_get_logged_profile_id();
+        [$from, $to] = $outgoing ? [$me, $other] : [$other, $me];
+        $friends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+
+        $this->assertTrue((bool)$friends->addConnection($from, $to));
+        $this->assertTrue((bool)$friends->isConnectedNotMutual($from, $to));
+        $this->assertTrue(BxDolProfile::setBlock($other, true));
+        $this->assertFalse((bool)$friends->getConnection($from, $to));
+        $this->assertFalse((bool)$friends->addConnection($to, $from));
+
+        $this->assertTrue(BxDolProfile::setBlock($other, false));
+        $this->assertFalse((bool)$friends->getConnection($from, $to));
+        $this->assertFalse((bool)$friends->getConnection($to, $from));
+        $this->assertTrue((bool)$friends->addConnection($from, $to));
+        $this->assertTrue((bool)$friends->isConnectedNotMutual($from, $to));
+        $this->assertFalse((bool)$friends->isConnected($from, $to, true));
+        $this->assertTrue((bool)$friends->addConnection($to, $from));
+        $this->assertTrue((bool)$friends->isConnected($from, $to, true));
     }
 
     public function testOnlyTheBlockedProfileLosesAccess(): void
