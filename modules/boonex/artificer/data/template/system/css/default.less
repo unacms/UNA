@@ -86,7 +86,9 @@
 .bx-def-z-index-nav {
     z-index: var(--bx-z-index-nav);
 }
-.bx-def-z-index-overlay {
+/* Keep the overlay level when the PhotoSwipe stylesheet loads later. */
+.bx-def-z-index-overlay,
+.pswp.bx-def-z-index-overlay {
     z-index:9700;
 }
 .bx-def-z-index-modal {

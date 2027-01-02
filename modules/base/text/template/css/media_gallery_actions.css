@@ -1,0 +1,11 @@
+.pswp__media-actions {
+    position: absolute;
+    inset-inline: 0;
+    bottom: env(safe-area-inset-bottom, 0);
+    margin: auto;
+    max-width: 100%;
+    pointer-events: auto;
+}
+.pswp__media-actions:empty {
+    display: none;
+}

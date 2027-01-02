@@ -199,6 +199,35 @@ class ApiV2AlbumsTest extends ApiV2TestCase
         $this->assertSame(0, (int)BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `bx_albums_files2albums` WHERE `content_id` = :id", ['id' => (int)$aAlbum['id']]));
     }
 
+    public function testAlbumGalleryActionsFollowThePhotoAndStayOffBrowseCards(): void
+    {
+        $sToken = $this->profileToken(BxDolProfile::getInstanceByAccount($this->bxAccount('admin')->id())->id());
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $this->requireAdding($aAuth);
+        $aAlbum = $this->makeAlbum($aAuth, 'ApiV2Test gallery', ['Bridge.png', 'Pier.png']);
+        $oModule = BxDolModule::getInstance('bx_albums');
+        $aMedia = $oModule->_oDb->getMediaListByContentId($aAlbum['id']);
+        $this->assertCount(2, $aMedia);
+        $this->bxBecomeGuest();
+        $aGet = $_GET;
+        try {
+            foreach ($aMedia as $aPhoto) {
+                $iId = (int)$aPhoto['id'];
+                $_GET = ['i' => $oModule->_oConfig->CNF['URI_VIEW_MEDIA'], 'id' => $iId];
+                $sActions = $oModule->serviceMediaAllActions();
+                $this->assertStringContainsString('data-media-actions="' . $iId . '"', $sActions);
+                $this->assertStringNotContainsString('editMedia(', $sActions);
+
+                $sUnit = $oModule->serviceMediaAllActions([$iId, $aPhoto], [
+                    'object_menu' => $oModule->_oConfig->CNF['OBJECT_MENU_ACTIONS_VIEW_MEDIA_UNIT'],
+                ]);
+                $this->assertStringNotContainsString('data-media-actions', (string)$sUnit);
+            }
+        } finally {
+            $_GET = $aGet;
+        }
+    }
+
     // getPageAPI defines BX_API_PAGE for the process. Other API tests exercise standalone services.
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]

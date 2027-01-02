@@ -147,6 +147,7 @@ class BxPodcastsPageMedia extends BxTemplPage
 
         $this->_oModule->_oTemplate->addCss([
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'photo-swipe/|photoswipe.css',
+            'media_gallery_actions.css',
         ]);
 
         $this->_oModule->_oTemplate->addJs([
@@ -154,6 +155,7 @@ class BxPodcastsPageMedia extends BxTemplPage
             'history.adapter.jquery.js',
             'photo-swipe/photoswipe.umd.min.js',
             'photo-swipe/photoswipe-lightbox.umd.min.js',
+            'modules/base/text/js/|media_gallery_actions.js',
             'media_view.js',
         ]);
     }

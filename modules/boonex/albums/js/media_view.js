@@ -40,6 +40,7 @@ function bx_albums_open_gallery(eve, e, sContext, aItems) {
     options.preload = [1,2];
     options.showHideAnimationType = 'none';
 
+    options.mainClass = 'bx-def-z-index-overlay';
     var lightbox = new PhotoSwipeLightbox(options);
     lightbox.init();
 
@@ -49,6 +50,8 @@ function bx_albums_open_gallery(eve, e, sContext, aItems) {
     lightbox.addFilter('itemData', (itemData, index) => {
         return aItems[index];
     });
+    bx_media_gallery_actions(lightbox, e);
+
     lightbox.on('close', () => {
         const { pswp }  = lightbox;
         bx_albums_reload_page(pswp.currSlide.data.url, pswp.currSlide.data.alt, true, true);
