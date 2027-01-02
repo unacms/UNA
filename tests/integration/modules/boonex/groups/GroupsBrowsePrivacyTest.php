@@ -209,7 +209,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
      * Create an active bx_groups row + active sys_profiles row with the given privacy and timestamp.
      * @return array{content_id: int, profile_id: int, name: string}
      */
-    protected function createGroup(int $iAuthorProfileId, int $iAccountId, string $sName, string $sAllowViewTo, int $iAdded): array
+    protected function createGroup(int $iAuthorProfileId, int $iAccountId, string $sName, string $sAllowViewTo, int $iAdded, bool $bApproval = false, string $sStatus = 'active'): array
     {
         $oDb = BxDolDb::getInstance();
         $oDb->query(
@@ -220,10 +220,11 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
                 'picture' => 0,
                 'cover' => 0,
                 'group_name' => $sName,
+                'join_confirmation' => (int)$bApproval,
                 'group_cat' => 0,
                 'group_desc' => 'Description for ' . $sName,
                 'allow_view_to' => $sAllowViewTo,
-                'status' => 'active',
+                'status' => $sStatus,
                 'status_admin' => 'active',
             ])
         );
@@ -236,7 +237,7 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
                 'account_id' => $iAccountId,
                 'type' => 'bx_groups',
                 'content_id' => $iContentId,
-                'status' => 'active',
+                'status' => $sStatus,
             ])
         );
         $iProfileId = (int)$oDb->lastId();
@@ -536,6 +537,79 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $this->assertArrayNotHasKey($aMatchingCustom['content_id'], $aGuestById);
         $this->assertArrayNotHasKey($aOtherSingle['content_id'], $aGuestById);
         $this->assertArrayNotHasKey($aOtherCustom['content_id'], $aGuestById);
+    }
+
+    public function testSpaceRequestsTargetTheManagementGrid(): void
+    {
+        $oModules = BxDolModuleQuery::getInstance();
+        if(!$oModules->isEnabledByName('bx_spaces'))
+            $this->markTestSkipped('Spaces is not installed.');
+
+        $aConfig = BxDolModule::getInstance('bx_spaces')->_oConfig->CNF;
+        $this->assertSame('page.php?i=space-manage', $aConfig['URL_ENTRY_MANAGE'] ?? null);
+        $this->assertSame('page.php?i=space-fans', $aConfig['URL_ENTRY_FANS']);
+    }
+
+    public function testMemberStillSeesArchiveStatusWithoutManagerActions(): void
+    {
+        $iAdmin = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iAdmin, (int)$this->bxAccount('admin')->id(), 'Archived group', BX_DOL_PG_ALL, time(), true, BX_PROFILE_STATUS_HIDDEN);
+        $iGroup = $aGroup['profile_id'];
+        $this->addFan($this->bxSwitchToRegularUser(true)['profile_id'], $iGroup, 0);
+        $this->addFan($this->bxSwitchToRegularUser()['profile_id'], $iGroup);
+        try {
+            $sHtml = $this->groupNotices($aGroup);
+            $this->assertStringContainsString(_t('_bx_groups_txt_status_hidden'), $sHtml);
+            $this->assertStringNotContainsString(_t('_sys_btn_review_join_requests'), $sHtml);
+            $this->assertStringNotContainsString(_t('_sys_txt_pending_join_requests', 1), $sHtml);
+        } finally {
+            BxDolInformer::getInstance()->remove('bx-groups-status-not-active');
+        }
+    }
+
+    public function testOnlyManagersSeeIncomingJoinRequestsOnTheProfile(): void
+    {
+        $iAdmin = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iAdmin, (int)$this->bxAccount('admin')->id(), 'Join review', BX_DOL_PG_ALL, time(), true);
+        $iGroup = $aGroup['profile_id'];
+        $iMember = $this->bxSwitchToRegularUser()['profile_id'];
+        $this->addFan($iAdmin, $iGroup);
+        $this->addFan($iGroup, $iMember, 0);
+        $this->bxSwitchToAdmin();
+        $sLabel = _t('_sys_btn_review_join_requests');
+        $this->assertStringNotContainsString($sLabel, $this->groupNotices($aGroup), 'Members and outgoing invitations do not count.');
+
+        $this->addFan($iMember, $iGroup, 0);
+        $sHtml = $this->groupNotices($aGroup);
+        $this->assertStringContainsString(_t('_sys_txt_pending_join_requests', 1), $sHtml);
+        $this->assertStringContainsString($sLabel, $sHtml);
+        $this->assertStringContainsString(BxDolPermalinks::getInstance()->permalink('page.php?i=group-manage', ['profile_id' => $iGroup]), html_entity_decode($sHtml));
+
+        $this->bxSwitchToRegularUser();
+        $this->assertStringNotContainsString($sLabel, $this->groupNotices($aGroup));
+        $this->bxSwitchToGuest();
+        $this->assertStringNotContainsString($sLabel, $this->groupNotices($aGroup));
+    }
+
+    private function groupNotices(array $aGroup): string
+    {
+        $aGet = $_GET;
+        $aRequest = $_REQUEST;
+        $sKey = 'BxDolPage!bx_groups_view_profile';
+        $oPrevious = $GLOBALS['bxDolClasses'][$sKey] ?? null;
+        unset($GLOBALS['bxDolClasses'][$sKey]);
+        $_GET = $_REQUEST = ['id' => $aGroup['content_id']];
+        try {
+            BxDolPage::getObjectInstance('bx_groups_view_profile');
+            return BxDolInformer::getInstance()->display();
+        } finally {
+            BxDolInformer::getInstance()->remove('sys-join-requests-' . $aGroup['profile_id']);
+            $_GET = $aGet;
+            $_REQUEST = $aRequest;
+            unset($GLOBALS['bxDolClasses'][$sKey]);
+            if($oPrevious)
+                $GLOBALS['bxDolClasses'][$sKey] = $oPrevious;
+        }
     }
 
     /**
