@@ -1,9 +1,7 @@
 <?php
 
 /**
- * jQuery UI in the scripts every page loads is its position utility alone (the preloader's 'jquery_ui_js' service);
- * the pages that use its widgets add the whole library by a file name that exists, and content that arrives later
- * loads it when no widget is there yet.
+ * Only the Studio compatibility setting may load the local jQuery UI script.
  */
 class PreloaderJqueryUiTest extends BxDolTestCase
 {
@@ -34,43 +32,137 @@ class PreloaderJqueryUiTest extends BxDolTestCase
         $this->assertStringContainsString("WHERE `module` = 'system' AND `type` = 'js_system' AND `content` = 'jquery-ui/jquery-ui.min.js';", $s);
     }
 
-    public function testTheBuildMakesThePositionFileFromItsTwoModules(): void
+    public function testOnlyTheLegacyScriptIsBuiltForExtensions(): void
     {
-        $a = json_decode(self::read('package.json'), true);
-        $s = $a['scripts']['build:jquery-ui'];
-
-        $this->assertStringContainsString('cp ../../node_modules/jquery-ui/dist/jquery-ui.min.js .', $s, 'The whole library stays for the pages that add it.');
-        $this->assertStringContainsString('cat ../../node_modules/jquery-ui/ui/version.js ../../node_modules/jquery-ui/ui/position.js > jquery-ui.position.js', $s);
+        $package = json_decode(self::read('package.json'), true);
+        $scripts = $package['scripts'];
+        $this->assertStringContainsString('cp ../../node_modules/jquery-ui/dist/jquery-ui.min.js .', $scripts['build:jquery-ui']);
+        $this->assertStringNotContainsString('jquery-ui.position.js', $scripts['build:jquery-ui']);
+        $this->assertFileDoesNotExist(__DIR__ . '/../../../template/css/jquery-ui/jquery-ui.min.css');
+        $this->assertArrayNotHasKey('jquery-ui-timepicker-addon', $package['dependencies']);
+        $this->assertArrayNotHasKey('build:timepicker-addon', $scripts);
+        $this->assertArrayNotHasKey('build:jquery-touch-punch', $scripts);
+        $this->assertStringNotContainsString('jqueryui-touch-punch', self::read('bower.json'));
     }
 
-    public function testTheServiceFallsBackToTheWholeLibrary(): void
+    public function testPreloadingIsOptIn(): void
     {
-        $s = self::read('template/scripts/BxBaseServices.php');
-
-        $this->assertMatchesRegularExpression("/case 'jquery_ui_js':.*?file_exists\\(BX_DIRECTORY_PATH_PLUGINS_PUBLIC \\. 'jquery-ui\\/jquery-ui\\.position\\.js'\\) \\? 'jquery-ui\\.position\\.js' : 'jquery-ui\\.min\\.js'/s", $s);
-    }
-
-    public function testNoCodeAsksForAFileTheBuildDoesNotMake(): void
-    {
-        foreach (['template/scripts/BxBaseGrid.php', 'modules/boonex/classes/classes/BxClssModule.php', 'modules/boonex/antispam/classes/BxAntispamGridIpTable.php', 'modules/boonex/se_migration/classes/BxSEMigStudioPage.php', 'modules/boonex/dolphin_migration/classes/BxDolMStudioPage.php'] as $sFile) {
-            $s = self::read($sFile);
-            $this->assertStringNotContainsString('jquery-ui.custom.min.js', $s, $sFile);
-            $this->assertStringContainsString("'jquery-ui/jquery-ui.min.js'", $s, $sFile);
+        $sOption = 'sys_preload_jquery_ui';
+        $sOriginal = getParam($sOption);
+        $this->assertNotSame(false, $sOriginal);
+        $oServices = new BxBaseServices();
+        try {
+            setParam($sOption, '');
+            $this->assertSame('', $oServices->serviceGetPreloaderContent('jquery_ui_js'));
+            setParam($sOption, 'on');
+            $this->assertSame('{dir_plugins_public}jquery-ui/|jquery-ui.min.js', $oServices->serviceGetPreloaderContent('jquery_ui_js'));
+        } finally {
+            setParam($sOption, $sOriginal);
         }
     }
 
-    public function testLaterContentLoadsTheLibraryWhenNoWidgetIsThere(): void
+    public function testPopupsAndMessengerDoNotRequireThePositionPlugin(): void
     {
-        foreach (['template/scripts/BxBaseFormView.php', 'template/scripts/BxBaseLabel.php', 'template/scripts/BxBasePrivacy.php'] as $sFile) {
+        foreach (['inc/js/jquery.dolPopup.js', 'modules/boonex/messenger/js/jot-menu.js'] as $sFile) {
             $s = self::read($sFile);
-            $this->assertStringNotContainsString('typeof(jQuery.ui.position)', $s, $sFile . ': the position utility is on every page, so it says nothing about the widgets.');
-            $this->assertStringContainsString('typeof(jQuery.ui.sortable)', $s, $sFile);
+            $this->assertStringContainsString('.dolPopupPlace(', $s);
+            $this->assertDoesNotMatchRegularExpression('/\.position\s*\(\s*\{/', $s);
+        }
+        $this->assertStringNotContainsString('jquery-ui/jquery.ui.', self::read('modules/boonex/messenger/classes/BxMessengerTemplate.php'));
+    }
+
+    public function testOrdinaryPagesAndDynamicFormsDoNotRequestTheWidgets(): void
+    {
+        foreach ([
+            'install/classes/BxDolInstallView.php',
+            'template/scripts/BxBaseLabel.php',
+            'template/scripts/BxBasePrivacy.php',
+            'studio/template/scripts/BxBaseStudioBadges.php',
+            'studio/template/scripts/BxBaseStudioAudit.php',
+            'studio/template/scripts/BxBaseStudioFunctions.php',
+            'modules/boonex/antispam/classes/BxAntispamGridIpTable.php',
+            'modules/boonex/se_migration/classes/BxSEMigStudioPage.php',
+            'modules/boonex/dolphin_migration/classes/BxDolMStudioPage.php',
+            'modules/boonex/payment/classes/BxPaymentTemplate.php',
+            'modules/boonex/resources/classes/BxResourcesTemplate.php',
+            'modules/boonex/tasks/classes/BxTasksTemplate.php',
+        ] as $file) {
+            $source = self::read($file);
+            $this->assertStringNotContainsString('jquery-ui/', $source, $file);
+            $this->assertStringNotContainsString('jquery-ui.custom.min.js', $source, $file);
+            $this->assertStringNotContainsString('jQuery.ui.', $source, $file);
+        }
+    }
+
+    public function testLegacyRequestsRespectTheSiteSetting(): void
+    {
+        $form = self::read('template/scripts/BxBaseFormView.php');
+        $this->assertStringNotContainsString('jquery-ui.min.css', $form);
+        $this->assertStringContainsString('typeof(jQuery.fn.sortable)', $form);
+        $source = self::read('inc/js/functions.js');
+        $this->assertStringContainsString('function bx_jquery_ui (fCallback)', $source);
+        $this->assertStringNotContainsString('plugins_public/jquery-ui/', $source);
+
+        $form = new class(['form_attrs' => ['id' => 'old-extension'], 'inputs' => []]) extends BxTemplFormView {
+            public function assets(): string
+            {
+                $before = self::$_isCssJsUiSortableAdded;
+                try {
+                    self::$_isCssJsUiSortableAdded = false;
+                    $this->addCssJsUi();
+                    return json_encode([$this->_aJs, $this->_aCss]);
+                } finally {
+                    self::$_isCssJsUiSortableAdded = $before;
+                }
+            }
+        };
+        $original = getParam('sys_preload_jquery_ui');
+        try {
+            setParam('sys_preload_jquery_ui', '');
+            $this->assertStringNotContainsString('jquery-ui', $form->assets());
+            setParam('sys_preload_jquery_ui', 'on');
+            $this->assertStringContainsString('jquery-ui.min.js', $form->assets());
+        } finally {
+            setParam('sys_preload_jquery_ui', $original);
+        }
+    }
+
+    public function testStudioReorderingDoesNotLoadOldWidgets(): void
+    {
+        foreach (['Launcher' => 'launcher', 'BuilderPage' => 'builder_page'] as $class => $script) {
+            $includes = self::read('studio/template/scripts/BxBaseStudio' . $class . '.php');
+            $this->assertStringNotContainsString('jquery-ui/', $includes);
+            $this->assertStringNotContainsString('jquery.ui.touch-punch', $includes);
+            $source = self::read('studio/js/' . $script . '.js');
+            $this->assertStringContainsString('bx_reorder_values(', $source);
+            $this->assertStringNotContainsString('.sortable(', $source);
+        }
+    }
+
+    public function testCourseListsUseOnDemandReordering(): void
+    {
+        $this->assertStringNotContainsString('jquery-ui/', self::read('modules/boonex/classes/classes/BxClssModule.php'));
+        $source = self::read('modules/boonex/classes/js/main.js');
+        $this->assertStringContainsString('bx_reorder(', $source);
+        $this->assertStringNotContainsString('.sortable(', $source);
+    }
+
+    public function testGridsAndUploadersUseTheOnDemandReorderControl(): void
+    {
+        $this->assertStringNotContainsString('jquery-ui/', self::read('template/scripts/BxBaseGrid.php'));
+        foreach (['inc/js/classes/BxDolGrid.js', 'inc/js/classes/BxDolUploader.js', 'modules/boonex/media/js/BxMediaUploader.js'] as $file) {
+            $source = self::read($file);
+            $this->assertStringContainsString('bx_reorder_values(', $source, $file);
+            $this->assertStringNotContainsString("sortable('serialize'", $source, $file);
+            $this->assertStringNotContainsString('bx_jquery_ui(', $source, $file);
         }
 
-        $s = self::read('inc/js/functions.js');
-        $this->assertStringContainsString('function bx_jquery_ui (fCallback)', $s);
-        $this->assertStringContainsString("bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);", $s);
-        $this->assertStringContainsString('bx_jquery_ui(fInitReordering);', self::read('inc/js/classes/BxDolUploader.js'));
-        $this->assertStringContainsString('bx_jquery_ui(function () {', self::read('inc/js/classes/BxDolGrid.js'));
+        $form = self::read('template/scripts/BxBaseFormView.php');
+        $this->assertSame(1, substr_count($form, '$this->addCssJsUiSortable()'));
+        $this->assertStringNotContainsString('$this->addCssJsUi()', $form);
+        $package = json_decode(self::read('package.json'), true);
+        $this->assertArrayHasKey('sortablejs', $package['dependencies']);
+        $this->assertStringContainsString('node_modules/sortablejs/Sortable.min.js', $package['scripts']['build:sortablejs']);
+        $this->assertStringContainsString('plugins_public/sortablejs/Sortable.min.js', self::read('inc/js/jquery.dolReorder.js'));
     }
 }

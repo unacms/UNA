@@ -989,6 +989,57 @@
         oPPopup.dolPopup(options);
     };
 
+    // Measure in document coordinates. jQuery's offset setter handles the
+    // containing block (including a positioned or scrolled parent popup).
+    $.fn.dolPopupPlace = function(target, options) {
+        const viewport = $(window);
+        const left = viewport.scrollLeft(), top = viewport.scrollTop();
+        const right = left + viewport.width(), bottom = top + viewport.height();
+        const anchor = $(target);
+        let origin, width = 0, height = 0;
+        if (target && target.pageX != null && target.pageY != null)
+            origin = {left: target.pageX, top: target.pageY};
+        else {
+            if (!anchor.length)
+                return this;
+            if (anchor[0] === window)
+                origin = {left, top};
+            else if (anchor[0] === document)
+                origin = {left: 0, top: 0};
+            else
+                origin = anchor.offset();
+            width = anchor.outerWidth();
+            height = anchor.outerHeight();
+        }
+        const align = options.align === 'left' ? 0 : options.align === 'right' ? 1 : 0.5;
+        const gap = options.gap || 0;
+        const margin = options.margin || 0;
+
+        return this.each(function() {
+            const popup = $(this);
+            const w = popup.outerWidth(), h = popup.outerHeight();
+            let x = origin.left + (width - w) * align + (options.x || 0);
+            const above = origin.top - h - gap;
+            let y = origin.top + height + gap;
+
+            if (options.placement === 'above')
+                y = above;
+            else if (options.placement === 'center')
+                y -= h / 2;
+            else if (options.flip && y + h > bottom && top - above < y + h - bottom)
+                y = above;
+
+            if (options.fit !== false) {
+                const inset = w + 2 * margin <= right - left ? margin : 0;
+                x = Math.max(left + inset, Math.min(x, right - inset - w));
+                if (options.flip || options.fitY)
+                    y = Math.max(top, Math.min(y, bottom - h));
+            }
+
+            popup.offset({left: x, top: y});
+        });
+    };
+
     $.fn._dolPopupSetPosition = function(options) {
         
         var o = $.extend({}, $.fn.dolPopupDefaultOptions, options);
@@ -1004,7 +1055,7 @@
                 var yOffset = 8;
                 var xMargin = 8; // min distance from the window's left and right edges
                 var ePointAt = typeof o.pointer.el == 'string' ? $(o.pointer.el) : o.pointer.el;
-                if (!ePointAt)
+                if (!ePointAt || !$(ePointAt).length)
                     ePointAt = $('body');
 
                 var aOffset = ('' + o.pointer.offset).split(' ', 2);
@@ -1015,38 +1066,27 @@
                     aOffsetPointer = [0, 0];
 
                 var fPosition = function() {
-                    // .position() moves the popup through .offset(), which measures the transformed box,
+                    // .offset() measures the transformed box,
                     // so while the show animation scales the popup it would land up and to the left
                     // of its place: lay it out unscaled until it is placed
                     var oStyle = $el.get(0).style;
                     var sTransition = oStyle.transition, sTransform = oStyle.transform;
                     $el.css({transition: 'none', transform: 'none'});
 
-                    $el.position({
-                        of: ePointAt,
-                        my: o.pointer.align + '+' + parseInt(aOffset[0]) + ' top+' + yOffset + '+' + parseInt(aOffset[1] - 0),
-                        at: o.pointer.align + ' bottom',
-                        // flipped above its element, a popup taller than the room there moves down into the window
-                        // (never taller than the window: tailwind.css), so its first items aren't above the page
-                        collision: 'fit ' + (o.pointer.flip ? 'flipfit' : 'none')
+                    const x = parseInt(aOffset[0], 10) || 0;
+                    const gap = yOffset + (parseInt(aOffset[1], 10) || 0);
+                    $el.dolPopupPlace(ePointAt, {
+                        align: o.pointer.align, x, gap, margin: xMargin, flip: o.pointer.flip
                     });
-
-                    // 'fit' only keeps the popup inside the window, flush with its edge
-                    var iWindowLeft = $(window).scrollLeft();
-                    var iLeftMin = iWindowLeft + xMargin;
-                    var iLeftMax = iWindowLeft + $(window).width() - xMargin - $el.outerWidth();
-                    var iLeft = $el.offset().left;
-                    if (iLeftMin <= iLeftMax && (iLeft < iLeftMin || iLeft > iLeftMax))
-                        $el.offset({left: Math.min(Math.max(iLeft, iLeftMin), iLeftMax)});
 
                     // the pointer is drawn above the popup, so a popup flipped above its element goes without it
                     if (o.pointer.flip && $el.offset().top < $(ePointAt).offset().top)
                         $el.find('.bx-popup-box-pointer').css('display', 'none');
                     else
-                        $el.find('.bx-popup-box-pointer').css('display', 'block').position({
-                            of: ePointAt,
-                            my: 'center+' + (parseInt(aOffsetPointer[0]) + parseInt(aOffset[0])) + ' top+' + yOffset + '+' + (parseInt(aOffsetPointer[1]) + parseInt(aOffset[1]) + 0),
-                            at: 'center bottom'
+                        $el.find('.bx-popup-box-pointer').css('display', 'block').dolPopupPlace(ePointAt, {
+                            x: x + (parseInt(aOffsetPointer[0], 10) || 0),
+                            gap: gap + (parseInt(aOffsetPointer[1], 10) || 0),
+                            flip: true, fit: false
                         });
 
                     // it grows from its element: from its top edge, or from its bottom one when it opens above the element
@@ -1122,13 +1162,7 @@
 
             } else if (typeof o.position == 'object') {
 
-                $el.position({
-                    of: o.position,
-                    my: 'center top',
-                    at: 'center bottom',
-                    collision: 'flip flip'
-                });
-
+                $el.dolPopupPlace(o.position, {flip: true, fit: false});
             }
         });
     };

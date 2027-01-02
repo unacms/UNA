@@ -2024,86 +2024,20 @@ function bx_get_param(s) {
     return aDolOptions[s];
 }
 
-function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect){
-	// The suggestions' list is jQuery UI's autocomplete: a field on a page without the whole library loads it first.
-	if (jQuery.fn.autocomplete === undefined)
-		return bx_jquery_ui(function () {
-			if (jQuery.fn.autocomplete !== undefined)
-				bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect);
-		});
+function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect) {
+    const field = document.getElementById(iId);
+    if (!field)
+        return;
 
-	if (!$('#' + iId).hasClass('bx-form-input-autotoken'))
-			$('#' + iId).addClass('bx-form-input-autotoken');
-	
-	$('#' + iId + ' input[type=text]').autocomplete({
-		source: sUrl,
-        focus: function(e, ui ) {
-            $(this).val(ui.item.label); 
-            e.preventDefault();
-        },
-		select: function(e, ui) {
-			$(this).val(ui.item.label);
-			$(this).trigger('superselect', ui.item);
-					
-			if (typeof onSelect === 'function')
-				onSelect(ui);
-			
-			e.preventDefault();			
-		}
-	});
-	if ($('#' + iId + ' .val').length > 0 && bOnlyOnce)
-		$('#' + iId + ' input[type=text]').hide();
-	$('#' + iId + ' input[type=text]').on('superselect', function(e, item) {
-		$(this).hide();
-		if ('undefined' != typeof(item)) {
-			var sImage = '';
-			if(bShowImg && item.unit != undefined)
-				sImage = item.unit;
-			else if(bShowImg && item.thumb != undefined)
-				sImage = '<img class="bx-def-thumb bx-def-icon-size bx-def-margin-sec-right" src="' + item.thumb + '">';
-
-			$(this).before('<b class="val bx-def-color-bg-hl bx-def-round-corners">' + sImage + item.label + '<i class="sys-icon x ltr:ml-1 rtl:mr-1"></i><input type="hidden" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="' + sName + (bOnlyOnce ? '' : '[]') + '" value="' + item.value + '" /></b>');
-		}
-
-		if (!bOnlyOnce)
-		{
-			fAutoShrinkInput();
-			$(this).show();
-			this.value = '';
-		}
-
-	}).on('keydown', function(e) {
-
-		// if: comma,enter (delimit more keyCodes with | pipe)
-		if (/(13)/.test(e.which))
-			e.preventDefault();
-
-	});
-
-	$('#' + iId).on('click', 'b', function() {
-		$(this).remove();
-			
-		if (bOnlyOnce)
-			$('#' + iId + ' input[type=text]').val('').show();
-		else
-			fAutoShrinkInput();
-	});
-
-	fAutoShrinkInput = function () {
-		var iWidthCont = $('#' + iId + '.bx-form-input-autotoken').innerWidth();
-		var iWidthExisting = 0;
-		$('#' + iId + '.bx-form-input-autotoken b').each(function () {
-			iWidthExisting += $(this).outerWidth(true);
-		});
-
-		$('#' + iId + '.bx-form-input-autotoken input').innerWidth(parseInt(iWidthCont - iWidthExisting > 180 ? iWidthCont - iWidthExisting : 180) - 5);
-	};
-
-	if (!bOnlyOnce)
-		fAutoShrinkInput();
-	else
-		$('#' + iId + '.bx-form-input-autotoken input').outerWidth('100%');
-};
+    const init = () => {
+        if (field.isConnected)
+            $(field).dolSuggestions(sUrl, sName, bShowImg, bOnlyOnce, onSelect);
+    };
+    if ($.fn.dolSuggestions)
+        init();
+    else
+        bx_get_scripts([sUrlRoot + 'inc/js/jquery.dolSuggestions.js'], init);
+}
 
 function bx_alert(sMessage, fOnClickOk, oParams)
 {
@@ -3209,16 +3143,71 @@ function bx_script_is_on_page (sKey)
 }
 
 /**
- * Run code that needs jQuery UI's widgets (sortable, slider, autocomplete). Every page has its position utility
- * alone; the pages that use a widget add the whole library, and content that arrives later without it (a grid or a
- * form in a popup) gets it here, once, before the code runs.
+ * Compatibility loader for extensions which explicitly request the legacy widgets.
  */
 function bx_jquery_ui (fCallback)
 {
-    if (jQuery.fn.sortable !== undefined && jQuery.fn.autocomplete !== undefined)
+    // Studio controls preloading. A late caller cannot opt a site into legacy widgets.
+    if (typeof jQuery.fn.sortable === 'function')
         return fCallback();
+    return false;
+}
 
-    bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);
+function bx_reorder(container, options) {
+    if (!container)
+        return;
+    const list = $(container);
+    if (!options) {
+        list.off('.dolReorder').removeData('dolReorder');
+        return;
+    }
+    // Done or a second initialization can supersede a pending script load.
+    list.data('dolReorder', options);
+    const init = () => {
+        if (container.isConnected && list.data('dolReorder') === options)
+            list.dolReorder(options);
+    };
+    if ($.fn.dolReorder)
+        init();
+    else
+        bx_get_scripts([sUrlRoot + 'inc/js/jquery.dolReorder.js'], init);
+}
+
+// PHP expects repeated array keys. Keep the entire ID after the known prefix.
+function bx_reorder_values(container, selector, prefix, key) {
+    return $(container).children(selector).map(function () {
+        if (this.id.startsWith(prefix) && this.id.length > prefix.length)
+            return encodeURIComponent(key) + '[]=' + encodeURIComponent(this.id.slice(prefix.length));
+    }).get().join('&');
+}
+
+// Capture each layout at move time. Only send it once the previous save has finished.
+function bx_reorder_studio(owner, url, data) {
+    $(owner).queue(function (next) {
+        $.post(url, data, function (result) {
+            if (result.code != 0) {
+                bx_sound('error');
+                bx_alert(result.message);
+            }
+        }, 'json').always(next);
+    });
+}
+
+function bx_reorder_files(uploader) {
+    const container = document.getElementById(uploader._sResultContainerId);
+    $(container).children('.bx-uploader-ghost').each(function () {
+        const ghost = $(this);
+        if (!ghost.find('.bx-uploader-ghost-reorder').length) {
+            const controls = ghost.find('.bx-base-general-uploader-ghost').first();
+            (controls.length ? controls : ghost).prepend(uploader._sTemplateReorder);
+        }
+    });
+    bx_reorder(container, {
+        item: '.bx-uploader-ghost',
+        handle: '.bx-uploader-ghost-reorder',
+        dragging: 'bx-uploader-ghost-dragging',
+        save: row => uploader.reorderGhosts(row)
+    });
 }
 
 function bx_get_scripts (aFiles, fCallback)

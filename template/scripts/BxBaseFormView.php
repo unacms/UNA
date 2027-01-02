@@ -12,7 +12,6 @@ class BxBaseFormView extends BxDolForm
     protected static $_isToggleJsAdded = false;
 
     protected static $_isCssJsAdded = false;
-    protected static $_isCssJsUiAdded = false;
     protected static $_isCssJsUiSortableAdded = false;
     protected static $_isCssJsMinicolorsAdded = false;
     protected static $_isCssJsCodeMirrorAdded = false;
@@ -1854,9 +1853,27 @@ BLAH;
             ]);
         }
 
-        return  $this->oTemplate->parseHtmlByName('form_field_standard.html', [
+        $sInput = $this->oTemplate->parseHtmlByName('form_field_standard.html', [
             'attrs' => bx_convert_array2attrs($aAttrs, "bx-def-font-inputs bx-form-input-{$aInput['type']}"),
             'agent_button' => $sAgentButton,
+        ]);
+
+        if (!in_array($aInput['type'], ['slider', 'doublerange'], true))
+            return $sInput;
+
+        // Only the original field carries a name and participates in submission.
+        $sLabel = bx_html_attribute($aAttrs['aria-label'] ?? $aInput['name'] ?? '');
+        $aControls = [];
+        $aCaptions = $aInput['type'] === 'doublerange' ? [_t('_sys_form_range_min'), _t('_sys_form_range_max')] : [''];
+        foreach ($aCaptions as $sCaption)
+            $aControls[] = [
+                'caption' => bx_html_attribute($sCaption),
+                'label' => trim($sLabel . ' ' . bx_html_attribute($sCaption)),
+            ];
+
+        return $this->oTemplate->parseHtmlByName('form_field_range.html', [
+            'input' => $sInput,
+            'bx_repeat:controls' => $aControls,
         ]);
     }
 
@@ -1877,10 +1894,6 @@ BLAH;
             case 'date_time':
                 $this->addCssJsTimepicker ();
                 break;
-            case 'slider':
-            case 'doublerange':
-                $this->addCssJsUi ();
-                break;
             case 'dateselect':
                 if(!empty($aInput['value']) && strpos($aInput['value'], ' ') !== false)
                     list($aInput['value']) = explode(' ', $aInput['value']);
@@ -1896,7 +1909,7 @@ BLAH;
         }
 
         if ('doublerange' == $aAttrs['type'] && (!isset($aInput['value']) || !$aInput['value']) && !empty($aAttrs['min']) && !empty($aAttrs['max'])) {
-            $aInput['value'] = $aAttrs['min'] . '-' . $aAttrs['max'];
+            $aInput['value'] = $aAttrs['min'] . ($aAttrs['range-divider'] ?? '-') . $aAttrs['max'];
         }
 
         if (isset($aInput['name'])) $aAttrs['name'] = $aInput['name'];
@@ -2367,11 +2380,6 @@ BLAH;
         if(!$oUploader)
             return '';
 
-        if($bInitReordering) {
-            $this->addCssJsUi();
-            $this->addCssJsUiSortable();
-        }
-
         return $this->oTemplate->parseHtmlByName('form_field_uploader.html', array(
             'uploaders_buttons' => $sUploadersButtons,
             'info' => $sInfo,
@@ -2462,27 +2470,31 @@ BLAH;
            return $aInput;
        }
         
-        $this->addCssJsUi();
-
         $sJsCode = '';
         if(!$bDisabled) {
+            $aAttrs['data-results'] = _t('_sys_search_window_count', '{0}');
+            $aAttrs['data-empty'] = _t('_sys_search_window_no_results');
+            $aAttrs['data-error'] = _t('_Error');
+            $aAttrs['data-remove'] = _t('_sys_menu_item_title_sm_ignore');
+            $aAttrs['data-placeholder'] = $aInput['placeholder'] ?? _t('_sys_form_paceholder_profiles_suggestions');
             $sJsCode = $this->oTemplate->parseHtmlByName('form_field_custom_suggestions_js.html', [
-                'id' => $aAttrs['id'],
-                'name' => $aInput['name'],
-                'url_get_recipients' => $aInput['ajax_get_suggestions'],
+                'id' => json_encode($aAttrs['id'], JSON_HEX_TAG),
+                'name' => json_encode($aInput['name'], JSON_HEX_TAG),
+                'url_get_recipients' => json_encode($aInput['ajax_get_suggestions'], JSON_HEX_TAG),
                 'b_img' => isset($aInput['custom']['b_img']) ? (int)$aInput['custom']['b_img'] : 1,
-                'only_once' => isset($aInput['custom']['only_once']) ? 1 : 0,
-                'on_select' => isset($aInput['custom']['on_select']) ? $aInput['custom']['on_select']: 'null',
-                'placeholder' => bx_html_attribute(isset($aInput['placeholder']) ? $aInput['placeholder'] : _t('_sys_form_paceholder_profiles_suggestions'), BX_ESCAPE_STR_QUOTE),
+                'only_once' => !empty($aInput['custom']['only_once']) ? 1 : 0,
+                'on_select' => $aInput['custom']['on_select'] ?? 'null',
             ]);
 
+            $sFile = 'jquery.dolSuggestions.js';
+            $sCondition = "'undefined' === typeof($.fn.dolSuggestions)";
             if($this->_bDynamicMode)
-                $sJsCode = $this->oTemplate->addJsPreloadedWrapped([
-                    'jquery-ui/jquery-ui.min.js'
-                ], $sJsCode);
-            else 
+                $sJsCode = $this->oTemplate->addJsPreloadedWrapped([$sFile], $sJsCode, $sCondition, $sJsCode);
+            else {
+                $this->_addJs($sFile, $sCondition);
                 $sJsCode = $this->oTemplate->addJsCodeOnLoadWrapped($sJsCode);
-        }       
+            }
+        }
 
         return $this->oTemplate->parseHtmlByName('form_field_custom_suggestions.html', array(
             'name' => $aInput['name'],
@@ -3205,33 +3217,20 @@ BLAH;
         ];
     }
     
-    /**
-     * jQuery UI's widgets (slider, autocomplete, sortable). Every page has its position utility alone
-     * (serviceGetPreloaderContent, 'jquery_ui_js'), so a form that needs a widget adds the whole library; in a form
-     * that arrives later it is loaded when no widget is there yet (jQuery.ui.sortable).
-     */
+    // Keep the public methods for older forms. Studio controls whether widgets are available.
     function addCssJsUi ()
     {
-        if (self::$_isCssJsUiAdded)
-            return;
-
-        $this->_addJs(array(
-            'jquery-ui/jquery-ui.min.js',
-        ), "'undefined' === typeof(jQuery.ui.sortable)");
-        
-        $this->_addCss('jquery-ui/jquery-ui.min.css');
-
-        self::$_isCssJsUiAdded = true;
+        $this->addCssJsUiSortable();
     }
-    
+
     function addCssJsUiSortable ()
     {
-        if (self::$_isCssJsUiSortableAdded)
+        if (self::$_isCssJsUiSortableAdded || getParam('sys_preload_jquery_ui') != 'on')
             return;
 
         $this->_addJs(array(
             'jquery-ui/jquery-ui.min.js'
-        ), "'undefined' === typeof(jQuery.ui.sortable)");
+        ), "'undefined' === typeof(jQuery.fn.sortable)");
 
         self::$_isCssJsUiSortableAdded = true;
     }

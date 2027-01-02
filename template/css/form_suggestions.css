@@ -1,0 +1,25 @@
+.bx-form-suggestions-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.bx-form-suggestions-field > input[role=combobox] {
+    flex: 1 1 12ch;
+    min-width: 0;
+}
+.bx-form-suggestions-field > .bx-form-suggestions {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: inherit;
+    text-align: start;
+}
+.bx-form-suggestions > [role=option] {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}

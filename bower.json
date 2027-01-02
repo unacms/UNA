@@ -10,7 +10,6 @@
   ],
   "dependencies": {
     "combodate": "^1.1.0",
-    "jqueryui-touch-punch": "*",
     "history": "*"
   }
 }

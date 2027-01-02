@@ -60,7 +60,7 @@ class BxBaseStudioAudit extends BxDolStudioAudit
 
         $oTemplate = BxDolStudioTemplate::getInstance();
         list($aCssCalendar, $aJsCalendar) = BxBaseFormView::getCssJsCalendar();
-        $oTemplate->addJs(array_merge($aJsCalendar, ['BxDolGrid.js', 'jquery.form.min.js', 'jquery-ui/jquery-ui.min.js']));
+        $oTemplate->addJs(array_merge($aJsCalendar, ['BxDolGrid.js', 'jquery.form.min.js']));
         $oTemplate->addCss(array_merge($aCssCalendar, ['grid.css', 'forms.css', 'admin_log.css']));
 
         return BxDolStudioTemplate::getInstance()->parseHtmlByName('audit.html', [
@@ -90,7 +90,7 @@ class BxBaseStudioAudit extends BxDolStudioAudit
         $oTemplate = BxDolStudioTemplate::getInstance();
         // The grid adds its files to the site template, which Studio does not print: the date filter's calendar is added here with the rest.
         list($aCssCalendar, $aJsCalendar) = BxBaseFormView::getCssJsCalendar();
-        $oTemplate->addJs(array_merge($aJsCalendar, ['BxDolAuditManageTools.js', 'BxDolGrid.js', 'jquery.form.min.js', 'jquery-ui/jquery-ui.min.js']));
+        $oTemplate->addJs(array_merge($aJsCalendar, ['BxDolAuditManageTools.js', 'BxDolGrid.js', 'jquery.form.min.js']));
         $oTemplate->addCss(array_merge($aCssCalendar, ['grid.css', 'manage_tools.css']));
         $oTemplate->addJsTranslation(array('_sys_grid_search'));
 

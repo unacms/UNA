@@ -41,29 +41,13 @@
 
                      oMenu.closest(jotWrapper).on('mouseleave', () => oMenu.hide());
 
-                     if (bPlaceAbove && bPlaceBottom)
-                         oMenu
-                             .position({
-                                 of: $(this),
-                                 my: 'left-24 center',
-                                 at: 'left bottom',
-                                 collision: 'fit fit'
-                             });
-                     else if (bPlaceBottom)
-                         oMenu
-                             .position({
-                                 of: $(this),
-                                 my: 'left-24 ' + (bPlaceAbove ? 'bottom' : 'top'),
-                                 at: 'left bottom',
-                                 collision: 'fit fit'
-                             });
-                     else if (bPlaceAbove)
-                         oMenu.position({
-                             of: $(this),
-                             my: 'left-24 bottom',
-                             at: 'left top',
-                             collision: 'fit fit'
-                         });
+                     if (bPlaceAbove || bPlaceBottom) {
+                         let placement = bPlaceAbove ? 'above' : 'below';
+                         if (bPlaceAbove && bPlaceBottom)
+                             placement = 'center';
+
+                         oMenu.dolPopupPlace(this, {align: 'left', x: -24, placement, fitY: true});
+                     }
              });
         });
 

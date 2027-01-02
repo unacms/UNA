@@ -67,10 +67,6 @@ class BxBaseLabel extends BxDolLabel
         if($bDynamicMode) {
             $sCode = "var " . $this->_sJsObjName . " = null;";
 
-            if($sType == 'form')
-                $sCode .= "if(typeof(jQuery.ui.sortable) == 'undefined')
-                    $.getScript('" . bx_js_string($this->_oTemplate->getJsUrl('jquery-ui/jquery-ui.min.js'), BX_ESCAPE_STR_APOS) . "');";
-
             $sCode .= "if(window['" . $this->_sJsObjName . "'] === null)
                 $.getScript('" . bx_js_string($this->_oTemplate->getJsUrl('BxDolLabel.js'), BX_ESCAPE_STR_APOS) . "', function(data, textStatus, jqxhr) {
                     " . $sCodeObject . "
@@ -368,14 +364,7 @@ class BxBaseLabel extends BxDolLabel
         $bTypeForm = $sType == 'form';
 
         if(!$bDynamicMode) {
-            if($bTypeForm)
-                $this->_oTemplate->addJs(array(
-                    'jquery-ui/jquery-ui.min.js',
-                ));
-
-            $this->_oTemplate->addJs(array(
-                'BxDolLabel.js'
-            ));
+            $this->_oTemplate->addJs('BxDolLabel.js');
         }
 
         if($bTypeForm)
