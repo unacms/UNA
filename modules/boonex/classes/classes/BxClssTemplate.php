@@ -14,6 +14,34 @@
  */
 class BxClssTemplate extends BxBaseModTextTemplate
 {
+    public function answerReviews($iContext, $aItems, $bAll, $iPage, $bMore)
+    {
+        $sBase = BX_DOL_URL_ROOT . 'page.php?i=classes-context&profile_id=' . (int)$iContext;
+        $sPage = $sBase . ($bAll ? '&answers=all' : '') . '&answers_page=';
+        return $this->parseHtmlByName('answer_reviews.html', [
+            'toggle_url' => bx_html_attribute($sBase . ($bAll ? '' : '&answers=all')),
+            'toggle_label' => _t($bAll ? '_bx_classes_answers_pending' : '_bx_classes_answers_all'),
+            'bx_repeat:answers' => $aItems,
+            'bx_if:empty' => ['condition' => !$aItems, 'content' => []],
+            'bx_if:prev' => ['condition' => $iPage > 1, 'content' => ['url' => bx_html_attribute($sPage . ($iPage - 1))]],
+            'bx_if:next' => ['condition' => $bMore, 'content' => ['url' => bx_html_attribute($sPage . ($iPage + 1))]],
+        ]);
+    }
+
+    public function answerDecision($aAnswer, $bReview)
+    {
+        $bForm = $bReview && $aAnswer['cmt_answer'] === 'pending';
+        return $this->parseHtmlByName('answer_decision.html', [
+            'status' => _t('_bx_classes_answers_' . $aAnswer['cmt_answer']),
+            'bx_if:review' => ['condition' => $bForm, 'content' => [
+                'action' => bx_html_attribute(BX_DOL_URL_ROOT . 'modules/index.php?r=classes/review_answer/'),
+                'token' => $bForm ? bx_html_attribute((string)BxDolForm::getCsrfToken()) : '',
+                'lesson' => (int)$aAnswer['cmt_object_id'],
+                'answer' => (int)$aAnswer['cmt_id'],
+            ]],
+        ]);
+    }
+
     function __construct(&$oConfig, &$oDb)
     {
         $this->MODULE = 'bx_classes';

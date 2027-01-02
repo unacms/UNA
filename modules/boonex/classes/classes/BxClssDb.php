@@ -143,6 +143,57 @@ class BxClssDb extends BxBaseModTextDb
         return $iAffected;
     }
 
+    public function hasAnswer($iClassId, $iStudentId, $bReviewed)
+    {
+        // When review is enabled later, do not count earlier ungraded comments.
+        $sStatus = $bReviewed ? "`cmt_answer` IN ('pending', 'approved')" : "`cmt_answer` <> 'rejected'";
+        return (bool)$this->getOne("SELECT 1 FROM `bx_classes_cmts` WHERE `cmt_object_id` = :class
+            AND `cmt_parent_id` = 0 AND `cmt_author_id` IN (:student, :anonymous) AND $sStatus LIMIT 1",
+            ['class' => (int)$iClassId, 'student' => (int)$iStudentId, 'anonymous' => -(int)$iStudentId]);
+    }
+
+    public function hasApprovedAnswer($iClassId, $iStudentId)
+    {
+        return (bool)$this->getOne("SELECT 1 FROM `bx_classes_cmts` WHERE `cmt_object_id` = :class
+            AND `cmt_parent_id` = 0 AND `cmt_author_id` IN (:student, :anonymous) AND `cmt_answer` = 'approved' LIMIT 1",
+            ['class' => (int)$iClassId, 'student' => (int)$iStudentId, 'anonymous' => -(int)$iStudentId]);
+    }
+
+    public function reviewAnswer($iClassId, $iAnswerId, $sDecision)
+    {
+        if (!in_array($sDecision, ['approved', 'rejected'], true))
+            return false;
+
+        return 1 === (int)$this->query("UPDATE `bx_classes_cmts` SET `cmt_answer` = :decision
+            WHERE `cmt_object_id` = :class AND `cmt_id` = :answer AND `cmt_parent_id` = 0 AND `cmt_answer` = 'pending'",
+            ['class' => (int)$iClassId, 'answer' => (int)$iAnswerId, 'decision' => $sDecision]);
+    }
+
+    public function getAnswersForReview($iContext, $bAll, $iStart, $iLimit)
+    {
+        $sFilter = $bAll ? "a.`cmt_answer` <> ''" : "a.`cmt_answer` = 'pending'";
+        return $this->getAll("SELECT a.`cmt_id`, a.`cmt_object_id`, a.`cmt_author_id`, a.`cmt_answer`
+            FROM `bx_classes_classes` c JOIN `bx_classes_cmts` a ON a.`cmt_object_id` = c.`id` AND a.`cmt_parent_id` = 0
+            JOIN `sys_objects_cmts` o ON o.`Name` = 'bx_classes'
+            JOIN `sys_cmts_ids` i ON i.`system_id` = o.`ID` AND i.`cmt_id` = a.`cmt_id` AND i.`status_admin` = 'active'
+            WHERE c.`allow_view_to` = :context AND c.`completed_when` = :mode AND c.`cmts` <> 1 AND
+                c.`status` = 'active' AND c.`status_admin` = 'active' AND $sFilter
+            ORDER BY a.`cmt_id` DESC LIMIT " . (int)$iStart . ", " . (int)$iLimit,
+            ['context' => (string)(-(int)$iContext), 'mode' => BX_CLASSES_COMPLETED_WHEN_APPROVED]);
+    }
+
+    public function lockAnswer($iClassId, $iStudentId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(CONCAT(LEFT(MD5(DATABASE()), 12), :slot), 3)",
+            ['slot' => '_bx_classes_' . (int)$iClassId . '_' . (int)$iStudentId]) === 1;
+    }
+
+    public function unlockAnswer($iClassId, $iStudentId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(CONCAT(LEFT(MD5(DATABASE()), 12), :slot))",
+            ['slot' => '_bx_classes_' . (int)$iClassId . '_' . (int)$iStudentId]);
+    }
+
     public function isClassCompleted($iClassId, $iStudentProfileId)
     {
         return $this->getClassStatus($iClassId, $iStudentProfileId, 'completed');

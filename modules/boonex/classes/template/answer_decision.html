@@ -1,0 +1,12 @@
+<div class="flex flex-wrap items-center gap-2">
+    <span>__status__</span>
+    <bx_if:review>
+        <form method="post" action="__action__" class="flex flex-wrap gap-2">
+            <input type="hidden" name="token" value="__token__" />
+            <input type="hidden" name="lesson" value="__lesson__" />
+            <input type="hidden" name="answer" value="__answer__" />
+            <button class="bx-btn bx-btn-small bx-btn-primary" type="submit" name="decision" value="approved"><bx_text:_sys_form_manage_input_do_submit_approve /></button>
+            <button class="bx-btn bx-btn-small" type="submit" name="decision" value="rejected"><bx_text:_bx_classes_answers_reject /></button>
+        </form>
+    </bx_if:review>
+</div>

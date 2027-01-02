@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Classes">
+    <string_add name="_bx_classes_alert_action_answer_reviewed_personal"><![CDATA[Преподаватель проверил мой ответ]]></string_add>
+    <string_add name="_bx_classes_answers_all"><![CDATA[Все ответы]]></string_add>
+    <string_add name="_bx_classes_answers_approved"><![CDATA[Одобрено]]></string_add>
+    <string_add name="_bx_classes_answers_none"><![CDATA[Нет ответов для проверки.]]></string_add>
+    <string_add name="_bx_classes_answers_pending"><![CDATA[На проверке]]></string_add>
+    <string_add name="_bx_classes_answers_previous"><![CDATA[Назад]]></string_add>
+    <string_add name="_bx_classes_answers_reject"><![CDATA[Отклонить]]></string_add>
+    <string_add name="_bx_classes_answers_rejected"><![CDATA[Отклонено]]></string_add>
+    <string_add name="_bx_classes_page_block_title_answer_reviews"><![CDATA[Ответы учеников]]></string_add>
+    <string_add name="_bx_classes_completed_when_approved"><![CDATA[Преподаватель одобряет ответ]]></string_add>
+    <string_add name="_bx_classes_txt_notification_answer_approved"><![CDATA[Ваш ответ на занятии «{entry_caption}» одобрен.]]></string_add>
+    <string_add name="_bx_classes_txt_notification_answer_rejected"><![CDATA[Ваш ответ на занятии «{entry_caption}» отклонён.]]></string_add>
+    <string_add name="_bx_classes_txt_err_answer_required"><![CDATA[Для завершения занятия нужен одобренный ответ.]]></string_add>
+</resources>

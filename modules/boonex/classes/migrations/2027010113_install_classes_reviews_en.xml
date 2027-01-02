@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="en" title="English">
+    <string_add name="_bx_classes_alert_action_answer_reviewed_personal"><![CDATA[A teacher reviews my answer]]></string_add>
+    <string_add name="_bx_classes_answers_all"><![CDATA[All answers]]></string_add>
+    <string_add name="_bx_classes_answers_approved"><![CDATA[Approved]]></string_add>
+    <string_add name="_bx_classes_answers_none"><![CDATA[No answers to review.]]></string_add>
+    <string_add name="_bx_classes_answers_pending"><![CDATA[Awaiting review]]></string_add>
+    <string_add name="_bx_classes_answers_previous"><![CDATA[Previous]]></string_add>
+    <string_add name="_bx_classes_answers_reject"><![CDATA[Reject]]></string_add>
+    <string_add name="_bx_classes_answers_rejected"><![CDATA[Rejected]]></string_add>
+    <string_add name="_bx_classes_page_block_title_answer_reviews"><![CDATA[Student answers]]></string_add>
+    <string_add name="_bx_classes_completed_when_approved"><![CDATA[A teacher approves an answer]]></string_add>
+    <string_add name="_bx_classes_txt_notification_answer_approved"><![CDATA[Your answer in {entry_caption} was approved.]]></string_add>
+    <string_add name="_bx_classes_txt_notification_answer_rejected"><![CDATA[Your answer in {entry_caption} was rejected.]]></string_add>
+    <string_add name="_bx_classes_txt_err_answer_required"><![CDATA[You need an approved answer to complete this class.]]></string_add>
+</resources>

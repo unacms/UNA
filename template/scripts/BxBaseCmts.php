@@ -1288,6 +1288,12 @@ class BxBaseCmts extends BxDolCmts
         return $this->_getFormManual($aValues);
     }
 
+    // Either the inserted ID, zero on failure, or the language key for an object-specific refusal.
+    protected function _insertComment($oForm, $iParentId, $aFields)
+    {
+        return (int)$oForm->insert($aFields);
+    }
+
     protected function _getFormManual($aValues, $iEditedCmtId = 0)
     {
         $aCmt = []; 
@@ -1356,7 +1362,9 @@ class BxBaseCmts extends BxDolCmts
             else
                 $iTime = time();
 
-            $iCmtId = (int)$oForm->insert(array('cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => $iTime));
+            $iCmtId = $this->_insertComment($oForm, $iCmtParentId, array('cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => $iTime));
+            if (is_string($iCmtId))
+                return ['code' => 2, 'message' => $iCmtId];
         }
 
         if(!$iCmtId) {
@@ -1483,7 +1491,15 @@ class BxBaseCmts extends BxDolCmts
                 $iCmtVisualParentId = $iLevel > $this->getMaxLevel() ? $aParent['cmt_vparent_id'] : $iCmtParentId;
             }
 
-            $iCmtId = (int)$oForm->insert(['cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => time()]);
+            $iCmtId = $this->_insertComment($oForm, $iCmtParentId, ['cmt_vparent_id' => $iCmtVisualParentId, 'cmt_object_id' => $this->_iId, 'cmt_author_id' => $iCmtAuthorId, 'cmt_level' => $iLevel, 'cmt_time' => time()]);
+            if (is_string($iCmtId)) {
+                if (!bx_is_api())
+                    return ['msg' => _t($iCmtId)];
+
+                $oForm->aInputs['cmt_text']['error'] = _t($iCmtId);
+                $oForm->setValid(false);
+                return ['form' => $oForm, 'res' => 0];
+            }
             if($iCmtId != 0) {
                 $iCmtUniqId = $this->_oQuery->getUniqId($this->_aSystem['system_id'], $iCmtId, [
                     'author_id' => $iCmtAuthorId,

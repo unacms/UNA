@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Classes">
+    <string_add name="_bx_classes_cmts_already_answered"><![CDATA[Вы уже ответили на задание. Вы можете отвечать на комментарии.]]></string_add>
+    <string_add name="_bx_classes_cmts_single_answer"><![CDATA[Один ответ на задание и неограниченное число комментариев]]></string_add>
+</resources>

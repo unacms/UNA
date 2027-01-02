@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="en" title="English">
+    <string_add name="_bx_classes_cmts_already_answered"><![CDATA[You’ve already answered. You can still reply to comments.]]></string_add>
+    <string_add name="_bx_classes_cmts_single_answer"><![CDATA[One answer per student, unlimited replies]]></string_add>
+</resources>
