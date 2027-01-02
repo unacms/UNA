@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_albums_menu_item_download_photos"><![CDATA[Download my photos]]></string_add>
+    <string_add name="_bx_albums_option_archive_mb"><![CDATA[Maximum total photo size per download in MB (0 = disabled)]]></string_add>
+    <string_add name="_bx_albums_archive_limit"><![CDATA[The photos exceed the download limit.]]></string_add>
+    <string_add name="_bx_albums_archive_failed"><![CDATA[Could not prepare the photos for download.]]></string_add>
+</resources>

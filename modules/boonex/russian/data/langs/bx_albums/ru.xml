@@ -13,6 +13,7 @@
     <string name="_bx_albums_option_per_page_browse"><![CDATA[Количество элементов на странице]]></string>
     <string name="_bx_albums_option_per_page_profile"><![CDATA[Количество элементов на странице профайла]]></string>
     <string name="_bx_albums_option_album_browsing_unit"><![CDATA[Количество элементов в карточке альбома]]></string>
+    <string name="_bx_albums_option_archive_mb"><![CDATA[Максимальный общий размер фотографий для скачивания в МБ (0 = отключено)]]></string>
     <string name="_bx_albums_option_rss_num"><![CDATA[Количество элементов в ленте RSS]]></string>
     <string name="_bx_albums_option_searchable_fields"><![CDATA[Поля для поиска по ключевому слову]]></string>
     <string name="_bx_albums_option_per_page_for_favorites_lists"><![CDATA[Количество списков избранного на странице]]></string>
@@ -202,6 +203,7 @@
     <string name="_bx_albums_menu_title_view_actions_media_unit"><![CDATA[Действия для карточки изображения]]></string>
     <string name="_bx_albums_menu_title_submenu"><![CDATA[Альбомы - Подменю]]></string>
     <string name="_bx_albums_menu_set_title_submenu"><![CDATA[Альбомы - Подменю]]></string>
+    <string name="_bx_albums_menu_item_download_photos"><![CDATA[Скачать мои фотографии]]></string>
     <string name="_bx_albums_menu_item_title_system_create_entry"><![CDATA[Альбом]]></string>
     <string name="_bx_albums_menu_item_title_create_entry"><![CDATA[Альбом]]></string>
     <string name="_bx_albums_menu_item_title_system_edit_entry"><![CDATA[Редактировать]]></string>
@@ -321,4 +323,6 @@
     <string name="_bx_albums_alert_action_medias_added"><![CDATA[добавить изображения]]></string>
     <string name="_bx_albums_alert_action_medias_added_follow_member"><![CDATA[Новые изображения]]></string>
     <string name="_bx_albums_alert_action_medias_added_follow_context"><![CDATA[Новые изображения]]></string>
+    <string name="_bx_albums_archive_failed"><![CDATA[Не удалось подготовить фотографии для скачивания.]]></string>
+    <string name="_bx_albums_archive_limit"><![CDATA[Фотографии превышают лимит скачивания.]]></string>
 </resources>

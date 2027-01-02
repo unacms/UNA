@@ -18,6 +18,7 @@ class BxAlbumsConfig extends BxBaseModTextConfig
         $aMenuItems2Methods = array (
             'approve' => 'checkAllowedApprove',
             'add-images-to-album' => 'checkAllowedEdit',
+            'download-photos' => 'checkAllowedDownloadPhotos',
             'edit-album' => 'checkAllowedEdit',
             'edit-image' => 'checkAllowedEdit',
             'move-image' => 'checkAllowedEdit',
