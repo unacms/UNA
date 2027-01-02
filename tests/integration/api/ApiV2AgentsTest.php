@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('integration')]
 class ApiV2AgentsTest extends ApiV2TestCase
 {
-    protected $_aAgents = [];
+    private array $_aChatAgentIds = [];
     protected $_iModel = 0;
     protected $_mOperator = null;
 
@@ -30,7 +30,7 @@ class ApiV2AgentsTest extends ApiV2TestCase
     protected function tearDown(): void
     {
         $oDb = BxDolDb::getInstance();
-        foreach ($this->_aAgents as $iId) {
+        foreach ($this->_aChatAgentIds as $iId) {
             $oDb->query("DELETE FROM `sys_agents_chat_history` WHERE `thread_id` LIKE :t", ['t' => 'manual:' . (int)$iId . ':%']);
             $oDb->query("DELETE FROM `sys_agents_agents` WHERE `id` = :id", ['id' => $iId]);
             unset($GLOBALS['bxDolClasses']['BxDolAi_Agent_' . $iId]);
@@ -71,7 +71,7 @@ class ApiV2AgentsTest extends ApiV2TestCase
             'added' => time(), 'active' => 1,
         ]));
         $iId = (int)$oDb->lastId();
-        $this->_aAgents[] = $iId;
+        $this->_aChatAgentIds[] = $iId;
         return $iId;
     }
 
