@@ -353,8 +353,9 @@ export function Conductor({
     // /tasks-home only: pin the shell to the leftover viewport and scroll the
     // list inside it so the site header + task toolbar stay put.
     const isTasksHome = isTasksHomeUri(activeRoute?.pageData?.uri) || isTasksHomeUri(activeRoute?.key)
+    const tabBarHeight = isDesktop ? 0 : footerHeight
     const pageHeight = windowHeight > 0
-        ? Math.max(0, windowHeight - pageHeaderHeight - appBottomGap - (isDesktop ? 0 : footerHeight))
+        ? Math.max(0, windowHeight - pageHeaderHeight - appBottomGap - tabBarHeight)
         : 0
 
     // Viewing your own profile on desktop: the cover would just repeat what the

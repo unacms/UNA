@@ -51,7 +51,7 @@ export default function AppScrollbar() {
             }
             drag = { id: event.pointerId, y: event.clientY, scrollTop: window.scrollY };
             track.setPointerCapture(event.pointerId);
-            track.toggleAttribute('data-dragging', true);
+            track.dataset.dragging = '';
         };
         const onMove = (event: PointerEvent) => {
             if (drag?.id !== event.pointerId) return;
@@ -60,7 +60,7 @@ export default function AppScrollbar() {
         const onEnd = (event: PointerEvent) => {
             if (drag?.id !== event.pointerId) return;
             drag = null;
-            track.removeAttribute('data-dragging');
+            delete track.dataset.dragging;
         };
 
         update();
