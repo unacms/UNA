@@ -1365,7 +1365,16 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         if (!$s)
             return false;
 
-        return $s;
+        // Keep direct service calls as HTML. The quick list has at most one page, plus a paging sentinel.
+        $aBlock = BxDolPage::getBlockProcessing();
+        if(empty($aBlock['title']))
+            return $s;
+
+        $oFriends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        return [
+            'content' => $s,
+            'title_count' => (int)$oFriends->getConnectedContentCount($aContentInfo['profile_id'], true),
+        ];
     }
 
     public function serviceProfileFriendsMutual ($iContentId = 0)
