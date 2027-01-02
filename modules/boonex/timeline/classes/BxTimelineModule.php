@@ -4824,6 +4824,16 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return !empty($aEvent) && is_array($aEvent) && $this->_isEventAvailable($aEvent) && $this->isAllowedView($aEvent) === true;
     }
 
+    public function canViewRepostedEvent($aEvent, $bSystem)
+    {
+        // getReposted() can create a descriptor for a source with no Timeline entry.
+        // It stays out of the feed. The source module still checks the actual content.
+        if($bSystem && ($aEvent['status'] ?? '') === BX_TIMELINE_STATUS_DELETED)
+            return $aEvent['status_admin'] === BX_TIMELINE_STATUS_ACTIVE && (int)$aEvent['active'] === 1 && $this->isAllowedView($aEvent) === true;
+
+        return $this->canViewEvent($aEvent);
+    }
+
     public function isAllowedView($aEvent, $bPerform = false)
     {
         $CNF = $this->_oConfig->CNF;

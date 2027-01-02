@@ -364,12 +364,23 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
 
     #[TestWith([true], 'public source')]
     #[TestWith([false], 'members only source')]
-    public function testApiShareChecksRepostedSource(bool $bPublic): void
+    #[TestWith([true, ['status' => 'deleted']], 'public source with placeholder')]
+    #[TestWith([false, ['status' => 'deleted']], 'restricted source with placeholder')]
+    #[TestWith([true, ['status' => 'deleted', 'status_admin' => 'hidden']], 'moderated placeholder')]
+    #[TestWith([true, ['status' => 'deleted', 'active' => 0]], 'inactive placeholder')]
+    #[TestWith([true, ['status' => 'hidden']], 'hidden event')]
+    public function testApiShareChecksRepostedSource(bool $bPublic, array $aFields = []): void
     {
         $this->bxBecomeGuest();
         $_GET['api'] = 1;
         $oTemplate = $this->template();
         $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        if ($aFields) {
+            $oTimeline->_oDb->updateEvent($aFields, ['id' => $this->_iEventId]);
+            BxDolDb::getInstance()->cleanMemoryAll();
+        }
+
         if (!$bPublic) {
             $oForum = BxDolModule::getInstance('bx_forum');
             $oForum->_oDb->updateEntriesBy(['allow_view_to' => BX_DOL_PG_MEMBERS], ['id' => $this->_iContentId]);
@@ -380,9 +391,13 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         $aEvent['content'] = serialize(array_intersect_key($aEvent, array_flip(['type', 'action', 'object_id'])));
         $aEvent['object_id'] = $this->_iAuthorId;
         $aEvent['system'] = 0;
-        $aEvent['type'] = BxDolModule::getInstance('bx_timeline')->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_REPOST;
+        $aEvent['type'] = $oTimeline->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_REPOST;
         $aEvent['action'] = '';
-        $this->assertSame($bPublic, (bool)$oTemplate->getShareUrl($aEvent, true));
+        $bVisible = $bPublic && (!$aFields || $aFields === ['status' => 'deleted']);
+        $this->assertSame($bVisible, (bool)$oTemplate->getShareUrl($aEvent, true));
+        unset($_GET['api']);
+        $this->bxSetProtected($oTemplate, '_bIsApi', false, BxBaseModGeneralTemplate::class);
+        $this->assertSame($bVisible, (bool)$oTemplate->getShareUrl($aEvent, false));
     }
 
     public function testShareMenuChecksPrivacyWithoutTimelineOwner(): void

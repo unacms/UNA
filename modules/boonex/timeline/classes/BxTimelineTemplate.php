@@ -4012,7 +4012,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 $aEventReposted = $this->_oDb->getEvents($bSystem
                     ? array_merge(['browse' => 'descriptor'], $aContent)
                     : ['browse' => 'id', 'value' => $aContent['object_id']]);
-                if(!$oModule->canViewEvent($aEventReposted))
+                if(!$oModule->canViewRepostedEvent($aEventReposted, $bSystem))
                     return [];
 
                 $aReposted = $bSystem ? $this->_getSystemData($aEventReposted, $aBrowseParams) : $this->_getCommonData($aEventReposted, $aBrowseParams);
