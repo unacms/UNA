@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_contact_txt_sender_ip"><![CDATA[Sender’s IP address]]></string_add>
+	<string_add name="_bx_contact_option_include_sender_ip"><![CDATA[Include the sender’s IP address in the contact notification email]]></string_add>
+</resources>

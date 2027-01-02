@@ -26,11 +26,13 @@
 	<string name="_bx_contact_page_title_sys_contact"><![CDATA[Написать нам]]></string>
 	<string name="_bx_contact_page_title_contact"><![CDATA[Написать нам]]></string>
 	<string name="_bx_contact_page_block_title_form"><![CDATA[Написать нам]]></string>
+    <string name="_bx_contact_txt_sender_ip"><![CDATA[IP-адрес отправителя]]></string>
 
     <string name="_bx_contact_menu_item_title_system_contact"><![CDATA[Связь]]></string>
     <string name="_bx_contact_menu_item_title_contact"><![CDATA[Связь]]></string>
 
     <string name="_bx_contact_option_email"><![CDATA[Email для получения сообщений (если пусто, будет использован email сайта)]]></string>
+    <string name="_bx_contact_option_include_sender_ip"><![CDATA[Добавлять IP-адрес отправителя в уведомление о новом сообщении]]></string>
     <string name="_bx_contact_option_add_reply_to"><![CDATA[Добавить ел. адрес отправителя в 'Reply-To' (ответить на адрес) заголовок письма]]></string>
 
 	<string name="_bx_contact_acl_action_contact"><![CDATA[Контакты]]></string>

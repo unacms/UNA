@@ -97,6 +97,16 @@ class BxContactModule extends BxDolModule
                 );
                 $aTemplateKeys = array_merge($aTemplateKeys, $aCustomFields);
 
+                // Keep request metadata out of the saved entry and the visitor's response.
+                if (getParam('bx_contact_include_sender_ip') === 'on') {
+                    $sIp = getVisitorIP();
+                    if ($sIp !== '0.0.0.0' && $sIp !== '::' && filter_var($sIp, FILTER_VALIDATE_IP))
+                        $aTemplateKeys['MessageBody'] .= $this->_oTemplate->parseHtmlByName('contact_sender_ip.html', [
+                            'label' => _t('_bx_contact_txt_sender_ip'),
+                            'address' => $sIp,
+                        ]);
+                }
+
                 $aMessage = BxDolEmailTemplates::getInstance()->parseTemplate('bx_contact_contact_form_message', $aTemplateKeys);
 
                 $sResult = '';
