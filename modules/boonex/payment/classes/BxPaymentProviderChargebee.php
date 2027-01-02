@@ -252,6 +252,28 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
         return $oSubscription;
     }
 
+    protected function getUnpaidInvoices($sSubscriptionId)
+    {
+        return Invoice::all(['subscription_id[is]' => $sSubscriptionId, 'status[is]' => 'not_paid', 'limit' => 1],
+            new Environment($this->_getSite(), $this->_getApiKey()));
+    }
+
+    protected function hasUnpaidInvoice($sSubscriptionId)
+    {
+        // Only an invoice that has exhausted collection attempts can suspend access.
+        try {
+            foreach ($this->getUnpaidInvoices($sSubscriptionId) as $oResult) {
+                $oInvoice = $oResult->invoice();
+                if ($oInvoice && $oInvoice->subscriptionId === $sSubscriptionId && $oInvoice->status === 'not_paid' && $oInvoice->amountDue > 0)
+                    return true;
+            }
+            // There are outstanding invoices, but none confirmed as unpaid for this subscription.
+            return null;
+        } catch (Exception $e) {
+            return null;
+        }
+    }
+
     public function getSubscription($iPendingId, $sCustomerId, $sSubscriptionId)
     {
         $oSubscription = $this->retrieveSubscription($sSubscriptionId);
@@ -263,6 +285,7 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
 
         return array(
             'status' => $sStatus,
+            'payment_unpaid' => $oSubscription->dueInvoicesCount > 0 ? $this->hasUnpaidInvoice($sSubscriptionId) : false,
             'created' => $oSubscription->createdAt,
             'started' => $oSubscription->startedAt,
             'trial_start' => $oSubscription->trialStart,
@@ -464,6 +487,9 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
             return 404;
 
         $sType = $aEvent['event_type'];
+        if ($sType === 'invoice_updated')
+            return $this->checkInvoiceUpdate($aEvent) ? 200 : 503;
+
         if(!in_array($sType, array('payment_succeeded', ' payment_refunded', 'subscription_cancelled')))
             return 200;
 
@@ -475,6 +501,30 @@ class BxPaymentProviderChargebee extends BxBaseModPaymentProvider implements iBx
             return 200;
 
         return $this->$sMethod($aEvent) ? 200 : 403;
+    }
+
+    protected function retrieveInvoiceEvent($sId)
+    {
+        return \ChargeBee\ChargeBee\Models\Event::retrieve($sId, new Environment($this->_getSite(), $this->_getApiKey()))->event()->getValues();
+    }
+
+    protected function checkInvoiceUpdate($aEvent)
+    {
+        $sId = $aEvent['id'] ?? null;
+        if (($aEvent['content']['invoice']['status'] ?? '') !== 'not_paid' || !is_string($sId) || !preg_match('/^[A-Za-z0-9_-]+$/D', $sId))
+            return true;
+
+        try {
+            $aVerified = $this->retrieveInvoiceEvent($sId);
+        } catch (Exception $oException) {
+            return false;
+        }
+
+        $aInvoice = $aVerified['content']['invoice'] ?? [];
+        if (($aVerified['event_type'] ?? '') !== 'invoice_updated' || ($aInvoice['status'] ?? '') !== 'not_paid')
+            return true;
+
+        return $this->checkUnpaidSubscription($aInvoice['subscription_id'] ?? null);
     }
 
     protected function _processEventPaymentSucceeded(&$aEvent)

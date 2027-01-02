@@ -163,6 +163,8 @@ class BxPaymentSubscriptions extends BxBaseModPaymentSubscriptions
             if(!$oProvider)
                 continue;
 
+            // Existing third-party providers implement the lookup without a capability flag.
+            $aSubscriptions[$iKey]['remote_lookup'] = (new ReflectionMethod($oProvider, 'getSubscription'))->getDeclaringClass()->getName() !== BxBaseModPaymentProvider::class;
             $aSubscriptions[$iKey]['data'] = $oProvider->getSubscription($aSubscription['pending_id'], $aSubscription['customer_id'], $aSubscription['subscription_id']);
         }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Market">
+    <string_add name="_bx_market_txt_unpaid_license"><![CDATA[Подписка в Маркете не оплачена. Внесите оплату до {0}, чтобы восстановить доступ до удаления лицензий.]]></string_add>
+    <string_add name="_bx_market_txt_manage_subscriptions"><![CDATA[Управление подписками]]></string_add>
+    <string_add name="_bx_market_et_txt_name_unpaid"><![CDATA[Неоплаченная подписка в Маркете]]></string_add>
+    <string_add name="_bx_market_et_txt_subject_unpaid"><![CDATA[Оплатите подписку, чтобы восстановить лицензии в Маркете]]></string_add>
+    <string_add name="_bx_market_et_txt_body_unpaid"><![CDATA[{email_header}
+<p>Действие лицензий по неоплаченной подписке в Маркете приостановлено. Внесите оплату до {deadline}, чтобы восстановить доступ до удаления лицензий.</p>
+<p><a href="{subscriptions_url}">Управление подписками</a></p>
+{email_footer}]]></string_add>
+</resources>

@@ -26,47 +26,81 @@ class BxMarketCronPruning extends BxDolCron
 
     function processing()
     {
-        $CNF = &$this->_oModule->_oConfig->CNF;
-
         $oPayments = BxDolPayments::getInstance();
+        if (!$oPayments->isActive())
+            return;
 
-        $aLicenses = $this->_oModule->_oDb->getLicense(array('type' => 'expired'));
-        foreach($aLicenses as $aLicense) {
-            $aSubscription = $oPayments->getSubscriptionsInfo(array('subscription_id' => $aLicense['order']), true);
-            if(!empty($aSubscription) && is_array($aSubscription)) {
-                $aSubscription = array_shift($aSubscription);
+        $oDb = $this->_oModule->_oDb;
+        $iAfter = 0;
 
-                if($aSubscription['data']['status'] == 'active') {
-                    $this->_oModule->_oDb->updateLicense([
-                        'expired' => $aSubscription['data']['cperiod_end'] + 86400 * (int)getParam($CNF['OPTION_RECURRING_RESERVE'])
-                    ], ['id' => $aLicense['id']]);
-                    continue;
+        while ($aLicenses = $oDb->getDueLicenses($iAfter)) {
+            $aOrders = [];
+            foreach ($aLicenses as $aLicense) {
+                $iAfter = (int)$aLicense['id'];
+                $sOrder = $aLicense['order'];
+                if (!isset($aOrders[$sOrder])) {
+                    $aSubscriptions = $oPayments->getSubscriptionsInfo(['subscription_id' => $sOrder], true);
+                    $aOrders[$sOrder] = is_array($aSubscriptions) ? (reset($aSubscriptions) ?: []) : [];
                 }
-                else if(empty($aLicense['expired_notif'])) {
-                    $oPayments->sendSubscriptionExpirationLetters($aSubscription['pending_id'], $aLicense['order']);
-
-                    $this->_oModule->_oDb->updateLicense([
-                        'expired' => $aLicense['expired'] + 86400 * (int)getParam($CNF['OPTION_RECURRING_RESERVE']),
-                        'expired_notif' => time()
-                    ], ['id' => $aLicense['id']]);
-                    continue;
-                }
+                $this->reconcileLicense($aLicense, $aOrders[$sOrder]);
             }
-
-             /**
-             * @hooks
-             * @hookdef hook-bx_market-license_expire 'bx_market', 'license_expire' - hook on found expired license
-             * - $unit_name - equals `bx_market`
-             * - $action - equals `license_expire` 
-             * - $object_id - not used 
-             * - $sender_id - not used 
-             * - $extra_params - array of expired licenses
-             * @hook @ref hook-bx_market-license_expire
-             */
-            bx_alert($this->_oModule->getName(), 'license_expire', 0, false, $aLicense);
-            
-            $this->_oModule->_oDb->processExpiredLicense($aLicense);
         }
+    }
+
+    protected function reconcileLicense($aLicense, $aSubscription)
+    {
+        $oDb = $this->_oModule->_oDb;
+        $iBuyer = (int)$aLicense['profile_id'];
+        $aData = $aSubscription['data'] ?? [];
+        $sStatus = $aData['status'] ?? '';
+        $iNow = time();
+
+        // A failed provider lookup is not evidence of nonpayment or cancellation.
+        if ($aSubscription && (int)$aSubscription['client_id'] !== $iBuyer)
+            return;
+
+        $bRemote = $aSubscription['remote_lookup'] ?? (!empty($aSubscription['provider']) && $aSubscription['provider'] !== 'manual');
+        $bUnknownPayment = array_key_exists('payment_unpaid', $aData) && $aData['payment_unpaid'] === null;
+        if ($bRemote && (!$sStatus || $sStatus === 'unknown' || ($bUnknownPayment && $sStatus !== 'canceled')))
+            return;
+
+        if (!empty($aData['payment_unpaid'])) {
+            // The provider's new, unpaid period is not an extension of the last paid one.
+            $iEnd = (int)($aLicense['paid_until'] ?: ($aSubscription['date_next'] ?? 0));
+            if ($iEnd && $iEnd <= $iNow && !$aLicense['unpaid']) {
+                $this->_oModule->suspendSubscriptionLicenses($iBuyer, $aLicense['order'], $iEnd);
+                $aLicense = $oDb->getLicense(['type' => 'id', 'id' => $aLicense['id']]);
+                if (!$aLicense)
+                    return;
+            }
+        } elseif ($sStatus === 'active' && !empty($aData['cperiod_end']) && $aData['cperiod_end'] > $iNow) {
+            $iEnd = max((int)$aData['cperiod_end'], (int)$aLicense['paid_until']);
+            if ($iEnd > (int)$aLicense['paid_until'] || $aLicense['unpaid'])
+                $oDb->updateLicense(['paid_until' => $iEnd, 'expired' => $iEnd + $oDb->getLicenseReserve(), 'unpaid' => 0, 'expired_notif' => 0],
+                    ['id' => $aLicense['id'], 'expired' => $aLicense['expired'], 'unpaid' => $aLicense['unpaid']]);
+            return;
+        }
+
+        if ($sStatus === 'canceled' && !$aLicense['expired_notif'] && !$aLicense['unpaid'] && !empty($aSubscription['pending_id'])) {
+            if ($oDb->updateLicense(['expired_notif' => $iNow], ['id' => $aLicense['id'], 'expired' => $aLicense['expired'], 'expired_notif' => 0])) {
+                BxDolPayments::getInstance()->sendSubscriptionExpirationLetters($aSubscription['pending_id'], $aLicense['order']);
+            }
+        }
+
+        if ((int)$aLicense['expired'] > $iNow || !$oDb->processExpiredLicense($aLicense))
+            return;
+
+        /**
+         * @hooks
+         * @hookdef hook-bx_market-license_expire 'bx_market', 'license_expire' - hook on found expired license
+         * - $unit_name - equals `bx_market`
+         * - $action - equals `license_expire`
+         * - $object_id - not used
+         * - $sender_id - not used
+         * - $extra_params - array of expired licenses
+         * @hook @ref hook-bx_market-license_expire
+         */
+        bx_alert($this->_oModule->getName(), 'license_expire', 0, false, $aLicense);
     }
 }
 

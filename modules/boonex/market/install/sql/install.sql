@@ -73,9 +73,13 @@ CREATE TABLE IF NOT EXISTS `bx_market_licenses` (
   `expired` int(11) unsigned NOT NULL default '0',
   `expired_notif` int(11) unsigned NOT NULL default '0',
   `new` tinyint(1) NOT NULL default '1',
+  `paid_until` int(11) unsigned NOT NULL default '0',
+  `unpaid` int(11) unsigned NOT NULL default '0',
   PRIMARY KEY (`id`),
   KEY `product_id` (`product_id`, `profile_id`),
-  KEY `license` (`license`)
+  KEY `license` (`license`),
+  KEY `buyer_unpaid` (`profile_id`,`unpaid`),
+  KEY `renewal` (`type`,`paid_until`,`expired`)
 );
 
 CREATE TABLE IF NOT EXISTS `bx_market_licenses_deleted` (
@@ -91,6 +95,8 @@ CREATE TABLE IF NOT EXISTS `bx_market_licenses_deleted` (
   `expired` int(11) unsigned NOT NULL default '0',
   `expired_notif` int(11) unsigned NOT NULL default '0',
   `new` tinyint(1) NOT NULL default '1',
+  `paid_until` int(11) unsigned NOT NULL default '0',
+  `unpaid` int(11) unsigned NOT NULL default '0',
   `reason` varchar(16) NOT NULL default '',
   `deleted` int(11) unsigned NOT NULL default '0',
   PRIMARY KEY (`id`),
