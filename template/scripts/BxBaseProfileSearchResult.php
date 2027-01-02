@@ -14,6 +14,17 @@ class BxBaseProfileSearchResult extends BxTemplSearchResult
     protected $aUnitViews;
     protected $sUnitViewDefault;
 
+    protected string $sOwnFollowsJoin = '';
+
+    public function getJoins($bRenameMode = true)
+    {
+        $aJoins = parent::getJoins($bRenameMode);
+        if ($aJoins && $this->sOwnFollowsJoin !== '') {
+            $aJoins['join'] .= ' ' . $this->sOwnFollowsJoin;
+        }
+        return $aJoins;
+    }
+
     public function __construct($sMode = '', $aParams = [])
     {
         $this->_sMode = $sMode;
@@ -288,6 +299,14 @@ class BxBaseProfileSearchResult extends BxTemplSearchResult
 
         $sContentType = isset($aParams['type']) ? $aParams['type'] : BX_CONNECTIONS_CONTENT_TYPE_CONTENT;
         $isMutual = isset($aParams['mutual']) ? $aParams['mutual'] : false;
+        if ($oConnection instanceof BxDolConnectionSubscription && $sContentType === 'content' && empty($aParams['profile2'])) {
+            $this->sOwnFollowsJoin = $oConnection->getOwnFollowsJoin((int)$aParams['profile'], false);
+            if ($this->sOwnFollowsJoin !== '') {
+                $this->aCurrent['sorting'] = ['type' => 'last_connected', 'table' => 'c'];
+                return true;
+            }
+        }
+
         $aConnection = $oConnection->getConnectionsAsCondition($sContentType, 'id', (int)$aParams['profile'], (int)$aParams['profile2'], $isMutual);
 
         $this->aCurrent['restriction'] = array_merge($this->aCurrent['restriction'], $aConnection['restriction']);

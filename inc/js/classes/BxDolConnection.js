@@ -8,6 +8,7 @@
 
 function BxDolConnection(oOptions)
 {
+    this._privateToken = oOptions.privateToken;
     this._sSystem = oOptions.sSystem;
     this._iContentId = oOptions.iContentId; // profile or content ID to connect with
     this._sContentType = oOptions.sContentType; 
@@ -27,6 +28,9 @@ function BxDolConnection(oOptions)
 BxDolConnection.prototype.connect = function(oLink, sAction, iContentId, bConfirm) {
     const $this = this;
     const oData = this._getDefaultParams();
+    if (sAction === 'addPrivate' || sAction === 'removePrivate')
+        oData.token = this._privateToken;
+
     oData['act'] = sAction;
     oData['out'] = 'eval';
 

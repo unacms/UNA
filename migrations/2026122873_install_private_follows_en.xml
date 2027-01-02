@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_private_follows_setting"><![CDATA[Allow private follows]]></string_add>
+    <string_add name="_sys_private_follows_help"><![CDATA[Members can follow a profile privately in their feed. Private follows do not send notifications, appear in public lists or counts, or grant access to restricted posts. Turning this off stops new private follows.]]></string_add>
+    <string_add name="_sys_private_follows_add"><![CDATA[Follow privately]]></string_add>
+    <string_add name="_sys_private_follows_state"><![CDATA[Following privately]]></string_add>
+    <string_add name="_sys_private_follows_remove"><![CDATA[Stop following privately]]></string_add>
+</resources>

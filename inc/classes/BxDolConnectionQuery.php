@@ -25,6 +25,48 @@ class BxDolConnectionQuery extends BxDolDb
         $this->_sType = $aObject['type'];
     }
 
+    public function hasPrivateFollows(int $iViewer, int $iTarget = 0): bool
+    {
+        $sTarget = $iTarget ? $this->prepareAsString(' AND `content` = ?', $iTarget) : '';
+        return (bool)$this->getOne($this->prepare(
+            "SELECT 1 FROM `sys_profiles_conn_private_subscriptions` WHERE `initiator` = ? $sTarget LIMIT 1", $iViewer
+        ));
+    }
+
+    public function addPrivateFollow(int $iViewer, int $iTarget): bool
+    {
+        return (bool)$this->query($this->prepare(
+            "INSERT IGNORE INTO `sys_profiles_conn_private_subscriptions` (`initiator`, `content`, `added`)
+             SELECT ?, ?, ? FROM DUAL WHERE NOT EXISTS
+             (SELECT 1 FROM `sys_profiles_conn_subscriptions` WHERE `initiator` = ? AND `content` = ?)",
+            $iViewer, $iTarget, time(), $iViewer, $iTarget
+        ));
+    }
+
+    public function removePrivateFollow(int $iViewer, int $iTarget): bool
+    {
+        return (bool)$this->query($this->prepare(
+            "DELETE FROM `sys_profiles_conn_private_subscriptions` WHERE `initiator` = ? AND `content` = ?", $iViewer, $iTarget
+        ));
+    }
+
+    public function clearPrivateFollows(int $iProfile): void
+    {
+        $this->query($this->prepare(
+            "DELETE FROM `sys_profiles_conn_private_subscriptions` WHERE `initiator` = ? OR `content` = ?", $iProfile, $iProfile
+        ));
+    }
+
+    public function getOwnFollowsJoin(int $iViewer, bool $bGrid): string
+    {
+        $sProfiles = $bGrid ? 'p' : 'sys_profiles';
+        return $this->prepareAsString("INNER JOIN (
+            SELECT `content`, `added` FROM `sys_profiles_conn_subscriptions` WHERE `initiator` = ?
+            UNION ALL SELECT `content`, `added` FROM `sys_profiles_conn_private_subscriptions` WHERE `initiator` = ?
+        ) AS `c` ON `c`.`content` = `{$sProfiles}`.`id` AND `{$sProfiles}`.`status` = 'active' ", $iViewer, $iViewer);
+    }
+
+
     static public function getConnectionObject ($sObject)
     {
         $a = BxDolDb::getInstance()->fromCache('sys_objects_connection', 'getAllWithKey', "SELECT * FROM `sys_objects_connection`", 'object');
@@ -491,6 +533,14 @@ class BxDolConnectionQuery extends BxDolDb
         }
 
         $sQuery = $this->prepare("INSERT IGNORE INTO `" . $this->_sTable . "` SET `initiator` = :initiator, `content` = :content, `added` = :added" . $sMutualField);
+        // Check the opposite store as part of the write, including auto-follows.
+        if ($this->_sTable === 'sys_profiles_conn_subscriptions' && getParam('sys_private_follows') !== false) {
+            $sQuery = "INSERT IGNORE INTO `sys_profiles_conn_subscriptions` (`initiator`, `content`, `added`)
+                SELECT :initiator, :content, :added FROM DUAL WHERE NOT EXISTS
+                (SELECT 1 FROM `sys_profiles_conn_private_subscriptions` WHERE `initiator` = :viewer AND `content` = :target)";
+            $aBindings = ['viewer' => $iInitiator, 'target' => $iContent];
+        }
+
         if (!$this->query($sQuery, array_merge($aBindings, array('initiator' => $iInitiator, 'content' => $iContent, 'added' => time()))))
             return false;
 
@@ -553,6 +603,17 @@ class BxDolConnectionQuery extends BxDolDb
     {
         return $this->onModuleDeleteCustom ($sTable, $sFieldId, $sField);
     }
+
+    public function clearPrivateFollowsForModule(string $sModuleName): void
+    {
+        foreach (['initiator', 'content'] as $sField) {
+            $this->query($this->prepare(
+                "DELETE f FROM `sys_profiles_conn_private_subscriptions` f INNER JOIN `sys_profiles` p ON p.`id` = f.`{$sField}` WHERE p.`type` = ?",
+                $sModuleName
+            ));
+        }
+    }
+
 
     public function onModuleProfileDelete ($sModuleName, $sField = 'initiator')
     {

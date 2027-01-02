@@ -611,6 +611,7 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `info`, `value`, `ty
 (@iCategoryId, 'site_email_notify', '_adm_stg_cpt_option_site_email_notify', '_adm_stg_inf_option_site_email_notify', 'admin@example.com', 'digit', '', '', '', 4),
 (@iCategoryId, 'site_tour_home', '_adm_stg_cpt_option_site_tour_home', '_adm_stg_inf_option_site_tour_home', 'on', 'checkbox', '', '', '', 6),
 (@iCategoryId, 'site_tour_studio', '_adm_stg_cpt_option_site_tour_studio', '_adm_stg_inf_option_site_tour_studio', 'on', 'checkbox', '', '', '', 7),
+(@iCategoryId, 'sys_private_follows', '_sys_private_follows_setting', '_sys_private_follows_help', '', 'checkbox', '', '', '', 41),
 (@iCategoryId, 'sys_page_inplace_edit', '_adm_stg_cpt_option_sys_page_inplace_edit', '_adm_stg_inf_option_sys_page_inplace_edit', '', 'checkbox', '', '', '', 8),
 
 (@iCategoryId, 'sys_autoupdate', '_adm_stg_cpt_option_sys_autoupdate', '_adm_stg_inf_option_sys_autoupdate', 'on', 'checkbox', '', '', '', 10),
@@ -6543,6 +6544,15 @@ CREATE TABLE IF NOT EXISTS `sys_profiles_conn_subscriptions` (
   `added` int(10) unsigned NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `initiator` (`initiator`,`content`),
+  KEY `content` (`content`)
+);
+
+DROP TABLE IF EXISTS `sys_profiles_conn_private_subscriptions`;
+CREATE TABLE IF NOT EXISTS `sys_profiles_conn_private_subscriptions` (
+  `initiator` int(11) NOT NULL,
+  `content` int(11) NOT NULL,
+  `added` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`initiator`,`content`),
   KEY `content` (`content`)
 );
 

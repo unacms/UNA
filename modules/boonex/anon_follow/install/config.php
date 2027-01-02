@@ -16,13 +16,14 @@ $aConfig = array(
     'type' => BX_DOL_MODULE_TYPE_MODULE,
     'name' => 'bx_anon_follow',
     'title' => 'Guest follow',
-    'note' => 'Anonymous follow, follow without signing in',
-    'version' => '9.0.0',
+    'note' => 'Replaced by private follows for signed-in members in the system settings.',
+    'version' => '9.0.2.DEV',
+    'deprecated' => array('replaced_by' => 'system'),
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '9.0.x'
+        '15.0.x'
     ),
 
     /**

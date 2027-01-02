@@ -28,6 +28,11 @@ class BxDolConnectionBan extends BxDolConnection
                 'module' => !empty($aParams['module']) ? $aParams['module'] : BxDolProfile::getInstance($iInitiator)->getModule(),
             ]);
 
+        if ($bResult && getParam('sys_private_follows') !== false) {
+            $this->_oQuery->removePrivateFollow($iInitiator, $iContent);
+            $this->_oQuery->removePrivateFollow($iContent, $iInitiator);
+        }
+
         return $bResult;
     }
 }
