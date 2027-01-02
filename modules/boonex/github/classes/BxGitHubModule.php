@@ -78,7 +78,7 @@ class BxGitHubModule extends BxBaseModGeneralModule
         if(!$iProfileId)
             return [];
 
-        return $this->_oDb->getApps(['sample' => 'profile_id', 'profile_id' => $iProfileId]);
+        return $this->_oDb->getAppChoices($iProfileId);
     }
 
     public function serviceRefreshAccessToken($iAppId, $iProfileId = 0)
@@ -92,15 +92,20 @@ class BxGitHubModule extends BxBaseModGeneralModule
         return $this->refreshAccessToken($iProfileId, $iAppId);
     }
 
-    public function serviceGetBlockAuthorize($iAppId, $iProfileId = 0)
+    public function serviceGetBlockAuthorize($iAppId = 0, $iProfileId = 0)
     {
-        if(!$this->_oConfig->isAuthorizeByApp())
-            return '';
+        $iViewer = bx_get_logged_profile_id();
+        if(!$this->_oConfig->isAuthorizeByApp() || !$iAppId || !$iViewer)
+            return $this->_bIsApi ? [] : '';
 
-        if(!$iProfileId && !($iProfileId = $this->_iLoggedId))
-            return '';
+        if(!$iProfileId || $this->_bIsApi || !$this->_isAdministrator())
+            $iProfileId = $iViewer;
 
-        return $this->_oTemplate->getBlockAuthorize($iAppId, $iProfileId);
+        $sContent = $this->_oTemplate->getBlockAuthorize($iAppId, $iProfileId);
+        if(!$this->_bIsApi)
+            return $sContent;
+
+        return $sContent ? [bx_api_get_block('html', ['content' => $sContent])] : [];
     }
 
     public function serviceGetBlockApps($iProfileId = 0)
@@ -156,6 +161,14 @@ class BxGitHubModule extends BxBaseModGeneralModule
 
     public function serviceGetBlockSettings($iProfileId = 0)
     {
+        if($this->_bIsApi) {
+            $iViewer = bx_get_logged_profile_id();
+            if(!$iViewer)
+                return [];
+
+            return [bx_api_get_block('html', ['content' => $this->_oTemplate->getConnectionStatus($iViewer)])];
+        }
+
         if(!$iProfileId || ($iProfileId != $this->_iLoggedId && !$this->_isAdministrator()))
             $iProfileId = $this->_iLoggedId;
 

@@ -67,7 +67,7 @@ class BxTasksDb extends BxBaseModTextDb
             'id' => $iId
         ]);
 
-        return $aContext && is_array($aContext) ? $aContext : false;
+        return !empty($aContext['gh_username']) && !empty($aContext['gh_repository']) ? $aContext : false;
     }
 
     public function getLists ($iContextId = 0)
