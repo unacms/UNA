@@ -38,6 +38,7 @@ To install and run the UNA platform, you'll need a web-hosting server or you can
 
 - [UNACMS.COM - Official Website](https://unacms.com)
 - [Documentation](https://unacms.com/wiki/Introduction)
+- [Change or hide gender options in Studio](docs/profile-gender-options.md)
 - [Discussions](https://unacms.com/page/discussions-home)
 - [Contact Team](https://unacms.com/page/contact)
 - [Installation](https://unacms.com/wiki/Installation)
