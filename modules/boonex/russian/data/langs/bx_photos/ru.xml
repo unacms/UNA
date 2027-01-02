@@ -161,6 +161,10 @@
     <string name="_bx_photos_page_block_title_popular_entries_view_showcase"><![CDATA[Популярные фото]]></string>
     <string name="_bx_photos_page_block_title_sys_featured_entries_view_showcase"><![CDATA[Продвинутые фото (Витринный просмотр)]]></string>
     <string name="_bx_photos_page_block_title_featured_entries_view_showcase"><![CDATA[Продвинутые фото]]></string>
+    <string name="_bx_photos_panorama_close"><![CDATA[Показать обычное фото]]></string>
+    <string name="_bx_photos_panorama_help"><![CDATA[Перетаскивайте фото или нажимайте клавиши со стрелками для обзора. Нажмите Esc, чтобы вернуться к обычному фото.]]></string>
+    <string name="_bx_photos_panorama_open"><![CDATA[Открыть как панораму 360°]]></string>
+    <string name="_bx_photos_panorama_unavailable"><![CDATA[Здесь нельзя показать это фото в формате 360°.]]></string>
 
     <string name="_bx_photos_menu_set_title_view_entry"><![CDATA[Фото - Действия]]></string>
     <string name="_bx_photos_menu_title_view_entry"><![CDATA[Фото - Действия]]></string>

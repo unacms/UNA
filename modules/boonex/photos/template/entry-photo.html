@@ -1,7 +1,16 @@
 <div class="bx-content-description-before">__content_description_before__</div>
 <div class="bx-content-description">
     <div class="bx-photos-entity-photo bx-def-align-center">
-        <img class="bx-def-border-radius-block" src="__entry_photo__" title="__entry_title_attr__" />
+        <bx-photo-panorama class="relative inline-block max-w-full align-middle">
+            <img class="bx-def-border-radius-block" src="__entry_photo__" alt="__entry_title_attr__" />
+            <canvas hidden class="absolute inset-0 w-full h-full bx-def-border-radius-block" tabindex="0"
+                aria-label="__entry_title_attr__" aria-description="<bx_text_attribute:_bx_photos_panorama_help />"></canvas>
+            <div hidden class="absolute bottom-2 right-2">
+                <button type="button" class="bx-btn bx-btn-primary" aria-expanded="false"
+                    data-close="<bx_text_attribute:_bx_photos_panorama_close />"><bx_text:_bx_photos_panorama_open /></button>
+            </div>
+            <span hidden role="status" class="bx-def-font-small"><bx_text:_bx_photos_panorama_unavailable /></span>
+        </bx-photo-panorama>
     </div>
     <div class="bx-base-text-entity-content bx-def-constraint-list bx-def-constraint-pre bx-def-constraint-object bx-def-constraint-iframe bx-def-constraint-img bx-def-vanilla-html max-w-none">
         <div class="bx-base-text-title-bages">

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_photos_panorama_open"><![CDATA[View as a 360° photo]]></string_add>
+    <string_add name="_bx_photos_panorama_close"><![CDATA[Show flat photo]]></string_add>
+    <string_add name="_bx_photos_panorama_help"><![CDATA[Drag or use the arrow keys to look around. Press Escape to return to the flat photo.]]></string_add>
+    <string_add name="_bx_photos_panorama_unavailable"><![CDATA[This photo can’t be displayed in 360° here.]]></string_add>
+</resources>

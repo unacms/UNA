@@ -52,6 +52,9 @@ class BxPhotosTemplate extends BxBaseModTextTemplate
                 'image' => bx_api_get_image($CNF['OBJECT_STORAGE'], $iImage)
             ]);
         
+        if (!$bAsArray)
+            $this->addJs(['panorama.js']);
+
         $aTmplVars = array_merge($aTmplVars, array(
             'content_description_before' => '',
             'entry_photo' => $sImage,
