@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Edit mode of pages (sys_page_inplace_edit): an operator edits a text, HTML or raw block where it is, on the site
@@ -939,6 +940,113 @@ class PageInplaceEditTest extends BxDolIntegrationTestCase
         $this->bxLoginAsUser();
         $this->assertSame(1, $oService->serviceGetInplaceText('home', json_encode($aTarget))['code'], 'A member gets nothing.');
         $this->assertSame(1, $oPage->saveInplaceOrderAPI(['t' => 'menu', 'n' => 'sys_footer', 'items' => [$sA, $sB]])['code']);
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testLanguageBlockRequiresARowChangeOnlyForNewBindings(bool $bDeleted): void
+    {
+        $this->bxLoginAsAdmin();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+        $sBody = $this->_addKey('Original body');
+        $iBlock = $this->_addBlock('lang', $sBody);
+        $aBlock = ['id' => $iBlock, 'title' => '', 'content' => $sBody];
+        $oForm = new BxTemplStudioFormView([
+            'form_attrs' => ['id' => 'adm-bp-block-edit', 'method' => 'post'],
+            'params' => ['db' => ['table' => 'sys_pages_blocks', 'key' => 'id', 'uri' => '', 'uri_title' => '', 'submit_name' => 'do_submit']],
+            'inputs' => [
+                'title' => ['name' => 'title', 'type' => 'text_translatable', 'value' => '', 'db' => ['pass' => 'Xss']],
+                'content' => ['name' => 'content', 'type' => 'textarea_translatable', 'value' => $sBody, 'db' => ['pass' => 'XssHtml']],
+            ],
+        ]);
+        if ($bDeleted) {
+            $oStatement = $this->_oPdo->prepare('DELETE FROM sys_pages_blocks WHERE id = :id');
+            $oStatement->execute(['id' => $iBlock]);
+        }
+
+        $aPost = $_POST;
+        try {
+            $_POST = ['title-' . $sLang => $bDeleted ? 'Deleted title' : '', 'content' => $sBody, 'content-' . $sLang => 'New body'];
+            $mResult = $oForm->updateBuilderItem($aBlock);
+            $aLabels = BxDolDb::getInstance()->getColumn("SELECT `Key` FROM sys_localization_keys WHERE `Key` LIKE :pattern", [
+                'pattern' => '_sys_builder_label_' . $iBlock . '_%',
+            ]);
+            $this->_aKeys = array_merge($this->_aKeys, $aLabels);
+            $this->assertSame($bDeleted ? false : 1, $mResult);
+            $this->assertSame([], $aLabels);
+            $this->assertSame($bDeleted ? 'Original body' : 'New body', $this->_string($sBody));
+        } finally {
+            $_POST = $aPost;
+        }
+    }
+
+    public function testStudioBlockEditPreservesTheSharedMenuLabel(): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+        $sKey = $this->_addKey('Shared title');
+        $iBlock = $this->_addBlock('raw', 'Body', self::PAGE, 1, $sKey);
+        $this->_addMenuItem('sys_footer', uniqid('test_caption_'), $sKey, '');
+
+        $aResult = $oPage->getInplaceStudioFormAPI('block', ['i' => (string)$iBlock], ['title-' . $sLang => 'Only this block']);
+        $this->assertSame(['code' => 0, 'saved' => true], $aResult);
+        $sNew = $this->_aKeys[] = $this->_blockTitle($iBlock);
+        $this->assertNotSame($sKey, $sNew);
+        $this->assertSame('Only this block', $this->_string($sNew));
+        $this->assertSame('Shared title', $this->_string($sKey));
+    }
+
+    #[TestWith(['text', 'caption'])]
+    #[TestWith(['button', 'value'])]
+    #[TestWith(['reset', 'value'])]
+    #[TestWith(['submit', 'value'])]
+    public function testStudioFormFieldEditKeepsTheOriginalCaption(string $sType, string $sLabel): void
+    {
+        setParam('sys_page_inplace_edit', 'on');
+        $this->bxLoginAsAdmin();
+        $_GET['api'] = 1;
+        $oPage = $this->_page();
+        $sLang = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+        $aInput = BxDolFormQuery::getInputByName('sys_login', $sType === 'text' ? 'ID' : 'login');
+        $aInput['type'] = $sType;
+        if ($sLabel === 'value') {
+            $aInput['value'] = $this->_addKey('Shared button');
+            $this->_addMenuItem('sys_footer', uniqid('test_button_'), $aInput['value'], '');
+        } else {
+            $aInput['value'] = $this->_addKey('Literal default');
+        }
+        $sOriginal = $this->_string($aInput[$sLabel]);
+        $this->assertNotEmpty($sOriginal);
+        unset($aInput['id']);
+        $sName = $aInput['name'] = uniqid('test_label_');
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `sys_form_inputs` SET " . $oDb->arrayToSQL($aInput));
+        $iInput = (int)$oDb->lastId();
+
+        try {
+            $oDb->query("INSERT INTO `sys_form_display_inputs` SET `display_name`='sys_login', `input_name`=:name, `order`=999", ['name' => $sName]);
+            $oLanguage = BxDolStudioLanguagesUtils::getInstance();
+            $this->assertEmpty($oLanguage->getOwnBuilderLabels([$aInput['value']]), 'A shared button has two bindings. A literal default has none.');
+            $aResult = $oPage->getInplaceStudioFormAPI('field', ['d' => 'sys_login', 'i' => (string)$iInput], [$sLabel . '-' . $sLang => 'Another caption']);
+            $this->assertSame(['code' => 0, 'saved' => true], $aResult);
+            $aSaved = BxDolFormQuery::getInputByName('sys_login', $sName);
+            $this->assertNotSame($aInput[$sLabel], $aSaved[$sLabel]);
+            $this->assertSame('Another caption', $this->_string($aSaved[$sLabel]));
+            $this->assertSame([$aSaved[$sLabel]], $oLanguage->getOwnBuilderLabels([$aSaved[$sLabel]]));
+            $this->assertSame($sOriginal, $this->_string($aInput[$sLabel]));
+            $this->assertSame($aInput['caption_system'], $aSaved['caption_system']);
+            if ($sType === 'text') {
+                $this->assertSame($aInput['value'], $aSaved['value']);
+            }
+        } finally {
+            $aRow = BxDolFormQuery::getInputByName('sys_login', $sName);
+            $oDb->query("DELETE FROM `sys_form_display_inputs` WHERE `display_name`='sys_login' AND `input_name`=:name", ['name' => $sName]);
+            $oDb->query("DELETE FROM `sys_form_inputs` WHERE `id`=:id", ['id' => $iInput]);
+            BxDolStudioLanguagesUtils::getInstance()->removeBuilderLabels('sys_form_inputs', [$aRow]);
+        }
     }
 
     public function testAStudioWindowKeepsTheTextsOfLanguagesTheAppsDidNotSend(): void

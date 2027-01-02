@@ -53,9 +53,7 @@ class BxDolStudioNavigationItems extends BxTemplStudioGrid
         if((int)$this->_delete($aItem['id']) <= 0)
             return false;
 
-        $oLanguage = BxDolStudioLanguagesUtils::getInstance();
-        $oLanguage->deleteLanguageString($aItem['title_system']);
-        $oLanguage->deleteLanguageString($aItem['title']);
+        BxDolStudioLanguagesUtils::getInstance()->removeBuilderLabels('sys_menu_items', [$aItem]);
 
         return true;
     }

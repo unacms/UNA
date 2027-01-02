@@ -14,6 +14,36 @@ class BxDolStudioLanguagesUtilsQuery extends BxDolLanguagesQuery
         parent::__construct();
     }
 
+    // Count bindings, not rows. A title and tooltip in one item can use the same key.
+    public function getCustomBuilderLabels($aKeys, $iUses)
+    {
+        $aCounts = [];
+        $aReferences = BxDolStudioLanguagesUtils::BUILDER_LABELS;
+        $aReferences['sys_objects_page'] = ['title', 'title_system', 'cover_title', 'meta_title', 'meta_description'];
+        $aReferences['sys_pages_blocks'][] = 'title_system';
+
+        foreach ($aReferences as $sTable => $aFields) {
+            $aMatches = [];
+            foreach ($aFields as $sField) {
+                if ($sField === 'value') {
+                    $sTypes = $this->implode_escape(BxDolStudioLanguagesUtils::BUTTON_TYPES);
+                    $aMatches[] = "(`type` IN ($sTypes) AND `value` = `k`.`Key`)";
+                } else {
+                    $aMatches[] = "(`$sField` = `k`.`Key`)";
+                }
+            }
+            if ($sTable === 'sys_pages_blocks') {
+                $aMatches[] = "(`type` = 'lang' AND `content` = `k`.`Key`)";
+            }
+            $aCounts[] = "(SELECT COALESCE(SUM(" . implode(' + ', $aMatches) . "), 0) FROM `$sTable`)";
+        }
+        return $this->getColumn("SELECT `k`.`Key` FROM `sys_localization_keys` AS `k`
+            WHERE `k`.`IDCategory` = :category AND `k`.`Key` IN (" . $this->implode_escape($aKeys) . ")
+            AND " . implode(' + ', $aCounts) . " = :uses", [
+            'category' => BX_DOL_LANGUAGE_CATEGORY_CUSTOM, 'uses' => (int)$iUses
+        ]);
+    }
+
     function deleteLanguage($iId = 0)
     {
         $iId = (int)$iId;

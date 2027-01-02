@@ -154,7 +154,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
             if($sTarget === false && !in_array($aItem['target'], array('', '_blank')))
                 unset($oForm->aInputs['target']);
 
-            if($oForm->update($aItem['id']) !== false) {
+            if($oForm->updateBuilderItem($aItem) !== false) {
                 $this->onMenuItemsChanged();
                 $aRes = array('grid' => $this->getCode(false), 'blink' => $aItem['id']);
             } else {
