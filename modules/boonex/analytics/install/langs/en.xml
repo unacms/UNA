@@ -5,13 +5,15 @@
 	<string name="_bx_analytics_adm_stg_cpt_vitals_retention_days"><![CDATA[Keep performance data, days]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_sample"><![CDATA[Page loads measured, %]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Keep pages bots request, days (0 = as long as other data)]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_bot_retention_days"><![CDATA[Keep daily bot totals, days (0 = as long as other data)]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_content"><![CDATA[Content reports]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_general"><![CDATA[Analytics]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_health"><![CDATA[Health]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_privacy"><![CDATA[Privacy and data]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_system"><![CDATA[System]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_tracking"><![CDATA[Tracking]]></string>
-	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Older pages are deleted every hour. Daily totals of bots are kept as long as other data. It can be shorter than the retention of other data, never longer.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Older page records are deleted every hour. Use a shorter period than daily bot totals, or 0 to keep both for the same time.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_retention_days"><![CDATA[Use a shorter period to delete old bot totals and page records sooner. The general retention period is the upper limit.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_errors_ignore"><![CDATA[Error messages not to record, one per line. * stands for any characters, and case does not matter.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_ips"><![CDATA[Addresses or CIDR ranges, separated by commas or spaces.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_levels"><![CDATA[For example, administrators, so your own visits don't count.]]></string>
@@ -495,6 +497,13 @@
 	<string name="_bx_analytics_txt_setup_alerts"><![CDATA[Recorded from these alerts and from new content of every content module:]]></string>
 	<string name="_bx_analytics_txt_setup_api"><![CDATA[Any other client sends hits as JSON to the collect service with an API key (Studio > API). The payload is described in BxAnalyticsCollector.]]></string>
 	<string name="_bx_analytics_txt_setup_app_version"><![CDATA[Latest app version]]></string>
+	<string name="_bx_analytics_txt_setup_bot_confirm"><![CDATA[Permanently delete daily bot totals and page records before {0} (UTC)? Today’s data and visitor analytics will stay. Keep this tab open until cleanup finishes.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_data"><![CDATA[Bot data]]></string>
+	<string name="_bx_analytics_txt_setup_bot_done"><![CDATA[Cleanup complete. Rows deleted: {0}.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_progress"><![CDATA[Deleting past bot data…]]></string>
+	<string name="_bx_analytics_txt_setup_bot_purge"><![CDATA[Delete past bot data]]></string>
+	<string name="_bx_analytics_txt_setup_bot_retry"><![CDATA[Cleanup stopped. Reload this page and try again.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_storage"><![CDATA[Estimated rows in daily totals and page records combined: {0}. Allocated storage including indexes: {1} MiB. Database estimates can lag behind deletions, and space may be reused.]]></string>
 	<string name="_bx_analytics_txt_setup_check"><![CDATA[Check this browser]]></string>
 	<string name="_bx_analytics_txt_setup_check_hint"><![CDATA[See whether your own visits to the site are recorded, and what the server sees of this browser. The check stores nothing.]]></string>
 	<string name="_bx_analytics_txt_setup_check_title"><![CDATA[Check this browser]]></string>

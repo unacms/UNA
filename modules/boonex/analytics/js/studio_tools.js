@@ -30,11 +30,17 @@ function BxAnalyticsStudioTools(oOptions) {
 BxAnalyticsStudioTools.prototype.init = function () {
     var $this = this;
 
-    document.addEventListener('click', function (oEvent) {
+    document.addEventListener('click', async function (oEvent) {
         var oTarget;
 
         if ((oTarget = oEvent.target.closest('[data-bx-analytics-copy]'))) {
             $this.copy(oTarget);
+            return;
+        }
+
+        oTarget = oEvent.target.closest('[data-bx-analytics-purge]');
+        if (oTarget) {
+            await $this.purgeBots(oTarget);
             return;
         }
 
@@ -348,6 +354,37 @@ BxAnalyticsStudioTools.prototype.runSetup = function (oButton) {
             oButton.disabled = false;
         })
         .catch(function () {}); // nothing is left to fail: the catch above reports errors
+};
+
+// One request at a time. Closing the tab stops the job between batches.
+BxAnalyticsStudioTools.prototype.purgeBots = async function (oButton) {
+    if (oButton.disabled || !window.confirm(oButton.dataset.confirm))
+        return;
+
+    var oResult = oButton.closest('.bx-analytics-setup').querySelector('[data-bx-analytics-purge-result]');
+    var oData = new FormData();
+    oData.set('csrf_token', oButton.dataset.bxAnalyticsCsrf);
+    oData.set('before', oButton.dataset.bxAnalyticsPurge);
+    oButton.disabled = true;
+    oResult.textContent = oButton.dataset.progress;
+
+    try {
+        var iDeleted = 0;
+        var oBatch;
+        do {
+            oBatch = await this.post('purge_bots', oData);
+            if (!oBatch.ok) {
+                oResult.textContent = oBatch.error || oButton.dataset.retry;
+                return;
+            }
+            iDeleted += oBatch.deleted;
+        } while (oBatch.more && oButton.isConnected);
+        oResult.textContent = oButton.dataset.done.replace('%count%', iDeleted);
+    } catch {
+        oResult.textContent = oButton.dataset.retry;
+    } finally {
+        oButton.disabled = false;
+    }
 };
 
 BxAnalyticsStudioTools.prototype.post = function (sAction, oData) {

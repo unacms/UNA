@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_analytics_adm_stg_cpt_bot_retention_days"><![CDATA[Keep daily bot totals, days (0 = as long as other data)]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_bot_retention_days"><![CDATA[Use a shorter period to delete old bot totals and page records sooner. The general retention period is the upper limit.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_data"><![CDATA[Bot data]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_storage"><![CDATA[Estimated rows in daily totals and page records combined: {0}. Allocated storage including indexes: {1} MiB. Database estimates can lag behind deletions, and space may be reused.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_purge"><![CDATA[Delete past bot data]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_confirm"><![CDATA[Permanently delete daily bot totals and page records before {0} (UTC)? Today’s data and visitor analytics will stay. Keep this tab open until cleanup finishes.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_progress"><![CDATA[Deleting past bot data…]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_done"><![CDATA[Cleanup complete. Rows deleted: {0}.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_retry"><![CDATA[Cleanup stopped. Reload this page and try again.]]></string_add>
+    <string_upd name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Older page records are deleted every hour. Use a shorter period than daily bot totals, or 0 to keep both for the same time.]]></string_upd>
+</resources>

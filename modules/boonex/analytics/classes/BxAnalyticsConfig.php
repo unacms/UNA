@@ -362,13 +362,24 @@ class BxAnalyticsConfig extends BxBaseModGeneralConfig
     }
 
     /**
-     * Pages bots request are kept for this many days: 0 is as long as the rest, never longer.
+     * Zero inherits the site's retention. A shorter period also caps page history.
+     */
+    public function getBotRetentionDays()
+    {
+        $iDays = (int)getParam('bx_analytics_bot_retention_days');
+
+        return $iDays > 0 ? min($this->getRetentionDays(), $iDays) : $this->getRetentionDays();
+    }
+
+    /**
+     * Pages cannot outlive the daily totals.
      */
     public function getBotPagesRetentionDays()
     {
         $iDays = (int)getParam('bx_analytics_bot_pages_retention_days');
+        $iTotals = $this->getBotRetentionDays();
 
-        return $iDays > 0 ? min($this->getRetentionDays(), $iDays) : $this->getRetentionDays();
+        return $iDays > 0 ? min($iTotals, $iDays) : $iTotals;
     }
 
     /**

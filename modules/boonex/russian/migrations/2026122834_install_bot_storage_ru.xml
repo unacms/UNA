@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Analytics">
+    <string_add name="_bx_analytics_adm_stg_cpt_bot_retention_days"><![CDATA[Хранить дневные итоги по ботам, дней (0 = как остальные данные)]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_bot_retention_days"><![CDATA[Задайте меньший срок, чтобы раньше удалять старые итоги и записи о страницах ботов. Максимум ограничен общим сроком хранения.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_data"><![CDATA[Данные ботов]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_storage"><![CDATA[Примерное число строк в дневных итогах и записях о страницах вместе: {0}. Выделено с учётом индексов: {1} МиБ. Оценки могут обновляться с задержкой после удаления, а место использоваться повторно.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_purge"><![CDATA[Удалить прошлые данные ботов]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_confirm"><![CDATA[Удалить безвозвратно дневные итоги по ботам и записи о страницах до {0} (UTC)? Данные за сегодня и статистика посетителей сохранятся. Оставьте вкладку открытой до завершения очистки.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_progress"><![CDATA[Удаление прошлых данных ботов…]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_done"><![CDATA[Очистка завершена. Удалено строк: {0}.]]></string_add>
+    <string_add name="_bx_analytics_txt_setup_bot_retry"><![CDATA[Очистка остановлена. Обновите страницу и повторите попытку.]]></string_add>
+    <string_upd name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Более старые записи о страницах удаляются каждый час. Задайте меньший срок, чем для дневных итогов по ботам, или 0 для одинакового срока.]]></string_upd>
+</resources>

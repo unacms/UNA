@@ -5,13 +5,15 @@
 	<string name="_bx_analytics_adm_stg_cpt_vitals_retention_days"><![CDATA[Хранить данные о производительности, дней]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_vitals_sample"><![CDATA[Доля измеряемых загрузок, %]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_bot_pages_retention_days"><![CDATA[Хранить страницы, запрошенные ботами, дней (0 = как остальные данные)]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_bot_retention_days"><![CDATA[Хранить дневные итоги по ботам, дней (0 = как остальные данные)]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_content"><![CDATA[Отчёты по контенту]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_general"><![CDATA[Аналитика]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_health"><![CDATA[Здоровье]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_privacy"><![CDATA[Приватность и данные]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_system"><![CDATA[Системные]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_category_tracking"><![CDATA[Сбор данных]]></string>
-	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Более старые страницы удаляются каждый час. Дневные итоги по ботам хранятся как остальные данные. Срок может быть короче срока хранения остальных данных, но не длиннее.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_pages_retention_days"><![CDATA[Более старые записи о страницах удаляются каждый час. Задайте меньший срок, чем для дневных итогов по ботам, или 0 для одинакового срока.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_bot_retention_days"><![CDATA[Задайте меньший срок, чтобы раньше удалять старые итоги и записи о страницах ботов. Максимум ограничен общим сроком хранения.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_errors_ignore"><![CDATA[Сообщения об ошибках, которые не нужно записывать, по одному в строке. * означает любые символы, регистр не важен.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_ips"><![CDATA[Адреса или диапазоны CIDR через запятую или пробел.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_exclude_levels"><![CDATA[Например, администраторов, чтобы не учитывать собственные посещения.]]></string>
@@ -492,6 +494,13 @@
 	<string name="_bx_analytics_txt_setup_alerts"><![CDATA[Записываются по этим событиям системы и по новому контенту каждого контентного модуля:]]></string>
 	<string name="_bx_analytics_txt_setup_api"><![CDATA[Любой другой клиент отправляет обращения в формате JSON в сервис collect с ключом API (Студия > API). Формат описан в BxAnalyticsCollector.]]></string>
 	<string name="_bx_analytics_txt_setup_app_version"><![CDATA[Последняя версия приложения]]></string>
+	<string name="_bx_analytics_txt_setup_bot_confirm"><![CDATA[Удалить безвозвратно дневные итоги по ботам и записи о страницах до {0} (UTC)? Данные за сегодня и статистика посетителей сохранятся. Оставьте вкладку открытой до завершения очистки.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_data"><![CDATA[Данные ботов]]></string>
+	<string name="_bx_analytics_txt_setup_bot_done"><![CDATA[Очистка завершена. Удалено строк: {0}.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_progress"><![CDATA[Удаление прошлых данных ботов…]]></string>
+	<string name="_bx_analytics_txt_setup_bot_purge"><![CDATA[Удалить прошлые данные ботов]]></string>
+	<string name="_bx_analytics_txt_setup_bot_retry"><![CDATA[Очистка остановлена. Обновите страницу и повторите попытку.]]></string>
+	<string name="_bx_analytics_txt_setup_bot_storage"><![CDATA[Примерное число строк в дневных итогах и записях о страницах вместе: {0}. Выделено с учётом индексов: {1} МиБ. Оценки могут обновляться с задержкой после удаления, а место использоваться повторно.]]></string>
 	<string name="_bx_analytics_txt_setup_check"><![CDATA[Проверить этот браузер]]></string>
 	<string name="_bx_analytics_txt_setup_check_hint"><![CDATA[Узнайте, записываются ли ваши посещения сайта и что сервер видит об этом браузере. Проверка ничего не сохраняет.]]></string>
 	<string name="_bx_analytics_txt_setup_check_title"><![CDATA[Проверка этого браузера]]></string>
