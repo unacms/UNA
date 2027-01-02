@@ -1,0 +1,24 @@
+<fieldset class="bx-assessments-form">
+    <legend class="bx-def-font-semibold">__label__</legend>
+    <label for="prompt-__uid__-__i__"><bx_text:_bx_assessments_prompt />
+        <input class="bx-form-input-text" id="prompt-__uid__-__i__" type="text" name="questions[__i__][prompt]" maxlength="500" value="__prompt__" required>
+    </label>
+    <label for="weight-__uid__-__i__"><bx_text:_bx_assessments_weight />
+        <input class="bx-form-input-text" id="weight-__uid__-__i__" type="number" name="questions[__i__][weight]" min="1" max="5" value="__weight__" required>
+    </label>
+    <label for="type-__uid__-__i__"><bx_text:_bx_assessments_type />
+        <select id="type-__uid__-__i__" name="questions[__i__][type]" class="bx-form-input-select">
+            <option value="written"><bx_text:_bx_assessments_written /></option>
+            <option value="choice" __choice__><bx_text:_bx_assessments_choice /></option>
+        </select>
+    </label>
+    <div class="bx-assessments-options bx-assessments-form">
+        <div class="bx-def-font-small"><bx_text:_bx_assessments_options /></div>
+        <bx_repeat:options>
+            <div class="bx-assessments-actions">
+                <input type="checkbox" name="questions[__i__][correct][]" value="__k__" aria-label="__correct__" __checked__>
+                <input type="text" name="questions[__i__][options][]" maxlength="160" value="__text__" aria-label="__option__" placeholder="__option__" class="bx-form-input-text">
+            </div>
+        </bx_repeat:options>
+    </div>
+</fieldset>

@@ -1,0 +1,18 @@
+<form method="get" class="bx-assessments-form">
+    <bx_if:plain><input type="hidden" name="i" value="assessments"></bx_if:plain>
+    <input type="hidden" name="show" value="new">
+    <label for="audience-__uid__"><bx_text:_bx_assessments_audience />
+        <select class="bx-form-input-select" id="audience-__uid__" name="audience">
+            <option value="public"><bx_text:_bx_assessments_everyone /></option>
+            <option value="student"><bx_text:_bx_assessments_student /></option>
+            <option value="course"><bx_text:_bx_assessments_course /></option>
+        </select>
+    </label>
+    <label for="target-__uid__"><bx_text:_bx_assessments_search />
+        <input type="text" class="bx-form-input-text" id="target-__uid__" name="term" maxlength="80">
+    </label>
+    <label for="count-__uid__"><bx_text:_bx_assessments_count />
+        <input type="number" class="bx-form-input-text" id="count-__uid__" name="count" min="1" max="__max__" value="1" required>
+    </label>
+    <button type="submit" class="bx-btn"><bx_text:_bx_assessments_continue /></button>
+</form>
