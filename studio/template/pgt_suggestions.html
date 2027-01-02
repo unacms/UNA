@@ -1,0 +1,23 @@
+<div class="flex flex-col gap-4 min-w-0">
+    <bx_if:message><p role="status">__message__</p></bx_if:message>
+    <bx_if:empty><p><bx_text:_adm_pgt_suggestions_empty /></p></bx_if:empty>
+    <bx_repeat:suggestions>
+        <form method="post" action="__action__" class="flex flex-col gap-2 break-words border-b pb-4">
+            <input type="hidden" name="csrf_token" value="__token__" />
+            <input type="hidden" name="suggestion_id" value="__id__" />
+            <strong>__language__ · <bdi>__name__</bdi></strong>
+            <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_original /></span> <bdi class="whitespace-pre-wrap">__original__</bdi></div>
+            <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_current /></span> <bdi class="whitespace-pre-wrap">__current__</bdi></div>
+            <div class="flex flex-col gap-1"><span class="bx-def-font-small bx-def-font-grayed"><bx_text:_sys_translation_proposed /></span> <bdi class="whitespace-pre-wrap">__proposed__</bdi></div>
+            <bx_if:stale><p><bx_text:_adm_pgt_suggestions_stale /></p></bx_if:stale>
+            <div class="flex flex-wrap gap-2">
+                <bx_if:publish><button class="bx-btn bx-btn-primary" type="submit" name="decision" value="publish"><bx_text:_adm_pgt_suggestions_approve /></button></bx_if:publish>
+                <button class="bx-btn" type="submit" name="decision" value="decline"><bx_text:_sys_decline /></button>
+            </div>
+        </form>
+    </bx_repeat:suggestions>
+    <div class="flex flex-wrap gap-2">
+        <bx_if:prev><a class="bx-btn" href="__url__" rel="prev"><bx_text:_sys_paginate_prev /></a></bx_if:prev>
+        <bx_if:next><a class="bx-btn" href="__url__" rel="next"><bx_text:_sys_paginate_next /></a></bx_if:next>
+    </div>
+</div>

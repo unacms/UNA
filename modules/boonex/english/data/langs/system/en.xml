@@ -1583,6 +1583,7 @@
     <string name="_adm_lmi_cpt_items"><![CDATA[Items]]></string>
     <string name="_adm_lmi_cpt_keys"><![CDATA[Keys]]></string>
     <string name="_adm_lmi_cpt_pgt_settings"><![CDATA[i18n Settings]]></string>
+    <string name="_adm_lmi_cpt_pgt_suggestions"><![CDATA[Translation suggestions]]></string>
     <string name="_adm_lmi_cpt_pgt_keys"><![CDATA[Text Keys]]></string>
     <string name="_adm_lmi_cpt_pgt_languages"><![CDATA[Languages]]></string>
     <string name="_adm_lmi_cpt_labels"><![CDATA[Labels]]></string>
@@ -1861,6 +1862,11 @@
 	<string name="_adm_pgt_err_save"><![CDATA[Cannot save changes]]></string>
 	<string name="_adm_pgt_scs_recompiled"><![CDATA[Languages recompiled.]]></string>
 	<string name="_adm_pgt_scs_restored"><![CDATA[Languages restored.]]></string>
+	<string name="_adm_pgt_suggestions_approve"><![CDATA[Approve and publish]]></string>
+	<string name="_adm_pgt_suggestions_empty"><![CDATA[No translations are waiting for review.]]></string>
+	<string name="_adm_pgt_suggestions_error"><![CDATA[The translation was saved. Recompile the language in Polyglot to publish it.]]></string>
+	<string name="_adm_pgt_suggestions_saved"><![CDATA[Translation published.]]></string>
+	<string name="_adm_pgt_suggestions_stale"><![CDATA[The original or the current translation changed. Discard this suggestion.]]></string>
 	<string name="_adm_pgt_txt_all_modules"><![CDATA[All Modules]]></string>
 	<string name="_adm_pgt_txt_etemplates_body"><![CDATA[Body]]></string>
 	<string name="_adm_pgt_txt_etemplates_edit_popup"><![CDATA[Edit "{0}" Template]]></string>
@@ -2992,6 +2998,7 @@
 	<string name="_sys_acl_action_add_block"><![CDATA[Wiki: Add Block]]></string>
 	<string name="_sys_acl_action_edit_block"><![CDATA[Wiki: Edit Block]]></string>
 	<string name="_sys_acl_action_translate_block"><![CDATA[Wiki: Translate Block]]></string>
+	<string name="_sys_acl_action_translate_site"><![CDATA[Suggest site translations]]></string>
 	<string name="_sys_acl_action_delete_version"><![CDATA[Wiki: Delete Version]]></string>
 	<string name="_sys_acl_action_delete_block"><![CDATA[Wiki: Delete Block]]></string>
 	<string name="_sys_acl_action_history"><![CDATA[Wiki: History]]></string>
@@ -5862,4 +5869,17 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_translation_changed"><![CDATA[This text or suggestion has changed. Refresh the page and try again.]]></string>
+    <string name="_sys_translation_current"><![CDATA[Current translation]]></string>
+    <string name="_sys_translation_info"><![CDATA[Choose a language and search for a phrase or key. An operator reviews your suggestions before they appear on the site. Keep any placeholders in the translation.]]></string>
+    <string name="_sys_translation_invalid"><![CDATA[Enter a different translation as plain text and keep the original placeholders.]]></string>
+    <string name="_sys_translation_missing"><![CDATA[Missing translations only]]></string>
+    <string name="_sys_translation_original"><![CDATA[Original text]]></string>
+    <string name="_sys_translation_pending"><![CDATA[Awaiting review]]></string>
+    <string name="_sys_translation_proposed"><![CDATA[Suggested translation]]></string>
+    <string name="_sys_translation_search"><![CDATA[Phrase or key]]></string>
+    <string name="_sys_translation_sent"><![CDATA[Translation sent for review.]]></string>
+    <string name="_sys_translation_submit"><![CDATA[Send for review]]></string>
+    <string name="_sys_translation_title"><![CDATA[Site translations]]></string>
+    <string name="_sys_translation_withdraw"><![CDATA[Withdraw suggestion]]></string>
 </resources>

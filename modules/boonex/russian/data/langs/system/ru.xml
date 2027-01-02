@@ -1564,6 +1564,7 @@
 	<string name="_adm_lmi_cpt_items"><![CDATA[Элементы]]></string>
         <string name="_adm_lmi_cpt_keys"><![CDATA[Ключи]]></string>
         <string name="_adm_lmi_cpt_pgt_settings"><![CDATA[Настройки (i18n)]]></string>
+	<string name="_adm_lmi_cpt_pgt_suggestions"><![CDATA[Предложенные переводы]]></string>
 	<string name="_adm_lmi_cpt_pgt_keys"><![CDATA[Текстовые ключи]]></string>
         <string name="_adm_lmi_cpt_pgt_languages"><![CDATA[Языки]]></string>
         <string name="_adm_lmi_cpt_labels"><![CDATA[Метки]]></string>
@@ -1840,6 +1841,11 @@
 	<string name="_adm_pgt_err_save"><![CDATA[Невозможно сохранить изменения]]></string>
 	<string name="_adm_pgt_scs_recompiled"><![CDATA[Произошла удачная компиляция языка(ков).]]></string>
 	<string name="_adm_pgt_scs_restored"><![CDATA[Язык(и) был(и) удачно восстановлен(ы).]]></string>
+	<string name="_adm_pgt_suggestions_approve"><![CDATA[Одобрить и опубликовать]]></string>
+	<string name="_adm_pgt_suggestions_empty"><![CDATA[Нет переводов для проверки.]]></string>
+	<string name="_adm_pgt_suggestions_error"><![CDATA[Перевод сохранён. Перекомпилируйте язык в Полиглоте для публикации.]]></string>
+	<string name="_adm_pgt_suggestions_saved"><![CDATA[Перевод опубликован.]]></string>
+	<string name="_adm_pgt_suggestions_stale"><![CDATA[Оригинал или текущий перевод изменился. Отклоните это предложение.]]></string>
 	<string name="_adm_pgt_txt_all_modules"><![CDATA[Все модули]]></string>
 	<string name="_adm_pgt_txt_etemplates_body"><![CDATA[Тело]]></string>
 	<string name="_adm_pgt_txt_etemplates_edit_popup"><![CDATA[Редактировать "{0}" шаблон]]></string>
@@ -2965,6 +2971,7 @@
 	<string name="_sys_acl_action_add_block"><![CDATA[Вики: добавление блока]]></string>
 	<string name="_sys_acl_action_edit_block"><![CDATA[Вики: редактирование блока]]></string>
 	<string name="_sys_acl_action_translate_block"><![CDATA[Вики: перевод блока]]></string>
+	<string name="_sys_acl_action_translate_site"><![CDATA[Предлагать переводы сайта]]></string>
 	<string name="_sys_acl_action_delete_version"><![CDATA[Вики: удаление версии]]></string>
 	<string name="_sys_acl_action_delete_block"><![CDATA[Вики: удаление блока]]></string>
 	<string name="_sys_acl_action_history"><![CDATA[Вики: просмотр истории]]></string>
@@ -5773,4 +5780,17 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_translation_changed"><![CDATA[Текст или предложение изменились. Обновите страницу и повторите попытку.]]></string>
+  <string name="_sys_translation_current"><![CDATA[Текущий перевод]]></string>
+  <string name="_sys_translation_info"><![CDATA[Выберите язык и найдите фразу или ключ. Оператор проверит предложенные переводы перед публикацией. Сохраните все подстановочные знаки.]]></string>
+  <string name="_sys_translation_invalid"><![CDATA[Введите другой перевод без разметки и сохраните исходные подстановочные знаки.]]></string>
+  <string name="_sys_translation_missing"><![CDATA[Только без перевода]]></string>
+  <string name="_sys_translation_original"><![CDATA[Исходный текст]]></string>
+  <string name="_sys_translation_pending"><![CDATA[На проверке]]></string>
+  <string name="_sys_translation_proposed"><![CDATA[Предложенный перевод]]></string>
+  <string name="_sys_translation_search"><![CDATA[Фраза или ключ]]></string>
+  <string name="_sys_translation_sent"><![CDATA[Перевод отправлен на проверку.]]></string>
+  <string name="_sys_translation_submit"><![CDATA[Отправить на проверку]]></string>
+  <string name="_sys_translation_title"><![CDATA[Переводы сайта]]></string>
+  <string name="_sys_translation_withdraw"><![CDATA[Отозвать предложение]]></string>
 </resources>

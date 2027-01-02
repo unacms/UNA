@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_acl_action_translate_site"><![CDATA[Suggest site translations]]></string_add>
+    <string_add name="_sys_translation_title"><![CDATA[Site translations]]></string_add>
+    <string_add name="_sys_translation_info"><![CDATA[Choose a language and search for a phrase or key. An operator reviews your suggestions before they appear on the site. Keep any placeholders in the translation.]]></string_add>
+    <string_add name="_sys_translation_search"><![CDATA[Phrase or key]]></string_add>
+    <string_add name="_sys_translation_original"><![CDATA[Original text]]></string_add>
+    <string_add name="_sys_translation_current"><![CDATA[Current translation]]></string_add>
+    <string_add name="_sys_translation_proposed"><![CDATA[Suggested translation]]></string_add>
+    <string_add name="_sys_translation_submit"><![CDATA[Send for review]]></string_add>
+    <string_add name="_sys_translation_sent"><![CDATA[Translation sent for review.]]></string_add>
+    <string_add name="_sys_translation_invalid"><![CDATA[Enter a different translation as plain text and keep the original placeholders.]]></string_add>
+    <string_add name="_sys_translation_changed"><![CDATA[This text or suggestion has changed. Refresh the page and try again.]]></string_add>
+    <string_add name="_sys_translation_pending"><![CDATA[Awaiting review]]></string_add>
+    <string_add name="_sys_translation_withdraw"><![CDATA[Withdraw suggestion]]></string_add>
+    <string_add name="_sys_translation_missing"><![CDATA[Missing translations only]]></string_add>
+    <string_add name="_adm_lmi_cpt_pgt_suggestions"><![CDATA[Translation suggestions]]></string_add>
+    <string_add name="_adm_pgt_suggestions_empty"><![CDATA[No translations are waiting for review.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_stale"><![CDATA[The original or the current translation changed. Discard this suggestion.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_approve"><![CDATA[Approve and publish]]></string_add>
+    <string_add name="_adm_pgt_suggestions_saved"><![CDATA[Translation published.]]></string_add>
+    <string_add name="_adm_pgt_suggestions_error"><![CDATA[The translation was saved. Recompile the language in Polyglot to publish it.]]></string_add>
+</resources>
