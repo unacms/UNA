@@ -3834,6 +3834,7 @@
         <string name="_sys_form_input_labels"><![CDATA[Labels]]></string>
         <string name="_sys_form_input_labels_placeholder"><![CDATA[Add label]]></string>
         <string name="_sys_form_input_password_show"><![CDATA[Show password]]></string>
+        <string name="_sys_form_input_date_invalid"><![CDATA[Enter a valid date like {0}.]]></string>
         <string name="_sys_form_input_password_hide"><![CDATA[Hide password]]></string>
         <string name="_sys_form_input_privacy_label"><![CDATA[Who can see it: {0}]]></string>
         <string name="_sys_form_input_textarea_editor"><![CDATA[Editor:]]></string>

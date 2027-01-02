@@ -59,6 +59,71 @@ function bx_form_textarea_init(e) {
 
 (function($) {
 
+    // Only the editable display uses the viewer's calendar. The named input keeps
+    // the original date, local-to-UTC or fixed wall-clock conversion.
+    function enableDateEntry(dates, value, picker) {
+        if (!picker.altInput || !picker.config.allowInput)
+            return;
+
+        const field = picker.input;
+        const display = picker.altInput;
+        const format = picker.config.altFormat;
+        const formats = picker.config.enableTime
+            ? [format, 'YYYY-MM-DD HH:mm', 'YYYY-MM-DDTHH:mm']
+            : [format, 'YYYY-MM-DD'];
+        const example = picker.formatDate(picker.selectedDates[0] || new Date(), format);
+        if (!display.placeholder)
+            display.placeholder = example;
+
+        function readDate(value) {
+            const selected = picker.selectedDates[0];
+            if (selected && value === picker.formatDate(selected, format))
+                return selected;
+
+            // Compare calendar components so a nonexistent local time cannot
+            // silently move forward across a daylight-saving transition.
+            const wall = moment.utc(value.trim(), formats, moment.locale(), true);
+            if (!wall.isValid())
+                return null;
+
+            const local = moment(wall.toArray());
+            if (local.hour() !== wall.hour() || local.minute() !== wall.minute() || local.date() !== wall.date())
+                return null;
+
+            const date = local.toDate();
+            return picker.isEnabled(date, false) ? date : null;
+        }
+
+        const parseStored = picker.config.parseDate;
+        picker.config.parseDate = (value, pattern) => pattern === format ? readDate(value) : parseStored(value, pattern);
+
+        let invalid = '';
+        const reportError = picker.config.errorHandler;
+        picker.config.errorHandler = error => {
+            // User input errors belong on the field. Never log the rejected text.
+            if (!invalid || !error.message.endsWith(invalid))
+                reportError(error);
+        };
+        display.addEventListener('input', () => {
+            invalid = display.value && !readDate(display.value) ? display.value : '';
+            if (invalid)
+                field.value = '';
+            display.setCustomValidity(invalid ? (field.dataset.dateError || format).replace('{0}', example) : '');
+        });
+
+        // Flatpickr clears a rejected value on blur. Keep the text visible for correction.
+        function syncValidation() {
+            if (picker.selectedDates.length) {
+                invalid = '';
+                display.setCustomValidity('');
+            } else if (invalid) {
+                display.value = invalid;
+            }
+        }
+        picker.config.onChange.push(syncValidation);
+        picker.config.onClose.push(syncValidation);
+    }
+
     $.fn.addWebForms = function(onLoad) {
         if ('undefined' === typeof(glJsLoadOnaddWebForms) || !glJsLoadOnaddWebForms.length) {
             $.fn.processWebForms.apply(this);
@@ -431,6 +496,8 @@ function bx_form_textarea_init(e) {
                         locale: sLang,
                         disableMobile: true,
                         altInput: true,
+                        allowInput: !this.readOnly && !this.disabled,
+                        onReady: enableDateEntry,
                         altFormat: this.getAttribute("data-frmt-date") ? this.getAttribute("data-frmt-date") : "F j, Y",
                         dateFormat: "YYYY-MM-DD",
                         minDate: sYearMin,
@@ -449,6 +516,8 @@ function bx_form_textarea_init(e) {
                         disableMobile: true,
                         enableTime: true,
                         altInput: true,
+                        allowInput: !this.readOnly && !this.disabled,
+                        onReady: enableDateEntry,
                         altFormat: this.getAttribute("data-frmt-date") ? this.getAttribute("data-frmt-datetime") : "D MMM YYYY h:mma",
                         dateFormat: "YYYY-MM-DD\\THH:mm:ssZ",
                         time_24hr: null === this.getAttribute("data-frmt-24h") || 'on' == this.getAttribute("data-frmt-24h") ? true : false,

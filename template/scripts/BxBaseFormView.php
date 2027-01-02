@@ -1907,6 +1907,9 @@ BLAH;
 
         if (isset($aInput['db']['pass']) && ('DateUtc' == $aInput['db']['pass'] || 'DateTimeUtc' == $aInput['db']['pass'])) $aAttrs['data-utc'] = 1;
 
+        if(in_array($aAttrs['type'], ['datepicker', 'date', 'date_calendar', 'date_time']) && !isset($aAttrs['data-native-picker']))
+            $aAttrs['data-date-error'] = bx_html_attribute(_t('_sys_form_input_date_invalid'));
+
         if (!isset($aAttrs['data-format-24h']))
             $aAttrs['data-frmt-24h'] = getParam('sys_format_input_24h');
         if (!isset($aAttrs['data-format-date']))
