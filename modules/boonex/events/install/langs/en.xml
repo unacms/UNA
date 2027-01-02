@@ -600,6 +600,13 @@
     <string name="_bx_events_reminder_6h"><![CDATA[6 hours]]></string>
     <string name="_bx_events_reminder_12h"><![CDATA[12 hours]]></string>
     <string name="_bx_events_reminder_24h"><![CDATA[24 hours]]></string>
+    <string name="_bx_events_repeat_custom"><![CDATA[Custom]]></string>
+    <string name="_bx_events_repeat_daily"><![CDATA[Daily]]></string>
+    <string name="_bx_events_repeat_frequency"><![CDATA[Frequency]]></string>
+    <string name="_bx_events_repeat_invalid_stop"><![CDATA[Choose a stop date on or after the event start date.]]></string>
+    <string name="_bx_events_repeat_monthly"><![CDATA[Monthly on the start day]]></string>
+    <string name="_bx_events_repeat_weekly"><![CDATA[Weekly on the start weekday]]></string>
+    <string name="_bx_events_repeat_yearly"><![CDATA[Yearly on the start date]]></string>
 
     <string name="_bx_events_pre_lists_cats"><![CDATA[Event categories]]></string>
     <string name="_bx_events_cat_Conference"><![CDATA[Conference]]></string>

@@ -561,6 +561,13 @@
     <string name="_bx_events_reminder_6h"><![CDATA[За 6 часов]]></string>
     <string name="_bx_events_reminder_12h"><![CDATA[За 12 часов]]></string>
     <string name="_bx_events_reminder_24h"><![CDATA[За 24 часа]]></string>
+    <string name="_bx_events_repeat_custom"><![CDATA[Свой вариант]]></string>
+    <string name="_bx_events_repeat_daily"><![CDATA[Ежедневно]]></string>
+    <string name="_bx_events_repeat_frequency"><![CDATA[Периодичность]]></string>
+    <string name="_bx_events_repeat_invalid_stop"><![CDATA[Выберите дату окончания повторов не раньше даты начала события.]]></string>
+    <string name="_bx_events_repeat_monthly"><![CDATA[Каждый месяц в число начала события]]></string>
+    <string name="_bx_events_repeat_weekly"><![CDATA[Каждую неделю в день начала события]]></string>
+    <string name="_bx_events_repeat_yearly"><![CDATA[Каждый год в дату начала события]]></string>
     
     <string name="_bx_events_pre_lists_cats"><![CDATA[Категории событий]]></string>
     <string name="_bx_events_cat_Conference"><![CDATA[Конференция]]></string>
