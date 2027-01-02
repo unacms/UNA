@@ -239,7 +239,7 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
             'Albums' => ['bx_albums', ['thumb' => 0, 'labels' => '', 'location' => '']],
             'Discussions' => ['bx_forum', ['thumb' => 0, 'thumb_data' => '', 'cat' => 1, 'multicat' => '', 'text_comments' => '',
                 'lr_timestamp' => 0, 'lr_profile_id' => 0, 'lr_comment_id' => 0, 'labels' => '']],
-            'Groups' => ['bx_groups', ['allow_view_to' => BX_DOL_PG_MEMBERS, 'picture' => 0, 'cover' => 0, 'cover_data' => '', 'group_cat' => 1,
+            'Groups' => ['bx_groups', ['picture' => 0, 'cover' => 0, 'cover_data' => '', 'group_cat' => 1,
                 'labels' => '', 'location' => '', 'stg_tabs' => '']]
         ];
     }
@@ -254,6 +254,12 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
         $CNF = $oModule->_oConfig->CNF;
         $sTitle = $CNF['FIELD_TITLE'];
         $sBody = $CNF['FIELD_TEXT'];
+        if ($sModule === 'bx_groups') {
+            // Data providers run before the privacy class defines its group constants.
+            $this->assertNotFalse(BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW']));
+            $aExtra['allow_view_to'] = BX_DOL_PG_MEMBERS;
+        }
+
         $oDb = BxDolDb::getInstance();
         $oDb->query("INSERT INTO `" . $CNF['TABLE_ENTRIES'] . "` SET " . $oDb->arrayToSQL($aExtra + [
             'author' => bx_get_logged_profile_id(), 'added' => time(), 'changed' => time(),

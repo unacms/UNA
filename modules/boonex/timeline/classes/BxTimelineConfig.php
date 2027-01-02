@@ -1096,6 +1096,8 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
         if($aHandler === false)
             return false;
 
+        // The service cache keys on arguments. A single request may render more than one language.
+        $aBrowseParams['language'] = bx_lang_name();
         $aData = bx_srv($aHandler['module_name'], $aHandler['module_method'], [$aEvent, $aBrowseParams], $aHandler['module_class']);
 
         /**
