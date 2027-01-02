@@ -5,7 +5,7 @@
         panel.dataset.ready = '1';
         const button = panel.querySelector('button');
         const password = panel.querySelector('input');
-        const status = panel.querySelector('[role="status"]');
+        const status = panel.querySelector('output');
         const {base, token, passkeys, error, unavailable} = panel.dataset;
         const enroll = passkeys === 'add';
         const parser = enroll ? 'parseCreationOptionsFromJSON' : 'parseRequestOptionsFromJSON';
@@ -22,7 +22,7 @@
                 redirect: 'error',
                 body: new URLSearchParams({token, ...fields}),
             });
-            if (!response.ok) throw new Error();
+            if (!response.ok) throw new Error(error);
             return response.json();
         }
 

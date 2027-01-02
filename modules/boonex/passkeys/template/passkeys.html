@@ -3,12 +3,11 @@
     <p><bx_text:_bx_passkeys_hint /></p>
     <bx_if:manage>
         <p><bx_text:_bx_passkeys_confirm /></p>
-        <label><bx_text:_bx_passkeys_password />
-            <input type="password" class="bx-form-input-password" autocomplete="current-password" required />
-        </label>
+        <label for="bx-passkeys-password">__password_label__</label>
+        <input id="bx-passkeys-password" type="password" class="bx-form-input-password" autocomplete="current-password" required />
     </bx_if:manage>
     <button type="button" class="bx-btn bx-btn-primary bx-def-margin-sec-top" disabled>__caption__</button>
-    <p role="status"></p>
+    <output aria-live="polite" class="block"></output>
     <bx_if:signin>
         <a href="__login__"><bx_text:_bx_passkeys_fallback /></a>
     </bx_if:signin>

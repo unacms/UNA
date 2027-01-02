@@ -9,7 +9,7 @@
  * @{
  */
 
-require_once(BX_DIRECTORY_PATH_INC . 'profiles.inc.php');
+require_once BX_DIRECTORY_PATH_INC . 'profiles.inc.php';
 
 if (empty($GLOBALS['aModule']['enabled'])) {
     http_response_code(404);

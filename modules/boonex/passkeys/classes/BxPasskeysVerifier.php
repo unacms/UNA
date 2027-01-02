@@ -34,9 +34,10 @@ final class BxPasskeysVerifier
     public function options(?string $sName): string
     {
         $sChallenge = random_bytes(32);
-        if ($sName === null)
+        if ($sName === null) {
             $oOptions = PublicKeyCredentialRequestOptions::create($sChallenge, $this->sHost, [], 'required');
-        else
+        }
+        else {
             $oOptions = PublicKeyCredentialCreationOptions::create(
                 PublicKeyCredentialRpEntity::create($this->sHost, $this->sHost),
                 PublicKeyCredentialUserEntity::create($sName, random_bytes(32), $sName),
@@ -45,6 +46,7 @@ final class BxPasskeysVerifier
                 AuthenticatorSelectionCriteria::create(userVerification: 'required', residentKey: 'required'),
                 'none'
             );
+        }
 
         return $this->encode($oOptions);
     }
@@ -56,14 +58,16 @@ final class BxPasskeysVerifier
 
     public function register(PublicKeyCredential $oCredential, string $sOptions): CredentialRecord
     {
-        if (!$oCredential->response instanceof AuthenticatorAttestationResponse)
+        if (!$oCredential->response instanceof AuthenticatorAttestationResponse) {
             throw new InvalidArgumentException('Expected a registration response');
+        }
 
         $oOptions = $this->oSerializer->deserialize($sOptions, PublicKeyCredentialCreationOptions::class, 'json');
         $oValidator = AuthenticatorAttestationResponseValidator::create($this->oFactory->creationCeremony());
         $oRecord = $oValidator->check($oCredential->response, $oOptions, $this->sHost);
-        if (!hash_equals($oRecord->publicKeyCredentialId, $oCredential->rawId))
+        if (!hash_equals($oRecord->publicKeyCredentialId, $oCredential->rawId)) {
             throw new InvalidArgumentException('Credential identifier mismatch');
+        }
 
         return $oRecord;
     }
@@ -73,8 +77,9 @@ final class BxPasskeysVerifier
         $oRecord = $this->oSerializer->deserialize($sRecord, CredentialRecord::class, 'json');
         if (!$oCredential->response instanceof AuthenticatorAssertionResponse ||
             !hash_equals($oRecord->publicKeyCredentialId, $oCredential->rawId) ||
-            !hash_equals($oRecord->userHandle, $oCredential->response->userHandle ?? ''))
+            !hash_equals($oRecord->userHandle, $oCredential->response->userHandle ?? '')) {
             throw new InvalidArgumentException('Unexpected credential');
+        }
 
         $oOptions = $this->oSerializer->deserialize($sOptions, PublicKeyCredentialRequestOptions::class, 'json');
         $oValidator = AuthenticatorAssertionResponseValidator::create($this->oFactory->requestCeremony());

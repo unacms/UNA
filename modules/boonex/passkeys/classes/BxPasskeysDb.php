@@ -1,6 +1,6 @@
 <?php defined('BX_DOL') or die('hack attempt');
 
-class BxPasskeysDb extends BxBaseModConnectDb
+class BxPasskeysDb extends BxBaseModGeneralDb
 {
     public function byAccount(int $iAccount): array
     {
