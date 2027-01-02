@@ -1535,7 +1535,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     public function getAccessibilityMenu($sId, $sButtonStyle = '')
     {
         $aRows = [];
-        foreach(['contrast' => 'contrast', 'motion' => 'activity', 'density' => 'rows-3'] as $sSetting => $sIcon)
+        foreach(['contrast' => 'contrast', 'motion' => 'activity', 'density' => 'rows-3', 'text' => 'a-large-small'] as $sSetting => $sIcon)
             $aRows[] = [
                 'icon' => $this->getIconAsHtml($sIcon),
                 'title' => _t('_sys_txt_accessibility_' . $sSetting),

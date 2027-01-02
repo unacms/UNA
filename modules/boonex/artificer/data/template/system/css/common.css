@@ -3,6 +3,11 @@ import url(../../../../../../../template/css/common.css);
 */
 
 /*--- General ---*/
+/* Scale rem-based type and its controls together, relative to the browser default. */
+html[data-text-size="large"]:has(> body:not(.bx-std)) {
+    font-size: var(--bx-accessibility-text-size, 125%);
+    overflow-wrap: anywhere;
+}
 /* Text renders heavier on macOS than designed; smooth it once for the whole page, not per component. */
 html {
     -webkit-font-smoothing: antialiased;
