@@ -33,6 +33,10 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $this->bxLoginAsUser();
         $me = (int)bx_get_logged_profile_id();
         $target = BxDolProfile::getInstance($other);
+        // Exercise permission changes with a profile that initially accepts contact.
+        BxDolDb::getInstance()->query('UPDATE bx_persons_data SET allow_contact_to = :privacy WHERE id = :id',
+            ['privacy' => BX_DOL_PG_ALL, 'id' => $target->getContentId()]);
+        BxDolDb::getInstance()->cleanMemoryAll();
         $this->assertFalse(BxDolProfile::setBlock($me, true));
         $friends = BxDolConnection::getObjectInstance('sys_profiles_friends');
         $follows = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
@@ -43,6 +47,8 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $this->assertTrue((bool)$friends->isConnected($me, $other, true));
         $this->assertTrue((bool)$follows->isConnected($other, $me));
         $this->assertFalse(BxDolProfile::isBlockedBy($other, $me));
+
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $target->checkAllowedProfileContact());
 
         $this->assertTrue(BxDolProfile::setBlock($other, true));
         $this->assertTrue(BxDolProfile::isBlockedBy($other, $me));
@@ -58,6 +64,7 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
             }
         }
         $this->assertTrue(BxDolProfile::setBlock($other, false));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $target->checkAllowedProfileContact());
         foreach ([$friends, $follows] as $connection) {
             $this->assertFalse((bool)$connection->isConnected($me, $other));
             $this->assertFalse((bool)$connection->isConnected($other, $me));

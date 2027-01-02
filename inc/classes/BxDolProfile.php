@@ -291,6 +291,10 @@ class BxDolProfile extends BxDolFactory implements iBxDolProfile
         if (!BxDolProfileQuery::getInstance()->setProfileBlock($iViewer, $iTarget, $bBlock))
             return false;
 
+        // Profile view and contact services may already have answered for either profile
+        // in this request. Discard those decisions before firing connection hooks.
+        BxDolService::cleanMemoryCache();
+
         if ($bBlock) {
             // Remove confirmed edges and one-sided requests through their normal hooks.
             foreach (['sys_profiles_friends', 'sys_profiles_subscriptions'] as $sObject) {
