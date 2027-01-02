@@ -340,6 +340,54 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         return $aMap;
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testClassMeetingRequiresCurrentMembershipAndClassAccess(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_classes'))
+            $this->markTestSkipped('Classes is not installed.');
+
+        $oClasses = BxDolModule::getInstance('bx_classes');
+        $iOwner = $this->bxSwitchToAdmin();
+        $iGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Class meeting', BX_DOL_PG_ALL, time())['profile_id'];
+        $this->addFan($iOwner, $iGroup);
+        $oDb = BxDolDb::getInstance();
+        $oDb->query("INSERT INTO `bx_classes_classes` SET `author` = :owner, `allow_view_to` = :context,
+            `title` = 'Test meeting', `avail` = 1, `added` = :added, `published` = :published",
+            ['owner' => $iOwner, 'context' => -$iGroup, 'added' => time(), 'published' => time()]);
+        $iClass = (int)$oDb->lastId();
+        try {
+            $_GET['id'] = $iClass;
+            $this->assertFalse($oClasses->serviceClassMeeting());
+            define('BX_CLASSES_BBB_API_URL', 'https://conference.example.test/bigbluebutton/api');
+            define('BX_CLASSES_BBB_SECRET', 'fixture');
+            $sForm = $oClasses->serviceClassMeeting();
+            $this->assertStringContainsString(_t('_bx_classes_meeting_start'), $sForm);
+            $this->assertStringContainsString('join_class_meeting_' . $iClass, $sForm);
+            $this->assertStringNotContainsString('conference.example.test', $sForm);
+            $this->bxSwitchToGuest();
+            $this->assertFalse($oClasses->serviceClassMeeting());
+
+            $iMember = $this->bxSwitchToRegularUser()['profile_id'];
+            $this->assertFalse($oClasses->serviceClassMeeting());
+            $this->addFan($iMember, $iGroup);
+            $this->bxClearCaches();
+            // Enrollment takes effect on the next request, after the service cache resets.
+            BxDolService::cleanMemoryCache();
+            $sForm = $oClasses->serviceClassMeeting();
+            $this->assertStringContainsString(_t('_bx_classes_meeting_join'), $sForm);
+            $this->assertStringNotContainsString(_t('_bx_classes_meeting_start'), $sForm);
+
+            $aClass = $oDb->getRow("SELECT * FROM `bx_classes_classes` WHERE `id` = :id", ['id' => $iClass]);
+            $aClass['avail'] = BX_CLASSES_AVAIL_AFTER_START_DATE;
+            $aClass['start_date'] = time() + 3600;
+            $this->assertFalse($this->bxCallProtected($oClasses, 'canJoinMeeting', $aClass, $iMember));
+        } finally {
+            unset($_GET['id']);
+            $oDb->query("DELETE FROM `bx_classes_classes` WHERE `id` = :id", ['id' => $iClass]);
+        }
+    }
+
     // getPageAPI defines BX_API_PAGE for the rest of the process.
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
