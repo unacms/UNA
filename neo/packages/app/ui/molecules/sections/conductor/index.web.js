@@ -114,7 +114,7 @@ export function Conductor({
 }) {
     // Frozen at mount: busts the list cache once per page visit, so a browser
     // back/forward to the same URL refetches instead of showing stale rows.
-    const [timestamp] = useState(Date.now());
+    const [initial] = useState(() => ({ timestamp: Date.now(), data, ts }));
     const { t } = useTranslation()
     const { currentUser } = useCurrentUser()
     // Setter only: subscribing to the sheet data would re-render the whole
@@ -279,9 +279,12 @@ export function Conductor({
     const loadTab = useEffectEvent((selectedIndex) => {
         // The same-origin proxy can ask UNA for the first rows with the tab.
         // Direct cross-origin API hosts may not allow the extra header.
-        const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
-            && appSetting('config', 'use_proxy_web') ? { ts } : undefined
-        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+        let firstPage
+        if (!keyword && appSetting('config', 'use_proxy_web')) {
+            if (currentUser?.id) firstPage = { ts, viewer: currentUser.id }
+            else if (layoutName === 'profile' && !data?.user) firstPage = { ts }
+        }
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, firstPage)
     })
     useEffect(() => {
         loadTab(index)
@@ -585,7 +588,8 @@ export function Conductor({
                         onFormChangedValues={onFormChangedValues}
                         keyword={keyword}
                         ts={ts}
-                        timestamp={timestamp}
+                        timestamp={initial.timestamp}
+                        initialMemberPage={ts === initial.ts && activeRoute?.pageData === initial.data && !initial.data?.page_status}
                         skeleton={skeleton}
                         leftColumnExcludedFromMainIds={leftColumnExcludedFromMainIds}
                         fillViewport={isTasksHome}

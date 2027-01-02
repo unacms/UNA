@@ -47,7 +47,7 @@ import {
 import { canStackGuestProfileInfo } from 'app/lib/conductor-left-column'
 import { guestListInitialCount } from 'app/lib/list-layout'
 import { LeadCardProvider } from 'app/context/lead-card'
-import { guestTabUpdatedAt, guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage } from 'app/lib/browse-query/guest-page'
+import { memberTabUpdatedAt, guestTabUpdatedAt, guestGalleryLead, guestProfileScene, isStaticGallery, matchingGuestPage, matchingMemberPage } from 'app/lib/browse-query/guest-page'
 import { profileListSections } from './guest-profile-lists'
 import { useConductorList } from './use-conductor-list'
 import { SectionIcon, useSectionIcon } from 'app/ui/molecules/section-icon'
@@ -213,6 +213,7 @@ const TabListScene = ({
     keyword,
     ts,
     timestamp,
+    initialMemberPage,
     onFormChangedValues,
     leftColumnExcludedFromMainIds = null,
     fillViewport = false,
@@ -238,18 +239,23 @@ const TabListScene = ({
     // Lazy profile tabs can seed each independent list from the same response.
     // Filters change the endpoint params. A refresh changes the revision.
     const guestPageUpdatedAt = guestTabUpdatedAt(pageRoute, layoutName, keyword, ts)
-    const guestPage = !hydrated || guestPageUpdatedAt !== undefined ? seededPage : undefined
+    const memberUpdatedAt = initialMemberPage ? timestamp : memberTabUpdatedAt(pageRoute, currentUser?.id, ts)
+    const memberPage = memberUpdatedAt !== undefined && currentUser && !keyword
+        ? matchingMemberPage(pageRoute?.endpoint, currentUser.id, pageRoute?.pageData?.user?.id)
+        : undefined
+    const firstPage = memberPage ?? (!hydrated || guestPageUpdatedAt !== undefined ? seededPage : undefined)
 
     const qKey = useMemo(
-        () => conductorListQueryKey({
+        () => [...conductorListQueryKey({
             requestUrl: pageRoute?.endpoint?.request_url,
             tabId: pageRoute?.link,
             keyword,
             params: pageRoute?.endpoint?.params ?? null,
             ts,
             timestamp,
-        }),
+        }), currentUser?.id ?? null],
         [
+            currentUser?.id,
             pageRoute?.endpoint?.request_url,
             pageRoute?.link,
             keyword,
@@ -276,8 +282,8 @@ const TabListScene = ({
     } = useConductorList({
         route: pageRoute,
         queryKey: qKey,
-        guestPage,
-        guestPageUpdatedAt,
+        initialPage: firstPage,
+        initialPageUpdatedAt: memberPage ? memberUpdatedAt : guestPageUpdatedAt,
         enabled: !!pageRoute?.endpoint?.request_url,
         deferNewItems: true,
         refetchOnWindowFocus: true,

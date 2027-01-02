@@ -2074,7 +2074,12 @@ class BxBaseServiceProfiles extends BxDol
     // object. Other connections and paged requests keep their own query.
     protected function _canEmbedGuestMembers($sMode, $aPaginate, $bGuest)
     {
-        return $bGuest && $sMode === 'members'
+        return $bGuest && $this->_canEmbedMembers($sMode, $aPaginate);
+    }
+
+    protected function _canEmbedMembers($sMode, $aPaginate)
+    {
+        return $sMode === 'members'
             && empty($aPaginate['start']) && empty($aPaginate['forceStart'])
             && bx_api_get_per_page($aPaginate['perPage'] ?? null, 0) > 0;
     }
@@ -2109,14 +2114,18 @@ class BxBaseServiceProfiles extends BxDol
             return [bx_api_get_block('browse_simple', $a)];
         }
 
-        if ($this->_bIsApi && defined('BX_API_PAGE') && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
-            && BxDolPage::getBlockProcessing() && $this->_canEmbedGuestMembers($sMode, $o->aCurrent['paginate'] ?? [], !isLogged())) {
+        $bPage = $this->_bIsApi && defined('BX_API_PAGE') && BxDolPage::getBlockProcessing();
+        $aPaging = $o->aCurrent['paginate'] ?? [];
+        $iViewer = $bPage ? bx_api_member_list_viewer() : 0;
+        $bGuestList = $bPage && ($_SERVER['HTTP_X_NEO_GUEST_LIST'] ?? '') === '1'
+            && $this->_canEmbedGuestMembers($sMode, $aPaging, !isLogged());
+        if ($bGuestList || ($iViewer && $this->_canEmbedMembers($sMode, $aPaging))) {
             $a = $o->processingAPI(true);
             if (!is_array($a) || !isset($a['data']) || !is_array($a['data'])) {
                 return [];
             }
 
-            $a = bx_api_guest_first_page($a, $o->aCurrent['paginate'] ?? []);
+            $a = bx_api_browse_first_page($a, $o->aCurrent['paginate'] ?? [], $iViewer);
             return [bx_api_get_block('browse', $a)];
         }
 

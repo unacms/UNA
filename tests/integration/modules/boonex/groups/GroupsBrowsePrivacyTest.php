@@ -345,6 +345,18 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
     #[PreserveGlobalState(false)]
     public function testGuestMembersEndOnTheOnlyPage(): void
     {
+        $this->assertGroupMembersFirstPage(false);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testSignedInMembersEndOnTheOnlyPage(): void
+    {
+        $this->assertGroupMembersFirstPage(true);
+    }
+
+    private function assertGroupMembersFirstPage(bool $bSignedIn): void
+    {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_persons'))
             $this->markTestSkipped('bx_persons module is not installed.');
 
@@ -353,7 +365,9 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $aMember = $this->bxSwitchToRegularUser(true);
         $this->addFan($aMember['profile_id'], $aGroup['profile_id']);
         $this->addFan($aGroup['profile_id'], $aMember['profile_id']);
-        $this->bxSwitchToGuest();
+        if (!$bSignedIn)
+            $this->bxSwitchToGuest();
+        $_SERVER['HTTP_X_NEO_MEMBER_LIST'] = '1';
 
         $_GET = ['api' => 1, 'i' => 'group-fans', 'profile_id' => $aGroup['profile_id'], 'params' => ['group-fans']];
         $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
@@ -366,9 +380,55 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
                 if (($aBlock['source'] ?? '') === 'bx_groups:browse_members')
                     $aList = $aBlock['content'][0]['data'] ?? [];
 
-        $this->assertTrue($aList['guest_first_page'] ?? false);
+        if ($bSignedIn) {
+            $this->assertSame((int)$aMember['profile_id'], $aList['member_first_page_for']);
+            $this->assertArrayNotHasKey('guest_first_page', $aList);
+        } else {
+            $this->assertTrue($aList['guest_first_page'] ?? false);
+            $this->assertArrayNotHasKey('member_first_page_for', $aList);
+        }
         $this->assertCount(1, $aList['data']);
         $this->assertFalse($aList['has_more'] ?? null);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testEmbeddedGroupListUsesTheCurrentProfileAndOrdinaryVisibility(): void
+    {
+        $iOwner = $this->bxSwitchToAdmin();
+        $iAccount = (int)$this->bxAccount('admin')->id();
+        $aPublic = $this->createGroup($iOwner, $iAccount, 'Embedded public', BX_DOL_PG_ALL, time() + 10);
+        $aHidden = $this->createGroup($iOwner, $iAccount, 'Embedded private', BX_DOL_PG_MEONLY, time() + 20);
+        $aViewer = $this->bxSwitchToRegularUser(true);
+        $_GET = ['api' => 1, 'i' => 'groups-home', 'params' => ['groups-home']];
+        $fnPage = static function() {
+            unset($GLOBALS['bxDolClasses']['bx_groups'], $GLOBALS['bxDolClasses']['BxGroupsModule'], $GLOBALS['bxDolClasses']['BxDolPage!bx_groups_home']);
+            BxDolService::cleanMemoryCache();
+            $aPage = BxDolPage::getObjectInstance('bx_groups_home')->getPageAPI();
+            foreach ($aPage['elements'] as $aCell)
+                foreach ($aCell as $aBlock)
+                    if (($aBlock['source'] ?? '') === 'bx_groups:browse_recent_profiles')
+                        return $aBlock['content'][0]['data'];
+            return [];
+        };
+        $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+        unset($_SERVER['HTTP_X_NEO_MEMBER_LIST']);
+        $this->assertSame([], $fnPage()['data']);
+        $_SERVER['HTTP_X_NEO_MEMBER_LIST'] = '1';
+        $aList = $fnPage();
+        $this->assertSame((int)$aViewer['profile_id'], $aList['member_first_page_for']);
+        $this->assertArrayNotHasKey('guest_first_page', $aList);
+        $this->assertArrayNotHasKey('guest_pagination', $aList);
+        $aItems = $this->itemsById($aList['data']);
+        $this->assertArrayHasKey($aPublic['content_id'], $aItems);
+        $this->assertArrayNotHasKey($aHidden['content_id'], $aItems);
+        $this->assertSame(array_column($this->browseApi('recent'), 'id'), array_column($aList['data'], 'id'));
+
+        $this->bxSwitchToGuest();
+        $aGuest = $fnPage();
+        $this->assertTrue($aGuest['guest_first_page']);
+        $this->assertArrayNotHasKey('member_first_page_for', $aGuest);
+        $this->assertArrayNotHasKey($aHidden['content_id'], $this->itemsById($aGuest['data']));
     }
 
     public function testGuestBrowseHidesPrivateAndShowsClosedNormally(): void

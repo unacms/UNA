@@ -409,6 +409,38 @@ class TimelineApiParamsTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $aParams['value'], 'An event that does not exist is no event.');
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testMemberProfilePageMatchesTheSignedInFeed(): void
+    {
+        $iViewer = $this->loginAsMember();
+        $this->setApiModule();
+        $iOwner = (int)BxDolProfile::getInstanceByAccount($this->bxAccount('admin')->id())->id();
+        $iPublic = $this->addEvent(BX_TIMELINE_STATUS_ACTIVE, $iOwner);
+        $iPending = $this->addEvent(BX_TIMELINE_STATUS_ACTIVE, $iOwner, 'pending');
+        $aFeed = $this->module()->serviceGetBlockView($iOwner)[0]['data'];
+        define('BX_API_PAGE', true);
+        $_SERVER['HTTP_X_NEO_GUEST_LIST'] = '1';
+        unset($_SERVER['HTTP_X_NEO_MEMBER_LIST']);
+        $this->assertSame([], $this->module()->serviceGetBlockView($iOwner)[0]['data']['data']);
+        $_SERVER['HTTP_X_NEO_MEMBER_LIST'] = '1';
+        $aEmbedded = $this->module()->serviceGetBlockView($iOwner)[0]['data'];
+        $this->assertSame($iViewer, $aEmbedded['member_first_page_for']);
+        $this->assertArrayNotHasKey('guest_first_page', $aEmbedded);
+        $aIds = array_map('intval', array_column($aEmbedded['data'], 'id'));
+        $this->assertContains($iPublic, $aIds);
+        $this->assertNotContains($iPending, $aIds);
+        $this->assertSame(array_column($aFeed['data'], 'id'), array_column($aEmbedded['data'], 'id'));
+        $this->assertSame($aFeed['has_more'], $aEmbedded['has_more']);
+
+        // A hidden account profile must keep its normal denial response.
+        $iAccountProfile = $this->adminProfileId();
+        unset($_SERVER['HTTP_X_NEO_MEMBER_LIST']);
+        $aBefore = $this->module()->serviceGetBlockView($iAccountProfile);
+        $_SERVER['HTTP_X_NEO_MEMBER_LIST'] = '1';
+        $this->assertSame($aBefore, $this->module()->serviceGetBlockView($iAccountProfile));
+    }
+
     public function testPendingAndInactiveEventsAreNotForGuests(): void
     {
         $iAuthorId = $this->loginAs('admin');
