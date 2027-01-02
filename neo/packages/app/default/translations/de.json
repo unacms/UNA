@@ -1,6 +1,8 @@
 {
     "wiki_empty_page": "Hier ist noch nichts",
     "app_name": "UNA",
+    "image_actions": "Bildaktionen",
+    "image_view": "Bild anzeigen",
     "poll_show_poll": "Umfrage anzeigen",
     "poll_show_results": "Ergebnisse anzeigen",
     "poll_vote_count": "{{count}} Stimme",

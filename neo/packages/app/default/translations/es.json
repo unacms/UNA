@@ -1,6 +1,8 @@
 {
     "wiki_empty_page": "Todavía no hay nada aquí",
     "app_name": "UNA",
+    "image_actions": "Acciones de imagen",
+    "image_view": "Ver imagen",
     "poll_show_poll": "Mostrar encuesta",
     "poll_show_results": "Mostrar resultados",
     "poll_vote_count": "{{count}} voto",
