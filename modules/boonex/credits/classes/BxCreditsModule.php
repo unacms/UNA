@@ -1619,7 +1619,30 @@ class BxCreditsModule extends BxBaseModGeneralModule
     {
         $CNF = &$this->_oConfig->CNF;
 
-        return $this->_getBlockGrid($CNF['OBJECT_GRID_PROFILES_' . strtoupper($sType)]);
+        $aBlock = $this->_getBlockGrid($CNF['OBJECT_GRID_PROFILES_' . strtoupper($sType)]);
+        if ($sType !== 'administration' || !$aBlock || !isAdmin())
+            return $aBlock;
+
+        $sSummary = $this->getProfilesSummary(time());
+        if ($this->_bIsApi)
+            array_unshift($aBlock['content'], bx_api_get_block('msg', $sSummary, ['id' => 2, 'ext' => ['msg_type' => 'caption']]));
+        else
+            $aBlock['content'] = $this->_oTemplate->parseHtmlByName('profiles_summary.html', ['summary' => $sSummary]) . $aBlock['content'];
+
+        return $aBlock;
+    }
+
+    // Count both legs of transfers. Moving credits between profiles does not change the site total.
+    protected function getProfilesSummary($iNow)
+    {
+        $aBalance = $this->_oDb->getAnalyticsBalance();
+        $fChange = 0;
+        foreach ($this->_oDb->getAnalyticsTotals($iNow - 86400 + 1, $iNow + 1) as $aTotal)
+            $fChange += ($aTotal['direction'] === BX_CREDITS_DIRECTION_IN ? 1 : -1) * (float)$aTotal['amount'];
+
+        $fChange = round($fChange, $this->_oConfig->getPrecision());
+        return _t('_bx_credits_profiles_totals', $this->convertC2S($aBalance['balance'], false),
+            ($fChange > 0 ? '+' : '') . $this->convertC2S($fChange, false));
     }
 
     protected function _getBlockGrid($sGrid) 
