@@ -23,6 +23,7 @@ class BxTemplMenuAccountPopup extends BxBaseMenuAccountPopup
         $sAvatar = $this->_oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
 
         return $this->_oTemplate->parseHtmlByName('map_profile_active.html', [
+            'details' => htmlspecialchars(self::getProfileDetails([$this->_oProfile])[$this->_oProfile->id()] ?? ''),
             'avatar' => $sAvatar,
             'title' => bx_process_output($this->_oProfile->getDisplayName()),
             'url' => $this->_oProfile->getUrl(),

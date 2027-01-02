@@ -697,6 +697,36 @@ class BxDolAcl extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * Display names for the account menu. Resolve automatic levels and single
+     * profiles through the current-level cache. No membership periods are needed.
+     */
+    public function getProfileLevelTitles(array $aProfiles)
+    {
+        $aTitles = $aActive = [];
+        $bBatch = count($aProfiles) > 1;
+        foreach ($aProfiles as $oProfile) {
+            $iId = $oProfile->id();
+            $aInfo = $oProfile->getInfo();
+            $oAccount = BxDolAccount::getInstance($aInfo['account_id']);
+            if ($bBatch && $aInfo['type'] != 'system' && $aInfo['status'] == BX_PROFILE_STATUS_ACTIVE
+                && $oAccount && $oAccount->isConfirmed()) {
+                $aActive[] = $iId;
+                continue;
+            }
+
+            $aLevel = $this->getMemberMembershipInfoCurrent($iId);
+            $aTitles[$iId] = _t($aLevel['name']);
+        }
+
+        if ($aActive) {
+            $aStandard = $this->oDb->getLevelByIdCached(MEMBERSHIP_ID_STANDARD);
+            foreach ($this->oDb->getCurrentLevelNames($aActive) as $iId => $sKey)
+                $aTitles[$iId] = _t($sKey ?? $aStandard['name']);
+        }
+        return $aTitles;
+    }
+
+    /**
      * Set a membership for a profile
      *
      * @param  int     $iProfileId profile that is going to get the membership

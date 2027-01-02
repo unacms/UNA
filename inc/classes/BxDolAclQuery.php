@@ -278,6 +278,32 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
     }
 
     /**
+     * Current assigned level names for a list of active profiles. Same date bounds
+     * and tie order as getLevelCurrent, without loading each membership history.
+     */
+    public function getCurrentLevelNames(array $aIds)
+    {
+        if (!$aIds)
+            return [];
+
+        $iTime = time();
+        $sIds = $this->implode_escape(array_map('intval', $aIds));
+        $sQuery = $this->prepare("
+            SELECT p.id, (
+                SELECT l.Name
+                FROM sys_acl_levels_members m
+                LEFT JOIN sys_acl_levels l ON l.ID = m.IDLevel
+                WHERE m.IDMember = p.id
+                    AND (m.DateStarts IS NULL OR m.DateStarts <= FROM_UNIXTIME(?))
+                    AND (m.DateExpires IS NULL OR m.DateExpires > FROM_UNIXTIME(?))
+                ORDER BY m.DateStarts DESC
+                LIMIT 1
+            ) AS name
+            FROM sys_profiles p WHERE p.id IN (" . $sIds . ")", $iTime, $iTime);
+        return $this->getPairs($sQuery, 'id', 'name');
+    }
+
+    /**
      * The memory key getLevelCurrent keeps a profile's level for a moment of time under.
      */
     public static function getLevelCurrentKey($iProfileId, $iTime = 0)

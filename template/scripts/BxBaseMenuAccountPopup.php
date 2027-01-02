@@ -30,6 +30,34 @@ class BxBaseMenuAccountPopup extends BxTemplMenuCustom
         return parent::_getCode($sTmplName, $aTmplVars);
     }
 
+    /**
+     * Only describe the signed-in account's own profiles. The switcher hook
+     * can add delegated profiles belonging to other accounts.
+     */
+    public static function getProfileDetails(array $aProfiles)
+    {
+        $iAccount = (int)getLoggedId();
+        if (!$iAccount)
+            return [];
+
+        $aOwned = array_filter($aProfiles, static fn($oProfile) => (int)$oProfile->getAccountId() === $iAccount);
+        $aLevels = BxDolAcl::getInstance()->getProfileLevelTitles($aOwned);
+        $aTypes = $aDetails = [];
+        foreach ($aOwned as $oProfile) {
+            $sModule = $oProfile->getModule();
+            if (!isset($aTypes[$sModule])) {
+                $sKey = bx_is_srv($sModule, 'module_sample') ? bx_srv($sModule, 'module_sample') : '';
+                $sType = $sKey ? _t($sKey) : '';
+                $aTypes[$sModule] = !$sType || $sType === $sKey ? '' :
+                    mb_strtoupper(get_mb_substr($sType, 0, 1), 'UTF-8') . get_mb_substr($sType, 1, get_mb_len($sType));
+            }
+
+            $iId = $oProfile->id();
+            $aDetails[$iId] = implode(' · ', array_unique(array_filter([$aTypes[$sModule], $aLevels[$iId] ?? ''])));
+        }
+        return $aDetails;
+    }
+
     protected function _getMenuItemProfileActive ($aItem)
     {
         return $this->_oTemplate->parseHtmlByName('map_profile_active.html', [
