@@ -31,6 +31,14 @@ class BxGoogleTagManAlertsResponse extends BxDolAlertsResponse
         parent::response($oAlert);
     }
 
+    protected function processAccountAdded($oAlert)
+    {
+        // The alert runs before automatic login. Exclude accounts provisioned by a signed-in operator.
+        if (!bx_is_api() && !isLogged() && $oAlert->iObject > 0 && getParam('bx_googletagman_container_id')) {
+            BxDolSession::getInstance()->setValue('bx_googletagman_registration', (int)$oAlert->iObject);
+        }
+    }
+
     protected function processBxPaymentFinalizeCheckout(&$oAlert)
     {
         $aPending = $oAlert->aExtras['pending'];

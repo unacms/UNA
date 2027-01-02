@@ -33,4 +33,5 @@ INSERT INTO `sys_alerts_handlers` (`name`, `class`, `file`, `service_call`) VALU
 SET @iHandler := LAST_INSERT_ID();
 
 INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
+('account', 'added', @iHandler),
 ('bx_payment', 'finalize_checkout', @iHandler);
