@@ -1,0 +1,11 @@
+/* Classic keyword, category and hashtag results can sit in a narrow page block
+ * even on a desktop. Leave live results, showcases and phone lists alone. */
+@media (min-width: 640px) {
+    #bx-search-results-keyword .bx-search-result-block.bx-base-puw-gallery:not(.bx-base-unit-showcase-wrapper) > .bx-base-pofile-unit-with-cover.bx-base-pofile-card,
+    #bx-search-results-keyword .bx-search-result-block.bx-base-text-unit-gallery-wrapper:not(.bx-base-unit-showcase-wrapper) > .bx-base-text-unit-gallery.bx-base-content-card {
+        --bx-search-card-basis: min(100%, var(--bx-search-card-min-width, 18rem));
+        flex: 1 1 var(--bx-search-card-basis);
+        min-width: var(--bx-search-card-basis);
+        max-width: min(100%, var(--bx-search-card-max-width, 28rem));
+    }
+}
