@@ -24,6 +24,36 @@ class BxShopifyModule extends BxBaseModTextModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_CODE'];
     }
 
+    public function listingImage(): BxShopifyListingImage
+    {
+        bx_import('ListingImage', $this->_aModule);
+        return new BxShopifyListingImage($this);
+    }
+
+    public function serviceCacheListingImage($iId)
+    {
+        $this->listingImage()->refresh((int)$iId);
+    }
+
+    public function actionListingImage($iId = 0, $sVersion = '')
+    {
+        $sImage = $this->listingImage()->read((int)$iId, $sVersion);
+        if ($sImage === '') {
+            http_response_code(404);
+            exit;
+        }
+
+        header('Cache-Control: private, no-cache');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: image/jpeg');
+        header('ETag: "' . $sVersion . '"');
+        if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === '"' . $sVersion . '"')
+            http_response_code(304);
+        else
+            echo $sImage;
+        exit;
+    }
+
     public function getSettings($iProfileId = 0)
     {
         if(empty($iProfileId))

@@ -40,6 +40,7 @@ class BxShopifyTemplate extends BxBaseModTextTemplate
             return '';
 
         $sCode = $this->getJsCode('shop', array(
+            'sApiVersion' => BxShopifyConfig::API_VERSION,
             'sDomain' => $aSettings['domain'],
             'sAccessToken' => $aSettings['access_token'],
         ));
@@ -69,6 +70,7 @@ class BxShopifyTemplate extends BxBaseModTextTemplate
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
 
+        $this->_oModule->listingImage()->schedule($aData);
         $aVars = parent::getTmplVarsText($aData);
         $aVars = array_merge($aVars, array(
             'js_object' => $this->_oConfig->getJsObjectShop($aData[$CNF['FIELD_AUTHOR']]),
@@ -105,11 +107,17 @@ class BxShopifyTemplate extends BxBaseModTextTemplate
         $CNF = &$this->getModule()->_oConfig->CNF;
 
         $iProfileId = $aData[$CNF['FIELD_AUTHOR']];
+        $aSettings = $iProfileId ? $this->_oModule->getSettings($iProfileId) : [];
+        $sImage = $this->_oModule->listingImage()->url($aData, $aSettings);
         $sCode = $aData[$CNF['FIELD_CODE']];
         $sClass = $this->_getUnitClass($aData,(isset($aParams['template_name']) ? $aParams['template_name'] : ''));
         return array_merge(parent::getUnit($aData, $aParams), array(
             'js_object' => $this->_oConfig->getJsObjectShop($iProfileId),
-            'js_content' => $this->_oModule->serviceIncludeCode($iProfileId),
+            'js_content' => $this->getIncludeCode($iProfileId, $aSettings),
+            'bx_if:listing_image' => [
+                'condition' => $sImage !== '',
+                'content' => ['image_url' => bx_html_attribute($sImage), 'image_title' => bx_html_attribute($aData[$CNF['FIELD_TITLE']])],
+            ],
             'class' => (!empty($sClass) ? $sClass . ' ' : '') . $this->_oConfig->getHtmlIds('unit') . $sCode,
             'entry_code' => $sCode
         ));

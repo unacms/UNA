@@ -7,3 +7,26 @@
     float: none;
     vertical-align: top;
 }
+
+.bx-spf-listing-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+.bx-base-text-unit-ext > .bx-spf-listing-image {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+}
+
+.bx-spf-unit-thumb {
+    position: relative;
+}
+
+.bx-spf-unit-thumb .bx-spf-listing-image {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+}

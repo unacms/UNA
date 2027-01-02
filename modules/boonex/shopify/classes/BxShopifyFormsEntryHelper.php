@@ -18,6 +18,12 @@ class BxShopifyFormsEntryHelper extends BxBaseModTextFormsEntryHelper
     {
         parent::__construct($oModule);
     }
+
+    public function onDataDeleteAfter($iContentId, $aContentInfo, $oProfile)
+    {
+        $this->_oModule->listingImage()->remove((int)$iContentId);
+        return parent::onDataDeleteAfter($iContentId, $aContentInfo, $oProfile);
+    }
 }
 
 /** @} */

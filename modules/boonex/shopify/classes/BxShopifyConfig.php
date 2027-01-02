@@ -11,6 +11,9 @@
 
 class BxShopifyConfig extends BxBaseModTextConfig
 {
+    // Shared by the listing image worker and the browser Storefront client.
+    public const API_VERSION = '2026-10';
+
     protected $_aHtmlIds;
 
     function __construct($aModule)

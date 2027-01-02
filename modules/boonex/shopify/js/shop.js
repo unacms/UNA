@@ -8,14 +8,10 @@
  * @{
  */
 
-/**
- * Storefront API version. Shopify supports a version for 12 months after its release, so it has to be bumped here when this one retires.
- */
-var BX_SHOPIFY_API_VERSION = '2026-10';
-
 var BX_SHOPIFY_PRODUCT_FIELDS = 'id handle title description descriptionHtml images(first: 100) { nodes { url } } variants(first: 100) { nodes { id price { amount currencyCode } } }';
 
 function BxShopifyShop(oOptions) {
+    this._sApiVersion = oOptions.sApiVersion;
     this._sDomain = String(oOptions.sDomain == undefined ? '' : oOptions.sDomain).trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     this._sAccessToken = oOptions.sAccessToken;
 
@@ -68,8 +64,22 @@ BxShopifyShop.prototype.onGetUnit = function(oProduct, sProduct) {
     oUnit.find('.bx-base-text-unit-strecher').text(oProduct.description);
 
     //--- Fetch product images.
-    if(oProduct.images.length > 0)
-        oUnit.find('.bx-spf-unit-thumb').css('background-image', 'url(' + JSON.stringify(String(oProduct.images[0].url)) + ')');
+    var oLocal = oUnit.find('.bx-spf-listing-image');
+    if(!oProduct.images.length)
+        oLocal.remove();
+    else {
+        var sRemote = String(oProduct.images[0].url);
+        var showRemote = function() {
+            if(oLocal.length)
+                oLocal.attr('src', sRemote);
+            else
+                oUnit.find('.bx-spf-unit-thumb').css('background-image', 'url(' + JSON.stringify(sRemote) + ')');
+        };
+        if(!oLocal.length || (oLocal[0].complete && !oLocal[0].naturalWidth))
+            showRemote();
+        else if(!oLocal[0].complete)
+            oLocal.one('error', showRemote);
+    }
 
     //--- Fetch price.
     if(oProduct.variants.length > 0) {
@@ -263,7 +273,7 @@ BxShopifyShop.prototype.goToCheckout = function(oCart) {
 };
 
 BxShopifyShop.prototype.getApiUrl = function() {
-    return 'https://' + this._sDomain + '/api/' + BX_SHOPIFY_API_VERSION + '/graphql.json';
+    return 'https://' + this._sDomain + '/api/' + this._sApiVersion + '/graphql.json';
 };
 
 /**
