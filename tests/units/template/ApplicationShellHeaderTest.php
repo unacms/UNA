@@ -26,15 +26,15 @@ class ApplicationShellHeaderTest extends BxDolTestCase
         $this->assertSame('bx-header bx-app-header bx-def-z-index-nav fixed top-0 w-full', $aApp[1], 'No surface of its own: no fill, blur, edge or shadow.');
 
         $this->assertStringContainsString('<div class="bx-header-cnt __sys_header_width__ __sys_header_align__ mx-auto px-4 box-border">', $sApp);
-        // 8px above and below what it holds, a 16px strip while empty (members: their logo, tools and account are in the sidebar);
+        // 4px above and below what it holds, an 8px strip while empty (members: their logo, tools and account are in the sidebar);
         // guests keep Log in and Join; the script keeps its height in --bx-app-header, which the sidebar and the content start under
-        $this->assertStringContainsString('<div id="bx-toolbar-content" class="bx-toolbar-content relative flex items-center justify-start py-2">', $sApp);
+        $this->assertStringContainsString('<div id="bx-toolbar-content" class="bx-toolbar-content relative flex items-center justify-start py-1">', $sApp);
         $this->assertStringContainsString('<div class="bx-main-content flex overflow-hidden">', $sApp);
-        $this->assertStringContainsString("--bx-app-header: 1rem;", self::read('modules/boonex/artificer/data/template/system/css/common.css'));
+        $this->assertStringContainsString("--bx-app-header: 0.5rem;", self::read('modules/boonex/artificer/data/template/system/css/common.css'));
         $this->assertStringContainsString("[['bx-toolbar', '--bx-app-header'], ['bx-app-footer', '--bx-app-footer']]", self::read('modules/boonex/artificer/js/sidebar.js'));
 
-        // the footer strip, the same: no surface, 8px above and below, 16px while empty (as installed)
-        $this->assertMatchesRegularExpression('/<footer id="bx-app-footer" class="bx-app-footer bx-def-z-index-nav fixed bottom-0 w-full">\s*<div class="bx-app-footer-cnt flex items-center px-4 py-2"><\/div>\s*<\/footer>/', $sApp);
+        // the footer strip, the same: no surface, 4px above and below, 8px while empty (as installed)
+        $this->assertMatchesRegularExpression('/<footer id="bx-app-footer" class="bx-app-footer bx-def-z-index-nav fixed bottom-0 w-full">\s*<div class="bx-app-footer-cnt flex items-center px-4 py-1"><\/div>\s*<\/footer>/', $sApp);
         $this->assertStringNotContainsString('<bx_menu:sys_application />', $sApp);
         $this->assertStringNotContainsString('<bx_menu:sys_toolbar_member />', $sApp);
         $this->assertStringContainsString('__sys_application_toolbar__', $sApp);
@@ -54,7 +54,7 @@ class ApplicationShellHeaderTest extends BxDolTestCase
             $this->assertSame(1, preg_match('/<button type="button" id="' . $sId . '"([^\n]*)>\n/', $sApp, $a), $sId);
             $this->assertStringContainsString('aria-controls="' . $sControls . '"', $a[1]);
             $this->assertStringContainsString('aria-label="<bx_text_attribute:_sys_menu_item_title_system_main_menu />"', $a[1], 'An icon-only button has a name.');
-            $this->assertMatchesRegularExpression('/class="bx-sidebar-toggle [^"]*\bh-11 w-11\b[^"]*\brounded-full\b/', $a[1], '44px, as the header toolbar\'s and the sidebar\'s toolbar buttons.');
+            $this->assertMatchesRegularExpression('/class="bx-sidebar-toggle [^"]*\bh-11 w-11\b[^"]*\brounded-full\b/', $a[1], '44px, as the header toolbar\'s buttons.');
         }
 
         $sCss = self::read('template/css/tailwind.css');

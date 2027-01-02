@@ -249,7 +249,7 @@ const Content = React.memo(({ children, currentUser, layoutName, url, stripInMai
     return (
         <View className="w-full mx-auto items-stretch cnt-root" key={contentKey}>
             <main id="main-content" tabIndex={-1} className="w-full mx-auto outline-none scroll-mt-24"
-                style={{ '--neo-page-bottom': `${bottomInset}px`, paddingBottom: bottomInset }}>
+                style={{ '--neo-page-bottom': `calc(${bottomInset}px + var(--neo-app-bottom, 0px))`, paddingBottom: bottomInset }}>
                 {/* The informer strip on desktop: right under the header, before the page's cover, tabs and blocks. */}
                 {stripInMain && <Informer />}
                 {children}

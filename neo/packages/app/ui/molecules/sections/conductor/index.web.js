@@ -48,7 +48,7 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from 'app/context/user'
 import { useBottomSheetStore } from 'app/context/bottomsheet'
 import { useIsDesktop, useWindowHeight, useBreakpointName, useScreenTier, useHydrated } from 'app/context/measure'
-import { useHeaderHeight, useFooterHeight } from 'app/context/jotai/layout'
+import { useAppBottomGap, useHeaderHeight, useFooterHeight } from 'app/context/jotai/layout'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { isTasksHomeUri } from 'app/components/elements/tasks/helpers'
 import { PageHeaderOptions } from 'app/ui/molecules/header/options'
@@ -128,6 +128,7 @@ export function Conductor({
     const pageHeaderHeight = useHeaderHeight()
     const footerHeight = useFooterHeight()
     const windowHeight = useWindowHeight()
+    const appBottomGap = useAppBottomGap()
     // Clear page header + cover/tab `header-fixed` stack (profile menus). Wiki's top:0
     // padding trick overlaps Conductor's opaque fixed cover bar when scrolled.
     const stickyTop = useStickyHeaderOffset(pageHeaderHeight)
@@ -352,8 +353,9 @@ export function Conductor({
     // /tasks-home only: pin the shell to the leftover viewport and scroll the
     // list inside it so the site header + task toolbar stay put.
     const isTasksHome = isTasksHomeUri(activeRoute?.pageData?.uri) || isTasksHomeUri(activeRoute?.key)
+    const tabBarHeight = isDesktop ? 0 : footerHeight
     const pageHeight = windowHeight > 0
-        ? Math.max(0, windowHeight - pageHeaderHeight - (isDesktop ? 0 : footerHeight))
+        ? Math.max(0, windowHeight - pageHeaderHeight - appBottomGap - tabBarHeight)
         : 0
 
     // Viewing your own profile on desktop: the cover would just repeat what the

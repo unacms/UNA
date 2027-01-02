@@ -39,7 +39,7 @@
             return;
 
         // The header and footer strips' heights, which the sidebar and the content start under and end above (css/common.css,
-        // --bx-app-header and --bx-app-footer): 16px while a strip is empty, more where it holds something (the header: the
+        // --bx-app-header and --bx-app-footer): 8px while a strip is empty, more where it holds something (the header: the
         // drawer's button, a guest's Log in and Join).
         [['bx-toolbar', '--bx-app-header'], ['bx-app-footer', '--bx-app-footer']].forEach(function(aStrip) {
             var oStrip = document.getElementById(aStrip[0]);
@@ -62,6 +62,11 @@
             oContent.addEventListener('scroll', function() {
                 window.dispatchEvent(new Event('scroll'));
             }, {passive: true});
+
+        // The items scroll with the overlay scrollbar of the menu popups and Studio's blocks, 2px clear of the rows.
+        var oBody = document.getElementById('sidebar-content');
+        if(oBody && typeof(bx_scrollbar_overlay) == 'function')
+            bx_scrollbar_overlay(oBody, oSidebar, {inset: 4});
 
         var oToggle = document.getElementById('toggleSidebar');
         var oOpen = document.getElementById('toggleSidebarMobile');

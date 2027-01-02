@@ -18,21 +18,25 @@ import { menuViewerKey } from 'app/lib/menu-remember';
 import { groupWithMoreRows, moreRowsKey } from 'app/lib/menu-load-more';
 import { useCurrentUser, getMessengerUnread } from 'app/context/user';
 import { usePref, setPref } from 'app/context/prefs';
+import { useSetAppBottomGap } from 'app/context/jotai/layout';
 import { useAppSidebarOpen, setAppSidebarOpen } from 'app/context/app-sidebar';
 import Search from 'app/ui/molecules/sections/search';
 import MenuAdd, { useMenuAddItems } from 'app/components/nav/menu-add';
 import MenuAccount from 'app/components/nav/menu-account';
 import NotificationButton from 'app/ui/molecules/misc/notif';
 import { DropdownMenuOpenContext } from 'app/ui/atoms/dropdown-menu';
+import AppScrollbar from './app-scrollbar';
+import SidebarScrollbar from './sidebar-scrollbar';
 import type { AppSidebarOpenButtonProps, AppSidebarProps } from './app-sidebar.types';
 import { comparable, panelSubmenus, rowHref, type SidebarMenuItem } from './app-sidebar-entries';
 
 /**
  * UNA's Application layout on the web, as UNA's own (Artificer's pt_application.html, css/common.css "Application"):
- *   - wide screens (`xl`, 1280px and up): the header and the footer are bare 16px strips in the page's colour, the
+ *   - wide screens (`xl`, 1280px and up): the header and the footer are bare 8px strips in the page's colour, the
  *     sidebar is the left column between them, outside the content, and the content is one block (the blocks' surface,
- *     `neo-app-frame`) beside it, 16px from the window's right edge. The window still scrolls the page, as everywhere
- *     in NEO: the block's surface is fixed behind the content and its edge over it, covering what scrolls past it. The
+ *     `neo-app-frame`) beside it, 8px from the window's right edge. The window still scrolls the page, as everywhere
+ *     in NEO: the block's surface is fixed behind the content and its edge over it, covering what scrolls past it,
+ *     and its scrollbar is drawn inside the block (AppScrollbar). The
  *     sidebar is expanded (16rem, or the width the member dragged its edge to, 240px to 400px) or narrow (4rem, icons
  *     only), kept per device (`sidebarNarrow`, `sidebarWidth`) and applied before the first paint;
  *   - below that: the page as in the Standard layout, with the header's AppSidebarOpenButton opening the sidebar as a
@@ -172,7 +176,7 @@ function SidebarMenu({ object, url, viewer }: Readonly<{ object: string; url: st
     );
 }
 
-/** The first row: the logo (its mark in the narrow sidebar), Search and Add, 44px and 12px apart; in the drawer, its close button. */
+/** The first row: the logo (its mark in the narrow sidebar), Search and Add, 36px with 44px targets, 8px apart; in the drawer, its close button. */
 function SidebarHead() {
     const { height } = useHeaderLogo();
     const { t } = useTranslation();
@@ -180,8 +184,8 @@ function SidebarHead() {
     const addMenu = useMenuAddItems(true);
     const toolbar = currentUser ? currentUser.toolbar : undefined;
     const hasSearch = appSetting('layout', 'search') == true && (!Array.isArray(toolbar) || toolbar.includes('search'));
-    // One look for the row's buttons, the drawer's too: the desktop header toolbar's (bordered, 44px).
-    const buttonProps = getHeaderToolbarNeoButtonDefaults(true);
+    // One look for the row's buttons, the drawer's too: the desktop header toolbar's (bordered), at the small size (36px).
+    const buttonProps = { ...getHeaderToolbarNeoButtonDefaults(true), controlSize: 'small' };
 
     return (
         <View className="neo-app-sidebar-head flex-none flex-row items-center gap-3">
@@ -189,7 +193,7 @@ function SidebarHead() {
                 <View className="neo-app-sidebar-logo-full">{appStatic('logo', { mode: 'full', height })}</View>
                 <View className="neo-app-sidebar-logo-mark">{appStatic('logo', { mode: 'mark', height })}</View>
             </Link>
-            <View className="neo-app-sidebar-tools flex-row items-center gap-3">
+            <View className="neo-app-sidebar-tools flex-row items-center gap-2">
                 {hasSearch && <Search params={{ trigger: buttonProps }} />}
                 {!addMenu.empty && <MenuAdd buttonProps={buttonProps} />}
             </View>
@@ -417,6 +421,22 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
         setAppSidebarOpen(false);
     }, []);
 
+    // The strip under the content's block, for the pages that size themselves to the window in JavaScript.
+    const setAppBottomGap = useSetAppBottomGap();
+    useEffect(() => {
+        const wide = window.matchMedia(WIDE);
+        const update = () => {
+            const shell = sidebarRef.current?.closest('.neo-app-shell');
+            setAppBottomGap(shell ? Number.parseFloat(getComputedStyle(shell).paddingBottom) || 0 : 0);
+        };
+        update();
+        wide.addEventListener('change', update);
+        return () => {
+            wide.removeEventListener('change', update);
+            setAppBottomGap(0);
+        };
+    }, [setAppBottomGap]);
+
     // A press outside the drawer closes it. Pointer only: the keyboard has Escape, and the scrim is not a control.
     useEffect(() => {
         const backdrop = backdropRef.current;
@@ -465,7 +485,10 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
             {/* Wide screens: the content's block. Its surface is behind the page; its edge is over it, with the page's colour
                 spread around it, so what scrolls past the block is hidden there (the strips above and below, the corners). */}
             <div className="neo-app-frame rounded-block bg-card/60" aria-hidden="true" />
-            <div className="neo-app-frame-edge rounded-block" aria-hidden="true" />
+            <div className="neo-app-frame-edge rounded-block" aria-hidden="true">
+                <div className="absolute inset-0 rounded-block shadow-block-outline dark:shadow-block-outline-deep" />
+            </div>
+            <AppScrollbar />
             <aside ref={sidebarRef} className="neo-app-sidebar" aria-label={t('Main menu')} data-open={open ? 'true' : undefined}>
                 <SidebarHead />
                 {hasContextSelector && !!ContextSelector && (
@@ -473,8 +496,11 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
                         <ContextSelector url={pageData?.url} uri={pageData?.uri} data={context} />
                     </View>
                 )}
-                <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
-                    {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
+                <View className="relative min-h-0 flex-1">
+                    <View className="neo-app-sidebar-body min-h-0 flex-1 px-2 pb-2">
+                        {panels.map((object) => <SidebarMenu key={object} object={object} url={url} viewer={viewer} />)}
+                    </View>
+                    <SidebarScrollbar />
                 </View>
                 <SidebarFoot uri={pageData?.uri} />
                 <SidebarResizer sidebarRef={sidebarRef} />
