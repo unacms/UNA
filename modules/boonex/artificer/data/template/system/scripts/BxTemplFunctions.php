@@ -426,7 +426,7 @@ class BxTemplFunctions extends BxBaseFunctions
     {
         $sContent = '';
 
-        $oSearch = new BxTemplSearch();
+        $oSearch = BxTemplSearch::getObjectInstance();
         $oSearch->setLiveSearch(true);
         $sContent .= $this->_oTemplate->parsePageByName('search.html', array(
             'search_form' => $oSearch->getForm(BX_DB_CONTENT_ONLY),
@@ -445,7 +445,7 @@ class BxTemplFunctions extends BxBaseFunctions
 
     protected function getInjFooterSidebarSite() 
     {
-        $oSearch = new BxTemplSearch();
+        $oSearch = BxTemplSearch::getObjectInstance();
         $oSearch->setLiveSearch(true);
         $sSearch = $oSearch->getForm(BX_DB_CONTENT_ONLY);
 

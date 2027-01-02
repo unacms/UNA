@@ -56,18 +56,8 @@ class BxBaseServicesSearch extends BxDol
         if (!$sSection || !isset($aCondition['keyword']))
             return '';
 
-        $sClass = 'BxTemplSearch';
-
-        $sElsName = 'bx_elasticsearch';
-        $sElsMethod = 'is_configured';
-        if(BxDolRequest::serviceExists($sElsName, $sElsMethod) && BxDolService::call($sElsName, $sElsMethod)) {
-             $oModule = BxDolModule::getInstance($sElsName);
-
-             bx_import('Search', $oModule->_aModule);
-             $sClass = 'BxElsSearch';
-        }
-
-        $oSearch = new $sClass(array($sSection));
+        $sClass = bx_get_search_class_name();
+        $oSearch = $sClass::getObjectInstance([$sSection]);
         $oSearch->setLiveSearch($bLiveSearch);
         $oSearch->setMetaType(isset($aCondition['meta_type']) ? $aCondition['meta_type'] : '');
         $oSearch->setCategoryObject(isset($aCondition['cat']) ? $aCondition['cat'] : '');
@@ -218,8 +208,6 @@ class BxBaseServicesSearch extends BxDol
         else if(is_string($aParamsBrowse['section']))
             $aParamsBrowse['section'] = explode(',', $aParamsBrowse['section']);
 
-        $sClass = 'BxTemplSearch';
-        
         $sSections = $aParamsBrowse['section'];
         if ($aParamsBrowse['live'] !== true && count($sSections) > 1){
             
@@ -234,7 +222,7 @@ class BxBaseServicesSearch extends BxDol
                     continue;
                 $aSectionsDone[$sSection] = true;
 
-                $oSearch = new $sClass($sSection);
+                $oSearch = BxTemplSearch::getObjectInstance($sSection);
                 $oSearch->setLiveSearch(true);
                 $oSearch->setDataProcessing(true);
                 $oSearch->setCustomSearchCondition(['keyword' => $aParamsBrowse['keyword']]);
@@ -271,7 +259,7 @@ class BxBaseServicesSearch extends BxDol
             ])];
         }
         else{
-            $oSearch = new $sClass($aParamsBrowse['section']);
+            $oSearch = BxTemplSearch::getObjectInstance($aParamsBrowse['section']);
             $oSearch->setLiveSearch(true);
             $oSearch->setDataProcessing(true);
             $oSearch->setCustomSearchCondition(['keyword' => $aParamsBrowse['keyword']]);
@@ -1136,14 +1124,7 @@ class BxBaseServicesSearch extends BxDol
 
     private function _getSearchObject()
     {
-        $sClass = 'BxTemplSearch';
-        $sElsName = 'bx_elasticsearch';
-        $sElsMethod = 'is_configured';
-        if(BxDolRequest::serviceExists($sElsName, $sElsMethod) && BxDolService::call($sElsName, $sElsMethod) && !bx_get('cat') && !bx_get('type')) {
-            $oModule = BxDolModule::getInstance($sElsName);
-            bx_import('Search', $oModule->_aModule);
-            $sClass = 'BxElsSearch';
-        }
+        $sClass = bx_get('cat') || bx_get('type') ? BxTemplSearch::class : bx_get_search_class_name();
         /**
          * @hooks
          * @hookdef hook-system-search_keyword 'system', 'search_keyword' - hook to override sClass for search
@@ -1157,7 +1138,10 @@ class BxBaseServicesSearch extends BxDol
          */
         bx_alert('system', 'search_keyword', 0, 0, array('class' => &$sClass, 'class_name_ref' => &$sClass));
 
-        $oSearch = new $sClass(bx_get('section'));
+        // Existing keyword handlers may supply a standalone implementation.
+        $oSearch = is_a($sClass, BxDolSearch::class, true)
+            ? $sClass::getObjectInstance(bx_get('section'))
+            : new $sClass(bx_get('section'));
         $oSearch->setLiveSearch(bx_get('live_search') ? 1 : 0);
         $oSearch->setMetaType(bx_process_input(bx_get('type')));
         $oSearch->setCategoryObject(bx_process_input(bx_get('cat')));

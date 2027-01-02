@@ -313,7 +313,7 @@ class BxBaseServiceContent extends BxDol
     public function serviceSearch (string $sKeyword, array|string $mixedSections = '', ?int $per_page = 5, ?int $start = 0): array
     {
         $sClass = bx_get_search_class_name();
-        $o = new $sClass($mixedSections);
+        $o = $sClass::getObjectInstance($mixedSections);
 
         $o->setApiOutput(true);
         $o->setLiveSearch(true);

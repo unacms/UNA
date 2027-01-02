@@ -335,7 +335,7 @@ class BxCnlModule extends BxBaseModGroupsModule
     {
         $CNF = &$this->_oConfig->CNF;
         
-        $oSearch = new BxTemplSearch();
+        $oSearch = BxTemplSearch::getObjectInstance();
         $oSearch->setLiveSearch(0);
         $oSearch->setMetaType('keyword');
         $aContentInfo = $this->_oDb->getContentInfoById(bx_get('id'));
