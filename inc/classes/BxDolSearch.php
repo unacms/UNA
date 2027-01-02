@@ -1540,6 +1540,10 @@ class BxDolSearchResult implements iBxDolReplaceable
         if ($this->iPaginatePerPage != BX_DOL_SEARCH_RESULTS_PER_PAGE_DEFAULT)
             $iPerPage = $this->iPaginatePerPage;
 
+        // A service can own the whole slice, independent of the enclosing page's query string.
+        if (isset($this->aCurrent['paginate']['forcePerPage']))
+            $iPerPage = bx_api_get_per_page($this->aCurrent['paginate']['forcePerPage'], BX_DOL_SEARCH_RESULTS_PER_PAGE_DEFAULT);
+
         //--- An API page has 1 to 50 units (see bx_api_get_per_page), whatever setting a client named as per_page.
         if ($this->_bIsApi)
             $iPerPage = min(max($iPerPage, 1), 50);
