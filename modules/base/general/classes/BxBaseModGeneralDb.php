@@ -230,10 +230,72 @@ class BxBaseModGeneralDb extends BxDolModuleDb
 		return call_user_func_array(array($this, $aMethod['name']), $aMethod['params']);
     }
 
+    private static function contextNumber($mixedValue)
+    {
+        if (!is_int($mixedValue) && !is_string($mixedValue)) {
+            return -1;
+        }
+
+        $iValue = filter_var($mixedValue, FILTER_VALIDATE_INT);
+        return $iValue === false ? -1 : $iValue;
+    }
+
+    // The audience is a string. Binding a negative integer would coerce e.g.
+    // '-29,3' to -29, and a plain text comparison ignores trailing spaces.
+    protected function getContextEntryFilter($iProfileId)
+    {
+        $sField = $this->_oConfig->CNF['FIELD_ALLOW_VIEW_TO'] ?? '';
+        if (!$sField) {
+            return ['', []];
+        }
+
+        $sAudience = '-' . $iProfileId;
+        return [
+            "`" . $sField . "` = :audience AND CAST(`" . $sField . "` AS BINARY) = :exact",
+            ['audience' => $sAudience, 'exact' => $sAudience]
+        ];
+    }
+
     public function getEntriesNumByContext ($iProfileId)
     {
-        $sQuery = $this->prepare ("SELECT COUNT(*) FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` WHERE `" . $this->_oConfig->CNF['FIELD_ALLOW_VIEW_TO'] . "` = ?", - $iProfileId);
-        return $this->getOne($sQuery);
+        $iProfileId = self::contextNumber($iProfileId);
+        $sTable = $this->_oConfig->CNF['TABLE_ENTRIES'] ?? '';
+        if ($iProfileId <= 0 || !$sTable) {
+            return 0;
+        }
+
+        [$sFilter, $aBindings] = $this->getContextEntryFilter($iProfileId);
+        if ($sFilter === '') {
+            return 0;
+        }
+        return $this->getOne("SELECT COUNT(*) FROM `$sTable` WHERE $sFilter", $aBindings);
+    }
+
+    /**
+     * Read the next batch in a fixed ID range. Context membership is unrelated
+     * to authorship. Callers must check access and membership again before acting.
+     */
+    public function getEntryIdsByContext($iProfileId, $iAfterId, $iThroughId, $iLimit)
+    {
+        $iProfileId = self::contextNumber($iProfileId);
+        $iAfterId = self::contextNumber($iAfterId);
+        $iThroughId = self::contextNumber($iThroughId);
+        $iLimit = self::contextNumber($iLimit);
+        if ($iProfileId <= 0 || $iAfterId < 0 || $iThroughId <= $iAfterId || $iLimit <= 0) {
+            return [];
+        }
+
+        $CNF = &$this->_oConfig->CNF;
+        [$sFilter, $aBindings] = $this->getContextEntryFilter($iProfileId);
+        if ($sFilter === '' || empty($CNF['TABLE_ENTRIES']) || empty($CNF['FIELD_ID'])) {
+            return [];
+        }
+
+        $sId = "`" . $CNF['FIELD_ID'] . "`";
+        $aBindings += ['after_id' => $iAfterId, 'through_id' => $iThroughId, 'limit' => $iLimit];
+        $sQuery = "SELECT $sId FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE ($sFilter)
+            AND $sId > :after_id AND $sId <= :through_id ORDER BY $sId LIMIT :limit";
+        return array_map('intval', $this->getColumn($sQuery, $aBindings));
     }
 
     public function getEntriesByAuthor ($iProfileId)

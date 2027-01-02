@@ -788,6 +788,17 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         ]) == 1;
     }
 
+    // Count direct updates, including pending ones. The original module owns
+    // a mirrored entry, so its Timeline event must not be counted again.
+    protected function getContextEntryFilter($iProfileId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        return [
+            "`" . $CNF['FIELD_OWNER_ID'] . "` = :owner AND `" . $CNF['FIELD_SYSTEM'] . "` = 0",
+            ['owner' => $iProfileId]
+        ];
+    }
+
     public function getEvents($aParams)
     {
         /**
