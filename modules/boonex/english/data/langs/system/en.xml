@@ -2825,6 +2825,7 @@
 	<string name="_adm_wgt_cpt_store"><![CDATA[App Store]]></string>
         <string name="_cmt_err_not_enabled"><![CDATA[The feature is not available right now. Please try again later.]]></string>
 	<string name="_cmt_block_comments_title"><![CDATA[Comments ({0})]]></string>
+    <string name="_cmt_badge_new"><![CDATA[New]]></string>
 	<string name="_cmt_browse_all"><![CDATA[All]]></string>
 	<string name="_cmt_browse_friends"><![CDATA[Friends]]></string>
 	<string name="_cmt_browse_head"><![CDATA[Oldest]]></string>
@@ -4701,6 +4702,7 @@
     <string name="_sys_menu_item_title_updates"><![CDATA[Updates]]></string>
     <string name="_sys_menu_item_title_system_trends"><![CDATA[Trends]]></string>
     <string name="_sys_menu_item_title_trends"><![CDATA[Trends]]></string>
+    <string name="_sys_menu_item_title_unread_comment"><![CDATA[Mark unread comments as new]]></string>
     <string name="_sys_menu_title_profiles_create"><![CDATA[Create Profiles]]></string>
     <string name="_sys_menu_title_profile_followings"><![CDATA[Following]]></string>
     <string name="_sys_menu_title_profile_memberships"><![CDATA[Memberships]]></string>

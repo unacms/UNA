@@ -112,6 +112,15 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
             ));
     }
 
+    protected function _getMenuItemUnreadComment($aItem)
+    {
+        if (!$this->_aCmt || !$this->_oCmts->isUnreadComment($this->_aCmt)) {
+            return '';
+        }
+
+        return $this->getUnitMetaItemText(htmlspecialchars(_t($aItem['title']), ENT_QUOTES | ENT_HTML5, 'UTF-8'), ['class' => $this->_sStylePrefix . '-unread font-semibold']);
+    }
+
     protected function _getMenuItemMembership($aItem)
     {
         $iUserId = bx_get_logged_profile_id();

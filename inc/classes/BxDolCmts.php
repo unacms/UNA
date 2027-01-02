@@ -181,6 +181,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
     protected $_sMenuObjManage;
     protected $_sMenuObjActions;
     protected $_sMenuObjCounters;
+    protected array $aReadPositions = [];
+    protected array $aReadTracking = [];
+
     protected $_sMenuObjMeta;
 
     protected $_sMetatagsObj;
@@ -1511,6 +1514,63 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         echoJson($this->getFormEdit($iCmtId, array('dynamic_mode' => true)));
     }
 
+    /** The same Navigation item controls both the label and whether we store a position. */
+    public function tracksUnreadComments(): bool
+    {
+        if (!getLoggedId() || bx_is_api() || !$this->_sMenuObjMeta || !$this->isEnabled()) {
+            return false;
+        }
+
+        $sKey = getLoggedId() . ':' . bx_get_logged_profile_id() . ':' . $this->getId();
+        if (!isset($this->aReadTracking[$sKey])) {
+            $oMenu = BxDolMenu::getObjectInstance($this->_sMenuObjMeta);
+            $this->aReadTracking[$sKey] = $oMenu && $oMenu->isVisible() && in_array('unread-comment', $oMenu->getMenuItemsNames(), true);
+        }
+        return $this->aReadTracking[$sKey];
+    }
+
+    public function shouldObserveComment(array $aComment): bool
+    {
+        return ($aComment['cmt_status_admin'] ?? '') === 'active' && $this->tracksUnreadComments()
+            && (int)$aComment['cmt_id'] > $this->getReadPosition();
+    }
+
+    public function isUnreadComment(array $aComment): bool
+    {
+        // Establish a baseline on the first visit instead of flagging the entire history.
+        return $this->shouldObserveComment($aComment) && $this->getReadPosition() > 0
+            && abs((int)$aComment['cmt_author_id']) !== (int)bx_get_logged_profile_id();
+    }
+
+    protected function getReadPosition(): int
+    {
+        $iAccount = (int)getLoggedId();
+        $iObject = (int)$this->getId();
+        return $this->aReadPositions[$iAccount][$iObject] ??= $this->_oQuery->getReadPosition($iAccount, $iObject);
+    }
+
+    public function actionMarkRead(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
+            || !$this->tracksUnreadComments()
+            || $this->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED
+            || !is_string($_POST['token'] ?? null) || !BxDolForm::isCsrfTokenValid($_POST['token'], false)) {
+            return;
+        }
+
+        $iComment = (int)filter_var($_POST['comment'] ?? null, FILTER_VALIDATE_INT);
+        if ($iComment <= 0) {
+            return;
+        }
+        $aComment = $this->getCommentRow($iComment);
+        if (!$aComment || !$this->shouldObserveComment($aComment)) {
+            return;
+        }
+
+        $this->_oQuery->advanceReadPosition((int)getLoggedId(), (int)$this->getId(), $iComment);
+        unset($this->aReadPositions[getLoggedId()][$this->getId()]);
+    }
+
     public function actionGetCmt ()
     {
         if(!$this->isEnabled())
@@ -1753,7 +1813,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         $aResult = [
             'id' => $iCmtId,
             'count' => $iCount,
-            'countf' => $iCount > 0 ? $this->getCounter() : ''
+            'countf' => $iCount > 0 ? $this->getCounter(['show_script' => false]) : ''
         ];
 
         if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled()) {

@@ -2797,6 +2797,7 @@
 	<string name="_adm_wgt_cpt_store"><![CDATA[Магазин приложений]]></string>
         <string name="_cmt_err_not_enabled"><![CDATA[Действие не доступно в данный момент. Пожалуйста, попробуйте позднее.]]></string>
 	<string name="_cmt_block_comments_title"><![CDATA[Комментарии ({0})]]></string>
+  <string name="_cmt_badge_new"><![CDATA[Новый]]></string>
 	<string name="_cmt_browse_all"><![CDATA[Все]]></string>
 	<string name="_cmt_browse_friends"><![CDATA[Друзья]]></string>
 	<string name="_cmt_browse_head"><![CDATA[Старейшие]]></string>
@@ -4658,6 +4659,7 @@
     <string name="_sys_menu_item_title_updates"><![CDATA[Обновления]]></string>
     <string name="_sys_menu_item_title_system_trends"><![CDATA[Тренды]]></string>
     <string name="_sys_menu_item_title_trends"><![CDATA[Тренды]]></string>
+    <string name="_sys_menu_item_title_unread_comment"><![CDATA[Отмечать непрочитанные комментарии как новые]]></string>
     <string name="_sys_menu_title_profiles_create"><![CDATA[Профиль - Создание]]></string>
     <string name="_sys_menu_title_profile_followings"><![CDATA[Подписки]]></string>
     <string name="_sys_menu_title_profile_memberships"><![CDATA[Членства]]></string>
