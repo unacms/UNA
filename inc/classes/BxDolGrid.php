@@ -32,7 +32,8 @@
  *      - Sql: the source is SQL query.
  *      - Array: the source is serialized array.
  * - source: the source data, different for each 'source_type':
- *      - Sql: the SQL query string, without ORDER BY and LIMIT clauses, these clauses are added automatically for sorting, pagination and filtering.
+ *      - Sql: the SQL query string, without ORDER BY and LIMIT clauses, these clauses are added automatically for sorting and pagination.
+ *        An optional GROUP BY and HAVING follow the grid filters. Give selected columns unique names for grouped totals.
  *      - Array: 2 dimentional serialized array string.
  * - table: table name (if 'source_type' is 'Sql'), to automatically update order field and delete records.
  * - field_id: name of the ID field.
@@ -494,9 +495,7 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
    protected function _getDataSql ($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
    {
         $oDb = BxDolDb::getInstance();
-        $sQuery = $this->_aOptions['source'];
-        if (false === stripos($sQuery, ' WHERE '))
-            $sQuery .= " WHERE 1 ";
+        [$sQuery, $sGroup] = BxDolGridQuery::splitGridSource($this->_aOptions['source']);
 
         $aResults = false;
         /**
@@ -533,11 +532,12 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         $sOrderByFilter = '';
         $sQuery .= $this->_getDataSqlWhereClause($sFilter, $sOrderByFilter);
 
-        // calculate total records count
-        if ($this->_aOptions['show_total_count'] == 1){
-             $this->_iTotalCount = $this->_getDataSqlCounter($sQuery, $sFilter);
-        }
-        
+        $sQuery .= $sGroup;
+        if ($this->_aOptions['show_total_count'] == 1)
+            $this->_iTotalCount = $sGroup !== ''
+                ? BxDolGridQuery::countGroupedRows($sQuery)
+                : $this->_getDataSqlCounter($sQuery, $sFilter);
+
         // add order
         $sQuery .= $this->_getDataSqlOrderClause ($sOrderByFilter, $sOrderField, $sOrderDir);
         
@@ -553,10 +553,7 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         // of its own, or be named `From` (Antispam's IP table)
         $sQuoted = '`[^`]*`|\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"';
         $sQuery = preg_replace('/^SELECT\b(?:' . $sQuoted . '|[^()`\'"]|(\((?:' . $sQuoted . '|[^()`\'"]++|(?1))*\)))*?\bFROM\b/mi', 'SELECT COUNT(*) FROM', $sQuery, 1);
-        if(strpos($sQuery, 'GROUP BY') === false)
-            return $oDb->getOne($sQuery);
-        else
-            return array_sum($oDb->getColumn($sQuery));
+        return $oDb->getOne($sQuery);
     }
    
     protected function _modifyDataSqlWhereClause($sQuery, $sFilter, &$sOrderByFilter)
@@ -751,9 +748,7 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
     protected function _getDataSqlUpdated ($aIds)
     {
         $oDb = BxDolDb::getInstance();
-        $sQuery = $this->_aOptions['source'];
-        if (false === stripos($sQuery, ' WHERE '))
-            $sQuery .= " WHERE 1 ";
+        [$sQuery, $sGroup] = BxDolGridQuery::splitGridSource($this->_aOptions['source']);
 
         $aResults = false;
         /**
@@ -792,7 +787,7 @@ class BxDolGrid extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
         $sQuery .= ' AND ' . $sFieldId . ' IN (' . $oDb->implode_escape($aIds) . ')';
 
-        return $oDb->getAll($sQuery);
+        return $oDb->getAll($sQuery . $sGroup);
     }
 
     protected function _getDataArrayUpdated ($aIds)
