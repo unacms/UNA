@@ -285,6 +285,74 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testOrganizationOnTheSameAccountIsIndependent(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_organizations'))
+            $this->markTestSkipped('Organizations is not installed.');
+
+        $person = $this->createMember('Organization owner');
+        $this->bxLoginAsUser();
+        $me = (int)bx_get_logged_profile_id();
+        $result = bx_srv('bx_organizations', 'entity_add_forcedly', [$person, ['org_name' => 'Independent organization', 'allow_view_to' => BX_DOL_PG_ALL]]);
+        $org = (int)($result['content']['profile_id'] ?? 0);
+        $this->assertGreaterThan(0, $org);
+        $this->assertSame(BxDolProfile::getInstance($person)->getAccountId(), BxDolProfile::getInstance($org)->getAccountId());
+
+        $profile = BxDolProfile::getInstance($org);
+        if (!$profile->isActive())
+            $profile->activate(BX_PROFILE_ACTION_AUTO, $org, false);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $this->assertTrue($profile->isActive(), $profile->getStatus());
+        $this->assertTrue($profile->canBeBlocked());
+
+        $follows = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
+        $follows->addConnection($me, $org);
+        $follows->addConnection($org, $me);
+        $this->assertTrue(BxDolProfile::setBlock($person, true));
+        $this->assertFalse(BxDolProfile::isBlockedBy($me, $org, true));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, BxDolProfile::getInstance($org)->checkAllowedProfileView());
+        $this->assertTrue((bool)$follows->isConnected($me, $org));
+        $this->assertTrue((bool)$follows->isConnected($org, $me));
+        $this->assertTrue(BxDolProfile::setBlock($person, false));
+        $this->assertTrue(BxDolProfile::setBlock($org, true));
+        $this->assertFalse(BxDolProfile::isBlockedBy($me, $person, true));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, BxDolProfile::getInstance($person)->checkAllowedProfileView());
+        $this->assertFalse((bool)$follows->isConnected($me, $org));
+        $this->assertFalse((bool)$follows->isConnected($org, $me));
+    }
+
+    public function testExistingConversationCanResumeOnlyAfterUnblock(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_convos'))
+            $this->markTestSkipped('Conversations is not installed.');
+
+        $other = $this->createMember('Conversation test');
+        $this->bxLoginAsUser();
+        $me = (int)bx_get_logged_profile_id();
+        $module = BxDolModule::getInstance('bx_convos');
+        $db = BxDolDb::getInstance();
+        $db->query("INSERT INTO `bx_convos_conversations` SET `author` = :author, `added` = :now, `changed` = :now,
+            `text` = 'Conversation between profiles', `last_reply_timestamp` = :now, `last_reply_profile_id` = :author, `last_reply_comment_id` = 0",
+            ['author' => $me, 'now' => time()]);
+        $id = (int)$db->lastId();
+        $this->assertGreaterThan(0, $id);
+        try {
+            foreach ([$me, $other] as $member)
+                $module->_oDb->conversationToFolder($id, BX_CNV_FOLDER_INBOX, $member, 0);
+
+            $comments = BxDolCmts::getObjectInstance('bx_convos', $id);
+            $this->assertTrue((bool)$comments->isPostAllowed());
+            $this->assertTrue(BxDolProfile::setBlock($other, true));
+            $this->assertFalse($comments->isPostAllowed());
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedContact($other));
+            $this->assertTrue(BxDolProfile::setBlock($other, false));
+            $this->assertTrue((bool)$comments->isPostAllowed());
+        } finally {
+            $db->query('DELETE FROM `bx_convos_conv2folder` WHERE `conv_id` = :id', ['id' => $id]);
+            $db->query('DELETE FROM `bx_convos_conversations` WHERE `id` = :id', ['id' => $id]);
+        }
+    }
+
     private function createMember(string $sLabel): int
     {
         $sEmail = 'block-' . bin2hex(random_bytes(5)) . '@example.test';
