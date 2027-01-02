@@ -43,6 +43,7 @@ class BxPersonsConfig extends BxBaseModProfileConfig
             'FIELD_AUTHOR' => 'author',
             'FIELD_ADDED' => 'added',
             'FIELD_CHANGED' => 'changed',
+            'ACCOUNT_EXPORT_FIELDS' => ['fullname', 'last_name', 'gender', 'birthday', 'description'],
             'FIELD_NAME' => 'fullname',
             'FIELD_LAST_NAME' => 'last_name',
             'FIELD_TITLE' => 'fullname',

@@ -130,6 +130,11 @@ class BxBaseFormAccount extends BxTemplFormView
 
     protected $_sGhostTemplate = 'account_form_ghost_template.html';
 
+    public static function verifyCurrentPassword($sPassword)
+    {
+        return true === (new BxFormAccountCheckerHelper())->checkPasswordCurrent($sPassword);
+    }
+
     public function __construct($aInfo, $oTemplate)
     {
         parent::__construct($aInfo, $oTemplate);

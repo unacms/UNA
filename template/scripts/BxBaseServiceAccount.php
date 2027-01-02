@@ -485,6 +485,57 @@ class BxBaseServiceAccount extends BxDol
         return BxDolApiTokens::isAvailable();
     }
 
+    /**
+     * Web-only block on Account settings. Processing the POST here also applies the
+     * configured page and block visibility rules to the download.
+     */
+    public function serviceAccountSettingsExport()
+    {
+        if (!BxDolAccountExport::available()) {
+            return bx_is_api() ? [] : '';
+        }
+
+        $sError = '';
+        if (isset($_POST['export_token'])) {
+            $aResult = BxDolAccountExport::download();
+            unset($_POST['export_password'], $_REQUEST['export_password']);
+            if (!isset($aResult['error'])) {
+                $this->sendAccountExport($aResult);
+            }
+
+            $sError = _t($aResult['error'] ?? '_sys_txt_error_occured');
+        }
+
+        $sToken = BxDolAccountExport::newToken();
+        if (!$sToken) {
+            return MsgBox(_t('_sys_txt_error_occured'));
+        }
+
+        return $this->_oAccountForms->getExportForm($sToken, $sError);
+    }
+
+    protected function sendAccountExport(array $aResult)
+    {
+        $sJson = json_encode($aResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($sJson === false || headers_sent()) {
+            return;
+        }
+
+        // Hooks can have written into a buffer before this block was rendered.
+        while (ob_get_level() > 0) {
+            if (!(ob_get_status()['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE) || !ob_end_clean()) {
+                return;
+            }
+        }
+
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="account-data.json"');
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        echo $sJson;
+        exit;
+    }
+
     public function serviceAccountSettingsDelAccount ($iAccountId = false)
     {
         if (!$iAccountId)

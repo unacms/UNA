@@ -51,6 +51,31 @@ class BxBaseAccountForms extends BxDolProfileForms
         return BxDolForm::getObjectInstance('sys_account', 'sys_account_settings_info');
     }
 
+    public function getExportForm($sToken, $sError)
+    {
+        $oForm = new BxTemplFormView([
+            'form_attrs' => [
+                'id' => 'sys-account-export', 'method' => 'post', 'hx-boost' => 'false',
+                'action' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=account-settings-info'))
+            ],
+            'params' => ['db' => ['submit_name' => 'download_data']],
+            'inputs' => [
+                'export_token' => ['type' => 'hidden', 'name' => 'export_token', 'value' => $sToken],
+                'export_password' => [
+                    'type' => 'password', 'name' => 'export_password', 'value' => '',
+                    'caption' => _t('_sys_form_account_input_password_current'), 'info' => _t('_sys_account_export_help'),
+                    'required' => true, 'attrs' => ['autocomplete' => 'current-password', 'required' => 'required']
+                ],
+                'download_data' => ['type' => 'submit', 'name' => 'download_data', 'value' => _t('_sys_account_export_submit')]
+            ]
+        ]);
+        if ($sError !== '') {
+            $oForm->aInputs['export_password']['error'] = $sError;
+        }
+
+        return $oForm->getCode();
+    }
+
     public function getObjectFormDelete ()
     {
         return BxDolForm::getObjectInstance('sys_account', 'sys_account_settings_del_account');
