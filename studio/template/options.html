@@ -25,7 +25,7 @@
         <div class="bx-sc-cell bx-sc-select">
             <div class="bx-form-input-wrapper bx-form-input-wrapper-select">
                 <bx_if:show_select_mix>
-                    <select class="bx-def-font-inputs bx-form-input-select" onchange="__js_object__.mixSelect(this)">
+                    <select class="bx-def-font-inputs bx-form-input-select" aria-label="<bx_text_attribute:_adm_stg_txt_mix_title />" onchange="__js_object__.mixSelect(this)">
                         <bx_repeat:mixes>
                             <option value="__value__"<bx_if:show_checked_mix> selected="selected"</bx_if:show_checked_mix> >__title__</option>
                         </bx_repeat:mixes>

@@ -73,6 +73,15 @@ div.bx-tl-view-item div.bx-tl-items {
 }
 
 /*--- Item Meta Info Style ---*/
+/* Keep short dates and compact bylines large enough for pointer input. */
+.bx-tl-item-meta a.bx-tl-item-meta-date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--bx-tl-date-target, 1.5rem);
+    min-block-size: var(--bx-tl-date-target, 1.5rem);
+    vertical-align: middle;
+}
 .bx-tl-item-meta ul.bx-menu-custom li:first-child .bx-tl-item-meta-div {
     display: none;
 }
