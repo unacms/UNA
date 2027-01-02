@@ -85,14 +85,54 @@ class BxAclGridView extends BxAclGridLevels
         return $this->_bIsApi ? [] : echoJson($aResult);
     }
 
+    private function webPriceIds(): array
+    {
+        $aIds = bx_get('ids') ?: [bx_get('id')];
+        if (!is_array($aIds) || count($aIds) > max(1, (int)$this->_aOptions['paginate_per_page'])) {
+            return [];
+        }
+
+        $aPrices = [];
+        foreach ($aIds as $sId) {
+            $iId = filter_var($sId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($iId === false || isset($aPrices[$iId])) {
+                return [];
+            }
+            $aPrices[$iId] = $iId;
+        }
+        return $aPrices;
+    }
+
+    private function buyWebItems(): array
+    {
+        $aIds = $this->webPriceIds();
+        if (!$aIds) {
+            return [];
+        }
+
+        foreach ($aIds as $iId) {
+            $aResult = $this->_oPayment->addToCart($this->_iOwner, $this->MODULE, $iId, 1);
+            if (!in_array($aResult['code'] ?? null, [0, '0'], true)) {
+                $sMessage = $aResult['message'] ?? '';
+                return ['msg' => is_string($sMessage) && $sMessage !== '' ? $sMessage : _t('_sys_txt_error_occured')];
+            }
+        }
+
+        $sUrl = $this->_oPayment->getCartUrl($this->_iOwner);
+        return $sUrl ? ['redirect' => $sUrl] : ['msg' => _t('_sys_txt_error_occured')];
+    }
+
     public function performActionBuy()
     {
-        if(!$this->_iLogged)
-            return $this->_bIsApi ? [] : echoJson([]);
+        if (!$this->_bIsApi) {
+            echoJson($this->_iLogged ? $this->buyWebItems() : []);
+            return null;
+        }
 
-        if(!$this->_bIsApi)
-            return echoJson([]);
-        
+        if (!$this->_iLogged) {
+            return [];
+        }
+
         $aIds = $this->_getIds();
         if($aIds === false || !is_array($aIds))
             return [];
