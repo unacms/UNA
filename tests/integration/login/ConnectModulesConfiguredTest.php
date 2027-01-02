@@ -111,9 +111,18 @@ class ConnectModulesConfiguredTest extends BxDolIntegrationTestCase
         $this->assertMatchesRegularExpression('/sys-auth-' . $sModule . '[\s"]/', (string)(new BxTemplServiceLogin())->serviceMemberAuthCode(), 'The button is there once the module is configured.');
     }
 
+    public function testPasskeyButtonRequiresASecureSiteInsteadOfProviderKeys(): void
+    {
+        $oModule = $this->bxModule('bx_passkeys');
+        $bSecure = parse_url(BX_DOL_URL_ROOT, PHP_URL_SCHEME) === 'https' || parse_url(BX_DOL_URL_ROOT, PHP_URL_HOST) === 'localhost';
+        $this->assertSame($bSecure, $oModule->isConfigured());
+        $sButtons = (string)(new BxTemplServiceLogin())->serviceMemberAuthCode();
+        $this->assertSame($bSecure, str_contains($sButtons, 'sys-auth-bx_passkeys'));
+    }
+
     public function testEveryButtonOfAConnectModuleIsCovered(): void
     {
-        $aCovered = array_merge(array_keys(self::modules()), ['bx_drupal']);
+        $aCovered = array_merge(array_keys(self::modules()), ['bx_drupal', 'bx_passkeys']);
         $iChecked = 0;
         foreach (BxDolDb::getInstance()->getColumn('SELECT `Name` FROM `sys_objects_auths`') as $sName) {
             if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName))

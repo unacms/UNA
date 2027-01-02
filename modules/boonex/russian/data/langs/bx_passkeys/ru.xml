@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_passkeys"><![CDATA[Ключи доступа]]></string>
+    <string name="_bx_passkeys"><![CDATA[Ключи доступа]]></string>
+    <string name="_bx_passkeys_add"><![CDATA[Создать ключ доступа]]></string>
+    <string name="_bx_passkeys_added"><![CDATA[Ключ доступа готов. Вы по-прежнему можете войти с паролем.]]></string>
+    <string name="_bx_passkeys_confirm"><![CDATA[Подтвердите текущий пароль для внесения изменений.]]></string>
+    <string name="_bx_passkeys_failed"><![CDATA[Не удалось выполнить запрос. Попробуйте ещё раз или выберите другой способ входа.]]></string>
+    <string name="_bx_passkeys_fallback"><![CDATA[Другие способы входа]]></string>
+    <string name="_bx_passkeys_hint"><![CDATA[Входите с помощью отпечатка пальца, распознавания лица или ПИН-кода устройства. При смене пароля ключ доступа отключается.]]></string>
+    <string name="_bx_passkeys_password"><![CDATA[Текущий пароль]]></string>
+    <string name="_bx_passkeys_remove"><![CDATA[Удалить ключ доступа]]></string>
+    <string name="_bx_passkeys_removed"><![CDATA[Ключ доступа удалён.]]></string>
+    <string name="_bx_passkeys_sign_in"><![CDATA[Войти с ключом доступа]]></string>
+    <string name="_bx_passkeys_unavailable"><![CDATA[Этот браузер не поддерживает ключи доступа.]]></string>
+</resources>
