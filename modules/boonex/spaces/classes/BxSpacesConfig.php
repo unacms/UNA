@@ -57,6 +57,7 @@ class BxSpacesConfig extends BxBaseModGroupsConfig
             'FIELD_COVER_POSITION' => 'cover_data',
             'FIELD_JOIN_CONFIRMATION' => 'join_confirmation',
             'FIELD_ALLOW_VIEW_TO' => 'allow_view_to',
+            'ACL_CREATE_BY_VISIBILITY' => ['c' => 'create closed entry', 's' => 'create secret entry'],
             'FIELD_ALLOW_POST_TO' => 'allow_post_to',
             'FIELD_CF' => 'cf',
             'FIELD_VIEWS' => 'views',

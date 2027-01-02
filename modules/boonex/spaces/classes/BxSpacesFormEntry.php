@@ -71,7 +71,7 @@ class BxSpacesFormEntry extends BxBaseModGroupsFormEntry
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         if(isset($CNF['FIELD_PARENT']) && isset($this->aInputs[$CNF['FIELD_PARENT']])){
-            $iParentId = $this->aInputs[$CNF['FIELD_PARENT']]['value'];
+            $iParentId = $this->aInputs[$CNF['FIELD_PARENT']]['value'] ?? 0;
             if(is_array($iParentId))
                 $iParentId = array_shift($iParentId);
 
