@@ -26,6 +26,25 @@ class BxForumAlertsResponse extends BxBaseModTextAlertsResponse
         parent::response($oAlert);
     }
 
+    protected function processBxNotificationsPost($oAlert)
+    {
+        $aEvent = $oAlert->aExtras['event'] ?? [];
+        if (($aEvent['type'] ?? '') == $this->MODULE && in_array($aEvent['action'], ['commentPost', 'replyPost']))
+            $this->_oModule->_oDb->recordReplyAlerts($oAlert->iObject, $aEvent, $oAlert->aExtras['subscriptions']);
+    }
+
+    protected function processBxNotificationsGetListByType($oAlert)
+    {
+        $this->_oModule->_oDb->filterReplyAlerts($oAlert->aExtras);
+    }
+
+    protected function processBxNotificationsPushRecipients($oAlert)
+    {
+        $aEvent = $oAlert->aExtras['event'];
+        if ($aEvent['type'] == $this->MODULE && in_array($aEvent['action'], ['commentPost', 'replyPost']))
+            $oAlert->aExtras['personal'] += $this->_oModule->_oDb->getReplyPushRecipients($oAlert->iObject);
+    }
+
     protected function processBxForumCommentPost($oAlert)
     {
         $this->updateCommentsSummary($oAlert->iObject);
@@ -40,6 +59,7 @@ class BxForumAlertsResponse extends BxBaseModTextAlertsResponse
 
     protected function processBxForumCommentRemoved($oAlert)
     {
+        $this->_oModule->_oDb->deleteCommentAlerts($oAlert->aExtras['comment_id']);
         $CNF = &$this->_oModule->_oConfig->CNF;
 
         $this->updateCommentsSummary($oAlert->iObject);

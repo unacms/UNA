@@ -539,7 +539,7 @@
 .sys-icon.bell-school-slash:after, .fa-bell-school-slash:after {
   content: "\10f5d6"; }
 
-.sys-icon.bell-slash:after, .fa-bell-slash:after {
+.sys-icon.bell-off:after, .sys-icon.bell-slash:after, .fa-bell-slash:after {
   content: "\10f1f6"; }
 
 .sys-icon.bells:after, .fa-bells:after {

@@ -76,7 +76,7 @@ class BxNtfsResponse extends BxBaseModNotificationsResponse
                     if(empty($iId))
                         continue;
 
-                    $this->_oModule->onPost($iId);
+                    $this->_oModule->onPost($iId, $aDataItem);
                 }
                 break;
 

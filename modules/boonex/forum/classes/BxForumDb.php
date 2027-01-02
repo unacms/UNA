@@ -19,7 +19,82 @@ class BxForumDb extends BxBaseModTextDb
         parent::__construct($oConfig);
     }
 
-	public function updateEntries($aSet, $aWhere)
+    /**
+     * Slot zero belongs to the first reply after a visit. The unique key arbitrates
+     * concurrent replies. Other events keep their own slot and never trigger a
+     * second alert via a direct reply or a subscription to the person who replied.
+     */
+    public function recordReplyAlerts($iEvent, $aEvent, $sConnection)
+    {
+        $aParams = ['event' => (int)$iEvent, 'comment' => (int)$aEvent['subobject_id']];
+        $sInsert = "INSERT IGNORE INTO `bx_forum_reply_alerts` (discussion_id, profile_id, comment_id, event_id, slot, deliver) ";
+        $sReaders = "SELECT d.id, d.author AS profile_id, m.cmt_author_id FROM `bx_forum_cmts` m
+            JOIN `bx_forum_discussions` d ON d.id = m.cmt_object_id WHERE m.cmt_id = :comment
+            UNION ALL
+            SELECT m.cmt_object_id, s.initiator, m.cmt_author_id FROM `bx_forum_cmts` m
+            JOIN `bx_forum_subscribers` s ON s.content = m.cmt_object_id WHERE m.cmt_id = :comment";
+
+        $this->query($sInsert . "SELECT r.id, r.profile_id, :comment, :event, 0, 1
+            FROM ($sReaders) r WHERE r.profile_id > 0 AND r.profile_id <> r.cmt_author_id", $aParams);
+
+        // Only direct recipients and followers could get the same event another
+        // way. Don't store a muted row for every subscriber on every reply.
+        $sMute = "SELECT r.id, r.profile_id, :comment, :event, :event, 0 FROM ($sReaders) r ";
+        $sQuery = $sMute . "WHERE r.profile_id IN (:owner, :target)";
+        $aParams['owner'] = (int)$aEvent['owner_id'];
+        $aParams['target'] = (int)$aEvent['object_owner_id'];
+        $oConnection = BxDolConnection::getObjectInstance($sConnection);
+        if ($oConnection) {
+            $aFollowers = $oConnection->getConnectedInitiatorsAsSQLParts('r', 'profile_id', $aParams['owner']);
+            if (!empty($aFollowers['join']))
+                $sQuery .= " UNION ALL " . $sMute . $aFollowers['join'];
+        }
+        $this->query($sInsert . $sQuery, $aParams);
+    }
+
+    public function readReplies($iDiscussion, $iProfile, $iComment)
+    {
+        $this->query("UPDATE `bx_forum_reply_alerts` SET slot = event_id
+            WHERE discussion_id = :discussion AND profile_id = :profile AND slot = 0 AND comment_id <= :comment",
+            ['discussion' => (int)$iDiscussion, 'profile' => (int)$iProfile, 'comment' => (int)$iComment]);
+    }
+
+    public function getReplyPushRecipients($iEvent)
+    {
+        return $this->getPairs("SELECT profile_id, (deliver AND slot = 0) AS pending
+            FROM `bx_forum_reply_alerts` WHERE event_id = :event", 'profile_id', 'pending', ['event' => (int)$iEvent]);
+    }
+
+    public function filterReplyAlerts(&$a)
+    {
+        if (empty($a['owner_id']) || !in_array($a['type'], [BX_BASE_MOD_NTFS_TYPE_OBJECT_OWNER, BX_BASE_MOD_NTFS_TYPE_CONNECTIONS, BX_NTFS_TYPE_OBJECT_OWNER_AND_CONNECTIONS]))
+            return;
+
+        $a['join_clause'] .= $this->prepareAsString(" LEFT JOIN `bx_forum_reply_alerts` fra
+            ON fra.event_id = `{$a['table']}`.id AND fra.profile_id = ?
+            AND `{$a['table']}`.type = 'bx_forum' AND `{$a['table']}`.subobject_id = fra.comment_id
+            AND `{$a['table']}`.action IN ('commentPost', 'replyPost') ", (int)$a['owner_id']);
+        $sPersonal = $a['type'] == BX_BASE_MOD_NTFS_TYPE_CONNECTIONS ? '0' : 'fra.deliver = 1';
+        $a['where_clause_type'] = " AND ($sPersonal OR (fra.event_id IS NULL " . $a['where_clause_type'] . ")) ";
+    }
+
+    public function deleteReplyAlerts($iDiscussion, $iProfile = 0)
+    {
+        $this->query("DELETE FROM `bx_forum_reply_alerts` WHERE discussion_id = :discussion" .
+            ($iProfile ? " AND profile_id = " . (int)$iProfile : ""), ['discussion' => (int)$iDiscussion]);
+    }
+
+    public function deleteCommentAlerts($iComment)
+    {
+        $this->query("DELETE FROM `bx_forum_reply_alerts` WHERE comment_id = :comment", ['comment' => (int)$iComment]);
+    }
+
+    public function deleteProfileAlerts($iProfile)
+    {
+        $this->query("DELETE FROM `bx_forum_reply_alerts` WHERE profile_id = :profile", ['profile' => (int)$iProfile]);
+    }
+
+    public function updateEntries($aSet, $aWhere)
     {
         $sQuery = "UPDATE `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` SET " . $this->arrayToSQL($aSet) . " WHERE " . (!empty($aWhere) ? $this->arrayToSQL($aWhere, ' AND ') : "1");
         return (int)$this->query($sQuery) > 0;
