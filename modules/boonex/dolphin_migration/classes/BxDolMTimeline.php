@@ -18,6 +18,9 @@ class BxDolMTimeline extends BxDolMData
 	 *  @var path in Dolphin to the video modules files
 	 */
 	private $_sImageVideoFiles = null;
+    private const TARGET_BATCH_SIZE = 500;
+    private array $_aTargets = [];
+    private array $_aItems = [];
 
 	public function __construct(&$oMigrationModule, &$oDb)
 	{
@@ -31,52 +34,95 @@ class BxDolMTimeline extends BxDolMData
 	{
 	    return (int)$this -> _mDb -> getOne("SELECT COUNT(*) FROM `" . $this -> _oConfig -> _aMigrationModules[$this -> _sModuleName]['table_name'] . "` ORDER BY `id`");
 	}
-	/**
-	 *  Returns data from the module into which data was added
-	 *  
-	 *  @param int $iModuleItemId object id
-	 *  @param string $sModule module name @uses BxDolMConfig::_aMigrationModules
-	 *  @return array
-	 */
-	private function getModuleItemInfo($iModuleItemId, $sModule = 'forum')
-	{
-        $sTable = '';
-        $sModule = '';
-	    switch($sModule)
-		{
-			case 'events':
-					$sTable = 'bx_events_data';
-                    $sModule = 'bx_events';
-					break;
-			case 'store':
-					$sTable = 'bx_market_products';
-                    $sModule = 'bx_market';
-					break;
-			case 'files':
-					$sTable = 'bx_files_main';
-                    $sModule = 'bx_files';
-					break;
-			case 'polls':
-					$sTable = 'bx_polls_entries';
-                    $sModule = 'bx_polls';
-					break;
-			case 'groups':
-				    $sTable = 'bx_groups_data';
-                    $sModule = 'bx_groups';
-					break;
-			case 'blogs':
-					$sTable = 'bx_posts_posts';
-                    $sModule = 'bx_posts';
-					break;
-		}
-		if (!$sTable)
-			return array();
-		
-		if ($this->_oDb->isEnabledByName($sModule) && !$this -> _oDb -> isFieldExists($sTable, $this -> _sTransferFieldIdent))
-			return array();
 
-		return $this -> _oDb -> getRow("SELECT * FROM `{$sTable}` WHERE `{$this -> _sTransferFieldIdent}` = :id", array('id' => $iModuleItemId));
-	}
+
+    /** Resolve the migration's own destination, excluding its dependencies. */
+    private function resolveTarget(string $sSource): array
+    {
+        $sTransfer = $this->_oConfig->_aModulesAliases[$sSource] ?? '';
+        $aTransfer = $this->_oConfig->_aMigrationModules[$sTransfer] ?? [];
+        $aPlugins = $aTransfer['plugins'] ?? [];
+        foreach ($aTransfer['dependencies'] ?? [] as $sDependency) {
+            $aPlugins = array_diff_key($aPlugins, $this->_oConfig->_aMigrationModules[$sDependency]['plugins'] ?? []);
+        }
+
+        $sModule = array_key_first($aPlugins);
+        if (count($aPlugins) !== 1 || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule)
+            || !$this->isModuleContentTransferred($sSource)) {
+            return [];
+        }
+
+        $aConfig = BxDolModule::getInstance($sModule)->_oConfig->CNF ?? [];
+        $sTable = $aConfig['TABLE_ENTRIES'] ?? '';
+        if (!preg_match('/^[a-z0-9_]+$/iD', $sTable) || !$this->_oDb->isTableExists($sTable)) {
+            return [];
+        }
+
+        $aFields = [
+            'source' => $this->_sTransferFieldIdent,
+            'id' => $aConfig['FIELD_ID'] ?? '',
+            'title' => !empty($aConfig['FIELD_TITLE']) ? $aConfig['FIELD_TITLE'] : ($aConfig['FIELD_TEXT'] ?? ''),
+            'author' => $aConfig['FIELD_AUTHOR'] ?? '',
+            'privacy' => $aConfig['FIELD_ALLOW_VIEW_TO'] ?? '',
+            'status' => $aConfig['FIELD_STATUS'] ?? '',
+            'admin' => $aConfig['FIELD_STATUS_ADMIN'] ?? '',
+        ];
+        $aColumns = $this->_oDb->getFields($sTable)['original'];
+        return array_diff($aFields, $aColumns) ? [] : $aFields + ['table' => $sTable, 'module' => $sModule];
+    }
+
+    private function readItem(array $aRow): array
+    {
+        $aItem = @unserialize((string)($aRow['content'] ?? ''), ['allowed_classes' => false]);
+        return is_array($aItem) ? $aItem : [];
+    }
+
+    private function reference(array $aRow): array
+    {
+        if ($aRow['type'] === 'wall_common_repost') {
+            $aRow = $this->readItem($aRow);
+        }
+        $sType = $aRow['type'] ?? '';
+        $iId = filter_var($aRow['object_id'] ?? 0, FILTER_VALIDATE_INT);
+        if (!is_string($sType) || !isset($this->_oConfig->_aModulesAliases[$sType]) || $iId <= 0
+            || !in_array($aRow['action'] ?? '', ['add', 'create'], true)) {
+            return [];
+        }
+        return [$sType, $iId];
+    }
+
+    /** Transfer keys on older sites may not be indexed. Group lookups by module. */
+    private function loadTargets(array $aRows): void
+    {
+        $this->_aItems = [];
+        $aIds = [];
+        foreach ($aRows as $aRow) {
+            $aRef = $this->reference($aRow);
+            if ($aRef) {
+                [$sType, $iId] = $aRef;
+                $aIds[$sType][$iId] = $iId;
+            }
+        }
+
+        foreach ($aIds as $sType => $aKeys) {
+            $aTarget = $this->_aTargets[$sType] ??= $this->resolveTarget($sType);
+            if ($aTarget) {
+                $this->_aItems[$sType] = $this->_oDb->getTimelineTargets($aTarget, $aKeys);
+            }
+        }
+    }
+
+    private function getModuleItemInfo(array $aRow): array
+    {
+        $aRef = $this->reference($aRow);
+        if (!$aRef) {
+            return [];
+        }
+        [$sType, $iId] = $aRef;
+        $aItem = $this->_aItems[$sType][$iId] ?? [];
+        return !empty($aItem['author']) && !empty($aItem['privacy']) ? $aItem + ['module' => $this->_aTargets[$sType]['module']] : [];
+    }
+
 	/**
 	 *  Convert Dolphin timeline record into UNA timeline record
 	 *  
@@ -95,65 +141,10 @@ class BxDolMTimeline extends BxDolMData
 		$sTitle = '';
 		$aData = array();
 		
-		$mixedTransferred = $this -> isModuleContentTransferred($aInfo['type']);
-		if ($mixedTransferred === 0)
-			return array();
-		
-		switch($aInfo['type'])
-		{
-			case 'bx_events':
-			case 'bx_forum':
-			case 'bx_groups':
-			case 'bx_blogs':
-			case 'bx_store':
-			case 'bx_polls':
-				if (!($aInfo['action'] == 'add' || $aInfo['action'] == 'create'))
-					return array();
-						
-				$sModule = $this -> _oConfig -> _aModulesAliases[$aInfo['type']];
-				$aItemInfo = $this -> getModuleItemInfo($aInfo['object_id'], $sModule);
-				if (empty($aItemInfo))
-					return array();
+        $iObjectOwner = 0;
+        $sPrivacy = '3';
 
-				$sAction = 'added';
-				$sType = $aInfo['type'];
-				$iObjectId = $aItemInfo['id'];
-				$iTime = $aInfo['date'];
-
-				switch($sModule)
-				{
-					case 'events':
-							$sTitle = $aItemInfo['event_name'];
-							break;
-					case 'store':
-							$sTitle = $aItemInfo['title'];
-							$sType = 'bx_market';
-							break;
-					case 'files':
-							$sTitle = $aItemInfo['title'];
-							break;
-					case 'videos':
-							$sTitle = $aItemInfo['title'];
-							break;
-					case 'photos':
-							$sTitle = $aItemInfo['title'];
-							break;
-					case 'polls':
-							$sTitle = $aItemInfo['text'];
-							break;
-					case 'groups':
-							$sTitle = $aItemInfo['group_name'];
-							break;
-					case 'blogs':
-							$sTitle = $aItemInfo['title'];
-							$sType = 'bx_posts';
-							break;
-				}
-								
-				$oProfile = BxDolProfile::getInstance($iAuthor);
-				$sDescription = _t('_bx_timeline_txt_user_added_sample', $oProfile -> getDisplayName(), _t("_{$sType}_txt_sample_single_with_article"));
-				break;
-
+        switch ($aInfo['type']) {
 			case 'wall_common_link':
 				$sType = 'timeline_common_post';
 				$sTitle = '<i class="sys-icon link"></i>';
@@ -171,8 +162,8 @@ class BxDolMTimeline extends BxDolMData
 			case 'wall_common_videos':
 				$sType = 'timeline_common_post';
 				$sTitle = $aInfo['type'] == 'wall_common_photos' ? '<i class="sys-icon far image"></i>' : '<i class="sys-icon film"></i>';
-				$aItemInfo = @unserialize($aInfo['content']);
-				if (!empty($aItemInfo))
+				$aItemInfo = $this->readItem($aInfo);
+				if (isset($aItemInfo['id'], $aItemInfo['type']))
 				{
 					$aData = array(
 									'media_id' => $aItemInfo['id'],
@@ -186,30 +177,32 @@ class BxDolMTimeline extends BxDolMData
 				$sType = 'timeline_common_post';		
 				$sContent =  serialize(array());
 				break;
-			case 'wall_common_repost':
-				$sType = 'timeline_common_repost';
-				 
-				if (isset($aInfo['content']))
-					$aItemInfo = @unserialize($aInfo['content']);
-				
-				if (!isset($aItemInfo['action']) || !($aItemInfo['action'] == 'add' || $aItemInfo['action'] == 'create')  || !isset($this -> _oConfig -> _aModulesAliases[$aItemInfo['type']]))
-					break;
-				else
-					$sSubAction = 'added';
+            case 'wall_common_repost':
+                $aItem = $this->getModuleItemInfo($aInfo);
+                if (!$aItem || !$iAuthor) {
+                    return [];
+                }
+                $sType = 'timeline_common_repost';
+                $sContent = serialize(['type' => $aItem['module'], 'action' => 'added', 'object_id' => $aItem['id']]);
+                $iObjectOwner = $aItem['author'];
+                $sPrivacy = $aItem['privacy'];
+                break;
 
-
-				$aSubInfo = $this -> getModuleItemInfo($aItemInfo['object_id'], $this -> _oConfig -> _aModulesAliases[$aItemInfo['type']]);
-				if (empty($aSubInfo))
-					break;
-				
-				$sSubType = $aItemInfo['type'];
-				$sSubType = $sSubType == 'bx_blogs' ? 'bx_posts' : $sSubType;
-				$sSubType = $sSubType == 'bx_store' ? 'bx_market' : $sSubType;			
-
-				$sContent = serialize(array('type' => $sSubType, 'action' => 'added', 'object_id' => $aSubInfo['id']));
-				break;
-		}
-		
+            default:
+                $aItem = $this->getModuleItemInfo($aInfo);
+                if (!$aItem || !$iAuthor || !($oProfile = BxDolProfile::getInstance($iAuthor))) {
+                    return [];
+                }
+                $sAction = 'added';
+                $sType = $aItem['module'];
+                $iObjectId = $aItem['id'];
+                $iObjectOwner = $aItem['author'];
+                $sPrivacy = $aItem['privacy'];
+                $sTitle = $aItem['title'];
+                $iTime = $aInfo['date'];
+                $sDescription = _t('_bx_timeline_txt_user_added_sample', $oProfile->getDisplayName(), _t("_{$sType}_txt_sample_single_with_article"));
+                break;
+        }
 
 		$aResult = array
 		(
@@ -217,7 +210,8 @@ class BxDolMTimeline extends BxDolMData
 			'action' => $sAction,
 			'owner_id' => $iAuthor,
 			'object_id' => $iObjectId,
-			'privacy' => 3,
+			'privacy' => $sPrivacy,
+            'object_owner_id' => $iObjectOwner,
 			'content' => $sContent,
 			'title'	=> $sTitle,
 			'description' => $sDescription,
@@ -332,7 +326,16 @@ class BxDolMTimeline extends BxDolMData
 	
 	public function runMigration()
 	{        
-		if (!$this -> getTotalRecords())
+		$this->_aTargets = [];
+        $aPlugins = $this->_oConfig->_aMigrationModules[$this->_sModuleName]['plugins'];
+        foreach ($aPlugins as $sName => $sTitle) {
+            if (!BxDolModuleQuery::getInstance()->isEnabledByName($sName)) {
+                $this->setResultStatus(_t('_bx_dolphin_migration_install_plugin', $sTitle, $this->_sModuleName));
+                return BX_MIG_FAILED;
+            }
+        }
+
+        if (!$this -> getTotalRecords())
 		{
 			  $this -> setResultStatus(_t('_bx_dolphin_migration_no_data_to_transfer'));
 	          return BX_MIG_SUCCESSFUL;
@@ -350,47 +353,18 @@ class BxDolMTimeline extends BxDolMData
 
 		foreach($aResult as $iKey => $aValue)
 		{
-			$aInfo = $this -> getFormatedData($aValue);
+			if ($iKey % self::TARGET_BATCH_SIZE === 0) {
+                $this->loadTargets(array_slice($aResult, $iKey, self::TARGET_BATCH_SIZE));
+            }
+            $aInfo = $this -> getFormatedData($aValue);
 			if (empty($aInfo) || !$aInfo['type'])
 				continue;
 			
 			$iFeedId = $this -> isItemExisted($aValue['id']);
 			if (!$iFeedId)
 			{
-				$sQuery = $this -> _oDb -> prepare( 
-						 "
-							INSERT INTO
-								`{$this -> _sTableWithTransKey}`
-							SET
-								`owner_id`   			= ?,
-								`type`      			= ?,
-								`action`   				= ?,
-								`object_id`				= ?,
-								`object_privacy_view`	= ?,
-								`content`				= ?,
-								`title`					= ?,		
-								`description`			= ?,		
-								`date`					= ?,
-								`active`				= ?,
-								`status`				= ?
-						 ", 
-							$aInfo['owner_id'], 
-							$aInfo['type'],
-							$aInfo['action'],
-							$aInfo['object_id'],
-                            $this -> getValidPrivacy($aInfo['privacy']),
-							$aInfo['content'],
-							$aInfo['title'],
-							$aInfo['description'],
-							$aInfo['date'],
-							$aInfo['active'],
-							$aInfo['hidden'] ? 'hidden' : 'active'
-							);			
-			
-				$this -> _oDb -> query($sQuery);
-				
-				$iFeedId = $this -> _oDb -> lastId();			
-				if (!$iFeedId){
+				$iFeedId = $this->_oDb->insertTimelineEvent($aInfo);
+                if (!$iFeedId){
 					$this -> setResultStatus(_t('_bx_dolphin_migration_started_migration_timeline_error', (int)$aValue['id']));
 					return BX_MIG_FAILED;
 				}
