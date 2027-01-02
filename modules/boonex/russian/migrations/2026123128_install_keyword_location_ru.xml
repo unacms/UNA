@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_search_location_area"><![CDATA[В радиусе]]></string_add>
+    <string_add name="_sys_search_location_latitude"><![CDATA[Широта]]></string_add>
+    <string_add name="_sys_search_location_longitude"><![CDATA[Долгота]]></string_add>
+    <string_add name="_sys_search_location_distance"><![CDATA[В радиусе {0} км]]></string_add>
+    <string_add name="_sys_search_location_hint"><![CDATA[Ссылка на результаты поиска содержит эти координаты.]]></string_add>
+</resources>

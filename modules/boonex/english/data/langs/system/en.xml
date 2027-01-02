@@ -5358,6 +5358,11 @@
     <string name="_sys_search_chip_starts_month"><![CDATA[Starting in the next 30 days]]></string>
     <string name="_sys_search_chip_starts_week"><![CDATA[Starting in the next 7 days]]></string>
     <string name="_sys_search_chip_title_only"><![CDATA[Title only]]></string>
+    <string name="_sys_search_location_area"><![CDATA[Within a radius]]></string>
+    <string name="_sys_search_location_distance"><![CDATA[Within {0} km]]></string>
+    <string name="_sys_search_location_hint"><![CDATA[The search link includes these coordinates.]]></string>
+    <string name="_sys_search_location_latitude"><![CDATA[Latitude]]></string>
+    <string name="_sys_search_location_longitude"><![CDATA[Longitude]]></string>
     <string name="_sys_search_main_title"><![CDATA[Search home]]></string>
     <string name="_sys_select"><![CDATA[Select]]></string>
     <string name="_sys_send"><![CDATA[Send]]></string>

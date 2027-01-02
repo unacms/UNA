@@ -1400,6 +1400,9 @@ class BxDolSearchResult implements iBxDolReplaceable
                        case 'like':
                             $sqlCondition .= "LIKE " . $oDb->escape('%' . $aValue['value'] . '%');
                             break;
+                       case 'within_radius':
+                            $sqlCondition = BxDolSearchUnifiedQuery::withinRadius($sFieldTable, $aValue['value']);
+                            break;
                        case 'between':
                             $sqlCondition = '';
                             if(is_array($aValue['value'])) {

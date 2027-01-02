@@ -5283,6 +5283,11 @@
     <string name="_sys_search_chip_starts_month"><![CDATA[Начало в ближайшие 30 дней]]></string>
     <string name="_sys_search_chip_starts_week"><![CDATA[Начало в ближайшие 7 дней]]></string>
     <string name="_sys_search_chip_title_only"><![CDATA[Только в названиях]]></string>
+    <string name="_sys_search_location_area"><![CDATA[В радиусе]]></string>
+    <string name="_sys_search_location_distance"><![CDATA[В радиусе {0} км]]></string>
+    <string name="_sys_search_location_hint"><![CDATA[Ссылка на результаты поиска содержит эти координаты.]]></string>
+    <string name="_sys_search_location_latitude"><![CDATA[Широта]]></string>
+    <string name="_sys_search_location_longitude"><![CDATA[Долгота]]></string>
     <string name="_sys_search_main_title"><![CDATA[Поиск - Домой]]></string>
     <string name="_sys_select"><![CDATA[Выбрать]]></string>
     <string name="_sys_send"><![CDATA[Отправить]]></string>
