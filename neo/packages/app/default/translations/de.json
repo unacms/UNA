@@ -1,4 +1,9 @@
 {
+    "share_choose_chat": "Chat zum Teilen auswählen",
+    "share_unavailable": "Dieser Inhalt kann dem Chat nicht hinzugefügt werden.",
+    "share_media": "Anhänge: {{total}}",
+    "share_finish_draft": "Sende oder lösche zuerst deinen Entwurf.",
+    "share_add": "Zur Nachricht hinzufügen",
     "wiki_empty_page": "Hier ist noch nichts",
     "app_name": "UNA",
     "poll_show_poll": "Umfrage anzeigen",

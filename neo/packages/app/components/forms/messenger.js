@@ -1,8 +1,10 @@
 import { View, Row, ScrollView } from 'app/design/view'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { getFormFieldByData } from 'app/lib/form/form-helpers'
 import { Keyboard, Platform } from 'react-native'
 import { useFormContext } from 'react-hook-form'
+import { useFormInstanceId } from 'app/context/form-instance'
+import { IncomingMessage } from './incoming-message'
 import { appSetting, editorHtmlHasContent, editorHtmlIsSubmittable, hasFiles, removeEmptyTags } from 'app/lib/util'
 import { useCurrentUser } from 'app/context/user'
 import Profile from 'app/ui/molecules/profile/profile'
@@ -23,6 +25,8 @@ export default function FormMessenger(props) {
     const minHeightEditor = 20
     const maxHeightEditor = isWeb ? 160 : (screenHeight - 300) / 2
     const formContext = useFormContext()
+    const formInstanceId = useFormInstanceId()
+    const attach = useRef(null)
     const { currentUser } = useCurrentUser()
 
     const rawEditorText = formContext.watch('message')
@@ -42,14 +46,14 @@ export default function FormMessenger(props) {
         // The success cue plays when UNA returns the sent message (messenger/parts/common.js).
         if (formContext.formState.isSubmitted) {
             formContext.setValue('message', '')
-            emitter.emit(EVENTS.editor, { action: 'set_content', value: '' })
-            emitter.emit(EVENTS.fieldFiles('files'), { action: 'clear' })
+            emitter.emit(EVENTS.editor, { action: 'set_content', value: '', form_instance_id: formInstanceId })
+            emitter.emit(EVENTS.fieldFiles('files'), { action: 'clear', form_instance_id: formInstanceId })
             if (!isWeb) {
-                emitter.emit(EVENTS.editor, { action: 'blur' })
+                emitter.emit(EVENTS.editor, { action: 'blur', form_instance_id: formInstanceId })
                 Keyboard.dismiss()
             }
         }
-    }, [formContext.formState.isSubmitted, formContext, isWeb])
+    }, [formContext.formState.isSubmitted, formContext, formInstanceId, isWeb])
 
     const handleSubmitWithSanitization = () => {
         let sanitizedHtml = removeEmptyTags(formContext.getValues('message') || '')
@@ -83,6 +87,8 @@ export default function FormMessenger(props) {
     const hasContent = !!hasText || !!imagesValue
 
     return (
+        <>
+        {!isWeb && <IncomingMessage attach={attach} name={props.name} inputs={props.data.inputs} />}
         <MessageInput
             expanded={hasContent}
             header={<>
@@ -140,7 +146,7 @@ export default function FormMessenger(props) {
                             filesInput,
                             props.handleSubmit,
                             'notitle',
-                            { hide_button: true, list_only: true, asDefaultStorage: true, form_name: props.name }
+                            { hide_button: true, list_only: true, asDefaultStorage: true, scopeToForm: !isWeb, attachRef: isWeb ? undefined : attach, form_name: props.name }
                         )}
                     </Row>
                 </ScrollView>
@@ -167,5 +173,6 @@ export default function FormMessenger(props) {
                 }
             )}
         </MessageInput>
+        </>
     )
 }

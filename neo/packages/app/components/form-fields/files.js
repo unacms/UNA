@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, useImperativeHandle } from 'react';
 import Field, { getValidationRules } from './_field';
 import { View, Row, Pressable } from 'app/design/view';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,7 +25,7 @@ const ImageCropModal = lazyComponent(() => import('app/lib/image/crop-modal'), {
 import { getImageCropKind, isSvgAsset, getAssetImageSize } from 'app/lib/image/crop';
 import { getCoverAspectClass, getImageUploadLimits, shouldSkipImageCrop } from 'app/lib/image/upload-settings';
 import { useTranslation } from 'react-i18next'
-import emitter, { EVENTS } from 'app/context/emitter';
+import emitter, { EVENTS, listenToField } from 'app/context/emitter';
 import { CaptionForFileInput } from 'app/customization/functions';
 import i18n from 'i18next';
 import { useFormInstanceId } from 'app/context/form-instance';
@@ -160,7 +160,13 @@ function assetMimeType(asset) {
 export default function (props) {
     
     const name = props.name;
-    const persistKey = [props.form_name, name].filter(Boolean).join(':');
+    const formInstanceId = useFormInstanceId();
+    // Native Messenger can have several chats mounted at once, all with the same field name.
+    const scope = props.scopeToForm ? formInstanceId : null;
+    const persistKey = [props.form_name, name, scope].filter(Boolean).join(':');
+    useEffect(() => {
+        if (scope) return () => clearFieldImages(persistKey);
+    }, [scope, persistKey]);
     const [message, setMessage] = useState(false);
     const [uploadError, setUploadError] = useState(null);
     const [images, setImages] = useState(() => {
@@ -192,7 +198,6 @@ export default function (props) {
     const [cropSession, setCropSession] = useState(null);
 
     const isAutoGhosts = appSetting('forms', 'auto_ghosts_in_files')
-    const formInstanceId = useFormInstanceId();
     const formName = props.form_name;
 
     useEffect(() => {
@@ -529,6 +534,9 @@ export default function (props) {
         setImageSourceN(k, bMultiple);
     }, [name, props.image_type, bMultiple, formName]);
 
+    // A native share goes through this mounted field's picker path, never a broadcast to other chats.
+    useImperativeHandle(props.attachRef, () => finishPickedAssets, [finishPickedAssets]);
+
     const handleCropCancel = useCallback(() => {
         setCropSession(null);
     }, []);
@@ -695,7 +703,7 @@ export default function (props) {
     }, [name, props.ext_deny, props.ext_allow, props.source, props.image_type, hasPermissionCamera, hasPermissionLibrary, requestPermissionCamera, requestPermissionLibrary, selectImage1]);
 
     useEffect(() => {
-        const subscription = emitter.addListener(EVENTS.fieldFiles(name), (data) => {
+        const subscription = listenToField(EVENTS.fieldFiles(name), formInstanceId, (data) => {
             if (data.action == 'add') {
                 // Let the composer Plus remount finish before presenting a picker.
                 setTimeout(() => selectImage(data.source, data.mediaTypes), 50);
@@ -707,7 +715,7 @@ export default function (props) {
         return () => {
             subscription.remove();
         };
-    }, [name, selectImage]);
+    }, [name, selectImage, formInstanceId]);
 
     useEffect(() => {
         // "Close without saving": forget the uploads kept for remounts, or they
@@ -727,10 +735,11 @@ export default function (props) {
             props.asDefaultStorage || IMAGE_FIELD_NAMES.has(name)
         );
         const resetImages = () => {
-            clearFieldImages(`${formName}:`);
+            clearFieldImages(scope ? persistKey : `${formName}:`);
             setImages(props?.values_src);
         };
-        const subscription = emitter.addListener(EVENTS.form(formName), (data) => {
+        const subscription = listenToField(EVENTS.form(formName), formInstanceId, (data) => {
+            if (scope && data.formInstanceId != null && data.formInstanceId !== scope) return;
             if (data.action == 'submited') {
                 // Wait for UNA's reply: on validation errors the uploaded files must stay.
                 if (data.awaitsResponse) awaitingSubmitRef.current = true;
@@ -741,9 +750,7 @@ export default function (props) {
                 // No data = request failed; keep the files so the user can retry.
                 if (data.data !== undefined && !formResponseHasFieldErrors(data.data)) resetImages();
             }
-            // `form_instance_id`: the same form can be mounted twice (edit-comment popup + composer).
-            const isOtherInstance = data.form_instance_id != null && data.form_instance_id !== formInstanceId
-            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length && !isOtherInstance) {
+            if (data.action == 'pasted_images' && acceptsPastedImages && data.images?.length) {
                 const inlinePaste = typeof data.inlinePaste === 'boolean' ? data.inlinePaste : isInlineImagePaste(formName)
                 const assets = data.images.map((img) => ({ ...img, inlinePaste }))
                 uploadImages(assets).then((k) => setImageSource({ images: k }));
@@ -752,7 +759,7 @@ export default function (props) {
         return () => {
             subscription.remove();
         };
-    }, [formName, name, props.asDefaultStorage, formInstanceId]);
+    }, [formName, name, props.asDefaultStorage, formInstanceId, scope, persistKey]);
 
     const handleDelete = useCallback(async (target) => {
         const isObj = target != null && typeof target === 'object';
