@@ -699,12 +699,16 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
     {
         $aCategory = [];
         (new BxDolStudioOptionsQuery())->getCategories(['type' => 'by_name', 'value' => 'templates'], $aCategory, false); // BX_DOL_STUDIO_STG_CATEGORY_TEMPLATES, defined with BxDolStudioOptions, which this page doesn't load
+        $bChanged = false;
         foreach($aValues as $sName => $mixedValue) {
             $mixedPrior = getParam($sName);
             if((string)$mixedPrior === (string)$mixedValue)
                 continue;
 
-            setParam($sName, $mixedValue);
+            if(!setParam($sName, $mixedValue))
+                continue;
+
+            $bChanged = true;
             bx_alert('system', 'save_setting', 0, 0, [
                 'category' => $aCategory,
                 'option' => $sName,
@@ -713,7 +717,8 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
             ]);
         }
 
-        $this->clearSettingsCache();
+        if($bChanged)
+            $this->clearSettingsCache();
     }
 
     /**
@@ -796,7 +801,7 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
         $oCacheUtilities->clear('db');
-        $oCacheUtilities->clear('css');
+        $oCacheUtilities->clearAndRefresh('css');
     }
 
     /**
@@ -836,20 +841,30 @@ class BxDolStudioDesigner extends BxTemplStudioWidget
 
     public function submitPwa(&$oForm)
     {
+        $aValues = [];
         foreach(['name', 'short_name', 'description', 'background_color', 'theme_color'] as $sKey) {
             $sValue = trim($oForm->getCleanValue('sys_pwa_manifest_' . $sKey));
             // The color picker gives rgb(); a typed #hex works too. Anything else leaves the default in use.
             if(in_array($sKey, ['background_color', 'theme_color']) && !preg_match('/^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[\d.]+\s*)?\))$/', $sValue))
                 $sValue = '';
 
-            setParam('sys_pwa_manifest_' . $sKey, $sValue);
+            $aValues['sys_pwa_manifest_' . $sKey] = $sValue;
         }
 
-        setParam('sys_pwa_sw_enable', $oForm->getCleanValue('sys_pwa_sw_enable') == 'on' ? 'on' : '');
-        setParam('sys_pwa_sw_offline', ltrim(trim($oForm->getCleanValue('sys_pwa_sw_offline')), '/'));
-        setParam('sys_pwa_sw_cache', trim($oForm->getCleanValue('sys_pwa_sw_cache')));
+        $aValues['sys_pwa_sw_enable'] = $oForm->getCleanValue('sys_pwa_sw_enable') == 'on' ? 'on' : '';
+        $aValues['sys_pwa_sw_offline'] = ltrim(trim($oForm->getCleanValue('sys_pwa_sw_offline')), '/');
+        $aValues['sys_pwa_sw_cache'] = trim($oForm->getCleanValue('sys_pwa_sw_cache'));
 
-        $this->clearSettingsCache();
+        $bChanged = false;
+        foreach($aValues as $sName => $sValue)
+            if((string)getParam($sName) !== $sValue && setParam($sName, $sValue))
+                $bChanged = true;
+
+        if($bChanged) {
+            $this->clearSettingsCache();
+            // The service worker names its cache by revision even when CSS bundling is disabled.
+            BxDolCacheUtilities::getInstance()->refreshAssetRevision();
+        }
 
         return $this->getJsToast('_adm_dsg_scs_save', BX_DOL_URL_STUDIO . 'designer.php?page=' . BX_DOL_STUDIO_DSG_TYPE_PWA);
     }

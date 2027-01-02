@@ -662,7 +662,7 @@ class BxDolMigrations
                 return "clearing the $sCache cache" . ($sCache === 'db' ? ' (' . get_class($oDb->getDbCacheObject()) . ')' : '');
         }
 
-        // clear() bumps it only when the CSS or JS cache is on.
+        // Update packs can run with an older cache class that already bumped the revision.
         if ((int)getParam('sys_revision', false) === $iRevision)
             setParam('sys_revision', $iRevision + 1);
 

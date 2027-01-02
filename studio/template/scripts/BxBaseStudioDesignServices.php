@@ -20,12 +20,16 @@ class BxBaseStudioDesignServices extends BxDol
 
 	public function serviceAlertResponseSettingsSave($oAlert)
     {
-    	if($oAlert->aExtras['category']['type_group'] != 'templates')
-    		return;
+        if($oAlert->aExtras['category']['type_group'] != 'templates') {
+            return;
+        }
 
-    	$oCacheUtilities = BxDolCacheUtilities::getInstance();
-    	$oCacheUtilities->clear('css');
-    	$oCacheUtilities->clear('template');
+        $oCacheUtilities = BxDolCacheUtilities::getInstance();
+        if(!empty($oAlert->aExtras['private_mix']))
+            $oCacheUtilities->clear('css');
+        else
+            $oCacheUtilities->clearAndRefresh('css');
+        $oCacheUtilities->clear('template');
     }
 }
 

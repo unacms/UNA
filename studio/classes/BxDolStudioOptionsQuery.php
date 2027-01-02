@@ -286,6 +286,15 @@ class BxDolStudioOptionsQuery extends BxDolDb implements iBxDolSingleton
         return (int)$this->getOne("SELECT FOUND_ROWS()");
     }
 
+    /** Switch the active mix in one write. Zero selects the system defaults. */
+    public function activateMix($sType, $sCategory, $iId)
+    {
+        return $this->query("UPDATE `sys_options_mixes`
+            SET `active` = (`id` = :id)
+            WHERE `type` = :type AND `category` = :category AND `active` <> (`id` = :selected)",
+            ['id' => $iId, 'type' => $sType, 'category' => $sCategory, 'selected' => $iId]);
+    }
+
     public function updateMixes($aParamsSet, $aParamsWhere)
     {
         if(empty($aParamsSet) || empty($aParamsWhere))

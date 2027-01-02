@@ -302,22 +302,26 @@ class BxDolStudioOptions extends BxDol
 
     public function selectMix($sName)
     {
-        $this->oDb->updateMixes(['active' => 0], [
-            'type' => $this->sType,
-            'category' => is_string($this->sCategory) ? $this->sCategory : '',
-            'active' => 1
-        ]);
+        $sCategory = is_string($this->sCategory) ? $this->sCategory : '';
+        $iId = 0;
+        if($sName !== BX_DOL_STUDIO_STG_MIX_SYSTEM) {
+            $aMix = [];
+            $this->oDb->getMixes(['type' => 'by_name', 'value' => $sName], $aMix, false);
+            if(!$aMix || $aMix['type'] !== $this->sType || (is_string($this->sCategory) && $aMix['category'] !== $sCategory))
+                return ['message' => _t('_adm_stg_err_cannot_perform')];
 
-        $aResult = [];
-        if($sName == BX_DOL_STUDIO_STG_MIX_SYSTEM || $this->oDb->updateMixes(['active' => 1], ['name' => $sName, 'type' => $this->sType])) {
+            $sCategory = $aMix['category'];
+            $iId = (int)$aMix['id'];
+        }
+
+        $iChanged = $this->oDb->activateMix($this->sType, $sCategory, $iId);
+        if($iChanged === false)
+            return ['message' => _t('_adm_stg_err_cannot_perform')];
+
+        if($iChanged > 0)
             $this->clearCache();
 
-            $aResult = ['eval' => $this->getJsObject() . '.onMixSelect(oData);'];
-        }
-        else 
-            $aResult = ['message' => _t('_adm_stg_err_cannot_perform')];
-
-        return $aResult;
+        return ['eval' => $this->getJsObject() . '.onMixSelect(oData);'];
     }
 
     public function exportMix($iId)
@@ -397,16 +401,18 @@ class BxDolStudioOptions extends BxDol
 
     public function deleteMix($iId)
     {
-    	$aResult = [];
-    	if($this->oDb->deleteMixesOptions(['mix_id' => $iId]) && $this->oDb->deleteMixes(['id' => $iId])) {
-    	    $this->clearCache();
+        $aMix = [];
+        $this->oDb->getMixes(['type' => 'by_id', 'value' => $iId], $aMix, false);
+        if(!$aMix || $aMix['type'] !== $this->sType ||
+            !$this->oDb->deleteMixesOptions(['mix_id' => $iId]) || !$this->oDb->deleteMixes(['id' => $iId]))
+            return ['message' => _t('_adm_stg_err_cannot_perform')];
 
-            $aResult = ['eval' => $this->getJsObject() . '.onMixDelete(oData);'];
-    	}
-    	else 
-            $aResult = ['message' => _t('_adm_stg_err_cannot_perform')]; 
+        if(!empty($aMix['active']) || !empty($aMix['published']))
+            $this->clearCache();
+        else
+            $this->clearOptionsCache(false);
 
-    	return $aResult;
+        return ['eval' => $this->getJsObject() . '.onMixDelete(oData);'];
     }
 
     public function saveChanges(&$oForm)
@@ -414,8 +420,12 @@ class BxDolStudioOptions extends BxDol
     	$iMixId = $oForm->getCleanValue('mix_id');
         $aCategories = explode(',', $oForm->getCleanValue('categories'));
         $bAdminLog = BxDolAdminLog::enabled();
-        // A settings mix keeps its own values: the log compares with the edited mix, not with the active one.
-        $aMixValues = $bAdminLog && (int)$iMixId > 0 ? BxDolAdminLogQuery::getInstance()->getMixValues((int)$iMixId) : [];
+        $bChanged = false;
+        $bPrivateMix = false;
+        // A mix can have its own overrides even when another mix is active.
+        $aMixValues = [];
+        if ((int)$iMixId > 0)
+            $this->oDb->getMixesOptions(['type' => 'by_mix_id_pair_option_value', 'value' => (int)$iMixId], $aMixValues, false);
         $sEvalRenewToken = $this->getJsObject() . ".onSubmitted('" . $oForm->getId() . "', '" . $oForm->getCsrfToken() . "', oData);";
 
         foreach ($aCategories as $sCategory) {
@@ -470,16 +480,28 @@ class BxDolStudioOptions extends BxDol
                     $aData[$aOption['name']] = $this->getEmptyValue($aOption);
 
                 $mixedValue = $this->oDb->getParam($aOption['name']);
+                // Avoid replacing an unchanged override or notifying every save_setting listener.
+                // A missing override still needs to be written even if the active mix has the same value.
+                $mixedBefore = (int)$iMixId > 0 ? ($aMixValues[$aOption['name']] ?? null) : $mixedValue;
+                if((int)$iMixId > 0 && $mixedBefore !== null && (string)$mixedBefore === (string)$aData[$aOption['name']])
+                    continue;
+
                 if($this->oDb->setParam($aOption['name'], $aData[$aOption['name']], $iMixId)) {
-                    $mixedLogBefore = (int)$iMixId > 0 ? ($aMixValues[$aOption['name']] ?? null) : $mixedValue;
-                    if($bAdminLog && (string)$mixedLogBefore !== (string)$aData[$aOption['name']]) {
+                    // Only the default mix and published alternatives affect readers.
+                    if(!$bChanged && (int)$iMixId > 0) {
+                        $aMix = [];
+                        $this->oDb->getMixes(['type' => 'by_id', 'value' => (int)$iMixId], $aMix, false);
+                        $bPrivateMix = $aMix && empty($aMix['active']) && empty($aMix['published']);
+                    }
+                    $bChanged = true;
+                    if($bAdminLog && (string)$mixedBefore !== (string)$aData[$aOption['name']]) {
                         $aLogMix = (int)$iMixId > 0 ? ['mix_id' => (int)$iMixId] : [];
                         BxDolAdminLog::record([
                             'source' => 'studio',
                             'object_type' => 'option',
                             'object_id' => $aOption['name'],
                             'action' => 'save',
-                            'before' => array_merge(['type' => $aOption['type'], 'value' => $mixedLogBefore], $aLogMix),
+                            'before' => array_merge(['type' => $aOption['type'], 'value' => $mixedBefore], $aLogMix),
                             'after' => array_merge(['type' => $aOption['type'], 'value' => $aData[$aOption['name']]], $aLogMix),
                         ], true);
                     }
@@ -491,13 +513,18 @@ class BxDolStudioOptions extends BxDol
                         'category' => $aCategoryInfo, 
                         'option' => $aOption['name'], 
                         'value' => $aData[$aOption['name']],
+                        'private_mix' => $bPrivateMix,
                         'value_prior' => $mixedValue
                     ]);
                 }
             }
         }
 
-        $this->clearCache();
+        if($bPrivateMix)
+            $this->clearOptionsCache(false);
+        elseif($bChanged)
+            $this->clearCache();
+
         // The interface sound of the reply (see processJsonData): saved, subtly.
         return bx_get_js_result([
             'code' => 0,
@@ -598,11 +625,19 @@ class BxDolStudioOptions extends BxDol
 
     protected function clearCache()
     {
+        $this->clearOptionsCache(true);
+    }
+
+    private function clearOptionsCache($bRefresh)
+    {
         BxDolDb::getInstance()->cacheParams(true, true);
 
         $oCacheUtilities = BxDolCacheUtilities::getInstance();
         $oCacheUtilities->clear('db');
-        $oCacheUtilities->clear('css');
+        if($bRefresh)
+            $oCacheUtilities->clearAndRefresh('css');
+        else
+            $oCacheUtilities->clear('css');
     }
 
     protected function getCustomValueCurrencySign($aItem, $mixedValue)

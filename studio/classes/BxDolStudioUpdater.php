@@ -117,7 +117,7 @@ class BxDolStudioUpdater extends BxDolStudioInstaller
             $this->delete($aParams);
 
             //--- Increase revision ---//
-            setParam('sys_revision', 1 + getParam('sys_revision'));
+            BxDolCacheUtilities::getInstance()->refreshAssetRevision();
         }
 
         return $aResult;
