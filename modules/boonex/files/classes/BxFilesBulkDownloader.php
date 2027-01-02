@@ -156,9 +156,9 @@ class BxFilesBulkDownloader
     }
 
     private function sanitizeFileName($sDesiredFilename) {
-        $sDesiredFilename = mb_ereg_replace("([^\w\s\d\-_~,;\[\]\(\).])", '_', $sDesiredFilename);
-        $sDesiredFilename = mb_ereg_replace("([\.]{2,})", '_', $sDesiredFilename);
-        return $sDesiredFilename;
+        $sDesiredFilename = mb_scrub($sDesiredFilename, 'UTF-8');
+        $sDesiredFilename = preg_replace('/[^\p{L}\p{M}\p{N}\p{Pc}\s~,;\[\]().-]/u', '_', $sDesiredFilename);
+        return preg_replace('/\.{2,}/', '_', $sDesiredFilename);
     }
 }
 

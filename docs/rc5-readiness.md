@@ -2,6 +2,12 @@
 
 **Hold publication pending release sign-off.** The first 33 reviewed PRs landed in 32 master commits through [2781ea4f22](https://github.com/unacms/UNA/commit/2781ea4f2205019320fa25a9b32522ee14dae7fe). [#6952](https://github.com/unacms/UNA/pull/6952) adds the optional server examples. [#6953](https://github.com/unacms/UNA/pull/6953) fixes the Messenger fold key. The resulting [9351bbfba2](https://github.com/unacms/UNA/commit/9351bbfba2e1109847871d65dc257ed4ec4f40a0) was the input to [#6954](https://github.com/unacms/UNA/pull/6954). The fold merged at [de7c73737e](https://github.com/unacms/UNA/commit/de7c73737eca7a29205b3b9d7fabc11b9144594c). Use the old [trial branch](https://github.com/unacms/UNA/pull/6627) only for comparison.
 
+## PHP 8.6 upgrade note for existing sites
+
+The installer generates `inc/header.inc.php` once. Updating UNA preserves that file. Before switching PHP versions, back it up outside the web root and check it for the standalone line `mb_regex_encoding('UTF-8');`. Remove that line if present and keep `mb_internal_encoding('UTF-8');`. Check the edited file with `php -l inc/header.inc.php` and load a page to confirm the warning is gone. Keep the rest of the site configuration intact.
+
+The updated installer omits that call. Check custom extensions separately against the [PHP mbregex deprecation proposal](https://wiki.php.net/rfc/eol-oniguruma).
+
 ## Guest review on 22 December
 
 The [UNA and NEO guest scorecard](reviews/guest-scorecard.md) covers 1,616 URL pairs and 2,088 Lighthouse cases. The review is closed for release preparation. Search, Tasks, Explore and performance remain open. Verify fresh installation and upgrade from RC4 on the same final folded candidate before publication.

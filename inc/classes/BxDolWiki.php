@@ -1062,7 +1062,7 @@ class BxDolParsedown extends Parsedown
 		if (isset($a)) {
 			$sText = trim($a['element']['handler']['argument'], '#');
 			$sText = trim($sText, ' ');
-			$sLink = preg_replace('/[^\p{L}\p{N}\p{M}-]+/u', '', mb_strtolower(mb_ereg_replace(' ','-', $sText)));
+			$sLink = preg_replace('/[^\p{L}\p{N}\p{M}-]+/u', '', mb_strtolower(str_replace(' ', '-', $sText)));
 			$aAttr = array();
 
 			if (!empty($sLink)) {
