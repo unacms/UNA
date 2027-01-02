@@ -11,10 +11,6 @@
 
 class BxCustomOAuthInstaller extends BxDolStudioInstaller
 {
-    function __construct($aConfig)
-    {
-        parent::__construct($aConfig);
-    }
 }
 
 /** @} */
