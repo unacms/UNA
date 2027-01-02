@@ -4,20 +4,20 @@
         <input type="hidden" name="viewer" value="__viewer__">
         <input type="hidden" name="group" value="__group__">
         <input type="hidden" name="request_id" value="__request_id__">
-        <label><bx_text:_bx_referrals_recipient />
-            <select name="recipient" class="bx-form-input-select" required>
+        <label for="bx-referrals-recipient-__request_id__"><bx_text:_bx_referrals_recipient />
+            <select id="bx-referrals-recipient-__request_id__" name="recipient" class="bx-form-input-select" required>
                 <option value=""></option>
                 <bx_repeat:members><option value="__id__">__name__</option></bx_repeat:members>
             </select>
         </label>
-        <label><bx_text:_bx_referrals_title />
-            <input class="bx-form-input-text" name="title" type="text" maxlength="160" required>
+        <label for="bx-referrals-title-__request_id__"><bx_text:_bx_referrals_title />
+            <input class="bx-form-input-text" id="bx-referrals-title-__request_id__" name="title" type="text" maxlength="160" required>
         </label>
-        <label><bx_text:_bx_referrals_details />
+        <label for="bx-referrals-details-__request_id__"><bx_text:_bx_referrals_details />
             <span class="block bx-def-font-small bx-def-font-grayed"><bx_text:_bx_referrals_help /></span>
-            <textarea class="bx-form-input-textarea" name="details" rows="5" maxlength="2000" required></textarea>
+            <textarea class="bx-form-input-textarea" id="bx-referrals-details-__request_id__" name="details" rows="5" maxlength="2000" required></textarea>
         </label>
-        <label><input type="checkbox" name="consent" value="1" required> <bx_text:_bx_referrals_consent /></label>
+        <label for="bx-referrals-consent-__request_id__"><input type="checkbox" id="bx-referrals-consent-__request_id__" name="consent" value="1" required> <bx_text:_bx_referrals_consent /></label>
         <button type="submit" class="bx-btn" name="referral_action" value="send"><bx_text:_bx_referrals_send /></button>
     </form>
 </bx_if:form>

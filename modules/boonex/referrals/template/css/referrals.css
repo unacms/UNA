@@ -28,15 +28,12 @@
     display: block;
     box-sizing: border-box;
     width: 100%;
+    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
 }
 .bx-referrals-note {
     white-space: pre-wrap;
 }
 
-.bx-referrals-form :is(input[name="title"], textarea),
-.bx-referrals-form select {
-    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
-}
 .bx-referrals :is(li a, nav a) {
     cursor: pointer;
     display: inline-flex;
