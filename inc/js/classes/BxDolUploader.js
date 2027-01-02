@@ -896,17 +896,37 @@ function BxDolUploaderCrop (sUploaderObject, sStorageObject, sUniqId, options) {
                 
                 $this.onBeforeUpload(fd);
 
+                const progress = document.querySelector('#' + $this._sFormContainerId + ' .bx-crop-progress');
+                if (progress) {
+                    progress.removeAttribute('value');
+                    progress.hidden = false;
+                }
+
                 $.ajax({
                     url: sUrlRoot + 'storage_uploader.php',
                     type: "POST",
                     processData: false,
                     contentType: false,
                     data: fd,
+                    xhr: function () {
+                        const xhr = $.ajaxSettings.xhr.call(this);
+                        if (progress && xhr.upload) {
+                            xhr.upload.addEventListener('progress', function (event) {
+                                if (event.lengthComputable && event.total > 0)
+                                    progress.value = event.loaded / event.total;
+                            });
+                        }
+                        return xhr;
+                    },
+                    complete: function () {
+                        if (progress)
+                            progress.hidden = true;
+                    },
                     success: function(data) {
                         eval(data);
                     },
                     error: function() {
-                        $this._showError(_t('_sys_uploader_crop_err_upload'));
+                        $this.onUploadCompleted(_t('_sys_uploader_crop_err_upload'));
                     }
                 })
 
