@@ -334,6 +334,45 @@ class BxPaymentDb extends BxBaseModPaymentDb
 	/*
      * Pending Orders methods
      */
+    // A verified receipt may include unrelated subscriptions. Only unambiguous local orders qualify.
+    public function getSubscriptionOrderIds($iSeller, $sProvider, $aOrders)
+    {
+        if (!$aOrders)
+            return [];
+
+        // Numeric-looking IDs are strings. Bind them to avoid rounding and matching other orders.
+        $aBindings = ['seller' => (int)$iSeller, 'provider' => $sProvider, 'type' => BX_PAYMENT_TYPE_RECURRING];
+        $aKeys = [];
+        foreach (array_values($aOrders) as $i => $sOrder) {
+            $aKeys[] = ':order' . $i;
+            $aBindings['order' . $i] = (string)$sOrder;
+        }
+
+        return $this->getAllWithKey("SELECT `order`, MIN(`id`) AS `id` FROM `" . $this->_sPrefix . "transactions_pending`
+            WHERE `seller_id` = :seller AND `provider` = :provider AND `type` = :type
+            AND `order` IN (" . implode(',', $aKeys) . ")
+            GROUP BY `order` HAVING COUNT(*) = 1", 'order', $aBindings);
+    }
+
+    // Serialize renewal and refund callbacks for one subscription, across PHP workers.
+    public function lockSubscriptionOrder($iPendingId)
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(CONCAT('una_sbs_', LEFT(SHA2(DATABASE(), 256), 32), '_', :id), 5)", ['id' => (int)$iPendingId]) === 1;
+    }
+
+    public function unlockSubscriptionOrder($iPendingId)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(CONCAT('una_sbs_', LEFT(SHA2(DATABASE(), 256), 32), '_', :id))", ['id' => (int)$iPendingId]);
+    }
+
+    // Old orders have only the original transaction ID. A second payment makes the license ambiguous.
+    public function getOnlySubscriptionLicense($iPendingId)
+    {
+        $aRows = $this->getAll("SELECT `license` FROM `" . $this->_sPrefix . "transactions` WHERE `pending_id` = :id LIMIT 2",
+            ['id' => (int)$iPendingId]);
+        return count($aRows) === 1 ? $aRows[0]['license'] : '';
+    }
+
     public function getOrderPending($aParams)
     {
     	$aMethod = array('name' => 'getRow', 'params' => array(0 => 'query'));
