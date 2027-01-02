@@ -89,9 +89,27 @@ class BxThreadsModule extends BxDolModule
                 || BxDolProfile::getInstance($post['author'])->checkAllowedProfileContact() === CHECK_ACTION_RESULT_ALLOWED);
     }
 
+    private function continuation(int $viewer, int $parent, int $cursor): string
+    {
+        $session = BxDolSession::getInstance();
+        $entries = $session->getValue('bx_threads_cursors') ?: [];
+        $token = bin2hex(random_bytes(16));
+        $entries[$token] = compact('viewer', 'parent', 'cursor');
+        $session->setValue('bx_threads_cursors', array_slice($entries, -12, null, true));
+        return $token;
+    }
+
     private function feed(int $parent, int $viewer): string
     {
-        $start = $cursor = $this->id($_GET['before'] ?? $_GET['after'] ?? '');
+        $key = $_GET['before'] ?? $_GET['after'] ?? '';
+        $cursor = $this->id($key);
+        if (is_string($key) && preg_match('/^[a-f0-9]{32}$/D', $key)) {
+            $entry = BxDolSession::getInstance()->getValue('bx_threads_cursors')[$key] ?? [];
+            if ($entry && $entry['viewer'] === $viewer && $entry['parent'] === $parent) {
+                $cursor = $entry['cursor'];
+            }
+        }
+        $start = $cursor;
         $back = $cursor && isset($_GET['before']);
         // The reverse link from an empty page includes the boundary post.
         if ($start && ($_GET['include'] ?? '') === '1') {
@@ -101,6 +119,7 @@ class BxThreadsModule extends BxDolModule
         $access = [];
         $limit = self::LIMIT * 2;
         $more = false;
+        $visibleEdge = false;
         for ($batch = 0; $batch < 4; $batch++) {
             $rows = $this->_oDb->page($parent, $cursor, $back, $limit);
             BxDolProfileQuery::getInstance()->primeInfos(array_unique(array_filter(array_column($rows, 'author'))));
@@ -112,6 +131,7 @@ class BxThreadsModule extends BxDolModule
                 }
                 if (count($items) === self::LIMIT) {
                     $more = true;
+                    $visibleEdge = true;
                     $cursor = end($items)['id'];
                     break 2;
                 }
@@ -122,9 +142,17 @@ class BxThreadsModule extends BxDolModule
                 break;
             }
         }
-        $reverse = $items ? $items[0]['id'] : $start;
-        $previous = $start ? $reverse : 0;
-        $next = $more ? $cursor : 0;
+        $previous = [];
+        if ($start) {
+            $previous = [$back ? 'after' : 'before' => $items[0]['id'] ?? $key];
+            if (!$items) {
+                $previous['include'] = 1;
+            }
+        }
+        $next = [];
+        if ($more) {
+            $next = [$back ? 'before' : 'after' => $visibleEdge ? $cursor : $this->continuation($viewer, $parent, $cursor)];
+        }
         if ($back) {
             $items = array_reverse($items);
             [$previous, $next] = [$next, $previous];
@@ -150,10 +178,13 @@ class BxThreadsModule extends BxDolModule
             return $this->_oDb->remove($id, $viewer, $revision) ? (int)$post['parent_id'] : self::CHANGED;
         }
         $body = $data['body'] ?? '';
-        if (!is_string($body) || !preg_match('//u', $body) || trim($body) === '' || get_mb_len($body) > 2000) {
+        if (!is_string($body) || !preg_match('//u', $body)) {
             return '_bx_threads_invalid';
         }
         $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+        if ($body === '' || get_mb_len($body) > 2000) {
+            return '_bx_threads_invalid';
+        }
         if ($action === 'edit') {
             return $this->_oDb->edit($id, $viewer, $revision, $body) ? $id : self::CHANGED;
         }

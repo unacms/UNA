@@ -174,4 +174,43 @@ class ThreadsTest extends BxDolIntegrationTestCase
             $this->assertStringContainsString($label, $this->module->serviceThreads());
         }
     }
+
+    public function testBrowserLineEndingsCountOnce(): void
+    {
+        $value = str_repeat("x\r\n", 999) . 'ok';
+        $root = $this->submit('publish', 0, ['body' => $value]);
+        $this->assertIsInt($root);
+        $this->assertSame(str_repeat("x\n", 999) . 'ok', $this->db->post($root)['body']);
+        $this->assertIsString($this->submit('edit', $root, ['body' => $value . '!']));
+    }
+
+    public function testRootInFeedUntilLastDescendantIsDeleted(): void
+    {
+        $root = $this->submit('publish');
+        $branch = $this->submit('reply', $root);
+        $leaf = $this->submit('reply', $branch);
+        $this->assertSame(0, $this->submit('remove', $root));
+        $this->assertSame($root, $this->submit('remove', $branch));
+        $this->assertContains($root, array_map('intval', array_column($this->db->page(0, 0, false, 20), 'id')));
+        $this->assertSame($branch, $this->submit('remove', $leaf));
+        $this->assertNotContains($root, array_map('intval', array_column($this->db->page(0, 0, false, 20), 'id')));
+    }
+
+    public function testPrivatePageBoundaryIsOpaque(): void
+    {
+        $root = $this->submit('publish');
+        $label = $this->key();
+        for ($i = 0; $i < 160; $i++) {
+            $this->db->publish(4294967294, 'Not visible', $this->key(), $root, 1);
+        }
+        $this->submit('reply', $root, ['body' => $label]);
+        $_GET = ['post' => (string)$root];
+        $html = $this->module->serviceThreads();
+        $this->assertStringNotContainsString('Not visible', $html);
+        $this->assertSame(1, preg_match('/href="([^"]+)" rel="next"/', $html, $match));
+        parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/D', $_GET['after']);
+        $this->assertArrayNotHasKey('include', $_GET);
+        $this->assertStringContainsString($label, $this->module->serviceThreads());
+    }
 }

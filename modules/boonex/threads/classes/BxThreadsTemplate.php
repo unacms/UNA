@@ -89,16 +89,15 @@ class BxThreadsTemplate extends BxDolModuleTemplate
         ]);
     }
 
-    public function feed(int $viewer, int $parent, array $rows, int $previous, int $next): string
+    public function feed(int $viewer, int $parent, array $rows, array $previous, array $next): string
     {
         $items = array_map(fn($row) => $this->post($viewer, $row, false), $rows);
-        $reverse = $items ? [] : ['include' => 1];
         $links = $this->parseHtmlByName('navigation.html', [
-            'bx_if:back' => ['condition' => $previous > 0, 'content' => [
-                'url' => $this->text($this->link($parent, ['before' => $previous] + $reverse)), 'label' => _t('_bx_threads_previous'),
+            'bx_if:back' => ['condition' => (bool)$previous, 'content' => [
+                'url' => $this->text($this->link($parent, $previous)), 'label' => _t('_bx_threads_previous'),
             ]],
-            'bx_if:next' => ['condition' => $next > 0, 'content' => [
-                'url' => $this->text($this->link($parent, ['after' => $next] + $reverse)), 'label' => _t('_bx_threads_next'),
+            'bx_if:next' => ['condition' => (bool)$next, 'content' => [
+                'url' => $this->text($this->link($parent, $next)), 'label' => _t('_bx_threads_next'),
             ]],
         ]);
         return (!$parent && !$items ? MsgBox(_t('_bx_threads_empty')) : implode('', $items)) . $links;
