@@ -27,3 +27,24 @@ The four PHP groups run in separate processes. Skips, empty groups, missing requ
 | Messenger | Open an existing conversation and replies, reconnect two clients after a network interruption and end a call. Compare a private Jitsi site and a configured LiveKit site. |
 | Tasks and digests | Reconcile concurrent timer stops against points and budget. Interrupt a test delivery, enqueue another event and confirm both are accounted for after retry. |
 | Web and apps | Compare home feeds with a customised menu. Check empty columns, keyboard focus, narrow screens and reduced motion. Exercise CSS and a saved Liquid Glass preset on the web and check native controls. |
+
+## Review registrations on an upgraded copy
+
+A successful migration run can leave registrations missing from RC4. Compare by module name and event, including modules missing on **both** sites. Check the same current module set in both installation orders. See the [RC5 comparison review](rc5-comparison.md).
+
+Run the following command with CLI PHP from the root of the installed test copy, after the system and module updates finish. For a package without the check scripts, copy both `registrations.php` and `registrations.lib.php` into `scripts/release/check/` on the copy.
+
+```sh
+php scripts/release/check/registrations.php
+```
+
+The default scan lists missing registrations for active providers in the site's payment module, Timeline context feeds and Reputation. It leaves existing menu entries, disabled modules and existing point values alone. Partial Reputation sets require individual review. An absent feed may have been removed deliberately. Confirm the desired feeds, payment providers and point rules with the operator.
+
+Work on a backup in a maintenance window with no other installers running. Supply only approved keys from that site's scan. For example, if these two keys appeared and both are wanted, run
+
+```sh
+php scripts/release/check/registrations.php --apply payment:bx_groups feed:bx_groups
+php scripts/release/check/registrations.php
+```
+
+The command checks the full selection before calling each module's existing registration service. It verifies the selected keys afterward. Writes across services are not atomic. If interrupted, scan again before selecting remaining keys. Check the resulting payment list, feed visibility and Reputation rules in Studio. This command neither replays past transactions nor recalculates past points.
