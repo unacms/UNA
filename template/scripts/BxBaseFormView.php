@@ -1289,6 +1289,60 @@ BLAH;
         return $iAge > 0 ? $iAge : null;
     }
 
+    // Only mirror built-in, single-value rules. A custom checker can use other
+    // fields, change state or return its own message at submission time.
+    protected function getFieldFeedbackRule($aInput)
+    {
+        $aCheck = $aInput['checker'] ?? [];
+        if (!$this->supportsFieldFeedback($aInput) || empty($aCheck['error']) || !is_string($aCheck['error'])) {
+            return [];
+        }
+
+        $sError = trim(strip_tags($aCheck['error']));
+        $sFunc = $this->getFeedbackChecker($aInput['type'], $aCheck);
+        if ($sError === '' || !$sFunc) {
+            return [];
+        }
+
+        $aRule = ['func' => $sFunc];
+        if ($sFunc === 'Length') {
+            $aRule['bounds'] = array_map('intval', array_values($aCheck['params']));
+        }
+        $aRule['error'] = $sError;
+        return $aRule;
+    }
+
+    private function supportsFieldFeedback($aInput)
+    {
+        return !$this->_bGenFormApi && !$this->_bViewMode && $this->bEnableErrorIcon &&
+            ($this->aParams['live_validation'] ?? true) && ($aInput['live_validation'] ?? true) &&
+            $this->_sChecker === 'BxDolFormChecker' && empty($this->_sCheckerHelper) &&
+            empty($aInput['error']) && !empty($aInput['name']) && !str_contains($aInput['name'], '[') &&
+            empty($aInput['secret']) && empty($aInput['html']) && empty($aInput['code']) &&
+            in_array($aInput['type'] ?? '', ['text', 'textarea'], true);
+    }
+
+    private function getFeedbackChecker($sType, $aCheck)
+    {
+        // Match the submit checker's method names, including email_or_empty
+        // and the case-insensitive method lookup used by PHP.
+        $sMethod = bx_gen_method_name((string)($aCheck['func'] ?? ''));
+        if (strcasecmp($sMethod, 'Length') === 0) {
+            $aBounds = is_array($aCheck['params'] ?? null) ? array_values($aCheck['params']) : [];
+            return count($aBounds) === 2 && is_numeric($aBounds[0]) && is_numeric($aBounds[1]) ? 'Length' : '';
+        }
+
+        if (empty($aCheck['params'])) {
+            $aAllowed = $sType === 'text' ? ['Avail', 'Email', 'EmailOrEmpty'] : ['Avail'];
+            foreach ($aAllowed as $sFunc) {
+                if (strcasecmp($sMethod, $sFunc) === 0) {
+                    return $sFunc;
+                }
+            }
+        }
+        return '';
+    }
+
     /**
      * Generate standard row
      *
@@ -1321,6 +1375,10 @@ BLAH;
                 $aInput['tr_attrs'] = [];
             $aInput['tr_attrs']['id'] = "bx-form-element-" . $aInput['name'];
             $this->_addInplaceTextAttr($aInput, $sCaption);
+            $aRule = $this->getFieldFeedbackRule($aInput);
+            if ($aRule) {
+                $aInput['tr_attrs']['data-bx-field-check'] = json_encode($aRule, JSON_HEX_AMP);
+            }
         }
 
         /*

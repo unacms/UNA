@@ -79,10 +79,111 @@ function bx_form_textarea_init(e) {
         return this;
     }
     
+    function markFieldInvalid(eField, eWarn) {
+        var sId = eWarn.attr('id');
+        if (!sId) {
+            sId = 'bx-form-warn-' + (++glBxFormWarnId);
+            eWarn.attr('id', sId);
+        }
+        var sDescriptions = eField.attr('aria-describedby') || '';
+        if (!sDescriptions.split(/\s+/).includes(sId))
+            eField.attr('aria-describedby', (sDescriptions + ' ' + sId).trim());
+        eField.attr('aria-invalid', 'true');
+    }
+
+    function checkFieldValue(oRule, sValue, showError) {
+        switch (oRule.func) {
+            case 'Length': {
+                // A textarea submits CRLF line breaks. Count Unicode code points as PHP does.
+                var iLength = Array.from(sValue.replace(/\r?\n/g, '\r\n')).length;
+                if (iLength < oRule.bounds[0] || iLength > oRule.bounds[1])
+                    showError();
+                break;
+            }
+            case 'Avail':
+                if (!sValue || sValue === '0')
+                    showError();
+                break;
+            case 'Email':
+            case 'EmailOrEmpty':
+                if (!sValue || sValue === '0') {
+                    if (oRule.func === 'Email')
+                        showError();
+                    break;
+                }
+                // Only the email format depends on site policy. Never submit the form here.
+                var oUrl = new URL('form.php', sUrlRoot);
+                if (oUrl.origin !== location.origin)
+                    break;
+                return $.post(oUrl.href, {a: 'check_email_format', email: sValue}, function(oData) {
+                    if (oData?.valid === false)
+                        showError();
+                }, 'json');
+        }
+        return null;
+    }
+
+    function initFieldFeedback() {
+        var eRow = $(this);
+        var eField = eRow.find('input[type=text], input[type=email], textarea').first();
+        var eWarn = eRow.children('.bx-form-warn');
+        var oRule = eRow.data('bx-field-check');
+        if (!eField.length || !eWarn.length || !oRule?.error || eRow.data('bx-check-bound') || eWarn.text().trim())
+            return;
+
+        eRow.data('bx-check-bound', true);
+        var oRequest, bInvalid = false, bEdited = false;
+        function clearFeedback() {
+            if (oRequest) {
+                oRequest.abort();
+                oRequest = null;
+            }
+            if (!bInvalid)
+                return;
+            bInvalid = false;
+            eWarn.removeData('bx-live-error').empty().hide().removeAttr('role');
+            eField.closest('.bx-form-value').removeClass('bx-form-error');
+            var aIds = (eField.attr('aria-describedby') || '').split(/\s+/).filter(function(sId) {
+                return sId && sId !== eWarn.attr('id');
+            });
+            eField.removeAttr('aria-invalid').attr('aria-describedby', aIds.length ? aIds.join(' ') : null);
+        }
+
+        function showError() {
+            if (!eField[0].isConnected || eField.is(':disabled, [readonly], [aria-invalid=true]') || eWarn.text().trim())
+                return;
+            bInvalid = true;
+            eField.closest('.bx-form-value').addClass('bx-form-error');
+            eWarn.data('bx-live-error', true).attr('role', 'alert').show().text(oRule.error);
+            markFieldInvalid(eField, eWarn);
+        }
+
+        eField.on('input', function() {
+            bEdited = true;
+            clearFeedback();
+        }).on('blur', function() {
+            if (!bEdited || eField.is(':disabled, [readonly]'))
+                return;
+            bEdited = false;
+            var sValue = this.value;
+            oRequest = checkFieldValue(oRule, sValue, function() {
+                if (eField.val() === sValue)
+                    showError();
+            });
+        });
+        eField.closest('form').on('reset', function() {
+            bEdited = false;
+            clearFeedback();
+        });
+    }
+
     $.fn.processWebForms = function() {
         // Fields with an error: marked invalid, with the message as their description, and the first one gets the
         // focus (WCAG 3.3.1), after the page scrolls to it.
-        var aErrors = $('.bx-form-warn:visible', this);
+        $('[data-bx-field-check]', this).each(initFieldFeedback);
+        var aErrors = $('.bx-form-warn:visible', this).filter(function() {
+            return !$(this).data('bx-live-error');
+        });
         var eFirstField = null;
         aErrors.each(function() {
             var eWarn = $(this);
@@ -90,16 +191,7 @@ function bx_form_textarea_init(e) {
             if(!eField.length)
                 return;
 
-            var sId = eWarn.attr('id');
-            if(!sId) {
-                sId = 'bx-form-warn-' + (++glBxFormWarnId);
-                eWarn.attr('id', sId);
-            }
-
-            var sDescribedBy = eField.attr('aria-describedby') || '';
-            if((' ' + sDescribedBy + ' ').indexOf(' ' + sId + ' ') == -1)
-                eField.attr('aria-describedby', $.trim(sDescribedBy + ' ' + sId));
-            eField.attr('aria-invalid', 'true');
+            markFieldInvalid(eField, eWarn);
 
             if(!eFirstField)
                 eFirstField = eField;

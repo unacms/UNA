@@ -1156,6 +1156,12 @@ class BxDolForm extends BxDol implements iBxDolReplaceable
         $this->aParams['params']['author_id'] = $this->_iAuthorId;
     }
 
+    // Format only. No account lookup, form initialization or submit-time hooks.
+    public static function checkEmailFormat($sEmail)
+    {
+        return is_string($sEmail) && BxDolFormCheckerHelper::checkEmail($sEmail);
+    }
+
     public static function getSubmittedValue($sKey, $sMethod, &$aSpecificValues = false)
     {
         $aData = array();
