@@ -21,6 +21,21 @@ class BxPersonsModule extends BxBaseModProfileModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_AUTHOR'];
     }
 
+    public function serviceGetMacroServices()
+    {
+        return array_merge(parent::serviceGetMacroServices(), ['BrowseOnlineFriends' => '']);
+    }
+
+    /** Online friends of the viewer. The block and macro accept no profile identifier. */
+    public function serviceBrowseOnlineFriends()
+    {
+        if (!bx_get_logged_profile_id() || !$this->serviceIsEnableFriends())
+            return '';
+
+        require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
+        return $this->_serviceBrowse('online_friends', ['unit_view' => 'unit']);
+    }
+
     public function servicePrepareFields ($aFieldsProfile)
     {
         $a = parent::_servicePrepareFields($aFieldsProfile, array(), array());
