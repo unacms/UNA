@@ -1,4 +1,4 @@
-<div class="bx-cnv-collaborators flex justify-end items-center space-x-2">
+<div class="bx-cnv-collaborators flex items-center __layout__">
     <bx_repeat:collaborators>
         <div class="bx-cnv-collaborator __class__">
             __unit__
@@ -12,8 +12,7 @@
     </bx_repeat:collaborators>
     <bx_if:collaborators_more>
         <div class="bx-cnv-collaborator">
-            <a href="javascript:void(0);" onclick="$('#__id__').dolPopup({pointer:{el:$(this)}})">__title_more__</a>            
+            <button type="button" aria-haspopup="dialog" data-url="__url__" onclick="$(this).dolPopupAjax({url:this.dataset.url,removeOnClose:true})">__title_more__</button>
         </div>
-        <div id="__id__" style="display:none;">__popup__</div>
     </bx_if:collaborators_more>
 </div>

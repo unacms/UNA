@@ -60,4 +60,15 @@ $(document).ready(function () {
     f();
 });
 
-
+function bx_cnv_participants_page(link) {
+    const container = $(link).closest('.bx-popup-content-wrapped');
+    if (container.attr('aria-busy') === 'true') return;
+    container.attr('aria-busy', 'true').load(link.href, function (_, status) {
+        container.removeAttr('aria-busy');
+        if (status === 'error') {
+            container.closest('.bx-popup-applied').dolPopupHide();
+            return;
+        }
+        container.bxProcessHtml().children().first().trigger('focus');
+    });
+}
