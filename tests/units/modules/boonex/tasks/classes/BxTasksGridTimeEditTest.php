@@ -91,7 +91,6 @@ class BxTasksGridTimeEditTest extends BxDolTestCase
     protected function isAllowed($oGrid, $aTrack)
     {
         $oMethod = new ReflectionMethod('BxTasksGridTime', '_isAllowedEdit');
-        $oMethod->setAccessible(true);
 
         return (bool)$oMethod->invoke($oGrid, $aTrack);
     }
@@ -141,7 +140,6 @@ class BxTasksGridTimeEditTest extends BxDolTestCase
         foreach (['_sObject' => $sObject, '_oModule' => $oModule, '_iContextPid' => $iContextPid] as $sName => $mixedValue) {
             for ($oClass = new ReflectionClass($oGrid); $oClass && !$oClass->hasProperty($sName); $oClass = $oClass->getParentClass());
             $oProperty = $oClass->getProperty($sName);
-            $oProperty->setAccessible(true);
             $oProperty->setValue($oGrid, $mixedValue);
         }
 

@@ -61,7 +61,6 @@ class NotificationsSettingsAgGridTest extends BxDolIntegrationTestCase
     protected function call($oGrid, string $sMethod, array $aArgs = [])
     {
         $oMethod = new ReflectionMethod($oGrid, $sMethod);
-        $oMethod->setAccessible(true);
 
         return $oMethod->invokeArgs($oGrid, $aArgs);
     }

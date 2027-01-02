@@ -112,7 +112,6 @@ class BxPersonsSearchResultTest extends BxPersonsTestCase
         $oShowcase = new BxPersonsSearchResult('recent', ['unit_view' => 'showcase']);
         $this->assertSame('unit_with_cover_showcase.html', $this->bxUnitTemplate($oShowcase));
         $oShowcaseView = new ReflectionProperty($oShowcase, 'bShowcaseView');
-        $oShowcaseView->setAccessible(true);
         $this->assertTrue($oShowcaseView->getValue($oShowcase));
     }
 
@@ -136,14 +135,12 @@ class BxPersonsSearchResultTest extends BxPersonsTestCase
     protected function bxUnitTemplate($o): string
     {
         $oTemplate = new ReflectionProperty($o, 'sUnitTemplate');
-        $oTemplate->setAccessible(true);
         return $oTemplate->getValue($o);
     }
 
     protected function bxRecommendedView($o): bool
     {
         $oProp = new ReflectionProperty($o, 'bRecommendedView');
-        $oProp->setAccessible(true);
         return (bool)$oProp->getValue($o);
     }
 }

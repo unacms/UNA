@@ -19,7 +19,6 @@ abstract class BxPostsTestCase extends BxDolTestCase
             bx_import($sClass, $this->_oModule->_aModule);
 
         $oProfileId = new ReflectionProperty(BxBaseModGeneralModule::class, '_iProfileId');
-        $oProfileId->setAccessible(true);
         $this->_iProfileIdBackup = $oProfileId->getValue($this->_oModule);
     }
 
@@ -28,7 +27,6 @@ abstract class BxPostsTestCase extends BxDolTestCase
         $oTemplate = $this->_oModule->_oTemplate;
         if ($oTemplate instanceof BxDolModuleProxy) {
             $oProperty = new ReflectionProperty(BxDolModuleProxy::class, '_oProxifiedObject');
-            $oProperty->setAccessible(true);
             $oTemplate = $oProperty->getValue($oTemplate);
         }
 

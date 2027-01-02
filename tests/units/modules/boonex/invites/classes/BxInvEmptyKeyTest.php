@@ -207,7 +207,6 @@ class BxInvEmptyKeyTest extends BxDolTestCase
         $this->bxSetProtected($oResponse, '_oModule', $oSpyModule, BxInvResponse::class);
 
         $oMethod = new ReflectionMethod(BxInvResponse::class, '_processAccountAddFormCheck');
-        $oMethod->setAccessible(true);
         $oMethod->invoke($oResponse, new BxDolAlerts('account', 'add_form_check', 0, 0, []));
 
         $this->assertSame(0, $oSpyModule->iCheckCalls);

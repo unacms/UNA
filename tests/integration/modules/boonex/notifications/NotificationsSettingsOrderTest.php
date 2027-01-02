@@ -60,7 +60,6 @@ class NotificationsSettingsOrderTest extends BxDolIntegrationTestCase
     {
         $oGrid = $this->grid($bGrouped);
         $oMethod = new ReflectionMethod($oGrid, '_getDataSql');
-        $oMethod->setAccessible(true);
 
         $aRows = [];
         foreach ($oMethod->invoke($oGrid, '', '', '', 0, 1000) as $mixedRow)
@@ -86,7 +85,6 @@ class NotificationsSettingsOrderTest extends BxDolIntegrationTestCase
 
         $oGrouped = $this->grid(true);
         $oMethod = new ReflectionMethod(BxNtfsGridSettingsCommon::class, '_getDataSqlOrderClause');
-        $oMethod->setAccessible(true);
 
         $this->assertSame(' ORDER BY MIN(`ts`.`order`) ASC, `ts`.`group` ASC', $oMethod->invoke($oGrouped, '', '', ''));
         $this->assertSame(' ORDER BY `ts`.`order` ASC, `ts`.`group` ASC, `ts`.`id` ASC', $oMethod->invoke($this->grid(false), '', '', ''));

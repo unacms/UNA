@@ -420,7 +420,6 @@ class FoldTest extends TestCase
     private function _set(Fold $o, string $sProperty, $mixed): void
     {
         $r = new ReflectionProperty(Fold::class, $sProperty);
-        $r->setAccessible(true);
         $r->setValue($o, $mixed);
     }
 
@@ -646,7 +645,6 @@ class FoldTest extends TestCase
         );
         $this->_set($o, '_aIds', ['new' => ['sys_options_categories' => [3 => ['name' => 'general']]]]);
         $r = new ReflectionMethod(Fold::class, '_normal');
-        $r->setAccessible(true);
 
         $this->assertSame(['id' => '1', 'category_id' => ['ref' => 'sys_options_categories', 'key' => ['name' => 'general']]], $r->invoke($o, 'new', 'sys_options', ['id' => '1', 'category_id' => '3']));
         $this->assertSame([], $o->aWarnings);

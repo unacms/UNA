@@ -60,7 +60,6 @@ class EventsContextCalendarPrivacyTest extends BxDolIntegrationTestCase
     protected function bxClearCaches(): void
     {
         $oProp = new ReflectionProperty(BxDolDb::class, '_aDbCacheData');
-        $oProp->setAccessible(true);
         $oProp->setValue(null, []);
 
         $oCache = BxDolCacheUtilities::getInstance();

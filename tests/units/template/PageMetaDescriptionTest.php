@@ -21,7 +21,6 @@ class PageMetaDescriptionTest extends BxDolTestCase
         });
 
         $oMethod = $oRef->getMethod('_getPageMetaDesc');
-        $oMethod->setAccessible(true);
 
         return $oMethod->invoke($oPage);
     }
@@ -29,7 +28,6 @@ class PageMetaDescriptionTest extends BxDolTestCase
     private function setProtected(ReflectionClass $oRef, $oPage, string $sName, $mixedValue): void
     {
         $oProperty = $oRef->getProperty($sName);
-        $oProperty->setAccessible(true);
         $oProperty->setValue($oPage, $mixedValue);
     }
 
