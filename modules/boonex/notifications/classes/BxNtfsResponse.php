@@ -248,6 +248,15 @@ class BxNtfsResponse extends BxBaseModNotificationsResponse
         return $aResults;
     }
 
+    protected function getDeleteDataCommentDeleted(&$oAlert, &$aHandler)
+    {
+        $aItems = $this->getDeleteData($oAlert, $aHandler);
+        if (!empty($oAlert->aExtras['comment_uniq_id']))
+            $aItems[] = ['type' => 'sys_cmts', 'action' => 'approved', 'object_id' => (int)$oAlert->aExtras['comment_uniq_id']];
+
+        return $aItems;
+    }
+
     protected function _isSameAccountConnection($aExtras)
     {
         if(empty($aExtras['initiator']) || empty($aExtras['content']))

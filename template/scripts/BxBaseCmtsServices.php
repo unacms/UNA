@@ -433,6 +433,21 @@ class BxBaseCmtsServices extends BxDol
         ];
     }
 
+    public function serviceGetNotificationsCommentApproved($aEvent)
+    {
+        $iId = (int)$aEvent['object_id'];
+        $aRow = BxDolCmts::getGlobalInfo($iId);
+        if (!$aRow || $aRow['status_admin'] !== BX_CMT_STATUS_ACTIVE)
+            return [];
+
+        $oCmts = BxDolCmts::getObjectInstanceByUniqId($iId);
+        if (!$oCmts || !$oCmts->isEnabled())
+            return [];
+
+        $aData = $this->_getNotificationsData($iId, (int)$aRow['cmt_id'], $oCmts);
+        return !empty($aData['entry_url']) ? $aData : [];
+    }
+
     public function serviceGetNotificationsCommentReported($aEvent)
     {
         $iCmtIdUnique = (int)$aEvent['object_id'];

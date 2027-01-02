@@ -213,6 +213,15 @@ INSERT INTO `bx_notifications_settings`(`group`, `handler_id`, `delivery`, `type
 ('action_required', @iHandlerId, 'email', 'personal', '_bx_ntfs_alert_action_reported_content_personal', 8),
 ('action_required', @iHandlerId, 'push', 'personal', '_bx_ntfs_alert_action_reported_content_personal', 8);
 
+INSERT INTO `bx_notifications_handlers` (`group`, `type`, `alert_unit`, `alert_action`, `content`) VALUES
+('sys_cmts_object_approved', 'insert', 'sys_cmts', 'approved', 'a:3:{s:11:"module_name";s:6:"system";s:13:"module_method";s:34:"get_notifications_comment_approved";s:12:"module_class";s:17:"TemplCmtsServices";}');
+SET @iHandlerId = LAST_INSERT_ID();
+
+INSERT INTO `bx_notifications_settings` (`group`, `handler_id`, `delivery`, `type`, `title`, `order`) VALUES
+('content_updated', @iHandlerId, 'site', 'personal', '_bx_ntfs_alert_action_approved_personal', 48),
+('content_updated', @iHandlerId, 'email', 'personal', '_bx_ntfs_alert_action_approved_personal', 48),
+('content_updated', @iHandlerId, 'push', 'personal', '_bx_ntfs_alert_action_approved_personal', 48);
+
 -- Important emails go at once, outside the member's digest. Settings that modules add later get it in BxNtfsDb::insertData.
 UPDATE `bx_notifications_settings` SET `important`=1 WHERE `delivery`='email' AND `group`='action_required';
 

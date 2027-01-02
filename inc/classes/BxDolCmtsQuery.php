@@ -983,6 +983,16 @@ class BxDolCmtsQuery extends BxDolDb
         return $this->lastId();
     }
 
+    /** Only the moderator who changed the observed state can send the approval alert. */
+    public static function changeAdminStatus($iId, $sPrevious, $sNext)
+    {
+        return BxDolDb::getInstance()->query("UPDATE `" . BxDolCmts::$sTableIds . "` SET `status_admin` = :next WHERE `id` = :id AND `status_admin` = :previous", [
+            'id' => $iId,
+            'previous' => $sPrevious,
+            'next' => $sNext,
+        ]);
+    }
+
     public function updateUniqId($aSetClause, $aWhereClause)
     {
         if(empty($aSetClause) || empty($aWhereClause))

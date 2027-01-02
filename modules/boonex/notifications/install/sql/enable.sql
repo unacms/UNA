@@ -197,7 +197,8 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('sys_cmts', 'doVoteUp', @iHandler),
 ('sys_cmts', 'doVoteDown', @iHandler),
 
-('sys_cmts', 'reported_content', @iHandler);
+('sys_cmts', 'reported_content', @iHandler),
+('sys_cmts', 'approved', @iHandler);
 
 
 -- EMAIL TEMPLATES
