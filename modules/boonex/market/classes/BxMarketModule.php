@@ -1354,6 +1354,34 @@ class BxMarketModule extends BxBaseModTextModule
         return [];
     }
 
+    public function serviceGetNotificationsData()
+    {
+        $sModule = $this->getName();
+        $aData = parent::serviceGetNotificationsData();
+        $aData['handlers'][] = [
+            'group' => $sModule . '_product_sold', 'type' => 'insert',
+            'alert_unit' => $sModule, 'alert_action' => 'product_sold',
+            'module_name' => $sModule, 'module_method' => 'get_notifications_product_sold',
+            'module_class' => 'Module', 'module_event_privacy' => ''
+        ];
+        $aData['settings'][] = ['group' => 'usage', 'unit' => $sModule, 'action' => 'product_sold', 'types' => ['personal']];
+        $aData['alerts'][] = ['unit' => $sModule, 'action' => 'product_sold'];
+
+        return $aData;
+    }
+
+    public function serviceGetNotificationsProductSold($aEvent)
+    {
+        $aResult = $this->serviceGetNotificationsPost($aEvent);
+        if (!$aResult || (int)$aResult['entry_author'] !== (int)$aEvent['object_owner_id']) {
+            return [];
+        }
+
+        $aResult['entry_summary'] = '';
+        $aResult['lang_key'] = '_bx_market_txt_ntfs_object_product_sold';
+        return $aResult;
+    }
+
     protected function _serviceRegisterItem($iClientId, $iSellerId, $iItemId, $iItemCount, $sOrder, $sLicense, $sType)
     {
         $CNF = &$this->_oConfig->CNF;

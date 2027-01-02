@@ -15,6 +15,7 @@ class FinalizeCheckoutOwnerTest extends BxDolIntegrationTestCase
     const SQL_REPLACE = "REPLACE INTO `bx_payment_user_values` SET `user_id`=:user_id, `option_id`=:option_id, `value`=:value";
 
     protected $_oModule;
+    private $wasApi;
     protected $_oDb;
     protected $_iSeller = 0;
     protected $_iClient = 0;
@@ -41,6 +42,9 @@ class FinalizeCheckoutOwnerTest extends BxDolIntegrationTestCase
         $this->_iOther = (int)$aProfiles[1];
 
         $this->_oModule = BxDolModule::getInstance('bx_payment');
+        // Market API forms can initialize this shared module before the browser checkout test.
+        $this->wasApi = $this->bxGetProtected($this->_oModule, '_bIsApi');
+        $this->bxSetProtected($this->_oModule, '_bIsApi', false);
 
         $this->_cleanup();
         $this->_aBackup = $this->_oDb->getAll("SELECT `tuv`.* " . self::SQL_OPTIONS, ['user_id' => $this->_iSeller]);
@@ -51,6 +55,7 @@ class FinalizeCheckoutOwnerTest extends BxDolIntegrationTestCase
     protected function tearDown(): void
     {
         if ($this->_oModule) {
+            $this->bxSetProtected($this->_oModule, '_bIsApi', $this->wasApi);
             $this->_cleanup();
             $this->_clearOptions();
             foreach ($this->_aBackup as $aRow)

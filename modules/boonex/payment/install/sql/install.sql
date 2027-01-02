@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS `bx_payment_transactions` (
   `license` varchar(16) NOT NULL default '',
   `date` int(11) NOT NULL default '0',
   `new` tinyint(1) NOT NULL default '1',
+  KEY `paid_order_items` (`pending_id`, `module_id`, `item_id`, `amount`),
   PRIMARY KEY(`id`)
 );
 

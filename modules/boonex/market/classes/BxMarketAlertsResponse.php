@@ -26,6 +26,21 @@ class BxMarketAlertsResponse extends BxBaseModTextAlertsResponse
         parent::response($oAlert);
     }
 
+    protected function processSystemRegisterPayment($oAlert)
+    {
+        $iBuyer = (int)$oAlert->iSender;
+        $iModule = (int)$this->_oModule->_oConfig->getId();
+        foreach ($oAlert->aExtras['purchases'] ?? [] as $aPurchase) {
+            $iSeller = (int)$aPurchase['author_id'];
+            $iProduct = (int)$aPurchase['item_id'];
+            if ((int)$aPurchase['module_id'] !== $iModule || !$iProduct || !$iSeller || !$iBuyer || $iBuyer === $iSeller) {
+                continue;
+            }
+
+            bx_alert($this->MODULE, 'product_sold', $iProduct, $iBuyer, ['object_author_id' => $iSeller]);
+        }
+    }
+
     protected function processBxMarketFilesFileDeleted(&$oAlert)
     {
 		BxDolModule::getInstance($this->MODULE)->_oDb->deassociateFileWithContent(0, $oAlert->iObject);

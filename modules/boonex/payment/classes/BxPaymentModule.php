@@ -1375,7 +1375,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
 
         //--- Register payment for purchased items in associated modules 
         if($bPaid || ($bTypeRecurring && $bTrial))
-            $this->registerPayment($aPending);
+            $this->registerPayment($aPending, $bPaid ? [] : ['amount' => 0]);
 
         //--- Get updated pending order
         $aPending = $this->_oDb->getOrderPending(['type' => 'id', 'id' => $aPending['id']]);
@@ -1649,6 +1649,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
             $fDiscounted = (float)$fAmountPaid / $fAmountPending;
 
         $bResult = false;
+        $bCharged = (float)($fAmountPaid === false ? $aPending['amount'] : $fAmountPaid) > 0;
+        $aPurchases = [];
+        $aPreviouslyPaid = !$bTypeSingle && !empty($aPending['processed'])
+            ? $this->_oDb->getPaidOrderItems((int)$aPending['id']) : [];
         $aItems = $this->_oConfig->descriptorsM2A($aPending['items']);
         foreach($aItems as $aItem) {
             $sItem = $this->_oConfig->descriptorA2S([$aItem['vendor_id'], $aItem['module_id'], $aItem['item_id']]);
@@ -1659,7 +1663,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
             if(empty($aItemInfo) || !is_array($aItemInfo))
                 continue;
 
-            $this->_oDb->insertOrderProcessed([
+            $aTransaction = [
                 'pending_id' => $aPending['id'],
                 'client_id' => $iClientId,
                 'seller_id' => $iSellerId,
@@ -1670,7 +1674,18 @@ class BxPaymentModule extends BxBaseModPaymentModule
                 'amount' => round($fDiscounted * $this->_oConfig->getPrice($sType, $aItemInfo) * (int)$aItem['item_count'], 2),
                 'currency' => $sCurrency,
             	'license' => $sLicense,
-            ]);
+            ];
+
+            // Only newly recorded paid lines belong in the purchase notification.
+            $bRecorded = $this->_oDb->insertOrderProcessed($aTransaction);
+            $sLine = $aTransaction['module_id'] . ':' . $aTransaction['item_id'];
+            if ($bRecorded && $bCharged && $aTransaction['amount'] > 0 && !isset($aPreviouslyPaid[$sLine])) {
+                $aPurchases[$sLine] = [
+                    'module_id' => $aTransaction['module_id'],
+                    'item_id' => $aTransaction['item_id'],
+                    'author_id' => (int)($aItemInfo['author_id'] ?? $aTransaction['author_id'])
+                ];
+            }
 
             if($bTypeSingle) {
                 $this->_oConfig->pullCustom($sItem, $aCart['customs']);
@@ -1687,7 +1702,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
         if($bResult) {
             $this->_oDb->updateOrderPending($aPending['id'], ['processed' => 1]);
 
-            $this->onPaymentRegister($aPending);
+            $this->onPaymentRegister($aPending, ['purchases' => array_values($aPurchases)]);
         }
 
         return $bResult;
@@ -1952,7 +1967,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
                 $this->isAllowedPurchase(['module_id' => $aItem['module_id'], 'item_id' => $aItem['item_id']], true);
         }
 
-        $this->alert('register_payment', 0, $aPending['client_id'], ['pending' => $aPending]);
+        $this->alert('register_payment', 0, $aPending['client_id'], [
+            'pending' => $aPending,
+            'purchases' => $aResult['purchases'] ?? []
+        ]);
     }
 
     public function onPaymentRefund($aPending, $aResult = [])
