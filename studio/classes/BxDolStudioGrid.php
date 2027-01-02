@@ -68,6 +68,33 @@ class BxDolStudioGrid extends BxTemplGrid
         return BxDolStudioUtils::getModules($bShowCustom, $bShowSystem);
     }
 
+    // Only builders opt in. Other grids retain their own ordering conventions.
+    protected function getBuilderOrderScope()
+    {
+        return null;
+    }
+
+    public function performActionReorder()
+    {
+        $sScope = $this->getBuilderOrderScope();
+        if($sScope === null)
+            return parent::performActionReorder();
+
+        $this->_replaceMarkers();
+        $aIds = bx_get($this->_sObject . '_row');
+        $oOrder = new BxDolStudioOrderQuery();
+        if(!$oOrder->reorderGrid($this->_aOptions['table'], $sScope, $aIds)) {
+            $aResult = ['msg' => _t('_sys_txt_error_entry_update')];
+            // AG Grid refreshes after every reorder. Classic grids need the saved rows.
+            if(!$this->_bIsApi && !$this->_isAgEngine())
+                $aResult['grid'] = $this->getCode(false);
+
+            return $this->_getActionResult($aResult);
+        }
+
+        return $this->_getActionResult([]);
+    }
+
     protected function _isVisibleGrid ($a)
     {
         if(!isAdmin())

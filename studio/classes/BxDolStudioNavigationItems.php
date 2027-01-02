@@ -60,6 +60,11 @@ class BxDolStudioNavigationItems extends BxTemplStudioGrid
         return true;
     }
 
+    protected function getBuilderOrderScope()
+    {
+        return $this->sSet ?? '';
+    }
+
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         if(empty($this->sSet))

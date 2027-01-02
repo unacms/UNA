@@ -32,6 +32,11 @@ class BxDolStudioFormsGroupsRoles extends BxTemplStudioGrid
         }
     }
 
+    protected function getBuilderOrderScope()
+    {
+        return $this->sRolesDataList ?? '';
+    }
+
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         if($this->sRolesDataList != '') {

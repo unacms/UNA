@@ -73,9 +73,9 @@ class BxBaseStudioNavigationImport extends BxDolStudioNavigationImport
 
             $aItem['icon'] = $mixedIcon != 0 ? $mixedIcon : '';
             $aItem['active'] = 1;
-            $aItem['order'] = $this->oDb->getItemOrderMax($this->sSet) + 1;
+            $aItem['order'] = $this->oDb->getNextItemOrder($this->sSet);
 
-            if(($iIdAdded = (int)$this->oDb->addItem($aItem)) == 0)
+            if($aItem['order'] === false || ($iIdAdded = (int)$this->oDb->addItem($aItem)) == 0)
                 continue;
 
             if(!empty($sKeyTitleSystem))

@@ -522,8 +522,12 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
             
     function insertBlock($aData)
     {
-        if(!isset($aData['order']))
-            $aData['order'] = $this->getBlockOrderMax($aData['object']) + 1;
+        if(!isset($aData['order'])) {
+            $iMax = $this->getBlockOrderMax($aData['object'], $aData['cell_id'] ?? 1);
+            $aData['order'] = BxDolStudioOrderQuery::nextPosition($iMax);
+            if($aData['order'] === false)
+                return false;
+        }
 
         return $this->query("INSERT INTO `sys_pages_blocks` SET " . $this->arrayToSQL($aData)) ? $this->lastId() : false;
     }

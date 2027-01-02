@@ -173,7 +173,13 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
-            $aAdd = ['LKey2' => '', 'Order' => $this->oDb->getValuesOrderMax($this->sList) + 1];
+            $iOrder = $this->oDb->getNextValueOrder($this->sList);
+            if($iOrder === false) {
+                echoJson(['msg' => _t('_adm_form_err_pre_values_create')]);
+                return;
+            }
+
+            $aAdd = ['LKey2' => '', 'Order' => $iOrder];
             $aData = [];
 
             if(($sIconType = $oForm->getCleanValue('icon_type'))) {

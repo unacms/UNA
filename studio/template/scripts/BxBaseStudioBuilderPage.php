@@ -569,7 +569,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 $sTitleKey = $this->getSystemName($aBlock['title'] . '_' . time());
                 $aTitleValues = $oLanguage->getLanguageString($aBlock['title']);
 
-                unset($aBlock['id']);
+                unset($aBlock['id'], $aBlock['order']);
                 $aBlock['object'] = $this->sPage;
                 $aBlock['cell_id'] = 1;
                 $aBlock['module'] = $this->getBlockModule($aBlock);

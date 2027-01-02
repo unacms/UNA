@@ -38,6 +38,11 @@ class BxDolStudioFormsFields extends BxTemplStudioGrid
         }
     }
 
+    protected function getBuilderOrderScope()
+    {
+        return $this->sDisplay ?? '';
+    }
+
     protected function _getDataSql($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage)
     {
         if(empty($this->sObject) || empty($this->sDisplay))

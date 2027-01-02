@@ -424,6 +424,20 @@ class BxDolStudioNavigationQuery extends BxDolDb
         ]);
     }
 
+    public function getNextItemOrder($sSetName)
+    {
+        $iLimit = BxDolMenuQuery::LAST_ITEM_ORDER;
+        $aRow = $this->getRow("SELECT MAX(CASE WHEN `order` < :limit THEN `order` END) AS `ordinary`, MAX(`order`) AS `last` FROM `sys_menu_items` WHERE `set_name` = :set", ['limit' => $iLimit, 'set' => $sSetName]);
+        $iNext = BxDolStudioOrderQuery::nextPosition($aRow['ordinary'], $iLimit - 1);
+
+        // If the ordinary range is exhausted, append without claiming the reserved position.
+        if($iNext !== false)
+            return $iNext;
+
+        $iLast = max($iLimit, (int)$aRow['last']);
+        return $iLast < 2147483647 ? $iLast + 1 : false;
+    }
+
     function getItemOrderMax($sSetName)
     {
         $sSql = $this->prepare("SELECT MAX(`order`) FROM `sys_menu_items` WHERE `set_name`=? LIMIT 1", $sSetName);

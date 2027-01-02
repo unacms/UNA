@@ -307,7 +307,7 @@ class BxDolSearchExtended extends BxDolFactory implements iBxDolFactoryObject
         if(!$this->cleanSortableFields())
             return false;
         
-        $this->_aObject['fields'] = BxDolSearchExtendedQuery::getSearchSortableFields($this->_aObject);
+        $this->_aObject['sortable_fields'] = BxDolSearchExtendedQuery::getSearchSortableFields($this->_aObject);
         return true;
     }
 }

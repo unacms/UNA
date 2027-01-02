@@ -46,6 +46,12 @@ class BxBaseStudioFormsGroupsRoles extends BxDolStudioFormsGroupsRoles
             $this->initDataSwitchers($oForm->aInputs);
 
         if($oForm->isSubmittedAndValid()) {
+            $iOrder = $this->oDb->getNextValueOrder($this->sRolesDataList);
+            if($iOrder === false) {
+                echoJson(['msg' => _t('_adm_form_err_pre_values_create')]);
+                return;
+            }
+
             $iNewValue = $this->_getAvailableSetValue($this->sRolesDataList);
 
             if(!$this->canUseForSet($iNewValue)) {
@@ -62,7 +68,7 @@ class BxBaseStudioFormsGroupsRoles extends BxDolStudioFormsGroupsRoles
             $mixedResult = $oForm->insert([
                 'LKey2' => '',
                 'Value' => $iNewValue,
-                'Order' => $this->oDb->getValuesOrderMax($this->sRolesDataList) + 1,
+                'Order' => $iOrder,
                 'Key' => $this->sRolesDataList,
                 'Data' => serialize($aData),
             ]);

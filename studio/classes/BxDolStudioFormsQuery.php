@@ -513,8 +513,28 @@ class BxDolStudioFormsQuery extends BxDolDb
 		$sSql = $this->prepare("DELETE FROM `tdi` USING `sys_form_display_inputs` AS `tdi` LEFT JOIN `sys_form_inputs` AS `ti` ON `tdi`.`input_name`=`ti`.`name` WHERE 1 AND `tdi`.`display_name`=? AND `ti`.`id` IS NULL", $sDisplayName);
 		$this->query($sSql);
 
-        $sSql = $this->prepare("INSERT INTO `sys_form_display_inputs`(`display_name`, `input_name`) SELECT ? AS `display_name`,`ti`.`name` AS `input_name` FROM `sys_form_inputs` AS `ti` LEFT JOIN `sys_form_display_inputs` AS `tdi` ON  `ti`.`name`=`tdi`.`input_name` AND `tdi`.`display_name`=? WHERE 1 AND `ti`.`object`=? AND `tdi`.`id` IS NULL", $sDisplayName, $sDisplayName, $sObject);
-        return (int)$this->query($sSql) > 0;
+        $aMissing = $this->getColumn("SELECT `ti`.`name` FROM `sys_form_inputs` AS `ti`
+            LEFT JOIN `sys_form_display_inputs` AS `tdi` ON `ti`.`name` = `tdi`.`input_name` AND `tdi`.`display_name` = :display
+            WHERE `ti`.`object` = :object AND `tdi`.`id` IS NULL ORDER BY `ti`.`id`", ['display' => $sDisplayName, 'object' => $sObject]);
+        if(!$aMissing)
+            return false;
+
+        $iOrder = $this->getInputOrderMax($sDisplayName);
+        $aRows = $aBindings = [];
+        foreach($aMissing as $i => $sName) {
+            $iOrder = BxDolStudioOrderQuery::nextPosition($iOrder);
+            if($iOrder === false)
+                return false;
+
+            $aRows[] = "(:display$i, :input$i, :order$i)";
+            $aBindings["display$i"] = $sDisplayName;
+            $aBindings["input$i"] = $sName;
+            $aBindings["order$i"] = $iOrder;
+        }
+
+        // Another Studio session may have added a field since the read.
+        return (int)$this->query("INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `order`) VALUES "
+            . implode(',', $aRows) . " ON DUPLICATE KEY UPDATE `id` = `id`", $aBindings) > 0;
     }
 
     function getInputOrderMax($sDisplayName)
@@ -772,6 +792,12 @@ class BxDolStudioFormsQuery extends BxDolDb
 
         $sSql = "DELETE FROM `tv` USING `sys_form_pre_values` AS `tv` WHERE 1 " . $sWhereClause . " " . $sLimitClause;
         return $this->query($sSql, $aBindings) !== false;
+    }
+
+    public function getNextValueOrder($sKey)
+    {
+        // sys_form_pre_values.Order is unsigned.
+        return BxDolStudioOrderQuery::nextPosition($this->getValuesOrderMax($sKey), 4294967295);
     }
 
     function getValuesOrderMax($sKey)
