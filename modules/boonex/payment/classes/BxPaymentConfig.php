@@ -283,6 +283,24 @@ class BxPaymentConfig extends BxBaseModPaymentConfig
         return base64_decode(urldecode($s));
     }
 
+    /**
+     * The cart stores add-ons per parent unit. Use the same quantities for
+     * provider lines and the pending order used to issue and renew licenses.
+     */
+    public function getOrderLines($aItem, $bAddonsPerUnit)
+    {
+        $aLines = [$aItem];
+        if (!empty($aItem['addons']) && is_array($aItem['addons'])) {
+            foreach ($aItem['addons'] as $aAddon) {
+                if ($bAddonsPerUnit)
+                    $aAddon['quantity'] *= $aItem['quantity'];
+                $aLines[] = $aAddon;
+            }
+        }
+
+        return $aLines;
+    }
+
     public function descriptorA2S($a) 
     {
     	return implode($this->getDivider('DIVIDER_DESCRIPTOR'), $a);

@@ -889,7 +889,7 @@ class BxPaymentSubscriptions extends BxBaseModPaymentSubscriptions
          */
         $fAmount = isset($aResult['amount']) ? (float)$aResult['amount'] : (float)$aCartInfo['items_price'];
         $sCurrency = !empty($aResult['currency']) ? (string)$aResult['currency'] : (string)$aCartInfo['vendor_currency_code'];
-        $sItems = $this->_oModule->_oDb->getOrderPendingItems($aCartInfo);
+        $sItems = $this->_oModule->_oDb->getOrderPendingItems($aCartInfo, BX_PAYMENT_TYPE_RECURRING, $aPending['provider']);
 
         $this->_oModule->_oDb->updateOrderPending($aPending['id'], [
             'items' => $sItems,

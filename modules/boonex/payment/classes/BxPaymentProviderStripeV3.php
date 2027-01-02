@@ -1333,11 +1333,7 @@ class BxPaymentProviderStripeV3 extends BxPaymentProviderStripeBasic implements 
         $bRecurring = $sType == BX_PAYMENT_TYPE_RECURRING;
         $sCurrency = ($sKey = 'vendor_currency_code') && !empty($aParams[$sKey]) ? $aParams[$sKey] : $this->_oModule->_oConfig->getDefaultCurrencyCode();
 
-        $aItems = [$aItem];
-        if(!empty($aItem['addons']) && is_array($aItem['addons']))
-            $aItems = array_merge($aItems, array_values($aItem['addons']));
-
-        foreach($aItems as $aItemInfo) {
+        foreach ($this->_oModule->_oConfig->getOrderLines($aItem, $bRecurring) as $aItemInfo) {
             $aProductData = [
                 'name' => $aItemInfo['title']
             ];
