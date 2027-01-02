@@ -548,7 +548,7 @@ class BxPostsApiV2 extends BxBaseModTextApiV2
     protected function _linkPreviews($iId)
     {
         $aLinks = [];
-        foreach ((array)$this->_oModule->_oDb->getLinks($iId) as $a) {
+        foreach ($this->_oModule->visibleAttachmentLinks((array)$this->_oModule->_oDb->getLinks($iId)) as $a) {
             // http(s) only: a client opens it in a browser or a web view
             if (!is_array($a) || empty($a['url']) || !is_string($a['url']) || !preg_match('#^https?://#i', $a['url']))
                 continue;

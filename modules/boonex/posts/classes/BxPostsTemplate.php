@@ -21,6 +21,35 @@ class BxPostsTemplate extends BxBaseModTextTemplate
         parent::__construct($oConfig, $oDb);
     }
 
+    public function getTmplVarsAttachedLinks($aLinks)
+    {
+        if (empty($aLinks) || !is_array($aLinks))
+            return [];
+
+        $aVisible = $this->getModule()->visibleAttachmentLinks($aLinks);
+        if ($this->_bIsApi || !array_column($aVisible, 'event_id')
+            || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_events'))
+            return parent::getTmplVarsAttachedLinks($aVisible);
+
+        // Keep the original order and render ordinary links in one pass.
+        $oEvents = BxDolModule::getInstance('bx_events');
+        $aOrdinary = array_filter($aVisible, static fn($aLink) => empty($aLink['event_id']));
+        $aRendered = parent::getTmplVarsAttachedLinks($aOrdinary);
+        $aItems = [];
+        $i = 0;
+        foreach ($aVisible as $aLink) {
+            if (empty($aLink['event_id'])) {
+                $aItems[] = $aRendered[$i++];
+                continue;
+            }
+
+            $sCard = $oEvents->serviceProfileUnitSafe($aLink['event_id']);
+            if ($sCard)
+                $aItems[] = ['style_prefix' => $this->_oConfig->getPrefix('style'), 'link' => $sCard];
+        }
+        return $aItems;
+    }
+
     public function getTmplVarsText($aData)
     {
         $aVars = parent::getTmplVarsText($aData);

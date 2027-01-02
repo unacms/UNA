@@ -4304,6 +4304,24 @@ class BxBaseModGeneralModule extends BxDolModule
         return ['form' => $oForm->getCode(), 'form_id' => $oForm->id];
     }
 
+    // Use the same first URL for specialized attachments and ordinary previews.
+    protected function _extractAttachLinkUrl($sInput, $bKeepPort = false)
+    {
+        $sInput = rtrim($sInput, '/');
+        if (!preg_match($this->_oConfig->getPregPattern('url'), $sInput, $aMatches) || empty($aMatches[0]))
+            return '';
+
+        $sUrl = $aMatches[0];
+        if ($bKeepPort) {
+            // The legacy link pattern ends at a port separator. Keep the complete local target.
+            $iEnd = bx_mb_strpos($sInput, $sUrl) + get_mb_len($sUrl);
+            if (preg_match('/^:\d{1,5}\/\S*/u', get_mb_substr($sInput, $iEnd, get_mb_len($sInput)), $aPort))
+                $sUrl .= $aPort[0];
+        }
+
+        return (empty($aMatches[2]) ? 'http://' : '') . $sUrl;
+    }
+
     protected function _addLink(&$oForm)
     {
         $CNF = &$this->_oConfig->CNF;
@@ -4311,12 +4329,9 @@ class BxBaseModGeneralModule extends BxDolModule
         $iUserId = $this->getUserId();
 
         $iContentId = (int)$oForm->getCleanValue($CNF['FIELD_ATTACH_LINK_CONTENT_ID']);
-        $sLink = rtrim($oForm->getCleanValue('url'), '/');
-
-        $aMatches = [];
-        if (!preg_match($this->_oConfig->getPregPattern('url'), $sLink, $aMatches) || empty($aMatches[0]))
+        $sLink = $this->_extractAttachLinkUrl($oForm->getCleanValue('url'));
+        if ($sLink === '')
             return ['message' => _t('_sys_txt_error_occured')];
-        $sLink = (empty($aMatches[2]) ? 'http://' : '') . $aMatches[0];
         $sHost = parse_url($sLink, PHP_URL_HOST);
         if (!bx_remote_url_is_allowed($sLink))
             return ['message' => _t('_sys_txt_error_occured')];
