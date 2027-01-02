@@ -2406,17 +2406,25 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     public function serviceGetBlockMuted($iProfileId = 0)
     {
         if(!isLogged())
-            return MsgBox(_t('_Access denied'));
+            return $this->_getBlockMutedMsg('_Access denied');
 
         if($iProfileId == 0)
             $iProfileId = $this->_iProfileId;
 
         $oGrid = BxDolGrid::getObjectInstance($this->_oConfig->getObject('grid_mute'));
         if(!$oGrid)
-            return MsgBox('_Empty');
+            return $this->_getBlockMutedMsg('_Empty');
 
         $oGrid->setProfile($iProfileId);
-        return $oGrid->getCode();
+
+        return $this->_bIsApi ? [bx_api_get_block('grid', $oGrid->getCodeAPI())] : $oGrid->getCode();
+    }
+
+    protected function _getBlockMutedMsg($sKey)
+    {
+        $sMsg = _t($sKey);
+
+        return $this->_bIsApi ? [bx_api_get_msg($sMsg)] : MsgBox($sMsg);
     }
 
     public function serviceGetPost($mixedEvent, $aParams = [])
