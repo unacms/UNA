@@ -19,6 +19,7 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entr
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entry_brief' AND `module`='bx_photos' AND `title_system`='' AND `title`='_bx_photos_page_block_title_entry_photo';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entry_brief' AND `module`='bx_photos' AND `title_system`='' AND `title`='_bx_photos_page_block_title_entry_info';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entry_brief' AND `module`='bx_photos' AND `title_system`='' AND `title`='_bx_photos_page_block_title_entry_author';
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entry_brief' AND `module`='bx_photos' AND `title_system`='_bx_photos_page_block_title_entry_all_actions' AND `title`='_bx_photos_page_block_title_entry_all_actions';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_view_entry_comments' AND `module`='bx_photos' AND `title_system`='_bx_photos_page_block_title_entry_comments' AND `title`='_bx_photos_page_block_title_entry_comments_link';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_popular' AND `module`='bx_photos' AND `title_system`='' AND `title`='_bx_photos_page_block_title_popular_entries';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='bx_photos_top' AND `module`='bx_photos' AND `title_system`='' AND `title`='_bx_photos_page_block_title_top_entries';

@@ -21,6 +21,17 @@ class BxPhotosMenuViewActions extends BxBaseModTextMenuViewActions
         parent::__construct($aObject, $oTemplate);
     }
 
+    public function setContentId($iContentId)
+    {
+        parent::setContentId($iContentId);
+
+        // Both menus are in the DOM while the previous photo fades out.
+        $sPrefix = str_replace('_', '-', $this->_sObject);
+        $this->_aHtmlIds['main'] = $sPrefix . '-' . $this->_iContentId;
+        $this->_aHtmlIds['more_auto_popup'] = $sPrefix . '-ma-popup-' . $this->_iContentId;
+        $this->_sJsObjectMoreAuto = 'oMenuMoreAuto' . bx_gen_method_name($this->_sObject) . $this->_iContentId;
+    }
+
     protected function _getMenuItemEditPhoto($aItem)
     {
         return $this->_getMenuItemByNameActions($aItem);

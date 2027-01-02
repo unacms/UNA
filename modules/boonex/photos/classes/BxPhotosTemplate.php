@@ -170,7 +170,13 @@ class BxPhotosTemplate extends BxBaseModTextTemplate
             $aData[$CNF['FIELD_TITLE']] = _t('_sys_txt_no_title');
 
         $aResult = parent::getUnit($aData, $aParams);
-        $aResult['bx_if:thumb']['content']['content_onclick'] = !empty($sMode) ? $this->_oConfig->getJsObject('main') . ".viewEntry(" . $aData[$CNF['FIELD_ID']] . ", '" . $sMode . "', " . bx_html_attribute(json_encode($aParams)) . "); return false;" : "";
+        $sClick = '';
+        if (!empty($sMode)) {
+            $sMain = $this->_oConfig->getJsObject('main');
+            $sClick = bx_html_attribute('if (window.' . $sMain . ') return ' . $sMain . '.viewEntry(' . (int)$aData[$CNF['FIELD_ID']] . ', ' . json_encode($sMode) . ', ' . json_encode($aParams) . ');');
+        }
+        $aResult['content_onclick'] = $sClick;
+        $aResult['bx_if:thumb']['content']['content_onclick'] = $sClick;
 
         return $aResult;
     }
