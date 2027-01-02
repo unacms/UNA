@@ -68,7 +68,7 @@ class BxReviewsModule extends BxBaseModTextModule
     {
         $CNF = &$this->_oConfig->CNF;
         $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-        if ($aContentInfo && $aContentInfo[$CNF['FIELD_ALLOW_COMMENTS']] == 0)
+        if (!$aContentInfo || !$aContentInfo[$CNF['FIELD_ALLOW_COMMENTS']])
             return false;
 
         return parent::serviceCheckAllowedCommentsPost($iContentId, $sObjectComments);
@@ -78,7 +78,7 @@ class BxReviewsModule extends BxBaseModTextModule
     {
         $CNF = &$this->_oConfig->CNF;
         $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-        if ($aContentInfo[$CNF['FIELD_ALLOW_COMMENTS']] == 0)
+        if (!$aContentInfo || !$aContentInfo[$CNF['FIELD_ALLOW_COMMENTS']])
             return false;
 
         return parent::serviceCheckAllowedCommentsView($iContentId, $sObjectComments);
@@ -88,15 +88,15 @@ class BxReviewsModule extends BxBaseModTextModule
     /*
      * Rating block for entry view page
      **/
-    public function serviceEntityVotingOptions($iContentId = 0) {
-        if (!$iContentId) $iContentId = bx_process_input(bx_get('id'), BX_DATA_INT);
+    public function serviceEntityVotingOptions($iContentId = 0)
+    {
+        $aEntry = $this->_oDb->getContentInfoById($iContentId ?: (int)bx_get('id'));
+        $sField = $this->_oConfig->CNF['FIELD_VOTING_OPTIONS'];
+        if (empty($aEntry[$sField]) || $this->checkAllowedView($aEntry) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : '';
 
-        if ($iContentId) {
-            $aContentInfo = $this->_oDb->getContentInfoById($iContentId);
-            $aOptions = !empty($aContentInfo['voting_options']) ? unserialize($aContentInfo['voting_options']) : array();
-            return $this->_oTemplate->getMultiVoting($aOptions, false);
-        }
-        return '';
+        $aOptions = unserialize($aEntry[$sField], ['allowed_classes' => false]);
+        return $this->_oTemplate->getMultiVoting(is_array($aOptions) ? $aOptions : [], false);
     }
 
     /*
@@ -128,27 +128,41 @@ class BxReviewsModule extends BxBaseModTextModule
     public function actionGetReviewRatingDetails($iContentId) {
         $sVoting = $this->serviceEntityVotingOptions($iContentId);
 
-        if (!empty($sVoting))
+        if (is_string($sVoting) && $sVoting !== '')
             echo BxTemplFunctions::getInstance()->transBox('bx_reviews_rating', DesignBoxContent('',$sVoting, BX_DB_PADDING_CONTENT_ONLY), false);
     }
 
-    public function actionSuggestProfileForReview ($sTerm, $iLimit = 20)
+    public function actionSuggestProfileForReview($sTerm = '', $iLimit = 20)
     {
-        if (!$sTerm && isset($_GET['term'])) $sTerm = bx_get('term');
+        echoJson($this->getReviewProfiles($sTerm ?: bx_get('term'), (int)$iLimit));
+    }
+
+    public function serviceGetProfiles($sParams)
+    {
+        $aParams = is_string($sParams) ? json_decode($sParams, true) : [];
+        return $this->getReviewProfiles($aParams['term'] ?? '');
+    }
+
+    protected function getReviewProfiles($sTerm, $iLimit = 20)
+    {
+        if (!is_string($sTerm) || trim($sTerm) === '' || !$this->getUserId())
+            return [];
 
         $CNF = &$this->_oConfig->CNF;
         $sModules = $this->_oDb->getParam($CNF['PARAM_CONTEXT_MODULES_AVAILABLE']);
 
-        $aResult = array();
-        if ($sModules) {
-            $aInstalledModules = BxDolModuleQuery::getInstance()->getModules();
-            $aEnabledModules = [];
-            foreach ($aInstalledModules as $aModule) $aEnabledModules[$aModule['name']] = $aModule['enabled'];
+        $iLimit = max(1, min($iLimit, (int)getParam('sys_per_page_search_keyword_single')));
+        $aResult = [];
+        if ($sModules && $this->_oDb->getParam($CNF['PARAM_CONTEXT_CONTROL_ENABLE'])) {
+            $oModules = BxDolModuleQuery::getInstance();
 
             $aModulesList = explode(',', $sModules);
             foreach ($aModulesList as $sModulename) {
-                if (!isset($aEnabledModules[$sModulename]) || !$aEnabledModules[$sModulename]) continue;
-                $aResult = array_merge($aResult, BxDolService::call($sModulename, 'profiles_search', array($sTerm, getParam('sys_per_page_search_keyword_single'))));
+                if (!$oModules->isEnabledByName($sModulename) || !BxDolRequest::serviceExists($sModulename, 'profiles_search'))
+                    continue;
+                $aMatches = BxDolService::call($sModulename, 'profiles_search', [$sTerm, $iLimit]);
+                if (is_array($aMatches))
+                    $aResult = array_merge($aResult, $aMatches);
             }
             // sort result
             usort($aResult, function($r1, $r2) {
@@ -162,8 +176,7 @@ class BxReviewsModule extends BxBaseModTextModule
             'module' => $this->_aModule['name'],
         ));
 
-        header('Content-Type:text/javascript; charset=utf-8');
-        echo json_encode(array_slice($aResult, 0, $iLimit));
+        return array_slice($aResult, 0, $iLimit);
     }
 }
 

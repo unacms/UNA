@@ -325,9 +325,9 @@ class BxBaseMenu extends BxDolMenu
             // A menu the operator's edit mode can change: its items move and open Studio by their names.
             'inplace' => $bInplace,
             'object' => $this->_sObject,
-            'title' => _t($this->_aObject['title_public']),
-            'config' => $this->_aObject['config_api'],
-            'persistent' => $this->_aObject['persistent'],
+            'title' => _t($this->_aObject['title_public'] ?? ''),
+            'config' => $this->_aObject['config_api'] ?? '',
+            'persistent' => $this->_aObject['persistent'] ?? 0,
             // How the menu's buttons look and how big they are: BxDolMenu::BUTTON_STYLE_* and BUTTON_SIZE_*, empty for automatic.
             'button_style' => $this->getButtonStyle(),
             'button_size' => $this->getButtonSize(),

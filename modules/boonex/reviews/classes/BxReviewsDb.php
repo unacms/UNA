@@ -37,12 +37,16 @@ class BxReviewsDb extends BxBaseModTextDb
         return $this->getAll("
             SELECT `bx_reviews_reviews`.`{$CNF['FIELD_REVIEWED_PROFILE']}`, AVG(NULLIF(`{$CNF['FIELD_VOTING_AVG']}`, 0)) AS `avg_rating`, COUNT(*) AS `reviews_num`
             FROM `bx_reviews_reviews`
-            JOIN `sys_profiles` ON `sys_profiles`.`id` = `bx_reviews_reviews`.`{$CNF['FIELD_ID']}`  
+            JOIN `sys_profiles` ON `sys_profiles`.`id` = `bx_reviews_reviews`.`{$CNF['FIELD_REVIEWED_PROFILE']}`
             WHERE `{$CNF['FIELD_REVIEWED_PROFILE']}` > 0 AND `sys_profiles`.`status` = 'active'
+              AND `bx_reviews_reviews`.`{$CNF['FIELD_STATUS']}` = 'active'
+              AND `bx_reviews_reviews`.`{$CNF['FIELD_STATUS_ADMIN']}` = 'active'
+              AND (`{$CNF['FIELD_ALLOW_VIEW_TO']}` = :public OR `{$CNF['FIELD_ALLOW_VIEW_TO']}` = CONCAT('-', `{$CNF['FIELD_REVIEWED_PROFILE']}`))
             GROUP BY `{$CNF['FIELD_REVIEWED_PROFILE']}`
-            ORDER BY `{$sOrderBy}` DESC
+            ORDER BY `{$sOrderBy}` DESC, `{$CNF['FIELD_REVIEWED_PROFILE']}`
             LIMIT :from, :num
         ", [
+            'public' => BX_DOL_PG_ALL,
             'from' => $iLimitFrom,
             'num' => $iLimitNum,
         ]);
