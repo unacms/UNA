@@ -19,5 +19,6 @@ INSERT INTO `sys_alerts_handlers`(`name`, `class`, `file`, `service_call`) VALUE
 SET @iHandler := LAST_INSERT_ID();
 
 INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
+('system', 'install', @iHandler),
 ('grid', 'get_data', @iHandler),
 ('grid', 'get_data_by_filter', @iHandler);

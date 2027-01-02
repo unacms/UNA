@@ -11,8 +11,6 @@
 
 class BxElsInstaller extends BxDolStudioInstaller
 {
-    protected $_oDb;
-
     function __construct($aConfig)
     {
         parent::__construct($aConfig);
@@ -22,8 +20,6 @@ class BxElsInstaller extends BxDolStudioInstaller
 				'title' => 'Process content alerts',
             ),
         ));
-
-        $this->_oDb = BxDolDb::getInstance();
     }
 
     public function actionProcessContentAlerts($sOperation)
@@ -31,27 +27,11 @@ class BxElsInstaller extends BxDolStudioInstaller
         if($sOperation != 'enable')
             return BX_DOL_STUDIO_INSTALLER_SUCCESS;
 
-        $aCiObjects = BxDolContentInfo::getSystems();
-        if(empty($aCiObjects) || !is_array($aCiObjects))
-            return BX_DOL_STUDIO_INSTALLER_SUCCESS;
+        $oModule = BxDolModule::getInstance($this->_aConfig['name']);
+        if(!$oModule || $oModule->_oDb->registerContentAlerts() === false)
+            return BX_DOL_STUDIO_INSTALLER_FAILED;
 
-        $iHandlerId = $this->_oDb->getOne("SELECT `id` FROM `sys_alerts_handlers` WHERE `name`=:name", array(
-            'name' => $this->_aConfig['name']
-        ));
-
-        $aActions = array('add', 'update', 'delete');
-        foreach($aCiObjects as $aCiObject)
-            foreach($aActions as $sAction) {
-                if(empty($aCiObject['alert_action_' . $sAction]))
-                    continue;
-
-                $this->_oDb->query("INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES (:unit, :action, :handler);", array(
-                    'unit' => $aCiObject['alert_unit'],
-                	'action' => $aCiObject['alert_action_' . $sAction],
-                    'handler' => $iHandlerId
-                ));
-            }
-
+        BxDolAlerts::cacheInvalidate();
         return BX_DOL_STUDIO_INSTALLER_SUCCESS;
     }
 }
