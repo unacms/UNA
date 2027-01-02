@@ -29,7 +29,7 @@ class BxThreadsDb extends BxDolModuleDb
         // Inside a thread retain deleted parents as paths to deeper replies.
         $children = $parent ? 'c.parent_id=p.id' : 'c.root_id=p.id AND c.deleted=0';
         return $this->getAll('SELECT ' . self::FIELDS . " FROM bx_threads_posts p
-            WHERE $where AND (p.deleted=0 OR EXISTS (SELECT 1 FROM bx_threads_posts c WHERE $children))
+            WHERE $where AND (p.deleted=0 OR 1=(SELECT 1 FROM bx_threads_posts c WHERE $children LIMIT 1))
             ORDER BY p.id $order LIMIT $limit", $params);
     }
 
