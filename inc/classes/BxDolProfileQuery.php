@@ -582,6 +582,7 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         $aInfo = $this->getInfoById($iID);
         $sSql = $this->prepare("DELETE FROM `sys_profiles` WHERE `id` = ? LIMIT 1", $iID);
         if ($res = $this->query($sSql)) {
+            $this->query("DELETE FROM `sys_form_pre_suggestions` WHERE `profile_id` = :profile", ['profile' => $iID]);
             $this->getProfileByContentAndType($aInfo['content_id'], $aInfo['type'], true);
             $this->getCurrentProfileByAccount($aInfo['account_id'], true);
             $this->getIdById($iID, true);

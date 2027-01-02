@@ -589,6 +589,7 @@ class BxDolStudioFormsQuery extends BxDolDb
                 `tl`.`key` AS `key`,
                 `tl`.`title` AS `title`,
                 `tl`.`use_for_sets` AS `use_for_sets`,
+                `tl`.`allow_suggestions` AS `allow_suggestions`,
                 `tl`.`extendable` AS `extendable`" . $sSelectClause . "
             FROM `sys_form_pre_lists` AS `tl` " . $sJoinClause . "
             WHERE 1 " . $sWhereClause . " " . $sGroupClause . " " . $sOrderClause . " " . $sLimitClause;
@@ -772,6 +773,23 @@ class BxDolStudioFormsQuery extends BxDolDb
 
         $sSql = "DELETE FROM `tv` USING `sys_form_pre_values` AS `tv` WHERE 1 " . $sWhereClause . " " . $sLimitClause;
         return $this->query($sSql, $aBindings) !== false;
+    }
+
+    public function getListSuggestions($iList)
+    {
+        return $this->getPairs("SELECT `id`, `label` FROM `sys_form_pre_suggestions`
+            WHERE `list_id` = :list ORDER BY `id` LIMIT 25", 'id', 'label', ['list' => (int)$iList]);
+    }
+
+    public function removeListSuggestions($iList, $iId = null)
+    {
+        $sSql = "DELETE FROM `sys_form_pre_suggestions` WHERE `list_id` = :list";
+        $aParams = ['list' => (int)$iList];
+        if ($iId !== null) {
+            $sSql .= " AND `id` = :id";
+            $aParams['id'] = (int)$iId;
+        }
+        return $this->query($sSql, $aParams);
     }
 
     function getValuesOrderMax($sKey)

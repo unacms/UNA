@@ -169,6 +169,15 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
             )
         );
 
+        $aSuggestions = !empty($this->aList['allow_suggestions']) ? $this->oDb->getListSuggestions($this->aList['id']) : [];
+        if ($aSuggestions) {
+            $aForm['inputs'] = ['suggestion' => [
+                'name' => 'suggestion', 'type' => 'select', 'caption' => _t('_adm_form_list_suggest_review'),
+                'values' => [0 => _t('_None')] + $aSuggestions,
+                'attrs' => ['onchange' => $this->getJsObject() . '.useSuggestion(this)'],
+            ]] + $aForm['inputs'];
+        }
+
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
 
@@ -204,6 +213,8 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 
             $iId = (int)$oForm->insert($aAdd);
             if($iId != 0) {
+                if ($aSuggestions && ($iSuggestion = (int)$oForm->getCleanValue('suggestion')))
+                    $this->oDb->removeListSuggestions($this->aList['id'], $iSuggestion);
                 $this->onDataListChanged($oForm->getCleanValue('Key'));
                 $aRes = array('grid' => $this->getCode(false), 'blink' => $iId);
             } else {
