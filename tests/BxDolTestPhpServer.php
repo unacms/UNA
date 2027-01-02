@@ -29,10 +29,26 @@ class BxDolTestPhpServer
         $this->_sHost = $sHost ?: '127.0.0.1:' . $this->_iPort;
 
         $aCommand = [PHP_BINARY, '-d', 'xdebug.mode=off', '-S', '127.0.0.1:' . $this->_iPort, '-t', $sDocRoot];
+        $sBaseDir = ini_get('open_basedir');
+        if ($sBaseDir) {
+            $aCommand[] = '-d';
+            $aCommand[] = 'open_basedir=' . $sBaseDir;
+        }
         if ($sRouter)
             $aCommand[] = $sRouter;
 
-        $this->_rProcess = proc_open($aCommand, [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'a'], 2 => ['file', '/dev/null', 'a']], $aPipes, $sDocRoot);
+        // A restricted test process cannot open /dev/null. Use a temporary
+        // stream rather than an unread pipe that can fill and stall the server.
+        $mixedLog = $sBaseDir ? tmpfile() : ['file', '/dev/null', 'a'];
+        if ($mixedLog === false)
+            throw new RuntimeException('Cannot create a temporary server log.');
+
+        try {
+            $this->_rProcess = proc_open($aCommand, [0 => ['pipe', 'r'], 1 => $mixedLog, 2 => $mixedLog], $aPipes, $sDocRoot);
+        } finally {
+            if (is_resource($mixedLog))
+                fclose($mixedLog);
+        }
         if (!is_resource($this->_rProcess))
             throw new RuntimeException('The server did not start.');
 
