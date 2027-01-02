@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources category="Appointments" name="ru" flag="ru" title="Russian">
+    <string_add name="_sys_module_appointments"><![CDATA[Запись на приём]]></string_add>
+    <string_add name="_bx_appointments"><![CDATA[Запись на приём]]></string_add>
+    <string_add name="_bx_appointments_acl"><![CDATA[Предлагать время для записи]]></string_add>
+    <string_add name="_bx_appointments_ambiguous"><![CDATA[При переводе часов это время повторяется. Выберите другое время.]]></string_add>
+    <string_add name="_bx_appointments_book"><![CDATA[Записаться]]></string_add>
+    <string_add name="_bx_appointments_book_acl"><![CDATA[Записываться на приём]]></string_add>
+    <string_add name="_bx_appointments_cancel"><![CDATA[Отменить запись]]></string_add>
+    <string_add name="_bx_appointments_client"><![CDATA[Клиент]]></string_add>
+    <string_add name="_bx_appointments_conflict"><![CDATA[На это время у вас уже есть запись или предложение.]]></string_add>
+    <string_add name="_bx_appointments_duration"><![CDATA[Продолжительность в минутах]]></string_add>
+    <string_add name="_bx_appointments_empty"><![CDATA[Нет записей для отображения.]]></string_add>
+    <string_add name="_bx_appointments_fee"><![CDATA[Стоимость ({0})]]></string_add>
+    <string_add name="_bx_appointments_hidden"><![CDATA[Профиль недоступен]]></string_add>
+    <string_add name="_bx_appointments_history"><![CDATA[Прошедшие и отменённые]]></string_add>
+    <string_add name="_bx_appointments_invalid"><![CDATA[Укажите услугу, время начала в будущем, длительность от 1 до 1440 минут и стоимость.]]></string_add>
+    <string_add name="_bx_appointments_mine"><![CDATA[Моё расписание]]></string_add>
+    <string_add name="_bx_appointments_minutes"><![CDATA[{0} мин]]></string_add>
+    <string_add name="_bx_appointments_new"><![CDATA[Предложить время]]></string_add>
+    <string_add name="_bx_appointments_next"><![CDATA[Далее]]></string_add>
+    <string_add name="_bx_appointments_open"><![CDATA[Свободное время]]></string_add>
+    <string_add name="_bx_appointments_page"><![CDATA[Запись на приём]]></string_add>
+    <string_add name="_bx_appointments_previous"><![CDATA[Назад]]></string_add>
+    <string_add name="_bx_appointments_provider"><![CDATA[Специалист]]></string_add>
+    <string_add name="_bx_appointments_publish"><![CDATA[Опубликовать время]]></string_add>
+    <string_add name="_bx_appointments_remove"><![CDATA[Убрать время]]></string_add>
+    <string_add name="_bx_appointments_service"><![CDATA[Услуга]]></string_add>
+    <string_add name="_bx_appointments_start"><![CDATA[Дата и время]]></string_add>
+    <string_add name="_bx_appointments_status_booked"><![CDATA[Забронировано]]></string_add>
+    <string_add name="_bx_appointments_status_cancelled"><![CDATA[Отменено]]></string_add>
+    <string_add name="_bx_appointments_status_ended"><![CDATA[Завершено]]></string_add>
+    <string_add name="_bx_appointments_status_open"><![CDATA[Свободно]]></string_add>
+    <string_add name="_bx_appointments_terms"><![CDATA[Оплата при встрече. Онлайн-оплата не требуется.]]></string_add>
+    <string_add name="_bx_appointments_unavailable"><![CDATA[Это время недоступно. Обновите страницу и попробуйте снова.]]></string_add>
+    <string_add name="_bx_appointments_zone"><![CDATA[Часовой пояс]]></string_add>
+</resources>
