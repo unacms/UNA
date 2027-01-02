@@ -1,4 +1,5 @@
 <?php
+use Firebase\JWT\JWT;
 use PHPUnit\Framework\Attributes\Group;
 
 #[Group('integration')]
@@ -127,11 +128,28 @@ class AppleConnectTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testIssueTimeAllowsSmallClockSkewWithoutChangingOtherProviders(): void
+    {
+        $iPrevious = JWT::$leeway;
+        try {
+            JWT::$leeway = 1;
+            $this->provider->nonce = 'test-nonce';
+            $this->provider->claims = ['iat' => time() + 5];
+            $this->assertNotSame('', $this->provider->identity('https://example.com/callback', 'code', 'test-nonce'));
+            $this->assertSame(1, JWT::$leeway);
+            $this->provider->claims = ['iat' => time() + 300];
+            $this->assertSame('', $this->provider->identity('https://example.com/callback', 'code', 'test-nonce'));
+            $this->assertSame(1, JWT::$leeway);
+        } finally {
+            JWT::$leeway = $iPrevious;
+        }
+    }
+
     public function testRejectsInvalidClaimsAndExchangeFailure(): void
     {
         $iAccount = $this->user();
         foreach ([['iss' => 'https://example.com'], ['aud' => 'other'], ['sub' => ''],
-            ['nonce' => 'wrong'], ['exp' => time() - 5], ['exp' => null], ['iat' => time() + 300]] as $aClaims) {
+            ['nonce' => 'wrong'], ['exp' => time() - 5], ['exp' => null], ['nbf' => time() + 15], ['iat' => time() + 300]] as $aClaims) {
             $this->provider->claims = $aClaims;
             $this->assertSame('', $this->finish($this->begin()));
         }

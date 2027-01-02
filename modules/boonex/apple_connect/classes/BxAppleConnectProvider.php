@@ -6,6 +6,7 @@ use GuzzleHttp\Client;
 
 class BxAppleConnectProvider
 {
+    private const ISSUE_TIME_SKEW = 30;
     private const ISSUER = 'https://appleid.apple.com';
 
     public function __construct(public readonly string $clientId, private readonly string $secret)
@@ -52,10 +53,21 @@ class BxAppleConnectProvider
             $aKeys = $this->request('/auth/keys');
             $aSigning = array_filter($aKeys['keys'] ?? [], static fn($a) =>
                 ($a['kty'] ?? null) === 'RSA' && ($a['alg'] ?? null) === 'RS256' && ($a['use'] ?? null) === 'sig');
-            $oClaims = JWT::decode($aTokens['id_token'], JWK::parseKeySet(['keys' => $aSigning]));
+            $aPublicKeys = JWK::parseKeySet(['keys' => $aSigning]);
+            $iPrevious = JWT::$leeway;
+            try {
+                JWT::$leeway = self::ISSUE_TIME_SKEW;
+                $oClaims = JWT::decode($aTokens['id_token'], $aPublicKeys);
+            } finally {
+                JWT::$leeway = $iPrevious;
+            }
+
+            // Only issue time may drift. Keep expiry and any not-before restriction strict.
+            $iNow = time();
             if (($oClaims->iss ?? null) !== self::ISSUER || ($oClaims->aud ?? null) !== $this->clientId
-                || !is_int($oClaims->exp ?? null) || $oClaims->exp <= time()
-                || !is_int($oClaims->iat ?? null) || $oClaims->iat > time()
+                || !is_int($oClaims->exp ?? null) || $oClaims->exp <= $iNow
+                || (isset($oClaims->nbf) && (!is_int($oClaims->nbf) || $oClaims->nbf > $iNow))
+                || !is_int($oClaims->iat ?? null) || $oClaims->iat > $iNow + self::ISSUE_TIME_SKEW
                 || !is_string($oClaims->nonce ?? null) || !hash_equals($sNonce, $oClaims->nonce)
                 || !is_string($oClaims->sub ?? null) || trim($oClaims->sub) === '')
                 return '';
