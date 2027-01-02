@@ -72,7 +72,7 @@ class BxOktaConStudioPage extends BxTemplStudioModule
             $sOutput = '<style>.err { color:red; } .ok { color:green; } </style>';
             if (!empty($_FILES["file"]["tmp_name"]) && ($handle = fopen($_FILES["file"]["tmp_name"], "r")) !== FALSE) {
                 $row = 1;
-                while (($data = fgetcsv($handle, 1000, ",")) !== FALSE) {
+                while (($data = fgetcsv($handle, 1000, ',', '"', '\\')) !== FALSE) {
                     $num = count($data);
                     if (1 === $row) {
                         for ($c=0; $c < $num; $c++) {

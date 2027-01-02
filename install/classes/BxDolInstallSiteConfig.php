@@ -990,8 +990,9 @@ EOF;
         $aMarkers['secret'] = genRndPwd(11);
         $aMarkers['ffmpeg_path'] = self::getFfmpegPath($aMarkers['root_dir']);
 
-        $aJava = explode(' ', str_replace('java: ', '', trim(`whereis java`)));
-        $aMarkers['java_path'] = isset($aJava[0]) && $aJava[0] && !is_dir($aJava[0]) ? $aJava[0] : '';
+        $sJava = function_exists('shell_exec') ? (string)shell_exec('whereis java') : '';
+        $aJava = explode(' ', trim(str_replace('java:', '', $sJava)));
+        $aMarkers['java_path'] = is_file($aJava[0]) && is_executable($aJava[0]) ? $aJava[0] : '';
 
         return $aMarkers;
     }

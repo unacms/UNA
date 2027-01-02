@@ -77,7 +77,7 @@ class LinkPreviewImageTest extends BxDolIntegrationTestCase
             $rImage = imagecreatetruecolor($iWidth, $iHeight);
             imagefill($rImage, 0, 0, imagecolorallocate($rImage, 40, 90, 160));
             imagejpeg($rImage, $sPath, 80);
-            imagedestroy($rImage);
+            unset($rImage);
 
             $iId = (int)$oStorage->storeFileFromPath($sPath, $bPrivate, 0);
         }

@@ -258,7 +258,7 @@ class BxSMTPMailAuthorization {
 	 * @return array[]
 	 * @throws Exception
 	 */
-	public function createCertificate(string $absDir = null): array {
+	public function createCertificate(?string $absDir = null): array {
 
 		$dir = $absDir ?? dirname($this->x509Cert);
 

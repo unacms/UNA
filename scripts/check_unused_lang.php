@@ -210,19 +210,15 @@ class BxDolCheckUnusedLangsCmd
 
         foreach ($aOptions['dirs'] as $sDir => $aExt) {
 
-            $sDepth = $sDir ? '' : ' -depth 1 ';
-            if ($this->_sModule) {
-                $aDir = explode('/', $sDir);
-                $sDepth = !$sDir || $this->_sModule == ($aDir[(count($aDir) - 3)] . '/' . $aDir[(count($aDir) - 2)]) ? ' -depth 1 ' : '';
-            }
-         
+            $bTopOnly = $sDir === '' || ($this->_sModule && $sDir === 'modules/' . $this->_sModule . '/');
             $sDir = BX_DIRECTORY_PATH_ROOT . $sDir;
-
-            if (!file_exists($sDir))
+            if (!is_dir($sDir))
                 continue;
 
+            $sFind = 'find ' . escapeshellarg($sDir) . ($bTopOnly ? ' -maxdepth 1' : '') . ' -type f';
             foreach ($aExt as $sExt) {
-                $sResults = `find $sDir $sDepth -name "$sExt" -exec grep "\<$sKey\>" {} \;`;
+                $sResults = shell_exec($sFind . ' -name ' . escapeshellarg($sExt)
+                    . ' -exec grep -F -w -l -e ' . escapeshellarg($sKey) . ' {} +');
                 if ($sResults)
                     return true;
             }

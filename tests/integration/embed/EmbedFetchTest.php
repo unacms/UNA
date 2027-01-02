@@ -58,7 +58,7 @@ class EmbedFetchTest extends BxDolIntegrationTestCase
                     try {
                         $r = imagecreatetruecolor(8, 8);
                         imagejpeg($r, $sPath, 80);
-                        imagedestroy($r);
+                        unset($r);
 
                         $a['image_id'] = (int)BxDolStorage::getObjectInstance($this->_sStorage)->storeFileFromPath($sPath, false, 0);
                     }

@@ -777,7 +777,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
         if(!$oFileHandler)
             return false;
 
-        fputcsv($oFileHandler, $aTitles, $sFileDiv);
+        fputcsv($oFileHandler, $aTitles, $sFileDiv, '"', '\\');
 
         $aFieldsFlip = array_flip($aFields);
 
@@ -790,7 +790,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
             foreach($aConvert as $sField => $sMethod)
                 $aAccount[$sField] = $this->$sMethod($aAccount[$sField]);
 
-            fputcsv($oFileHandler, array_intersect_key($aAccount, $aFieldsFlip), $sFileDiv);
+            fputcsv($oFileHandler, array_intersect_key($aAccount, $aFieldsFlip), $sFileDiv, '"', '\\');
         }
 
         fclose($oFileHandler);

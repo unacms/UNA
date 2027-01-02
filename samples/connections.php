@@ -177,7 +177,7 @@ function PageCompMainCode()
     return DesignBoxContent("Connections", $s, BX_DB_PADDING_DEF);
 }
 
-function GenerateData($iMutual = 3, $iOneWay = 1, $sTable, $sType, $sObject)
+function GenerateData($iMutual, $iOneWay, $sTable, $sType, $sObject)
 {
     $oDb = BxDolDb::getInstance();
 
