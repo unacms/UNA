@@ -119,7 +119,7 @@ function AuthGoogleButton({ googleSettings }: { googleSettings: GoogleSettings }
             }
 
             try {
-                const page = await getPageData(pagePath);
+                const page = await getPageData(pagePath, false, {}, 'none');
                 if (page?.data?.user) {
                     setCurrentUser(page.data.user);
                 }

@@ -6,11 +6,11 @@ import { deniedPageRequest, guestNotFound, missingPageRequest } from '../lib/gue
 import Root from 'app/root-client'
 import { Loading } from 'app/customization/loading'
 import { appSetting } from 'app/config'
+import { HOME_METADATA_URL } from 'app/lib/util/page-data'
 import { useFetch } from 'app/lib/hooks/use-fetch'
 import { useTranslation } from 'react-i18next'
 
 const SITE_TITLE = appSetting('config', 'title')
-const HOME_PAGE_URL = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=home'
 
 // Guest-safe error payload for when the backend is unreachable.
 const FALLBACK_DATA = {
@@ -32,7 +32,7 @@ const FALLBACK_DATA = {
  * not-found.js ran against UNA on every request and doubled the page payload.
  */
 export default function ErrorPageClient({ status = 404 }) {
-    const { data: response, isLoading } = useFetch(HOME_PAGE_URL)
+    const { data: response, isLoading } = useFetch(HOME_METADATA_URL)
     const pathname = usePathname()
     const search = useSearchParams()
     const request = status === 403 ? deniedPageRequest : missingPageRequest

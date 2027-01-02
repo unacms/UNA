@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { useCallback, useEffect } from 'react';
 import { LAYOUT_SETTINGS_KEY as STORAGE_KEY } from 'app/lib/util/storage-keys';
 import { persistedGet, persistedSet } from 'app/lib/util/storage';
-import { appSetting } from 'app/lib/util'
+import { appSetting, HOME_METADATA_URL } from 'app/lib/util'
 import { Appearance, Platform } from 'react-native'
 import * as RNLocalize from "react-native-localize";
 import { fetcher } from 'app/lib/fetcher'
@@ -128,13 +128,6 @@ const setCookieValue = (name: string, value: string | undefined) => {
 const syncLanguageCookies = (mode: string | undefined, langCode: string) => {
     setCookieValue(LANG_MODE_COOKIE, mode || 'auto');
     setCookieValue(LANG_CODE_COOKIE, langCode);
-};
-
-const syncRemoteLang = async (langCode: string) => {
-    await fetcher(
-        '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=home&lang=' +
-        encodeURIComponent(langCode)
-    );
 };
 
 const syncAutoLangCookies = (langCode: string) => {
@@ -282,7 +275,8 @@ export const useLayoutSettings = () => {
             syncLanguageCookies(value, v2);
 
             try {
-                await syncRemoteLang(v2)
+                // The fetcher sends the language selected above.
+                await fetcher(HOME_METADATA_URL)
             } catch (e) {
                 console.warn('Failed to update remote language:', e);
             }

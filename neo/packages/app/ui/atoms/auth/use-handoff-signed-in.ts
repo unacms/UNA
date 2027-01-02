@@ -21,7 +21,7 @@ export function useHandoffSignedIn() {
         }
 
         try {
-            const page = await getPageData('home');
+            const page = await getPageData('home', false, {}, 'none');
             if (page?.data?.user) setCurrentUser(page.data.user);
         } catch (err) {
             console.error('Sign-in: failed to refresh session', err);

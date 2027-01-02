@@ -3,6 +3,9 @@ import { normalizePageRequestUrl } from 'app/lib/form-modal-helpers';
 import { appSetting } from './settings';
 import { parseUrl } from './url';
 
+// Error pages and language changes need the site settings without rendering Home's blocks.
+export const HOME_METADATA_URL = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=home&params[]=none';
+
 /** UNA page data: `elements` is { cell: { key: block } }, each block has `id`, `source`, `content`. */
 export type PageData = { elements?: Record<string, Record<string, any>>; [key: string]: any };
 
