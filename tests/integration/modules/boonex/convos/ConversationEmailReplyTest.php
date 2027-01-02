@@ -1,5 +1,6 @@
 <?php
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 require_once dirname(__DIR__, 3) . '/account/BxDolAccountTestCase.php';
 
@@ -118,6 +119,8 @@ class ConversationEmailReplyTest extends BxDolAccountTestCase
     public function testOnlyAuthenticatedHumanReplyPostsOnceAndQueuesTheNextAddress(): void
     {
         $aMail = $this->delivery();
+        $aMail['authenticated_sender'] = mb_strtoupper($aMail['authenticated_sender']);
+        $aMail['recipient'] = mb_strtoupper($aMail['recipient']);
         $sMarker = 'test-' . bin2hex(random_bytes(12));
         $aMail['text'] .= ' ' . $sMarker;
         foreach ([['authenticated_sender' => 'other@example.test'], ['automated' => true], ['text' => ' '],
@@ -170,6 +173,17 @@ class ConversationEmailReplyTest extends BxDolAccountTestCase
             'UPDATE `sys_keys` SET `expire`=1 WHERE `key`=:key AND `scope`=7', ['key' => $sKey]
         ));
         $this->assertFalse($this->receiver->receive($aMail));
+    }
+
+    #[TestWith(['BX_CNV_FOLDER_TRASH'])]
+    #[TestWith(['BX_CNV_FOLDER_DRAFTS'])]
+    #[TestWith(['BX_CNV_FOLDER_SPAM'])]
+    public function testRestrictedFoldersNeverIssueReplyAddresses(string $folder): void
+    {
+        $this->module->_oDb->moveConvo($this->conversation, $this->recipient, constant($folder));
+        $this->send();
+        $this->assertCount(1, BxConversationMailRecorder::$mail);
+        $this->assertArrayNotHasKey('Reply-To', end(BxConversationMailRecorder::$mail)['custom_headers']);
     }
 
     public function testTrashStopsDelivery(): void

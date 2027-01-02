@@ -313,12 +313,13 @@ class BxCnvModule extends BxBaseModTextModule
         bx_import('EmailReply', $this->_aModule);
         $oReplies = new BxCnvEmailReply($this);
         $sAudience = $oReplies->audience($aConversation, $aParticipants);
+        $aFolders = $sAudience === '' ? [] : $this->_oDb->getCollaboratorFolders($aConversation['id']);
         foreach (array_keys($aParticipants) as $iRecipient) {
             if ($iRecipient == $iSender) {
                 continue;
             }
 
-            $sReplyTo = $oReplies->address($aConversation['id'], $sAudience, $iRecipient);
+            $sReplyTo = $oReplies->address($aConversation['id'], $sAudience, $iRecipient, $aFolders);
             $aVars['bx_if:email_reply'] = ['condition' => $sReplyTo !== '', 'content' => []];
             $aVars['bx_if:site_reply'] = ['condition' => $sReplyTo === '', 'content' => ['PageUrl' => $aVars['PageUrl']]];
             sendMailTemplate($bReply ? 'bx_cnv_new_reply' : 'bx_cnv_new_message', 0, $iRecipient,

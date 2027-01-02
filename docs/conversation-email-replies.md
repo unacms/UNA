@@ -14,6 +14,7 @@ that received the notification, even if the member has since switched profiles.
    Make sure the sending service preserves the per-message Reply-To header.
 3. Have the gateway verify the **exact sending mailbox** using a trusted identity
    provider or an authenticated submission account authorized for that address.
+   UNA compares addresses case-insensitively. Keep aliases and plus tags intact.
    The From header, envelope sender, a domain check alone or authentication
    headers supplied by the sender are insufficient. If mailbox verification is
    unavailable, leave the feature disabled.

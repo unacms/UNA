@@ -31,6 +31,12 @@ class BxCnvDb extends BxBaseModTextDb
         return $this->getRow($sQuery);
     }
 
+    public function getCollaboratorFolders(int $iConversationId): array
+    {
+        $sQuery = $this->prepare("SELECT `collaborator`, `folder_id` FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = ?", $iConversationId);
+        return $this->getPairs($sQuery, 'collaborator', 'folder_id');
+    }
+
     public function getConversationFolder($iConversationId, $iProfileCollaborator)
     {
         $sQuery = $this->prepare("SELECT `folder_id` FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = ? AND `collaborator` = ?", $iConversationId, $iProfileCollaborator);

@@ -31,7 +31,7 @@ class BxCnvEmailReply
 
     private function key(string $sRecipient, string $sSender): string
     {
-        return get_mb_substr(hash('sha256', $sRecipient . "\n" . $sSender), 0, 32);
+        return get_mb_substr(hash('sha256', mb_strtolower($sRecipient . "\n" . $sSender)), 0, 32);
     }
 
     private function account(int $iProfile)
@@ -47,9 +47,19 @@ class BxCnvEmailReply
         return $oAccount;
     }
 
-    public function address(int $iConversation, string $sAudience, int $iProfile): string
+    private function allowsReplies($folder): bool
+    {
+        return is_numeric($folder) && !in_array((int)$folder, [BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH, BX_CNV_FOLDER_DRAFTS], true);
+    }
+
+    public function address(int $iConversation, string $sAudience, int $iProfile, ?array $aFolders = null): string
     {
         if ($sAudience === '' || !$this->domain || !($oAccount = $this->account($iProfile))) {
+            return '';
+        }
+
+        $aFolders ??= $this->module->_oDb->getCollaboratorFolders($iConversation);
+        if (!$this->allowsReplies($aFolders[$iProfile] ?? null)) {
             return '';
         }
 
@@ -74,7 +84,7 @@ class BxCnvEmailReply
         $sSender = $aMail['authenticated_sender'] ?? null;
         $sText = $aMail['text'] ?? null;
         if (PHP_SAPI !== 'cli' || !$this->domain || ($aMail['automated'] ?? true) !== false
-            || !is_string($sRecipient) || !preg_match('/^reply\+[a-f0-9]{32}@' . preg_quote($this->domain, '/') . '$/D', $sRecipient)
+            || !is_string($sRecipient) || !preg_match('/^reply\+[a-f0-9]{32}@' . preg_quote($this->domain, '/') . '$/iD', $sRecipient)
             || !is_string($sSender) || !filter_var($sSender, FILTER_VALIDATE_EMAIL)
             || !is_string($sText) || !preg_match('/\S/u', $sText) || str_contains($sText, "\0")) {
             return false;
@@ -84,7 +94,7 @@ class BxCnvEmailReply
         $sKey = $this->key($sRecipient, $sSender);
         $aRoute = json_decode((string)(new BxDolKeyQuery())->take($sKey, self::KEY_SCOPE), true);
         if (!$aRoute || !($oAccount = $this->account($aRoute['profile']))
-            || (int)$oAccount->id() !== $aRoute['account'] || $sSender !== $oAccount->getEmail()
+            || (int)$oAccount->id() !== $aRoute['account'] || mb_strtolower($sSender) !== mb_strtolower($oAccount->getEmail())
             || $oAccount->getPasswordChangedDate($oAccount->getInfo()) !== $aRoute['changed'] || bx_check_login_allowed($oAccount->id())) {
             return false;
         }
@@ -120,7 +130,7 @@ class BxCnvEmailReply
         $aParticipants = $oDb->getCollaborators($iId);
         if (!$aConversation || !isset($aParticipants[$iProfile]) || !isMember()
             || $this->audience($aConversation, $aParticipants) !== $aRoute['audience']
-            || in_array((int)$oDb->getConversationFolder($iId, $iProfile), [BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH, BX_CNV_FOLDER_DRAFTS], true)
+            || !$this->allowsReplies($oDb->getConversationFolder($iId, $iProfile))
             || $this->module->checkAllowedView($aConversation) !== CHECK_ACTION_RESULT_ALLOWED) {
             return false;
         }
