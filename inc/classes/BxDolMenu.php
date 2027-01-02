@@ -738,6 +738,12 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         return $this->_isMultilevel;
     }
 
+    // A set can serve several menus. Combine their restrictions only at rendering time.
+    protected function _getHiddenOn($a)
+    {
+        return (int)($this->_aObject['hidden_on'] ?? 0) | (int)($a['hidden_on'] ?? 0);
+    }
+
     protected function _getVisibilityClass($a)
     {
         $aHiddenOn = array(
@@ -755,9 +761,10 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
         );
         
         $sHiddenOnCssClasses = '';
-        if(!empty($a['hidden_on']))
+        $iHiddenOnMask = $this->_getHiddenOn($a);
+        if($iHiddenOnMask)
             foreach($aHiddenOn as $iHiddenOn => $sClass)
-                if((int)$a['hidden_on'] & $iHiddenOn)
+                if($iHiddenOnMask & $iHiddenOn)
                     $sHiddenOnCssClasses .= ' ' . $sClass;
         
         
@@ -772,6 +779,7 @@ class BxDolMenu extends BxDolFactory implements iBxDolFactoryObject, iBxDolRepla
 
     protected function _updateVisibilityParamsAPI(&$a)
     {
+        $a['hidden_on'] = $this->_getHiddenOn($a);
         $aValues = [
             'hidden_on' => [
                 pow(2, BX_DB_HIDDEN_PHONE - 1) => 'phone',

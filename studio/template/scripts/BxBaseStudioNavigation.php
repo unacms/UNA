@@ -25,6 +25,25 @@ class BxBaseStudioNavigation extends BxDolStudioNavigation
             'items' => 'sys_studio_nav_items'
         ];
     }
+
+    public static function getHiddenOnInput($aRow)
+    {
+        return [
+            'type' => 'select_multiple',
+            'name' => 'hidden_on',
+            'caption' => _t('_adm_nav_txt_block_hidden_on'),
+            'info' => '',
+            'value' => isset($aRow['hidden_on']) ? (int)$aRow['hidden_on'] : '',
+            'values' => [
+                BX_DB_HIDDEN_PHONE => _t('_adm_nav_txt_block_hidden_on_phone'),
+                BX_DB_HIDDEN_TABLET => _t('_adm_nav_txt_block_hidden_on_tablet'),
+                BX_DB_HIDDEN_DESKTOP => _t('_adm_nav_txt_block_hidden_on_desktop'),
+                BX_DB_HIDDEN_MOBILE => _t('_adm_nav_txt_block_hidden_on_mobile')
+            ],
+            'db' => ['pass' => 'Set']
+        ];
+    }
+
     function getPageCss()
     {
         return array_merge(parent::getPageCss(), array('forms.css', 'paginate.css', 'navigation.css'));

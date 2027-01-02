@@ -23,6 +23,17 @@ class BxDolMenuQuery extends BxDolDb
         $this->_aObject = $aObject;
     }
 
+    // One query for the app navigation cache, including visibility on both menus and items.
+    public static function getNavigationFingerprint()
+    {
+        return BxDolDb::getInstance()->getOne("SELECT CONCAT_WS(':',
+            (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', `id`, `parent_id`, `set_name`, `module`, `name`, `title`, `link`, `onclick`, `icon`, `addon`, `markers`, `submenu_object`, `visible_for_levels`, `visibility_custom`, `hidden_on`, `config_api`, `active`, `active_api`, `order`))), 0)) FROM `sys_menu_items`),
+            (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', `id`, `object`, `set_name`, `module`, `active`, `cache`, `hidden_on`, `override_class_name`, `config_api`))), 0)) FROM `sys_objects_menu`),
+            (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', `id`, `object`, `uri`, `module`, `layout_id`, `visible_for_levels`))), 0)) FROM `sys_objects_page`),
+            (SELECT CONCAT(COUNT(*), '-', COALESCE(SUM(CRC32(CONCAT_WS('|', `id`, `object`, `cell_id`, `module`, `type`, `content`, `visible_for_levels`, `hidden_on`, `active_api`, `order`))), 0)) FROM `sys_pages_blocks` WHERE `active_api` = 1)
+        )");
+    }
+
     static public function getMenuObject ($sObject)
     {
         $oDb = BxDolDb::getInstance();

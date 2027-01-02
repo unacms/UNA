@@ -5298,6 +5298,7 @@ CREATE TABLE IF NOT EXISTS `sys_objects_menu` (
   `counters` varchar(16) NOT NULL DEFAULT '',
   `section_nav` varchar(16) NOT NULL DEFAULT '',
   `section_nav_small` varchar(16) NOT NULL DEFAULT '',
+  `hidden_on` tinyint(3) unsigned NOT NULL DEFAULT '0',
   `config_api` text NOT NULL,
   `persistent` tinyint(4) NOT NULL DEFAULT '0',
   `cache` enum('off','guest','global','per_user','per_acl') NOT NULL DEFAULT 'off',
