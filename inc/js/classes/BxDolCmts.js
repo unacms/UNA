@@ -985,14 +985,53 @@ BxDolCmts.prototype._cmtsBlink = function(oParent)
 
 BxDolCmts.prototype._cmtsInitGallery = function(oParent) 
 {
-    // init gallery
-    const lightbox = new PhotoSwipeLightbox({
-        gallery: '.pswp-gallery',
-        children: 'a',
-        pswpModule: PhotoSwipe,
+    const viewImage = (link, viewer) => {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        const icon = document.createElement('i');
+        icon.className = 'sys-icon external-link';
+        icon.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'bx-btn-icon-mobile-label';
+        link.append(icon, label);
+        viewer.on('afterInit', () => window.bx_iconset_init_lucide?.());
+        viewer.on('change', () => {
+            const { src, element } = viewer.currSlide.data;
+            // Use the exact image already displayed, including its access parameters.
+            link.href = src || '';
+            const visible = src && element?.title && ['https:', 'http:'].includes(link.protocol);
+            if (!visible)
+                link.removeAttribute('href');
+            link.classList.toggle('pswp__hidden', !visible);
+            label.textContent = visible ? element.title : '';
+            link.title = label.textContent;
+        });
+    };
+
+    // A refresh can include galleries that are already listening for clicks.
+    oParent.find('.pswp-gallery').addBack('.pswp-gallery').each(function() {
+        const gallery = $(this);
+        if (gallery.data('bxCmtGallery'))
+            return;
+
+        const lightbox = new PhotoSwipeLightbox({
+            gallery: this,
+            children: 'a[data-pswp-src]',
+            pswpModule: PhotoSwipe,
+        });
+        lightbox.on('uiRegister', () => {
+            lightbox.pswp.ui.registerElement({
+                name: 'view-image',
+                tagName: 'a',
+                className: 'bx-btn bx-btn-primary bx-btn-small bx-btn-icon-mobile self-center',
+                order: 8,
+                onInit: viewImage,
+            });
+        });
+        lightbox.init();
+        gallery.data('bxCmtGallery', true);
     });
-    lightbox.init();
-}
+};
 
 BxDolCmts.prototype._cmtsInitSeeMore = function(oParent)
 {
