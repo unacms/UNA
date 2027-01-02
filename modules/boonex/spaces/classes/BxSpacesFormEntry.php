@@ -22,6 +22,7 @@ class BxSpacesFormEntry extends BxBaseModGroupsFormEntry
     
     protected function genCustomInputParentSpace($aInput)
     {
+        $aInput['info'] = _t('_bx_spaces_parent_hint');
         $iCurrent = ($iCurrent = bx_get('id')) !== false ? (int)$iCurrent : - 1;
 
         if($this->_bIsApi) {
@@ -54,32 +55,54 @@ class BxSpacesFormEntry extends BxBaseModGroupsFormEntry
         return $this->genCustomInputUsernamesSuggestions($aInput);
     }
     
+    public function initChecker($aValues = [], $aSpecificValues = [])
+    {
+        parent::initChecker($aValues, $aSpecificValues);
+        if (!$this->isSubmittedAndValid())
+            return;
+
+        $iParent = $this->selectedParent();
+        if ($iParent !== null && !$this->_oModule->parentLinks()->validSelection((int)($aValues['id'] ?? 0), $iParent)) {
+            $this->aInputs[$this->_oModule->_oConfig->CNF['FIELD_PARENT']]['error'] = _t('_bx_spaces_parent_failed');
+            $this->_isValid = false;
+        }
+    }
+
+    // Never let the generic form write an unconfirmed profile ID.
+    private function selectedParent(&$aValues = [])
+    {
+        $CNF = $this->_oModule->_oConfig->CNF;
+        $sField = $CNF['FIELD_PARENT'];
+        unset($aValues[$sField], $aValues[$CNF['FIELD_LEVEL']], $this->aInputs[$sField]['db']);
+        if (!isset($this->aInputs[$sField]['value']) || !BxDolForm::isVisible($this->aInputs[$sField]))
+            return null;
+
+        $mValue = $this->aInputs[$sField]['value'];
+        if (is_array($mValue))
+            $mValue = reset($mValue);
+        return empty($mValue) ? 0 : (is_numeric($mValue) && (int)$mValue > 0 ? (int)$mValue : null);
+    }
+
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
-        $this->defineLevelById($aValsToAdd);
-        return parent::insert ($aValsToAdd, $isIgnore);
+        $iParent = $this->selectedParent($aValsToAdd);
+        $iChild = parent::insert($aValsToAdd, $isIgnore);
+        if ($iChild && $iParent)
+            $this->_oModule->parentLinks()->rememberSelection((int)$iChild, $iParent);
+        return $iChild;
     }
 
-    function update ($iContentId, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
+    public function update ($iContentId, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
     {
-        $this->defineLevelById($aValsToAdd);
-        return parent::update ($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
-    }
-    
-    function defineLevelById(&$aValsToAdd)
-    {
-        $CNF = &$this->_oModule->_oConfig->CNF;
-
-        if(isset($CNF['FIELD_PARENT']) && isset($this->aInputs[$CNF['FIELD_PARENT']])){
-            $iParentId = $this->aInputs[$CNF['FIELD_PARENT']]['value'];
-            if(is_array($iParentId))
-                $iParentId = array_shift($iParentId);
-
-            $aValsToAdd[$CNF['FIELD_PARENT']] = (int)$iParentId;
-
-            if(isset($CNF['FIELD_LEVEL']) && !empty($iParentId) && ($oParent = BxDolProfile::getInstance($iParentId)) !== false)
-                $aValsToAdd[$CNF['FIELD_LEVEL']] = $this->_oModule->_oDb->getLevelById($oParent->getContentId()) + 1;
+        $iParent = $this->selectedParent($aValsToAdd);
+        $mResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
+        if ($mResult !== false && $iParent !== null
+            && !$this->_oModule->parentLinks()->select((int)$iContentId, $iParent)) {
+            $this->aInputs[$this->_oModule->_oConfig->CNF['FIELD_PARENT']]['error'] = _t('_bx_spaces_parent_failed');
+            $this->_isValid = false;
+            return false;
         }
+        return $mResult;
     }
 }
 

@@ -23,6 +23,36 @@ class BxSpacesModule extends BxBaseModGroupsModule
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_JOIN_CONFIRMATION'];
     }
 
+    private $_oParentLinks;
+
+    public function parentLinks()
+    {
+        if (!$this->_oParentLinks) {
+            bx_import('Parents', $this->_aModule);
+            $this->_oParentLinks = new BxSpacesParents($this);
+        }
+        return $this->_oParentLinks;
+    }
+
+    public function actionParentLink()
+    {
+        $sAction = $_POST['decision'] ?? '';
+        $sToken = $_POST['link_token'] ?? '';
+        $iChild = (int)($_POST['child'] ?? 0);
+        $iParent = (int)($_POST['parent'] ?? 0);
+        $iRequest = (int)($_POST['request_id'] ?? 0);
+        $oLinks = $this->parentLinks();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$oLinks->validToken($sToken)
+            || !$oLinks->decide($sAction, $iChild, $iParent, $iRequest)) {
+            $this->_oTemplate->displayAccessDenied(_t('_bx_spaces_parent_failed'));
+            return;
+        }
+
+        $iReturn = $sAction === 'cancel' ? $iChild : BxDolProfile::getInstance($iParent)->getContentId();
+        header('Location: ' . $this->_oConfig->getViewEntryUrl($iReturn), true, 303);
+        exit;
+    }
+
     public function serviceGetSafeServices()
     {
         $a = parent::serviceGetSafeServices();

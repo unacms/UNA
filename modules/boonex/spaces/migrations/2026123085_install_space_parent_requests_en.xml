@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_spaces_email_parent_request"><![CDATA[Subspace request]]></string_add>
+    <string_add name="_bx_spaces_email_parent_request_subject"><![CDATA[Review a request to add a subspace]]></string_add>
+    <string_add name="_bx_spaces_email_parent_request_body"><![CDATA[{email_header}
+<p>A space has asked to become a subspace of yours. <a href="{EntryUrl}">Review the request</a>.</p>
+{email_footer}]]></string_add>
+    <string_add name="_bx_spaces_parent_requested"><![CDATA[Waiting for approval from {0}]]></string_add>
+    <string_add name="_bx_spaces_parent_requests"><![CDATA[Subspace requests]]></string_add>
+    <string_add name="_bx_spaces_parent_approve"><![CDATA[Approve]]></string_add>
+    <string_add name="_bx_spaces_parent_decline"><![CDATA[Decline]]></string_add>
+    <string_add name="_bx_spaces_parent_detach"><![CDATA[Remove link]]></string_add>
+    <string_add name="_bx_spaces_parent_cancel"><![CDATA[Cancel request]]></string_add>
+    <string_add name="_bx_spaces_parent_failed"><![CDATA[This link could not be changed. Refresh the page and check your permissions.]]></string_add>
+    <string_add name="_bx_spaces_parent_hint"><![CDATA[A new parent space must approve the link. Your current link stays in place until then.]]></string_add>
+    <string_add name="_bx_spaces_parent_unknown"><![CDATA[Unavailable space]]></string_add>
+</resources>

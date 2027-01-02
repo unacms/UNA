@@ -1,5 +1,17 @@
 SET @sStorageEngine = (SELECT `value` FROM `sys_options` WHERE `name` = 'sys_storage_default');
 
+CREATE TABLE IF NOT EXISTS `bx_spaces_parent_requests` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `child_id` int(10) unsigned NOT NULL,
+  `parent_pid` int(10) unsigned NOT NULL,
+  `previous_pid` int(10) unsigned NOT NULL,
+  `sender_pid` int(10) unsigned NOT NULL,
+  `created` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `child_id` (`child_id`),
+  KEY `parent_pid` (`parent_pid`, `id`)
+);
+
 -- TABLE: PROFILES
 CREATE TABLE IF NOT EXISTS `bx_spaces_data` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
@@ -40,6 +52,7 @@ CREATE TABLE IF NOT EXISTS `bx_spaces_data` (
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   `stg_tabs` text NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `parent_space` (`parent_space`),
   FULLTEXT KEY `search_fields` (`space_name`, `space_desc`)
 );
 
