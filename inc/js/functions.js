@@ -2049,7 +2049,7 @@ function bx_autocomplete_fields(iId, sUrl, sName, bShowImg, bOnlyOnce, onSelect)
 					$('<img>', {
 						src: item.thumb,
 						alt: '',
-						'class': 'bx-def-thumb bx-def-icon-size ltr:mr-1 rtl:ml-1 align-middle'
+						'class': 'bx-def-thumb bx-def-icon-size inline-block rounded-full object-cover ltr:mr-1 rtl:ml-1 align-middle'
 					}).prependTo(row.children().first());
 				}
 				return row;
