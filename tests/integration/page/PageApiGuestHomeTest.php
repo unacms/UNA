@@ -18,6 +18,7 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
     private $_mCoverBackup;
     private $_aGetBackup;
     private $_mPlatformBackup;
+    private $_mQueryBackup;
 
     protected function setUp(): void
     {
@@ -29,6 +30,7 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
         $this->_aBlocksBackup = $oDb->getAllWithKey("SELECT `id`, `active_api`, `visible_for_levels` FROM `sys_pages_blocks` WHERE `object` = 'sys_home'", 'id');
         $this->_mCoverBackup = $oDb->getOne("SELECT `cover` FROM `sys_objects_page` WHERE `object` = 'sys_home'");
         $this->_aGetBackup = $_GET;
+        $this->_mQueryBackup = $_SERVER['QUERY_STRING'] ?? null;
         $this->_mPlatformBackup = $_SERVER['HTTP_X_NEO_PLATFORM'] ?? null;
 
         // As installed: the home menu on for guests only, the sign-in, join and forgot password blocks off for the apps.
@@ -49,7 +51,12 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
             $oDb->query("UPDATE `sys_pages_blocks` SET `active_api` = :active_api, `visible_for_levels` = :levels WHERE `id` = :id", ['active_api' => (int)$aBlock['active_api'], 'levels' => (int)$aBlock['visible_for_levels'], 'id' => (int)$iId]);
         $this->setHomeCover((int)$this->_mCoverBackup);
 
+        $this->clearRequestRenderers();
         $_GET = $this->_aGetBackup ?? [];
+        if ($this->_mQueryBackup === null)
+            unset($_SERVER['QUERY_STRING']);
+        else
+            $_SERVER['QUERY_STRING'] = $this->_mQueryBackup;
         if ($this->_mPlatformBackup === null)
             unset($_SERVER['HTTP_X_NEO_PLATFORM']);
         else
@@ -68,21 +75,28 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
         $oDb->cleanMemoryAll();
     }
 
+    private function clearRequestRenderers(): void
+    {
+        if (($sObject = BxDolPageQuery::getPageObjectNameByURI('home')))
+            unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
+        // The service and its renderers must agree on HTML versus API output.
+        unset($GLOBALS['bxDolClasses']['BxTemplServiceProfiles']);
+        foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
+            if (str_starts_with($sKey, 'BxDolMenu!') || str_starts_with($sKey, 'BxDolRecommendation!'))
+                unset($GLOBALS['bxDolClasses'][$sKey]);
+    }
+
     /** The home page as the web app asks for it. */
     private function requestHome(): array
     {
         $_SERVER['HTTP_X_NEO_PLATFORM'] = 'web';
 
-        if (($sObject = BxDolPageQuery::getPageObjectNameByURI('home')))
-            unset($GLOBALS['bxDolClasses']['BxDolPage!' . $sObject]);
-        // Both renderers remember whether the request that created them served HTML or the API.
-        foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
-            if (str_starts_with($sKey, 'BxDolMenu!') || str_starts_with($sKey, 'BxDolRecommendation!'))
-                unset($GLOBALS['bxDolClasses'][$sKey]);
+        $this->clearRequestRenderers();
         BxDolMenu::setSelectedGlobal('', '');
         BxDolDb::getInstance()->cleanMemoryAll();
 
         $_GET = ['api' => 1];
+        $_SERVER['QUERY_STRING'] = http_build_query($_GET);
         // BxDolService::call keeps results per params within a process: each request here is a new one.
         $aData = BxDolService::call('system', 'get_page_by_request', ['page/home', '', '[]'], 'TemplServicePages', true);
         $this->assertIsArray($aData);
@@ -140,7 +154,13 @@ class PageApiGuestHomeTest extends BxDolIntegrationTestCase
         $this->assertNotContains('system:block_' . $iMenuBlock, array_merge($this->sources($aData), $this->sources($aData, true)), 'a menu that is off stays out');
 
         $this->bxLoginAsAdmin();
+
+        // A previous HTML request may have created the profile service before the app asks for Home.
+        unset($_GET['api']);
+        $oHtml = new BxTemplServiceProfiles();
+        $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] = $oHtml;
         $this->assertSame([], $this->sources($this->requestHome(), true), 'a member gets none');
+        $this->assertNotSame($oHtml, $GLOBALS['bxDolClasses']['BxTemplServiceProfiles'] ?? null);
     }
 
     public function testTheHomeMenuIsForGuests(): void
