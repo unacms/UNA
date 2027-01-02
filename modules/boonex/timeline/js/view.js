@@ -560,10 +560,24 @@ BxTimelineView.prototype.showCalendar = function(oLink)
 
 BxTimelineView.prototype.showMore = function(oLink)
 {
-    var sClassOverflow = this.sSP + '-overflow';
+    var oButton = $(oLink);
+    var oContent = oButton.closest('.' + this.sSP + '-content-show-more').prev('.' + this.sSP + '-content');
+    if (!oContent.length)
+        return;
 
-    $(oLink).parents('.' + this.sClassItem + ':first').find('.' + sClassOverflow).css('max-height', 'none').removeClass(sClassOverflow);
-    $(oLink).parents('.' + this.sSP + '-content-show-more:first').remove();
+    var bExpand = oButton.attr('aria-expanded') !== 'true';
+    // Restore an inline limit if there was one, otherwise let the current template set it.
+    if (bExpand)
+        oButton.data('collapsed-height', oContent.get(0).style.maxHeight);
+
+    oContent.css('max-height', bExpand ? 'none' : oButton.data('collapsed-height'))
+        .toggleClass(this.sSP + '-overflow', !bExpand);
+    oButton.attr('aria-expanded', String(bExpand));
+    oButton.find('[data-more]').prop('hidden', bExpand);
+    oButton.find('[data-less]').prop('hidden', !bExpand);
+
+    if (!bExpand)
+        oLink.scrollIntoView({block: 'nearest'});
 
     if(this.bViewOutline)
         this.reloadMasonry();

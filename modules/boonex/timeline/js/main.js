@@ -476,7 +476,16 @@ BxTimelineMain.prototype.addAttachLink = function(oElement, iId, sUrl)
 };
 
 BxTimelineMain.prototype.onFindOverflow = function(oElement) {
-    $(oElement).after($(oElement).parents('.' + this.sClassView + ':first').find('.' + this.sSP + '-content-show-more:hidden:first').clone().show());
+    var sControl = '.' + this.sSP + '-content-show-more';
+    // Image and embed checks can finish after the first disclosure was inserted.
+    var oControl = oElement.next(sControl);
+    if (oControl.length) {
+        if (oControl.find('[aria-expanded="true"]').length)
+            oElement.removeClass(this.sSP + '-overflow');
+        return;
+    }
+
+    oElement.after(oElement.closest('.' + this.sClassView).find(sControl + ':hidden:first').clone().show());
 };
 
 BxTimelineMain.prototype.loadingInButton = function(e, bShow) {
