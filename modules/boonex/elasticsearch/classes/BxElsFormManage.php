@@ -32,6 +32,9 @@ class BxElsFormManage extends BxTemplFormView
 
         if(isset($this->aInputs['type'])) {
             $aObjects = BxDolContentInfo::getSystems();
+            $aSections = BxDolSearch::getSections();
+            if (isset($aSections['sys_pages']))
+                $aObjects['sys_pages'] = $aSections['sys_pages'];
             ksort($aObjects);
 
             $aTypes = array(

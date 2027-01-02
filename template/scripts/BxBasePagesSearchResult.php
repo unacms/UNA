@@ -9,6 +9,9 @@
 
 class BxBasePagesSearchResult extends BxTemplSearchResult
 {
+    protected $_aLastSearch;
+    protected $_sBlockCondition;
+
     function __construct()
     {
         parent::__construct();
@@ -22,6 +25,8 @@ class BxBasePagesSearchResult extends BxTemplSearchResult
             'searchFields' => array('text'),
             'restriction' => array(
                 'visible_for_levels' => array('value' => '', 'field' => 'visible_for_levels', 'operator' => '&'),
+                'page_levels' => ['field' => 'visible_for_levels', 'operator' => '&', 'table' => 'sys_objects_page'],
+                'active' => ['value' => 1, 'field' => $this->_bIsApi ? 'active_api' : 'active', 'operator' => '='],
                 'url' => array('value' => 'n/a', 'field' => 'url', 'operator' => 'not empty value', 'table' => 'sys_objects_page'),
             ),
             'join' => array(
@@ -43,18 +48,96 @@ class BxBasePagesSearchResult extends BxTemplSearchResult
 
         $this->sBrowseUrl = BX_DOL_SEARCH_KEYWORD_PAGE;
 
-        $this->aCurrent['restriction']['visible_for_levels']['value'] = 1; // for guests
-        if (isAdmin()) {
-            // admin can view anything
-            $this->aCurrent['restriction']['visible_for_levels']['value'] = '';
+        $iBit = isAdmin() ? null : BxDolAcl::getInstance()->getMemberLevelBit();
+        foreach (['visible_for_levels', 'page_levels'] as $sKey)
+            $this->aCurrent['restriction'][$sKey]['value'] = $iBit;
+    }
+
+    public function setConditionParams()
+    {
+        $this->_aLastSearch = null;
+        unset($this->aCurrent['restriction']['keyword']);
+        parent::setConditionParams();
+    }
+
+    public function getRestriction()
+    {
+        if (empty($this->aCurrent['restriction']['keyword']['value']))
+            $this->aCurrent['restriction']['keyword'] = ['field' => 'id', 'operator' => 'nothing', 'value' => 1];
+        return parent::getRestriction();
+    }
+
+    /** Match before the parent groups pages and applies its paging and counts. */
+    public function getSearchFieldsCond($aFields, $sKeyword, $sPseud = '')
+    {
+        $iLang = BxDolLanguages::getInstance()->getCurrentLangId();
+        $iBit = $this->aCurrent['restriction']['visible_for_levels']['value'];
+        $aKey = [$sKeyword, $iLang, $iBit, bx_get_logged_profile_id()];
+        if ($this->_aLastSearch === $aKey)
+            return $this->_sBlockCondition;
+
+        $aBlocks = BxDolPageSearchQuery::blocks($iLang, $iBit, $sKeyword, $this->_bIsApi);
+        $aWords = preg_split('/\s+/u', trim($sKeyword), -1, PREG_SPLIT_NO_EMPTY);
+        $aIds = $aPages = $aDocuments = [];
+        $oIndex = $aWords ? $this->getPageIndex() : null;
+        foreach ($aBlocks as $aBlock) {
+            $bMatch = $aBlock['type'] === 'wiki' || self::containsWords($aBlock['body'], $aWords);
+            if (!$bMatch && (!$oIndex || !$aBlock['public_web']))
+                continue;
+            $sObject = $aBlock['object'];
+            if (!isset($aPages[$sObject]))
+                $aPages[$sObject] = $this->canOpenPage($aBlock);
+            if (!$aPages[$sObject])
+                continue;
+            if ($bMatch)
+                $aIds[] = $aBlock['id'];
+            else
+                $aDocuments[$aBlock['document']] = $aBlock['id'];
         }
-        elseif ($iProfileId = bx_get_logged_profile_id()) {
-            $oAcl = BxDolAcl::getInstance();
-            $iProfileAclBit = $oAcl->getMemberLevelBit($iProfileId);
-            if ($iProfileAclBit) 
-                $this->aCurrent['restriction']['visible_for_levels']['value'] = $iProfileAclBit;
+        // A search backend may add matches, but only for a current, visible text revision.
+        if ($aDocuments) {
+            foreach (array_chunk($aDocuments, 128, true) as $aBatch) {
+                $aHits = $oIndex->searchPageBlocks($sKeyword, array_keys($aBatch));
+                if (!is_array($aHits))
+                    break;
+                foreach ($aHits as $sHit)
+                    if (is_string($sHit) && isset($aBatch[$sHit]))
+                        $aIds[] = $aBatch[$sHit];
+            }
         }
-        // TODO: check for privacy
+        $this->_sBlockCondition = BxDolPageSearchQuery::condition($aIds);
+        $this->_aLastSearch = $aKey;
+
+        return $this->_sBlockCondition;
+    }
+
+    protected function getPageIndex()
+    {
+        $sModule = 'bx_elasticsearch';
+        if (getParam('sys_lock_from_unauthenticated') || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+            return null;
+
+        $oModule = BxDolModule::getInstance($sModule);
+        return $oModule && $oModule->serviceIsConfigured() && method_exists($oModule, 'searchPageBlocks') ? $oModule : null;
+    }
+
+    protected static function containsWords($sText, $aWords)
+    {
+        $iOffset = 0;
+        foreach ($aWords as $sWord) {
+            $iFound = mb_stripos($sText, $sWord, $iOffset, 'UTF-8');
+            if ($iFound === false)
+                return false;
+            $iOffset = $iFound + get_mb_len($sWord);
+        }
+        return !empty($aWords);
+    }
+
+    protected function canOpenPage($aBlock)
+    {
+        return !BxDolPage::isLockedFromUnauthenticated($aBlock['uri'])
+            && !BxDolPage::isLockedFromNoProfile($aBlock['uri'])
+            && !preg_match('/{.*?}/', _t($aBlock['title']));
     }
 
     function displaySearchUnit($aData)
@@ -97,7 +180,7 @@ class BxBasePagesSearchResult extends BxTemplSearchResult
     function getAlterOrder()
     {
         if($this->aCurrent['sorting'] == 'last')
-            return array('order' => " ORDER BY `text_updated` DESC");
+            return BxDolPageSearchQuery::newestFirst();
 
         return array();
     }
