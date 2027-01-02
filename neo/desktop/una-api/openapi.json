@@ -23631,7 +23631,7 @@
           },
           "variants": {
             "type": "object",
-            "description": "Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original.",
+            "description": "Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`), an optional Full HD copy (`mp4_fhd`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original.",
             "additionalProperties": {
               "$ref": "#/components/schemas/Variant"
             },

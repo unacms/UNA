@@ -6,6 +6,9 @@
     <string name="_bx_videos_reactions"><![CDATA[Видео - Реакции]]></string>
 
     <string name="_bx_videos_option_enable_auto_approve"><![CDATA[Автоматически активировать видео после создания]]></string>
+    <string name="_bx_videos_bitrate_480"><![CDATA[Битрейт видео 480p (кбит/с)]]></string>
+    <string name="_bx_videos_bitrate_720"><![CDATA[Битрейт видео 720p (кбит/с)]]></string>
+    <string name="_bx_videos_bitrate_1080"><![CDATA[Битрейт видео 1080p (кбит/с)]]></string>
     <string name="_bx_videos_option_summary_chars"><![CDATA[Количество символов в автогенерируемой сводке к видео]]></string>
     <string name="_bx_videos_option_plain_summary_chars"><![CDATA[Количество символов в описании видео при отсутствующей картинке видео]]></string>
     <string name="_bx_videos_option_per_page_browse"><![CDATA[Количество элементов на странице]]></string>

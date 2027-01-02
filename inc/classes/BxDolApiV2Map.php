@@ -941,7 +941,7 @@ class BxDolApiV2Map
      * The original goes only to its owner: the site plays its copies. Null for a file that is
      * not there or not a video.
      * @param array $aTranscoders the transcoder objects of the copies: 'mp4' (required),
-     *        'mp4_hd', 'poster', 'thumb' (the empty string for one there is not)
+     *        'mp4_hd', 'mp4_fhd', 'poster', 'thumb' (the empty string for one there is not)
      */
     public static function videoMedia($sStorage, $iFileId, array $aTranscoders, $sPosterUrl = null, $sThumbUrl = null)
     {
@@ -958,6 +958,9 @@ class BxDolApiV2Map
             $oHd = !empty($aTranscoders['mp4_hd']) ? BxDolTranscoder::getObjectInstance($aTranscoders['mp4_hd']) : null;
             $bHd = $oHd && !empty($aFile['dimensions']) && method_exists($oHd, 'isProcessHD') && $oHd->isProcessHD($aFile['dimensions']) && $oHd->isFileReady((int)$iFileId, false);
             $aVariants['mp4'] = $bHd ? [$oHd->getFileUrl((int)$iFileId), $aTranscoders['mp4_hd']] : [$oMp4->getFileUrl((int)$iFileId), $aTranscoders['mp4']];
+            $sFullHd = BxDolTranscoderVideo::getOptionalMp4($aTranscoders['mp4_fhd'] ?? '', $iFileId, $aFile['dimensions'] ?? '', false);
+            if ($sFullHd !== '')
+                $aVariants['mp4_fhd'] = [$sFullHd, $aTranscoders['mp4_fhd']];
             foreach (['poster' => $sPosterUrl, 'thumb' => $sThumbUrl] as $sName => $sChosen) {
                 if ($sChosen) {
                     $aVariants[$sName] = [$sChosen, ''];
@@ -1039,6 +1042,10 @@ class BxDolApiV2Map
         if (!$aFile || !str_starts_with((string)$aFile['mime_type'], 'video/'))
             return;
         foreach ($aTranscoders as $sName => $sTranscoder) {
+            if ($sName === 'mp4_fhd') {
+                BxDolTranscoderVideo::getOptionalMp4($sTranscoder, $iFileId, $aFile['dimensions'] ?? '', true);
+                continue;
+            }
             $o = $sTranscoder !== '' ? BxDolTranscoder::getObjectInstance($sTranscoder) : null;
             if (!$o || ($sName === 'mp4_hd' && (empty($aFile['dimensions']) || !method_exists($o, 'isProcessHD') || !$o->isProcessHD($aFile['dimensions']))))
                 continue;
@@ -1070,7 +1077,7 @@ class BxDolApiV2Map
                 'download_url' => ['type' => 'string', 'description' => 'The original as a download, under the same rule as `url`. The site has no separate download link: it is `url`, which the site sends as a download for files other than images, videos and audio'],
                 'variants' => [
                     'type' => 'object',
-                    'description' => 'Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original.',
+                    'description' => 'Copies by name, once processed: resized images (`thumb`, `medium`, `large`); for a video an MP4 to play (`mp4`), an optional Full HD copy (`mp4_fhd`) and a still (`poster`). Show `medium` in a feed and `large` full-screen, and play `mp4`, not the original.',
                     'additionalProperties' => ['$ref' => '#/components/schemas/Variant'],
                     'propertyNames' => ['type' => 'string'],
                 ],

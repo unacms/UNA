@@ -283,6 +283,30 @@ class FoldTest extends TestCase
             Fold::refOrder(['sys_objects_menu', 'sys_menu_templates']));
     }
 
+    public function testChangedBitrateKeepsOperatorFilter(): void
+    {
+        $oPdo = $this->createStub(PDO::class);
+        $oPdo->method('quote')->willReturnCallback(static fn($s) => "'$s'");
+        $o = new Fold($oPdo, []);
+        $sTable = 'sys_transcoder_filters';
+        $sLabel = 'bx_videos/install.sql';
+        $aBase = ['transcoder_object' => 'bx_videos_video_mp4_hd', 'filter' => 'Mp4', 'order' => '0'];
+        foreach (['old' => 'original', 'new' => 'revised'] as $sSide => $sParams) {
+            $aOrder[$sSide][$sLabel] = [$sTable];
+            $aSchema[$sSide][$sTable] = ['auto' => 'id', 'columns' => array_fill_keys(array_keys($aBase + ['filter_params' => '']), []), 'indexes' => []];
+            $aEffects[$sSide][$sLabel][$sTable] = [[], [$aBase + ['filter_params' => $sParams]]];
+        }
+        foreach (['_aOrder' => $aOrder, '_aSchema' => $aSchema, '_aEffects' => $aEffects] as $sProperty => $aData)
+            (new ReflectionProperty(Fold::class, $sProperty))->setValue($o, $aData);
+
+        $aStatements = $o->rows($sLabel, 'install')['install']['rows'];
+        $this->assertCount(1, $aStatements);
+        $this->assertStringStartsWith('UPDATE `sys_transcoder_filters` SET', $aStatements[0]);
+        $this->assertStringContainsString("`filter_params` = 'revised'", $aStatements[0]);
+        $this->assertStringContainsString("`filter_params` = 'original'", $aStatements[0]);
+        $this->assertStringContainsString("`transcoder_object` = 'bx_videos_video_mp4_hd'", $aStatements[0]);
+    }
+
     /** A Fold that knows sys_options by the schema a database gives it: the name is its unique key. */
     private function _foldWithOptions(): Fold
     {

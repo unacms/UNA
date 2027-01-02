@@ -1295,7 +1295,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
     /**
      * Ouputs HTML5 video player.
      * @param $sUrlPoster video poster image
-     * @param $sUrlMP4 .mp4 video
+     * @param $sUrlMP4 .mp4 URL or a map of URLs keyed by player quality
      * @param $sUrlMP4Hd .mp4 video in better quality
      * @param $aAttrs custom attributes, defaults are: controls="" preload="none" autobuffer=""
      * @param $sStyles custom styles, defaults are: width:100%; height:auto;
@@ -1311,7 +1311,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
 
         return $oPlayer->getCodeVideo (BX_PLAYER_STANDARD, array(
             'poster' => $sUrlPoster,
-            'mp4' => array('sd' => $sUrlMP4, 'hd' => $sUrlMP4Hd),
+            'mp4' => is_array($sUrlMP4) ? $sUrlMP4 : array('sd' => $sUrlMP4, 'hd' => $sUrlMP4Hd),
             'attrs' => $aAttrs,
             'styles' => $sStyles,
         ), $bDynamicMode);

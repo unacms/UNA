@@ -2248,7 +2248,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         $sPlayer = $oPlayer->getCodeVideo (BX_PLAYER_EMBED, array(
             'poster' => $aVideo['src_poster'],
-            'mp4' => array('sd' => $aVideo['src_mp4'], 'hd' => $aVideo['src_mp4_hd']),
+            'mp4' => array('sd' => $aVideo['src_mp4'], 'hd' => $aVideo['src_mp4_hd'], 'fhd' => $aVideo['src_mp4_fhd'] ?? ''),
             'attrs' => array('id' => $sVideoId),
         ));
         return $this->parseHtmlByName('video_player.html', array(
@@ -3742,10 +3742,15 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
                         $sItem = $this->parseLinkByName('image_link.html', isset($aVideo['url']) ? $aVideo['url'] : 'javascript:void(0)', $sItem, $aAttrs);
                     }
-                    else 
-                        $sItem = BxTemplFunctions::getInstance()->videoPlayer($aVideo['src_poster'], $aVideo['src_mp4'], $aVideo['src_mp4_hd'], array(
+                    else {
+                        $mMp4 = $aVideo['src_mp4'];
+                        if (!empty($aVideo['src_mp4_fhd']))
+                            $mMp4 = ['sd' => $mMp4, 'hd' => $aVideo['src_mp4_hd'], 'fhd' => $aVideo['src_mp4_fhd']];
+
+                        $sItem = BxTemplFunctions::getInstance()->videoPlayer($aVideo['src_poster'], $mMp4, $aVideo['src_mp4_hd'], array(
                             'preload' => $this->_oConfig->getVideosPreload(),
                         ), '', $aBrowseParams['dynamic_mode']);
+                    }
 
                     $aTmplVarsVideos[] = array(
                         'style_prefix' => $sStylePrefix,

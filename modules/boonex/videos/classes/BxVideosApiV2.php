@@ -175,7 +175,7 @@ class BxVideosApiV2 extends BxBaseModFilesApiV2
     }
 
     /**
-     * The video transcoders: the mp4 to play, the HD one, and the stills.
+     * The video transcoders: the mp4 to play, the HD and optional Full HD copies, and the stills.
      */
     protected function _transcoders()
     {
@@ -183,6 +183,7 @@ class BxVideosApiV2 extends BxBaseModFilesApiV2
         return [
             'mp4' => (string)($aTc['mp4'] ?? ''),
             'mp4_hd' => (string)($aTc['mp4_hd'] ?? ''),
+            'mp4_fhd' => (string)($aTc['mp4_fhd'] ?? ''),
             'poster' => (string)($aTc['poster'] ?? ''),
             'thumb' => (string)($aTc['poster_gallery'] ?? $aTc['poster_preview'] ?? ''),
         ];

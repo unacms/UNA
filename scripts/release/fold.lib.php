@@ -37,6 +37,9 @@ class Fold
         'sys_std_roles' => ['name'],
         'sys_std_roles_actions' => ['name'],
         'sys_std_widgets' => ['module', 'type', 'caption'],
+        // Filter parameters are editable. Match the named step at its position
+        // so a changed default produces a guarded UPDATE, never a second filter.
+        'sys_transcoder_filters' => ['transcoder_object', 'filter', 'order'],
         'sys_acl_levels' => ['ID'],
     ];
 

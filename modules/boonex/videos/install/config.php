@@ -76,7 +76,8 @@ $aConfig = array(
         'bx_videos_video_poster_gallery',
         'bx_videos_video_poster_cover',
         'bx_videos_video_mp4',
-        'bx_videos_video_mp4_hd'
+        'bx_videos_video_mp4_hd',
+        'bx_videos_video_mp4_fhd'
     ),
 
     /**

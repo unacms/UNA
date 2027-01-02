@@ -76,6 +76,7 @@ class BxDolPlayer extends BxDolFactory implements iBxDolFactoryObject
     protected $_aSizes = array(
         'sd' => 480,
         'hd' => 720,
+        'fhd' => 1080,
     );    
 
     protected function __construct($aObject)

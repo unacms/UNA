@@ -160,6 +160,39 @@ class BxDolTranscoderVideo extends BxDolTranscoder implements iBxDolFactoryObjec
         return rename($sFileOut, $sFile);
     }
 
+    // Optional high-resolution copy. Reading API responses must never enqueue a transcode.
+    public static function getOptionalMp4($sObject, $iFileId, $sDimensions, $bQueue)
+    {
+        if(!$sObject || !$iFileId || !preg_match('/^[1-9][0-9]*x([1-9][0-9]*)$/D', (string)$sDimensions, $aMatch))
+            return '';
+
+        $oTranscoder = BxDolTranscoder::getObjectInstance($sObject);
+        if(!($oTranscoder instanceof self))
+            return '';
+
+        $aParams = $oTranscoder->getFilterParams('Mp4');
+        if(empty($aParams['h']) || (int)$aMatch[1] < (int)$aParams['h'] || (int)$iFileId <= (int)($oTranscoder->_aObject['source_params']['after_id'] ?? 0))
+            return '';
+
+        if($bQueue)
+            return (string)$oTranscoder->getFileUrl((int)$iFileId);
+
+        // getFileUrl() can prune outdated copies and queue them again, even for an API read.
+        $iCopy = $oTranscoder->getDb()->getFileIdByHandler((int)$iFileId);
+        return $iCopy ? (string)$oTranscoder->getStorage()->getFileUrlByIdShared($iCopy) : '';
+    }
+
+    protected function getMp4Bitrate($aParams)
+    {
+        if(!empty($aParams['video_bitrate_option'])) {
+            $iRate = filter_var(getParam($aParams['video_bitrate_option']), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if($iRate !== false)
+                return $iRate;
+        }
+
+        return $aParams['video_bitrate'] ?? 512;
+    }
+
     /**
      * Convert video to .mp4 format
      */
@@ -169,7 +202,7 @@ class BxDolTranscoderVideo extends BxDolTranscoder implements iBxDolFactoryObjec
             'strict' => 'experimental',
             'vcodec' => 'libx264',
             's' => $this->_getOptionSizeForVideo ($sFile, $aParams),
-            'b:v' => isset($aParams['video_bitrate']) ? $aParams['video_bitrate'] . 'k' : '512k',
+            'b:v' => $this->getMp4Bitrate($aParams) . 'k',
             'movflags' => '+faststart',
             'acodec' => 'aac',
             'ar' => '44100',

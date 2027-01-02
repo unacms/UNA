@@ -133,20 +133,15 @@ class BxVideosTemplate extends BxBaseModTextTemplate
         else 
             $sPoster = $aTranscodersVideo['poster']->getFileUrl($iFile);
 
-        $sVideoUrl = $oStorage->getFileUrlById($iFile);
-        $aVideoFile = $oStorage->getFile($iFile);
+        $aSources = ['sd' => $aTranscodersVideo['mp4']->getFileUrl($iFile)];
+        if (!empty($aFile['dimensions']) && $aTranscodersVideo['mp4_hd']->isProcessHD($aFile['dimensions']))
+            $aSources['hd'] = $aTranscodersVideo['mp4_hd']->getFileUrl($iFile);
 
-        $sVideoUrlHd = '';
-        if (!empty($aVideoFile['dimensions']) && $aTranscodersVideo['mp4_hd']->isProcessHD($aVideoFile['dimensions']))
-            $sVideoUrlHd = $aTranscodersVideo['mp4_hd']->getFileUrl($iFile);
+        $aSources['fhd'] = BxDolTranscoderVideo::getOptionalMp4($CNF['OBJECT_VIDEOS_TRANSCODERS']['mp4_fhd'] ?? '', $iFile, $aFile['dimensions'] ?? '', true);
 
         return array(
             'poster_url' => $aTranscodersVideo['poster']->getFileUrl($iFile),
-            'player' => BxTemplFunctions::getInstance()->videoPlayer(
-                $sPoster, 
-                $aTranscodersVideo['mp4']->getFileUrl($iFile), 
-                $sVideoUrlHd, $aAttrs, $sStyles ? $sStyles : ''
-            )
+            'player' => BxTemplFunctions::getInstance()->videoPlayer($sPoster, $aSources, '', $aAttrs, $sStyles ?: '')
         );
     }
 
