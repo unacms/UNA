@@ -549,13 +549,23 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
          */
         $s = preg_replace('/<a\b[^>]*\bbx-tag-link\b[^>]*>(.*?)<\/a>/si', '$1', $s);
 
+        // Only match visible text. Skip whole links (including nested formatting),
+        // other HTML tags with quoted attributes and URLs not yet linkified.
+        $sSkip = <<<'REGEX'
+~(?ix:
+      <!-- .*? -->
+    | <a\b (?: "[^"]*" | '[^']*' | [^>"']++ )*+ > .*? </a\s*>
+    | </?[a-z] (?: "[^"]*" | '[^']*' | [^>"']++ )*+ >
+    | https?:// [^\s<>]+
+)(*SKIP)(*F)|
+REGEX;
         foreach ($a as $sKeyword) {
             $f = function ($a) use ($sKeyword, $iId) {
                 return $a[1] . '<a class="bx-tag-link" rel="tag" href="' . $this->keywordsGetHashTagUrl($sKeyword, $iId) . '">' . (bx_is_api() ? '#' . $sKeyword : '<s>#</s><b>' . $sKeyword . '</b>') . '</a>';
             };
 
-            $s = preg_replace_callback('/([^\pN^\pL])\#(' . preg_quote($sKeyword, '/') . ')/u', $f, $s);
-            $s = preg_replace_callback('/^()\#(' . preg_quote($sKeyword, '/') . ')/u', $f, $s);
+            $sPattern = $sSkip . '(^|(?<=>)|[^\pN\pL])#' . preg_quote($sKeyword, '~') . '(?![\pL\pN_])~su';
+            $s = preg_replace_callback($sPattern, $f, $s) ?? $s;
         }
 
         return $s;
