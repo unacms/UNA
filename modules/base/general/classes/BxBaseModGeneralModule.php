@@ -1195,6 +1195,19 @@ class BxBaseModGeneralModule extends BxDolModule
                 'pass' => ''
             );
 
+        if(!empty($CNF['FIELD_ADDED']) && !in_array($CNF['FIELD_ADDED'], $this->_aSearchableNamesExcept))
+            $aResult[BxDolSearchExtended::FIELD_CREATED] = [
+                'type' => 'datepicker',
+                'caption' => '_sys_search_chip_date_created',
+                'info' => '',
+                'values' => '',
+                'value' => '',
+                'pass' => 'Xss',
+                'search_type' => 'datepicker_range',
+                'search_operator' => 'between',
+                'active' => 0
+            ];
+
         $aInputs = array();
         if(!empty($CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'])) {
             $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD'], $this->_oTemplate);

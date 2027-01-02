@@ -427,6 +427,10 @@ function bx_form_textarea_init(e) {
                 var bDatePicker = false;
                 if (this.getAttribute("type") == "date" || this.getAttribute("type") == "date_calendar" || this.getAttribute("type") == "datepicker") { // Date picker
 
+                    const zoneField = this.dataset.timezoneField && this.form?.elements.namedItem(this.dataset.timezoneField);
+                    if (zoneField && !zoneField.value && window.Intl)
+                        zoneField.value = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+
                     flatpickr(this, {
                         locale: sLang,
                         disableMobile: true,

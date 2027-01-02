@@ -133,6 +133,9 @@ class BxBaseSearchExtended extends BxDolSearchExtended
         if($this->_bIsApi && ($sK = 'search_params') && !empty($aParams[$sK]) && is_array($aParams[$sK]))
             $aParamsSearch = $aParams[$sK];
 
+        if(!isset($oForm->aInputs[self::FIELD_CREATED]))
+            unset($aParamsSearch[self::FIELD_CREATED]);
+
         foreach($this->_aObject['fields'] as $aField) {
             if (!BxDolDb::getInstance()->isValidOperator($aField['search_operator'])) {
                 throw new Exception('Invalid operator in foreach loop in getResults method');
@@ -153,6 +156,12 @@ class BxBaseSearchExtended extends BxDolSearchExtended
                 'value' => $mixedValue,
                 'operator' => $aField['search_operator']
             ];
+
+            if($aField['name'] === self::FIELD_CREATED) {
+                $sZone = $oForm->getCleanValue('sys_created_timezone') ?: '';
+                $aParamsSearch[self::FIELD_CREATED]['timezone'] = $sZone;
+                $aParams['cond']['sys_created_timezone'] = $sZone;
+            }
 
             if(!$bCondition) {
                 if(!isset($aParams['cond']))
@@ -462,6 +471,14 @@ class BxBaseSearchExtended extends BxDolSearchExtended
             if(in_array($aField['search_type'], array('location', 'location_radius')))
                 $aForm['inputs'][$aField['name']]['manual_input'] = true;
         }
+
+        if(isset($aForm['inputs'][self::FIELD_CREATED]))
+            $aForm['inputs']['sys_created_timezone'] = [
+                'type' => 'hidden',
+                'name' => 'sys_created_timezone',
+                'value' => '',
+                'db' => ['pass' => 'Xss']
+            ];
 
         if($iContextId && isset($aForm['inputs']['allow_view_to']))
             $aForm['inputs']['allow_view_to'] = array_merge($aForm['inputs']['allow_view_to'], [
