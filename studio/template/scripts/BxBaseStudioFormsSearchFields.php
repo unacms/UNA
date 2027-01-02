@@ -115,7 +115,7 @@ class BxBaseStudioFormsSearchFields extends BxBaseStudioFormsSearchFormFields
             )
         );
 
-        $aSearchTypes = BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$aField['type']];
+        $aSearchTypes = $aField['name'] === BxDolSearchExtended::FIELD_HASHTAG ? ['text'] : BxDolSearchExtended::$TYPE_TO_TYPE_SEARCH[$aField['type']];
         if(is_array($aSearchTypes) && count($aSearchTypes) >= 2) {
             $aForm['inputs'] = bx_array_insert_before(array(
             	'search_type' => array(

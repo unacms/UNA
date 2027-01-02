@@ -432,6 +432,12 @@ class BxBaseSearchExtended extends BxDolSearchExtended
             }
 
             $aAttrs = array();
+            if($aField['name'] === self::FIELD_HASHTAG && !$this->_bIsApi) {
+                $aAttrs['data-bx-hashtags'] = BX_DOL_URL_ROOT . 'searchExtended.php?action=suggest_hashtags&object=' . rawurlencode($this->_sObject);
+                $aAttrs['autocomplete'] = 'off';
+                $this->_oTemplate->addJs(['BxDolSearchHashtags.js']);
+            }
+
 
             if(in_array($aField['search_type'], array('datepicker_range_age')) && !empty($aField['search_value'])) {
                 $aFieldParams = BxDolService::callSerialized($aField['search_value']);

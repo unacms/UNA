@@ -1249,6 +1249,14 @@ class BxBaseModGeneralModule extends BxDolModule
             }
         }
 
+        // Main entries only. Media and comments have separate object identifiers.
+        if(($CNF['OBJECT_METATAGS'] ?? '') === $this->getName() && !empty(BxDolMetatagsQuery::getMetatagsObject($this->getName())['table_keywords'])) {
+            $aResult[BxDolSearchExtended::FIELD_HASHTAG] = [
+                'type' => 'text', 'search_type' => 'text', 'search_operator' => '=', 'search_value' => '',
+                'caption' => '_adm_block_cpt_tags', 'info' => '', 'value' => '', 'values' => '', 'pass' => 'Xss', 'active' => 0
+            ];
+        }
+
         /**
          * @hooks
          * @hookdef hook-bx_base_general-get_searchable_fields '{module_name}', 'get_searchable_fields' - hook to override a list of searchable fields

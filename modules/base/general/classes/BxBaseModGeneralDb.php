@@ -696,6 +696,11 @@ class BxBaseModGeneralDb extends BxDolModuleDb
             if(!is_array($aSearchParam) || empty($aSearchParam['operator']))
                 continue;
 
+            if($sSearchParam === BxDolSearchExtended::FIELD_HASHTAG) {
+                $sWhereConditions .= " AND " . $this->getHashtagCondition($aSearchParam['value'] ?? null, $aMethod['params'][1]);
+                continue;
+            }
+
             // The key is a column identifier. Values are bound; the name is not, so it has to be a real column.
             if(!$this->isValidFieldName($sSearchParam, true) || !$this->isFieldExists($CNF['TABLE_ENTRIES'], $sSearchParam))
                 continue;
@@ -793,6 +798,28 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         $this->_addCustomConditions($aParams, $aMethod, $sSelectClause, $sJoinClause, $sWhereClause, $sOrderClause, $sLimitClause);
 
         $this->_getEntriesBySearchIdsOrder($aParams, $sOrderClause);
+    }
+
+    private function getHashtagCondition($mixedValue, &$aBindings)
+    {
+        $CNF = $this->_oConfig->CNF;
+        $sTerm = BxDolMetatags::normalizeSearchHashtag($mixedValue);
+        if($sTerm === '' || ($CNF['OBJECT_METATAGS'] ?? '') !== $this->_oConfig->getName()) {
+            return '0';
+        }
+
+        $aMeta = BxDolMetatagsQuery::getMetatagsObject($CNF['OBJECT_METATAGS']);
+        if(!$aMeta || $aMeta['module'] !== $this->_oConfig->getName()) {
+            return '0';
+        }
+
+        $sCondition = (new BxDolMetatagsQuery($aMeta))->getPublicKeywordCondition($CNF['TABLE_ENTRIES'], $CNF['FIELD_ID']);
+        if(!$sCondition) {
+            return '0';
+        }
+
+        $aBindings['sys_hashtag'] = $sTerm;
+        return $sCondition;
     }
 
     protected function _addCustomConditions($aParams, &$aMethod, &$sSelectClause, &$sJoinClause, &$sWhereClause, &$sOrderClause, &$sLimitClause)
