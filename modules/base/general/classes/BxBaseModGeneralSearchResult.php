@@ -155,9 +155,28 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
         return $oOwner && (int)$oOwner->id() === $iViewer;
     }
 
+    private function getBlockBrowseOrder(): string
+    {
+        $sSort = $this->_aParams['sorting'] ?? null;
+        if (!is_string($sSort) || $sSort === '' || isset($this->aCurrent['sorting_sql'])) {
+            return '';
+        }
+
+        return $this->getMain()->_oDb->getBlockBrowseOrder($sSort, $this->aCurrent);
+    }
+
+    public function getSorting($sSortType = 'last')
+    {
+        $sOrder = $this->getBlockBrowseOrder();
+        return $sOrder !== '' ? ['order' => $sOrder] : parent::getSorting($sSortType);
+    }
+
     function processingAPI ($bForceGetData = false) 
     {
         $aResult = parent::processingAPI($bForceGetData);
+        if ($this->getBlockBrowseOrder() !== '') {
+            $aResult['params']['sorting'] = $this->_aParams['sorting'];
+        }
 
         if(isset($this->_aParams['filters']) && is_array($this->_aParams['filters'])) {
             $oModule = $this->getMain();

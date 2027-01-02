@@ -22,6 +22,37 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         $this->_oConfig = $oConfig;
     }
 
+    /** Only a named order can come from the block. Identifiers come from this module's entry configuration. */
+    public function getBlockBrowseOrder(string $sSort, array $aCurrent): string
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $sTable = $CNF['TABLE_ENTRIES'] ?? '';
+        $sId = $CNF['FIELD_ID'] ?? '';
+        // Profiles join their entry table to sys_profiles. A different source may not have it.
+        if (($aCurrent['table'] ?? '') !== $sTable) {
+            $aJoins = is_array($aCurrent['join'] ?? null) ? $aCurrent['join'] : [];
+            $aUnaliased = array_filter($aJoins, static fn($aJoin) => !isset($aJoin['table_alias']));
+            if (!in_array($sTable, array_column($aUnaliased, 'table'), true)) {
+                return '';
+            }
+        }
+
+        [$sField, $sDirection] = match ($sSort) {
+            'alphabetical' => [$CNF['FIELD_TITLE'] ?? '', 'ASC'],
+            'alphabetical_desc' => [$CNF['FIELD_TITLE'] ?? '', 'DESC'],
+            'oldest' => [$CNF['FIELD_ADDED'] ?? '', 'ASC'],
+            'newest' => [$CNF['FIELD_ADDED'] ?? '', 'DESC'],
+            default => ['', ''],
+        };
+        foreach ([$sTable, $sId, $sField] as $sIdentifier) {
+            if (!$this->isValidFieldName($sIdentifier, true)) {
+                return '';
+            }
+        }
+
+        return " ORDER BY `{$sTable}`.`{$sField}` {$sDirection}, `{$sTable}`.`{$sId}` {$sDirection} ";
+    }
+
     public function getContentInfoById ($iContentId, $bForceGet = false)
     {
         $CNF = &$this->_oConfig->CNF;

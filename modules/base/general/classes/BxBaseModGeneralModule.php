@@ -1471,6 +1471,10 @@ class BxBaseModGeneralModule extends BxDolModule
      * @param $aParams custom browse params, possible params are the following:
      *  - mode - browse mode, such as 'recent', 'featured', etc
      *  - params - custom params to browse method, for example 'unit_view' can be passed here
+     *  - params.sorting - optional alphabetical, alphabetical_desc, oldest or newest order.
+     *    Uses the module's title or added field, then its entry ID to keep pages stable.
+     *    Missing fields and unrecognized values keep the module order.
+     * @code {{~bx_groups:browse[{"mode":"recent","params":{"sorting":"alphabetical"}}]~}} @endcode
      *  - design_box - design box style, @see BxBaseFunctions::DesignBoxContent 
      *  - empty_message - display or not "empty" message when there is no content
      *  - ajax_paginate - use AJAX paginate or not
