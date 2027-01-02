@@ -33,7 +33,7 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->bxBecomeGuest();
 
         if ($this->_aAccountBackup) {
-            BxDolDb::getInstance()->query("UPDATE `sys_accounts` SET `locked` = :locked, `logged` = :logged WHERE `id` = :id", $this->_aAccountBackup);
+            BxDolDb::getInstance()->query("UPDATE `sys_accounts` SET `locked` = :locked, `logged` = :logged, `two_factor` = :two_factor WHERE `id` = :id", $this->_aAccountBackup);
             BxDolAccount::getInstance((int)$this->_aAccountBackup['id'], true);
         }
 
@@ -70,6 +70,19 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $this->assertIsArray($mixed, 'The sign-in continues with the code.');
         $this->assertStringContainsString('login-step2', $mixed['redirect']);
         $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId(), 'Nobody is signed in before the code.');
+        $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID));
+    }
+
+    public function testRemoteSignInHonorsPerAccountRequirement(): void
+    {
+        [$iAccountId, $iProfileId] = $this->bxUser(['locked' => 0, 'logged' => 0, 'two_factor' => 2]);
+        $this->bxParam('sys_account_activation_2fa_enable', 'account');
+        $this->bxParam('sys_sms_default', 'phpunit');
+
+        $mixed = $this->bxModule('bx_facebook')->setLogged($iProfileId, '', false);
+
+        $this->assertStringContainsString('login-step2', $mixed['redirect']);
+        $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
         $this->assertSame($iAccountId, (int)BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID));
     }
 
@@ -205,7 +218,7 @@ class ConnectSignInTest extends BxDolIntegrationTestCase
         $iId = (int)$oAccount->id();
         $oDb = BxDolDb::getInstance();
         if (!$this->_aAccountBackup)
-            $this->_aAccountBackup = $oDb->getRow("SELECT `id`, `locked`, `logged` FROM `sys_accounts` WHERE `id` = :id", ['id' => $iId]);
+            $this->_aAccountBackup = $oDb->getRow("SELECT `id`, `locked`, `logged`, `two_factor` FROM `sys_accounts` WHERE `id` = :id", ['id' => $iId]);
 
         foreach ($aFields as $sField => $mixedValue)
             $oDb->query("UPDATE `sys_accounts` SET `" . $sField . "` = :value WHERE `id` = :id", ['value' => $mixedValue, 'id' => $iId]);

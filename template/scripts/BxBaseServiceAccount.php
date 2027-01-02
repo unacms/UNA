@@ -359,6 +359,25 @@ class BxBaseServiceAccount extends BxDol
         return $mixedResult;
     }
 
+    public function serviceGetTwoFactorModes()
+    {
+        return [
+            'off' => _t('_sys_menu_item_title_disabled'),
+            'on' => _t('_sys_two_factor_account_all'),
+            'account' => _t('_sys_two_factor_account_individual'),
+        ];
+    }
+
+    public function serviceIsTwoFactorAvailable()
+    {
+        return BxBaseAccountTwoFactor::isAvailable();
+    }
+
+    public function serviceAccountSettingsTwoFactor()
+    {
+        return (new BxBaseAccountTwoFactor())->getForm();
+    }
+
     public function serviceAccountSettingsPassword ($iAccountId = false)
     {
         if (false === $iAccountId || !isAdmin())
