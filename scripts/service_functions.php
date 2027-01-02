@@ -7,6 +7,14 @@
  * @{
  */
 
+// Build the source reference without an installed site, a database or loading module code.
+if (PHP_SAPI === 'cli' && ($argv[1] ?? '') === '--reference') {
+    require_once __DIR__ . '/service_reference.php';
+    $reference = new ServiceReference();
+    echo $reference->markdown($reference->collect(dirname(__DIR__)));
+    exit;
+}
+
 $aPathInfo = pathinfo(__FILE__);
 require_once ($aPathInfo['dirname'] . '/../inc/header.inc.php');
 require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
@@ -27,7 +35,7 @@ class BxDolServiceFunctionsCmd
             $this->finish(0, $this->getHelp());
 
         if (isset($a['i']))
-            $this->_sInputFile = '/' == $a['i'][1] ? $a['i'] : BX_DIRECTORY_PATH_ROOT . $a['i'];
+            $this->_sInputFile = str_starts_with($a['i'], '/') ? $a['i'] : BX_DIRECTORY_PATH_ROOT . $a['i'];
 
         if (!$this->_sInputFile || !file_exists($this->_sInputFile))
             $this->finish(1, 'Input old file not exist - ' . $this->_sInputFile);
@@ -126,6 +134,7 @@ class BxDolServiceFunctionsCmd
         $n = 21;
         $s = "\nUsage: php service_functions.php [options]\n";
 
+        $s .= str_pad("\t --reference", $n) . "Generate the Markdown service reference\n";
         $s .= str_pad("\t -h", $n) . "Print this help\n";
         $s .= str_pad("\t -i <input_file>", $n) . "Input file\n\n";
         $s .= "Input file can be generated form the following command output:\n";
