@@ -14,8 +14,9 @@ class BxDolContentTranslationQuery extends BxDolDb
     public function getTranslations($iModule, $aIds, $iLanguage = 0)
     {
         $aIds = array_map('intval', $aIds);
-        if (!$aIds)
+        if (!$aIds) {
             return [];
+        }
 
         $sQuery = "SELECT * FROM `sys_content_translations` WHERE `module_id` = :module AND `content_id` IN (" . $this->implode_escape($aIds) . ")";
         $aBindings = ['module' => $iModule];
@@ -29,9 +30,10 @@ class BxDolContentTranslationQuery extends BxDolDb
     public function saveTranslation($iModule, $iId, $iLanguage, $sField, $sHash, $sText)
     {
         $aKeys = ['module' => $iModule, 'id' => $iId, 'language' => $iLanguage, 'field' => $sField];
-        if ($sText === '')
+        if ($sText === '') {
             return $this->query("DELETE FROM `sys_content_translations`
                 WHERE `module_id` = :module AND `content_id` = :id AND `language_id` = :language AND `field` = :field", $aKeys);
+        }
 
         return $this->query("INSERT INTO `sys_content_translations`
             (`module_id`, `content_id`, `language_id`, `field`, `source_hash`, `translation`)

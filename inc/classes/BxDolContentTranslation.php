@@ -19,8 +19,9 @@ class BxDolContentTranslation
 
     private static function languageId($oModule)
     {
-        if (empty($oModule->_oConfig->CNF['TRANSLATABLE_FIELDS']))
+        if (empty($oModule->_oConfig->CNF['TRANSLATABLE_FIELDS'])) {
             return 0;
+        }
 
         $aLanguages = self::languages();
         return count($aLanguages) > 1 ? (int)($aLanguages[bx_lang_name()]['id'] ?? 0) : 0;
@@ -29,8 +30,9 @@ class BxDolContentTranslation
     // Cache hits and misses together, only for the current request.
     public static function prime($oModule, $aIds)
     {
-        if (!$aIds || !($iLanguage = self::languageId($oModule)))
+        if (!$aIds || !($iLanguage = self::languageId($oModule))) {
             return;
+        }
 
         $iModule = $oModule->_aModule['id'];
         $aCache = &self::$aCache[$iModule][$iLanguage];
@@ -43,51 +45,60 @@ class BxDolContentTranslation
             }
         }
 
-        if (!$aMissing)
+        if (!$aMissing) {
             return;
+        }
 
         $oQuery = new BxDolContentTranslationQuery();
-        foreach ($oQuery->getTranslations($iModule, $aMissing, $iLanguage) as $aRow)
+        foreach ($oQuery->getTranslations($iModule, $aMissing, $iLanguage) as $aRow) {
             $aCache[$aRow['content_id']][$aRow['field']] = $aRow;
+        }
     }
 
     public static function primeRows($oModule, $aRows)
     {
-        if (!$oModule)
+        if (!$oModule) {
             return;
+        }
 
-        $CNF = &$oModule->_oConfig->CNF;
-        if (!empty($CNF['TRANSLATABLE_FIELDS']) && is_array($aRows))
-            self::prime($oModule, array_column($aRows, $CNF['FIELD_ID']));
+        $aConfig = &$oModule->_oConfig->CNF;
+        if (!empty($aConfig['TRANSLATABLE_FIELDS']) && is_array($aRows)) {
+            self::prime($oModule, array_column($aRows, $aConfig['FIELD_ID']));
+        }
     }
 
     private static function translations($oModule, $iId)
     {
-        if (!$iId || !($iLanguage = self::languageId($oModule)))
+        if (!$iId || !($iLanguage = self::languageId($oModule))) {
             return [];
+        }
 
         $iModule = $oModule->_aModule['id'];
-        if (!isset(self::$aCache[$iModule][$iLanguage][$iId]))
+        if (!isset(self::$aCache[$iModule][$iLanguage][$iId])) {
             self::prime($oModule, [$iId]);
+        }
 
         return self::$aCache[$iModule][$iLanguage][$iId] ?? [];
     }
 
     public static function display($oModule, $aData, $sOnly = null)
     {
-        $CNF = &$oModule->_oConfig->CNF;
-        if (empty($CNF['TRANSLATABLE_FIELDS']) || empty($aData[$CNF['FIELD_ID']]))
+        $aConfig = &$oModule->_oConfig->CNF;
+        if (empty($aConfig['TRANSLATABLE_FIELDS']) || empty($aData[$aConfig['FIELD_ID']])) {
             return $aData;
+        }
 
-        $aTranslations = self::translations($oModule, $aData[$CNF['FIELD_ID']]);
-        foreach ($CNF['TRANSLATABLE_FIELDS'] as $sKey) {
-            $sField = $CNF[$sKey];
-            if ($sOnly !== null && $sKey !== $sOnly)
+        $aTranslations = self::translations($oModule, $aData[$aConfig['FIELD_ID']]);
+        foreach ($aConfig['TRANSLATABLE_FIELDS'] as $sKey) {
+            $sField = $aConfig[$sKey];
+            if ($sOnly !== null && $sKey !== $sOnly) {
                 continue;
+            }
 
             if (isset($aData[$sField], $aTranslations[$sField]) && is_string($aData[$sField])
-                && hash('sha256', $aData[$sField]) === $aTranslations[$sField]['source_hash'])
+                && hash('sha256', $aData[$sField]) === $aTranslations[$sField]['source_hash']) {
                 $aData[$sField] = $aTranslations[$sField]['translation'];
+            }
         }
         return $aData;
     }
@@ -99,27 +110,31 @@ class BxDolContentTranslation
 
     public static function tagLabels($sModule, $sObject, $iId, $aKeywords)
     {
-        if (!$sModule || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule))
+        if (!$sModule || !BxDolModuleQuery::getInstance()->isEnabledByName($sModule)) {
             return [];
+        }
 
         $oModule = BxDolModule::getInstance($sModule);
-        if (!$oModule || ($oModule->_oConfig->CNF['OBJECT_METATAGS'] ?? '') !== $sObject)
+        if (!$oModule || ($oModule->_oConfig->CNF['OBJECT_METATAGS'] ?? '') !== $sObject) {
             return [];
+        }
 
         $aTranslations = self::translations($oModule, $iId);
         $aLabels = [];
         foreach ($aKeywords as $sKeyword) {
             $sField = self::tagField($sKeyword);
-            if (isset($aTranslations[$sField]))
+            if (isset($aTranslations[$sField])) {
                 $aLabels[$sKeyword] = $aTranslations[$sField]['translation'];
+            }
         }
         return $aLabels;
     }
 
     public static function forget($iModule, $iId)
     {
-        foreach (array_keys(self::$aCache[$iModule] ?? []) as $iLanguage)
+        foreach (array_keys(self::$aCache[$iModule] ?? []) as $iLanguage) {
             unset(self::$aCache[$iModule][$iLanguage][$iId]);
+        }
     }
 
     public static function remove($oModule, $iId)

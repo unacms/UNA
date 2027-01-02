@@ -777,13 +777,14 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
         $aVariants = ['_r1', '_r2', '_m_r1', '_m_r2'];
 
         // Invalidate disabled languages too, so re-enabling one cannot restore old text.
-        static $aLanguages;
+        static $aLanguages = null;
         $aLanguages ??= array_keys(BxDolLanguages::getInstance()->getLanguages(true));
         $aKeys = [];
         foreach ($aVariants as $sVariant) {
             $sPrefix = $this->getPrefix('cache_item') . $iId . $sVariant . (!empty($sPostfix) ? '_' . $sPostfix : '');
-            foreach ($aLanguages as $iLanguage)
+            foreach ($aLanguages as $iLanguage) {
                 $aKeys[] = $sPrefix . '_l' . (int)$iLanguage . '_' . bx_site_hash() . '.php';
+            }
         }
         return $aKeys;
     }

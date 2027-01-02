@@ -94,6 +94,7 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
         $this->assertSame('Teléfono móvil', $this->oModule->_oTemplate->getTitle($aRow, false));
         $this->assertSame('0', $this->oModule->_oTemplate->getAbstract($aRow, false));
         $this->assertSame('Teléfono móvil', $this->oModule->decodeDataAPI($aRow)['title']);
+        $this->assertStringContainsString('Teléfono móvil', $this->oModule->_oTemplate->entryBreadcrumb($aRow));
         $aTranslated = $oTags->getKeywordsList($this->iId, 0, true);
         $this->assertSame('teléfono', $aTranslated['bx_repeat:units'][0]['keyword']);
         $this->assertSame($aOriginal['bx_repeat:units'][0]['href'], $aTranslated['bx_repeat:units'][0]['href']);

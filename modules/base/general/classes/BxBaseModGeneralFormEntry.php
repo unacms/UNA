@@ -18,7 +18,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         
     protected $MODULE;
 
-    protected $_oTranslationEditor;
+    protected $oTranslationEditor;
     protected $_oModule;
 
     protected $_aMetatagsFieldsWithKeywords = array();
@@ -452,14 +452,14 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                 $aValues[$CNF['FIELD_AUTHOR']] = bx_get_logged_profile_id();
         }
 
-        if ($this->_oTranslationEditor) {
-            $this->_oTranslationEditor->clearInputs($this);
-            $this->_oTranslationEditor = null;
+        if ($this->oTranslationEditor) {
+            $this->oTranslationEditor->clearInputs($this);
+            $this->oTranslationEditor = null;
         }
 
         if ($this->_iContentId && !empty($CNF['TRANSLATABLE_FIELDS']) && $this->_isModeEdit()) {
-            $this->_oTranslationEditor = new BxDolContentTranslationEditor($this->_oModule, $this->_iContentId);
-            $this->_oTranslationEditor->addInputs($this);
+            $this->oTranslationEditor = new BxDolContentTranslationEditor($this->_oModule, $this->_iContentId);
+            $this->oTranslationEditor->addInputs($this);
         }
 
         parent::initChecker ($aValues, $aSpecificValues);
@@ -714,8 +714,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                 }
             }
 
-            if ($this->_oTranslationEditor)
-                $mixedResult = $this->_oTranslationEditor->save($this, $iContentId, $mixedResult);
+            if ($this->oTranslationEditor) {
+                $mixedResult = $this->oTranslationEditor->save($this, $iContentId, $mixedResult);
+            }
         }
 
         return $mixedResult;
@@ -862,8 +863,9 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             BxBaseMenuProfileStats::clearCacheForProfile($aContentInfo[$CNF['FIELD_AUTHOR']]);
 
         $mixedResult = parent::delete($iContentId);
-        if ($mixedResult && !empty($CNF['TRANSLATABLE_FIELDS']))
+        if ($mixedResult && !empty($CNF['TRANSLATABLE_FIELDS'])) {
             BxDolContentTranslation::remove($this->_oModule, $iContentId);
+        }
         return $mixedResult;
     }
 
