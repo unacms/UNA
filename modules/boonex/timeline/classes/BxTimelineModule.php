@@ -2281,6 +2281,59 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $this->serviceGetBlockViewMedia($sView, 'videos');
     }
 
+    public function serviceGetBlockProfilePhotos($sProfileModule, $iContentId = 0)
+    {
+        return $this->_getProfileUploads($sProfileModule, $iContentId, $this->_oConfig->CNF['FIELD_PHOTO']);
+    }
+
+    public function serviceGetBlockProfileVideos($sProfileModule, $iContentId = 0)
+    {
+        return $this->_getProfileUploads($sProfileModule, $iContentId, $this->_oConfig->CNF['FIELD_VIDEO']);
+    }
+
+    protected function _getProfileUploads($sProfileModule, $iContentId, $sField)
+    {
+        $iContentId = (int)($iContentId ?: bx_get('id'));
+        if(!$sProfileModule || $iContentId <= 0)
+            return [];
+
+        $oProfile = BxDolProfile::getInstanceByContentAndType($iContentId, $sProfileModule);
+        if(!$oProfile || !$oProfile->isActive() || $oProfile->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
+            return [];
+
+        $bPhotos = $sField == $this->_oConfig->CNF['FIELD_PHOTO'];
+        $sStart = $bPhotos ? 'tl_photos_start' : 'tl_videos_start';
+        $sOther = $bPhotos ? 'tl_videos_start' : 'tl_photos_start';
+        $iStart = max(0, (int)bx_get($sStart));
+        $iLimit = max(1, (int)$this->_oConfig->getPerPage(BX_BASE_MOD_NTFS_TYPE_OWNER));
+        $aRows = $this->_oDb->getProfileUploads($oProfile->id(), $sField, $iStart, $iLimit + 1);
+        if(!$aRows)
+            return [];
+
+        // Run the same final privacy check and hooks as an individual Timeline post.
+        $oPrivacy = BxDolPrivacy::getObjectInstance($this->_oConfig->getObject('privacy_view'));
+        $oPrivacy->setTableFieldAuthor('object_id');
+        $oPrivacy->primeObjectsFromRows($this->_oDb->getTable(), array_column($aRows, null, 'id'));
+        $aAllowed = [];
+        foreach($aRows as $aRow)
+            $aAllowed[$aRow['id']] ??= $oPrivacy->check($aRow['id'], bx_get_logged_profile_id());
+
+        $aParams = [$sStart => '{start}'];
+        if((int)bx_get($sOther) > 0)
+            $aParams[$sOther] = (int)bx_get($sOther);
+        $oPager = new BxTemplPaginate([
+            'start' => $iStart,
+            'per_page' => $iLimit,
+            'page_url' => bx_append_url_params($oProfile->getUrl(), $aParams, false)
+        ]);
+        $oPager->setNumFromDataArray($aRows);
+        $aRows = array_filter($aRows, static fn($aRow) => $aAllowed[$aRow['id']]);
+        if(!$aRows)
+            return [];
+
+        return ['content' => $this->_oTemplate->getProfileUploads($aRows, $bPhotos, $iStart, $oPager->getSimplePaginate())];
+    }
+
     public function serviceGetBlockMenuDb($aParams = [])
     {
         $aParams = $this->_prepareParams(array_merge([

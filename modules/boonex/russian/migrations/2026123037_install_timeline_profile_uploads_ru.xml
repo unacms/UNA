@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Timeline">
+    <string_add name="_bx_timeline_page_block_title_system_profile_photos"><![CDATA[Фотографии из хроники профиля]]></string_add>
+    <string_add name="_bx_timeline_open_profile_photos"><![CDATA[Открыть фото {0} в записи хроники]]></string_add>
+    <string_add name="_bx_timeline_page_block_title_system_profile_videos"><![CDATA[Видео из хроники профиля]]></string_add>
+    <string_add name="_bx_timeline_open_profile_videos"><![CDATA[Открыть видео {0} в записи хроники]]></string_add>
+</resources>
