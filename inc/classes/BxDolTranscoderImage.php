@@ -55,6 +55,10 @@
  *     - square_resize - make resulted image square, even of original image is not square, 'w' and 'h' parameters must be the same.
  *     - crop_resize - crop image to destination size with filling whole area of destination size.
  *     - force_type - always change type of the image to the specified type: jpg, png, gif.
+ * - ResizeVar - read x and y at request time. Optional positive integers min, max and step
+ *   constrain each requested edge before device scaling. Example: min 64, max 1024, step 64
+ *   maps 65 through 128 to 128. Omit one axis for proportional resizing. With square_resize
+ *   and a range, the larger requested edge sets both sides. An empty filter keeps exact sizes.
  * - Grayscale - make image grayscale, there is no parameters for this filter
  *
  *
@@ -240,14 +244,10 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
 
     public function isFileReady ($mixedHandlerOrig, $isCheckOutdated = true)
     {
-        if (isAdmin() && false !== $this->getFilterParams('ResizeVar')) { // only operators can apply new image size
+        if (isAdmin() && false !== ($aParams = $this->getFilterParams('ResizeVar'))) { // only operators can apply new image size
             $mixedHandler = $this->processHandlerForRetinaDevice($mixedHandlerOrig); 
             $aTranscodedFileData = $this->_oDb->getTranscodedFileData ($mixedHandler);
-            $x = $this->getCustomResizeDimension ('x');
-            $y = $this->getCustomResizeDimension ('y');
-
-            // if new sizes are provided - delete old image, so new one will be created
-            if (($x && (!isset($aTranscodedFileData['x']) || $x != $aTranscodedFileData['x'])) || ($y && (!isset($aTranscodedFileData['y']) || $y != $aTranscodedFileData['y']))) {                
+            if (BxDolImageResizeRange::needsResize($aParams, $this->getCustomResizeDimensions($aParams), $aTranscodedFileData)) {
                 if (!($iFileId = $this->_oDb->getFileIdByHandler($mixedHandler)))
                     return false;
 
@@ -271,10 +271,18 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
 
     protected function getCustomResizeDimension ($sName)
     {
-        $i = (int)bx_get($sName);
-        if ($i > 2048) $i = 2048;
-        if ($i && $i < 16) $i = 16;
-        return $i;
+        return BxDolImageResizeRange::limit((int)bx_get($sName));
+    }
+
+    protected function getCustomResizeDimensions($aParams = null)
+    {
+        $x = $this->getCustomResizeDimension('x');
+        $y = $this->getCustomResizeDimension('y');
+        if (!$x && !$y) {
+            return [0, 0];
+        }
+
+        return BxDolImageResizeRange::dimensions($x, $y, $aParams ?? $this->getFilterParams('ResizeVar'));
     }
 
     public function transcode ($mixedHandler, $iProfileId = 0)
@@ -282,8 +290,7 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         if (!($bRet = parent::transcode ($mixedHandler, $iProfileId)))
             return $bRet;
 
-        $x = $this->getCustomResizeDimension ('x');
-        $y = $this->getCustomResizeDimension ('y');
+        [$x, $y] = $this->getCustomResizeDimensions();
         if ($x || $y) {
             $mixedHandler = $this->processHandlerForRetinaDevice($mixedHandler);
             $this->_oDb->updateTranscodedFileData($mixedHandler, array('x' => $x, 'y' => $y));
@@ -307,8 +314,7 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
 
     protected function applyFilter_ResizeVar ($sFile, $aParams)
     {
-        $aParams['w'] = $this->getCustomResizeDimension ('x');
-        $aParams['h'] = $this->getCustomResizeDimension ('y');
+        [$aParams['w'], $aParams['h']] = $this->getCustomResizeDimensions($aParams);
 
         if(!$aParams['w'])
             unset($aParams['w']);
