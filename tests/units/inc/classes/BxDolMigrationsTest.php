@@ -482,9 +482,23 @@ class BxDolMigrationsTest extends BxDolTestCase
         ], array_column($oMigrations->listMigrations(), 'label'));
     }
 
+    public function testSourceCheckRequiresScopeEvenOnLegacyNames(): void
+    {
+        $this->_files('migrations', ['2026110100_old.sql' => self::SQL_META . 'SELECT 1;']);
+        $this->_files('modules/vendor/example/migrations', ['2026120199_old.php' => self::PHP_HEAD . 'return true;']);
+
+        $aErrors = BxDolMigrations::validateTree($this->_sDir);
+        $this->assertCount(2, $aErrors);
+        $this->assertStringContainsString('migrations/2026110100_old.sql: no UNA-Migration-Scope', $aErrors[0]);
+        $this->assertStringContainsString('modules/vendor/example/migrations/2026120199_old.php: no UNA-Migration-Scope', $aErrors[1]);
+        // An installed extension can still read the old file and wait while disabled.
+        $aFiles = BxDolMigrations::readFolder($this->_sDir . '/modules/vendor/example/migrations');
+        $this->assertSame('', $aFiles['2026120199_old']['kind']);
+    }
+
     public function testValidateTree(): void
     {
-        $this->_files('migrations', ['2026110100_ok.sql' => self::SQL_META . 'SELECT 1;']);
+        $this->_files('migrations', ['2026110100_install_ok.sql' => self::SQL_META . "-- UNA-Migration-Scope: install\nSELECT 1;"]);
         $this->_files('modules/boonex/posts/migrations', ['2026110100_bad.sql' => 'SELECT 1;']);
 
         $this->assertSame(

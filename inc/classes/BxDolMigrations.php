@@ -123,10 +123,8 @@ class BxDolMigrations
     public const KIND_APP = 'app';
     public const KINDS = [self::KIND_INSTALL, self::KIND_ENABLE, self::KIND_APP];
     /**
-     * YYYYMMDDNN of the last file that may have no UNA-Migration-Scope. The first fold into
-     * baselines removes every older file; this constant and the case of a file without a scope
-     * go with them, and so does the check in scripts/release/packs.py (`folded`) that refuses
-     * `release.sh prepare` while older files are left.
+     * Runtime compatibility for installed extensions predating the RC5 fold.
+     * Source validation requires a scope even when the file has an older date.
      */
     public const SCOPE_REQUIRED_AFTER = '2026120199';
     public const VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[A-Za-z]+\d*)?$/';
@@ -1066,11 +1064,17 @@ class BxDolMigrations
 
         $aResult = [];
         foreach ($aDirs as $sDir) {
+            $sRelative = preg_replace('~^' . preg_quote($sRoot . '/', '~') . '~', '', $sDir);
             try {
-                self::readFolder($sDir);
+                foreach (self::readFolder($sDir) as $aFile) {
+                    if ($aFile['kind'] !== '') {
+                        continue;
+                    }
+                    $aResult[] = $sRelative . '/' . $aFile['name'] . ': no ' . self::META_SCOPE . ' line; use ' . implode(', ', self::KINDS);
+                }
             }
             catch (UnexpectedValueException $e) {
-                $aResult[] = substr($sDir, strlen($sRoot) + 1) . '/' . $e->getMessage();
+                $aResult[] = $sRelative . '/' . $e->getMessage();
             }
         }
 
