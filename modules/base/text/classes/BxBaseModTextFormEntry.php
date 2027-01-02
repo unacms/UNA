@@ -182,6 +182,11 @@ class BxBaseModTextFormEntry extends BxBaseModGeneralFormEntry
         }
     }
 
+    public function usesContentDraft()
+    {
+        return true;
+    }
+
     public function bindContentDraft($aDraft)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

@@ -26,6 +26,13 @@ class BxCnvFormEntry extends BxBaseModTextFormEntry
         ));
     }
 
+    // Autosave creates a real conversation in the Drafts folder. Later
+    // saves and the eventual send reuse that ID and the same form.
+    public function usesContentDraft()
+    {
+        return false;
+    }
+
     public function update ($iContentId, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
     {
         $CNF = $this->_oModule->_oConfig->CNF;

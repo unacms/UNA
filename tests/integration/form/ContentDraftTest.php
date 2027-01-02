@@ -80,6 +80,18 @@ class ContentDraftTest extends BxDolIntegrationTestCase
         $this->assertEmpty($oDb->getOne("SELECT `id` FROM `sys_content_drafts` WHERE `id` = ?", [$aDraft['id']]));
     }
 
+    public function testConversationAutosaveRetainsItsOwnDraft(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_convos'))
+            $this->markTestSkipped('Conversations are not installed.');
+
+        $oHelper = BxDolModule::getInstance('bx_convos')->getFormsHelper();
+        $oHelper->addDataForm();
+        $oForm = $oHelper->getObjectFormAdd();
+        $this->assertArrayHasKey('draft_id', $oForm->aInputs);
+        $this->assertArrayNotHasKey('content_draft', $oForm->aInputs);
+    }
+
     public function testUploadsBelongToTheirOwnComposer(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))
@@ -93,6 +105,7 @@ class ContentDraftTest extends BxDolIntegrationTestCase
         $aDraft = $this->reserve();
         $aOther = $this->reserve();
         $oForm = clone $oModule->getFormsHelper()->getObjectFormAdd();
+        $this->assertTrue($oForm->usesContentDraft());
         $this->assertTrue($oForm->bindContentDraft($aDraft));
         $this->assertSame(-$aDraft['id'], $oForm->aInputs[$CNF['FIELD_FILE']]['content_id']);
         $this->assertSame($aDraft['token'], $oForm->aInputs['content_draft']['value']);

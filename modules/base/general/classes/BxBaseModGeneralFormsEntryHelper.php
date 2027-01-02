@@ -320,7 +320,7 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
         // retain the existing upload flow. Only reserve after the access checks.
         $aDraft = null;
         $iProfile = (int)bx_get_logged_profile_id();
-        if (!$this->_bIsApi && $oForm instanceof BxBaseModTextFormEntry && $iProfile &&
+        if (!$this->_bIsApi && $iProfile && $oForm instanceof BxBaseModTextFormEntry && $oForm->usesContentDraft() &&
             (!$oForm->isSubmitted() || array_key_exists('content_draft', $_POST))) {
             $oDrafts = new BxDolContentDraftQuery();
             $aScope = [$iProfile, $this->_oModule->getName(), $oForm->aParams['display'], (int)$this->_mixedContextId];
