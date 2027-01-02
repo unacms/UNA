@@ -571,17 +571,7 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('system', 'save_setting', @iHandler),
 ('sys_profiles_friends', 'connection_added', @iHandler),
 ('bx_timeline', 'post_common', @iHandler),
-('bx_persons_pictures', 'file_deleted', @iHandler),
-('bx_persons', 'timeline_view', @iHandler),
-('bx_persons', 'timeline_post', @iHandler),
-('bx_persons', 'timeline_delete', @iHandler),
-('bx_persons', 'timeline_comment', @iHandler),
-('bx_persons', 'timeline_vote', @iHandler),
-('bx_persons', 'timeline_score', @iHandler),
-('bx_persons', 'timeline_report', @iHandler),
-('bx_persons', 'timeline_repost', @iHandler),
-('bx_persons', 'timeline_pin', @iHandler),
-('bx_persons', 'timeline_promote', @iHandler);
+('bx_persons_pictures', 'file_deleted', @iHandler);
 
 -- PRIVACY 
 INSERT INTO `sys_objects_privacy` (`object`, `module`, `action`, `title`, `default_group`, `spaces`, `table`, `table_field_id`, `table_field_author`, `override_class_name`, `override_class_file`) VALUES

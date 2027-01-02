@@ -700,16 +700,6 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('bx_spaces', 'join_invitation', @iHandler),
 ('bx_spaces', 'join_request', @iHandler),
 ('bx_spaces', 'join_request_accepted', @iHandler),
-('bx_spaces', 'timeline_view', @iHandler),
-('bx_spaces', 'timeline_post', @iHandler),
-('bx_spaces', 'timeline_delete', @iHandler),
-('bx_spaces', 'timeline_comment', @iHandler),
-('bx_spaces', 'timeline_vote', @iHandler),
-('bx_spaces', 'timeline_score', @iHandler),
-('bx_spaces', 'timeline_report', @iHandler),
-('bx_spaces', 'timeline_repost', @iHandler),
-('bx_spaces', 'timeline_pin', @iHandler),
-('bx_spaces', 'timeline_promote', @iHandler),
 
 ('bx_timeline', 'post_common', @iHandler),
 ('bx_timeline', 'get_external_post', @iHandler);
