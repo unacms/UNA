@@ -21,6 +21,7 @@ import Page from 'app/ui/molecules/page/page'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { View } from 'app/design/view'
 import { Suspense, useRef, useEffect, useMemo, useState } from 'react';
+import { useEmbeddedPage } from 'app/lib/hooks/use-embedded-page'
 import PageByUrl from 'app/ui/molecules/page/page-by-url'
 import { registerAll } from 'app/components/registry-init';
 import { useWindowDimensions, Platform } from 'react-native';
@@ -245,15 +246,7 @@ function ErrorPage({ type, data }) {
  * than PageByUrl, which embeds bare blocks for inline forms.
  */
 function NoProfilePage({ uri }) {
-    const [page, setPage] = useState(null);
-    useEffect(() => {
-        let alive = true;
-        getPageData(uri, false).then((sResponse) => {
-            if (alive && sResponse?.data) setPage(sResponse.data);
-        });
-        return () => { alive = false; };
-    }, [uri]);
-    const layout = useMemo(() => (page ? getLayoutName(page, page.uri?.toString()) : null), [page]);
+    const { page, layout } = useEmbeddedPage(uri, 'layout');
     if (!page || !layout) return null;
     // Loaded asynchronously after mount (outside a router transition), so catch its
     // layout chunk here instead of suspending past the outer Layout chrome.
@@ -289,7 +282,7 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
     const pageUri = data?.uri;
     const pageUrl = data?.url;
     const pageTimestamp = data?.timestamp;
-    const componentKey = isWikiLayout
+    const componentKey = isWikiLayout || skipProfileLock
         ? `layout-${layoutName}`
         : `layout-${layoutName}-${pageUri || pageUrl || ''}-${pageTimestamp || ''}`;
 
@@ -312,7 +305,8 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
             return <NoProfilePage uri="account-profile-switcher" />;
         }
         else {
-            return <PageByUrl url={currentUser?.menu?.items[0].link} />;
+            const url = currentUser?.menu?.items[0]?.link;
+            return url ? <PageByUrl key={url} url={url} /> : null;
         }
     }
 

@@ -33,11 +33,20 @@ export function withoutHiddenOn(shown: boolean | Tier[], hiddenOn: unknown, isAp
     return left.length ? left : false;
 }
 
-/** A measured web tab needs another
- * request only where a block omitted from that response becomes visible. */
+function isScreen(screen?: string) {
+    return screen === 'phone' || screen === 'tablet' || screen === 'desktop';
+}
+
+/** Only omitted blocks that become visible require another request. */
+export function needsScreenReload(reloadOn: unknown, screen?: string): boolean {
+    return isScreen(screen) && Array.isArray(reloadOn) && reloadOn.includes(screen);
+}
+
+export function measuredPagePath(path: string, screen?: string): string {
+    return isScreen(screen) ? path + '&neo_screen=' + screen : path;
+}
+
 export function tabPageRequest(link: string, loaded: boolean, reloadOn?: unknown, screen?: string): string | null {
-    const measured = screen === 'phone' || screen === 'tablet' || screen === 'desktop';
-    if (loaded && (!measured || !Array.isArray(reloadOn) || !reloadOn.includes(screen))) return null;
-    const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link;
-    return measured ? path + '&neo_screen=' + screen : path;
+    if (loaded && !needsScreenReload(reloadOn, screen)) return null;
+    return measuredPagePath('/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link, screen);
 }

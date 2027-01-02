@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isHiddenOn, withoutHiddenOn, tabPageRequest } from './hidden-on.ts';
+import { isHiddenOn, withoutHiddenOn, tabPageRequest, measuredPagePath, needsScreenReload } from './hidden-on.ts';
 
 test('nothing hidden keeps what shows', () => {
     assert.equal(withoutHiddenOn(true, false, false), true);
@@ -56,4 +56,25 @@ test('only reload a loaded tab when an omitted block becomes visible', () => {
     assert.ok(tabPageRequest('page/discussions', true, ['phone'], 'phone')?.endsWith('&neo_screen=phone'));
     assert.equal(tabPageRequest('page/discussions', true, 'phone', 'phone'), null);
     assert.equal(tabPageRequest('page/discussions', true, ['phone']), null);
+});
+
+test('embedded pages preserve the profile form and its parameters when reporting a web tier', () => {
+    const url = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=create-persons-profile&params[]=&params[]={"context_id":42}';
+    for (const screen of ['phone', 'tablet', 'desktop']) {
+        const request = new URL(measuredPagePath(url, screen), 'https://example.org');
+        assert.equal(request.searchParams.get('neo_screen'), screen);
+        assert.deepEqual(request.searchParams.getAll('params[]'), ['create-persons-profile', '', '{"context_id":42}']);
+    }
+    for (const screen of [undefined, 'mobile-app', 'defer']) {
+        assert.equal(measuredPagePath(url, screen), url);
+        assert.equal(needsScreenReload([screen], screen), false);
+    }
+});
+
+test('a profile picker only needs blocks missing from the last response', () => {
+    const missing = ['tablet', 'desktop'];
+    assert.equal(needsScreenReload(missing, 'phone'), false);
+    assert.equal(needsScreenReload(missing, 'tablet'), true);
+    assert.equal(needsScreenReload(undefined, 'desktop'), false);
+    assert.equal(needsScreenReload('desktop', 'desktop'), false);
 });

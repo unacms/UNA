@@ -1,6 +1,8 @@
 import { fetcher } from 'app/lib/fetcher';
 import { normalizePageRequestUrl } from 'app/lib/form-modal-helpers';
 import { appSetting } from './settings';
+import { measuredPagePath } from 'app/lib/hidden-on';
+import type { ScreenTier } from './layout';
 import { parseUrl } from './url';
 
 /** UNA page data: `elements` is { cell: { key: block } }, each block has `id`, `source`, `content`. */
@@ -75,7 +77,7 @@ export const updateRouteDataForConnection = (
  * `blocks` lists the block sources to render (`module:method`, comma separated); `'none'`
  * renders no block, for the page's own data (title, description, cover) alone.
  */
-export async function getPageData(url: string, codeOnly = false, fetchOptions: Record<string, any> = {}, blocks = ''): Promise<any> {
+export async function getPageData(url: string, codeOnly = false, fetchOptions: Record<string, any> = {}, blocks = '', screen?: ScreenTier): Promise<any> {
     const pagePath = parseUrl(normalizePageRequestUrl(url));
     let sAdd = "";
 
@@ -108,8 +110,9 @@ export async function getPageData(url: string, codeOnly = false, fetchOptions: R
 
     const path = pagePath.path.startsWith('/') ? pagePath.path.slice(1) : pagePath.path;
 
+    const request = `/api.php?r=system/get_page_${codeOnly ? 'content_' : ''}by_request/TemplServicePages&params[]=${path}${sAdd}`;
     return await fetcher(
-        `/api.php?r=system/get_page_${codeOnly ? 'content_' : ''}by_request/TemplServicePages&params[]=${path}${sAdd}`,
+        codeOnly ? request : measuredPagePath(request, screen),
         false,
         fetchOptions
     );
