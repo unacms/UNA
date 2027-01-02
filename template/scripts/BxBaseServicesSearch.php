@@ -699,11 +699,7 @@ class BxBaseServicesSearch extends BxDol
             if($mixedValue === '' || $mixedValue === [] || (is_array($mixedValue) && bx_is_empty_array($mixedValue)))
                 continue;
 
-            $aSearchParams[$sName] = [
-                'type' => $aFields[$sName]['search_type'],
-                'value' => $mixedValue,
-                'operator' => $aFields[$sName]['search_operator'],
-            ];
+            $aSearchParams[$sName] = BxDolSearchExtended::getFieldSearchParam($aFields[$sName], $mixedValue);
         }
 
         $sQuery = isset($aParams['query']) ? bx_process_input(trim((string)$aParams['query'])) : '';

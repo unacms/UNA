@@ -148,11 +148,7 @@ class BxBaseSearchExtended extends BxDolSearchExtended
             if(empty($mixedValue) || (is_array($mixedValue) && bx_is_empty_array($mixedValue)))
                 continue;
 
-            $aParamsSearch[$aField['name']] = [
-                'type' => $aField['search_type'],
-                'value' => $mixedValue,
-                'operator' => $aField['search_operator']
-            ];
+            $aParamsSearch[$aField['name']] = self::getFieldSearchParam($aField, $mixedValue);
 
             if(!$bCondition) {
                 if(!isset($aParams['cond']))

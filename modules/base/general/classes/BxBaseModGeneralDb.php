@@ -725,6 +725,11 @@ class BxBaseModGeneralDb extends BxDolModuleDb
                     break;	
                     
                 case 'and':
+                    if(!empty($aSearchParam['id_list'])) {
+                        $sSearchValue = BxDolFormQuery::getIdListCondition($aSearchParam['value']);
+                        break;
+                    }
+
                     $iResult = 0;
                     if (is_array($aSearchParam['value']))
                         foreach ($aSearchParam['value'] as $iValue)

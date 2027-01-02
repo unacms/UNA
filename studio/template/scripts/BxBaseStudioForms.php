@@ -304,9 +304,10 @@ class BxBaseStudioForms extends BxDolStudioForms
             return array();
 
         $sList = bx_process_input($sList);
-        $bUseForSets = (int)bx_get('form_use_for_sets') == 1;
+        $mMode = bx_get('form_use_for_sets');
+        $mUseForSets = $mMode === 'IdList' ? 'IdList' : (int)$mMode == 1;
 
-        $aValues = BxDolForm::getDataItems(trim($sList, BX_DATA_LISTS_KEY_PREFIX . ' '), $bUseForSets);
+        $aValues = BxDolForm::getDataItems(trim($sList, BX_DATA_LISTS_KEY_PREFIX . ' '), $mUseForSets);
 
         $aTmplVars = array(
             array('value' => '', 'title' => _t('_adm_form_txt_field_value_select_value'))

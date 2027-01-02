@@ -575,6 +575,11 @@ class BxDolStudioFormsQuery extends BxDolDb
                 $sGroupClause = "GROUP BY `tl`.`module`";
                 break;
 
+            case 'all_for_id_lists':
+                $sWhereClause = "AND NOT EXISTS (SELECT 1 FROM `sys_form_pre_values` AS `v`
+                    WHERE `v`.`Key` = `tl`.`key` AND `v`.`Value` NOT IN ('', '0') AND `v`.`Value` NOT REGEXP '^[1-9][0-9]*$')";
+                break;
+
             case 'all_for_sets':
                 $sWhereClause = "AND `tl`.`use_for_sets`='1'";
                 break;
@@ -614,7 +619,7 @@ class BxDolStudioFormsQuery extends BxDolDb
         $sSql = $this->prepare("SELECT
                 COUNT( DISTINCT `ti`.`id`) AS `id`
             FROM `sys_form_pre_lists` AS `tl`
-            LEFT JOIN `sys_form_inputs` AS `ti` ON CONCAT('" . BX_DATA_LISTS_KEY_PREFIX . "', `tl`.`key`)=`ti`.`values` AND `ti`.`type` IN ('select_multiple', 'checkbox_set')
+            LEFT JOIN `sys_form_inputs` AS `ti` ON CONCAT('" . BX_DATA_LISTS_KEY_PREFIX . "', `tl`.`key`)=`ti`.`values` AND `ti`.`type` IN ('select_multiple', 'checkbox_set') AND `ti`.`db_pass` <> 'IdList'
             WHERE 1 AND `tl`.`key`=?", $sKey);
         return (int)$this->getOne($sSql) > 0;
     }

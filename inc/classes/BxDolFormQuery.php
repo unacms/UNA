@@ -166,7 +166,8 @@ class BxDolFormQuery extends BxDolDb
 
                 if (0 === strncmp(BX_DATA_LISTS_KEY_PREFIX, $a['values'], 2)) {
                     $aInput['values_list_name'] = trim($a['values'], BX_DATA_LISTS_KEY_PREFIX . ' ');
-                    $aInput['values'] = self::getDataItems(trim($a['values'], BX_DATA_LISTS_KEY_PREFIX . ' '), isset(self::$TYPES_SET[$aInput['type']]));
+                    $mSet = $a['db_pass'] === 'IdList' ? 'IdList' : isset(self::$TYPES_SET[$aInput['type']]);
+                    $aInput['values'] = self::getDataItems($aInput['values_list_name'], $mSet);
                 } else {
                     $aInput['values'] = unserialize($a['values']);
                 }
@@ -211,6 +212,16 @@ class BxDolFormQuery extends BxDolDb
         return $aForm;
     }
 
+    // Extended Search uses an overlap test for sets. Match whole IDs without integer masks.
+    public static function getIdListCondition($mValue)
+    {
+        $aIds = BxDolForm::normalizeListIds($mValue);
+        if(!$aIds)
+            return ' IS NULL AND 0';
+
+        return BxDolDb::getInstance()->prepareAsString(' REGEXP ?', '(^|,)(' . implode('|', $aIds) . ')(,|$)');
+    }
+
     static public function getDataItems($sKey, $isUseForSet = false, $sUseValues = BX_DATA_VALUES_DEFAULT)
     {
         bx_import('BxDolLanguages');
@@ -233,7 +244,11 @@ class BxDolFormQuery extends BxDolDb
 
         $aRet = array();
         foreach ($a as $r) {
-            if ($isUseForSet && (!is_numeric($r['Value']) || $r['Value'] < 1 || $r['Value'] > $iMaxValue))
+            if ($isUseForSet === 'IdList') {
+                if (!preg_match('/^[1-9][0-9]*$/D', $r['Value']))
+                    continue;
+            }
+            elseif ($isUseForSet && (!is_numeric($r['Value']) || $r['Value'] < 1 || $r['Value'] > $iMaxValue))
                 continue;
             $aRet[$r['Value']] = BX_DATA_VALUES_ADDITIONAL == $sUseValues && !empty($r[BX_DATA_VALUES_ADDITIONAL]) ? _t($r[BX_DATA_VALUES_ADDITIONAL]) : _t($r[BX_DATA_VALUES_DEFAULT]);
         }
