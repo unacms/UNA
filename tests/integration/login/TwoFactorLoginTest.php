@@ -213,6 +213,53 @@ class TwoFactorLoginTest extends BxDolIntegrationTestCase
         return (string)(((int)$this->bxCode()['code'] + 1) % 1000000);
     }
 
+    public function testAuthenticatorSetupRequiresTheCurrentSmsFactor(): void
+    {
+        $iId = $this->bxPasswordChecked('+12025550108');
+        $this->bxLoginAsAdmin();
+        $aParams = [];
+        $oSession = BxDolSession::getInstance();
+        $sSetup = 'account_authenticator_setup';
+        $oQuery = new BxDolAuthenticatorQuery();
+        $this->assertFalse((bool)$oQuery->credential($iId));
+        try {
+            foreach (['sys_account_authenticator_enable' => 'on', 'sys_sms_default' => 'test',
+                'sys_account_activation_2fa_enable' => 'on'] as $sName => $sValue) {
+                $aParams[$sName] = getParam($sName);
+                $this->bxSetParamCache($sName, $sValue);
+            }
+            $_POST = ['manage_authenticator' => '1', 'authenticator_password' => $this->bxTestPassword(),
+                'csrf_token' => BxDolForm::getCsrfToken()];
+            $oSettings = new BxBaseAccountAuthenticator();
+            $oSettings->getForm();
+            $aPending = $oSession->getValue($sSetup);
+            $this->assertTrue(!empty($aPending['sms']));
+            $this->assertCount(1, BxTest2faSmsAlertsResponse::$aSent);
+            $this->assertSame('+12025550108', BxTest2faSmsAlertsResponse::$aSent[0]['phone']);
+            $sSecret = (new BxDolAuthenticator())->open($iId, $aPending['secret']);
+            $oGenerator = new \PragmaRX\Google2FA\Google2FA();
+            $_POST = ['verify_authenticator' => '1', 'app_code' => $oGenerator->getCurrentOtp($sSecret),
+                'sms_code' => 'invalid', 'csrf_token' => BxDolForm::getCsrfToken()];
+            $oSettings->getForm();
+            $this->assertFalse((bool)$oQuery->credential($iId));
+            $this->assertSame(1, preg_match('/[0-9]{6}/', BxTest2faSmsAlertsResponse::$aSent[0]['text'], $aMatch));
+            $_POST['sms_code'] = $aMatch[0];
+            $_POST['csrf_token'] = BxDolForm::getCsrfToken();
+            $oSettings->getForm();
+            $this->assertTrue((bool)$oQuery->credential($iId));
+            $this->assertFalse((bool)$oSession->getValue($sSetup));
+        } finally {
+            $_POST = [];
+            foreach ($aParams as $sName => $sValue)
+                $this->bxSetParamCache($sName, $sValue);
+            $oSession->unsetValue($sSetup);
+            BxDolForm::unSetObjectInstance('sys_account', 'sys_account_settings_pwd', false, 'authenticator');
+            if (!empty($aPending['secret']))
+                $oQuery->remove(['account_id' => $iId, 'secret' => $aPending['secret']]);
+        }
+    }
+
+
     public function testCodeGoesToThePhoneOfTheAccount(): void
     {
         $iId = $this->bxPasswordChecked('+1 555 010 4242');

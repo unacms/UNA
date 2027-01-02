@@ -393,6 +393,14 @@ class BxBaseServiceAccount extends BxDol
         return $mixedResult;
     }
 
+    public function serviceAccountSettingsAuthenticator()
+    {
+        if (!isLogged() || bx_is_api())
+            return false;
+
+        return (new BxBaseAccountAuthenticator())->getForm();
+    }
+
     public function serviceAccountSettingsInfo ($iAccountId = false)
     {
         if (false === $iAccountId || !isAdmin())

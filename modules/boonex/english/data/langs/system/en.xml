@@ -5556,6 +5556,19 @@
     <string name="_sys_txt_form_submission_error_csrf_expired"><![CDATA[Token expired. Please try again.]]></string> 
 
     <string name="_sys_txt_homepage_cover"><![CDATA[Unity is strength... when there is teamwork and collaboration, wonderful things can be achieved.<br /><button class="bx-btn bx-hide-when-logged-in bx-def-margin-top" onclick="document.location='{0}'">Sign up now</button>]]></string>
+    <string name="_sys_authenticator_begin"><![CDATA[Set up an authenticator app]]></string>
+    <string name="_sys_authenticator_code"><![CDATA[Authenticator code or recovery code]]></string>
+    <string name="_sys_authenticator_confirm"><![CDATA[Code from the app]]></string>
+    <string name="_sys_authenticator_continue"><![CDATA[Use your authenticator app to <a href="{0}">finish signing in</a>.]]></string>
+    <string name="_sys_authenticator_invalid"><![CDATA[Check the code or try a new one.]]></string>
+    <string name="_sys_authenticator_limit"><![CDATA[Too many attempts. Try again later.]]></string>
+    <string name="_sys_authenticator_option"><![CDATA[Allow members to set up an authenticator app]]></string>
+    <string name="_sys_authenticator_qr"><![CDATA[QR code for your authenticator app]]></string>
+    <string name="_sys_authenticator_remove"><![CDATA[Remove authenticator app]]></string>
+    <string name="_sys_authenticator_removed"><![CDATA[You no longer need the app to sign in.]]></string>
+    <string name="_sys_authenticator_save"><![CDATA[Save these recovery codes somewhere safe. Each works once if you lose access to your app. You won’t see them again.]]></string>
+    <string name="_sys_authenticator_setup"><![CDATA[Scan this QR code in your authenticator app or enter the key manually. Then enter the six-digit code from the app.]]></string>
+    <string name="_sys_authenticator_title"><![CDATA[Authenticator app]]></string>
     <string name="_sys_txt_login_2fa_continue"><![CDATA[Enter the code we send by SMS to finish signing in: <a href="{0}">continue</a>.]]></string>
     <string name="_sys_txt_login_2fa_description"><![CDATA[Two-factor authentication is enabled, please specify the phone number to send verification code to.]]></string>
     <string name="_sys_txt_login_2fa_description_phone"><![CDATA[Two-factor authentication is on: we will send a verification code to the phone below.]]></string>

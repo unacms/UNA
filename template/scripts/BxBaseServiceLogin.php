@@ -311,7 +311,7 @@ class BxBaseServiceLogin extends BxDol
             $oForm->initChecker();
             if ($oForm->isSubmittedAndValid()) {
                 $oAccount = BxDolAccount::getInstance(trim($oForm->getCleanValue('ID')));
-                // Same SMS two-factor gate as member.php: a correct password does not sign in yet.
+                // Same two-factor gate as member.php: a correct password does not sign in yet.
                 $sUrl = self::start2faLogin($oAccount->id(), $oForm->getRememberMe());
                 if($sUrl) {
                     return [
@@ -407,6 +407,10 @@ class BxBaseServiceLogin extends BxDol
         if ($iAccountId == '')
             return false;
 
+        $aChallenge = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
+        if (!empty($aChallenge['authenticator']) || (new BxDolAuthenticator())->binding((int)$iAccountId) !== '')
+            return false;
+
         $oForm = BxDolForm::getObjectInstance('sys_login', 'sys_login_step2');
         $oForm->aFormAttrs['action'] = '';
         
@@ -443,33 +447,7 @@ class BxBaseServiceLogin extends BxDol
             }
 
             $sActivationCode = (string)random_int(100000, 999999);
-            $sActivationText =_t('_sys_txt_login_2fa_sms_text', $sActivationCode);
-
-            $mixedOverrideResult = null;
-            /**
-             * @hooks
-             * @hookdef hook-account-before_2fa_send_sms 'account', 'before_2fa_send_sms' - hook before the SMS with the code of two-factor login is sent
-             * - $unit_name - equals `system`
-             * - $action - equals `before_2fa_send_sms` 
-             * - $object_id - account id 
-             * - $sender_id - not used 
-             * - $extra_params - array of additional params with the following array keys:
-             *      - `phone_number` - [string] by ref, the phone the SMS goes to, can be overridden in hook processing
-             *      - `sms_text` - [string] by ref, the text of the SMS with the code, can be overridden in hook processing
-             *      - `override_result` - [mixed] by ref, set it to send the SMS yourself: the system then doesn't send it
-             * @hook @ref hook-account-before_2fa_send_sms
-             */
-            bx_alert('account', 'before_2fa_send_sms', $oAccount->id(), false, [
-                'phone_number' => &$sSendTo,
-                'sms_text' => &$sActivationText, 
-
-                'phone_number_ref' => &$sSendTo,
-                'sms_text_ref' => &$sActivationText, 
-
-                'override_result' => &$mixedOverrideResult
-            ]);
-
-            if($mixedOverrideResult === null && ($oSms = BxDolSms::getObjectInstance()) !== false && !$oSms->send($sSendTo, $sActivationText))
+            if (!self::send2faCode($oAccount->id(), $sSendTo, $sActivationCode))
                 return MsgBox(_t('_sys_txt_login_2fa_sms_error_occured'));
 
             // A new code keeps the count of tried ones: asking for codes again gives no more guesses.
@@ -486,6 +464,41 @@ class BxBaseServiceLogin extends BxDol
         return '<div class="bx-def-padding-sec-bottom">' . _t($sPhoneNumber !== '' ? '_sys_txt_login_2fa_description_phone' : '_sys_txt_login_2fa_description') . '</div>' .$oForm->getCode();
     }
     
+    public static function send2faCode(int $iAccountId, string &$sSendTo, string $sActivationCode): bool
+    {
+        $sActivationText = _t('_sys_txt_login_2fa_sms_text', $sActivationCode);
+
+        $mixedOverrideResult = null;
+        /**
+         * @hooks
+         * @hookdef hook-account-before_2fa_send_sms 'account', 'before_2fa_send_sms' - hook before the SMS with the code of two-factor login is sent
+         * - $unit_name - equals `system`
+         * - $action - equals `before_2fa_send_sms`
+         * - $object_id - account id
+         * - $sender_id - not used
+         * - $extra_params - array of additional params with the following array keys:
+         *      - `phone_number` - [string] by ref, the phone the SMS goes to, can be overridden in hook processing
+         *      - `sms_text` - [string] by ref, the text of the SMS with the code, can be overridden in hook processing
+         *      - `override_result` - [mixed] by ref, set it to send the SMS yourself: the system then doesn't send it
+         * @hook @ref hook-account-before_2fa_send_sms
+         */
+        bx_alert('account', 'before_2fa_send_sms', $iAccountId, false, [
+            'phone_number' => &$sSendTo,
+            'sms_text' => &$sActivationText,
+
+            'phone_number_ref' => &$sSendTo,
+            'sms_text_ref' => &$sActivationText,
+
+            'override_result' => &$mixedOverrideResult
+        ]);
+
+        if ($mixedOverrideResult !== null)
+            return $mixedOverrideResult !== false;
+
+        $oSms = BxDolSms::getObjectInstance();
+        return $oSms && $oSms->send($sSendTo, $sActivationText);
+    }
+
     public function serviceLoginFormStep3 ()
     {
         if(isLogged()){
@@ -494,7 +507,12 @@ class BxBaseServiceLogin extends BxDol
         }
         
         $oForm = BxDolForm::getObjectInstance('sys_login', 'sys_login_step3');
-        $oForm->aInputs['back']['caption'] = _t( $oForm->aInputs['back']['caption_src'], bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=login-step2')));
+        $aChallenge = BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
+        if (!empty($aChallenge['authenticator'])) {
+            unset($oForm->aInputs['back']);
+            $oForm->aInputs['code']['caption'] = _t('_sys_authenticator_code');
+        } else
+            $oForm->aInputs['back']['caption'] = _t( $oForm->aInputs['back']['caption_src'], bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=login-step2')));
         $oForm->aFormAttrs['action'] = '';
         $oForm->initChecker();
         
@@ -503,6 +521,13 @@ class BxBaseServiceLogin extends BxDol
             $oSession = BxDolSession::getInstance();
             $aCode = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
             $oAccount = BxDolAccount::getInstance($oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID));
+            $oAuthenticator = new BxDolAuthenticator();
+            if (!$oAccount || (!empty($aCode['authenticator'])
+                ? !$oAuthenticator->verify($oAccount->id(), $aCode['authenticator'], trim($oForm->getCleanValue('code')))
+                : $oAuthenticator->binding($oAccount->id()) !== '')) {
+                self::reset2faLogin();
+                return MsgBox(_t('_sys_form_login_input_code_error_restart', bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=login'))));
+            }
             $bRememberMe = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_IS_REMEMBER);
             $sUrlRelocate = $oForm->getCleanValue('relocate');
             if (!$sUrlRelocate) {
@@ -548,15 +573,7 @@ class BxBaseServiceLogin extends BxDol
         return $oForm->getCode();
     }
 
-    /**
-     * The SMS two-factor gate every sign-in passes (the login form on the site, with AJAX and in the API,
-     * and Connect apps): when it applies to the account, the sign-in waits at login-step2 instead of
-     * being completed, and this returns that page's relative URL; '' when the account may sign in now.
-     * @param $iAccountId account which proved who it is (a password, a Connect app)
-     * @param $bRememberMe keep the session after the code was entered
-     * @param $sRelocate page to go to once the code was entered, when the code form doesn't say
-     */
-    public static function start2faLogin($iAccountId, $bRememberMe = false, $sRelocate = '')
+    protected static function startSmsLogin($iAccountId, $bRememberMe, $sRelocate)
     {
         $bOn = getParam('sys_account_activation_2fa_enable') == 'on' && getParam('sys_sms_default') != '';
         $oAccount = $bOn ? BxDolAccount::getInstance((int)$iAccountId) : null;
@@ -575,6 +592,29 @@ class BxBaseServiceLogin extends BxDol
         $oSession->unsetValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
 
         return BxDolPermalinks::getInstance()->permalink('page.php?i=login-step2');
+    }
+
+    /**
+     * All password and Connect sign-ins go through this gate.
+     * An enrolled app takes precedence over SMS and its remembered sign-in window.
+     */
+    public static function start2faLogin($iAccountId, $bRememberMe = false, $sRelocate = '')
+    {
+        $sBinding = (new BxDolAuthenticator())->binding((int)$iAccountId);
+        if ($sBinding !== '') {
+            $oSession = BxDolSession::getInstance();
+            $oSession->setValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_ACCOUNT_ID, (int)$iAccountId);
+            $oSession->setValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_IS_REMEMBER, $bRememberMe);
+            $oSession->setValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_RELOCATE, (string)$sRelocate);
+            $oSession->setValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE, [
+                'authenticator' => $sBinding,
+                'expires' => time() + BX_ACCOUNT_2FA_LOGIN_CODE_LIFETIME,
+                'attempts_key' => BxDolKey::getInstance()->getNewCounterKey(BX_ACCOUNT_2FA_LOGIN_ATTEMPTS_LIFETIME),
+            ]);
+            return BxDolPermalinks::getInstance()->permalink('page.php?i=login-step3');
+        }
+
+        return self::startSmsLogin($iAccountId, $bRememberMe, $sRelocate);
     }
 
     /**

@@ -97,7 +97,9 @@ class BxOAuthUserCredentialsStorage extends OAuth2\Storage\Pdo implements OAuth2
 
     public function checkUserCredentials($sLogin, $sPassword)
     {
-        return ($sErrorMsg = bx_check_password($sLogin, $sPassword)) ? false : true;
+        // The password grant cannot present a second-factor challenge.
+        return !bx_check_password($sLogin, $sPassword)
+            && (new BxDolAuthenticator())->binding(BxDolAccount::getInstance($sLogin)->id()) === '';
     }
 
     public function getUser($sLogin)

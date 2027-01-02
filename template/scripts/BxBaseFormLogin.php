@@ -56,7 +56,12 @@ class BxFormLoginCheckerHelper extends BxDolFormCheckerHelper
         }
 
         $aCode = $oSession->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
-        if (!is_array($aCode) || empty($aCode['code']) || (int)$aCode['expires'] < time())
+        $bApp = !empty($aCode['authenticator']);
+        $oAuthenticator = new BxDolAuthenticator();
+        if (($bApp && (int)$aCode['expires'] < time()) || (!$bApp && $oAuthenticator->binding($oAccount->id()) !== ''))
+            return _t('_sys_form_login_input_code_error_restart', $sUrlLogin);
+
+        if (!$bApp && (!is_array($aCode) || empty($aCode['code']) || (int)$aCode['expires'] < time()))
             return _t('_sys_form_login_input_code_error_expired', $sUrlStep2);
 
         // The try is counted before the code is compared, and in the database: parallel requests read
@@ -68,7 +73,7 @@ class BxFormLoginCheckerHelper extends BxDolFormCheckerHelper
         }
 
         // Only wrong codes count: a right one rejected later (say, by an expired form token) or sent twice keeps its try.
-        if (hash_equals((string)$aCode['code'], $s)) {
+        if ($bApp ? $oAuthenticator->verify($oAccount->id(), $aCode['authenticator'], $s, false) : hash_equals((string)$aCode['code'], $s)) {
             BxDolKey::getInstance()->giveBackCounterKey($aCode['attempts_key']);
             return true;
         }
@@ -80,7 +85,7 @@ class BxFormLoginCheckerHelper extends BxDolFormCheckerHelper
             return _t('_sys_form_login_input_code_error_attempts', $sUrlLogin);
         }
 
-        return _t('_sys_form_login_input_code_error_wrong', $sUrlStep2);
+        return $bApp ? _t('_sys_authenticator_invalid') : _t('_sys_form_login_input_code_error_wrong', $sUrlStep2);
     }   
 }
 

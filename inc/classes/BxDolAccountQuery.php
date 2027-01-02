@@ -432,6 +432,7 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
     {
         $sSql = $this->prepare("DELETE FROM `sys_accounts` WHERE `id` = ? LIMIT 1", $iID);
         if ($res = $this->query($sSql)) {
+            $this->query("DELETE FROM `sys_account_authenticators` WHERE `account_id` = :id", ['id' => $iID]);
             $this->getIdById($iID, true);
         }
         return $res;
