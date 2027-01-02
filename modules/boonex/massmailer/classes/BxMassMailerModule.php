@@ -654,18 +654,20 @@ class BxMassMailerModule extends BxBaseModGeneralModule
                 },
                 $aTemplate['Body']);
         }
-        $aMarkersInLetter = [];
-        preg_match_all("/\{[^\}]*\}/i", $aTemplate['Body'], $aMarkersInLetter);
-        if ($aMarkersInLetter[0]>0){
-            foreach ($aMarkersInLetter[0] as $sMarker){
-                $sMarker = str_replace(['{', '}'], '', $sMarker);
-                if (!array_key_exists($sMarker, $aMarkers)) {
-                    $aMarkers[$sMarker] = '';
-                }
-            }
-        }
-        
+        $aMarkers = $this->completeLetterMarkers($aTemplate['Body'], $aMarkers);
+
         return sendMail($sEmail, $aTemplate['Subject'], $aTemplate['Body'], 0, $aMarkers, BX_EMAIL_MASS, 'html', false, $aCustomHeaders, $bAddToQueue);
+    }
+
+    protected function completeLetterMarkers($sBody, $aMarkers)
+    {
+        // CSS rules in responsive email are not recipient placeholders.
+        preg_match_all('/\{([a-zA-Z0-9_]+)\}/', $sBody, $aMarkersInLetter);
+        foreach ($aMarkersInLetter[1] as $sMarker)
+            if (!array_key_exists($sMarker, $aMarkers))
+                $aMarkers[$sMarker] = '';
+
+        return $aMarkers;
     }
 
     public function getEmailCountInSegment($iCampaignId)

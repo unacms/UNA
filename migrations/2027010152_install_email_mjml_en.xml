@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_email_mjml_import"><![CDATA[Import MJML]]></string_add>
+    <string_add name="_sys_email_mjml_template"><![CDATA[Choose a standalone MJML file with one {content} placeholder and an {unsubscribe} link. Importing replaces the current template.]]></string_add>
+    <string_add name="_sys_email_mjml_campaign"><![CDATA[Choose a standalone MJML file with a link to {unsubscribe_url}. Importing replaces the current message.]]></string_add>
+    <string_add name="_sys_email_mjml_error"><![CDATA[Cannot import this file. Check the MJML and required placeholders, then try again.]]></string_add>
+    <string_add name="_sys_email_mjml_done"><![CDATA[Imported. Review the message before saving.]]></string_add>
+    <string_add name="_sys_email_mjml_limit"><![CDATA[The compiled message is too large. Shorten the message and try again.]]></string_add>
+</resources>

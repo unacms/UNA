@@ -1,3 +1,4 @@
+__mjml__
 <div class="bx-form-input-wrapper bx-form-input-wrapper-textarea">
     <textarea id="__html_id__-html" class="hidden" name="__name__">__content_html__</textarea>
     <textarea id="__html_id__-data" class="hidden">__content_data__</textarea>
@@ -18,7 +19,7 @@
                   const component = editor.Pages.getSelected().getMainComponent();
 
                   oStorageData.value = JSON.stringify(data);
-                  oStorageHtml.value = `<style>${editor.getCss({ component })}</style>${editor.getHtml({ component })}`;
+                  oStorageHtml.value = bxExportEmail(editor, component);
                 }
             });
         };
@@ -36,4 +37,5 @@
             autoload: true
         }
     });
+    document.getElementById('__html_id__').bxEmailEditor = oBuilder;
 </script>

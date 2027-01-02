@@ -95,6 +95,22 @@ class BxDolEmailTemplates extends BxDolFactory implements iBxDolSingleton
     }
 
     /**
+     * Import into Polyglot's header/footer fields or a visual email editor.
+     * The compiler is loaded locally only after a file is selected.
+     */
+    public static function getMjmlImport($oTemplate, $sBuilder = '', $sContentMarker = '')
+    {
+        $oTemplate->addJs('email_mjml.js');
+        return BxDolTemplate::getInstance()->parseHtmlByName('email_mjml.html', [
+            'builder' => bx_html_attribute($sBuilder),
+            'marker' => bx_html_attribute($sContentMarker),
+            'compiler' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/mrml_wasm.js')),
+            'purifier' => bx_html_attribute($oTemplate->getJsUrlWithRevision('mjml/purify.js')),
+            'hint' => _t($sBuilder && !$sContentMarker ? '_sys_email_mjml_campaign' : '_sys_email_mjml_template'),
+        ]);
+    }
+
+    /**
      * Function will return array of needed template ;
      *
      * @param  string  $sTemplateName - name of necessary template.

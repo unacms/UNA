@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_email_mjml_import"><![CDATA[Импорт MJML]]></string_add>
+    <string_add name="_sys_email_mjml_template"><![CDATA[Выберите отдельный файл MJML с одной меткой {content} и ссылкой {unsubscribe}. Импорт заменит текущий шаблон.]]></string_add>
+    <string_add name="_sys_email_mjml_campaign"><![CDATA[Выберите отдельный файл MJML со ссылкой на {unsubscribe_url}. Импорт заменит текущее сообщение.]]></string_add>
+    <string_add name="_sys_email_mjml_error"><![CDATA[Не удалось импортировать файл. Проверьте MJML и обязательные метки и повторите попытку.]]></string_add>
+    <string_add name="_sys_email_mjml_done"><![CDATA[Импорт завершён. Проверьте сообщение перед сохранением.]]></string_add>
+    <string_add name="_sys_email_mjml_limit"><![CDATA[Готовое сообщение слишком большое. Сократите его и повторите попытку.]]></string_add>
+</resources>

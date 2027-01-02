@@ -74,6 +74,14 @@ class BxMassMailerTemplate extends BxBaseModGeneralTemplate
             return $aItems;
         }
 
+        // Keep imported email styles and links out of the report page.
+        $sBody = $aData[$CNF['FIELD_BODY']] ?? '';
+        if (preg_match('/<div\b[^>]*\sclass="(?:[^"]*\s)?bx-email-mjml-content(?:\s[^"]*)?"/i', $sBody))
+            $sBody = $this->parseHtmlByName('campaign_preview.html', [
+                'title' => bx_html_attribute(_t('_bx_massmailer_txt_body_title')),
+                'document' => htmlspecialchars($sBody, ENT_QUOTES, 'UTF-8'),
+            ]);
+
         return $this->getJsCode('chart', array('sChartName' => 'CAMPAIGN_REPORT', 'sReportName' => $CampaignId)) . $this->parseHtmlByName('campaign_info.html', array(
             'created_title' => _t('_bx_massmailer_txt_created_title'),
             'subject_title' => _t('_bx_massmailer_txt_subject_title'),
@@ -86,7 +94,7 @@ class BxMassMailerTemplate extends BxBaseModGeneralTemplate
             'clicked_total_title' => _t('_bx_massmailer_txt_clicked_total_title'),
             'reply_title' => _t('_bx_massmailer_txt_reply_title'),
             'subject' => $aData[$CNF['FIELD_SUBJECT']],
-            'body' => $aData[$CNF['FIELD_BODY']],
+            'body' => $sBody,
             'sent_on' => bx_time_js($aData[$CNF['FIELD_DATE_SENT']]),
             'created' => bx_time_js($aData[$CNF['FIELD_ADDED']]),
             'sent_to' => $this->getModule()->getSegments($aData[$CNF['FIELD_SEGMENTS']]),
