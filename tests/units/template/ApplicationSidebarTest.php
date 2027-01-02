@@ -178,7 +178,7 @@ class ApplicationSidebarTest extends BxDolTestCase
         $this->assertStringContainsString(".bx-menu-toolbar-item > a::after {\n    content: '';\n    position: absolute;\n    inset: -0.25rem;", $sCss, 'Their targets are 44px.');
         $this->assertStringContainsString('--bx-sidebar-head: 3.25rem;', $sCss, 'The top row is as tall as the content\'s tabs beside it, so they are on one line.');
 
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         foreach (['search', 'add-content'] as $sName)
             $this->assertStringContainsString("('sys_toolbar_application', 'system', '" . $sName . "',", $sSql);
         $this->assertStringContainsString("('sys_site_panel', 'system', 'member-avatar', '_sys_menu_item_title_system_member_avatar', '', '', '', '', '', '', 2147483646, 0, 0, 1),", $sSql, 'The account is at the foot.');

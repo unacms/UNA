@@ -19,11 +19,11 @@ class SplashPageSidesTest extends \PHPUnit\Framework\TestCase
 
     private static function splashCode(): string
     {
-        foreach (explode("\n", self::read('install/sql/system.sql')) as $sLine)
+        foreach (explode("\n", BxTestSystemSql::read()) as $sLine)
             if (strpos($sLine, "'sys_site_splash_code'") !== false)
                 return str_replace('\r\n', "\n", $sLine);
 
-        self::fail('install/sql/system.sql has no sys_site_splash_code.');
+        self::fail('install/sql/system/ has no sys_site_splash_code.');
     }
 
     public function testTheSplashHasTheCenteredLayoutsSides(): void

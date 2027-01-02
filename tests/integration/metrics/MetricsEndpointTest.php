@@ -248,7 +248,7 @@ class MetricsEndpointTest extends BxDolIntegrationTestCase
     public function testInstallDefaults()
     {
         // The options hold the live values, and install/ is not on every site (CI removes it after the install),
-        // so the defaults are read from the migration, which has the same rows as install/sql/system.sql.
+        // so the defaults are read from the migration, which has the same rows as install/sql/system/.
         $sFile = BX_DIRECTORY_PATH_ROOT . 'migrations/2026121702_install_site_metrics.sql';
         $this->assertFileExists($sFile);
         $sSql = file_get_contents($sFile);

@@ -14,10 +14,10 @@ class SharedMenuIconColorsSqlTest extends \PHPUnit\Framework\TestCase
      * Menu items of the system's sets in a file: set => [[name, icon], ...]. An icon is the quoted value with a
      * "col-*" class in it.
      */
-    private static function items(string $sFile): array
+    private static function items(array $aLines): array
     {
         $aResult = [];
-        foreach (file(self::ROOT . $sFile) as $sLine) {
+        foreach ($aLines as $sLine) {
             if (!preg_match("/^\\('(sys_[a-z_]+)',\\s*[^,]+,\\s*'([^']+)'/", $sLine, $aMatch))
                 continue;
 
@@ -30,7 +30,7 @@ class SharedMenuIconColorsSqlTest extends \PHPUnit\Framework\TestCase
     public function testModulesUsePlainIconsInSharedMenus(): void
     {
         $aTinted = [];
-        foreach (self::items('install/sql/system.sql') as $sSet => $aItems)
+        foreach (self::items(explode("\n", BxTestSystemSql::read())) as $sSet => $aItems)
             foreach ($aItems as [$sName, $sIcon])
                 if ($sIcon !== '')
                     $aTinted[$sSet] = true;
@@ -41,7 +41,7 @@ class SharedMenuIconColorsSqlTest extends \PHPUnit\Framework\TestCase
         $aWrong = [];
         foreach ($aFiles as $sPath) {
             $sFile = substr($sPath, strlen(self::ROOT));
-            foreach (self::items($sFile) as $sSet => $aItems)
+            foreach (self::items(file($sPath)) as $sSet => $aItems)
                 foreach ($aItems as [$sName, $sIcon])
                     if ($sIcon !== '' && empty($aTinted[$sSet]))
                         $aWrong[] = $sFile . ': ' . $sSet . ' ' . $sName . ' "' . $sIcon . '"';

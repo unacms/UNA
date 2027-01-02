@@ -35,7 +35,7 @@ class TableOptionsTest extends \PHPUnit\Framework\TestCase
     {
         $sRoot = self::root();
         $aResult = [];
-        foreach (array_merge(glob($sRoot . 'install/sql/*.sql'), glob($sRoot . 'modules/*/*/install/sql/*.sql')) as $sPath)
+        foreach (array_merge(glob($sRoot . 'install/sql/*.sql'), BxTestSystemSql::files(), glob($sRoot . 'modules/*/*/install/sql/*.sql')) as $sPath)
             $aResult[] = substr($sPath, strlen($sRoot));
         sort($aResult);
         return $aResult;

@@ -25,7 +25,7 @@ class PreloaderJqueryUiTest extends BxDolTestCase
 
     public function testInstallSqlAndTheMigration(): void
     {
-        $s = self::read('install/sql/system.sql');
+        $s = BxTestSystemSql::read();
         $this->assertStringContainsString("('system', 'js_system', '" . self::SERVICE . "', 1, 3),", $s);
         $this->assertStringNotContainsString("'js_system', 'jquery-ui/jquery-ui.min.js'", $s);
 

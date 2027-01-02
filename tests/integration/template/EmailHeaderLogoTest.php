@@ -102,9 +102,8 @@ class EmailHeaderLogoTest extends BxDolIntegrationTestCase
      */
     protected function defaultHeader(): string
     {
-        $sSqlFile = BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql';
-        if (is_file($sSqlFile)) {
-            $this->assertSame(1, preg_match("#'site_email_html_template_header', '[^']*', '((?:[^'\\\\]|\\\\.)*)'#", file_get_contents($sSqlFile), $a));
+        if (BxTestSystemSql::available()) {
+            $this->assertSame(1, preg_match("#'site_email_html_template_header', '[^']*', '((?:[^'\\\\]|\\\\.)*)'#", BxTestSystemSql::read(), $a));
             return stripcslashes($a[1]);
         }
 

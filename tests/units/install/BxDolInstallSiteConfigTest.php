@@ -18,11 +18,19 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         'twitter', 'linkedin', 'github', 'unacon', 'chat_plus', 'datafox', 'froala',
     );
 
+    public function testMissingCoreSqlReturnsAnInstallerErrorBeforeConnecting(): void
+    {
+        $oConfig = self::config();
+        (new ReflectionProperty($oConfig, '_sSqlDb'))->setValue($oConfig, __DIR__ . '/missing-core-sql/*.sql');
+        $this->assertSame([BX_INSTALL_ERR_GENERAL => _t('_sys_inst_msg_file_read_failed', 'install/sql/system/*.sql')],
+            $oConfig->processConfigDataDb([]));
+    }
+
     public function testAssistantsCanConnectToANewSite(): void
     {
         self::load();
         $this->assertContains('oauth2', BxDolInstallSiteConfig::$aStarterModules, 'they sign in with it');
-        $sSql = (string)file_get_contents(dirname(__DIR__, 3) . '/install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertMatchesRegularExpression("/'sys_mcp_enable', '[^']+', '[^']+', 'on',/", $sSql, 'the MCP server is on');
     }
 

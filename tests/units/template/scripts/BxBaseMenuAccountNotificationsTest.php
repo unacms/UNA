@@ -18,7 +18,7 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
 
     public function testFreshInstallHasTheSwitchProfileItemInTheAccountMenu(): void
     {
-        $sSql = self::readFile('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertMatchesRegularExpression(
             "/\('sys_account_notifications', 'system', 'switch-profile', '_sys_menu_item_title_system_switch_profile', '_sys_menu_item_title_switch_profile', '\{switch_profile\}', [^\n]*, 2147483646, 1, 1, 0\)/",
@@ -28,7 +28,7 @@ class BxBaseMenuAccountNotificationsTest extends BxDolTestCase
 
     public function testFreshInstallTurnsOffThePopupProfileListOnTheSite(): void
     {
-        $sSql = self::readFile('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertStringContainsString(
             "('sys_account_popup', 'system', 'profile-switcher', '_sys_menu_item_title_system_ap_profile_switcher', '', '', '', '', '', '', '', 2147483646, 0, 1, 3)",

@@ -48,14 +48,14 @@ class PageHeadTest extends BxDolTestCase
 
     public function testTheSitesViewportLeavesZoomToTheVisitor(): void
     {
-        $this->assertSame(1, preg_match("/'sys_viewport_meta_tag', '[^']*', '([^']*)'/", self::read('install/sql/system.sql'), $aMatch));
+        $this->assertSame(1, preg_match("/'sys_viewport_meta_tag', '[^']*', '([^']*)'/", BxTestSystemSql::read(), $aMatch));
         $this->assertStringNotContainsString('maximum-scale', $aMatch[1]);
         $this->assertStringNotContainsString('user-scalable', $aMatch[1]);
     }
 
     public function testTheChatScriptIsNotASystemScript(): void
     {
-        $this->assertDoesNotMatchRegularExpression("/'js_system', 'bundle\.js'/", self::read('install/sql/system.sql'));
+        $this->assertDoesNotMatchRegularExpression("/'js_system', 'bundle\.js'/", BxTestSystemSql::read());
     }
 
     public function testTheChatsPagesAddItsScript(): void

@@ -20,7 +20,7 @@ class AccountMenuNameRowTest extends BxDolTestCase
         $s = self::read('studio/template/menu_account_popup.html');
 
         $this->assertMatchesRegularExpression('/<li class="bx-mv-static bx-mv-label __class_add__">\s*<a href="__link__" __attrs__>__icon_html__<span>__title__<\/span><\/a>\s*<\/li>/', $s);
-        $this->assertStringContainsString("'{member_url}'", self::read('install/sql/system.sql'), 'The item\'s link is the profile.');
+        $this->assertStringContainsString("'{member_url}'", BxTestSystemSql::read(), 'The item\'s link is the profile.');
     }
 
     public function testAvatarReplacesTheGlyph(): void

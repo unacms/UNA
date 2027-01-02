@@ -86,7 +86,7 @@ class BxDolInstallSiteConfig
 
         $this->_isAutologin = $isAutologin;
 
-        $this->_sSqlDb = BX_INSTALL_DIR . 'sql/system.sql';
+        $this->_sSqlDb = BX_INSTALL_DIR . 'sql/system/*.sql';
         $this->_sSqlMariaDb = BX_INSTALL_DIR . 'sql/mariadb.sql';
         $this->_sSqlAddon = BX_INSTALL_DIR . 'sql/addon.sql';
         $this->_sPatternHeader = BX_INSTALL_DIR . 'patterns/header.inc.php';
@@ -486,6 +486,10 @@ EOF;
 
     public function processConfigDataDb ($a)
     {
+        $aFiles = glob($this->_sSqlDb);
+        if (!$aFiles)
+            return [BX_INSTALL_ERR_GENERAL => _t('_sys_inst_msg_file_read_failed', 'install/sql/system/*.sql')];
+
         $aDbConf = array ('error_checking' => false);
         foreach ($this->_aConfig as $sKey => $r)
             if (isset($this->_aConfig[$sKey]['db_conf']))
@@ -523,9 +527,13 @@ EOF;
             $oDb->query("SET default_storage_engine = MYISAM");
         }
 
-        $mixedRes = $oDb->executeSQL($this->_sSqlDb);
-        if (true !== $mixedRes)
-            return $this->dbErrors2ErrorFields($mixedRes);
+        // Three-digit prefixes keep the order independent of the server locale.
+        sort($aFiles, SORT_STRING);
+        foreach ($aFiles as $sFile) {
+            $mixedRes = $oDb->executeSQL($sFile);
+            if (true !== $mixedRes)
+                return $this->dbErrors2ErrorFields($mixedRes);
+        }
 
         // UUID and VECTOR. MariaDB 11.7 and newer only. MySQL and older MariaDB cannot create these tables.
         if ($this->shouldRunMariaDbSql($oDb)) {

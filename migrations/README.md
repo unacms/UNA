@@ -45,11 +45,23 @@ A module without a `migrations/` folder installs and updates as before.
 
 A fresh install records every migration it ships with as `baseline` without running it.
 
+### Core installer order
+
+The numbered files in `install/sql/system/` run in ascending three-digit order on the same database
+connection. Each file owns its tables and their initial rows. Keep dependent queries after the
+tables and rows they read. Place generated ID assignments beside the inserts they use. A new
+group can take an unused number between existing groups. The installer runs the applicable
+MariaDB additions, site values and other install files afterward.
+
+The release fold treats the directory as one input named `system/system.sql` so it can compare
+against older releases containing `install/sql/system.sql`. A tree with both layouts is ambiguous.
+Changing the file layout alone requires no migration. A change to the installed values still does.
+
 ## When a PR needs one
 
 Add a migration when the PR changes what an installed site has in its database:
 
-- `install/sql/*.sql` and `modules/system/install/sql/*.sql`
+- `install/sql/*.sql`, `install/sql/system/*.sql` and `modules/system/install/sql/*.sql`
 - a module's `install.sql`, `enable.sql` or `enable-app.sql` (`modules/*/*/install/sql/`)
 - language strings: `modules/boonex/english/data/langs/system/en.xml` and a module's
   `install/langs/*.xml`

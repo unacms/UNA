@@ -46,8 +46,7 @@ class GuestFirstImpressionTest extends BxDolIntegrationTestCase
     public function testFreshInstallShowsTheSplashOnTheSite(): void
     {
         // install/ is gone once a site is installed: read the install SQL when it is there, else the installed value.
-        $sSql = BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql';
-        if (!is_file($sSql))
+        if (!BxTestSystemSql::available())
             $this->assertSame('on', getParam('sys_site_splash_enabled'));
         else
             $this->assertSame('on', $this->_installDefault('sys_site_splash_enabled'));
@@ -86,10 +85,10 @@ class GuestFirstImpressionTest extends BxDolIntegrationTestCase
         }
     }
 
-    /** An option's value as install/sql/system.sql sets it. */
+    /** An option's value as install/sql/system/ sets it. */
     private function _installDefault(string $sName): string
     {
-        $sSql = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertTrue((bool)preg_match("/\\(@iCategoryId, '" . preg_quote($sName, '/') . "', '[^']*', '((?:[^'\\\\]|\\\\.)*)'/s", $sSql, $aMatch), $sName);
 
         return stripcslashes($aMatch[1]);

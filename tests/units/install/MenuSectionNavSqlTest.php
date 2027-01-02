@@ -8,9 +8,7 @@ class MenuSectionNavSqlTest extends PHPUnit\Framework\TestCase
 {
     public function testFreshInstallHasTheSetting(): void
     {
-        $sSql = file_get_contents(__DIR__ . '/../../../install/sql/system.sql');
-        if($sSql === false)
-            self::fail('install/sql/system.sql is not readable.');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertStringContainsString("`section_nav` varchar(16) NOT NULL DEFAULT ''", $sSql);
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `section_nav`='sidebar' WHERE `object`='sys_con_submenu';", $sSql);
@@ -22,9 +20,7 @@ class MenuSectionNavSqlTest extends PHPUnit\Framework\TestCase
      */
     public function testFreshInstallOpensSettingsOnAList(): void
     {
-        $sSql = file_get_contents(__DIR__ . '/../../../install/sql/system.sql');
-        if($sSql === false)
-            self::fail('install/sql/system.sql is not readable.');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertStringContainsString("`section_nav_small` varchar(16) NOT NULL DEFAULT ''", $sSql);
         $this->assertStringContainsString("UPDATE `sys_objects_menu` SET `section_nav`='sidebar', `section_nav_small`='list' WHERE `object`='sys_account_settings_submenu';", $sSql);
@@ -47,7 +43,7 @@ class MenuSectionNavSqlTest extends PHPUnit\Framework\TestCase
     public function testFreshInstallMakesTheSettingsSections(): void
     {
         $sRoot = __DIR__ . '/../../../';
-        $sSystem = (string)file_get_contents($sRoot . 'install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
         $this->assertStringNotContainsString('`group_name`', $sSystem);
         $this->assertStringContainsString("('sys_account_settings', 'system', 'account-settings-section-account',", $sSystem);
         $this->assertStringContainsString("('sys_account_settings', 'system', 'account-settings-section-profile',", $sSystem);

@@ -12,7 +12,7 @@
 #       that never had one; --no-pack-for leaves a module out of that. Only modules listed in published.txt
 #       (repository root) get packs and release versions.
 #
-#       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
+#       The package's update channel (sys_upgrade_channel in install/sql/system/020-options.sql) is beta for a version
 #       with a suffix (-RC5, -B1, -A1), stable otherwise. Master installs on dev. A site keeps the channel its
 #       admin chose: only new installs start on these.
 #
@@ -87,10 +87,11 @@ previous_tree() {
 }
 
 # The update channel a new site starts on.
+channel_sql=install/sql/system/020-options.sql
 set_channel() {
-    perl -pi -e "s/('sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', ')[a-z]*'/\${1}$1'/" install/sql/system.sql
-    grep -q "'sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', '$1'" install/sql/system.sql \
-        || die "sys_upgrade_channel was not found in install/sql/system.sql"
+    perl -pi -e "s/('sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', ')[a-z]*'/\${1}$1'/" "$channel_sql"
+    grep -q "'sys_upgrade_channel', '_adm_stg_cpt_option_sys_upgrade_channel', '$1'" "$channel_sql" \
+        || die "sys_upgrade_channel was not found in $channel_sql"
 }
 
 set_version() {
@@ -147,7 +148,7 @@ prepare)
 
         python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
 
-        git add -A inc/version.inc.php install/index.php install/sql/system.sql modules migrations
+        git add -A inc/version.inc.php install/index.php "$channel_sql" modules migrations
         git commit -q -m "Release $version: version, module versions, module update packs"
     fi
 
@@ -179,7 +180,7 @@ promote)
         set_version
         set_channel stable
         python3 $here/packs.py system-finish --from "$from" --to "$version" --date "$date"
-        git add -A inc/version.inc.php install/index.php install/sql/system.sql migrations
+        git add -A inc/version.inc.php install/index.php "$channel_sql" migrations
         git commit -q -m "Release $version: $from as stable"
     fi
 
@@ -231,7 +232,7 @@ back-to-dev)
     python3 $here/packs.py versions --mode dev --orig-ref "$orig" --system-version "$(current_version)" \
         --published "$published" --write
     set_channel dev
-    git add -A modules install/sql/system.sql
+    git add -A modules "$channel_sql"
     git commit -q -m "Modules and the update channel back to DEV"
     ;;
 

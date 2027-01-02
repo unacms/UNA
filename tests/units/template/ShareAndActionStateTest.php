@@ -33,7 +33,7 @@ class ShareAndActionStateTest extends BxDolTestCase
 
     public function testTwitterIsX(): void
     {
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         $this->assertStringContainsString("'social-sharing-twitter', '_sys_menu_item_title_system_social_sharing_twitter', '_sys_menu_item_title_social_sharing_twitter', 'https://x.com/intent/post?url={url_encoded}', '', '_blank', 'brand-x',", $sSql);
 
         foreach (['_sys_menu_item_title_social_sharing_twitter', '_sys_menu_item_title_system_social_sharing_twitter'] as $sKey) {

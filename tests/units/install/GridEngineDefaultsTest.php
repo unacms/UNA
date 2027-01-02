@@ -11,7 +11,6 @@ class GridEngineDefaultsTest extends \PHPUnit\Framework\TestCase
      * The files that install grids: the core and the modules whose grids once stayed classic.
      */
     private const INSTALL = [
-        'install/sql/system.sql',
         'modules/boonex/dolphin_migration/install/sql/enable.sql',
         'modules/boonex/se_migration/install/sql/enable.sql',
         'modules/boonex/editor/install/sql/enable.sql',
@@ -34,11 +33,12 @@ class GridEngineDefaultsTest extends \PHPUnit\Framework\TestCase
 
     public function testANewSiteDrawsEveryGridWithAgGrid(): void
     {
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertMatchesRegularExpression("/CREATE TABLE IF NOT EXISTS `sys_objects_grid` \\([^;]*\\n  `engine` varchar\\(16\\) NOT NULL DEFAULT 'ag',/", $sSql);
 
         // No grid is set one by one, to AG Grid or back to the classic grid.
+        $this->assertDoesNotMatchRegularExpression("/SET `engine` = /", $sSql);
         foreach (self::INSTALL as $sPath)
             $this->assertDoesNotMatchRegularExpression("/SET `engine` = /", self::read($sPath), $sPath . ' sets a grid\'s engine.');
     }
@@ -64,7 +64,7 @@ class GridEngineDefaultsTest extends \PHPUnit\Framework\TestCase
         foreach ($aMoved as $sObject => $sFile)
             $this->assertTrue(str_starts_with($sObject, 'sys_studio_') || in_array($sObject, self::STUDIO_TOO), $sFile . ' moves ' . $sObject . ', which is not a Studio grid.');
 
-        preg_match_all("/^\\('(sys_studio_[a-z_]+)', '(?:Sql|Array)'/m", self::read('install/sql/system.sql'), $aGrids);
+        preg_match_all("/^\\('(sys_studio_[a-z_]+)', '(?:Sql|Array)'/m", BxTestSystemSql::read(), $aGrids);
         $this->assertNotEmpty($aGrids[1]);
         foreach (array_unique($aGrids[1]) as $sObject)
             $this->assertArrayHasKey($sObject, $aMoved, $sObject . ' is a Studio grid no migration moves.');

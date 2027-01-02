@@ -32,7 +32,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testTheSidebarAndItsMenuAreInstalled(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         $this->assertStringContainsString("('sys_apps_sidebar', '_sys_menu_title_apps_sidebar', '', 'sys_apps_sidebar', 'system', 30, 0, 1, 'BxTemplMenuAppsSidebar', '')", $sSystem);
         $this->assertStringContainsString("('sys_apps_menu', '_sys_menu_title_apps_menu', '', 'sys_apps_menu', 'system', 6, 0, 1, 'BxTemplMenuAppsMenu', '')", $sSystem);
@@ -59,7 +59,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testInstalledSitesGetTheSameFromTheMigration(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
         $sMigration = self::read('tests/fixtures/rc5/migrations/2026110900_apps_sidebar.sql');
 
         foreach (['sys_apps_sidebar', 'sys_apps_menu'] as $sSet) {
@@ -99,7 +99,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
 
     public function testTheSitesMenusAreLeftAsTheyAre(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         // the site menu and the member menu have no item that is there for the apps' sidebar
         $this->assertSame(['home', 'about', 'search', 'more-auto', 'login', 'create-account'], array_keys(self::items($sSystem, 'sys_site')));

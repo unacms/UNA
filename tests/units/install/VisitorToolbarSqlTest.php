@@ -21,7 +21,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     /** A new site gives visitors Visitor toolbar on both layouts. */
     public function testANewSiteGivesVisitorsVisitorToolbar(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         foreach (['standard', 'application'] as $sLayout)
             $this->assertStringContainsString("(@iCategoryId, 'sys_header_toolbar_" . $sLayout . "_visitor', '_adm_stg_cpt_option_sys_header_toolbar_" . $sLayout . "_visitor', 'visitor', 'select', 'member,visitor', '', '', 19),", $sSystem);
@@ -46,7 +46,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     /** Search with its icon; Sign in and Sign up without one are labelled buttons, Sign up the primary one; for guests only. */
     public function testVisitorToolbarIsInstalledWithItsItems(): void
     {
-        $sSystem = self::read('install/sql/system.sql');
+        $sSystem = BxTestSystemSql::read();
 
         $this->assertStringContainsString("('sys_toolbar_visitor', '_sys_menu_title_toolbar_visitor', '', 'sys_toolbar_visitor', 'system', 34, 0, 1, 'BxTemplMenuToolbar', '')", $sSystem);
         $this->assertStringContainsString("('sys_toolbar_visitor', 'system', '_sys_menu_set_title_toolbar_visitor', 0)", $sSystem);
@@ -96,7 +96,7 @@ class VisitorToolbarSqlTest extends \PHPUnit\Framework\TestCase
     public function testTheAppsGetItsItemsFromTheAppSql(): void
     {
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_toolbar_visitor' AND `module`='system' AND `name` IN ('search', 'login', 'create-account');", self::read('modules/system/install/sql/enable-app-menus.sql'));
-        $this->assertStringNotContainsString('active_api', implode("\n", preg_grep('/sys_toolbar_visitor/', explode("\n", self::read('install/sql/system.sql')))));
+        $this->assertStringNotContainsString('active_api', implode("\n", preg_grep('/sys_toolbar_visitor/', explode("\n", BxTestSystemSql::read()))));
 
         $s = self::read('tests/fixtures/rc5/migrations/2026120351_app_visitor_toolbar.sql');
         $this->assertStringContainsString('UNA-Migration-Scope: app', $s);

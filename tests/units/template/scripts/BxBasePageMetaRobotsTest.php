@@ -39,7 +39,7 @@ class BxBasePageMetaRobotsTest extends BxDolTestCase
 
     public function testSignInPagesAreNoindexAsInstalled(): void
     {
-        $sSql = file_get_contents(BX_DIRECTORY_PATH_ROOT . 'install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
         foreach (['sys_login', 'sys_create_account', 'sys_forgot_password'] as $sObject)
             $this->assertMatchesRegularExpression("/\\('" . $sObject . "',[^\\n]*'noindex'/", $sSql, $sObject);
     }

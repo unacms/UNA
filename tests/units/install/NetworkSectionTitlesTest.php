@@ -90,7 +90,7 @@ class NetworkSectionTitlesTest extends \PHPUnit\Framework\TestCase
 
     public function testInstallSqlKeepsInternalNamesAndWiresTheKeys(): void
     {
-        $sSql = self::read('install/sql/system.sql');
+        $sSql = BxTestSystemSql::read();
 
         $this->assertStringContainsString("('sys_con_submenu', '_sys_menu_title_con_submenu', '_sys_menu_title_public_con_submenu', 'sys_con_submenu',", $sSql);
         $this->assertStringContainsString("('sys_con_submenu', 'system', '_sys_menu_set_title_con_submenu',", $sSql);

@@ -25,6 +25,38 @@ require_once($sHeaderPath);
 // "Call to undefined function _t()". Load it up front, as api.php does.
 bx_import('BxDolLanguages');
 
+/** The installer directory can be removed after installation. Only tests with a database fallback use available(). */
+final class BxTestSystemSql
+{
+    private const DIR = BX_DIRECTORY_PATH_ROOT . 'install/sql/system';
+
+    public static function available(): bool
+    {
+        return is_dir(self::DIR);
+    }
+
+    public static function files(): array
+    {
+        $aFiles = glob(self::DIR . '/*.sql');
+        if (!$aFiles)
+            throw new RuntimeException('Missing system SQL files');
+        sort($aFiles, SORT_STRING);
+        return $aFiles;
+    }
+
+    public static function read(): string
+    {
+        $aSql = [];
+        foreach (self::files() as $sPath) {
+            $sSql = file_get_contents($sPath);
+            if ($sSql === false)
+                throw new RuntimeException("Cannot read $sPath");
+            $aSql[] = $sSql;
+        }
+        return str_replace("\r\n", "\n", implode("\n", $aSql));
+    }
+}
+
 class BxDolTestCase extends \PHPUnit\Framework\TestCase
 {
     /**

@@ -254,6 +254,13 @@ class Fold
     /** Statements of an install file, split the way BxDolDb::executeSQL() does. */
     public static function statements(string $sPath): array
     {
+        if (is_dir($sPath)) {
+            $aFiles = glob($sPath . '/*.sql');
+            if (!$aFiles)
+                throw new RuntimeException("Missing split SQL in $sPath");
+            sort($aFiles, SORT_STRING);
+            return array_merge(...array_map([self::class, 'statements'], $aFiles));
+        }
         $aResult = [];
         $sQuery = '';
         $sDelimiter = ';';
@@ -341,6 +348,12 @@ class Fold
     public static function files(string $sTree): array
     {
         $aResult = [];
+        // Keep one logical source across the split so old and new effects have the same label.
+        if (is_dir("$sTree/install/sql/system")) {
+            if (is_file("$sTree/install/sql/system.sql"))
+                throw new RuntimeException("Two system SQL sources");
+            $aResult['system/system.sql'] = ["$sTree/install/sql/system", 'migrations', 'install'];
+        }
         // addon.sql is what the installer runs after system.sql, with the site's own values in {markers}.
         foreach (['system.sql', 'addon.sql', 'sys-alerts-desc.sql'] as $s)
             if (is_file("$sTree/install/sql/$s"))
