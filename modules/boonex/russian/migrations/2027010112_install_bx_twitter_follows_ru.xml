@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Twitter Connect">
+    <string_add name="_bx_twitter_follow_client"><![CDATA[ID клиента OAuth 2.0 для импорта подписок]]></string_add>
+    <string_add name="_bx_twitter_follow_secret"><![CDATA[Секрет клиента OAuth 2.0 для импорта подписок]]></string_add>
+    <string_add name="_bx_twitter_follows"><![CDATA[Связи в X]]></string_add>
+    <string_add name="_bx_twitter_follow_about"><![CDATA[Подпишитесь на людей, которых вы читаете в X и которые разрешили находить их здесь. Изменятся только ваши подписки на этом сайте. За один раз можно импортировать до 100 аккаунтов.]]></string_add>
+    <string_add name="_bx_twitter_follow_start"><![CDATA[Импортировать подписки из X]]></string_add>
+    <string_add name="_bx_twitter_follow_more"><![CDATA[Импортировать следующую страницу]]></string_add>
+    <string_add name="_bx_twitter_follow_on"><![CDATA[Разрешить моим подписчикам в X находить мой профиль здесь]]></string_add>
+    <string_add name="_bx_twitter_follow_off"><![CDATA[Запретить поиск моего профиля через X]]></string_add>
+    <string_add name="_bx_twitter_follow_count"><![CDATA[Новых подписок на этом сайте: {0}]]></string_add>
+    <string_add name="_bx_twitter_follow_error"><![CDATA[Не удалось проверить привязанный аккаунт X или загрузить подписки. Попробуйте позже.]]></string_add>
+    <string_add name="_bx_twitter_follow_unavailable"><![CDATA[Для импорта нужен привязанный аккаунт X и поддержка импорта подписок на сайте.]]></string_add>
+</resources>

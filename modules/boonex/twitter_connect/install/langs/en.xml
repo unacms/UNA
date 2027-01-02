@@ -34,4 +34,15 @@
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Temporary password - <b>{password}</b></p>
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Change it after logging-in.</p>
 {email_footer}]]></string>
+	<string name="_bx_twitter_follow_about"><![CDATA[Follow people you already follow on X who have agreed to be found here. Only your follows on this site will change. You can import up to 100 accounts at a time.]]></string>
+	<string name="_bx_twitter_follow_client"><![CDATA[OAuth 2.0 client ID for importing follows]]></string>
+	<string name="_bx_twitter_follow_count"><![CDATA[New follows on this site: {0}]]></string>
+	<string name="_bx_twitter_follow_error"><![CDATA[Could not verify your linked X account or load your follows. Try again later.]]></string>
+	<string name="_bx_twitter_follow_more"><![CDATA[Import the next page]]></string>
+	<string name="_bx_twitter_follow_off"><![CDATA[Stop letting people find me through X]]></string>
+	<string name="_bx_twitter_follow_on"><![CDATA[Let people who follow me on X find my profile here]]></string>
+	<string name="_bx_twitter_follow_secret"><![CDATA[OAuth 2.0 client secret for importing follows]]></string>
+	<string name="_bx_twitter_follow_start"><![CDATA[Import follows from X]]></string>
+	<string name="_bx_twitter_follow_unavailable"><![CDATA[Import requires a linked X account and a site that supports importing follows.]]></string>
+	<string name="_bx_twitter_follows"><![CDATA[X connections]]></string>
 </resources>
