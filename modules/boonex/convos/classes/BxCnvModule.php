@@ -181,7 +181,12 @@ class BxCnvModule extends BxBaseModTextModule
     {
         $sTerm = bx_get('term');
 
-        $a = BxDolService::call('system', 'profiles_search', array($sTerm), 'TemplServiceProfiles');
+        $aParams = [];
+        if (getParam('bx_convos_suggest_friends_only') === 'on') {
+            $aParams['search_params'] = ['friends_only' => true];
+        }
+
+        $a = bx_srv('system', 'profiles_search', [$sTerm, $aParams], 'TemplServiceProfiles');
 
         header('Content-Type:text/javascript; charset=utf-8');
         echo(json_encode($a));

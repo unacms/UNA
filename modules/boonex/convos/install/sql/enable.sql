@@ -11,7 +11,8 @@ VALUES (@iTypeId, 'bx_convos', '_bx_cnv', 1);
 SET @iCategId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `check`, `check_error`, `extra`, `order`) VALUES
-('bx_convos_preview_messages_num', '3', @iCategId, '_bx_cnv_option_preview_messages_num', 'digit', '', '', '', 1);
+('bx_convos_preview_messages_num', '3', @iCategId, '_bx_cnv_option_preview_messages_num', 'digit', '', '', '', 1),
+('bx_convos_suggest_friends_only', '', @iCategId, '_bx_cnv_option_suggest_friends_only', 'checkbox', '', '', '', 2);
 
 -- PAGE: dash
 SET @iPBCellDashboard = 3;

@@ -144,4 +144,58 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
             return [(int)$a['folder_id'], (int)$a['read_comments']];
         }, $aRows);
     }
+
+    public function testRecipientSuggestionsCanBeLimitedToConfirmedFriends(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sTerm = 'Recipient' . bin2hex(random_bytes(6));
+        $iFriend = $this->addPerson($sTerm . ' Friend');
+        $iPending = $this->addPerson($sTerm . ' Pending');
+        $iOther = $this->addPerson($sTerm . ' Other');
+        $sOption = 'bx_convos_suggest_friends_only';
+        $sOriginal = getParam($sOption);
+
+        // AJAX uses the web response. A previous API request may have created the cached People module.
+        $oPeople = BxDolModule::getInstance('bx_persons');
+        $bApi = $this->bxGetProtected($oPeople, '_bIsApi', BxBaseModGeneralModule::class);
+
+        try {
+            $this->bxSetProtected($oPeople, '_bIsApi', false, BxBaseModGeneralModule::class);
+            $oDb->query("INSERT INTO `sys_profiles_conn_friends` (`initiator`, `content`, `mutual`, `added`)
+                VALUES (:author, :friend, 1, :now), (:author, :pending, 0, :now)", [
+                'author' => $this->_iAuthor, 'friend' => $iFriend, 'pending' => $iPending, 'now' => time(),
+            ]);
+            $oDb->cleanMemoryAll();
+
+            setParam($sOption, '');
+            $this->assertEqualsCanonicalizing([$iFriend, $iPending, $iOther], array_column($this->suggestions($sTerm), 'value'));
+            setParam($sOption, 'on');
+            $aMatches = $this->suggestions($sTerm);
+            $this->assertEquals([$iFriend], array_column($aMatches, 'value'));
+            $this->assertArrayHasKey('thumb', $aMatches[0]);
+            $this->assertSame([], $this->suggestions($sTerm . ' Other'));
+
+            // Other profile pickers still see the same results.
+            $aAll = bx_srv('system', 'profiles_search', [$sTerm], 'TemplServiceProfiles');
+            $this->assertEqualsCanonicalizing([$iFriend, $iPending, $iOther], array_column($aAll, 'value'));
+        } finally {
+            $this->bxSetProtected($oPeople, '_bIsApi', $bApi, BxBaseModGeneralModule::class);
+            setParam($sOption, $sOriginal);
+            $oDb->query("DELETE FROM `sys_profiles_conn_friends` WHERE `initiator` = :author", ['author' => $this->_iAuthor]);
+        }
+    }
+
+    private function suggestions(string $sTerm): array
+    {
+        $aGet = $_GET;
+        $_GET['term'] = $sTerm;
+        ob_start();
+        try {
+            BxDolModule::getInstance('bx_convos')->actionAjaxGetRecipients();
+            return json_decode(ob_get_contents(), true, 512, JSON_THROW_ON_ERROR);
+        } finally {
+            ob_end_clean();
+            $_GET = $aGet;
+        }
+    }
 }
