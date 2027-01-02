@@ -1,6 +1,9 @@
 SET @sName = 'bx_payment';
 
 
+-- METRICS
+DELETE FROM `sys_objects_metrics` WHERE `module` = @sName AND `object` IN ('una_orders_created_today', 'una_payments_registered_today');
+
 -- OPTIONS
 DELETE FROM `tot`, `toc`, `to` USING `sys_options_types` AS `tot` LEFT JOIN `sys_options_categories` AS `toc` ON `tot`.`id`=`toc`.`type_id` LEFT JOIN `sys_options` AS `to` ON `toc`.`id`=`to`.`category_id` WHERE `tot`.`name` = @sName;
 

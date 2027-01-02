@@ -16,6 +16,26 @@ class BxPaymentDb extends BxBaseModPaymentDb
         parent::__construct($oConfig);
     }
 
+    /** One pending row per checkout. A registration writes one row per cart item. */
+    public function getMetricCount($sObject, $iFrom, $iUntil)
+    {
+        switch ($sObject) {
+            case 'una_orders_created_today':
+                $sQuery = "SELECT COUNT(*) FROM `" . $this->_sPrefix . "transactions_pending`
+                    WHERE `date` >= :start AND `date` < :end";
+                break;
+            case 'una_payments_registered_today':
+                $sQuery = "SELECT COUNT(DISTINCT `pending_id`, `license`) FROM `" . $this->_sPrefix . "transactions`
+                    WHERE `date` >= :start AND `date` < :end AND `amount` > 0 AND `pending_id` > 0 AND `license` <> ''";
+                break;
+            default:
+                return null;
+        }
+
+        $mixedCount = $this->getOne($sQuery, ['start' => (int)$iFrom, 'end' => (int)$iUntil]);
+        return $mixedCount === false ? null : (int)$mixedCount;
+    }
+
     public function getModulesWithPayments()
     {
     	$sQuery = $this->prepare("SELECT `name` FROM `" . $this->_sPrefix . "modules`");

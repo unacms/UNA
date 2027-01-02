@@ -114,6 +114,8 @@
     <string name="_bx_payment_menu_item_title_sbs_request_cancelation"><![CDATA[Request cancellation]]></string>
     <string name="_bx_payment_menu_item_title_system_sbs_cancel"><![CDATA[Cancel Subscription]]></string>
     <string name="_bx_payment_menu_item_title_sbs_cancel"><![CDATA[Cancel subscription]]></string>
+    <string name="_bx_payment_metric_orders_created_today"><![CDATA[Orders created today]]></string>
+    <string name="_bx_payment_metric_payments_registered_today"><![CDATA[Payments registered today]]></string>
 
     <!-- GRIDS -->
     <string name="_bx_payment_grid_column_title_pdrs_caption"><![CDATA[Caption]]></string>

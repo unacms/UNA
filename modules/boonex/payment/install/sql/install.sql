@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS `bx_payment_transactions` (
   `license` varchar(16) NOT NULL default '',
   `date` int(11) NOT NULL default '0',
   `new` tinyint(1) NOT NULL default '1',
+  KEY `registration_date` (`date`, `pending_id`, `license`, `amount`),
   PRIMARY KEY(`id`)
 );
 
@@ -131,6 +132,7 @@ CREATE TABLE IF NOT EXISTS `bx_payment_transactions_pending` (
   `date` int(11) NOT NULL default '0',
   `authorized` tinyint(4) NOT NULL default '0',
   `processed` tinyint(4) NOT NULL default '0',
+  KEY `order_date` (`date`),
   PRIMARY KEY(`id`)
 );
 

@@ -1,6 +1,11 @@
 SET @sName = 'bx_payment';
 
 
+-- METRICS
+INSERT INTO `sys_objects_metrics` (`object`, `module`, `title`, `help`, `type`, `class_name`, `class_file`, `order`) VALUES
+('una_orders_created_today', 'bx_payment', '_bx_payment_metric_orders_created_today', 'Order records created today, including unfinished checkouts.', 'gauge', 'BxPaymentMetric', 'modules/boonex/payment/classes/BxPaymentMetric.php', 6),
+('una_payments_registered_today', 'bx_payment', '_bx_payment_metric_payments_registered_today', 'Positive payments registered today, counted once per order and license.', 'gauge', 'BxPaymentMetric', 'modules/boonex/payment/classes/BxPaymentMetric.php', 7);
+
 -- OPTIONS
 SET @iTypeOrder = (SELECT IFNULL(MAX(`order`), 0) FROM `sys_options_types` WHERE `group` = 'modules');
 INSERT INTO `sys_options_types`(`group`, `name`, `caption`, `icon`, `order`) VALUES 
