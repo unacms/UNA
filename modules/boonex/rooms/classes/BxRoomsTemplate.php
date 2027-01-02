@@ -17,7 +17,7 @@ class BxRoomsTemplate extends BxDolModuleTemplate
             $sImage = $oHost->hasImage() ? $oHost->getAvatar() : '';
             $aItems[] = $aForms + [
                 'id' => (int)$iId,
-                'join' => bx_html_attribute(_t('_bx_rooms_join', $sName)),
+                'join' => htmlspecialchars(_t('_bx_rooms_join', $sName), ENT_QUOTES, 'UTF-8'),
                 'name' => htmlspecialchars($sName, ENT_QUOTES, 'UTF-8'),
                 'bx_if:photo' => ['condition' => (bool)$sImage, 'content' => ['src' => bx_html_attribute($sImage)]],
                 'bx_if:initial' => ['condition' => !$sImage, 'content' => [

@@ -9,16 +9,21 @@ class BxRoomsDb extends BxDolModuleDb
     // A host's browser renews this lease only while connected.
     public const LEASE_SECONDS = 120;
 
-    public function reserve($iHost)
+    public function reserve($iHost, &$bCreated = null)
     {
         $iNow = time();
         $this->query("DELETE FROM `bx_rooms_listings` WHERE `expires` <= :now ORDER BY `expires` LIMIT 20", ['now' => $iNow]);
         $this->query("DELETE FROM `bx_rooms_listings` WHERE `host` = :host AND `expires` <= :now", ['host' => $iHost, 'now' => $iNow]);
-        $this->query("INSERT IGNORE INTO `bx_rooms_listings` (`host`, `room`, `expires`) VALUES (:host, :room, :expires)", [
+        $bCreated = (bool)$this->query("INSERT IGNORE INTO `bx_rooms_listings` (`host`, `room`, `expires`) VALUES (:host, :room, :expires)", [
             'host' => $iHost,
             'room' => bin2hex(random_bytes(32)),
             'expires' => $iNow + self::LEASE_SECONDS,
         ]);
+        if (!$bCreated) {
+            // Allow a returning host a full connection interval without publishing a pending room.
+            $this->query("UPDATE `bx_rooms_listings` SET `expires` = :expires WHERE `host` = :host AND `expires` > :now",
+                ['expires' => $iNow + self::LEASE_SECONDS, 'host' => $iHost, 'now' => $iNow]);
+        }
         return $this->getByHost($iHost);
     }
 

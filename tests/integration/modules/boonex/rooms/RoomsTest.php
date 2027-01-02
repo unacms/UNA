@@ -78,6 +78,37 @@ class RoomsTest extends BxDolIntegrationTestCase
         $this->assertFalse($oDb->publish($iHost, $iId));
     }
 
+    public function testRejoiningExtendsTheSameListingAndDisablingCallsDoesNotPreventLeaving(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iHost = bx_get_logged_profile_id();
+        $oDb = $this->oRooms->_oDb;
+        $aRoom = $this->reserve($iHost);
+        $iId = $aRoom['id'];
+        $this->assertTrue($oDb->publish($iHost, $iId));
+        BxDolDb::getInstance()->query('UPDATE `bx_rooms_listings` SET `expires` = :soon WHERE `id` = :id',
+            ['soon' => time() + 10, 'id' => $iId]);
+        $iNow = time();
+        $aAgain = $oDb->reserve($iHost, $bCreated);
+        $this->assertFalse($bCreated);
+        $this->assertSame($aRoom['room'], $aAgain['room']);
+        $this->assertGreaterThanOrEqual($iNow + BxRoomsDb::LEASE_SECONDS, (int)$aAgain['expires']);
+        $this->assertNotEmpty($oDb->getListed($iId));
+
+        $this->oConfig->CNF['ENABLE-JITSI'] = false;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = ['room_id' => $iId, 'csrf_token' => (string)BxDolForm::getCsrfToken(), 'unlist' => '1'];
+        ob_start();
+        try {
+            $this->oRooms->actionPresence();
+            $aResult = json_decode(ob_get_contents(), true, 512, JSON_THROW_ON_ERROR);
+        } finally {
+            ob_end_clean();
+        }
+        $this->assertTrue($aResult['ok']);
+        $this->assertEmpty($oDb->getByHost($iHost));
+    }
+
     public function testDirectoryRequiresMembershipPublicCallsAndConfiguredProvider(): void
     {
         $this->bxBecomeGuest();

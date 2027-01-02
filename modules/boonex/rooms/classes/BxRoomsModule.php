@@ -112,11 +112,14 @@ class BxRoomsModule extends BxDolModule
             return MsgBox(_t('_bx_rooms_closed'));
 
         $sPermission = $bStart ? BX_MSG_ACTION_CREATE_VC : BX_MSG_ACTION_JOIN_TALK_VC;
-        if ($oMessenger->_oConfig->isAllowedAction($sPermission, $iViewer, true) !== true)
-            return MsgBox(_t('_bx_rooms_closed'));
+        if ($oMessenger->_oConfig->isAllowedAction($sPermission, $iViewer, false) !== true) {
+            return MsgBox(_t('_sys_txt_access_denied'));
+        }
 
-        if ($bStart)
-            $aRoom = $this->_oDb->reserve($iViewer);
+        $bCreated = false;
+        if ($bStart) {
+            $aRoom = $this->_oDb->reserve($iViewer, $bCreated);
+        }
         if (!$aRoom)
             return MsgBox(_t('_bx_rooms_closed'));
 
@@ -125,8 +128,13 @@ class BxRoomsModule extends BxDolModule
             'avatar' => $oViewer->hasImage() ? $oViewer->getAvatar() : '',
             'color' => BxDolTemplate::getColorHex($iViewer),
         ]);
-        if (!$sToken)
-            return MsgBox(_t('_bx_rooms_closed'));
+        // Rejoining an existing room does not use another creation allowance.
+        if (!$sToken || ((!$bStart || $bCreated) && $oMessenger->_oConfig->isAllowedAction($sPermission, $iViewer, true) !== true)) {
+            if ($bCreated) {
+                $this->_oDb->unlist($iViewer, $aRoom['id']);
+            }
+            return MsgBox(_t($sToken ? '_sys_txt_access_denied' : '_bx_rooms_closed'));
+        }
 
         header('Cache-Control: private, no-store');
         $aSession = [
@@ -138,6 +146,7 @@ class BxRoomsModule extends BxDolModule
                 'url' => BX_DOL_URL_ROOT . $this->_oConfig->getBaseUri() . 'presence/',
                 'id' => (int)$aRoom['id'],
                 'csrf' => BxDolForm::getCsrfToken(),
+                'retry' => BxDolForm::getCsrfToken(),
                 'leave' => BxDolForm::getCsrfToken(),
                 'interval' => BxRoomsDb::LEASE_SECONDS * 1000 / 3,
             ];
@@ -148,16 +157,22 @@ class BxRoomsModule extends BxDolModule
 
     public function actionPresence()
     {
-        $bOk = $this->validPost() && ($oViewer = $this->viewer()) && ($oMessenger = $this->messenger())
-            && $oMessenger->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $oViewer->id(), false) === true;
+        $bOk = $this->validPost() && ($oViewer = $this->viewer());
         $iId = (int)bx_get('room_id', 'post');
-        if ($bOk && bx_get('unlist', 'post') === '1') {
-            $this->_oDb->unlist($oViewer->id(), $iId);
-            $bOk = false;
+        $bLeave = bx_get('unlist', 'post') === '1';
+        if ($bOk && $bLeave) {
+            // Removing one's own listing remains possible after calls are disabled.
+            $bOk = $this->_oDb->unlist($oViewer->id(), $iId);
+        } elseif ($bOk) {
+            $bOk = ($oMessenger = $this->messenger())
+                && $oMessenger->_oConfig->isAllowedAction(BX_MSG_ACTION_CREATE_VC, $oViewer->id(), false) === true
+                && $this->_oDb->publish($oViewer->id(), $iId);
         }
-        elseif ($bOk)
-            $bOk = $this->_oDb->publish($oViewer->id(), $iId);
         header('Cache-Control: private, no-store');
-        echoJson(['ok' => (bool)$bOk, 'csrf' => $bOk ? BxDolForm::getCsrfToken() : false]);
+        $aResult = ['ok' => (bool)$bOk, 'csrf' => $bOk && !$bLeave ? BxDolForm::getCsrfToken() : false];
+        if ($bOk && !$bLeave && bx_get('retry', 'post') === '1') {
+            $aResult['retry'] = BxDolForm::getCsrfToken();
+        }
+        echoJson($aResult);
     }
 }

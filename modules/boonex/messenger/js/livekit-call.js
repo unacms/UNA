@@ -54,22 +54,53 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             }
         };
 
-        const fLeaveRoom = () => {
+        const fLeaveRoom = async (bUnlist = true) => {
+            if (oApi._disposed)
+                return;
+
             oApi.dispose();
+            if (bUnlist && oPresence) {
+                // Wait for the directory change before returning to it. The lease covers lost connections.
+                const oRequest = fetch(oPresence.url, {
+                    method: 'POST', keepalive: true,
+                    body: new URLSearchParams({ room_id: oPresence.id, csrf_token: oPresence.leave, unlist: '1' })
+                }).catch(() => {});
+                await Promise.race([oRequest, new Promise(resolve => setTimeout(resolve, 2000))]);
+            }
             window.location.replace(oSession.back);
         };
 
-        const fRenew = () => {
+        const fRenew = (bRetry = false) => {
             if (oApi._disposed || !oPresence)
                 return;
 
-            $.post(oPresence.url, { room_id: oPresence.id, csrf_token: oPresence.csrf }, (oResult) => {
-                if (!oResult?.ok || oApi._disposed)
+            // A lost response may have consumed the first one-time form token.
+            $.ajax({
+                url: oPresence.url, method: 'POST', dataType: 'json', timeout: oPresence.interval / 2,
+                data: {
+                    room_id: oPresence.id, csrf_token: bRetry ? oPresence.retry : oPresence.csrf,
+                    retry: bRetry ? '1' : '0'
+                }
+            }).done((oResult) => {
+                if (oApi._disposed)
                     return;
+                if (!oResult?.ok) {
+                    bx_alert(oSession.error);
+                    return;
+                }
 
                 oPresence.csrf = oResult.csrf;
+                if (bRetry)
+                    oPresence.retry = oResult.retry;
                 iRenew = setTimeout(fRenew, oPresence.interval);
-            }, 'json');
+            }).fail(() => {
+                if (oApi._disposed)
+                    return;
+                if (bRetry)
+                    bx_alert(oSession.error);
+                else
+                    iRenew = setTimeout(() => fRenew(true), oPresence.interval / 4);
+            });
         };
 
         // The window closed some other way than Leave (its close button, a page of the site opened in its place): the
@@ -194,11 +225,11 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 if (oTile)
                     oTile.remove();
             })
-            .on(RoomEvent.Disconnected, () => {
+            .on(RoomEvent.Disconnected, (iReason) => {
                 if (oApi._disposed)
                     return;
                 if (oSession)
-                    fLeaveRoom();
+                    fLeaveRoom(iReason == null || iReason !== LivekitClient.DisconnectReason?.DUPLICATE_IDENTITY);
                 else
                     oApi.emit('videoConferenceLeft');
             });
@@ -224,10 +255,6 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                 case 'leave':
                     if (oSession) {
-                        if (oPresence)
-                            navigator.sendBeacon(oPresence.url, new URLSearchParams({
-                                room_id: oPresence.id, csrf_token: oPresence.leave, unlist: '1'
-                            }));
                         fLeaveRoom();
                         return;
                     }
