@@ -1792,6 +1792,7 @@ CREATE TABLE `sys_accounts` (
   `welcome_sent` tinyint(4) NOT NULL DEFAULT '0',
   `receive_updates` tinyint(4) NOT NULL DEFAULT '1',
   `receive_news` tinyint(4) NOT NULL DEFAULT '0',
+  `appear_offline` tinyint(1) unsigned NOT NULL DEFAULT '0',
   `password` varchar(40) NOT NULL,
   `password_changed` int(11) NOT NULL DEFAULT '0',
   `salt` varchar(10) NOT NULL,
@@ -4425,6 +4426,7 @@ INSERT INTO `sys_form_inputs` (`object`, `module`, `name`, `value`, `values`, `c
 ('sys_account', 'system', 'delete_confirm', '1', '', 0, 'checkbox', '_sys_form_login_input_caption_system_delete_confirm', '_sys_form_account_input_delete_confirm', '_sys_form_account_input_delete_confirm_info', 1, 0, 0, '', '', '', 'Avail', '', '_sys_form_account_input_delete_confirm_error', '', '', 0, 0),
 ('sys_account', 'system', 'receive_updates', '1', '', 1, 'switcher', '_sys_form_login_input_caption_system_receive_updates', '_sys_form_account_input_receive_updates', '', 0, 0, 0, '', '', '', '', '', '', 'Int', '', 0, 0),
 ('sys_account', 'system', 'receive_news', '1', '', 0, 'switcher', '_sys_form_login_input_caption_system_receive_news', '_sys_form_account_input_receive_news', '', 0, 0, 0, '', '', '', '', '', '', 'Int', '', 1, 0),
+('sys_account', 'system', 'appear_offline', '1', '', 0, 'switcher', '_sys_form_account_input_appear_offline', '_sys_form_account_input_appear_offline', '', 0, 0, 0, '', '', '', '', '', '', 'Int', '', 1, 0),
 ('sys_account', 'system', 'agreement', '', '', 0, 'custom', '_sys_form_login_input_caption_system_agreement', '_sys_form_account_input_agreement', '', 0, 0, 0, '', '', '', '', '', '', '', '', 1, 0),
 
 ('sys_profile', 'system', 'cfw_value', '', '#!sys_content_filter', 0, 'checkbox_set', '_sys_form_profile_input_sys_cfw_value', '_sys_form_profile_input_cfw_value', '', 0, 0, 0, '', '', '', '', '', '', 'Set', '', 1, 0),
@@ -4612,7 +4614,8 @@ INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `visible_fo
 ('sys_account_settings_del_account', 'do_submit', 2147483647, 1, 3),
 
 ('sys_account_settings_info', 'name', 2147483647, 1, 1),
-('sys_account_settings_info', 'do_submit', 2147483647, 1, 2),
+('sys_account_settings_info', 'appear_offline', 2147483647, 1, 2),
+('sys_account_settings_info', 'do_submit', 2147483647, 1, 3),
 
 ('sys_profile_cf_set', 'cfw_value', 2147483647, 1, 1),
 ('sys_profile_cf_set', 'do_submit', 2147483647, 1, 2),

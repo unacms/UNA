@@ -150,7 +150,7 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
                 $this->aCurrent['rss']['link'] = 'modules/?r=persons/rss/' . $sMode;
                 $this->aCurrent['title'] = _t('_bx_persons_page_title_browse_online');
                 $this->aCurrent['restriction']['online']['value'] = time() - 60 * (int)getParam('sys_account_online_time');
-                $this->aCurrent['restriction_sql'] = ' AND `sys_accounts`.`profile_id`=`sys_profiles`.`id`';
+                $this->aCurrent['restriction_sql'] = BxDolProfileQuery::getInstance()->getOnlineRestriction();
                 $this->aCurrent['join']['session'] = array(
                     'type' => 'INNER',
                     'table' => 'sys_sessions',

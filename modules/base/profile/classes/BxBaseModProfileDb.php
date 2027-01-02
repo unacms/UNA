@@ -245,7 +245,7 @@ class BxBaseModProfileDb extends BxBaseModGeneralDb
             	INNER JOIN `sys_sessions` AS `ts` ON `tp`.`account_id`=`ts`.`user_id` 
                 ";
 
-            $sWhereClause .= " AND `ta`.`profile_id`=`tp`.`id` AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * :online_time)";
+            $sWhereClause .= " AND `ta`.`profile_id`=`tp`.`id` AND `ta`.`appear_offline` = 0 AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * :online_time)";
 
             unset($aParams['search_params']['online']);
         }

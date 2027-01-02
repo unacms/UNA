@@ -156,7 +156,7 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
         	INNER JOIN `sys_sessions` AS `ts` ON `ta`.`id`=`ts`.`user_id` 
         	WHERE 
         		`ta`.`id` = ? AND 
-        		`ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?) 
+                `ta`.`appear_offline` = 0 AND `ts`.`date` > (UNIX_TIMESTAMP() - 60 * ?)
         	LIMIT 1", $iId, (int)getParam('sys_account_online_time'));
         return (int)$this->getOne($sSql) > 0;
     }
