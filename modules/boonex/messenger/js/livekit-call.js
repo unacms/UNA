@@ -15,6 +15,10 @@
  */
 window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
     start: function (oOptions) {
+        // A directory room has its own membership and no conversation, messages or ringing.
+        const oSession = oOptions.room_session;
+        const oPresence = oSession?.presence;
+        let iRenew;
         const oGrid = document.getElementById('bx-messenger-jitsi');
         if (!oGrid || typeof LivekitClient === 'undefined')
             return;
@@ -44,9 +48,28 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             },
             dispose: function () {
                 this._disposed = true;
+                clearTimeout(iRenew);
                 oObserver.disconnect();
                 oRoom.disconnect();
             }
+        };
+
+        const fLeaveRoom = () => {
+            oApi.dispose();
+            window.location.replace(oSession.back);
+        };
+
+        const fRenew = () => {
+            if (oApi._disposed || !oPresence)
+                return;
+
+            $.post(oPresence.url, { room_id: oPresence.id, csrf_token: oPresence.csrf }, (oResult) => {
+                if (!oResult?.ok || oApi._disposed)
+                    return;
+
+                oPresence.csrf = oResult.csrf;
+                iRenew = setTimeout(fRenew, oPresence.interval);
+            }, 'json');
         };
 
         // The window closed some other way than Leave (its close button, a page of the site opened in its place): the
@@ -139,7 +162,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 fUpdateVideo(oParticipant);
         };
 
-        const fStopSound = () => typeof oMessenger !== 'undefined' && typeof oMessenger.stopActiveSound === 'function' && oMessenger.stopActiveSound();
+        const fStopSound = () => !oSession && typeof oMessenger !== 'undefined' && typeof oMessenger.stopActiveSound === 'function' && oMessenger.stopActiveSound();
 
         // The call didn't start (refused, or no answer): the window closes, and there is no call to leave. The
         // messenger has already left the call it could not give a token for.
@@ -172,7 +195,11 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     oTile.remove();
             })
             .on(RoomEvent.Disconnected, () => {
-                if (!oApi._disposed)
+                if (oApi._disposed)
+                    return;
+                if (oSession)
+                    fLeaveRoom();
+                else
                     oApi.emit('videoConferenceLeft');
             });
 
@@ -196,6 +223,14 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     break;
 
                 case 'leave':
+                    if (oSession) {
+                        if (oPresence)
+                            navigator.sendBeacon(oPresence.url, new URLSearchParams({
+                                room_id: oPresence.id, csrf_token: oPresence.leave, unlist: '1'
+                            }));
+                        fLeaveRoom();
+                        return;
+                    }
                     oApi._inCall = false; // closeJitsi leaves the call
                     oMessenger.onJitsiClose(oButton, oOptions.lot, oApi._identity, oApi._callId);
                     break;
@@ -205,12 +240,12 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
         // First the call (a new one, or the one in progress), then its room: each call has a room of its own, and the
         // token the messenger gives with the call opens that room only.
         bx_loading('bx-messenger-jitsi', true);
-        $.get('modules/?r=messenger/create_jitsi_video_conference/', { lot_id: oOptions.lot }, (oData) => {
+        const fConnect = (oData) => {
             const { jot_id, opened, code, message, url, token } = oData;
 
             // Closed while the call was starting: the member leaves it at once.
             if (oApi._disposed) {
-                if (+code !== 1)
+                if (!oSession && +code !== 1)
                     oMessenger.onJitsiClose(null, oOptions.lot, oData.identity, oData.call);
                 return;
             }
@@ -224,7 +259,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
             oApi._participantsNumber = oData.parts;
             oApi._identity = oData.identity || '';
             oApi._callId = +oData.call || 0;
-            oApi._inCall = true;
+            oApi._inCall = !oSession;
             if (Array.isArray(opened))
                 oMessenger.updateJots(opened, 'vc');
 
@@ -240,6 +275,14 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     fTile(oRoom.localParticipant);
                     // Those in the call already, also without a camera or microphone on.
                     oRoom.remoteParticipants.forEach((oParticipant) => fTile(oParticipant));
+
+                    // Directory visitors choose when to share devices.
+                    if (oSession) {
+                        fSetLabel(oArea.querySelector('[data-lk-action="mic"]'), false);
+                        fSetLabel(oArea.querySelector('[data-lk-action="camera"]'), false);
+                        fRenew();
+                        return;
+                    }
 
                     // A missing camera or microphone, or a refused permission, leaves the call without it.
                     await oRoom.localParticipant.setMicrophoneEnabled(true).catch(() => {});
@@ -259,13 +302,27 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                     if (oApi._disposed)
                         return;
 
+                    if (oSession) {
+                        bx_loading('bx-messenger-jitsi', false);
+                        oApi.dispose();
+                        oGrid.textContent = oSession.error;
+                        return;
+                    }
+
                     // The member is in the call on the site's side: leaving it ends a call nobody else is in.
                     bx_loading('bx-messenger-jitsi', false);
                     bx_alert(_t('_bx_messenger_jisti_connection_error'));
                     oApi.dispose();
                     oMessenger.onJitsiClose(oGrid, oOptions.lot, oApi._identity, oApi._callId);
                 });
-        }, 'json')
+        };
+
+        if (oSession) {
+            fConnect(oSession);
+            return;
+        }
+
+        $.get('modules/?r=messenger/create_jitsi_video_conference/', { lot_id: oOptions.lot }, fConnect, 'json')
             .fail(() => {
                 if (!oApi._disposed)
                     fFailed();

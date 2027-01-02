@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_rooms"><![CDATA[Rooms]]></string_add>
+    <string_add name="_bx_rooms_general"><![CDATA[General]]></string_add>
+    <string_add name="_bx_rooms_limit"><![CDATA[Rooms per page]]></string_add>
+    <string_add name="_bx_rooms_home_limit"><![CDATA[Rooms on the homepage]]></string_add>
+    <string_add name="_bx_rooms_create"><![CDATA[Create room]]></string_add>
+    <string_add name="_bx_rooms_all"><![CDATA[All rooms]]></string_add>
+    <string_add name="_bx_rooms_empty"><![CDATA[No rooms are open yet.]]></string_add>
+    <string_add name="_bx_rooms_notice"><![CDATA[Members who can contact you can see and join your room.]]></string_add>
+    <string_add name="_bx_rooms_join"><![CDATA[Join {0}’s room]]></string_add>
+    <string_add name="_bx_rooms_closed"><![CDATA[This room is unavailable.]]></string_add>
+    <string_add name="_bx_rooms_unlist"><![CDATA[Remove my room from the list]]></string_add>
+    <string_add name="_bx_rooms_next"><![CDATA[More rooms]]></string_add>
+    <string_add name="_bx_rooms_back"><![CDATA[Back to rooms]]></string_add>
+    <string_add name="_bx_rooms_configuration"><![CDATA[In Messenger, enable LiveKit calls and turn off the restriction to private chats.]]></string_add>
+    <string_add name="_bx_rooms_resume"><![CDATA[Rejoin my room]]></string_add>
+</resources>

@@ -2466,7 +2466,10 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
         // The window comes in an AJAX popup, so it loads its own scripts and styles.
         return $this->parseHtmlByName('livekit_video_form.html', array(
             'id' => (int)$iLotId,
-            'title' => bx_html_attribute(strmaxtextlen($sTitle)),
+            'bx_if:show_title' => [
+                'condition' => (bool)$iLotId,
+                'content' => ['title' => bx_html_attribute(strmaxtextlen($sTitle))],
+            ],
             'css_link' => $this->getCssUrlWithRevision('livekit-call.css'),
             'lib_link' => BX_DOL_URL_PLUGINS_PUBLIC . 'livekit-client/livekit-client.umd.js',
             'call_link' => $this->getJsUrlWithRevision('livekit-call.js'),
@@ -2474,7 +2477,8 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
                 'lot' => (int)$iLotId,
                 'audio_only' => !empty($aOptions['audio_only']),
                 'chat_sync' => false,
-            )),
+                'room_session' => !$iLotId ? ($aOptions['room_session'] ?? null) : null,
+            ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
         ));
     }
 
