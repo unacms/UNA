@@ -4301,6 +4301,12 @@
     <string name="_sys_menu_item_title_account_settings_email"><![CDATA[Email]]></string>
     <string name="_sys_menu_item_title_account_settings_info"><![CDATA[Аккаунт]]></string>
     <string name="_sys_menu_item_title_account_settings_privacy"><![CDATA[Приватность]]></string>
+    <string name="_sys_block_profile"><![CDATA[Заблокировать профиль]]></string>
+    <string name="_sys_block_profile_confirm"><![CDATA[Заблокировать профиль {0}? Запросы в друзья, дружба и подписки в обоих направлениях будут удалены. Разблокировка их не восстановит.]]></string>
+    <string name="_sys_unblock_profile"><![CDATA[Разблокировать профиль]]></string>
+    <string name="_sys_blocked_profile_removed"><![CDATA[Недоступный профиль]]></string>
+    <string name="_sys_blocked_profiles"><![CDATA[Заблокированные профили]]></string>
+    <string name="_sys_blocked_profiles_more"><![CDATA[Другие заблокированные профили]]></string>
     <string name="_sys_menu_item_title_account_settings_pwd"><![CDATA[Пароль]]></string>
     <string name="_sys_menu_item_title_account_settings_connectors"><![CDATA[Подключения]]></string>
     <string name="_sys_menu_item_title_account_settings_section_account"><![CDATA[Аккаунт]]></string>

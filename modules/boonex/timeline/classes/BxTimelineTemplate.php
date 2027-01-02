@@ -1223,10 +1223,16 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $iEventId = (int)$aEvent[$CNF['FIELD_ID']];
         $iViewerId = isset($aBrowseParams['viewer_id']) ? (int)$aBrowseParams['viewer_id'] : bx_get_logged_profile_id();
 
-        $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId);
+        if ($this->getModule()->isEventHiddenForViewer($aEvent, $iViewerId))
+            return '';
+
+        $sMemoryCacheItemsKey = (int)$iViewerId . ':' . sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId);
         if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItems)) {
             if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItemsData))
                 $aEvent = self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey];
+
+            if ($this->getModule()->isEventHiddenForViewer($aEvent, $iViewerId))
+                return '';
 
             return self::$_aMemoryCacheItems[$sMemoryCacheItemsKey];
         }
@@ -1257,6 +1263,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         if(isset($aResult['owner_id']))
             $aEvent['owner_id'] = $aResult['owner_id'];
+
+        if ($this->getModule()->isEventHiddenForViewer($aResult, $iViewerId))
+            return '';
 
         $aEvent['object_owner_id'] = $aResult['object_owner_id'];
         $aEvent['icon'] = !empty($aResult['icon']) ? $aResult['icon'] : '';
@@ -2617,10 +2626,13 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     protected function _getPostApi(&$aEvent, $aParams = [])
     {
+        if ($this->getModule()->isEventHiddenForViewer($aEvent, $aParams['viewer_id'] ?? bx_get_logged_profile_id()))
+            return [];
+
         $oModule = $this->getModule();
         $bViewItem = isset($aParams['view']) && $aParams['view'] == BX_TIMELINE_VIEW_ITEM;
 
-        $iAuthorId = (int)$aEvent['object_owner_id'];
+        $iAuthorId = (int)($aEvent['object_owner_id'] ?? 0);
         $oAuthor = BxDolProfile::getInstance($iAuthorId);
 
         $aEvent = array_merge($aEvent, [
@@ -3990,6 +4002,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 }
 
                 if(empty($aReposted) || !is_array($aReposted))
+                    return [];
+
+                if ($oModule->isEventHiddenForViewer($aReposted, $aBrowseParams['viewer_id'] ?? bx_get_logged_profile_id()))
                     return [];
 
                 $aEventReposted['content'] = $aReposted['content'];

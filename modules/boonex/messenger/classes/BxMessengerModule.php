@@ -566,6 +566,17 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         // prepare participants list
         $aParticipants = $this->getParticipantsList($aParticipants, $iSender !== $this->_iProfileId);
+        if ((int)$iType === BX_IM_TYPE_PRIVATE) {
+            $aTargets = $aParticipants;
+            if ($iLotId)
+                $aTargets = array_merge($aTargets, $aPartList ?? $this->_oDb->getParticipantsList($iLotId, true, $iSender));
+            if ($iRecipient)
+                $aTargets[] = $iRecipient;
+            foreach ($aTargets as $iTarget)
+                if (BxDolProfile::isBlockedBy((int)$iSender, (int)$iTarget, true))
+                    return _t('_bx_messenger_contact_privacy_not_allowed');
+        }
+
         if (!$iLotId && empty($aParticipants) && $iType === BX_IM_TYPE_PRIVATE)
             return _t('_bx_messenger_save_part_failed');
 
@@ -1588,13 +1599,35 @@ class BxMessengerModule extends BxBaseModGeneralModule
         echoJson($aResult);
     }
 
-    /**
-     * Updats participants list (occurs when create new lost with specified participants or update already existed list)
-     * @return string with json
-     */
+    protected function hasBlockedParticipant($iLotId, $aLot = null, $aParticipants = null)
+    {
+        $iViewer = (int)$this->_iProfileId;
+        if (!$iViewer)
+            return false;
+
+        $aBlocks = BxDolProfileQuery::getInstance()->getBlockList($iViewer);
+        if (!$aBlocks['incoming'] && !$aBlocks['outgoing'])
+            return false;
+
+        if ($iLotId) {
+            $aLot = $aLot ?? $this->_oDb->getLotInfoById($iLotId);
+            if ((int)($aLot[$this->_oConfig->CNF['FIELD_TYPE']] ?? 0) !== BX_IM_TYPE_PRIVATE)
+                return false;
+        }
+
+        $aParticipants = $aParticipants ?? $this->_oDb->getParticipantsList($iLotId, true, $iViewer);
+        foreach ((array)$aParticipants as $iParticipant)
+            if (BxDolProfile::isBlockedBy($iViewer, (int)$iParticipant, true))
+                return true;
+
+        return false;
+    }
 
     public function saveParticipantsList($aParticipants, $iLotId = 0, $bIsBlock = 0)
     {
+        if ($this->hasBlockedParticipant($iLotId, null, $aParticipants))
+            return ['code' => 1, 'message' => _t('_bx_messenger_contact_privacy_not_allowed')];
+
         $iLotIdOr = $iLotId;
 
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
@@ -1761,6 +1794,11 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $bIsParticipant = $this->_oDb->isParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $this->_iProfileId);
         $aLotInfo = $this->_oDb->getLotInfoById($aJotInfo[$CNF['FIELD_MESSAGE_FK']]);
+        if ($this->hasBlockedParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $aLotInfo)) {
+            echoJson($aResult);
+            return;
+        }
+
         if (!$bIsParticipant) {
             if ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
                 return echoJson(array('code' => 1, 'msg' => _t('_bx_messenger_not_participant')));
@@ -1791,8 +1829,11 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $bIsParticipant = $this->_oDb->isParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $this->_iProfileId);
         $aLotInfo = $this->_oDb->getLotInfoById($aJotInfo[$CNF['FIELD_MESSAGE_FK']]);
-        if (!$bIsParticipant && $sAction == BX_JOT_REACTION_ADD && $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
-            return echoJson($aResult);
+        if ($this->hasBlockedParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $aLotInfo)
+            || (!$bIsParticipant && $sAction == BX_JOT_REACTION_ADD && $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)) {
+            echoJson($aResult);
+            return;
+        }
 
         if ($this->_oDb->updateReaction($iJotId, $this->_iProfileId, $sEmoji, $sAction)) {
             $this->onReactJot(
@@ -1863,6 +1904,11 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $sMessageData = bx_get('message');
         if (!($aJotInfo = $this->_oDb->getJotById($iJotId)))
             return echoJson($aResult);
+
+        if ($this->hasBlockedParticipant($aJotInfo[$this->_oConfig->CNF['FIELD_MESSAGE_FK']])) {
+            echoJson($aResult);
+            return;
+        }
 
         $sMessage = $this->prepareMessageToDb($sMessageData);
         $mixedResult = $this->_oDb->isAllowedToEditJot($iJotId, $this->_iProfileId);
@@ -2796,6 +2842,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
     public function onCheckContact($iSender, $iRecipient)
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if (BxDolProfile::isBlockedBy((int)$iSender, (int)$iRecipient, true))
+            return false;
 
         $oSenderProfile = BxDolProfile::getInstance($iSender);
         $oRecipientProfile = BxDolProfile::getInstance($iRecipient);
@@ -3916,6 +3965,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $sError = _t('_bx_messenger_jitsi_err_can_join_conference');
         } elseif (empty($aLotInfo)) {
             $sError = _t('_bx_messenger_not_found');
+        } elseif ($this->hasBlockedParticipant($iLotId, $aLotInfo)) {
+            $sError = _t('_bx_messenger_contact_privacy_not_allowed');
         } elseif ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)) {
             $sError = _t('_bx_messenger_jitsi_err_can_join_conference');
         }
@@ -4079,6 +4130,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
     public function getCallAccess($iLotId, $iExpectedCall = 0)
     {
         $iLotId = (int) $iLotId;
+        if ($this->hasBlockedParticipant($iLotId))
+            return false;
+
         $iExpectedCall = (int) $iExpectedCall;
         $oProfile = BxDolProfile::getInstance($this->_iProfileId);
         $aJVC = $this->_oDb->getJVC($iLotId);
@@ -4168,7 +4222,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
-        if (empty($aLotInfo))
+        if (empty($aLotInfo) || $this->hasBlockedParticipant($iLotId, $aLotInfo))
             return $aResult;
 
         $aCall = $this->_oDb->getActiveJVCItem($iLotId);

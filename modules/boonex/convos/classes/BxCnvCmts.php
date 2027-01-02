@@ -67,6 +67,16 @@ class BxCnvCmts extends BxTemplCmts
         return true;
     }
 
+    public function isPostAllowed($isPerformAction = false)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        foreach ($this->_oModule->_oDb->getCollaborators((int)$this->getId()) as $iParticipant => $iRead)
+            if (BxDolProfile::isBlockedBy($iViewer, (int)$iParticipant, true))
+                return false;
+
+        return parent::isPostAllowed($isPerformAction);
+    }
+
     public function isRemoveAllowed ($aCmt, $isPerformAction = false)
     {
         if (isAdmin())

@@ -2438,8 +2438,20 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return isset($aParams['return_data_type']) && $aParams['return_data_type'] == 'array' ? $mixedEvent : $sPost;
     }
 
+    public function isEventHiddenForViewer($aEvent, $iViewer)
+    {
+        $iViewer = (int)$iViewer;
+        $iAuthor = abs((int)($aEvent['object_owner_id'] ?? 0));
+        $iSource = is_array($aEvent['content'] ?? null) ? abs((int)($aEvent['content']['owner_id'] ?? 0)) : 0;
+        return (BxDolProfile::isBlockedBy($iViewer, $iAuthor) || BxDolProfile::isBlockedBy($iViewer, $iSource))
+            && !$this->isModeratorForProfile($iViewer);
+    }
+
     public function serviceGetTimelineRepostAllowedView($aEvent)
     {
+        if ($this->isEventHiddenForViewer($aEvent, bx_get_logged_profile_id()))
+            return _t('_sys_txt_access_denied');
+
         return isset($aEvent['content']['allowed_view']) ? $aEvent['content']['allowed_view'] : CHECK_ACTION_RESULT_ALLOWED;
     }
 
@@ -4822,6 +4834,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     public function isAllowedView($aEvent, $bPerform = false)
     {
         $CNF = $this->_oConfig->CNF;
+
+        if ($this->isEventHiddenForViewer($aEvent, bx_get_logged_profile_id()))
+            return false;
 
         if((int)$aEvent[$CNF['FIELD_OWNER_ID']] == 0)
             return true;

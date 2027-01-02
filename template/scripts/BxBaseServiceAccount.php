@@ -477,6 +477,69 @@ class BxBaseServiceAccount extends BxDol
         return (bool)bx_srv($sModule, 'is_privacy_form_available');
     }
 
+    public function serviceProfileBlocks()
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer || bx_is_api())
+            return false;
+
+        $sUrl = BxDolPermalinks::getInstance()->permalink('page.php?i=account-settings-info');
+        $sError = '';
+        $iTarget = (int)bx_get('block_profile', 'get');
+        if (isset($_POST['profile_block_action']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $sAction = $_POST['profile_block_action'];
+            $sToken = $_POST['block_token'] ?? null;
+            $iTarget = filter_var($_POST['block_target'] ?? null, FILTER_VALIDATE_INT);
+            if (filter_var($_POST['block_viewer'] ?? null, FILTER_VALIDATE_INT) !== $iViewer
+                || !in_array($sAction, ['block', 'unblock'], true)
+                || !is_string($sToken) || !BxDolForm::isCsrfTokenValid($sToken)
+                || !$iTarget || !BxDolProfile::setBlock($iTarget, $sAction === 'block'))
+                $sError = _t('_sys_txt_access_denied');
+            $iTarget = 0;
+        }
+
+        $aBlocks = BxDolProfileQuery::getInstance()->getBlockList($iViewer)['outgoing'];
+        $aItems = [];
+        if ($iTarget > 0 && !isset($aBlocks[$iTarget])) {
+            $oProfile = BxDolProfile::getInstance($iTarget);
+            if ($oProfile && $oProfile->canBeBlocked())
+                $aItems[] = ['target' => $iTarget, 'action' => 'block', 'label' => _t('_sys_block_profile'),
+                    'name' => _t('_sys_block_profile_confirm', htmlspecialchars_adv($oProfile->getDisplayName()))];
+        }
+
+        $iLimit = 20;
+        $iStart = max(0, (int)bx_get('block_start', 'get'));
+        if ($iStart >= count($aBlocks))
+            $iStart = 0;
+        if (isset($aBlocks[$iTarget])) {
+            unset($aBlocks[$iTarget]);
+            $aBlocks = [$iTarget => true] + $aBlocks;
+        }
+        foreach (array_slice($aBlocks, $iStart, $iLimit, true) as $iId => $bBlocked) {
+            $oProfile = BxDolProfile::getInstance($iId);
+            $aItems[] = ['target' => $iId, 'action' => 'unblock', 'label' => _t('_sys_unblock_profile'),
+                'name' => $oProfile && $oProfile->checkAllowedProfileView() === CHECK_ACTION_RESULT_ALLOWED
+                    ? htmlspecialchars_adv($oProfile->getDisplayName()) : _t('_sys_blocked_profile_removed')];
+        }
+
+        if (!$aItems && !$sError)
+            return false;
+
+        $aForm = ['viewer' => $iViewer, 'token' => bx_html_attribute(BxDolForm::getCsrfToken() ?: ''), 'url' => bx_html_attribute($sUrl)];
+        return BxDolTemplate::getInstance()->parseHtmlByName('profile_blocks.html', [
+            'bx_if:error' => ['condition' => $sError !== '', 'content' => ['error' => $sError]],
+            'bx_repeat:profiles' => array_map(static fn($aItem) => $aForm + $aItem, $aItems),
+            'bx_if:previous' => [
+                'condition' => $iStart > 0,
+                'content' => ['prev' => bx_html_attribute(bx_append_url_params($sUrl, ['block_start' => max(0, $iStart - $iLimit)]))]
+            ],
+            'bx_if:more' => [
+                'condition' => count($aBlocks) > $iStart + $iLimit,
+                'content' => ['next' => bx_html_attribute(bx_append_url_params($sUrl, ['block_start' => $iStart + $iLimit]))]
+            ]
+        ]);
+    }
+
     /**
      * Whether account settings show Connectors (menu item visibility), @see BxDolApiTokens::isAvailable
      */

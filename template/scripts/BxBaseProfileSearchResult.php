@@ -73,6 +73,16 @@ class BxBaseProfileSearchResult extends BxTemplSearchResult
             'ident' => 'id'
         ];
 
+        $iViewer = (int)bx_get_logged_profile_id();
+        if ($iViewer) {
+            $aBlocks = BxDolProfileQuery::getInstance()->getBlockList($iViewer);
+            $aHidden = $aBlocks['outgoing'] + (isAdmin() ? [] : $aBlocks['incoming']);
+            if ($aHidden)
+                $this->aCurrent['restriction']['blockedProfiles'] = [
+                    'value' => array_keys($aHidden), 'field' => 'id', 'operator' => 'not in', 'table' => 'sys_profiles'
+                ];
+        }
+
         if(!empty($this->_aParams['start']))
             $this->aCurrent['paginate']['forceStart'] = (int)$this->_aParams['start'];
         if(!empty($this->_aParams['per_page']))

@@ -104,7 +104,8 @@ class BxDolCmtsReviews extends BxTemplCmts
         if($iUsrId == $iRvwAthrId && !$this->_bRaReplyAllowed)
             return false;
 
-        return parent::isPostAllowed($isPerformAction);
+        // Replies do not use the one-review-per-author restriction.
+        return $this->isReplyContactAllowed($mixedCmt) && parent::isPostAllowed($isPerformAction);
     }
 
     /**

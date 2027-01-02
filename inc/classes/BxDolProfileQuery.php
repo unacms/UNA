@@ -572,6 +572,34 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         return $this->query($sSql);
     }
 
+    // Keep the private block list separate from the public connection objects.
+    private $_aBlockLists = [];
+
+    public function getBlockList(int $iProfile): array
+    {
+        if (!isset($this->_aBlockLists[$iProfile])) {
+            $aLists = ['outgoing' => [], 'incoming' => []];
+            $aRows = $this->getAll("SELECT `blocked` AS `other`, 'outgoing' AS `direction`
+                FROM `sys_profile_blocks` WHERE `profile` = :viewer
+                UNION ALL SELECT `profile`, 'incoming' FROM `sys_profile_blocks` WHERE `blocked` = :target",
+                ['viewer' => $iProfile, 'target' => $iProfile]);
+            foreach ($aRows as $aRow)
+                $aLists[$aRow['direction']][(int)$aRow['other']] = true;
+            $this->_aBlockLists[$iProfile] = $aLists;
+        }
+        return $this->_aBlockLists[$iProfile];
+    }
+
+    public function setProfileBlock(int $iProfile, int $iTarget, bool $bBlock): bool
+    {
+        $sSql = $bBlock
+            ? "INSERT INTO `sys_profile_blocks` (`profile`, `blocked`) VALUES (:viewer, :target) ON DUPLICATE KEY UPDATE `blocked` = VALUES(`blocked`)"
+            : "DELETE FROM `sys_profile_blocks` WHERE `profile` = :viewer AND `blocked` = :target";
+        $iResult = $this->query($sSql, ['viewer' => $iProfile, 'target' => $iTarget]);
+        unset($this->_aBlockLists[$iProfile], $this->_aBlockLists[$iTarget]);
+        return $iResult !== false;
+    }
+
     /**
      * Delete profile info by id
      * @param  int      $iID profile id
@@ -582,6 +610,9 @@ class BxDolProfileQuery extends BxDolDb implements iBxDolSingleton
         $aInfo = $this->getInfoById($iID);
         $sSql = $this->prepare("DELETE FROM `sys_profiles` WHERE `id` = ? LIMIT 1", $iID);
         if ($res = $this->query($sSql)) {
+            $this->query("DELETE FROM `sys_profile_blocks` WHERE `profile` = :viewer OR `blocked` = :target",
+                ['viewer' => $iID, 'target' => $iID]);
+            $this->_aBlockLists = [];
             $this->getProfileByContentAndType($aInfo['content_id'], $aInfo['type'], true);
             $this->getCurrentProfileByAccount($aInfo['account_id'], true);
             $this->getIdById($iID, true);

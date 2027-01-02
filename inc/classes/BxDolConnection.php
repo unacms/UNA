@@ -418,6 +418,9 @@ class BxDolConnection extends BxDolFactory implements iBxDolFactoryObject
         if (null !== $aAlertExtras['override_result'])
             return $aAlertExtras['override_result'];
 
+        if ($this->isProfileConnectionBlocked($iInitiator, $iContent))
+            return false;
+
         $iId = 0;
         if(!($iId = $this->_oQuery->addConnection($iInitiator, $iContent, $iMutual)))
             return false;
@@ -1232,11 +1235,17 @@ class BxDolConnection extends BxDolFactory implements iBxDolFactoryObject
         return $this->_oQuery->onModuleProfileDelete ($sModuleName, 'content');
     }
 
+    private function isProfileConnectionBlocked($iInitiator, $iContent): bool
+    {
+        return in_array($this->_sObject, ['sys_profiles_friends', 'sys_profiles_subscriptions'], true)
+            && BxDolProfile::isBlockedBy((int)$iInitiator, (int)$iContent, true);
+    }
+
     protected function _checkAllowedConnect ($iInitiator, $iContent, $isPerformAction = false, $isMutual = false, $isInvertResult = false, $isSwap = false, $isCheckExists = true)
     {
         $sErr = _t('_sys_txt_access_denied');
 
-        if(!$iInitiator || !$iContent || $iInitiator == $iContent)
+        if(!$iInitiator || !$iContent || $iInitiator == $iContent || $this->isProfileConnectionBlocked($iInitiator, $iContent))
             return ['code' => 1, 'message' => $sErr];
 
         $oInitiator = BxDolProfile::getInstance($iInitiator);
@@ -1276,7 +1285,7 @@ class BxDolConnection extends BxDolFactory implements iBxDolFactoryObject
     {
         $sErr = _t('_sys_txt_access_denied');
 
-        if(!$iInitiator || !$iContent || $iInitiator == $iContent)
+        if(!$iInitiator || !$iContent || $iInitiator == $iContent || $this->isProfileConnectionBlocked($iInitiator, $iContent))
             return ['code' => 1, 'message' => $sErr];
 
         $oInitiator = BxDolProfile::getInstance($iInitiator);
