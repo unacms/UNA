@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Channels">
+    <string_add name="_bx_channels_notice_author"><![CDATA[Выберите автора по умолчанию для автоматически создаваемых каналов в настройках приложения «Каналы».]]></string_add>
+</resources>

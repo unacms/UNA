@@ -147,6 +147,46 @@ class DashboardWidgetNoticesTest extends BxDolIntegrationTestCase
         $this->assertLessThan(1.0, microtime(true) - $fStart);
     }
 
+    public function testLauncherExplainsEachNoticeWithoutCachingTranslatedText(): void
+    {
+        $this->keepAnswer($this->channel(), '99.0.0');
+        $this->setAuditReport($this->report('php', 'fail'));
+        $this->assertSame(2, $this->notices());
+
+        $oDashboard = new DashboardWidgetNoticesTestProxy();
+        $aNotices = $oDashboard->serviceGetWidgetNotices(['include_reasons' => true]);
+        $this->assertSame(['reasons' => ['_adm_dbd_notice_update', '_adm_dbd_notice_server']], $aNotices);
+
+        $sHtml = $this->renderTile($aNotices);
+        $this->assertStringContainsString('aria-haspopup="dialog"', $sHtml);
+        $this->assertStringContainsString('>2</button>', $sHtml);
+        foreach ($aNotices['reasons'] as $sKey) {
+            $this->assertNotSame($sKey, _t($sKey));
+            $this->assertStringContainsString(htmlspecialchars(_t($sKey)), $sHtml);
+        }
+
+        $this->keepAnswer($this->channel(), bx_get_ver());
+        $this->assertSame(['reasons' => ['_adm_dbd_notice_server']], $oDashboard->serviceGetWidgetNotices(['include_reasons' => true]));
+        $this->assertSame(0, $GLOBALS['bxDolClasses']['BxDolUpgrader']->iRemoteCalls);
+    }
+
+    public function testLauncherKeepsCountOnlyProvidersAndOmitsEmptyBadges(): void
+    {
+        $this->assertStringContainsString('class="bx-std-widget-notices">7</div>', $this->renderTile(7));
+        foreach ([0, ['reasons' => []]] as $mixedNotices)
+            $this->assertStringNotContainsString('bx-std-widget-notices', $this->renderTile($mixedNotices));
+    }
+
+    private function renderTile($mixedNotices): string
+    {
+        $aWidgets = BxDolStudioWidgetsQuery::getInstance()->getWidgets(['type' => 'all_with_notices']);
+        foreach ($aWidgets as $aWidget)
+            if ($aWidget['caption'] === '_adm_wgt_cpt_dashboard')
+                return BxTemplStudioFunctions::getInstance()->getWidget($aWidget, ['notices' => [$aWidget['id'] => $mixedNotices]]);
+
+        $this->fail('Missing Dashboard widget');
+    }
+
     public function testFailedHostRowIsANotice(): void
     {
         $this->keepAnswer($this->channel(), bx_get_ver());

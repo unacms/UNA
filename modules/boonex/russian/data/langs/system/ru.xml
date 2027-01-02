@@ -726,6 +726,8 @@
 	<string name="_adm_dbd_txt_ver_beta"><![CDATA[Бета-обновления]]></string>
 	<string name="_adm_dbd_txt_ver_force"><![CDATA[Принудительные автообновления]]></string>
 	<string name="_adm_dbd_msg_upgrade_started"><![CDATA[<b>Обновление основной системы займет около минуты.</b><br />После завершения обновления, пожалуйста, проверьте наличие обновлений для модулей.]]></string>
+	<string name="_adm_dbd_notice_server"><![CDATA[Сервер не соответствует требованиям. В приложении «Панель» откройте раздел «Сервер» и выберите «Аудит».]]></string>
+	<string name="_adm_dbd_notice_update"><![CDATA[Доступна новая версия UNA. Откройте раздел «Обновления» в приложении «Панель».]]></string>
 	<string name="_adm_dbd_txt_su_database"><![CDATA[База данных]]></string>
 	<string name="_adm_dbd_txt_su_system"><![CDATA[Система]]></string>
 	<string name="_adm_dbd_txt_su_system_media"><![CDATA[Системные медиа]]></string>
@@ -2709,6 +2711,7 @@
 	<string name="_adm_txt_widget_move_left"><![CDATA[Переместить {0} влево]]></string>
 	<string name="_adm_txt_widget_move_right"><![CDATA[Переместить {0} вправо]]></string>
 	<string name="_adm_txt_widget_moved"><![CDATA[{0}: позиция {1} из {2}]]></string>
+	<string name="_adm_txt_widget_show_notices"><![CDATA[Показать уведомления для приложения «{0}» ({1})]]></string>
 	<string name="_adm_txt_forgot_password"><![CDATA[Забыли пароль?]]></string>
 	<string name="_adm_txt_form_view_missing"><![CDATA[отсутствует]]></string>
 	<string name="_adm_txt_icon_image_current"><![CDATA[Текущее изображение иконки]]></string>

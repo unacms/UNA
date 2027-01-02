@@ -127,20 +127,18 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
      * other server: a newer release from the version server's last answer (BxDolUpgrader::getVersionUpdateInfoCached), and a
      * failed PHP, database or web server row in the last server audit, which the Dashboard keeps (getAuditReport).
      */
-    public function serviceGetWidgetNotices() {
-    	$iResult = 0;
+    public function serviceGetWidgetNotices($aWidget = [])
+    {
+        $aReasons = [];
+        $oUpgrader = bx_instance('BxDolUpgrader');
+        $aUpdateInfo = $oUpgrader->getVersionUpdateInfoCached();
+        if(is_array($aUpdateInfo) && $oUpgrader->isNewVersionAvailable($aUpdateInfo))
+            $aReasons[] = '_adm_dbd_notice_update';
 
-    	//--- Check Version: a newer release on the channel the site follows
-    	$oUpgrader = bx_instance('BxDolUpgrader');
-    	$aUpdateInfo = $oUpgrader->getVersionUpdateInfoCached();
-    	if(is_array($aUpdateInfo) && $oUpgrader->isNewVersionAvailable($aUpdateInfo))
-    		$iResult += 1;
+        if($this->hasHostRequirementsFailed(json_decode((string)getParam('sys_audit_report'), true)))
+            $aReasons[] = '_adm_dbd_notice_server';
 
-    	//--- Check Host Requirements
-    	if($this->hasHostRequirementsFailed(json_decode((string)getParam('sys_audit_report'), true)))
-    		$iResult += 1;
-
-    	return $iResult;
+        return !empty($aWidget['include_reasons']) ? ['reasons' => $aReasons] : count($aReasons);
     }
 
     /**

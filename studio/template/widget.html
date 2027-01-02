@@ -12,6 +12,14 @@
         <bx_if:show_notice>
            <div class="bx-std-widget-notices">__content__</div>
         </bx_if:show_notice>
+        <bx_if:show_notice_details>
+            <div class="bx-std-widget-notices">
+                <button type="button" aria-label="__label__" aria-haspopup="dialog" onclick="oBxDolStudioLauncher.showNotices(this)">__count__</button>
+                <div hidden>
+                    <ul><bx_repeat:reasons><li>__text__</li></bx_repeat:reasons></ul>
+                </div>
+            </div>
+        </bx_if:show_notice_details>
 
         <bx_if:show_actions_left>
             <div class="bx-std-widget-actions left">

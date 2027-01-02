@@ -213,15 +213,15 @@ class BxCnlModule extends BxBaseModGroupsModule
         ));
     }
 
-    public function serviceGetWidgetNotices()
+    public function serviceGetWidgetNotices($aWidget = [])
     {
         $CNF = &$this->_oConfig->CNF;
 
-        $iResult = 0;
+        $aReasons = [];
         if(empty($this->_oDb->getParam($CNF['PARAM_DEFAULT_AUTHOR'])))
-            $iResult += 1;
+            $aReasons[] = '_bx_channels_notice_author';
 
-        return $iResult;
+        return !empty($aWidget['include_reasons']) ? ['reasons' => $aReasons] : count($aReasons);
     }
 
     public function serviceGetOptionsDefaultAuthor()
