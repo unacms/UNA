@@ -388,6 +388,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'date', '_sys_menu_item_title_system_sm_date', '_sys_menu_item_title_sm_date', '', '', '', '', '', 2147483647, 1, 0, 1, 1),
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'author', '_sys_menu_item_title_system_sm_author', '_sys_menu_item_title_sm_author', '', '', '', '', '', 2147483647, 1, 0, 1, 2),
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'tags', '_sys_menu_item_title_system_sm_tags', '_sys_menu_item_title_sm_tags', '', '', '', '', '', 2147483647, 0, 0, 1, 3),
+('bx_podcasts_snippet_meta', 'bx_podcasts', 'labels', '_sys_form_labels', '_sys_form_labels', '', '', '', '', '', 2147483647, 0, 0, 1, 7),
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'views', '_sys_menu_item_title_system_sm_views', '_sys_menu_item_title_sm_views', '', '', '', '', '', 2147483647, 0, 0, 1, 4),
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'comments', '_sys_menu_item_title_system_sm_comments', '_sys_menu_item_title_sm_comments', '', '', '', '', '', 2147483647, 0, 0, 1, 5),
 ('bx_podcasts_snippet_meta', 'bx_podcasts', 'items', '_bx_podcasts_menu_item_title_system_sm_items', '_bx_podcasts_menu_item_title_sm_items', '', '', '', '', '', 2147483647, 0, 0, 1, 6);

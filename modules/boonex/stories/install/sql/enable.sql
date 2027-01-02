@@ -266,6 +266,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 ('bx_stories_snippet_meta', 'bx_stories', 'date', '_sys_menu_item_title_system_sm_date', '_sys_menu_item_title_sm_date', '', '', '', '', '', 2147483647, 1, 0, 1, 1),
 ('bx_stories_snippet_meta', 'bx_stories', 'author', '_sys_menu_item_title_system_sm_author', '_sys_menu_item_title_sm_author', '', '', '', '', '', 2147483647, 1, 0, 1, 2),
 ('bx_stories_snippet_meta', 'bx_stories', 'tags', '_sys_menu_item_title_system_sm_tags', '_sys_menu_item_title_sm_tags', '', '', '', '', '', 2147483647, 0, 0, 1, 3),
+('bx_stories_snippet_meta', 'bx_stories', 'labels', '_sys_form_labels', '_sys_form_labels', '', '', '', '', '', 2147483647, 0, 0, 1, 7),
 ('bx_stories_snippet_meta', 'bx_stories', 'views', '_sys_menu_item_title_system_sm_views', '_sys_menu_item_title_sm_views', '', '', '', '', '', 2147483647, 0, 0, 1, 4),
 ('bx_stories_snippet_meta', 'bx_stories', 'comments', '_sys_menu_item_title_system_sm_comments', '_sys_menu_item_title_sm_comments', '', '', '', '', '', 2147483647, 0, 0, 1, 5),
 ('bx_stories_snippet_meta', 'bx_stories', 'items', '_bx_stories_menu_item_title_system_sm_items', '_bx_stories_menu_item_title_sm_items', '', '', '', '', '', 2147483647, 0, 0, 1, 6);

@@ -37,7 +37,39 @@ class BxBaseMetatags extends BxDolMetatags
      */
     public function getKeywordsList($iId, $iMaxCount = 0, $bAsArray = false)
     {
+        return $this->renderKeywordsList($iId, $this->keywordsGet($iId), $iMaxCount, $bAsArray);
+    }
+
+    /** Studio labels share the keyword table with hashtags. Split before sorting and limiting. */
+    public function getSnippetKeywords($iId, $bLabels, $iMaxCount)
+    {
+        $this->keywordsPrime([$iId]);
         $aKeywords = $this->keywordsGet($iId);
+        if(!$aKeywords)
+            return '';
+
+        $aLabels = $this->getSnippetLabelIndex();
+        $aKeywords = array_filter($aKeywords, function($sKeyword) use ($aLabels, $bLabels) {
+            return isset($aLabels[mb_strtolower($sKeyword)]) === $bLabels;
+        });
+        return $this->renderKeywordsList($iId, $aKeywords, $iMaxCount, false);
+    }
+
+    protected function getSnippetLabelIndex()
+    {
+        // One lookup of the Studio vocabulary per request, shared across modules and cards.
+        static $aLabels = null;
+        if($aLabels === null) {
+            $aLabels = [];
+            foreach(BxDolLabel::getInstance()->getLabels(['type' => 'values']) as $sLabel)
+                $aLabels[mb_strtolower($sLabel)] = true;
+        }
+
+        return $aLabels;
+    }
+
+    protected function renderKeywordsList($iId, $aKeywords, $iMaxCount, $bAsArray)
+    {
         if(!$aKeywords)
             return $bAsArray ? array() : '';
 
