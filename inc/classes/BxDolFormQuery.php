@@ -166,7 +166,10 @@ class BxDolFormQuery extends BxDolDb
 
                 if (0 === strncmp(BX_DATA_LISTS_KEY_PREFIX, $a['values'], 2)) {
                     $aInput['values_list_name'] = trim($a['values'], BX_DATA_LISTS_KEY_PREFIX . ' ');
-                    $aInput['values'] = self::getDataItems(trim($a['values'], BX_DATA_LISTS_KEY_PREFIX . ' '), isset(self::$TYPES_SET[$aInput['type']]));
+                    $aDepths = [];
+                    $aInput['values'] = self::_getDataItems($aInput['values_list_name'], isset(self::$TYPES_SET[$aInput['type']]), BX_DATA_VALUES_DEFAULT, $aDepths);
+                    if ($aDepths)
+                        $aInput['category_depths'] = $aDepths;
                 } else {
                     $aInput['values'] = unserialize($a['values']);
                 }
@@ -213,6 +216,11 @@ class BxDolFormQuery extends BxDolDb
 
     static public function getDataItems($sKey, $isUseForSet = false, $sUseValues = BX_DATA_VALUES_DEFAULT)
     {
+        return self::_getDataItems($sKey, $isUseForSet, $sUseValues);
+    }
+
+    private static function _getDataItems($sKey, $isUseForSet, $sUseValues, &$aDepths = null)
+    {
         bx_import('BxDolLanguages');
         
         $oDb = BxDolDb::getInstance();
@@ -220,12 +228,21 @@ class BxDolFormQuery extends BxDolDb
         if(!in_array($sUseValues, array(BX_DATA_VALUES_DEFAULT, BX_DATA_VALUES_ADDITIONAL, BX_DATA_VALUES_ALL)))
             $sUseValues = BX_DATA_VALUES_DEFAULT;
 
-        $sQuery = $oDb->prepare("SELECT `Value`, `LKey`, `LKey2`, `Data` FROM `sys_form_pre_values` WHERE `Key` = ? ORDER BY `Order` ASC", $sKey);
+        $sQuery = $oDb->prepare("SELECT `id`, `Value`, `LKey`, `LKey2`, `Data` FROM `sys_form_pre_values` WHERE `Key` = ? ORDER BY `Order` ASC", $sKey);
         if($sUseValues == BX_DATA_VALUES_ALL) {
-            return $oDb->fromCache('sys_form_pre_values_with_key_' . $sKey, 'getAllWithKey', $sQuery, 'Value');
+            $aRows = $oDb->fromCache('sys_form_pre_values_with_key_' . $sKey, 'getAllWithKey', $sQuery, 'Value');
+            if (!$aRows)
+                return $aRows;
+
+            $aRows = BxDolCategoryTree::arrange($aRows);
+            foreach ($aRows as $mKey => $aRow)
+                unset($aRows[$mKey]['id']);
+            return $aRows;
         }
 
         $a = $oDb->fromCache('sys_form_pre_values_' . $sKey, 'getAll', $sQuery);
+        if ($a)
+            $a = BxDolCategoryTree::arrange($a);
 
         $iMaxValue = 0;
         if ($isUseForSet)
@@ -235,7 +252,10 @@ class BxDolFormQuery extends BxDolDb
         foreach ($a as $r) {
             if ($isUseForSet && (!is_numeric($r['Value']) || $r['Value'] < 1 || $r['Value'] > $iMaxValue))
                 continue;
-            $aRet[$r['Value']] = BX_DATA_VALUES_ADDITIONAL == $sUseValues && !empty($r[BX_DATA_VALUES_ADDITIONAL]) ? _t($r[BX_DATA_VALUES_ADDITIONAL]) : _t($r[BX_DATA_VALUES_DEFAULT]);
+            $sLabel = BX_DATA_VALUES_ADDITIONAL == $sUseValues && !empty($r[BX_DATA_VALUES_ADDITIONAL]) ? _t($r[BX_DATA_VALUES_ADDITIONAL]) : _t($r[BX_DATA_VALUES_DEFAULT]);
+            $aRet[$r['Value']] = $sLabel;
+            if (isset($aDepths) && !empty($r['category_depth']))
+                $aDepths[$r['Value']] = $r['category_depth'];
         }
 
         return $aRet;

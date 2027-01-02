@@ -774,6 +774,11 @@ class BxDolStudioFormsQuery extends BxDolDb
         return $this->query($sSql, $aBindings) !== false;
     }
 
+    public function isCategoryList($sKey)
+    {
+        return (bool)$this->getOne('SELECT 1 FROM `sys_objects_category` WHERE `list_name` = :list LIMIT 1', ['list' => $sKey]);
+    }
+
     function getValuesOrderMax($sKey)
     {
         $sSql = $this->prepare("SELECT MAX(`Order`) FROM `sys_form_pre_values` WHERE `Key`=? LIMIT 1", $sKey);

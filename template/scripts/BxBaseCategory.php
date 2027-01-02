@@ -92,11 +92,8 @@ class BxBaseCategory extends BxDolCategory
 
     public function getCategoryTitle($sValue)
     {
-    	$a = BxDolForm::getDataItems($this->_aObject['list_name']);
-        if (!$a || !isset($a[$sValue]))
-            return '';
-
-        return $a[$sValue];
+        $aRows = $this->getCategoryRows();
+        return isset($aRows[$sValue]) ? _t($aRows[$sValue]['LKey']) : '';
     }
 
     public function getCategoryUrl($sValue, $aParams = [])
@@ -144,9 +141,11 @@ class BxBaseCategory extends BxDolCategory
         if($aContextInfo !== false)
             $mProfileContextId = $aContextInfo['context_profile_id'];
 
-        $a = BxDolForm::getDataItems($this->_aObject['list_name'], false, BX_DATA_VALUES_ALL);
+        $a = $this->getCategoryRows();
         if(!$a)
             return $bAsArray ? [] : '';
+
+        $aCounts = $this->getItemsNums(['context_id' => $mProfileContextId]);
 
         $sSelectedCategory = (string)bx_get('category');
         $iTotalNum = 0;
@@ -163,11 +162,12 @@ class BxBaseCategory extends BxDolCategory
             if(!is_numeric($sValue) && !$sValue)
                 continue;
 
-            $iNum = (int)$this->getItemsNum($sValue, ['context_id' => $mProfileContextId]);
+            $iNum = (int)($aCounts[$sValue] ?? 0);
             if(!$bDisplayEmptyCats && !$iNum)
                 continue;
 
-            $iTotalNum += $iNum;
+            if (!isset($aCategory['category_parent']))
+                $iTotalNum += $iNum;
             $aData = $this->_getCategoryData($aCategory);
 
             $sIconType = $this->_getCategoryIconType($aData);
@@ -176,10 +176,10 @@ class BxBaseCategory extends BxDolCategory
 
             $aVars['bx_repeat:cats'][] = array_merge([
                 'url' => $this->getCategoryUrl($sValue, ($mProfileContextId ? ['context_id' => $mProfileContextId] : [])),
-                'name' => _t($aCategory['LKey']),
+                'name' => BxDolCategoryTree::label(_t($aCategory['LKey']), $aCategory),
                 'value' => $sValue,
                 'num' => $iNum
-            ], !$this->_bIsApi ? [
+            ], isset($aCategory['category_depth']) ? ['depth' => $aCategory['category_depth']] : [], !$this->_bIsApi ? [
                 'bx_if:show_icon' => [
                     'condition' => $bIcon,
                     'content' => [

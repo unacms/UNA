@@ -32,6 +32,16 @@ class BxForumCategory extends BxTemplCategory
         $this->_aCategories = $this->_oModule->_oDb->getCategories(['type' => 'all_with_key']);
     }
 
+    protected function getCategoryRows()
+    {
+        $aRows = parent::getCategoryRows();
+        $aRestricted = $this->_oModule->getRestrictedCategoryIds();
+        if (!$aRestricted)
+            return $aRows;
+
+        return BxDolCategoryTree::visibleRows($aRows, $aRestricted);
+    }
+
     public function getCategoryIcon($sValue)
     {
         $aCategoryData = $this->_oModule->_oDb->getCategories(['type' => 'by_category', 'category' => $sValue]);

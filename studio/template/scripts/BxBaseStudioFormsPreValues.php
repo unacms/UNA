@@ -11,6 +11,7 @@
 class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 {
     protected $sUrlPage;
+    protected $aCategoryRows;
 
     function __construct($aOptions, $oTemplate = false)
     {
@@ -169,12 +170,17 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
             )
         );
 
+        $aParents = $this->addCategoryParentInput($aForm, []);
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
             $aAdd = ['LKey2' => '', 'Order' => $this->oDb->getValuesOrderMax($this->sList) + 1];
             $aData = [];
+            if (!$this->saveCategoryParent($oForm, $aParents, $aData) || $oForm->getCleanValue('Key') !== $this->sList) {
+                echoJson(['msg' => _t('_adm_form_err_pre_values_create')]);
+                return;
+            }
 
             if(($sIconType = $oForm->getCleanValue('icon_type'))) {
                 $aData['use'] = $sIconType;
@@ -228,14 +234,16 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
         $sAction = 'edit';
 
         $aValue = $this->_getItem('getValues');
-        if($aValue === false) {
+        if($aValue === false || $aValue['Key'] !== $this->sList) {
             echoJson([]);
             exit;
         }
 
         $bUseInSets = (int)$this->aList['use_for_sets'] == 1;
 
-        $aData = !empty($aValue['Data']) && bx_is_serialized($aValue['Data']) ? unserialize($aValue['Data']) : [];
+        $aData = !empty($aValue['Data']) && bx_is_serialized($aValue['Data']) ? unserialize($aValue['Data'], ['allowed_classes' => false]) : [];
+        if (!is_array($aData))
+            $aData = [];
 
         $sIconType = !empty($aData['use']) ? $aData['use'] : '';
 
@@ -368,12 +376,18 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
             )
         );
 
+        $aParents = $this->addCategoryParentInput($aForm, $aValue);
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
             $aAdd = [];
-            $bDataChanged = false;
+            $aPrevious = $aData;
+            if (!$this->saveCategoryParent($oForm, $aParents, $aData)) {
+                echoJson(['msg' => _t('_adm_form_err_pre_values_edit')]);
+                return;
+            }
+            $bDataChanged = $aPrevious !== $aData;
 
             if(($sIconType = $oForm->getCleanValue('icon_type'))) {
                 $aData['use'] = $sIconType;
@@ -425,6 +439,60 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 
             echoJson(array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false))));
         }
+    }
+
+    protected function _getCellLKey($mixedValue, $sKey, $aField, $aRow)
+    {
+        if (BxDolCategoryTree::parentId($aRow)) {
+            $aRows = $this->aCategoryRows ??= BxDolForm::getDataItems($this->sList, false, BX_DATA_VALUES_ALL);
+            $mParent = $aRows[$aRow['Value']]['category_parent'] ?? null;
+            if ($mParent !== null && isset($aRows[$mParent]))
+                $mixedValue = bx_html_attribute(_t($aRows[$mParent]['LKey'])) . ' › ' . $mixedValue;
+        }
+        return $this->_getCellDefault($mixedValue, $sKey, $aField, $aRow);
+    }
+
+    protected function addCategoryParentInput(&$aForm, $aValue)
+    {
+        if (!$this->oDb->isCategoryList($this->sList))
+            return [];
+
+        $aRows = [];
+        $this->oDb->getValues(['type' => 'by_key', 'value' => $this->sList], $aRows, false);
+        $aOptions = BxDolCategoryTree::parentOptions($aRows, $aValue['Value'] ?? null);
+        $iParent = BxDolCategoryTree::parentId($aValue);
+        $aInputs = &$aForm['inputs'];
+        $aControls = $aInputs['controls'];
+        unset($aInputs['controls']);
+        $aInputs['category_parent_id'] = [
+            'type' => 'select',
+            'name' => 'category_parent_id',
+            'caption' => _t('_adm_form_txt_labels_parent'),
+            'values' => $aOptions,
+            'value' => isset($aOptions[$iParent]) ? $iParent : 0,
+        ];
+        $aInputs['controls'] = $aControls;
+        return $aOptions;
+    }
+
+    protected function saveCategoryParent($oForm, $aParents, &$aData)
+    {
+        if (!$aParents)
+            return true;
+
+        $mParent = $oForm->getCleanValue('category_parent_id');
+        if ($mParent === '' || $oForm->getCleanValue('Empty') == 'on')
+            unset($aData['category_parent_id']);
+        elseif ($mParent !== false && $mParent !== null) {
+            if (!is_scalar($mParent) || !isset($aParents[$mParent]))
+                return false;
+
+            if ($mParent)
+                $aData['category_parent_id'] = (int)$mParent;
+            else
+                unset($aData['category_parent_id']);
+        }
+        return true;
     }
 
     public function performActionReorder()
@@ -647,6 +715,7 @@ class BxBaseStudioFormsPreValues extends BxDolStudioFormsPreValues
 
     protected function onDataListChanged($sKey)
     {
+        $this->aCategoryRows = null;
         $this->oDb->cleanCache('sys_form_pre_values_with_key_' . $sKey);
         $this->oDb->cleanCache('sys_form_pre_values_' . $sKey);
     }

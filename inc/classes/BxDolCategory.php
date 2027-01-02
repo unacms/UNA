@@ -112,12 +112,32 @@ class BxDolCategory extends BxDolFactory implements iBxDolFactoryObject
      */
     public function setSearchCondition($oSearchResult, $mixedCategory)
     {
-        $oSearchResult->aCurrent['restriction']['category_' . $this->_sObject] = array(
+        $sKey = 'category_' . $this->_sObject;
+        $oSearchResult->aCurrent['restriction'][$sKey] = array(
             'value' => $mixedCategory,
             'field' => $this->_aObject['field'],
             'operator' => '=',
             'table' => $this->_aObject['table'],
         );
+        $this->expandRestriction($oSearchResult->aCurrent['restriction'][$sKey]);
+    }
+
+    public function expandRestriction(&$aRestriction)
+    {
+        $mValue = $aRestriction['value'];
+        if (!is_scalar($mValue) || (string)$mValue === '')
+            return;
+
+        $aBranch = BxDolCategoryTree::branch($this->getCategoryRows(), $mValue);
+        if (count($aBranch) > 1) {
+            $aRestriction['value'] = $aBranch;
+            $aRestriction['operator'] = 'in';
+        }
+    }
+
+    protected function getCategoryRows()
+    {
+        return BxDolForm::getDataItems($this->_aObject['list_name'], false, BX_DATA_VALUES_ALL) ?: [];
     }
 
     /**
@@ -127,6 +147,9 @@ class BxDolCategory extends BxDolFactory implements iBxDolFactoryObject
      */
     public function getItemsNum($sCategoryValue, $aParams = [])
     {
+        if (count(BxDolCategoryTree::branch($this->getCategoryRows(), $sCategoryValue)) > 1)
+            return $this->getItemsNums($aParams)[$sCategoryValue] ?? 0;
+
         return BxDolCategoryQuery::getItemsNumInCategory ($this->_aObject, $sCategoryValue, true, $aParams);
     }
 
@@ -136,7 +159,9 @@ class BxDolCategory extends BxDolFactory implements iBxDolFactoryObject
      */
     public function getItemsNums($aParams = [])
     {
-        return BxDolCategoryQuery::getItemsNumsInCategories ($this->_aObject, true, $aParams);
+        $aRows = $this->getCategoryRows();
+        $aCounts = BxDolCategoryQuery::getItemsNumsInCategories($this->_aObject, true, $aParams);
+        return BxDolCategoryTree::counts($aRows, array_intersect_key($aCounts, $aRows));
     }
 }
 

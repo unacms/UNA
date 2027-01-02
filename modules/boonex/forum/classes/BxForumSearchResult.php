@@ -94,6 +94,7 @@ class BxForumSearchResult extends BxBaseModTextSearchResult
                     ));
 
                 $this->aCurrent['restriction']['category']['value'] = $iCategory;
+                BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->expandRestriction($this->aCurrent['restriction']['category']);
 
                 $this->sBrowseUrl = 'page.php?i=' . $CNF['URI_CATEGORY_ENTRIES'] . '&category={category_id}';
                 $this->aCurrent['title'] = _t('_bx_forum_page_title_browse_by_category');

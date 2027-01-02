@@ -56,7 +56,8 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                 continue;
 
             $iNum = (int)($aCategory['num'] ?? 0);
-            $iCount += $iNum;
+            if (empty($aCategory['depth']))
+                $iCount += $iNum;
 
             $sIconSrc = $sIcon = $sIconUrl = $sIconA = $sIconHtml = '';
             if($this->_bExtendedMode && !empty($aCategoryData)) {
@@ -177,7 +178,8 @@ class BxBaseModTextMenuCategories extends BxTemplMenu
                 continue;
 
             $iNum = (int)($aCategory['num'] ?? 0);
-            $iCount += $iNum;
+            if (empty($aCategory['depth']))
+                $iCount += $iNum;
             $sLink = $this->_getRelativeApiUrl((string)($aCategory['url'] ?? ''));
 
             $aItems[] = [

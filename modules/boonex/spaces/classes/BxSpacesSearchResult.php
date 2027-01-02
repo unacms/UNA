@@ -158,6 +158,7 @@ class BxSpacesSearchResult extends BxBaseModGroupsSearchResult
                 ]);
 
                 $this->aCurrent['restriction']['category']['value'] = $iCategory;
+                BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->expandRestriction($this->aCurrent['restriction']['category']);
 
                 $this->sBrowseUrl = $CNF['URL_CATEGORY'] . '&category={category_id}';
                 $this->aCurrent['title'] = _t('_bx_spaces_page_title_browse_category', $sCategoryName);

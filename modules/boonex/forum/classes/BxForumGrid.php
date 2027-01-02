@@ -765,6 +765,25 @@ class BxForumGrid extends BxBaseModGeneralGrid
         return $this->_getSqlColumn($aCnd['fld'], !empty($aCnd['tbla']) ? $aCnd['tbla'] : ($aCnd['tbl'] ?? ''));
     }
 
+    protected function _getSqlWhereFromConditionCat($aCnd)
+    {
+        // Requests still carry one category. Recompute its visible branch for this viewer.
+        if($aCnd['opr'] != '=' || !is_scalar($aCnd['val']))
+            return $aCnd;
+
+        $oCategory = BxDolCategory::getObjectInstance($this->_oModule->_oConfig->CNF['OBJECT_CATEGORY']);
+        if($oCategory) {
+            $aRestriction = ['value' => $aCnd['val'], 'operator' => '='];
+            $oCategory->expandRestriction($aRestriction);
+            if($aRestriction['operator'] == 'in') {
+                $aCnd['opr'] = 'IN';
+                $aCnd['val'] = $aRestriction['value'];
+            }
+        }
+
+        return $aCnd;
+    }
+
     protected function _getSqlWhereFromConditionAuthorComment($aCnd)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

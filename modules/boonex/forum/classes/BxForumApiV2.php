@@ -256,7 +256,11 @@ class BxForumApiV2 extends BxBaseModTextApiV2
         else
             list($sMode, $aParams) = ['latest', []];
 
-        $aRestrictions = $iCategory ? ['category' => $iCategory] : [];
+        $aRestrictions = [];
+        if ($iCategory) {
+            $aRestrictions['category'] = ['value' => $iCategory, 'operator' => '='];
+            BxDolCategory::getObjectInstance($CNF['OBJECT_CATEGORY'])->expandRestriction($aRestrictions['category']);
+        }
         // featured ones only (the search result's restriction is "not 0" once it has a value), the last featured first
         if ($sSort === 'featured')
             $aRestrictions['featured'] = '0';
