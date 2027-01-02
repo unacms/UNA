@@ -401,7 +401,7 @@ class BxBaseStudioStore extends BxDolStudioStore
             'content' => $this->getBlockCode(array(
 				'caption' => '_adm_block_cpt_purchases',
 				'items' => $oTemplate->parseHtmlByName('str_products.html', array(
-		            'list' => $this->displayProducts($aProducts),
+		            'list' => $this->displayProducts($aProducts, ['is_purchases' => true]),
 		            'paginate' => ''
 		        ))
 			))
@@ -877,6 +877,12 @@ class BxBaseStudioStore extends BxDolStudioStore
         return $aResult;
     }
 
+    // Only Market can confirm expiry. A file can be missing for unrelated reasons.
+    protected function hasExpiredSubscription($aItem)
+    {
+        return ($aItem['subscription_status'] ?? null) === 'expired';
+    }
+
     protected function displayProducts($mixedItems, $aParams = array())
     {
         $bShowRating = false;
@@ -944,6 +950,10 @@ class BxBaseStudioStore extends BxDolStudioStore
 
             $sResult .= $oTemplate->parseHtmlByName('str_product_v2.html', array(
                 'js_object' => $sJsObject,
+                'bx_if:expired_subscription' => [
+                    'condition' => !empty($aParams['is_purchases']) && $this->hasExpiredSubscription($aItem),
+                    'content' => []
+                ],
                 'id' => $aItem['id'],
             	'name' => $aItem['name'],
                 'url' => $aItem['url'],
@@ -1093,6 +1103,10 @@ class BxBaseStudioStore extends BxDolStudioStore
 
             $sResult .= $oTemplate->parseHtmlByName('str_update_v2.html', array(
                 'js_object' => $sJsObject,
+                'bx_if:expired_subscription' => [
+                    'condition' => $this->hasExpiredSubscription($aItem),
+                    'content' => []
+                ],
                 'id' => $aItem['id'],
             	'name' => $aItem['name'],
                 'url' => $aItem['url'],
