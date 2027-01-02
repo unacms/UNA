@@ -106,12 +106,12 @@ function DefaultFeedUnit({ data, compact = false }) {
     const openModalByUrl = useOpenModalByUrl();
     const openModalWithContent = useOpenModalWithContent();
 
-    const isCommentsModal = appSetting('browse', 'show_in_modal', 'bx_timeline') // && isWeb
     const { url, commentsData, isShowMoreComments } = useMemo(
         () => prepareData(data),
         [data]
     )
 
+    const isCommentsModal = !!url && appSetting('browse', 'show_in_modal', 'bx_timeline')
     const showCommentsModal = useCallback((initFormData) => {
         // An entry about a profile ("Muha joined"): its page is the profile, which is no content
         // page to draw in the post modal. Its comments open next to a small card of the profile.
@@ -122,6 +122,7 @@ function DefaultFeedUnit({ data, compact = false }) {
             });
             return;
         }
+        if (!url) return;
         const url2 = (url.startsWith('/') ? url.slice(1) : url) + (initFormData?.cmt_id > 0 ? '#cmt_id=' + initFormData?.cmt_id : '#cmts');
         // #cmts (scroll + focus the comment form) is only for the click, not for reopening after reload
         openModalByUrl(url2, isFeedModalHash() ? getFeedModalHistoryUrl(url2.replace(/#cmts$/, '')) : '');

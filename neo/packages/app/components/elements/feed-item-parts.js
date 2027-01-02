@@ -1,6 +1,7 @@
 
 import Link from 'app/ui/atoms/link'
 import Time from 'app/ui/atoms/time'
+import { feedItemUrl } from 'app/lib/feed-item-url'
 import Profile from 'app/ui/molecules/profile/profile'
 import ProfileHoverCard from 'app/ui/molecules/profile/profile-hover-card'
 import {
@@ -130,7 +131,7 @@ export const CommentsSection = memo(
         return (
             <View className="border-t border-border/40 p-1 lg:p-2 ">
                 
-                    {isShowMoreComments && (
+                    {isShowMoreComments && !!url && (
                         <View className="p-0.5 me-auto">
                             {isCommentsModal ? (
                                 <NeoButton
@@ -224,7 +225,7 @@ export const MainContent = memo(({ url, data, fulltext, compact = false }) => {
 })
 
 export function prepareData(data) {
-    const url = data?.url?.includes('://') ? data?.url : (data?.url?.startsWith('/') ? data?.url : '/' + data?.url)
+    const url = feedItemUrl(data?.url)
     let commentsData = null
     let isShowMoreComments = false
     if (data?.cmts?.data?.length > 0) {
@@ -655,15 +656,14 @@ export const Author = memo(({ data, url, t }) => {
         </ProfileHoverCard>
     );
 
-    const TimestampLink = (
+    const timestamp = <Time ts={data.date} className="text-secondary-foreground text-sm font-normal leading-5" />
+    const linkProps = isWeb
+        ? { emulate: false }
+        : { mode: 'text', hitSlop: { top: 8, bottom: 8, left: 8, right: 8 } }
+    const TimestampLink = url ? (
         <Link
             href={url}
-            {...(isWeb
-                ? { emulate: false }
-                : {
-                      mode: 'text',
-                      hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
-                  })}
+            {...linkProps}
             size="sm"
             variant="secondary"
             // At least 24 × 24px to tap (WCAG 2.5.8; "3d" alone is 17 × 20). The padding is
@@ -671,9 +671,9 @@ export const Author = memo(({ data, url, t }) => {
             // from the author's name above.
             className="font-normal web:px-1.5 web:-mx-1.5 web:pb-1 web:-mb-1"
         >
-            <Time ts={data.date} className="text-secondary-foreground" />
+            {timestamp}
         </Link>
-    );
+    ) : timestamp;
 
     return (
         <View className="flex-auto">
