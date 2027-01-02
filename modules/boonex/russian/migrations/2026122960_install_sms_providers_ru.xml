@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_sms_bulksms_sender"><![CDATA[Имя отправителя BulkSMS (необязательно)]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sms_bulksms_token_id"><![CDATA[Идентификатор токена BulkSMS]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sms_bulksms_token_secret"><![CDATA[Секрет токена BulkSMS]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sms_gatewayapi_eu"><![CDATA[Использовать европейский сервер GatewayAPI]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sms_gatewayapi_sender"><![CDATA[Имя отправителя GatewayAPI]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_sms_gatewayapi_token"><![CDATA[Токен GatewayAPI]]></string_add>
+</resources>
