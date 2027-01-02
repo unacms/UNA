@@ -3302,6 +3302,25 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if(!$this->_oDb->isHandler($sType, $sAction))
             return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
 
+        if(!$this->_oConfig->isRepostOnly($sType, $sAction)) {
+            return $this->publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
+        }
+
+        // Concurrent first shares must agree on the same source and counter.
+        $sLock = $this->_oDb->lockRepostSource($sType, $sAction, $iObjectId);
+        if(!$sLock) {
+            return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
+        }
+
+        try {
+            return $this->publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce);
+        } finally {
+            $this->_oDb->unlockRepostSource($sLock);
+        }
+    }
+
+    protected function publishRepost($iAuthorId, $iOwnerId, $sType, $sAction, $iObjectId, $mixedData, $bForce)
+    {
         $aReposted = $this->_oDb->getReposted($sType, $sAction, $iObjectId);
         if(empty($aReposted) || !is_array($aReposted))
             return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
@@ -3309,6 +3328,15 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $mixedAllowed = $this->isAllowedRepost($aReposted, true);
         if(!$bForce && $mixedAllowed !== true)
             return ['code' => 2, 'message' => strip_tags($mixedAllowed)];
+
+        // Persist the counter for a share-only source only after the ACL check.
+        if(!$aReposted['id']) {
+            unset($aReposted['id']);
+            $aReposted['id'] = $this->_oDb->insertEvent($aReposted);
+            if(!$aReposted['id']) {
+                return ['code' => 1, 'message' => _t('_bx_timeline_txt_err_cannot_repost')];
+            }
+        }
 
         $bReposted = $this->_oDb->isReposted($aReposted['id'], $iOwnerId, $iAuthorId);
         if($bReposted)
@@ -5604,8 +5632,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $this->_oDb->updateRepostTrack(['active' => 0], ['event_id' => $aEvent[$CNF['FIELD_ID']]]);
 
             $aContent = unserialize($aEvent['content']);
-            $aReposted = $this->_oDb->getReposted($aContent['type'], $aContent['action'], $aContent['object_id']);
-            if(!empty($aReposted) && is_array($aReposted))
+            $aReposted = $this->_oDb->getRepostParent($aContent);
+            if(!empty($aReposted[$CNF['FIELD_ID']]))
                 $this->_oDb->updateRepostCounter($aReposted[$CNF['FIELD_ID']], $aReposted['reposts'], -1);
         }
 
@@ -5646,6 +5674,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $this->rebuildSlice();
 
         //--- Event -> Hide for Alerts Engine ---//
+        if ($bRepost && empty($aReposted[$CNF['FIELD_ID']])) {
+            return;
+        }
+
         if($bRepost)
             /**
              * @hooks
@@ -5688,8 +5720,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $this->_oDb->updateRepostTrack(['active' => 1], ['event_id' => $aEvent[$CNF['FIELD_ID']]]);
 
             $aContent = unserialize($aEvent['content']);
-            $aReposted = $this->_oDb->getReposted($aContent['type'], $aContent['action'], $aContent['object_id']);
-            if(!empty($aReposted) && is_array($aReposted))
+            $aReposted = $this->_oDb->getRepostParent($aContent);
+            if(!empty($aReposted[$CNF['FIELD_ID']]))
                 $this->_oDb->updateRepostCounter($aReposted[$CNF['FIELD_ID']], $aReposted['reposts'], 1);
         }
 
@@ -5716,11 +5748,15 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         if($this->_oConfig->isCommon($aEvent['type'], $aEvent['action'])) {
             $aContent = unserialize($aEvent['content']);
 
-            $this->_processMetas($aEvent[$CNF['FIELD_ID']], $aContent['text']);
+            $this->_processMetas($aEvent[$CNF['FIELD_ID']], $aContent['text'] ?? '');
         }
 
         //--- Rebuild cache table.
         $this->rebuildSlice();
+
+        if ($bRepost && empty($aReposted[$CNF['FIELD_ID']])) {
+            return;
+        }
 
         if($bRepost)
             /**
@@ -5775,8 +5811,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $this->_oDb->deleteRepostTrack($aEvent[$CNF['FIELD_ID']]);
 
             $aContent = unserialize($aEvent['content']);
-            $aReposted = $this->_oDb->getReposted($aContent['type'], $aContent['action'], $aContent['object_id']);
-            if(!empty($aReposted) && is_array($aReposted))
+            $aReposted = $this->_oDb->getRepostParent($aContent);
+            if(!empty($aReposted[$CNF['FIELD_ID']]))
                 $this->_oDb->updateRepostCounter($aReposted[$CNF['FIELD_ID']], $aReposted['reposts'], -1);
         }
 
@@ -5813,7 +5849,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         //--- Rebuild cache table.
         $this->rebuildSlice();
 
-        if($bRepost)
+        if ($bRepost && !empty($aReposted[$CNF['FIELD_ID']]))
             /**
              * @hooks
              * @hookdef hook-bx_timeline-delete_repost 'bx_timeline', 'delete_repost' - hook after repost was deleted
@@ -5823,7 +5859,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             bx_alert($this->_oConfig->getObject('alert'), 'delete_repost', $aReposted[$CNF['FIELD_ID']], $iUserId, [
                 'repost_id' => $aEvent[$CNF['FIELD_ID']],
             ]);
-        else if(!$bIsSystem)
+        else if(!$bRepost && !$bIsSystem)
             /**
              * @hooks
              * @hookdef hook-bx_timeline-delete 'bx_timeline', 'delete' - hook after 'common' post (event) was deleted

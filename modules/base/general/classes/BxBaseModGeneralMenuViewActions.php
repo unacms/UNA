@@ -558,6 +558,11 @@ class BxBaseModGeneralMenuViewActions extends BxTemplMenuCustom
         if(!empty($CNF['FIELD_STATUS_ADMIN']) && isset($aContentInfo[$CNF['FIELD_STATUS_ADMIN']]) && $aContentInfo[$CNF['FIELD_STATUS_ADMIN']] != $sStatus)
             return '';
 
+        return $this->getRepostElement($aItem, $aParams, $sAction, $iId);
+    }
+
+    protected function getRepostElement($aItem, $aParams, $sAction, $iId)
+    {
         $sRepostDo = !empty($aParams['do']) ? $aParams['do'] : 'repost';
         $aRepostParams = [
             'do' => $sRepostDo,
@@ -571,18 +576,24 @@ class BxBaseModGeneralMenuViewActions extends BxTemplMenuCustom
 
         $aSrvParams = [bx_get_logged_profile_id(), $this->_oModule->_oConfig->getName(), $sAction, $iId, $aRepostParams];
 
-        if($this->_bIsApi && bx_is_srv('bx_timeline', 'get_repost_element_block_api'))
+        if($this->_bIsApi && bx_is_srv('bx_timeline', 'get_repost_element_block_api')) {
+            $aData = bx_srv('bx_timeline', 'get_repost_element_block_api', $aSrvParams, 'Module', !empty($aParams['ignore_cache']));
+            if (empty($aData)) {
+                return '';
+            }
+
             return [
                 'id' => $aItem['id'],
                 'name' => $aItem['name'],
                 'display_type' => 'element',
-                'data' => bx_srv('bx_timeline', 'get_repost_element_block_api', $aSrvParams)
+                'data' => $aData
             ];
+        }
 
         if(!bx_is_srv('bx_timeline', 'get_repost_element_block'))
             return '';
 
-        $sResult = bx_srv('bx_timeline', 'get_repost_element_block', $aSrvParams);
+        $sResult = bx_srv('bx_timeline', 'get_repost_element_block', $aSrvParams, 'Module', !empty($aParams['ignore_cache']));
         if(empty($sResult))
             return '';
 

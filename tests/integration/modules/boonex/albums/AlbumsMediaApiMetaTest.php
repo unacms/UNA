@@ -243,6 +243,139 @@ class AlbumsMediaApiMetaTest extends BxDolIntegrationTestCase
         $this->assertMediaUrl($sPreview, $oTemplate->unitMedia($aMedia, true, $sName), $iStart, $sName);
     }
 
+    public function testPhotoRepostMenuSuppliesThePhotoDescriptorToApps(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Timeline is not installed.');
+
+        $iAlbum = $this->insertAlbum($this->_iProfileId, time());
+        $aPhoto = $this->insertPicture($iAlbum);
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $oApi = new ReflectionProperty($oTimeline, '_bIsApi');
+        $bApi = $oApi->getValue($oTimeline);
+        $sMenu = 'bx_albums_view_actions_media';
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!' . $sMenu]);
+        try {
+            $oApi->setValue($oTimeline, true);
+            $oMenu = BxDolMenu::getObjectInstance($sMenu);
+            $oMenu->setContentId($aPhoto['id']);
+            $aItems = array_column($oMenu->getCodeAPI()['items'], null, 'name');
+            $this->assertArrayHasKey('repost', $aItems);
+            $aAction = $aItems['repost']['data']['action'];
+            $this->assertFalse($aAction['is_disabled']);
+            $this->assertSame('bx_albums', $aAction['data']['type']);
+            $this->assertSame('photo_repost', $aAction['data']['action']);
+            $this->assertEquals($aPhoto['id'], $aAction['data']['object_id']);
+
+            BxDolDb::getInstance()->query("UPDATE `bx_albums_albums` SET `allow_view_to`=:private WHERE `id`=:id", [
+                'private' => BX_DOL_PG_MEONLY, 'id' => $iAlbum
+            ]);
+            unset($GLOBALS['bxDolClasses']['BxDolMenu!' . $sMenu]);
+            $oMenu = BxDolMenu::getObjectInstance($sMenu);
+            $oMenu->setContentId($aPhoto['id']);
+            $this->assertArrayNotHasKey('repost', array_column($oMenu->getCodeAPI()['items'], null, 'name'));
+        } finally {
+            $oApi->setValue($oTimeline, $bApi);
+            unset($GLOBALS['bxDolClasses']['BxDolMenu!' . $sMenu]);
+        }
+    }
+
+    public function testPhotoRepostUsesOnlyTheSelectedPictureAndLiveAlbumPrivacy(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_timeline'))
+            $this->markTestSkipped('Timeline is not installed.');
+
+        $iAuthor = $this->_iProfileId;
+        $iAlbum = $this->insertAlbum($iAuthor, time());
+        $aPhoto = $this->insertPicture($iAlbum);
+        $this->insertPicture($iAlbum);
+        $iPhoto = (int)$aPhoto['id'];
+        $this->insertAlbum($this->_iOtherProfileId, time(), $iPhoto);
+
+        $oDb = BxDolDb::getInstance();
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $oEvents = $oTimeline->_oDb;
+        $aDescriptor = ['type' => 'bx_albums', 'action' => 'photo_repost', 'object_id' => $iPhoto];
+        $aFind = ['browse' => 'descriptor'] + $aDescriptor;
+        $fnRepost = fn() => $oTimeline->repost($iAuthor, $iAuthor, 'bx_albums', 'photo_repost', $iPhoto);
+        $iRepost = 0;
+        try {
+            $this->assertEmpty($oEvents->getEvents($aFind));
+            $this->assertEmpty($oEvents->getReposted('bx_albums', 'photo_repost', 0));
+            $this->assertNotEmpty($oTimeline->serviceGetRepostElementBlock($iAuthor, 'bx_albums', 'photo_repost', $iPhoto));
+            $this->assertEmpty($oEvents->getEvents($aFind), 'Opening the menu must not publish an event.');
+
+            $iRepost = $fnRepost();
+            $this->assertIsInt($iRepost);
+            $this->assertGreaterThan(0, $iRepost);
+            $aSource = $oEvents->getEvents($aFind);
+            $this->assertSame(BX_TIMELINE_STATUS_DELETED, $aSource['status']);
+            $this->assertEquals(1, $aSource['reposts']);
+            $this->assertSame(3, $fnRepost()['code']);
+
+            $aEvent = $oEvents->getEvents(['browse' => 'id', 'value' => $iRepost]);
+            $this->assertSame(BX_TIMELINE_STATUS_ACTIVE, $aEvent['status']);
+            $aResult = $oTimeline->_oTemplate->getDataCached($aEvent);
+            $this->assertFalse($aResult['_cache']);
+            $this->assertCount(1, $aResult['content']['images_attach']);
+            $aImage = reset($aResult['content']['images_attach']);
+            $this->assertEquals($iPhoto, $aImage['id']);
+            $this->assertSame($aImage['url'], $aResult['content']['url']);
+
+            $aWhere = ['id' => $iAlbum];
+            foreach (["`status_admin` = 'hidden'", "`status` = 'awaiting'", "`allow_view_to` = " . BX_DOL_PG_MEONLY] as $sRestriction) {
+                $oDb->query("UPDATE `bx_albums_albums` SET " . $sRestriction . " WHERE `id` = :id", $aWhere);
+                $this->assertSame(1, $fnRepost()['code'], $sRestriction);
+                $this->assertFalse($oTimeline->_oTemplate->getDataCached($aEvent));
+                $oDb->query("UPDATE `bx_albums_albums` SET `status_admin`='active', `status`='active', `allow_view_to`=:public WHERE `id`=:id", $aWhere + ['public' => BX_DOL_PG_ALL]);
+            }
+
+            $this->bxBecomeGuest();
+            $this->assertNotEmpty($oTimeline->_oTemplate->getDataCached($aEvent));
+            $oDb->query("UPDATE `bx_albums_albums` SET `allow_view_to`=:members WHERE `id`=:id", $aWhere + ['members' => BX_DOL_PG_MEMBERS]);
+            $this->assertFalse($oTimeline->_oTemplate->getDataCached($aEvent));
+            $oTimeline->onHide($aEvent);
+            $this->assertEquals(0, $oEvents->getEvents($aFind)['reposts']);
+            $oTimeline->onUnhide($aEvent);
+            $this->assertEquals(1, $oEvents->getEvents($aFind)['reposts']);
+            $this->assertEmpty($oEvents->getReposted('bx_albums', 'photo_repost', $iPhoto));
+            $oDb->query("UPDATE `bx_albums_albums` SET `allow_view_to`=:public WHERE `id`=:id", $aWhere + ['public' => BX_DOL_PG_ALL]);
+            $oDb->query("DELETE FROM `bx_albums_files2albums` WHERE `id`=:id", ['id' => $iPhoto]);
+            $this->assertFalse($oTimeline->_oTemplate->getDataCached($aEvent));
+            $oTimeline->onDelete($aEvent);
+            $this->assertEquals(0, $oEvents->getEvents($aFind)['reposts']);
+
+            // The source row can also disappear before the deletion hook runs.
+            $oEvents->deleteEvent($aDescriptor);
+            $this->assertEmpty($oEvents->getEvents($aFind));
+            $this->assertDeletionBroadcast($oTimeline, $aEvent);
+        } finally {
+            if (is_int($iRepost) && $iRepost) {
+                $oEvents->deleteEventFlags($iRepost);
+                $oEvents->deleteRepostTrack($iRepost);
+                $oEvents->deleteEvent(['id' => $iRepost]);
+            }
+            $oEvents->deleteEvent($aDescriptor);
+        }
+    }
+
+    private function assertDeletionBroadcast($oTimeline, array $aEvent): void
+    {
+        $oOriginal = BxDolSockets::getInstance();
+        $oSockets = $this->createMock(BxDolSockets::class);
+        $oSockets->method('isEnabled')->willReturn(true);
+        $oSockets->expects($this->once())->method('sendEvent')->with(
+            $oTimeline->_oConfig->getSocketName(), 0, 'deleted',
+            $this->callback(static fn($sMessage) => (int)json_decode($sMessage, true)['id'] === (int)$aEvent['id'])
+        );
+        $GLOBALS['bxDolClasses']['BxDolSockets'] = $oSockets;
+        try {
+            $oTimeline->onDelete($aEvent);
+        } finally {
+            $GLOBALS['bxDolClasses']['BxDolSockets'] = $oOriginal;
+        }
+    }
+
     private function assertMediaUrl(string $sExpected, string $sHtml, int $iStart, string $sName): void
     {
         // A pending copy gets a fresh timestamp on every render. Match the entire

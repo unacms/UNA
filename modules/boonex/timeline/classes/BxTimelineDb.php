@@ -166,6 +166,20 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         return (int)$this->updateEvent(array('reposts' => (int)$iCounter + $iIncrement), array('id' => $iId)) > 0;
     }
 
+    // Lifecycle hooks maintain an existing counter even when the viewer can no
+    // longer open the source. Never render or create a share through this path.
+    public function getRepostParent($aContent)
+    {
+        if ($this->_oConfig->isRepostOnly($aContent['type'], $aContent['action'])) {
+            return $this->getEvents([
+                'browse' => 'descriptor', 'type' => $aContent['type'],
+                'action' => $aContent['action'], 'object_id' => $aContent['object_id']
+            ]);
+        }
+
+        return $this->getReposted($aContent['type'], $aContent['action'], $aContent['object_id']);
+    }
+
     public function getReposted($sType, $sAction, $iObjectId)
     {
         if(!$this->isHandler($sType, $sAction))
@@ -178,6 +192,10 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         ] : [
             'browse' => 'id', 'value' => $iObjectId
         ]);
+
+        if($bSystem && $this->_oConfig->isRepostOnly($sType, $sAction)) {
+            return $this->getRepostSource($sType, $sAction, $iObjectId, $aReposted);
+        }
 
         if($bSystem && (empty($aReposted) || !is_array($aReposted))) {
             $iOwnerId = 0;
@@ -211,6 +229,41 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         }
 
         return $aReposted;
+    }
+
+    // Recheck the source even when a previous share already has a counter.
+    // A deleted source is the existing Timeline convention for a counter without a feed item.
+    protected function getRepostSource($sType, $sAction, $iObjectId, $aReposted)
+    {
+        $aSource = $this->_oConfig->getSystemDataByDescriptor($sType, $sAction, $iObjectId);
+        if(empty($aSource['owner_id']) || empty($aSource['object_privacy_view'])) {
+            return [];
+        }
+
+        if($aReposted) {
+            return $aReposted;
+        }
+
+        return [
+            'id' => 0, 'reposts' => 0, 'system' => 1,
+            'owner_id' => $aSource['owner_id'], 'object_owner_id' => $aSource['owner_id'],
+            'type' => $sType, 'action' => $sAction, 'object_id' => $iObjectId,
+            'object_privacy_view' => $aSource['object_privacy_view'],
+            'content' => '', 'title' => '', 'description' => '',
+            'date' => $aSource['date'], 'reacted' => $aSource['date'],
+            'status' => BX_TIMELINE_STATUS_DELETED
+        ];
+    }
+
+    public function lockRepostSource($sType, $sAction, $iObjectId)
+    {
+        $sKey = hash('sha256', serialize(['una_repost', $sType, $sAction, (int)$iObjectId]));
+        return (int)$this->getOne("SELECT GET_LOCK(:key, 2)", ['key' => $sKey]) === 1 ? $sKey : false;
+    }
+
+    public function unlockRepostSource($sKey)
+    {
+        $this->getOne("SELECT RELEASE_LOCK(:key)", ['key' => $sKey]);
     }
 
     function getRepostedBy($iRepostedId)

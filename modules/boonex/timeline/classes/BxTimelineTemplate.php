@@ -1945,13 +1945,21 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $aBrowseParams = $this->getModule()->getParams();
 
         $aReposted = $oForm->getReposted();
-        $sReposted = $this->getPost($aReposted, $aBrowseParams);
-
         $sContent = '';
-        if(!empty($sReposted))
+        if($aReposted && !$aReposted['id']) {
+            $aData = $this->_getSystemData($aReposted, $aBrowseParams);
+            if(!empty($aData['content'])) {
+                $aReposted['content'] = $aData['content'];
+                $sContent = $this->_getContent($aData['content_type'] ?? BX_TIMELINE_PARSE_TYPE_DEFAULT, $aReposted, $aBrowseParams);
+            }
+        }
+        elseif($this->getPost($aReposted, $aBrowseParams)) {
             $sContent = $this->_getContent($aReposted['content_type'], $aReposted, $aBrowseParams);
-        else
+        }
+
+        if(empty($sContent)) {
             $sContent = MsgBox(_t('_Empty'));
+        }
 
         return $this->parseHtmlByName('repost_with_reposted.html', array(
             'style_prefix' => $sStylePrefix,
@@ -3991,6 +3999,10 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
                 if(empty($aReposted) || !is_array($aReposted))
                     return [];
+
+                if(isset($aReposted['_cache']) && !$aReposted['_cache']) {
+                    $aResult['_cache'] = false;
+                }
 
                 $aEventReposted['content'] = $aReposted['content'];
 
