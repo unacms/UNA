@@ -495,7 +495,7 @@ function htmlspecialchars_adv( $string )
 /**
  * Send mail to user by parsing email template
  */
-function sendMailTemplate($sTemplateName, $iAccountId = 0, $iProfileId = 0, $aReplaceVars = array(), $iEmailType = BX_EMAIL_NOTIFY, $bAddToQueue = false)
+function sendMailTemplate($sTemplateName, $iAccountId = 0, $iProfileId = 0, $aReplaceVars = array(), $iEmailType = BX_EMAIL_NOTIFY, $bAddToQueue = false, $sReplyTo = '')
 {
     $oProfile = $iProfileId ? BxDolProfile::getInstance($iProfileId) : null;
 
@@ -510,7 +510,12 @@ function sendMailTemplate($sTemplateName, $iAccountId = 0, $iProfileId = 0, $aRe
     if (!$aTemplate)
         return false;
 
-    return sendMail($oAccount->getEmail(), $aTemplate['Subject'], $aTemplate['Body'], 0, array(), $iEmailType, 'html', false, array(), $bAddToQueue);
+    $aHeaders = [];
+    if (is_string($sReplyTo) && $sReplyTo !== '' && filter_var($sReplyTo, FILTER_VALIDATE_EMAIL)) {
+        $aHeaders['Reply-To'] = $sReplyTo;
+    }
+
+    return sendMail($oAccount->getEmail(), $aTemplate['Subject'], $aTemplate['Body'], 0, array(), $iEmailType, 'html', false, $aHeaders, $bAddToQueue);
 }
 
 /**
@@ -647,7 +652,7 @@ function _sendMail($sRecipientEmail, $sMailSubject, $sMailBody, $iRecipientID = 
         $sMailHeader = "$sHeaderName: $sHeaderValue\r\n" . $sMailHeader;
 
     if (!isset($aCustomHeaders['From']))
-        $sMailHeader = "From: =?UTF-8?B?" . base64_encode( $sSiteTitle ) . "?= <{$sEmailNotify}>";
+        $sMailHeader .= "From: =?UTF-8?B?" . base64_encode( $sSiteTitle ) . "?= <{$sEmailNotify}>";
 
     if (!isset($aCustomHeaders['MIME-Version']))
         $sMailHeader = "MIME-Version: 1.0\r\n" . $sMailHeader;
