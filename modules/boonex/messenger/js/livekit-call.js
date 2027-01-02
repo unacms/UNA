@@ -225,11 +225,11 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
                 if (oTile)
                     oTile.remove();
             })
-            .on(RoomEvent.Disconnected, (iReason) => {
+            .on(RoomEvent.Disconnected, async (iReason) => {
                 if (oApi._disposed)
                     return;
                 if (oSession)
-                    fLeaveRoom(iReason == null || iReason !== LivekitClient.DisconnectReason?.DUPLICATE_IDENTITY);
+                    await fLeaveRoom(iReason == null || iReason !== LivekitClient.DisconnectReason?.DUPLICATE_IDENTITY);
                 else
                     oApi.emit('videoConferenceLeft');
             });
@@ -255,7 +255,7 @@ window.oMessengerLiveKitCall = window.oMessengerLiveKitCall || {
 
                 case 'leave':
                     if (oSession) {
-                        fLeaveRoom();
+                        await fLeaveRoom();
                         return;
                     }
                     oApi._inCall = false; // closeJitsi leaves the call
