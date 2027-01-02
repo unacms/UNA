@@ -47,6 +47,7 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
     {
         $oDb = BxDolDb::getInstance();
         if ($this->_iConvo) {
+            $oDb->query("DELETE FROM `bx_convos_shared_drafts` WHERE `conv_id` = :id", ['id' => $this->_iConvo]);
             $oDb->query("DELETE FROM `bx_convos_conv2folder` WHERE `conv_id` = :id", ['id' => $this->_iConvo]);
             $oDb->query("DELETE FROM `bx_convos_conversations` WHERE `id` = :id", ['id' => $this->_iConvo]);
         }
@@ -127,6 +128,69 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $oDb->cleanMemoryAll();
 
         return $iProfile;
+    }
+
+    public function testSharedDraftDoesNotEditMessagesOrOverwriteAnotherParticipant(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $oModule = BxDolModule::getInstance('bx_convos');
+        $iOther = $this->addPerson('draft participant');
+        // A participant has replied, but the original message is not editable by others.
+        $oDb->query("INSERT INTO bx_convos_conversations
+            (author, added, changed, text, allow_edit, last_reply_timestamp, last_reply_profile_id, last_reply_comment_id)
+            VALUES (:author, :created, :created, :text, 0, :replied, :other, 1)", [
+            'author' => $this->_iAuthor, 'created' => time() - 60, 'text' => 'Original message',
+            'replied' => time(), 'other' => $iOther,
+        ]);
+        $this->_iConvo = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $this->_iConvo);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $iOther, -1);
+
+        $aRead = [
+            'profile' => $this->_iAuthor,
+            'token' => (string)BxDolForm::getCsrfToken(),
+            'block' => (int)$oDb->getOne("SELECT id FROM sys_pages_blocks WHERE object = 'bx_convos_view_entry' AND title = '_bx_cnv_shared_title'"),
+        ];
+        $call = function ($aParams) use ($oModule, $aRead) {
+            return $this->bxCallProtected($oModule, 'sharedDraftRequest', $this->_iConvo, $aParams + $aRead);
+        };
+
+        $this->assertSame([200, ['revision' => 0, 'body' => '']], $call([]));
+        $this->assertSame([403, []], $call(['profile' => $iOther]));
+        $this->assertSame([403, []], $call(['block' => 0]));
+        if ($aRead['token'] !== '')
+            $this->assertSame([400, []], $call(['token' => 'invalid']));
+        foreach ([['revision' => 0], ['body' => ''], ['revision' => '0', 'body' => ''],
+            ['revision' => 0, 'body' => []], ['revision' => 0, 'body' => str_repeat('x', 10001)]] as $aBad)
+            $this->assertSame([422, []], $call($aBad));
+
+        $sBody = "  <em>literal</em>\n雪  ";
+        $aSaved = ['revision' => 1, 'body' => $sBody];
+        $this->assertSame([200, $aSaved], $call(['revision' => 0, 'body' => $sBody]));
+        $this->assertSame([200, ['revision' => 1]], $call(['since' => 1]));
+        $this->assertSame([200, $aSaved], $call(['since' => 0]));
+        $this->assertSame([409, $aSaved], $call(['revision' => 0, 'body' => 'stale']));
+        $this->assertSame($aSaved, $oModule->_oDb->getSharedDraft($this->_iConvo, $iOther));
+        $this->assertTrue($oModule->_oDb->saveSharedDraft($this->_iConvo, $iOther, 1, 'other'));
+        $this->assertSame([409, ['revision' => 2, 'body' => 'other']], $call(['revision' => 1, 'body' => 'late']));
+        $this->assertSame([200, ['revision' => 3, 'body' => '']], $call(['revision' => 2, 'body' => '']));
+        $message = $oDb->getRow("SELECT text, allow_edit, last_reply_profile_id FROM bx_convos_conversations WHERE id = ?", [$this->_iConvo]);
+        $this->assertSame('Original message', $message['text']);
+        $this->assertSame(0, (int)$message['allow_edit']);
+        $this->assertSame($iOther, (int)$message['last_reply_profile_id']);
+        $this->assertSame([[BX_CNV_FOLDER_INBOX, -1]], $this->foldersOf($iOther));
+
+        foreach ([BX_CNV_FOLDER_DRAFTS, BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH] as $iFolder) {
+            $oModule->_oDb->moveConvo($this->_iConvo, $this->_iAuthor, $iFolder);
+            $this->assertSame([403, []], $call([]));
+            $this->assertFalse($oModule->_oDb->saveSharedDraft($this->_iConvo, $this->_iAuthor, 3, 'no'));
+        }
+        $this->assertSame('', $oModule->deleteConvoForever($this->_iConvo, $this->_iAuthor));
+        $this->assertSame([403, []], $call(['revision' => 3, 'body' => 'no']));
+        $this->assertSame(3, $oModule->_oDb->getSharedDraft($this->_iConvo, $iOther)['revision']);
+        $this->assertSame('', $oModule->deleteConvoForever($this->_iConvo, $iOther));
+        $this->assertSame(0, (int)$oDb->getOne("SELECT COUNT(*) FROM bx_convos_shared_drafts WHERE conv_id = ?", [$this->_iConvo]));
     }
 
     protected function folderRow(int $iFolder, int $iProfile, int $iRead): void

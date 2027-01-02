@@ -37,6 +37,48 @@ class BxCnvDb extends BxBaseModTextDb
         return $this->getOne($sQuery);
     }
 
+    public function getSharedDraftBlock($iBlock)
+    {
+        return $this->getRow("SELECT b.content, b.visible_for_levels, p.visible_for_levels AS page_levels
+            FROM sys_pages_blocks b INNER JOIN sys_objects_page p ON p.object = b.object
+            WHERE b.id = :id AND b.object = 'bx_convos_view_entry' AND b.module = 'bx_convos'
+            AND b.type = 'service' AND b.active = 1", ['id' => $iBlock]);
+    }
+
+    // Repeat the participation check in the statement that reads or changes the text.
+    protected function draftParticipant()
+    {
+        return 'f.conv_id = :id AND f.collaborator = :profile AND f.folder_id NOT IN (' .
+            implode(',', [BX_CNV_FOLDER_DRAFTS, BX_CNV_FOLDER_SPAM, BX_CNV_FOLDER_TRASH]) . ')';
+    }
+
+    public function getSharedDraft($iConversation, $iProfile)
+    {
+        $aRow = $this->getRow("SELECT d.revision, d.body FROM " . $this->getPrefix() . "conv2folder f
+            LEFT JOIN " . $this->getPrefix() . "shared_drafts d ON d.conv_id = f.conv_id
+            WHERE " . $this->draftParticipant() . " LIMIT 1", ['id' => $iConversation, 'profile' => $iProfile]);
+        return $aRow ? ['revision' => (int)$aRow['revision'], 'body' => (string)$aRow['body']] : false;
+    }
+
+    public function saveSharedDraft($iConversation, $iProfile, $iRevision, $sBody)
+    {
+        $aParams = ['id' => $iConversation, 'profile' => $iProfile];
+        $sDrafts = $this->getPrefix() . 'shared_drafts';
+        $sFolders = $this->getPrefix() . 'conv2folder';
+
+        // Only create the empty slot on the first write. Concurrent creators still
+        // have to win the same conditional update, including on nontransactional sites.
+        if (!$iRevision)
+            $this->query("INSERT IGNORE INTO $sDrafts (conv_id, revision, body)
+                SELECT f.conv_id, 0, '' FROM $sFolders f WHERE " . $this->draftParticipant() . " LIMIT 1", $aParams);
+
+        return 1 === $this->query("UPDATE $sDrafts d INNER JOIN $sFolders f ON f.conv_id = d.conv_id
+            SET d.body = :body, d.revision = d.revision + 1
+            WHERE d.revision = :revision AND " . $this->draftParticipant(),
+            $aParams + ['revision' => $iRevision, 'body' => $sBody]);
+    }
+
+
     public function removeCollaborator($iConversationId, $iProfileId) 
     {
         $sQuery = $this->prepare("DELETE FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = ? AND `collaborator` = ?", $iConversationId, $iProfileId);
@@ -119,7 +161,9 @@ class BxCnvDb extends BxBaseModTextDb
         if (!$this->getOne($sQuery)) {
             $CNF = &$this->_oConfig->CNF;
             $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']);
-            return $oForm->delete((int)$iConversationId, $aContentInfo) ? '' : _t('_sys_txt_error_occured');
+            if (!$oForm->delete((int)$iConversationId, $aContentInfo))
+                return _t('_sys_txt_error_occured');
+            $this->query("DELETE FROM " . $this->getPrefix() . "shared_drafts WHERE conv_id = :id", ['id' => $iConversationId]);
         }
 
         return '';

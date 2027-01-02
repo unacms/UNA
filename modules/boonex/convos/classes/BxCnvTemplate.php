@@ -93,6 +93,22 @@ class BxCnvTemplate extends BxBaseModTextTemplate
         return $this->parseHtmlByName('collaborators.html', $aVars);
     }
 
+    public function sharedDraft($iContentId, $iBlock)
+    {
+        $this->addJs('shared-draft.js');
+        $aVars = [
+            'url' => bx_html_attribute(bx_absolute_url($this->_oConfig->getBaseUri() . 'shared_draft/' . $iContentId)),
+            'block' => $iBlock,
+            'limit' => BxCnvModule::DRAFT_LIMIT,
+            'profile' => (int)bx_get_logged_profile_id(),
+            'token' => bx_html_attribute((string)BxDolForm::getCsrfToken()),
+        ];
+        foreach (['saving', 'saved', 'updated', 'failed', 'denied', 'leave'] as $sKey)
+            $aVars[$sKey] = bx_html_attribute(_t('_bx_cnv_shared_' . $sKey));
+
+        return $this->parseHtmlByName('shared_draft.html', $aVars);
+    }
+
     function getAuthorDesc ($aData, $oProfile)
     {
         $oModule = BxDolModule::getInstance($this->MODULE);

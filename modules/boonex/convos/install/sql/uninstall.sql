@@ -1,7 +1,7 @@
 
 -- TABLES: entries
 
-DROP TABLE IF EXISTS `bx_convos_conversations`, `bx_convos_conv2folder`, `bx_convos_folders`, `bx_convos_files`, `bx_convos_photos_resized`, `bx_convos_cmts`, `bx_convos_views_track`;
+DROP TABLE IF EXISTS `bx_convos_shared_drafts`, `bx_convos_conversations`, `bx_convos_conv2folder`, `bx_convos_folders`, `bx_convos_files`, `bx_convos_photos_resized`, `bx_convos_cmts`, `bx_convos_views_track`;
 
 -- STORAGES & TRANSCODERS
 

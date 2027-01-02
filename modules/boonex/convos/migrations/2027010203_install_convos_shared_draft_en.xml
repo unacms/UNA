@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_cnv_shared_conflict"><![CDATA[Someone edited the same passage. Compare both versions, then choose which to keep.]]></string_add>
+    <string_add name="_bx_cnv_shared_denied"><![CDATA[The shared draft is unavailable. Reload the page to check your access.]]></string_add>
+    <string_add name="_bx_cnv_shared_failed"><![CDATA[Cannot sync the draft. Copy any unsaved changes before reloading.]]></string_add>
+    <string_add name="_bx_cnv_shared_help"><![CDATA[Everyone in this conversation can see and edit this draft. Changes save automatically. Nothing is sent as a message.]]></string_add>
+    <string_add name="_bx_cnv_shared_keep"><![CDATA[Save my version]]></string_add>
+    <string_add name="_bx_cnv_shared_latest"><![CDATA[Latest shared version]]></string_add>
+    <string_add name="_bx_cnv_shared_leave"><![CDATA[The draft has unsaved changes.]]></string_add>
+    <string_add name="_bx_cnv_shared_retry"><![CDATA[Try again]]></string_add>
+    <string_add name="_bx_cnv_shared_saved"><![CDATA[Saved]]></string_add>
+    <string_add name="_bx_cnv_shared_saving"><![CDATA[Saving…]]></string_add>
+    <string_add name="_bx_cnv_shared_title"><![CDATA[Shared draft]]></string_add>
+    <string_add name="_bx_cnv_shared_updated"><![CDATA[Updated by another participant]]></string_add>
+    <string_add name="_bx_cnv_shared_use"><![CDATA[Use shared version]]></string_add>
+</resources>
