@@ -97,6 +97,20 @@ class SplashSiteShellTest extends BxDolTestCase
         $this->assertDoesNotMatchRegularExpression('/min-height: 100vh;/', $s);
     }
 
+    public function testCurrentSplashWorksWithoutTheRetiredSlideshow(): void
+    {
+        $sSlides = '/_sys_txt_splash_(?:btn_join|slide0[1-4]_)|cover0[1-3](?:-2x)?\.(?:jpg|mp4|webm)/';
+        foreach (['install/sql/system.sql', 'splash.php', 'template/scripts/BxBasePageHome.php'] as $sPath)
+            self::assertDoesNotMatchRegularExpression($sSlides, self::read($sPath), $sPath);
+
+        foreach (['english' => 'en', 'russian' => 'ru'] as $sModule => $sLanguage) {
+            $sXml = self::read("modules/boonex/$sModule/data/langs/system/$sLanguage.xml");
+            self::assertDoesNotMatchRegularExpression($sSlides, $sXml);
+            foreach (['title', 'slogan', 'login', 'join'] as $sKey)
+                self::assertStringContainsString('name="_sys_txt_splash_' . $sKey . '"', $sXml);
+        }
+    }
+
     public function testSplashPageUsesTheGuestsShell(): void
     {
         $s = self::read('splash.php');
