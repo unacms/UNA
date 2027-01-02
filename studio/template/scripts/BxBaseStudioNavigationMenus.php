@@ -14,7 +14,6 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
 {
     protected $_bFilterModuleInUrl = true;
     private $sCreateNew = 'sys_create_new';
-    protected $sUrlViewItems;
 
     function __construct($aOptions, $oTemplate = false)
     {
@@ -22,8 +21,6 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
 
         $this->_aOptions['actions_single']['edit']['attr']['title'] = _t('_adm_nav_btn_menus_edit');
         $this->_aOptions['actions_single']['delete']['attr']['title'] = _t('_adm_nav_btn_menus_delete');
-
-        $this->sUrlViewItems = BX_DOL_URL_STUDIO . 'builder_menu.php?page=items&module=%s&set=%s';
     }
 
     public function performActionAdd()
@@ -260,19 +257,6 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
         }
 
         return parent::_getCellDefault($mixedValue, $sKey, $aField, $aRow);
-    }
-
-    protected function _getCellItems ($mixedValue, $sKey, $aField, $aRow)
-    {
-        if(!empty($aRow['set_name'])) {
-            $aSets = array();
-            $this->oDb->getSets(array('type' => 'by_name', 'value' => $aRow['set_name']), $aSets, false);
-
-            $sLink = sprintf($this->sUrlViewItems, $aRow['module'], $aRow['set_name']);
-            $mixedValue = $this->_getCellCount($aSets['items_count'], $sLink, _t('_adm_nav_txt_n_items', $aSets['items_count']), _t('_adm_nav_txt_manage_items'));
-        }
-
-        return parent::_getCellDefault ($mixedValue, $sKey, $aField, $aRow);
     }
 
     protected function _getCellModule($mixedValue, $sKey, $aField, $aRow)
