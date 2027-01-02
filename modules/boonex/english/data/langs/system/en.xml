@@ -810,6 +810,10 @@
         <string name="_adm_dbd_txt_c_clear_opcache"><![CDATA[Clear Opcache]]></string>
         <string name="_adm_dbd_err_c_clean_failed"><![CDATA[Failed to clear cache]]></string>
         <string name="_adm_dbd_err_c_clean_unsupported"><![CDATA[Cache clearing is unsupported]]></string>
+        <string name="_adm_dbd_logs_empty"><![CDATA[No recent entries are available for this log.]]></string>
+        <string name="_adm_dbd_logs_external"><![CDATA[No active logs use local file storage.]]></string>
+        <string name="_adm_dbd_logs_hint"><![CDATA[Choose a local log to see recent times and severity levels. Messages and personal details stay on the server.]]></string>
+        <string name="_adm_dbd_logs_source"><![CDATA[Log source]]></string>
         <string name="_adm_dbd_msg_c_clean_success"><![CDATA[Cache cleared.]]></string>
         <string name="_adm_dbd_msg_c_all_disabled"><![CDATA[All caches are disabled]]></string>
         <string name="_adm_dsn_cnf_uninstall"><![CDATA[<h3>Uninstall "{0}" template?</h3><p>Uninstalling "{0}" template will also delete all of its data. Do you want to continue?</p>]]></string>
@@ -4926,6 +4930,7 @@
     <string name="_sys_page_block_title_std_dash_version"><![CDATA[Updates]]></string>
     <string name="_sys_page_block_title_std_dash_space"><![CDATA[Space]]></string>
     <string name="_sys_page_block_title_std_dash_host_tools"><![CDATA[Server]]></string>
+    <string name="_sys_page_block_title_std_dash_logs"><![CDATA[Runtime logs]]></string>
     <string name="_sys_page_block_title_std_dash_cache"><![CDATA[Cache]]></string>
     <string name="_sys_page_block_title_std_dash_queues"><![CDATA[Queues]]></string>
     <string name="_sys_page_block_title_std_dash_users"><![CDATA[Users]]></string>

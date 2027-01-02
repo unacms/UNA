@@ -17,6 +17,18 @@ class BxDolStudioDashboardQuery extends BxDolStudioPageQuery
     }
 
     /**
+     * Only registered sources using the standard folder format can be inspected here.
+     */
+    public function getLocalLogSources()
+    {
+        $sDefault = getParam('sys_logs_storage_default') ?: 'Folder';
+        return $this->getPairs("SELECT `object`, `title` FROM `sys_objects_logs`
+            WHERE `active` = 1 AND (`logs_storage` = 'Folder'
+                OR (`logs_storage` IN ('', 'Auto') AND :storage = 'Folder'))
+            ORDER BY `id`", 'object', 'title', ['storage' => $sDefault]);
+    }
+
+    /**
      * A module's storage use split by where its files live: its objects on the Local engine and those on any remote engine.
      * @return array ['local' => ['size' => bytes, 'objects' => count], 'remote' => ['size' => bytes, 'objects' => count]]
      */

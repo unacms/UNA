@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_dbd_logs_empty"><![CDATA[No recent entries are available for this log.]]></string_add>
+    <string_add name="_adm_dbd_logs_external"><![CDATA[No active logs use local file storage.]]></string_add>
+    <string_add name="_adm_dbd_logs_hint"><![CDATA[Choose a local log to see recent times and severity levels. Messages and personal details stay on the server.]]></string_add>
+    <string_add name="_adm_dbd_logs_source"><![CDATA[Log source]]></string_add>
+    <string_add name="_sys_page_block_title_std_dash_logs"><![CDATA[Runtime logs]]></string_add>
+</resources>
