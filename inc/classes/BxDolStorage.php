@@ -83,6 +83,7 @@ define('BX_DOL_STORAGE_GHOST_LIFETIME', 600); ///< ununsed ghost lifetime, @see 
  *     2. S3 - Amazon S3 storage, files are stored on Amazon S3 storage, you need to point AWS Access Key, AWS Secret Key and AWS Bucket in the settings
  * - params - custom storage engine params as php serialized string, supported params:
  *      1. fields - list of additional fields to add to database as key(field name) and value(func or serialized service call to get the value)
+ *      2. image_upload - optional image optimization for Form and Xhr uploads only (docs/image-uploads.md)
  * - token_life - life of the security token in seconds for private files
  * - cache_control - control browser cache, allow browser to store files in browser's cache for this number of seconds, to disable browser cache,
  *   or let browser to decide on its own set it to 0(zero)
@@ -514,6 +515,11 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             file_put_contents($sTmpFile, $sSvgClean);
         }
 
+        $sFileName = $oHelper->getName();
+        $iSize = $oHelper->getSize();
+        if (isset($this->_aParams['image_upload']) && in_array($sMethod, ['Form', 'Xhr'], true))
+            $this->optimizeUpload($sTmpFile, $sFileName, $sExt, $sMimeType, $iSize);
+
         // process additional custom fields, like video duration and video dimension
 
         $aAdditionalFields = array();
@@ -532,10 +538,10 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         bx_alert('system', 'store_file', $iContentId, $iProfileId, array(
             'storage_object' => $this->_aObject['object'],
             'object' => $this,
-            'file_name' => $oHelper->getName(),
+            'file_name' => $sFileName,
             'mime_type' => $sMimeType,
             'ext' => $sExt,
-            'size' => $oHelper->getSize(),
+            'size' => $iSize,
             'file_path' => $sTmpFile,
             'store_method' => $sMethod,
             'store_method_params' => $aMethodParams,
@@ -547,7 +553,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         $sPath = $this->genPath($sLocalId, $this->_aObject['levels']);
         $sRemoteNamePath = $this->genRemoteNamePath ($sPath, $sLocalId, $sExt);
 
-        if (!$this->addFileToEngine($sTmpFile, $sLocalId, $oHelper->getName(), $isPrivate, $iProfileId)) {
+        if (!$this->addFileToEngine($sTmpFile, $sLocalId, $sFileName, $isPrivate, $iProfileId)) {
             unlink($sTmpFile);
             $this->setErrorCode(BX_DOL_STORAGE_ERR_ENGINE_ADD);
             return false;
@@ -557,8 +563,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         // add record in db
 
         $iTime = time();
-        $iSize = $oHelper->getSize();
-        $bFileAdded = $this->_oDb->addFile($iProfileId, $sLocalId, $sRemoteNamePath, $oHelper->getName(), $sMimeType, $sExt, $iSize, $iTime, $isPrivate, $aAdditionalFields);
+        $bFileAdded = $this->_oDb->addFile($iProfileId, $sLocalId, $sRemoteNamePath, $sFileName, $sMimeType, $sExt, $iSize, $iTime, $isPrivate, $aAdditionalFields);
         $iId = $this->_oDb->lastId();
         if (!$bFileAdded || !$iId) {
             $this->deleteFileFromEngine($sPath . $sLocalId, $isPrivate);
@@ -574,7 +579,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
             'content_id' => $iContentId,
             'remote_id' => $sLocalId,
             'path' => $sPath . $sLocalId,
-            'file_name' => $oHelper->getName(),
+            'file_name' => $sFileName,
             'mime_type' => $sMimeType,
             'size' => $iSize,
             'private' => $isPrivate ? 1 : 0,
@@ -585,6 +590,25 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
         }
 
         return $iId;
+    }
+
+    private function optimizeUpload($sTmpFile, &$sFileName, &$sExt, &$sMimeType, &$iSize): void
+    {
+        $aPolicy = $this->_aParams['image_upload'];
+        if (!is_array($aPolicy))
+            return;
+
+        $bWebp = !empty($aPolicy['webp']) && $this->isValidExt('webp') && $this->getMimeTypeByFileName('upload.webp') === 'image/webp';
+        $sOutput = BxDolUploadImage::optimize($sTmpFile, $sExt, $aPolicy, $bWebp);
+        if ($sOutput === null)
+            return;
+
+        if ($sOutput !== $sExt) {
+            $sExt = $sOutput;
+            $sFileName = $this->getFileTitle($sFileName) . '.' . $sExt;
+            $sMimeType = $this->getMimeTypeByFileName($sFileName);
+        }
+        $iSize = filesize($sTmpFile);
     }
 
     /**
