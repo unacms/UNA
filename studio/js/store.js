@@ -309,12 +309,10 @@ BxDolStudioStore.prototype.initScreenshots = function(iCount) {
 };
 
 BxDolStudioStore.prototype.install = function(sValue, oInput) {
-	var $this = this;
-	var onSuccess = function(oData) {
-		$(oInput).parent('.bx-std-pc-buttons:first').hide(0, function() {
-			$(this).siblings('.bx-std-pcb-installed:hidden').show(0);
-		});
-	};
+    var onSuccess = function(oData) {
+        var sState = Number(oData.code) === 2 ? '.bx-std-pcb-queued' : '.bx-std-pcb-installed';
+        $(oInput).closest('.bx-std-pcb-install').hide().siblings(sState).show();
+    };
 
 	return this.perform('install', sValue, onSuccess, oInput);
 };
@@ -354,7 +352,7 @@ BxDolStudioStore.prototype.perform = function(sType, sValue, onSuccess, oInput) 
 	var oDate = new Date();
 	var $this = this;
 
-	if(!sValue)
+	if(!sValue || $(oInput).data('bx-loading'))
         return false;
 
 	bx_std_loading_btn(oInput, true);
@@ -370,19 +368,20 @@ BxDolStudioStore.prototype.perform = function(sType, sValue, onSuccess, oInput) 
     	function (oData) {
     		bx_std_loading_btn(oInput, false);
 
-    		if(oData.message.length > 0)
-    			$this.showNotification(oData.message);
+            if(!oData)
+                return;
 
-    		switch(parseInt(oData.code)) {
-	    		case 0:
-	    		case 2:
-	    			if(typeof onSuccess == 'function')
-	    				onSuccess(oData);
-	    			break;
-    		}
-    	},
-    	'json'
-    );
+            if(oData.message)
+                $this.showNotification(oData.message);
+
+            var iCode = parseInt(oData.code, 10);
+            if((iCode === 0 || iCode === 2) && typeof onSuccess === 'function')
+                onSuccess(oData);
+        },
+        'json'
+    ).fail(function() {
+        bx_std_loading_btn(oInput, false);
+    });
 };
 
 /**
@@ -409,7 +408,7 @@ BxDolStudioStore.prototype.changePage = function(sType) {
 			$('#bx-std-pmi-' + sType).addClass('bx-std-pmi-active');
 
 			$('#' + $this.sIdPageContent).bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
-				$(this).html(oData.content).bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
+				$(this).html(oData.content).bxProcessHtml().bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
 			});
 		},
 		'json'
@@ -419,35 +418,38 @@ BxDolStudioStore.prototype.changePage = function(sType) {
 };
 
 BxDolStudioStore.prototype.changePagePaginate = function(oButton, sType, mixedValue, iStart, iPerPage) {
-    var oDate = new Date();
     var $this = this;
+    var oBlock = $(oButton).closest('.bx-std-block-content');
+    if(!oBlock.length || oBlock.data('bx-paging'))
+        return false;
 
+    function restorePager() {
+        oBlock.removeData('bx-paging');
+        bx_std_loading_btn(oButton, false);
+    }
+
+    oBlock.data('bx-paging', true);
     bx_std_loading_btn(oButton, true);
 
-    $.get(
-        this.sActionsUrl,
-        {
-            str_action: 'get-products-by-page',
-            str_type: sType,
-            str_value: mixedValue,
-            str_start: iStart,
-            str_per_page: iPerPage,
-            _t:oDate.getTime()
-        },
-        function(oData) {
-            bx_std_loading_btn(oButton, false);
+    $.get(this.sActionsUrl, {
+        str_action: 'get-products-by-page',
+        str_type: sType,
+        str_value: mixedValue,
+        str_start: iStart,
+        str_per_page: iPerPage,
+        _t: Date.now()
+    }, function(oData) {
+        if(!oData || oData.code != 0 || !oData.content) {
+            restorePager();
+            if(oData && oData.message)
+                $this.showNotification(oData.message);
+            return;
+        }
 
-                if(oData.code != 0) {
-                    $this.showNotification(oData.message);
-                    return;
-                }
-
-                $(oButton).parents('.bx-std-block-content:first').bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
-                    $(this).html(oData.content).bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
-                });
-        },
-        'json'
-    );
+        oBlock.bx_anim('hide', $this.sAnimationEffect, $this.iAnimationSpeed, function() {
+            oBlock.removeData('bx-paging').html(oData.content).bxProcessHtml().bx_anim('show', $this.sAnimationEffect, $this.iAnimationSpeed);
+        });
+    }, 'json').fail(restorePager);
 
     return true;
 };
