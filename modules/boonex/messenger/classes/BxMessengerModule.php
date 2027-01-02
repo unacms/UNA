@@ -802,14 +802,15 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $CNF = &$this->_oConfig->CNF;
 
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
-        if (empty($aLotInfo))
-            return echoJson(array('code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant')), 'reload' => 1));
-
-        $bIsParticipant = $this->_oDb->isParticipant($iLotId, $this->_iProfileId);
-        if (!($bIsParticipant || $this->_oDb->getGroupIdByLotId($iLotId)) && !($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PUBLIC || $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_BROADCAST)) {
-            return echoJson(array('code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant')), 'reload' => 1));
+        $bAvailable = !empty($aLotInfo) && (
+            in_array((int)$aLotInfo[$CNF['FIELD_TYPE']], [BX_IM_TYPE_PUBLIC, BX_IM_TYPE_BROADCAST])
+            || $this->_oDb->isParticipant($iLotId, $this->_iProfileId)
+            || $this->_oDb->getGroupIdByLotId($iLotId)
+        );
+        if (!$bAvailable) {
+            echoJson(['code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant')), 'reload' => 1]);
+            return;
         }
-        ;
 
         if ((int) bx_get('mark_as_read'))
             $this->_oDb->readAllMessages($iLotId, $this->_iProfileId);

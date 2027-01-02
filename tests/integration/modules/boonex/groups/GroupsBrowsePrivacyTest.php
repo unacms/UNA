@@ -820,6 +820,14 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
             $this->assertNotEmpty($oDb->getLotsByParticipantsList($aParts, BX_IM_TYPE_PRIVATE));
             $this->assertFalse($oDb->saveMessage(['group_id' => $iGroup, 'member_id' => $iMember, 'type' => BX_IM_TYPE_PUBLIC]));
             $this->assertEmpty($oDb->getLotInfoById($iLot));
+            $_GET['lot_id'] = $iLot;
+            ob_start();
+            BxDolModule::getInstance('bx_messenger')->actionLoadTalk();
+            $aDenied = json_decode(ob_get_clean(), true, 512, JSON_THROW_ON_ERROR);
+            unset($_GET['lot_id']);
+            $this->assertSame(1, $aDenied['code']);
+            $this->assertSame(_t('_bx_messenger_not_participant'), trim(strip_tags($aDenied['html'])));
+            $this->assertStringNotContainsString('classroommessage', $aDenied['html']);
             $this->assertEmpty($oDb->getJotsByLotId(['lot' => $iLot]));
             $this->assertEmpty($oDb->getJotsByLotIdApi(['lot' => $iLot]));
             $this->assertFalse($oDb->addJot($iLot, 'denied', $iMember));
