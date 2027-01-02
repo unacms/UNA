@@ -4355,22 +4355,37 @@
 
         /**
          * Occurs on image click, allows to make image bigger in popup.
-         *@param int iId image file id
+         * @param {number} iId Image file ID
+         * @param {HTMLButtonElement} source Button in the current attachment
          */
-        zoomImage: function (iId) {
+        zoomImage: function (iId, source) {
             const { bigImag } = window.oMessengerSelectors.IMAGE_ZOOM;
+            const { attachmentWrappers, attachmentFileWrapper } = window.oMessengerSelectors.ATTACHMENTS;
+            let deleting = false;
 
             $(window).dolPopupAjax({
-                url: 'modules/?r=messenger/get_big_image/' + iId + '/' + $(window).width() + '/' + $(window).height(),
-                id: { force: true, value: bigImag.substr(1) },
-                top: '0px',
-                left: '0px',
-                onBeforeShow: function () {
-                    $(`${bigImag}, ${bigImag} .bx-popup-element-close, ${bigImag} img, #bx-popup-fog`).click(function () {
-                        $(bigImag).dolPopupHide().remove();
-                    });
+                url: 'modules/?r=messenger/get_big_image/' + iId,
+                id: { force: true, value: bigImag.slice(1) },
+                onLoad: (selector) => {
+                    const popup = $(selector);
+                    popup.find('[data-image-close], [data-message-image]').on('click', () => popup.dolPopupHide());
+                    const image = popup.find('[data-message-image]');
+                    if (image.length)
+                        popup.attr('aria-label', image.attr('alt'));
+                    if (source?.isConnected && source.closest(`${attachmentWrappers},${attachmentFileWrapper}`)) {
+                        popup.find('[data-image-delete]').filter((_, el) => Number(el.dataset.imageDelete) === iId)
+                            .removeAttr('hidden').on('click', () => {
+                                deleting = true;
+                                popup.dolPopupHide();
+                            });
+                    }
+                    popup.dolPopupCenter();
                 },
-                onShow: () => $(`${bigImag}`).waitForImages(() => $(bigImag).dolPopupCenter())
+                removeOnClose: true,
+                onHide: () => {
+                    if (deleting && source.isConnected)
+                        this.removeFile(source, iId);
+                }
             });
         },
 
@@ -4506,7 +4521,14 @@
             _oMessenger.iStarredTalks = !_oMessenger.iStarredTalks;
             _oMessenger.searchByItems();
         },
-        removeFile: (oEl, id) => bx_confirm(_t('_bx_messenger_post_confirm_delete_file'), () => oMessengerJotMenu.removeFile(oEl, id)),
+        removeFile: (oEl, id) => $(document).dolPopupConfirm({
+            message: _t('_bx_messenger_post_confirm_delete_file'),
+            onClickYes: () => oMessengerJotMenu.removeFile(oEl, id),
+            onHide: () => {
+                if (oEl.isConnected)
+                    oEl.focus();
+            }
+        }),
         downloadFile: (iFileId) => oMessengerJotMenu.downloadFile(iFileId),
         sendVideoRecord: function (oFile, oCallback) {
             const { recorderComments, recordeWindow } = window.oMessengerSelectors.RECORDER;

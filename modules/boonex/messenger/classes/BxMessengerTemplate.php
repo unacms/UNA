@@ -2054,7 +2054,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
 										'hidden' => $bCollapsed ? 'hidden' : '',
 										'url' => $sPhotoThumb ? $sPhotoThumb : $sFileUrl,
 										'id' => $aFile[$CNF['FIELD_ST_ID']],
-										'name' => $aFile[$CNF['FIELD_ST_NAME']],
+										'name' => bx_html_attribute($aFile[$CNF['FIELD_ST_NAME']]),
 										'file_menu' => $this -> getFileMenu($aFile[$CNF['FIELD_ST_ID']], $isAllowedDelete)
 									);
 								}
@@ -2181,7 +2181,7 @@ class BxMessengerTemplate extends BxBaseModGeneralTemplate
             $sFileUrl = BxDolStorage::getObjectInstance($this->_oConfig-> CNF['OBJECT_STORAGE'])->getFileUrlById((int)$aFile[$CNF['FIELD_ST_ID']]);
             return $this -> parseHtmlByName('img.html', array(
                                                                         'url' => $sPhotoThumb ? $sPhotoThumb : $sFileUrl,
-                                                                        'name' => $aFile[$CNF['FIELD_ST_NAME']],
+                                                                        'name' => bx_html_attribute($aFile[$CNF['FIELD_ST_NAME']]),
                                                                         'id' => $aFile[$CNF['FIELD_ST_ID']]
                                                                     ));
         }

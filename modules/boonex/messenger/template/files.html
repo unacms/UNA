@@ -9,7 +9,7 @@
 	<div class="bx-messenger-media-wrapper group">
 		<span class="flex">__media_accordion__ __file_menu__</span>
 		<div class="bx-messenger-attachment-file-images __hidden__" data-media-id="__id__">
-			<img title="__name__" src="__url__" onclick="oMessenger.zoomImage(__id__);"/>
+			<button type="button" class="block max-w-full" aria-haspopup="dialog" onclick="oMessenger.zoomImage(__id__, this);"><img alt="__name__" src="__url__" /></button>
 		</div>
 	</div>
 	</bx_repeat:images>

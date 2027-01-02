@@ -1,1 +1,21 @@
-<img width="__width__" height="__height__" src="__url__" />
+<div class="bx-popup-dialog flex flex-col items-center gap-2 cursor-auto" style="max-width: calc(100vw - 4 * var(--bx-layout-gap, 1rem)); max-height: calc(100dvh - 4 * var(--bx-layout-gap, 1rem))">
+    <div class="flex flex-wrap shrink-0 items-center justify-end gap-1 w-full">
+        <a class="bx-btn bx-btn-icon" href="__url__" target="_blank" rel="noopener noreferrer" title="<bx_text_attribute:_cmt_view_attached_image />" aria-label="<bx_text_attribute:_cmt_view_attached_image />">
+            <i class="sys-icon external-link" aria-hidden="true"></i>
+        </a>
+        <bx_if:download>
+            <a class="bx-btn bx-btn-icon" href="__href__" download="__name__" title="<bx_text_attribute:_bx_messenger_file_download />" aria-label="<bx_text_attribute:_bx_messenger_file_download />">
+                <i class="sys-icon download" aria-hidden="true"></i>
+            </a>
+        </bx_if:download>
+        <bx_if:delete>
+            <button type="button" class="bx-btn bx-btn-icon" data-image-delete="__id__" hidden title="<bx_text_attribute:_bx_messenger_upload_delete />" aria-label="<bx_text_attribute:_bx_messenger_upload_delete />">
+                <i class="sys-icon trash" aria-hidden="true"></i>
+            </button>
+        </bx_if:delete>
+        <button type="button" class="bx-btn bx-btn-icon" data-image-close title="<bx_text_attribute:_sys_close />" aria-label="<bx_text_attribute:_sys_close />">
+            <i class="sys-icon x" aria-hidden="true"></i>
+        </button>
+    </div>
+    <img data-message-image class="min-h-0 max-w-full object-contain cursor-zoom-out" src="__url__" alt="__name__" />
+</div>
