@@ -6,6 +6,9 @@
     <string name="_bx_accounts_option_last_active_sorting"><![CDATA[Enable sorting by Last Active]]></string>
     <string name="_bx_accounts_option_export_to"><![CDATA[Export to]]></string>
     <string name="_bx_accounts_option_export_fields"><![CDATA[Export fields]]></string>
+    <string name="_bx_accounts_suspend_until"><![CDATA[Suspend until]]></string>
+    <string name="_bx_accounts_suspend_until_error"><![CDATA[Choose a date and time in the future.]]></string>
+    <string name="_bx_accounts_suspend_until_help"><![CDATA[Choose a date and time in your time zone. Leave this blank to restore access manually.]]></string>
 
     <string name="_bx_accounts_form_display_account_settings_email_popup"><![CDATA[Edit Email]]></string>
     <string name="_bx_accounts_form_display_account_create_popup"><![CDATA[Create new Account]]></string>
