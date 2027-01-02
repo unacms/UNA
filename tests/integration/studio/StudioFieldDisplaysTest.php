@@ -85,4 +85,38 @@ class StudioFieldDisplaysTest extends BxDolIntegrationTestCase
         $this->db->placeNewField($this->object, $this->field, [$this->displays['create']]);
         $this->assertSame($before, $this->rows('create'));
     }
+
+    public function testInactiveFieldAfterSubmitDoesNotMoveNewInputBelowActions(): void
+    {
+        $this->db->addInput(['object' => $this->object, 'module' => 'system', 'name' => 'agreement', 'type' => 'custom']);
+        $this->db->addDisplayInput(['display_name' => $this->object . '_create', 'input_name' => 'agreement',
+            'active' => 0, 'order' => 7]);
+        $this->assertTrue($this->db->placeNewField($this->object, $this->field, [$this->displays['create']]));
+        $this->assertSame(['title:1:4', 'extra:1:5', 'actions:1:6', 'save:1:7', 'agreement:0:8'], $this->rows('create'));
+    }
+
+    public function testOnlyAFixedFormOffersItsOwnDisplays(): void
+    {
+        $field = new class($this->db, $this->object) extends BxBaseStudioFormsField {
+            public function __construct($db, $object)
+            {
+                $this->oDb = $db;
+                $this->aParams = ['object' => $object, 'display' => $object . '_create'];
+            }
+
+            public function inputs(string $objectType): array
+            {
+                $this->aForm = ['inputs' => ['object' => ['type' => $objectType], 'controls' => []]];
+                return $this->getFormAdd('add', 'sys_studio_forms_fields')['inputs'];
+            }
+        };
+
+        $fixed = $field->inputs('hidden')['field_displays'];
+        $this->assertSame([], $fixed['value']);
+        $this->assertEqualsCanonicalizing(
+            [$this->displays['create'], $this->displays['edit'], $this->displays['view']],
+            array_keys($fixed['values'])
+        );
+        $this->assertArrayNotHasKey('field_displays', $field->inputs('select'));
+    }
 }

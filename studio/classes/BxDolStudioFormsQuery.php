@@ -457,7 +457,7 @@ class BxDolStudioFormsQuery extends BxDolDb
         }
 
         $aRows = $this->getAll("SELECT d.`display_name`, n.`name`,
-                COALESCE(MAX(CASE WHEN f.`type` NOT IN ('submit', 'button', 'reset', 'input_set') THEN a.`order` END), 0) + 1 AS `position`
+                COALESCE(MAX(CASE WHEN a.`active` = 1 AND f.`type` NOT IN ('submit', 'button', 'reset', 'input_set') THEN a.`order` END), 0) + 1 AS `position`
             FROM `sys_form_displays` d
             JOIN `sys_form_inputs` n ON n.`object` = d.`object` AND n.`id` = :input
             LEFT JOIN `sys_form_display_inputs` a ON a.`display_name` = d.`display_name`
@@ -479,11 +479,8 @@ class BxDolStudioFormsQuery extends BxDolDb
             $aParams["position$i"] = (int)$aRow['position'];
         }
         $iAdded = $this->query("INSERT INTO `sys_form_display_inputs` (`display_name`, `input_name`, `active`, `order`) VALUES " . implode(',', $aValues), $aParams);
-        if ((int)$iAdded !== count($aRows)) {
-            return false;
-        }
 
-        return $this->query("UPDATE `sys_form_display_inputs` a
+        return (int)$iAdded === count($aRows) && $this->query("UPDATE `sys_form_display_inputs` a
             JOIN `sys_form_display_inputs` n ON n.`display_name` = a.`display_name` AND n.`input_name` = :name
             SET a.`order` = a.`order` + 1
             WHERE a.`display_name` IN (" . $this->implode_escape(array_column($aRows, 'display_name')) . ")

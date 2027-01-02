@@ -225,8 +225,8 @@ class BxBaseStudioFormsField extends BxDolStudioFormsField
         if(($sClass = get_class($this)) && defined($sClass . '::mixedChangeFormAdd') && call_user_func_array('method_exists', $sClass::mixedChangeFormAdd))
             $aForm = call_user_func($sClass::mixedChangeFormAdd, $sAction, $aForm, $this);
 
-        // Only the final field form has controls. Leave the type chooser and edits alone.
-        if (isset($aForm['inputs']['controls'], $aForm['inputs']['object'])) {
+        // Developer can change the target form, so a fixed list of displays would become stale.
+        if (isset($aForm['inputs']['controls']) && ($aForm['inputs']['object']['type'] ?? '') === 'hidden') {
             $aDisplays = [];
             $this->oDb->getDisplays(['type' => 'by_object', 'value' => $this->aParams['object']], $aDisplays, false);
             $aChoices = [];
