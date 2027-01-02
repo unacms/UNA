@@ -887,13 +887,24 @@ function bx_center_content (sSel, sBlockStyle, bListenOnResize) {
  * outside scrolling containers and never clamp it across its trigger.
  */
 (function () {
-    const selector = '[data-bx-tooltip]';
+    const selector = '[data-bx-tooltip], [data-bx-tooltip-title]';
     const gap = 10, pad = 8;
-    let anchor, bubble, timer;
+    let anchor, bubble, timer, nativeTitle;
+
+    // A live result clips its heading inside a larger link. Cards clamp the link itself.
+    function titleText(link) {
+        const label = link.querySelector('.bx-def-ui-title') || link;
+        if (label.scrollWidth <= label.clientWidth && label.scrollHeight <= label.clientHeight)
+            return '';
+        return label.textContent.trim();
+    }
 
     function hide() {
         clearTimeout(timer);
         bubble?.remove();
+        if (nativeTitle && !anchor.hasAttribute('title'))
+            anchor.title = nativeTitle;
+        nativeTitle = '';
         anchor = bubble = null;
         window.removeEventListener('resize', position);
         window.removeEventListener('scroll', position, true);
@@ -923,10 +934,14 @@ function bx_center_content (sSel, sBlockStyle, bListenOnResize) {
         if (!anchor?.isConnected || anchor.getAttribute('aria-expanded') === 'true')
             return hide();
 
+        const text = anchor.dataset.bxTooltip || nativeTitle || titleText(anchor);
+        if (!text)
+            return hide();
+
         bubble = document.createElement('div');
         bubble.className = 'bx-tooltip';
         bubble.setAttribute('role', 'tooltip');
-        bubble.textContent = anchor.dataset.bxTooltip;
+        bubble.textContent = text;
         document.body.appendChild(bubble);
         window.addEventListener('resize', position);
         window.addEventListener('scroll', position, true);
@@ -940,6 +955,11 @@ function bx_center_content (sSel, sBlockStyle, bListenOnResize) {
 
         hide();
         anchor = this;
+        if (anchor.hasAttribute('data-bx-tooltip-title') && anchor.title) {
+            // Keep the native fallback when scripts are unavailable, without two bubbles.
+            nativeTitle = anchor.title;
+            anchor.removeAttribute('title');
+        }
         if (keyboard)
             show();
         else
