@@ -675,6 +675,9 @@ class BxTimelineApiV2
         if (!$iViewerId)
             return null;
 
+        if (!empty($aEvent['browse_preview']))
+            return ['reposted' => false, 'can_repost' => false];
+
         // what a repost would repost: the event itself, or the one a repost shows
         $iId = (int)$aEvent['id'];
         $aReposted = array_key_exists($iId, $this->_aRepostedEvents) ? $this->_aRepostedEvents[$iId] : $this->_repostedEvent($aEvent);
@@ -723,7 +726,7 @@ class BxTimelineApiV2
         $aFavorites = [];
         $aReactions = [];
         foreach ($aEvents as $aEvent) {
-            if (!is_array($aEvent) || empty($aEvent['id']))
+            if (!is_array($aEvent) || empty($aEvent['id']) || !empty($aEvent['browse_preview']))
                 continue;
             if (!empty($aEvent['reactions']['system']) && (int)($aEvent['reactions']['object_id'] ?? 0) > 0)
                 $aReactions[(string)$aEvent['reactions']['system']][] = (int)$aEvent['reactions']['object_id'];
@@ -1165,6 +1168,12 @@ class BxTimelineApiV2
         $iViewerId = (int)bx_get_logged_profile_id();
         if (!$iViewerId)
             return null;
+
+        if (!empty($aEvent['browse_preview']))
+            return [
+                'reaction' => null, 'favorited' => false, 'can_react' => false,
+                'can_comment' => false, 'can_edit' => false, 'can_delete' => false,
+            ];
 
         $aViewer = [
             'reaction' => null,

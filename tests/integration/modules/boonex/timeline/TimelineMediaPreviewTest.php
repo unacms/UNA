@@ -95,6 +95,21 @@ class TimelineMediaPreviewTest extends BxDolIntegrationTestCase
             $aOwner = array_column($oTemplate->getPosts($aParams), null, 'id');
             $aOwnerContent = $aOwner[$aEvents[0]]['content'];
             $this->assertNotEmpty($sModule === 'bx_videos' ? $aOwnerContent['top_raw'] : $aOwnerContent['images'][0]['src_orig']);
+
+            // A preview remains read-only even when mapped for a signed-in viewer.
+            bx_import('ApiV2', $oTimeline->_aModule);
+            $bPrevious = (new ReflectionProperty($oTemplate, '_bNoItemCache'))->getValue($oTemplate);
+            try {
+                $oApi = new BxTimelineApiV2();
+                $aActivity = (new ReflectionMethod($oApi, '_activity'))->invoke($oApi, $aPreview);
+                $this->assertSame(['reposted' => false, 'can_repost' => false], $aActivity['viewer']);
+                $this->assertSame([
+                    'reaction' => null, 'favorited' => false, 'can_react' => false,
+                    'can_comment' => false, 'can_edit' => false, 'can_delete' => false,
+                ], $aActivity['object']['viewer']);
+            } finally {
+                $oTemplate->setNoItemCache($bPrevious);
+            }
         } finally {
             if ($bChanged) {
                 $sSet = implode(', ', array_map(static fn($s) => "`$s`=:$s", array_keys($aGrant)));
