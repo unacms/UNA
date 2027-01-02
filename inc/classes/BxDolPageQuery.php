@@ -381,6 +381,30 @@ class BxDolPageQuery extends BxDolDb
         ]);
     }
 
+    /** One indexed read for the page. An absent preference means expanded. */
+    public function getCollapsibleBlocks($iProfileId, $iLevelBit)
+    {
+        return $this->getPairs("SELECT b.`id`, IF(c.`block_id` IS NULL, 0, 1) AS `collapsed`
+            FROM `sys_pages_blocks` b
+            LEFT JOIN `sys_pages_blocks_collapsed` c ON c.`block_id` = b.`id` AND c.`profile_id` = :profile
+            WHERE b.`object` = :object AND b.`active` = 1 AND b.`cell_id` BETWEEN 1 AND :cells
+                AND (b.`collapse_for_levels` & b.`visible_for_levels` & :level) <> 0", 'id', 'collapsed', [
+            'profile' => (int)$iProfileId,
+            'object' => $this->_aObject['object'],
+            'cells' => (int)$this->_aObject['cells_number'],
+            'level' => (int)$iLevelBit
+        ]);
+    }
+
+    public function setBlockCollapsed($iProfileId, $iBlockId, $bCollapsed)
+    {
+        $sSql = $bCollapsed
+            ? "INSERT INTO `sys_pages_blocks_collapsed` (`profile_id`, `block_id`) VALUES (:profile, :block) ON DUPLICATE KEY UPDATE `block_id` = VALUES(`block_id`)"
+            : "DELETE FROM `sys_pages_blocks_collapsed` WHERE `profile_id` = :profile AND `block_id` = :block";
+
+        return $this->query($sSql, ['profile' => (int)$iProfileId, 'block' => (int)$iBlockId]) !== false;
+    }
+
     public function getPageBlock($iBlockId)
     {
         $sQuery = $this->prepare("SELECT * FROM `sys_pages_blocks` WHERE `object` = ? AND `id` = ?", $this->_aObject['object'], $iBlockId);

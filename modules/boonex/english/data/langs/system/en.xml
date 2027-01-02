@@ -530,6 +530,7 @@
 	<string name="_adm_bp_cpt_type_custom"><![CDATA[Custom Pages]]></string>
 	<string name="_adm_bp_cpt_type_modules"><![CDATA[Apps Pages]]></string>
 	<string name="_adm_bp_cpt_type_system"><![CDATA[System Pages]]></string>
+	<string name="_adm_bp_dsc_block_collapse_for_levels"><![CDATA[Leave all levels unchecked to hide the toggle. Members keep their choice across devices. Guests keep it in this browser.]]></string>
 	<string name="_adm_bp_dsc_block_content_image_file"><![CDATA[The image will be displayed in block]]></string>
 	<string name="_adm_bp_dsc_block_content_lang"><![CDATA[Enter the content in accordance with the selected language]]></string>
 	<string name="_adm_bp_dsc_block_content_raw"><![CDATA[Enter HTML content here]]></string>
@@ -608,6 +609,7 @@
 	<string name="_adm_bp_txt_block_designbox_empty"><![CDATA[Select layout...]]></string>
         <string name="_adm_bp_txt_block_header_icon"><![CDATA[Header icon]]></string>
         <string name="_adm_bp_txt_block_class"><![CDATA[CSS Class]]></string>
+        <string name="_adm_bp_txt_block_collapse_for_levels"><![CDATA[Who can collapse this block]]></string>
         <string name="_adm_bp_txt_block_help"><![CDATA[Help]]></string>
 	<string name="_adm_bp_txt_block_hidden_on"><![CDATA[Hidden on]]></string>
 	<string name="_adm_bp_txt_block_hidden_on_phone"><![CDATA[phone]]></string>
@@ -4884,10 +4886,13 @@
     <string name="_sys_page_block_title_sys_search_ai"><![CDATA[AI Search]]></string>
     <string name="_sys_page_block_title_search_ai"><![CDATA[Search]]></string>
     <string name="_sys_page_block_title_membership_stats"><![CDATA[Your membership]]></string>
+    <string name="_sys_page_block_collapse"><![CDATA[Collapse block]]></string>
     <string name="_sys_page_block_desc_account_profile_add"><![CDATA[Choose a profile type to add one more profile to your account. You can switch between your profiles at any time.]]></string>
     <string name="_sys_page_block_desc_account_profile_create"><![CDATA[Your account doesn’t have a profile yet. Choose a profile type to get started.]]></string>
     <string name="_sys_page_block_desc_create_account"><![CDATA[Create an account to join the community.]]></string>
     <string name="_sys_page_block_desc_login"><![CDATA[Enter your details to continue.]]></string>
+    <string name="_sys_page_block_expand"><![CDATA[Expand block]]></string>
+    <string name="_sys_page_block_state_error"><![CDATA[Could not save your choice. Try again.]]></string>
     <string name="_sys_page_block_system_title_login"><![CDATA[Sign in with sign-up link]]></string>
     <string name="_sys_page_block_system_title_login_step2"><![CDATA[Sign in - step2]]></string>
     <string name="_sys_page_block_system_title_login_step3"><![CDATA[Sign in - step3]]></string>

@@ -177,6 +177,13 @@ class BxDolStudioBuilderPage extends BxTemplStudioWidget
         BxDolForm::setSubmittedValue('visible_for_levels', $iVisibleFor, $oForm->aFormAttrs['method']);
         unset($oForm->aInputs['visible_for']);
 
+        if (isset($oForm->aInputs['collapse_for_levels'])) {
+            $aSelected = (array)$oForm->getCleanValue('collapse_for_levels');
+            $aAllowed = array_keys($oForm->aInputs['collapse_for_levels']['values']);
+            $iCollapse = BxDolStudioUtils::getVisibilityValue(BX_DOL_STUDIO_VISIBLE_SELECTED, array_intersect($aAllowed, $aSelected));
+            BxDolForm::setSubmittedValue('collapse_for_levels', $iCollapse, $oForm->aFormAttrs['method']);
+        }
+
         //--- Process Lang fields
         if($aBlock['type'] == BX_DOL_STUDIO_BP_BLOCK_LANG && isset($oForm->aInputs['content']))
             $this->onSaveBlockLang($oForm, $aBlock);

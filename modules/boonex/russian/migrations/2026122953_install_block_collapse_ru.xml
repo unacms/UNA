@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_bp_txt_block_collapse_for_levels"><![CDATA[Кто может сворачивать этот блок]]></string_add>
+    <string_add name="_adm_bp_dsc_block_collapse_for_levels"><![CDATA[Если не выбран ни один уровень, кнопка скрыта. Выбор участника сохраняется на всех устройствах, выбор гостя — в этом браузере.]]></string_add>
+    <string_add name="_sys_page_block_collapse"><![CDATA[Свернуть блок]]></string_add>
+    <string_add name="_sys_page_block_expand"><![CDATA[Развернуть блок]]></string_add>
+    <string_add name="_sys_page_block_state_error"><![CDATA[Не удалось сохранить ваш выбор. Попробуйте ещё раз.]]></string_add>
+</resources>

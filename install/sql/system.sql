@@ -6981,6 +6981,7 @@ CREATE TABLE IF NOT EXISTS `sys_pages_blocks` (
   `bg_hidden_on` varchar(255) NOT NULL DEFAULT '',
   `padding_hidden_on` varchar(255) NOT NULL DEFAULT '',
   `padding_size` varchar(16) NOT NULL DEFAULT '',
+  `collapse_for_levels` int(11) NOT NULL DEFAULT '0',
   `title_size` varchar(16) NOT NULL DEFAULT '',
   `type` enum('raw','html','creative','bento_grid','lang','image','rss','menu','custom','service','wiki') NOT NULL DEFAULT 'raw',
   `content` mediumtext NOT NULL,
@@ -6998,6 +6999,13 @@ CREATE TABLE IF NOT EXISTS `sys_pages_blocks` (
   PRIMARY KEY (`id`),
   KEY `object` (`object`),
   FULLTEXT KEY `text` (`text`)
+);
+
+CREATE TABLE IF NOT EXISTS `sys_pages_blocks_collapsed` (
+  `profile_id` int(11) NOT NULL,
+  `block_id` int(11) NOT NULL,
+  PRIMARY KEY (`profile_id`, `block_id`),
+  KEY `block_id` (`block_id`)
 );
 
 -- skeleton blocks
