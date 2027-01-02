@@ -7,6 +7,10 @@
  * @{
  */
 
+use Intervention\Image\Decoders\BinaryImageDecoder;
+use Intervention\Image\Exceptions\DecoderException;
+use Intervention\Image\ImageManager;
+
 define('IMAGE_ERROR_SUCCESS', 0); ///< operation was successfull
 define('IMAGE_ERROR_WRONG_TYPE', 2); ///< operation failed, most probably because incorrect image format(or not image file) was provided
 
@@ -31,7 +35,9 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
 
         $this->_isUseGD = getParam('enable_gd') == 'on' && extension_loaded('gd') ? true : false;
 
-        $this->_oManager = new Intervention\Image\ImageManager(array('driver' => $this->_isUseGD ? 'gd' : 'imagick'));
+        // Keep the original dimensions until resize. Transcoders produce still images.
+        $aOptions = ['autoOrientation' => false, 'decodeAnimation' => false, 'strip' => true];
+        $this->_oManager = $this->_isUseGD ? ImageManager::gd(...$aOptions) : ImageManager::imagick(...$aOptions);
     }
 
     /**
@@ -67,7 +73,7 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     function isAllowedImage ($sSrcImage)
     {
         try {
-            $this->_oManager->make($sSrcImage);
+            $this->_readImage($sSrcImage);
         }
         catch (Exception $e) {
             return false;
@@ -163,14 +169,14 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     {
         $this->_sError = '';
         try {        
-            $o = $this->_oManager->make($sPath);
+            $o = $this->_readImage($sPath);
         } 
         catch (Exception $e) {
             $this->_sError = $e->getMessage();
             return false;
         }
 
-        // API v2 only: the size the image is shown at. Resized copies are orientate()d (see
+        // API v2 only: the size the image is shown at. Resized copies are oriented (see
         // _resize), so a photo whose EXIF Orientation turns it a quarter (5 to 8) is shown with
         // its sides swapped. The site and API v1 get (and store) the file's own size, as they
         // always did.
@@ -189,60 +195,82 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
         return $iOrientation >= 5 && $iOrientation <= 8;
     }
 
-    /**
-     * The image's EXIF Orientation, 0 when it has none or it can't be read (no exif extension,
-     * not a JPEG). Only of a local file (an upload being stored): an image read from a URL has
-     * no file to read EXIF from, the library would encode it again to look, and its size stays
-     * the one it always was.
-     */
+    // Image v3 has no URL decoder. A remote response must be decoded as bytes, never as a path.
+    protected function _readImage($sSource)
+    {
+        if (!is_string($sSource) || $sSource === '')
+            throw new DecoderException('Missing image source');
+
+        if (!preg_match('~^https?://~i', $sSource))
+            return $this->_oManager->read($sSource);
+
+        $sData = bx_file_get_contents($sSource);
+        if ($sData === false)
+            throw new DecoderException('Could not read the remote image');
+
+        return $this->_oManager->read($sData, BinaryImageDecoder::class);
+    }
+
     protected function _getOrientation($o)
     {
-        if (empty($o->dirname) || empty($o->basename))
-            return 0;
-        if (!in_array($o->mime(), array('image/jpeg', 'image/pjpeg', 'image/tiff')))
-            return 0;
-        try {
-            return (int)$o->exif('Orientation');
-        }
-        catch (Exception $e) {
-            return 0;
-        }
+        return $o->origin()->filePath() ? (int)$o->exif('IFD0.Orientation') : 0;
     }
 
     function getExifInfo($sSrcImage, $bCreateLocalFileIfUrl = true)
     {
         $this->_sError = '';
-        $sTmpFileName = false;
-        $mixedRet = false;
+        if (!function_exists('exif_read_data') || !is_string($sSrcImage) || $sSrcImage === '')
+            return false;
 
-        if ($bCreateLocalFileIfUrl && preg_match('/^https?:\/\//', $sSrcImage)) {
-            $sTmpFileName = tempnam(BX_DIRECTORY_PATH_TMP, '');
-            file_put_contents($sTmpFileName, file_get_contents($sSrcImage));
-        }
-
+        // Use the same flat EXIF format as v2 (including COMPUTED and COMMENT) without decoding all pixels.
+        $sTmp = false;
         try {
-            $mixedRet = $this->_oManager
-                ->make($sTmpFileName ? $sTmpFileName : $sSrcImage)
-                ->exif();
+            if (preg_match('~^https?://~i', $sSrcImage)) {
+                if (!$bCreateLocalFileIfUrl)
+                    return $this->_getRemoteExif($sSrcImage);
+
+                $sTmp = tempnam(BX_DIRECTORY_PATH_TMP, 'exif');
+                if (!$sTmp || !bx_file_get_contents($sSrcImage, sSaveTo: $sTmp))
+                    return false;
+                $sSrcImage = $sTmp;
+            }
+
+            if (!stream_is_local($sSrcImage) || !is_file($sSrcImage))
+                return false;
+            return @exif_read_data($sSrcImage);
         }
         catch (Exception $e) {
             $this->_sError = $e->getMessage();
+            return false;
         }
+        finally {
+            if ($sTmp && is_file($sTmp))
+                unlink($sTmp);
+        }
+    }
 
-        if ($sTmpFileName)
-            @unlink($sTmpFileName);
-
-        return $mixedRet;
+    private function _getRemoteExif($sUrl)
+    {
+        $sData = bx_file_get_contents($sUrl);
+        if ($sData === false || !($rStream = fopen('php://memory', 'w+b')))
+            return false;
+        try {
+            fwrite($rStream, $sData);
+            rewind($rStream);
+            return @exif_read_data($rStream);
+        }
+        finally {
+            fclose($rStream);
+        }
     }
 
     function getAverageColor($sSrcImage)
     {
         $this->_sError = '';
         try {
-            $a = $this->_oManager
-                ->make($sSrcImage)
+            $a = $this->_readImage($sSrcImage)
                 ->resize(1, 1)
-                ->pickColor(0, 0, 'array');
+                ->pickColor(0, 0)->toArray();
 
             return array('r' => $a[0], 'g' => $a[1], 'b' => $a[2]);
         }
@@ -258,10 +286,9 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     {
         $this->_sError = '';
         try {
-            $this->_oManager
-                ->make($sSrcImage)
+            $this->_readImage($sSrcImage)
                 ->greyscale()
-                ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
+                ->save($sDstImage ?: $sSrcImage, quality: $this->_iJpegQuality);
 
             chmod($sDstImage ? $sDstImage : $sSrcImage, BX_DOL_FILE_RIGHTS);
         }
@@ -275,44 +302,23 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
 
     function _removeTransparency ($oImg)
     {
-        $oImgBack = $this->_oManager->canvas($oImg->width(), $oImg->height(), $this->_sRemoveTransparencyFillColor);
-        return $oImgBack->insert($oImg);
+        return $oImg->blendTransparency($this->_sRemoveTransparencyFillColor);
     }
 
     function _resize ($sSrcImage, $sDstImage = '')
-    {       
+    {
         $this->_sError = '';
         try {
-            if ($this->_isAutoCrop || $this->_isSquareResize) {
+            $oImg = $this->_readImage($sSrcImage)->orient();
+            if ($this->_bRemoveTransparency)
+                $oImg = $this->_removeTransparency($oImg);
 
-                $oImg = $this->_oManager
-                    ->make($sSrcImage)
-                    ->orientate();
+            if ($this->_isAutoCrop || $this->_isSquareResize)
+                $oImg->cover($this->w, $this->_isSquareResize ? $this->w : ($this->h ?? $this->w));
+            else
+                $oImg->scaleDown($this->w, $this->h);
 
-                if ($this->_bRemoveTransparency)
-                    $oImg = $this->_removeTransparency($oImg);
-
-                $oImg
-                    ->fit($this->w, $this->_isSquareResize ? $this->w : $this->h)
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
-
-            } 
-            else {
-
-                $oImg = $this->_oManager
-                    ->make($sSrcImage)
-                    ->orientate();
-
-                if ($this->_bRemoveTransparency)
-                    $oImg = $this->_removeTransparency($oImg);
-
-                $oImg
-                    ->resize($this->w, $this->h, function ($constraint) {
-                        $constraint->aspectRatio();
-                        $constraint->upsize();
-                    })
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
-            }
+            $oImg->save($sDstImage ?: $sSrcImage, quality: $this->_iJpegQuality);
             chmod($sDstImage ? $sDstImage : $sSrcImage, BX_DOL_FILE_RIGHTS);
         }
         catch (Exception $e) {
@@ -327,18 +333,14 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     {
         $this->_sError = '';
         try {
-            $oImageOrig = $this->_oManager->make($sSrcImage);
+            $oImageOrig = $this->_readImage($sSrcImage);
 
-            $oImageOrig
-                ->insert($this->_oManager
-                    ->make($sWtrImage)
-                    ->resize(round($oImageOrig->width() * $sScaleFactor), round($oImageOrig->height() * $sScaleFactor),  function ($constraint) {
-                        $constraint->aspectRatio();
-                        $constraint->upsize();
-                    })
-                    ->opacity($iTransparency), 
-                $sPosition, $sPositionOffsetX, $sPositionOffsetY)
-                ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
+            $oWatermark = $this->_readImage($sWtrImage)->scaleDown(
+                max(1, (int)round($oImageOrig->width() * $sScaleFactor)),
+                max(1, (int)round($oImageOrig->height() * $sScaleFactor))
+            );
+            $oImageOrig->place($oWatermark, $sPosition, $sPositionOffsetX, $sPositionOffsetY, $iTransparency)
+                ->save($sDstImage ?: $sSrcImage, quality: $this->_iJpegQuality);
 
             chmod($sDstImage ? $sDstImage : $sSrcImage, BX_DOL_FILE_RIGHTS);
         }

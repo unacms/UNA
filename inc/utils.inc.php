@@ -764,10 +764,12 @@ function bx_get_image_exif_and_size($oStorage, $oTranscoder, $iContentId){
     if ($oTranscoder->isMimeTypeSupported($aPhoto['mime_type'])) {
         $oImageReize = BxDolImageResize::getInstance();
         
-        $a = $oImageReize->getImageSize($oTranscoder->getFileUrl($iContentId));
+        $sUrl = $oTranscoder->getFileUrl($iContentId);
+        $a = $sUrl ? $oImageReize->getImageSize($oTranscoder->getFileLocalPath($iContentId) ?: $sUrl) : false;
         $sData = isset($a['w']) && isset($a['h']) ? $a['w'] . 'x' . $a['h'] : '';
         
-        if ($aExif = $oImageReize->getExifInfo($oStorage->getFileUrlById($iContentId))) {
+        $sOriginal = $oStorage->getFileUrlById($iContentId);
+        if ($sOriginal && ($aExif = $oImageReize->getExifInfo($oStorage->getFileLocalPath($iContentId) ?: $sOriginal))) {
             $a = array('Make', 'Model', 'FocalLength', 'ShutterSpeedValue', 'ExposureTime', 'ISOSpeedRatings', 'Orientation', 'Artist', 'Copyright', 'Flash', 'WhiteBalance', 'DateTimeOriginal', 'DateTimeDigitized', 'ExifVersion', 'COMPUTED', 'GPSLatitudeRef', 'GPSLatitude', 'GPSLongitudeRef', 'GPSLongitude', 'GPSAltitudeRef', 'GPSAltitude', 'GPSTimeStamp', 'GPSImgDirectionRef', 'GPSImgDirection', 'GPSDateStamp');
             $aExifFiltered = array();
             foreach ($a as $sIndex)

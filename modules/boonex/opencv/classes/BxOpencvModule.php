@@ -45,7 +45,7 @@ class BxOpencvModule extends BxDolModule
                 medianBlur($src, $dst, $this->_blurFactor($src->cols));
             }
             else {                
-                $src2 = BxDolImageResize::getInstance()->getManager()->make($sFilePath);
+                $src2 = BxDolImageResize::getInstance()->getManager()->read($sFilePath);
             }
         }
 
@@ -66,11 +66,11 @@ class BxOpencvModule extends BxDolModule
                     $this->_blur($src, $dst, (int)$startX, (int)$startY, (int)$w, (int)$h);
                 }
                 else {
-                    $img = BxDolImageResize::getInstance()->getManager()->make($sImgSmilePath);
+                    $img = BxDolImageResize::getInstance()->getManager()->read($sImgSmilePath);
                     $x = (int)(1.3 * max($w, $h));
                     $dx = (int)(($x - max($w, $h)) / 2.0);
                     $img->resize($x, $x);
-                    $src2->insert($img, 'top-left', (int)$startX - $dx, (int)$startY - $dx);
+                    $src2->place($img, 'top-left', (int)$startX - $dx, (int)$startY - $dx);
                 }
 
                 $bDetection = true;
