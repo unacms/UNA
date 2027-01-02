@@ -1274,17 +1274,13 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         $sKey = 'allowed_view';
         $aEvent[$sKey] = $this->_preparePrivacy($sKey, $aEvent, $aResult);
-        if(isset($aEvent[$sKey]) && $aEvent[$sKey] !== CHECK_ACTION_RESULT_ALLOWED) {
-            if(!$bFeed || isset($aResult[$sKey]) || !$this->_prepareBrowsePreview($aEvent, $iViewerId))
-                return '';
-        }
+        if(isset($aEvent[$sKey]) && $aEvent[$sKey] !== CHECK_ACTION_RESULT_ALLOWED
+            && (!$bFeed || isset($aResult[$sKey]) || !$this->_prepareBrowsePreview($aEvent, $iViewerId)))
+            return '';
 
-        /**
-         * Keep the url of a system event for the Share menu (API only). Without it the menu
-         * asks the content module for the whole post again to read the url.
-         */
+        // Only a source allowed for this viewer may supply the Share menu's cached URL.
         if($this->_bIsApi && empty($aEvent['browse_preview']) && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
-            self::$_aMemoryCacheItemsUrl[$iEventId] = $aResult['url'];
+            self::$_aMemoryCacheItemsUrl[$iEventId][$iViewerId] = $aResult['url'];
 
         self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey] = $aEvent;
         
@@ -1400,7 +1396,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
      */
     public function getItemUrlCached($iEventId)
     {
-        return self::$_aMemoryCacheItemsUrl[(int)$iEventId] ?? false;
+        return self::$_aMemoryCacheItemsUrl[(int)$iEventId][bx_get_logged_profile_id()] ?? false;
     }
 
     public function getPosts($aParams)
