@@ -34,8 +34,9 @@ class BxBaseStudioNavigationImport extends BxDolStudioNavigationImport
         foreach($aIds as $iId) {
             $aItem = array();
             $iItem = $this->oDb->getItems(array('type' => 'by_id', 'value' => (int)$iId), $aItem);
-            if($iItem != 1 || empty($aItem))
+            if ($iItem != 1 || empty($aItem['copyable']) || $aItem['set_name'] === $this->sSet) {
                 continue;
+            }
 
             $mixedIcon = 0;
             if(is_numeric($aItem['icon']) && (int)$aItem['icon'] != 0) {
@@ -156,16 +157,18 @@ class BxBaseStudioNavigationImport extends BxDolStudioNavigationImport
             'values' => array()
         );
 
-        $aSets = $aCounter = array();
-        $this->oDb->getSets(array('type' => 'all', 'except' => $this->sSet), $aSets, false);
-        $this->oDb->getItems(array('type' => 'counter_by_sets'), $aCounter, false);
-        foreach($aSets as $aSet)
-            $aInputSets['values'][$aSet['name']] = _t($aSet['title']) . " (" . (isset($aCounter[$aSet['name']]) ? $aCounter[$aSet['name']] : "0") . ")";
+        $aCounts = $this->oDb->getImportCounts((string)$this->sSet);
+        $aSets = [];
+        $this->oDb->getSets(['type' => 'all', 'except' => $this->sSet], $aSets, false);
+        $aSets = array_filter($aSets, static fn($aSet) => isset($aCounts['sets'][$aSet['name']]));
+        foreach ($this->getSetLabels($aSets) as $sName => $sLabel) {
+            $aInputSets['values'][$sName] = $sLabel . ' (' . $aCounts['sets'][$sName] . ')';
+        }
 
-        asort($aInputSets['values']);
+        $aModules = array_intersect_key($this->getModules(), $aCounts['modules']);
         $aInputSets['values'] = array_merge(array('' => _t('_adm_nav_txt_select_set')), $aInputSets['values']);
 
-        return $oForm->genRow($aInputSets) . $this->getModulesSelectAll('getItems') . $this->getSearchInput();
+        return $oForm->genRow($aInputSets) . $this->renderModulesSelect($aModules, $aCounts['modules']) . $this->getSearchInput();
     }
 }
 

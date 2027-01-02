@@ -269,6 +269,24 @@ class BxDolStudioNavigationQuery extends BxDolDb
         return !empty($aItems) && is_array($aItems);
     }
 
+    // Match sys_studio_nav_import. Inactive items are still available when copyable.
+    public function getImportCounts(string $sDestination): array
+    {
+        $aRows = $this->getAll("SELECT `set_name`, `module`, COUNT(*) AS `total`
+            FROM `sys_menu_items` WHERE `copyable` = 1 AND `set_name` <> :destination
+            GROUP BY `set_name`, `module`", ['destination' => $sDestination]);
+
+        $aSets = $aModules = [];
+        foreach ($aRows as $aRow) {
+            $sSet = $aRow['set_name'];
+            $sModule = $aRow['module'];
+            $aSets[$sSet] = ($aSets[$sSet] ?? 0) + (int)$aRow['total'];
+            $aModules[$sModule] = ($aModules[$sModule] ?? 0) + (int)$aRow['total'];
+        }
+
+        return ['sets' => $aSets, 'modules' => $aModules];
+    }
+
     function getItems($aParams, &$aItems, $bReturnCount = true)
     {
         $aMethod = ['name' => 'getAll', 'params' => [0 => 'query']];

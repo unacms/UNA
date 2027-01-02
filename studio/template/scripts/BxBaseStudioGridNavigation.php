@@ -21,11 +21,31 @@ class BxBaseStudioGridNavigation extends BxTemplStudioGrid
             $this->_sFilter = $sFilter;
     }
 
+    protected function getSetLabels(array $aSets): array
+    {
+        $aLabels = $aModules = [];
+        foreach ($aSets as $aSet) {
+            $sModule = $aSet['module'];
+            $aModules[$sModule] ??= $this->getModuleTitle($sModule);
+            $aLabels[$aSet['name']] = $aModules[$sModule] . ' — ' . _t($aSet['title']);
+        }
+
+        asort($aLabels);
+        return $aLabels;
+    }
+
     public function getModulesSelectAll($sGetItemsMethod, $bShowCustom = true, $bShowSystem = true)
     {
         if(empty($sGetItemsMethod))
             return '';
 
+        $aCounter = [];
+        $this->oDb->$sGetItemsMethod(['type' => 'counter_by_modules'], $aCounter, false);
+        return $this->renderModulesSelect($this->getModules($bShowCustom, $bShowSystem), $aCounter);
+    }
+
+    protected function renderModulesSelect(array $aModules, array $aCounter)
+    {
         $sJsObject = $this->getJsObject();
         $oForm = new BxTemplStudioFormView(array());
 
@@ -39,11 +59,9 @@ class BxBaseStudioGridNavigation extends BxTemplStudioGrid
         		'onBlur' => 'javascript:' . $sJsObject . '.onChangeFilter()',
             ),
             'value' => '',
-            'values' => $this->getModules($bShowCustom, $bShowSystem)
+            'values' => $aModules
         );
 
-        $aCounter = array();
-        $this->oDb->$sGetItemsMethod(array('type' => 'counter_by_modules'), $aCounter, false);
         foreach($aInputModules['values'] as $sKey => $sValue)
                 $aInputModules['values'][$sKey] = $aInputModules['values'][$sKey] . " (" . (isset($aCounter[$sKey]) ? $aCounter[$sKey] : "0") . ")";
 

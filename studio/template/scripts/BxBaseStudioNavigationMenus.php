@@ -578,8 +578,8 @@ class BxBaseStudioNavigationMenus extends BxDolStudioNavigationMenus
 
         $aSets = array();
         $this->oDb->getSets(array('type' => 'all'), $aSets, false);
-        foreach($aSets as $sSet)
-            $aForm['inputs']['set_name']['values'][] = array('key' => $sSet['name'], 'value' => _t($sSet['title']));
+        foreach ($this->getSetLabels($aSets) as $sName => $sLabel)
+            $aForm['inputs']['set_name']['values'][] = ['key' => $sName, 'value' => $sLabel];
 
         $aTemplates = array();
         $this->oDb->getTemplates(array('type' => 'all_visible_key_id'), $aTemplates, false);
