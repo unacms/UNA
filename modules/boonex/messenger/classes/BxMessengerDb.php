@@ -2099,6 +2099,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function getSentNtfsNumber($iProfileId, $iLotId)
     {
+        if (!$this->isModuleByName('bx_notifications'))
+            return 0;
+
         $iInterval = (int) $this->CNF['PARAM_NTFS_INTERVAL'];
 
         return $this->getOne("SELECT COUNT(*)
@@ -2604,6 +2607,9 @@ class BxMessengerDb extends BxBaseModGeneralDb
 
     public function removeNotifications($iJotId, $iConvoId = 0)
     {
+        if (!$this->isModuleByName('bx_notifications'))
+            return 0;
+
         $sModule = $this->_oConfig->getName();
         if ($iConvoId)
             return $this->query("DELETE FROM `bx_notifications_events` WHERE `object_id`=:id AND `type`=:name", ['id' => $iConvoId, 'name' => $sModule]);
