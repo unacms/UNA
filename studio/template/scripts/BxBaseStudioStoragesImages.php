@@ -68,11 +68,25 @@ class BxBaseStudioStoragesImages extends BxDolStudioStoragesImages
         )));
     }
 
+    protected function _getCellPreview($mixedValue, $sKey, $aField, $aRow)
+    {
+        // The cover preview produces public files. Private images must keep their storage access rules.
+        $iId = (int)$aRow['id'];
+        $oPreview = (int)($aRow['private'] ?? 1) === 0 && $aRow['mime_type'] !== 'image/svg+xml'
+            ? BxDolTranscoderImage::getObjectInstance('sys_cover_preview') : false;
+        $sUrl = $oPreview ? $oPreview->getFileUrlNotReady($iId) : $this->_oStorage->getFileUrlById($iId);
+        $sPreview = $sUrl ? $this->_oTemplate->parseHtmlByName('strg_image_preview.html', [
+            'url' => bx_html_attribute($sUrl),
+        ]) : '';
+
+        return parent::_getCellDefault($sPreview, $sKey, $aField, $aRow);
+    }
+
     protected function _getCellMimeType($mixedValue, $sKey, $aField, $aRow)
     {
     	$iWidth = $iHeight = 0;
 
-    	$sFileUrl = $this->_oStorage->getFileUrlById($aRow['id']);
+        $sFileUrl = $this->_oStorage->getFileLocalPath($aRow['id']) ?: $this->_oStorage->getFileUrlById($aRow['id']);
     	if(!empty($sFileUrl) && ($aSize = @getimagesize($sFileUrl)))
             list($iWidth, $iHeight) = $aSize;
 
