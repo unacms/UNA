@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources category="Threads" name="ru" flag="ru" title="Russian">
+    <string_add name="_sys_module_threads"><![CDATA[Ветки]]></string_add>
+    <string_add name="_bx_threads"><![CDATA[Ветки]]></string_add>
+    <string_add name="_bx_threads_acl"><![CDATA[Создавать ветки]]></string_add>
+    <string_add name="_bx_threads_answer"><![CDATA[Написать ответ]]></string_add>
+    <string_add name="_bx_threads_cancel"><![CDATA[Отмена]]></string_add>
+    <string_add name="_bx_threads_changed"><![CDATA[Публикация изменилась или недоступна. Обновите страницу и повторите попытку.]]></string_add>
+    <string_add name="_bx_threads_confirm"><![CDATA[Удалить публикацию? Ответы останутся видны.]]></string_add>
+    <string_add name="_bx_threads_deleted"><![CDATA[Эта публикация удалена.]]></string_add>
+    <string_add name="_bx_threads_edit"><![CDATA[Изменить]]></string_add>
+    <string_add name="_bx_threads_edited"><![CDATA[Изменено]]></string_add>
+    <string_add name="_bx_threads_empty"><![CDATA[Веток пока нет.]]></string_add>
+    <string_add name="_bx_threads_feed"><![CDATA[Новые ветки]]></string_add>
+    <string_add name="_bx_threads_invalid"><![CDATA[Введите сообщение длиной до 2000 символов.]]></string_add>
+    <string_add name="_bx_threads_new"><![CDATA[Создать ветку]]></string_add>
+    <string_add name="_bx_threads_next"><![CDATA[Далее]]></string_add>
+    <string_add name="_bx_threads_open"><![CDATA[Показать ответы]]></string_add>
+    <string_add name="_bx_threads_page"><![CDATA[Ветки]]></string_add>
+    <string_add name="_bx_threads_parent"><![CDATA[Перейти к исходной публикации]]></string_add>
+    <string_add name="_bx_threads_post"><![CDATA[Опубликовать]]></string_add>
+    <string_add name="_bx_threads_previous"><![CDATA[Назад]]></string_add>
+    <string_add name="_bx_threads_remove"><![CDATA[Удалить]]></string_add>
+    <string_add name="_bx_threads_reply"><![CDATA[Ответить]]></string_add>
+    <string_add name="_bx_threads_reply_acl"><![CDATA[Отвечать в ветках]]></string_add>
+    <string_add name="_bx_threads_root"><![CDATA[Открыть ветку]]></string_add>
+    <string_add name="_bx_threads_save"><![CDATA[Сохранить изменения]]></string_add>
+    <string_add name="_bx_threads_unavailable"><![CDATA[Эта публикация недоступна.]]></string_add>
+</resources>

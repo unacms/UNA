@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_threads"><![CDATA[Ветки]]></string>
+    <string name="_bx_threads"><![CDATA[Ветки]]></string>
+    <string name="_bx_threads_acl"><![CDATA[Создавать ветки]]></string>
+    <string name="_bx_threads_answer"><![CDATA[Написать ответ]]></string>
+    <string name="_bx_threads_cancel"><![CDATA[Отмена]]></string>
+    <string name="_bx_threads_changed"><![CDATA[Публикация изменилась или недоступна. Обновите страницу и повторите попытку.]]></string>
+    <string name="_bx_threads_confirm"><![CDATA[Удалить публикацию? Ответы останутся видны.]]></string>
+    <string name="_bx_threads_deleted"><![CDATA[Эта публикация удалена.]]></string>
+    <string name="_bx_threads_edit"><![CDATA[Изменить]]></string>
+    <string name="_bx_threads_edited"><![CDATA[Изменено]]></string>
+    <string name="_bx_threads_empty"><![CDATA[Веток пока нет.]]></string>
+    <string name="_bx_threads_feed"><![CDATA[Новые ветки]]></string>
+    <string name="_bx_threads_invalid"><![CDATA[Введите сообщение длиной до 2000 символов.]]></string>
+    <string name="_bx_threads_new"><![CDATA[Создать ветку]]></string>
+    <string name="_bx_threads_next"><![CDATA[Далее]]></string>
+    <string name="_bx_threads_open"><![CDATA[Показать ответы]]></string>
+    <string name="_bx_threads_page"><![CDATA[Ветки]]></string>
+    <string name="_bx_threads_parent"><![CDATA[Перейти к исходной публикации]]></string>
+    <string name="_bx_threads_post"><![CDATA[Опубликовать]]></string>
+    <string name="_bx_threads_previous"><![CDATA[Назад]]></string>
+    <string name="_bx_threads_remove"><![CDATA[Удалить]]></string>
+    <string name="_bx_threads_reply"><![CDATA[Ответить]]></string>
+    <string name="_bx_threads_reply_acl"><![CDATA[Отвечать в ветках]]></string>
+    <string name="_bx_threads_root"><![CDATA[Открыть ветку]]></string>
+    <string name="_bx_threads_save"><![CDATA[Сохранить изменения]]></string>
+    <string name="_bx_threads_unavailable"><![CDATA[Эта публикация недоступна.]]></string>
+</resources>

@@ -1,0 +1,16 @@
+<div class="bx-threads">
+    <nav class="bx-threads-actions bx-def-margin-bottom" aria-label="<bx_text:_bx_threads_page />">
+        <a href="__home__"><bx_text:_bx_threads_feed /></a>
+        <bx_if:root><a href="__url__"><bx_text:_bx_threads_root /></a></bx_if:root>
+    </nav>
+    <bx_if:parent>
+        <aside class="bx-def-font-small bx-def-padding-sec-bottom bx-def-margin-bottom bx-def-border-bottom">
+            <a href="__url__"><bx_text:_bx_threads_parent /></a>
+            <div class="bx-def-font-grayed">__excerpt__</div>
+        </aside>
+    </bx_if:parent>
+    __message__
+    __current__
+    __form__
+    <div class="bx-threads-feed">__feed__</div>
+</div>

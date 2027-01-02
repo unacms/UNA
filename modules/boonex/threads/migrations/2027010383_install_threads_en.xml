@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_module_threads"><![CDATA[Threads]]></string_add>
+    <string_add name="_bx_threads"><![CDATA[Threads]]></string_add>
+    <string_add name="_bx_threads_acl"><![CDATA[Start threads]]></string_add>
+    <string_add name="_bx_threads_answer"><![CDATA[Write a reply]]></string_add>
+    <string_add name="_bx_threads_cancel"><![CDATA[Cancel]]></string_add>
+    <string_add name="_bx_threads_changed"><![CDATA[This post has changed or is unavailable. Refresh the page and try again.]]></string_add>
+    <string_add name="_bx_threads_confirm"><![CDATA[Delete this post? Replies will remain visible.]]></string_add>
+    <string_add name="_bx_threads_deleted"><![CDATA[This post was deleted.]]></string_add>
+    <string_add name="_bx_threads_edit"><![CDATA[Edit]]></string_add>
+    <string_add name="_bx_threads_edited"><![CDATA[Edited]]></string_add>
+    <string_add name="_bx_threads_empty"><![CDATA[No threads yet.]]></string_add>
+    <string_add name="_bx_threads_feed"><![CDATA[Latest threads]]></string_add>
+    <string_add name="_bx_threads_invalid"><![CDATA[Enter a message of up to 2,000 characters.]]></string_add>
+    <string_add name="_bx_threads_new"><![CDATA[Start a thread]]></string_add>
+    <string_add name="_bx_threads_next"><![CDATA[Next]]></string_add>
+    <string_add name="_bx_threads_open"><![CDATA[View replies]]></string_add>
+    <string_add name="_bx_threads_page"><![CDATA[Threads]]></string_add>
+    <string_add name="_bx_threads_parent"><![CDATA[View parent post]]></string_add>
+    <string_add name="_bx_threads_post"><![CDATA[Post]]></string_add>
+    <string_add name="_bx_threads_previous"><![CDATA[Previous]]></string_add>
+    <string_add name="_bx_threads_remove"><![CDATA[Delete]]></string_add>
+    <string_add name="_bx_threads_reply"><![CDATA[Reply]]></string_add>
+    <string_add name="_bx_threads_reply_acl"><![CDATA[Reply in threads]]></string_add>
+    <string_add name="_bx_threads_root"><![CDATA[View thread]]></string_add>
+    <string_add name="_bx_threads_save"><![CDATA[Save changes]]></string_add>
+    <string_add name="_bx_threads_unavailable"><![CDATA[This post is unavailable.]]></string_add>
+</resources>

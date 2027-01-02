@@ -1,0 +1,17 @@
+<article class="bx-def-margin-bottom bx-def-padding-bottom bx-def-border-bottom">
+    <bx_if:deleted><p class="bx-def-font-grayed"><bx_text:_bx_threads_deleted /></p></bx_if:deleted>
+    <bx_if:live>
+        <header class="bx-threads-actions">
+            <a class="bx-def-font-semibold" href="__profile__">__author__</a>
+            <span class="bx-def-font-small bx-def-font-grayed">__posted__ __edited__</span>
+        </header>
+        <div class="bx-threads-body bx-def-margin-sec-top bx-def-margin-sec-bottom">__body__</div>
+    </bx_if:live>
+    <div class="bx-threads-actions">
+        <bx_if:open><a href="__url__">__label__</a></bx_if:open>
+        <bx_if:owner>
+            <a href="__edit__"><bx_text:_bx_threads_edit /></a>
+            <a href="__remove__"><bx_text:_bx_threads_remove /></a>
+        </bx_if:owner>
+    </div>
+</article>

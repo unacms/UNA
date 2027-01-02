@@ -1,0 +1,16 @@
+<form method="post" class="bx-threads-form bx-def-margin-bottom">
+    <input type="hidden" name="viewer" value="__viewer__">
+    <input type="hidden" name="csrf_token" value="__token__">
+    <input type="hidden" name="request_id" value="__request__">
+    <input type="hidden" name="revision" value="__revision__">
+    <input type="hidden" name="post" value="__id__">
+    <bx_if:confirm><p><bx_text:_bx_threads_confirm /></p></bx_if:confirm>
+    <bx_if:body>
+        <label for="thread-__uid__">__label__</label>
+        <textarea class="bx-form-input-textarea" id="thread-__uid__" name="body" rows="3" maxlength="2000" required>__body__</textarea>
+    </bx_if:body>
+    <div class="bx-threads-actions">
+        <button class="bx-btn" type="submit" name="thread_action" value="__action__">__button__</button>
+        <bx_if:cancel><a href="__url__"><bx_text:_bx_threads_cancel /></a></bx_if:cancel>
+    </div>
+</form>
