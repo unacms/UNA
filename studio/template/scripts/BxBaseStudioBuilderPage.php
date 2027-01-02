@@ -118,8 +118,6 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             'grapesjs/grapesjs-style-bg.js',
             'grapesjs/grapesjs-preset-webpage.min.js',
             'select2/js/select2.min.js',
-            'jquery-ui/jquery-ui.min.js',
-            'jquery.ui.touch-punch.min.js',
             'jquery.easing.js',
             'jquery.form.min.js',
             'forms.js',
@@ -189,6 +187,9 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
         );
 
         $oTemplate->addJsTranslation([
+            '_sys_reorder',
+            '_sys_move_earlier',
+            '_sys_move_later',
             '_sys_not_available',
             '_adm_bp_wrn_page_delete',
             '_adm_bp_wrn_page_block_delete'

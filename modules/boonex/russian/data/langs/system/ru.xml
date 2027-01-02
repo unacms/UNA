@@ -5773,4 +5773,7 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_reorder"><![CDATA[Изменить порядок]]></string>
+  <string name="_sys_move_earlier"><![CDATA[Переместить выше]]></string>
+  <string name="_sys_move_later"><![CDATA[Переместить ниже]]></string>
 </resources>

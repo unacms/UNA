@@ -44,95 +44,107 @@ function bx_classes_delete_module(iContextProfileId, iModuleId)
     });
 }
 
-function bx_classes_reorder_classes(iProfileId, bEnable)
+function bx_classes_init_modules(profileId)
 {
-    var eCourse = jQuery('.bx-course-classes .bx-form-advanced-wrapper');
-    var eSortable = jQuery('.bx-course-classes .bx-form-input-wrapper-custom');
-    var sHandle = '<i class="handle sys-icon move bx-def-padding-right"></i>';
-    if (!eSortable.find('.bx-classes-class').size())
-        return;
-    if (bEnable) {
-        jQuery('.bx-course-classes, .bx-course-controls').addClass('bx-course-reordering-mode');
-        if (!eCourse.find('.bx-classes-class-title .handle').size())
-            eSortable.find('.bx-classes-class-title').prepend(sHandle);
-        if (eSortable.hasClass('ui-sortable-disabled')) {
-            eSortable.sortable('enable');
-        }
-        else if (!eSortable.hasClass('ui-sortable')) {
-            eSortable.sortable({
-                items:'.bx-classes-class',
-                connectWith: ".bx-form-input-wrapper-custom",
-                handle: '.handle',
-                placeholder: 'bx-classes-placeholder bx-def-font-h3 sys-icon arrow-right col-green1 sys-colored',
-                forcePlaceholderSize: true, 
-                dropOnEmpty: true,
-                stop: function(oEvent, oUi) {
-                    var a = eCourse.find('.bx-form-section-wrapper > .bx-form-section'); 
-                    var s = '';
-                    var i = 0;
-                    $.each(a, function () {
-                        var aa = $(this).find('.bx-classes-class');
-                        var iModuleId = $(this).attr('id').replace('module_', '');
-                        s += '&classes_order_' +iModuleId + '=';
-                        $.each(aa, function () {
-                            s += $(this).attr('id').replace('class_', '') + ',';
-                        });
-                        s = s.replace(/,$/, '');
-                    });
-                    var sActionUrl = sUrlRoot + 'modules/index.php?r=classes/reorder_classes/' + iProfileId + s;
-                    $.post(sActionUrl);
-                }
-
+    $('.bx-course-controls[data-course="' + profileId + '"]').each(function () {
+        const controls = $(this);
+        const course = controls.next('.bx-course-classes');
+        const template = controls.find('template')[0];
+        course.find('.bx-form-section').each(function () {
+            const section = $(this);
+            const title = section.children('.bx-form-section-title');
+            if (title.children('.bx-classes-module-action').length)
+                return;
+            const actions = $(template.content.cloneNode(true)).children();
+            actions.attr('data-val', this.id.slice('module_'.length));
+            actions.filter('[data-action="delete"]').toggleClass('bx-classes-module-in-use', !!section.find('.bx-classes-class').length);
+            actions.on('click', function (event) {
+                event.stopPropagation();
+                event.preventDefault();
+                if (this.dataset.action === 'edit')
+                    bx_classes_show_module_edit_form(profileId, this.dataset.val);
+                else
+                    bx_classes_delete_module(profileId, this.dataset.val);
             });
-        }
-        glBxClassesSortableClassesInitialized = true;
-    }
-    else if (!bEnable && 'undefined' !== typeof(glBxClassesSortableClassesInitialized)) {
-        eSortable.sortable('destroy');
-        eSortable.find('.bx-classes-class .handle').remove();
-        jQuery('.bx-course-classes, .bx-course-controls').removeClass('bx-course-reordering-mode');
-        delete glBxClassesSortableClassesInitialized;
-    }
+            title.append(actions);
+        });
+    });
 }
 
-function bx_classes_reorder_modules(iProfileId, bEnable)
+function bx_classes_reorder_classes(profileId, enable, trigger)
 {
-    var eCourse = jQuery('.bx-course-classes .bx-form-advanced-wrapper');
-    var sHandle = '<i class="handle sys-icon move bx-def-padding-leftright"></i>';
-    if (!eCourse.find('.bx-form-section-wrapper').size())
-        return;
-    if (bEnable) {
-        jQuery('.bx-course-classes, .bx-course-controls').addClass('bx-course-reordering-mode');
-        if (!eCourse.find('.bx-form-section-title .handle').size())
-            eCourse.find('.bx-form-section-title').prepend(sHandle);
-        if (eCourse.hasClass('ui-sortable-disabled')) {
-            eCourse.sortable('enable');
-        }
-        else if (!eCourse.hasClass('ui-sortable')) {
-            eCourse.sortable({
-                items:'.bx-form-section-wrapper',
-                handle: '.handle',
-                stop: function(oEvent, oUi) {
-                    var a = eCourse.find('.bx-form-section-wrapper > .bx-form-section'); 
-                    var s = '';
-                    var i = 0;
-                    $.each(a, function () {                        
-                        s += '&modules_order[]=' + $(this).attr('id').replace('module_', '');
-                    });
-                    var sActionUrl = sUrlRoot + 'modules/index.php?r=classes/reorder_modules/' + iProfileId + s;
-                    $.post(sActionUrl);
-                }
+    bx_classes_reorder(profileId, enable, trigger, true);
+}
 
+function bx_classes_reorder_modules(profileId, enable, trigger)
+{
+    bx_classes_reorder(profileId, enable, trigger, false);
+}
+
+function bx_classes_reorder(profileId, enable, trigger, classes)
+{
+    const controls = trigger ? $(trigger).closest('.bx-course-controls') : $('.bx-course-controls').first();
+    const course = controls.next('.bx-course-classes');
+    const wrapper = course.find('.bx-form-advanced-wrapper');
+    const sections = wrapper.children('.bx-form-section-wrapper').children('.bx-form-section');
+    const lists = sections.find('.bx-form-input-wrapper-custom').get();
+    const containers = classes ? lists : wrapper.get();
+    const item = classes ? '.bx-classes-class' : '.bx-form-section-wrapper';
+
+    if (!enable) {
+        containers.forEach(container => bx_reorder(container, null));
+        course.find('.bx-classes-order-handle').remove();
+        course.add(controls).removeClass('bx-course-reordering-mode bx-course-sort-modules');
+        return;
+    }
+    if (!wrapper.find(item).length || controls.hasClass('bx-course-reordering-mode'))
+        return;
+
+    course.add(controls).addClass('bx-course-reordering-mode');
+    if (classes) {
+        // The form initially collapses empty modules. Make them reachable drop targets.
+        sections.filter('.bx-form-collapsed').children('.bx-form-section-title').trigger('click');
+    } else {
+        course.addClass('bx-course-sort-modules');
+    }
+    const titles = classes ? wrapper.find('.bx-classes-class-title') : sections.parent();
+    titles.prepend($('<i>', {class: 'bx-classes-order-handle sys-icon move bx-def-padding-right'}));
+
+    function save() {
+        const order = {};
+        const modules = wrapper.children('.bx-form-section-wrapper').children('.bx-form-section');
+        if (classes) {
+            modules.each(function () {
+                const rows = $(this).find('.bx-classes-class');
+                order['classes_order_' + this.id.slice('module_'.length)] = rows.map(function () {
+                    return this.id.slice('class_'.length);
+                }).get().join(',');
+                $(this).find('.bx-classes-module-action[data-action="delete"]').toggleClass('bx-classes-module-in-use', !!rows.length);
             });
+        } else {
+            order.modules_order = modules.map(function () {
+                return this.id.slice('module_'.length);
+            }).get();
         }
-        glBxClassesSortableModulesInitialized = true;
+        const action = classes ? 'reorder_classes/' : 'reorder_modules/';
+        const url = sUrlRoot + 'modules/index.php?r=classes/' + action + profileId;
+        // Arrow keys can generate successive changes faster than the server can save them.
+        course.queue(function (next) {
+            $.post(url, order).done(function (message) {
+                if (message)
+                    bx_alert(message);
+            }).fail(function () {
+                bx_alert(_t('_sys_txt_error_occured'));
+            }).always(next);
+        });
     }
-    else if (!bEnable && 'undefined' !== typeof(glBxClassesSortableModulesInitialized)) {
-        eCourse.sortable('destroy');
-        eCourse.find('.bx-form-section-title .handle').remove();
-        jQuery('.bx-course-classes, .bx-course-controls').removeClass('bx-course-reordering-mode');
-        delete glBxClassesSortableModulesInitialized;
-    }
+
+    containers.forEach(container => bx_reorder(container, {
+        item,
+        handle: '.bx-classes-order-handle',
+        connected: classes ? lists : undefined,
+        save
+    }));
 }
 
 /** @} */

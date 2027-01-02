@@ -3221,6 +3221,63 @@ function bx_jquery_ui (fCallback)
     bx_get_scripts([sUrlRoot + 'plugins_public/jquery-ui/jquery-ui.min.js'], fCallback);
 }
 
+function bx_reorder(container, options) {
+    if (!container)
+        return;
+    const list = $(container);
+    if (!options) {
+        list.off('.dolReorder').removeData('dolReorder');
+        return;
+    }
+    // Done or a second initialization can supersede a pending script load.
+    list.data('dolReorder', options);
+    const init = () => {
+        if (container.isConnected && list.data('dolReorder') === options)
+            list.dolReorder(options);
+    };
+    if ($.fn.dolReorder)
+        init();
+    else
+        bx_get_scripts([sUrlRoot + 'inc/js/jquery.dolReorder.js'], init);
+}
+
+// PHP expects repeated array keys. Keep the entire ID after the known prefix.
+function bx_reorder_values(container, selector, prefix, key) {
+    return $(container).children(selector).map(function () {
+        if (this.id.startsWith(prefix) && this.id.length > prefix.length)
+            return encodeURIComponent(key) + '[]=' + encodeURIComponent(this.id.slice(prefix.length));
+    }).get().join('&');
+}
+
+// Capture each layout at move time. Only send it once the previous save has finished.
+function bx_reorder_studio(owner, url, data) {
+    $(owner).queue(function (next) {
+        $.post(url, data, function (result) {
+            if (result.code != 0) {
+                bx_sound('error');
+                bx_alert(result.message);
+            }
+        }, 'json').always(next);
+    });
+}
+
+function bx_reorder_files(uploader) {
+    const container = document.getElementById(uploader._sResultContainerId);
+    $(container).children('.bx-uploader-ghost').each(function () {
+        const ghost = $(this);
+        if (!ghost.find('.bx-uploader-ghost-reorder').length) {
+            const controls = ghost.find('.bx-base-general-uploader-ghost').first();
+            (controls.length ? controls : ghost).prepend(uploader._sTemplateReorder);
+        }
+    });
+    bx_reorder(container, {
+        item: '.bx-uploader-ghost',
+        handle: '.bx-uploader-ghost-reorder',
+        dragging: 'bx-uploader-ghost-dragging',
+        save: row => uploader.reorderGhosts(row)
+    });
+}
+
 function bx_get_scripts (aFiles, fCallback)
 {
     let iCounter = 0;

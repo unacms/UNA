@@ -2367,11 +2367,6 @@ BLAH;
         if(!$oUploader)
             return '';
 
-        if($bInitReordering) {
-            $this->addCssJsUi();
-            $this->addCssJsUiSortable();
-        }
-
         return $this->oTemplate->parseHtmlByName('form_field_uploader.html', array(
             'uploaders_buttons' => $sUploadersButtons,
             'info' => $sInfo,

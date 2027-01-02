@@ -5862,4 +5862,7 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_reorder"><![CDATA[Reorder]]></string>
+    <string name="_sys_move_earlier"><![CDATA[Move earlier]]></string>
+    <string name="_sys_move_later"><![CDATA[Move later]]></string>
 </resources>

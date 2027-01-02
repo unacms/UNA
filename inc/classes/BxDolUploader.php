@@ -481,6 +481,9 @@ abstract class BxDolUploader extends BxDolFactory
         $s = '';
         $s .= $this->_oTemplate->addCss($this->_aCss, $bDynamic);
         $s .= $this->_oTemplate->addJsTranslation([
+            '_sys_reorder',
+            '_sys_move_earlier',
+            '_sys_move_later',
             '_sys_uploader_confirm_leaving_page',
             '_sys_uploader_confirm_close_popup',
             '_sys_uploader_upload_canceled',
