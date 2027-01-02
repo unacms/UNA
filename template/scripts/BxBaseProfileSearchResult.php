@@ -76,7 +76,7 @@ class BxBaseProfileSearchResult extends BxTemplSearchResult
         $iViewer = (int)bx_get_logged_profile_id();
         if ($iViewer) {
             $aBlocks = BxDolProfileQuery::getInstance()->getBlockList($iViewer);
-            $aHidden = $aBlocks['incoming'] + $aBlocks['outgoing'];
+            $aHidden = $aBlocks['outgoing'] + (isAdmin() ? [] : $aBlocks['incoming']);
             if ($aHidden)
                 $this->aCurrent['restriction']['blockedProfiles'] = [
                     'value' => array_keys($aHidden), 'field' => 'id', 'operator' => 'not in', 'table' => 'sys_profiles'

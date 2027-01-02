@@ -1311,13 +1311,17 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
      */
     public function isReplyAllowed ($mixedCmt, $isPerformAction = false)
     {
-        if ($mixedCmt) {
-            $aParent = is_array($mixedCmt) ? $mixedCmt : $this->getCommentRow((int)$mixedCmt);
-            if (!$aParent || BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), abs((int)($aParent['cmt_author_id'] ?? 0)), true))
-                return false;
+        return $this->isReplyContactAllowed($mixedCmt) && $this->isPostAllowed($isPerformAction);
+    }
+
+    protected function isReplyContactAllowed($mixedCmt): bool
+    {
+        if (!$mixedCmt) {
+            return true;
         }
 
-        return $this->isPostAllowed($isPerformAction);
+        $aParent = is_array($mixedCmt) ? $mixedCmt : $this->getCommentRow((int)$mixedCmt);
+        return $aParent && !BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), abs((int)($aParent['cmt_author_id'] ?? 0)), true);
     }
 
     public function msgErrReplyAllowed ()

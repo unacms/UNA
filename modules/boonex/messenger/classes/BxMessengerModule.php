@@ -1829,8 +1829,11 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $bIsParticipant = $this->_oDb->isParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $this->_iProfileId);
         $aLotInfo = $this->_oDb->getLotInfoById($aJotInfo[$CNF['FIELD_MESSAGE_FK']]);
-        if (!$bIsParticipant && $sAction == BX_JOT_REACTION_ADD && $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
-            return echoJson($aResult);
+        if ($this->hasBlockedParticipant($aJotInfo[$CNF['FIELD_MESSAGE_FK']], $aLotInfo)
+            || (!$bIsParticipant && $sAction == BX_JOT_REACTION_ADD && $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)) {
+            echoJson($aResult);
+            return;
+        }
 
         if ($this->_oDb->updateReaction($iJotId, $this->_iProfileId, $sEmoji, $sAction)) {
             $this->onReactJot(

@@ -114,6 +114,7 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $viewer = (int)bx_get_logged_profile_id();
         $this->assertTrue($module->_oTemplate->isProfilePublic($person));
         $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($author, $viewer, true));
+        $this->assertContains($author, (new BxTemplProfileSearchResult())->aCurrent['restriction']['blockedProfiles']['value']);
         $this->assertFalse($module->_oTemplate->isProfilePublic($person));
         $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewProfileImage($person));
         $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewCoverImage($person));
@@ -122,6 +123,7 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $this->bxLoginAsAdmin();
         $admin = (int)bx_get_logged_profile_id();
         $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($author, $admin, true));
+        $this->assertNotContains($author, (new BxTemplProfileSearchResult())->aCurrent['restriction']['blockedProfiles']['value'] ?? []);
         $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $module->serviceCheckAllowedViewForProfile($person, false, $admin));
         $this->assertTrue($module->_oTemplate->isProfilePublic($person));
         $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $profile->checkAllowedProfileContact());
@@ -286,6 +288,28 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testReviewReplyChecksTheParentWithoutTreatingItAsAnotherReview(): void
+    {
+        $author = $this->createMember('Review author');
+        $this->bxLoginAsUser();
+        $viewer = (int)bx_get_logged_profile_id();
+        $reviews = new class extends BxDolCmtsReviews {
+            public function __construct()
+            {
+                $this->_aSystem = ['module' => 'system'];
+                $this->_bOaReplyAllowed = true;
+            }
+            public function getObjectAuthorId($iObjectId = 0) { return bx_get_logged_profile_id(); }
+            public function getReviewAuthorId($mixedCmt) { return $mixedCmt['cmt_author_id']; }
+            public function checkAction($sAction, $isPerformAction = false) { return true; }
+            public function isPostAllowed($isPerformAction = false) { return false; }
+        };
+        $comment = ['cmt_author_id' => $author];
+        $this->assertTrue($reviews->isReplyAllowed($comment));
+        $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($author, $viewer, true));
+        $this->assertFalse($reviews->isReplyAllowed($comment));
+    }
+
     public function testDirectCommentRendersRespectBlocks(): void
     {
         if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts'))
@@ -342,8 +366,8 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
             $this->assertTrue(BxDolProfile::setBlock($other, true));
             $request = $_GET;
             try {
-                $_GET = ['jot' => $jot, 'message' => 'Updated', 'action' => BX_JOT_REACTION_ADD, 'emoji' => ['id' => 'smile', 'native' => '🙂']];
-                foreach (['actionEditJot', 'actionJotReaction'] as $method) {
+                $_GET = ['jot' => $jot, 'message' => 'Updated', 'action' => BX_JOT_REACTION_ADD, 'emoji_id' => 'smile', 'emoji' => ['id' => 'smile', 'native' => '🙂']];
+                foreach (['actionEditJot', 'actionJotReaction', 'actionUpdateReaction'] as $method) {
                     ob_start();
                     try {
                         $messenger->$method();
