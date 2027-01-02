@@ -134,6 +134,88 @@ class FriendSuggestionsPendingTest extends BxDolIntegrationTestCase
         );
     }
 
+    public function testRecommendedPeoplePreferSharedFollowsAndFallBackToFeatured(): void
+    {
+        $this->bxLoginAsAdmin();
+        $iViewer = (int)bx_get_logged_profile_id();
+        $iFeatured = $this->createMember('Featured person');
+        $iMatch = $this->createMember('Other follower');
+        $iFirst = $this->createMember('First target');
+        $iSecond = $this->secondFollowTarget($iFirst);
+        $oDb = BxDolDb::getInstance();
+        $iMatchContent = BxDolProfile::getInstance($iMatch)->getContentId();
+        $iFeaturedContent = BxDolProfile::getInstance($iFeatured)->getContentId();
+        $oDb->query("UPDATE `bx_persons_data` SET `featured` = 1 WHERE `id` = ?", [$iFeaturedContent]);
+        $oModule = BxDolModule::getInstance('bx_persons');
+        $aRead = function () use ($oModule, $iFeatured, $iMatch) {
+            $oSearch = $oModule->getObjectBrowse('recommended');
+            $oSearch->aCurrent['restriction']['fixtures'] = ['field' => 'id', 'operator' => 'in', 'value' => [$iFeatured, $iMatch]];
+            $aRows = $oSearch->getSearchData();
+            return array_map('intval', array_column($aRows ?: [], 'id'));
+        };
+        $aIds = $aRead();
+        $this->assertContains($iFeaturedContent, $aIds);
+        $this->assertNotContains($iMatchContent, $aIds);
+
+        foreach ([$iFirst, $iSecond] as $iTarget) {
+            foreach ([$iViewer, $iMatch] as $iFollower) {
+                $oDb->query("INSERT INTO `sys_profiles_conn_subscriptions` (`initiator`, `content`, `added`) VALUES (?, ?, ?)", [$iFollower, $iTarget, time()]);
+            }
+        }
+        $aIds = $aRead();
+        $this->assertSame(1, array_count_values($aIds)[$iMatchContent] ?? 0);
+        $this->assertContains($iFeaturedContent, $aIds);
+        $this->assertLessThan(array_search($iFeaturedContent, $aIds, true), array_search($iMatchContent, $aIds, true));
+
+        if (BxDolModuleQuery::getInstance()->getModuleByName('bx_anon_follow')) {
+            $this->assertAnonymousFollowsIgnored($aRead, $iViewer, $iMatch, $iFirst, $iSecond, $iMatchContent);
+        }
+
+        $oDb->query("DELETE FROM `sys_profiles_conn_subscriptions` WHERE `initiator` = ? AND `content` = ?", [$iMatch, $iFirst]);
+        $this->assertContains($iMatchContent, $aRead(), 'Sharing the second target alone is enough.');
+        $oDb->query("UPDATE `bx_persons_data` SET `allow_view_to` = ? WHERE `id` = ?", [BX_DOL_PG_HIDDEN, $iMatchContent]);
+        $this->assertNotContains($iMatchContent, $aRead());
+        $oDb->query("UPDATE `bx_persons_data` SET `allow_view_to` = ? WHERE `id` = ?", [BX_DOL_PG_ALL, $iMatchContent]);
+        foreach ([[$iMatch, $iViewer], [$iViewer, $iMatch]] as [$iFrom, $iTo]) {
+            $oDb->query("INSERT INTO `sys_profiles_conn_bans` (`initiator`, `content`, `added`) VALUES (?, ?, ?)", [$iFrom, $iTo, time()]);
+            try {
+                $this->assertNotContains($iMatchContent, $aRead());
+            } finally {
+                $oDb->query("DELETE FROM `sys_profiles_conn_bans` WHERE `initiator` = ? AND `content` = ?", [$iFrom, $iTo]);
+            }
+        }
+        $oDb->query("INSERT INTO `sys_profiles_conn_subscriptions` (`initiator`, `content`, `added`) VALUES (?, ?, ?)", [$iViewer, $iMatch, time()]);
+        $this->assertNotContains($iMatchContent, $aRead());
+        $this->assertContains($iFeaturedContent, $aRead());
+    }
+
+    private function secondFollowTarget(int $iOwner): int
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_groups')) {
+            return $this->createMember('Second target');
+        }
+        $aGroup = bx_srv('bx_groups', 'entity_add_forcedly', [$iOwner, [
+            'group_name' => 'Shared target ' . bin2hex(random_bytes(3)),
+            'allow_view_to' => BX_DOL_PG_ALL,
+        ]]);
+        $this->assertNotEmpty($aGroup['content']['id']);
+        $this->_aGroups[] = (int)$aGroup['content']['id'];
+        return (int)$aGroup['content']['profile_id'];
+    }
+
+    private function assertAnonymousFollowsIgnored(callable $aRead, int $iViewer, int $iMatch, int $iFirst, int $iSecond, int $iContent): void
+    {
+        $oDb = BxDolDb::getInstance();
+        try {
+            foreach ([[$iViewer, $iFirst], [$iMatch, $iSecond]] as [$iFrom, $iTo]) {
+                $oDb->query("INSERT INTO `bx_anon_follow_subscriptions` (`initiator`, `content`, `added`) VALUES (?, ?, ?)", [$iFrom, $iTo, time()]);
+            }
+            $this->assertNotContains($iContent, $aRead());
+        } finally {
+            $oDb->query("DELETE FROM `bx_anon_follow_subscriptions` WHERE (`initiator` = ? AND `content` = ?) OR (`initiator` = ? AND `content` = ?)", [$iViewer, $iFirst, $iMatch, $iSecond]);
+        }
+    }
+
     public function testCounterSkipsAProfileWithMissingContent(): void
     {
         $iViewer = $this->createMember('Viewer');

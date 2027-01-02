@@ -11,6 +11,8 @@
 
 class BxPersonsSearchResult extends BxBaseModProfileSearchResult
 {
+    private ?string $_sRecommendedOrder = null;
+
     function __construct($sMode = '', $aParams = false)
     {
         parent::__construct($sMode, $aParams);        
@@ -132,13 +134,15 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
                 
             case 'recommended':
                 $this->sBrowseUrl = BxDolPermalinks::getInstance()->permalink($CNF['URL_HOME']);
-                $this->aCurrent['title'] = _t('_bx_groups_page_title_browse_recommended');
-                $this->aCurrent['restriction']['featured']['value'] = '0';
-                $this->aCurrent['rss']['link'] = 'modules/?r=groups/rss/' . $sMode;
+                $this->aCurrent['title'] = _t('_bx_persons_page_block_title_recommended_entries_view_showcase');
+                $this->aCurrent['rss']['link'] = 'modules/?r=persons/rss/' . $sMode;
                 $this->aCurrent['sorting'] = 'recommended';
                 $this->_setConditionsForRecommended();
-                break;    
-            
+                $aConditions = $this->oModule->_oDb->getRecommendedPeopleConditions((int)bx_get_logged_profile_id());
+                $this->aCurrent['restriction_sql'] .= $aConditions['restriction'];
+                $this->_sRecommendedOrder = $aConditions['order'];
+                break;
+
             case 'active':
                 $this->aCurrent['rss']['link'] = 'modules/?r=persons/rss/' . $sMode;
                 $this->aCurrent['title'] = _t('_bx_persons_page_title_browse_active');
@@ -183,7 +187,7 @@ class BxPersonsSearchResult extends BxBaseModProfileSearchResult
             case 'featured':
                 return array('order' => ' ORDER BY `bx_persons_data`.`featured` DESC ');
             case 'recommended':
-                return array('order' => ' ORDER BY RAND() ');
+                return ['order' => $this->_sRecommendedOrder ?? ' ORDER BY RAND() '];
             case 'none':
                 return array();
 	        case 'active':
