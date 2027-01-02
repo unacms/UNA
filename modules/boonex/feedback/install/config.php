@@ -18,7 +18,7 @@ $aConfig = array(
     'name' => 'bx_feedback',
     'title' => 'Feedback',
     'note' => 'Feedback, suggestions, reports',
-    'version' => '11.0.0.DEV',
+    'version' => '15.0.0.DEV',
     'vendor' => 'UNA INC',
     'help_url' => '',
 

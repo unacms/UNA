@@ -1,4 +1,4 @@
-# Modules published to the Market, one name per line. Read by scripts/release/release.sh back-to-dev.
+# Market modules for release preparation and back-to-dev. One module name per line.
 bx_accounts
 bx_acl
 bx_ads
@@ -8,9 +8,11 @@ bx_antispam
 bx_api
 bx_artificer
 bx_attendant
+bx_azrcon
 bx_channels
 bx_charts
 bx_chat_plus
+bx_cidaascon
 bx_classes
 bx_contact
 bx_convos
@@ -22,14 +24,17 @@ bx_developer
 bx_dolcon
 bx_dolphin_migration
 bx_donations
+bx_drupal
 bx_elasticsearch
 bx_en
 bx_events
 bx_facebook
+bx_feedback
 bx_files
 bx_fontawesome
 bx_forum
 bx_froala
+bx_github
 bx_glossary
 bx_googlecon
 bx_googletagman
@@ -37,9 +42,11 @@ bx_groups
 bx_help_tours
 bx_intercom
 bx_invites
+bx_jobs
 bx_linkedin
 bx_lucid
 bx_mailchimp
+bx_mapshow
 bx_market
 bx_massmailer
 bx_messenger
@@ -47,6 +54,7 @@ bx_nexus
 bx_notifications
 bx_oauth
 bx_ocean
+bx_oktacon
 bx_organizations
 bx_payment
 bx_persons
@@ -57,11 +65,15 @@ bx_posts
 bx_profiler
 bx_protean
 bx_quoteofday
+bx_reminders
+bx_reputation
+bx_reviews
 bx_ru
 bx_shopify
 bx_smtp
 bx_snipcart
 bx_spaces
+bx_stories
 bx_stream
 bx_stripe_connect
 bx_tasks
@@ -70,4 +82,5 @@ bx_twitter
 bx_unacon
 bx_videos
 bx_wiki
+bx_workspaces
 bx_xero

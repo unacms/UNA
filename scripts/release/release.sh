@@ -9,8 +9,8 @@
 #       4. commits, builds the package from that commit in a container
 #       5. writes the system update pack from the previous release's zip and the new package, commits
 #       By default make a first update pack for every changed module
-#       that never had one; --no-pack-for leaves a module out of that. Only modules listed in published.txt
-#       (repository root) get packs and release versions.
+#       that never had one; --no-pack-for leaves a module out of that. Modules in published.txt receive regular packs.
+#       Newly deprecated modules outside that list get a final pack for existing installations.
 #
 #       The package's update channel (sys_upgrade_channel in install/sql/system.sql) is beta for a version
 #       with a suffix (-RC5, -B1, -A1), stable otherwise. Master installs on dev. A site keeps the channel its
@@ -31,8 +31,8 @@
 #   scripts/release/release.sh back-to-dev <commit before the release commit> [--published <file>]
 #       the next .DEV version for modules with an update pack of this release, the version as it was at that
 #       commit for the others (one that was changed on master since then stays), compatible_with as it was
-#       there for all, and the package's update channel back to dev, as one commit. A module that published.txt
-#       in the repository root does not list counts as the others; --published gives another list. Run it on a
+#       there for all, and the package's update channel back to dev, as one commit. Retired modules keep their final
+#       version. Use --published to supply an alternative Market list. Run it on a
 #       branch from master with the release tag merged into it.
 #
 # The previous release's zip is taken from packages/release/UNA-v.<from>.zip, or downloaded from the
@@ -45,7 +45,7 @@ cd "$root"
 here=scripts/release
 out=packages/release
 image=una-release-build
-# Modules that are in the Market: only they get update packs and release versions.
+# Market list. The generator also detects newly deprecated modules for final updates.
 published=published.txt
 
 die() { echo "release.sh: $*" >&2; exit 1; }

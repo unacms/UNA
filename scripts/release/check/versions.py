@@ -1,19 +1,20 @@
-"""Compare every installed published module with the prepared release checkout."""
+"""Compare every installed Market module and final update with the prepared release checkout."""
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from packs import config_value, published_names
+from packs import config_value, published_names, release_packs
 
 
 def differences(repo, system, rows):
-    # A module that is not published gets no update pack, so a site keeps the version it had.
+    # Include final updates for installed modules that are no longer offered on the Market.
+    delivered = {folder for folder, _ in release_packs(system, repo / 'modules/boonex')}
     published = published_names(repo / 'published.txt')
     expected, unpublished = {'system': system}, set()
     for config in (repo / 'modules/boonex').glob('*/install/config.php'):
         text = config.read_text()
         name = config_value(text, 'name')
-        if name in published:
+        if name in published or config.parents[1].name in delivered:
             expected[name] = config_value(text, 'version')
         else:
             unpublished.add(name)
