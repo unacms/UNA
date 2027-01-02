@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS `bx_albums_albums` (
   `changed` int(11) NOT NULL,
   `thumb` int(11) NOT NULL,
   `title` varchar(255) NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `labels` text NOT NULL,
   `location` text NOT NULL,
   `views` int(11) NOT NULL default '0',

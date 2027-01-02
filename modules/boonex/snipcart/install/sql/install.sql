@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `bx_snipcart_entries` (
   `thumb` int(11) NOT NULL,
   `title` varchar(255) NOT NULL,
   `cat` int(11) NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `price` float NOT NULL default '0',
   `weight` float NOT NULL default '0',
   `location` text NOT NULL,

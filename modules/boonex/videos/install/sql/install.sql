@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS `bx_videos_entries` (
   `title` varchar(255) NOT NULL,
   `cat` int(11) NOT NULL,
   `multicat` text NOT NULL,
-  `text` text NOT NULL,
+  `text` mediumtext NOT NULL,
   `duration` int(11) NOT NULL,
   `labels` text NOT NULL,
   `location` text NOT NULL,
