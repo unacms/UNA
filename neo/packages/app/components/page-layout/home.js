@@ -25,7 +25,10 @@ import { NeoButtonLink } from 'app/design/controls';
 import HomeCover from 'app/components/elements/covers/home-cover';
 import { PageFooter } from 'app/components/nav/menu-footer';
 import { hasMenuProfile } from 'app/components/elements/profile-menu';
-import { homeFeedBlocks, pickFeedType } from 'app/lib/feed-switcher';
+import { useTranslation } from 'react-i18next';
+import EmptyState from 'app/ui/molecules/misc/empty-state';
+import { isPageCoverHiddenOn } from 'app/lib/page-cover';
+import { emptyHomeState, homeFeedBlocks, pickFeedType } from 'app/lib/feed-switcher';
 
 // A block UNA marks `splash_only` (the sign-in and join blocks while they are off for the apps) is for the splash,
 // which finds it in the page's blocks; the home page leaves it out.
@@ -165,6 +168,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
      <Button startDecorator="Plus" variant="badge" title="fdfdsf"></Button>
 </>
     )*/
+    const { t } = useTranslation()
     const isWeb = Platform.OS === 'web'
     const tier = useScreenTier()
     const { feedUnit } = useLayoutSettings();
@@ -212,6 +216,12 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
     // the page's content width above it, as UNA's site shows them.
     const { hasSideColumns, centerInFeed, centerAbove } = homeColumns({ isWeb, currentUser, hasFeed, navBarBlocks, sideBarBlocks })
     const hasTop = Boolean(data?.cover_home) || centerBlocks?.length > 0
+    const emptyHome = emptyHomeState({
+        ready: Boolean(data?.elements && !data.page_status && data.layout !== 'splash'),
+        hasCover: Boolean(data?.cover_home && !isPageCoverHiddenOn(data.cover_hidden_on, tier, !isWeb)),
+        hasBlocks: Boolean(centerBlocks.length || topBlocks.length || rows.length || hasFeed),
+        operator: Boolean(currentUser?.operator),
+    })
     const BlocksCenter = hasTop ? <View className={topBlocksClassName(hasSideColumns)}>
         <HomeCover cover={data?.cover_home} hiddenOn={data?.cover_hidden_on} />
         {centerBlocks?.map((item, index) => {
@@ -435,7 +445,7 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
             {data?.cover_home ? <PageHeaderOptions showTitle={false} /> : null}
             {centerAbove ? BlocksCenter : null}
         
-            {hasFeed || hasSideColumns || rows.length || topBlocks.length ? <PanelGroup
+            {emptyHome || hasFeed || hasSideColumns || rows.length || topBlocks.length ? <PanelGroup
                 ref={groupRef}
                 key={`cells-home${cellsCustomConfig.sizable ? 'sizable' : 'static'}`}
                 autoSaveId={cellsCustomConfig.sizable ? `cells-home` : undefined}
@@ -469,6 +479,12 @@ return <View className='bg-blue-500 w-full h-full pt-24'>
                     <View className={`${appSetting('layout', 'feed_container')}`}>
                         {hasSideColumns ? BlocksCenter : null}
                         {FeedContent}
+                        {emptyHome ? (
+                            <EmptyState
+                                fallbackTitle={t('Nothing here yet')}
+                                state={emptyHome === 'operator' ? { text: t('home_feed_setup') } : undefined}
+                            />
+                        ) : null}
                     </View>
                 </Panel>
 
