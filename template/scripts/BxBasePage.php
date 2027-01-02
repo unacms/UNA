@@ -2851,9 +2851,19 @@ class BxBasePage extends BxDolPage
         // Blocks the operator can edit in place say so: `inplace_edit` is their type, raw, html or lang.
         $bInplaceEdit = self::isInplaceEditAllowed();
 
+        // Native apps hide these blocks at every width. Keep the responsive flags for
+        // the client, which can change screen size without requesting the page again.
+        $iHidden = in_array(BxDolSplash::getPlatformFromRequest(), ['ios', 'android'], true)
+            ? 1 << (BX_DB_HIDDEN_MOBILE - 1) : 0;
+
         $aCells = $this->_oQuery->getPageBlocks(true, $bSourcesOff);
         foreach($aCells as $sKey => &$aCell) {
             foreach($aCell as $i => &$aBlock) {
+                if ($iHidden & (int)($aBlock['hidden_on'] ?? 0)) {
+                    unset($aCells[$sKey][$i]);
+                    continue;
+                }
+
                 $bSplashOnly = $bSourcesOff && (int)$aBlock['active_api'] != 1;
                 if($bSplashOnly && !in_array(self::getBlockServiceSource($aBlock), $aSourcesOff, true)) {
                     unset($aCells[$sKey][$i]);
