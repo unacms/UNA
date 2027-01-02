@@ -3117,6 +3117,9 @@ class BxBasePage extends BxDolPage
                 BxDolTemplate::getInstance()->collectingInject($aRetCssJs['css'], $aRetCssJs['js']);
                 $sBlockCode = BxDolTemplate::getInstance()->collectingEndGetCode();
                 $sBlockCode .= $mixedRet;
+                // A cached holder still needs the document-ready injection for this page.
+                if($aBlock['type'] === 'rss' && $mixedRet)
+                    BxDolRss::getObjectInstance('sys_page_block')->initHolders();
             } else {
                 BxDolTemplate::getInstance()->collectingStart();
 
@@ -3538,10 +3541,12 @@ class BxBasePage extends BxDolPage
         if (empty($aBlock['content']))
             return false;
 
-        list( $sUrl, $iNum ) = explode('#', $aBlock['content']);
-        $iNum = (int)$iNum;
+        [$sUrl, $iNum] = array_pad(explode('#', $aBlock['content'], 2), 2, 0);
+        $sId = BxDolRssPageBlock::getHolderId($aBlock['id'], $sUrl, $this->_aMarkers);
+        if(!$sId)
+            return false;
 
-        return BxDolRss::getObjectInstance('sys_page_block')->getHolder($aBlock['id'], $iNum);
+        return BxDolRss::getObjectInstance('sys_page_block')->getHolder($sId, (int)$iNum);
     }
 
     /**
