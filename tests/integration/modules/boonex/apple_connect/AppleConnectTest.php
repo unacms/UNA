@@ -105,6 +105,28 @@ class AppleConnectTest extends BxDolIntegrationTestCase
         $this->assertSame([], $this->provider->calls);
     }
 
+    public function testLockedMemberCannotSignInWithAnExistingLink(): void
+    {
+        $oUser = $this->bxAccount('user');
+        $iAccount = (int)$oUser->id();
+        $sHash = hash('sha256', "com.example.site\0private.test.subject");
+        $this->assertTrue($this->module->_oDb->link($iAccount, $sHash, $oUser->getPasswordChangedDate()));
+        $this->cleanup = $iAccount;
+        $oDb = BxDolDb::getInstance();
+        $sQuery = 'UPDATE sys_accounts SET locked = :locked WHERE id = :account';
+        $iLocked = (int)$oUser->isLocked();
+        try {
+            $oDb->query($sQuery, ['account' => $iAccount, 'locked' => 1]);
+            $oDb->cleanMemoryAll();
+            $this->assertSame('', $this->finish($this->begin()));
+            $this->assertSame(0, (int)BxDolSession::getInstance()->getUserId());
+        } finally {
+            $oDb->query($sQuery, ['account' => $iAccount, 'locked' => $iLocked]);
+            $oDb->cleanMemoryAll();
+            BxDolAccount::getInstance($iAccount, true);
+        }
+    }
+
     public function testRejectsInvalidClaimsAndExchangeFailure(): void
     {
         $iAccount = $this->user();

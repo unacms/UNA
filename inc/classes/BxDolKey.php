@@ -7,6 +7,7 @@
  * @{
  */
 
+// Module scope 7 is reserved for single-use Apple sign-in callbacks (BxAppleConnectModule::KEY_SCOPE).
 define('BX_KEY_SCOPE_GENERAL', 0); ///< The key has general/broad access and is not tied to a specific area of ​​application.
 define('BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM', 1); 
 define('BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET', 2); 
