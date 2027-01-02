@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="en" flag="gb" title="English">
+    <string name="_sys_module_passkeys"><![CDATA[Passkeys]]></string>
+    <string name="_bx_passkeys"><![CDATA[Passkeys]]></string>
+    <string name="_bx_passkeys_add"><![CDATA[Create a passkey]]></string>
+    <string name="_bx_passkeys_added"><![CDATA[Your passkey is ready. You can still sign in with your password.]]></string>
+    <string name="_bx_passkeys_confirm"><![CDATA[Confirm your current password to make this change.]]></string>
+    <string name="_bx_passkeys_failed"><![CDATA[Could not complete the request. Try again or use another sign-in method.]]></string>
+    <string name="_bx_passkeys_fallback"><![CDATA[Other sign-in options]]></string>
+    <string name="_bx_passkeys_hint"><![CDATA[Use your fingerprint, face or device PIN to sign in. Changing your password also disables this passkey.]]></string>
+    <string name="_bx_passkeys_password"><![CDATA[Current password]]></string>
+    <string name="_bx_passkeys_remove"><![CDATA[Remove passkey]]></string>
+    <string name="_bx_passkeys_removed"><![CDATA[Passkey removed.]]></string>
+    <string name="_bx_passkeys_sign_in"><![CDATA[Sign in with a passkey]]></string>
+    <string name="_bx_passkeys_unavailable"><![CDATA[Passkeys are unavailable in this browser.]]></string>
+</resources>

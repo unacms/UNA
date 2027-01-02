@@ -4,7 +4,6 @@ import { DynamicFallback } from 'app/lib/dynamic-fallback'
 import AuthGitHub from 'app/ui/atoms/auth/AuthGitHub'
 import AuthLinkedIn from 'app/ui/atoms/auth/AuthLinkedIn'
 import AuthX from 'app/ui/atoms/auth/AuthX'
-import AuthPasskey from 'app/ui/atoms/auth/AuthPasskey'
 import AuthSAML from 'app/ui/atoms/auth/AuthSAML'
 import { appSetting } from 'app/lib/util'
 import { useGoogleClientIds, googleClientIdForPlatform, useRedirectAuths } from 'app/context/site-auths'
@@ -31,7 +30,6 @@ export function useAltAuth() {
         appSetting('auth', 'github') ||
         appSetting('auth', 'linkedin') ||
         appSetting('auth', 'x') ||
-        appSetting('auth', 'passkey') ||
         appSetting('auth', 'saml')
     )
 }
@@ -134,7 +132,6 @@ export default function AuthPanel({
                     {appSetting('auth', 'github') ? <AuthGitHub /> : null}
                     {appSetting('auth', 'linkedin') ? <AuthLinkedIn /> : null}
                     {appSetting('auth', 'x') ? <AuthX /> : null}
-                    {appSetting('auth', 'passkey') ? <AuthPasskey /> : null}
                     {appSetting('auth', 'saml') ? <AuthSAML /> : null}
                 </View>
             ) : null}

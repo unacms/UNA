@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Passkeys">
+    <string_add name="_sys_module_passkeys"><![CDATA[Ключи доступа]]></string_add>
+    <string_add name="_bx_passkeys"><![CDATA[Ключи доступа]]></string_add>
+    <string_add name="_bx_passkeys_add"><![CDATA[Создать ключ доступа]]></string_add>
+    <string_add name="_bx_passkeys_added"><![CDATA[Ключ доступа готов. Вы по-прежнему можете войти с паролем.]]></string_add>
+    <string_add name="_bx_passkeys_confirm"><![CDATA[Подтвердите текущий пароль для внесения изменений.]]></string_add>
+    <string_add name="_bx_passkeys_failed"><![CDATA[Не удалось выполнить запрос. Попробуйте ещё раз или выберите другой способ входа.]]></string_add>
+    <string_add name="_bx_passkeys_fallback"><![CDATA[Другие способы входа]]></string_add>
+    <string_add name="_bx_passkeys_hint"><![CDATA[Входите с помощью отпечатка пальца, распознавания лица или ПИН-кода устройства. При смене пароля ключ доступа отключается.]]></string_add>
+    <string_add name="_bx_passkeys_password"><![CDATA[Текущий пароль]]></string_add>
+    <string_add name="_bx_passkeys_remove"><![CDATA[Удалить ключ доступа]]></string_add>
+    <string_add name="_bx_passkeys_removed"><![CDATA[Ключ доступа удалён.]]></string_add>
+    <string_add name="_bx_passkeys_sign_in"><![CDATA[Войти с ключом доступа]]></string_add>
+    <string_add name="_bx_passkeys_unavailable"><![CDATA[Этот браузер не поддерживает ключи доступа.]]></string_add>
+</resources>

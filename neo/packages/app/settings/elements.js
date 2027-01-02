@@ -149,7 +149,6 @@ export const settingsElements = {
         github: false,
         linkedin: false,
         x: false,
-        passkey: false,
         saml: false,
     },
     editor: {

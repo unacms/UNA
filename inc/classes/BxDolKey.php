@@ -12,6 +12,7 @@ define('BX_KEY_SCOPE_ACCOUNT_EMAIL_CONFIRM', 1);
 define('BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET', 2); 
 // 3: one-time codes an app exchanges for a session, BxDolAuthHandoff::KEY_SCOPE (written by that class only)
 define('BX_KEY_SCOPE_MCP_UPLOAD', 4); ///< A one-time upload link of the MCP server (BxDolMcpServer).
+// 5: one-time WebAuthn challenges, BxPasskeysModule::KEY_SCOPE (written by that module only)
 
 /**
  * Key objects - automatically generate hashed keys.
