@@ -251,13 +251,26 @@ class BxBaseModProfileSearchResult extends BxBaseModGeneralSearchResult
         return parent::displayResultBlock();
     }
 
+    protected function _displaySearchUnits($aData)
+    {
+        if (!$this->_bLiveSearch && is_array($aData) && count($aData) > 1 && !bx_is_api() && empty($this->aUnitParams['suggestion_row'])) {
+            $oModule = $this->getMain();
+            $sMenu = $oModule->_oConfig->CNF['OBJECT_MENU_SNIPPET_META'] ?? '';
+            $oMenu = $sMenu ? BxDolMenu::getObjectInstance($sMenu, $oModule->_oTemplate) : false;
+            if ($oMenu instanceof BxBaseModProfileMenuSnippetMeta) {
+                return $oMenu->withCardLocations($aData, fn() => $this->displayProfileUnits($aData));
+            }
+        }
+        return $this->displayProfileUnits($aData);
+    }
+
     /**
      * Only the first guest request on a mobile device with a density-independent
      * gallery can use ready pictures before the browser sets its density cookie.
      * Prime storage metadata for this page. Each card still selects its own
      * permitted picture or cover, after reading its shared template variables.
      */
-    protected function _displaySearchUnits($aData)
+    private function displayProfileUnits($aData)
     {
         if ($this->_bLiveSearch || !is_array($aData) || count($aData) < 2 ||
             bx_is_api() || !bx_is_mobile() || isLogged() || !empty($this->aUnitParams['suggestion_row']))

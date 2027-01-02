@@ -24,6 +24,9 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
      */
     protected $_bConnectionsPreview;
     private bool $suggestionRow = false;
+    private array $cardLocations = [];
+    private ?array $locationInput = null;
+    private ?array $countries = null;
 
     public function __construct($aObject, $oTemplate = false)
     {
@@ -208,6 +211,115 @@ class BxBaseModProfileMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
         $oConnection = BxDolConnection::getObjectInstance($sConnection);
 
         return $oConnection && method_exists($oConnection, 'getActionIconName') ? $oConnection->getActionIconName($sAction) : '';
+    }
+
+    protected function _getMenuItemCountry($aItem)
+    {
+        return $this->_getMenuItemLocation($aItem, true);
+    }
+
+    protected function _getMenuItemCountryCity($aItem)
+    {
+        return $this->_getMenuItemLocation($aItem, false);
+    }
+
+    /** Prime only the current result page and restore the outer page after nested lists. */
+    public function withCardLocations(array $aRows, callable $render)
+    {
+        $CNF = $this->_oModule->_oConfig->CNF;
+        $this->_aObject['menu_items'] ??= $this->getMenuItemsRaw();
+        $aItems = $this->_aObject['menu_items'];
+        if ((empty($aItems['country']['active']) && empty($aItems['country-city']['active']))
+            || empty($CNF['OBJECT_METATAGS']) || empty($CNF['FIELD_LOCATION'])
+            || !($oMeta = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']))) {
+            return $render();
+        }
+
+        $aPrevious = $this->cardLocations;
+        $aIds = array_column($aRows, $CNF['FIELD_ID']);
+        $this->cardLocations = $oMeta->locationsGetMultiple($aIds) + array_fill_keys($aIds, []);
+        try {
+            return $render();
+        } finally {
+            $this->cardLocations = $aPrevious;
+        }
+    }
+
+    protected function _getMenuItemLocation($aItem, $bCountryOnly = false)
+    {
+        $CNF = $this->_oModule->_oConfig->CNF;
+        if (!$this->_bContentPublic || !$this->_oContentProfile || !$this->_isVisibleInContext($aItem)
+            || empty($CNF['OBJECT_FORM_ENTRY']) || empty($CNF['OBJECT_METATAGS']) || empty($CNF['FIELD_LOCATION'])
+            || !($oMeta = BxDolMetatags::getObjectInstance($CNF['OBJECT_METATAGS']))) {
+            return false;
+        }
+
+        // The full address formatter may fall back to coordinates. Card options never do.
+        $aLocation = $this->cardLocations[$this->_iContentId] ?? $oMeta->locationGet($this->_iContentId);
+        if (empty($aLocation['country']) || $this->_oModule->checkAllowedView($this->_aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return false;
+        }
+
+        // Location normally has its own page block and is absent from the view display.
+        $this->locationInput ??= (array)BxDolFormQuery::getInputByName($CNF['OBJECT_FORM_ENTRY'], $CNF['FIELD_LOCATION']);
+        if (!$this->locationInput) {
+            return false;
+        }
+        if (!empty($this->locationInput['privacy'])) {
+            $oView = $this->_oModule->getFormsHelper()->getObjectFormView();
+            if (!$oView) {
+                return false;
+            }
+            $oView = clone $oView;
+            $oView->setAuthorId($this->_oContentProfile->id());
+            if (!$oView->isInputVisible($this->locationInput)) {
+                return false;
+            }
+        }
+
+        $this->countries ??= BxDolFormQuery::getDataItems('Country');
+        $sTitle = $this->countries[$aLocation['country']] ?? '';
+        if ($sTitle === '') {
+            return false;
+        }
+        if (!$bCountryOnly && !empty($aLocation['city'])) {
+            $sTitle = _t('_sys_profile_card_city_country', $aLocation['city'], $sTitle);
+        }
+        return $this->_bIsApi
+            ? $this->_getMenuItemAPI($aItem, 'text', ['title' => $sTitle])
+            : $this->getUnitMetaItemText(htmlspecialchars($sTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    }
+
+    protected function _getMenuItemMessage($aItem)
+    {
+        $sMenu = $this->_oModule->_oConfig->CNF['OBJECT_MENU_ACTIONS_VIEW_ENTRY'] ?? '';
+        if (!$sMenu || !isLogged() || !$this->_bContentPublic || !$this->_oContentProfile
+            || $this->suggestionRow || (int)$this->_oContentProfile->id() === (int)bx_get_logged_profile_id()
+            || !$this->_isVisibleInContext($aItem) || (!$this->_bIsApi && !$this->_buttonsCounterCheck())
+            || $this->_oModule->checkAllowedView($this->_aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED
+            || $this->_oModule->checkAllowedContact($this->_aContentInfo) !== CHECK_ACTION_RESULT_ALLOWED) {
+            return false;
+        }
+
+        $oMenu = BxDolMenu::getObjectInstance($sMenu);
+        if (!($oMenu instanceof BxBaseModProfileMenuViewActions)
+            || !($aAction = $oMenu->getDirectMessageAction($this->_oContentProfile, $this->_aContentInfo))) {
+            return false;
+        }
+
+        $sTitle = _t($aItem['title']);
+        if ($this->_bIsApi) {
+            return $this->_getMenuItemAPI($aItem, 'text', ['title' => $sTitle, 'link' => $aAction['link']]);
+        }
+
+        $bFirst = $this->_isCardFirstButton();
+        $sButton = $this->getUnitMetaItemButton($this->_getCardButtonContent($sTitle, $aItem['icon']), [
+            'href' => $aAction['link'],
+            'class' => $this->_getButtonClass($aItem) . $aAction['visibility'],
+            'title' => $sTitle,
+            'aria-label' => $sTitle,
+        ]);
+        return $sButton ? [$sButton, $this->_getButtonItemClass($bFirst)] : false;
     }
 
     protected function _getMenuItemObjFriends($aItem)

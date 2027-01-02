@@ -3909,6 +3909,7 @@
         <string name="_sys_form_profile_input_receive_news_info"><![CDATA[Это можно изменить в любой момент в настройках аккаунта.]]></string>
         <string name="_sys_form_profile_input_sys_do_cancel"><![CDATA[Отмена]]></string>
         <string name="_sys_form_profile_input_do_cancel"><![CDATA[Отмена]]></string>
+        <string name="_sys_profile_card_city_country"><![CDATA[{0}, {1}]]></string>
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Фильтр контента был успешно обновлен]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Управлять фильтром контента]]></string>
@@ -4379,6 +4380,7 @@
     <string name="_sys_menu_item_title_sm_friends"><![CDATA[Друзья: {0}]]></string>
     <string name="_sys_menu_item_title_sm_friends_mutual"><![CDATA[Общие друзья: {0}]]></string>
     <string name="_sys_menu_item_title_sm_members"><![CDATA[Участники: {0}]]></string>
+    <string name="_sys_menu_item_title_sm_message"><![CDATA[Написать]]></string>
     <string name="_sys_menu_item_title_sm_fans"><![CDATA[Участники]]></string>
     <string name="_sys_menu_item_title_sm_fans_respond"><![CDATA[Ответить фанату]]></string>
     <string name="_sys_menu_item_title_sm_subscribers"><![CDATA[Подписчики: {0}]]></string>

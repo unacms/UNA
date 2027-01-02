@@ -3938,6 +3938,7 @@
         <string name="_sys_form_profile_input_receive_news_info"><![CDATA[You can change this anytime in your account settings.]]></string>
         <string name="_sys_form_profile_input_sys_do_cancel"><![CDATA[Cancel]]></string>
         <string name="_sys_form_profile_input_do_cancel"><![CDATA[Cancel]]></string>
+        <string name="_sys_profile_card_city_country"><![CDATA[{0}, {1}]]></string>
         <string name="_sys_profile_cf_set_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_successfully_submitted"><![CDATA[Content filter updated.]]></string>
         <string name="_sys_profile_cf_manage_popup"><![CDATA[Manage Content Filter]]></string>
@@ -4418,6 +4419,7 @@
     <string name="_sys_menu_item_title_sm_friends_one"><![CDATA[{0} friend]]></string>
     <string name="_sys_menu_item_title_sm_members"><![CDATA[{0} members]]></string>
     <string name="_sys_menu_item_title_sm_members_one"><![CDATA[{0} member]]></string>
+    <string name="_sys_menu_item_title_sm_message"><![CDATA[Message]]></string>
     <string name="_sys_menu_item_title_sm_fans"><![CDATA[Members]]></string>
     <string name="_sys_menu_item_title_sm_fans_respond"><![CDATA[Respond to a member]]></string>
     <string name="_sys_menu_item_title_sm_subscribers"><![CDATA[{0} followers]]></string>
