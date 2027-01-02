@@ -279,40 +279,61 @@ function loadDynamicBlockAsync(iBlockID, sUrl, fCallback, bLoading, bLazyLoad) {
     if(!sUrl)
         sUrl = document.location.href;
 
-    var fLoadBlock = function(iBlockID, sUrl) {
+    var fLoadBlock = function(iBlockID, sUrl, bResponsive) {
         if(fCallback == undefined || fCallback == true)
-            fCallback = onAsyncBlockLoad;
+            fCallback = bResponsive ? onResponsiveBlockLoad : onAsyncBlockLoad;
 
-        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=tab&pageBlock=' + iBlockID), fCallback, 'post', false, {
+        const sMode = bResponsive ? 'visible' : 'tab';
+        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=' + sMode + '&pageBlock=' + iBlockID), fCallback, 'post', false, {
             includedCss: JSON.stringify(aIncludedCss), 
             includedJs: JSON.stringify(aIncludedJs)
         }, (bLoading != undefined && bLoading == true));
     };
 
     if(bLazyLoad == undefined || bLazyLoad == true) {
-        const oObserver = new IntersectionObserver((aEntries, obs) => {
-            aEntries.forEach(oEntry => {
-                if(oEntry.isIntersecting) {
-                    const oElement = oEntry.target;
+        // Each block can have different Studio visibility rules, even in the same column.
+        const oBlock = document.getElementById('bx-page-block-' + iBlockID);
+        const oPlaceholder = oBlock?.querySelector('.bx-db-placeholder-async');
+        if(!oPlaceholder) {
+            return;
+        }
 
-                    fLoadBlock(iBlockID, sUrl);
-
-                    obs.unobserve(oElement);
+        const bResponsive = oPlaceholder.dataset.bxResponsive !== undefined;
+        const fReveal = function(obs) {
+            obs.disconnect();
+            if(oPlaceholder.isConnected && oBlock.contains(oPlaceholder)) {
+                fLoadBlock(iBlockID, sUrl, bResponsive);
+            }
+        };
+        // A synchronous block should load as soon as its column is displayed, even below the fold.
+        const oObserver = bResponsive && typeof ResizeObserver !== 'undefined'
+            ? new ResizeObserver((entries, obs) => {
+                if(oPlaceholder.getClientRects().length) {
+                    fReveal(obs);
                 }
-            });
-        }, {
-            root: null,        // viewport
-            threshold: 0.1     // trigger when 10% visible
-        });
+            })
+            : new IntersectionObserver((entries, obs) => {
+                if(entries.some(entry => entry.isIntersecting)) {
+                    fReveal(obs);
+                }
+            }, {threshold: 0.1});
 
-        document.querySelectorAll('.bx-db-placeholder-async').forEach(oElement => {
-            oObserver.observe(oElement);
-        });
+        oObserver.observe(oPlaceholder);
     }
     else
         $(document).ready(function() {
             fLoadBlock(iBlockID, sUrl);
         });
+}
+
+function onResponsiveBlockLoad() {
+    const oBlock = $(this);
+    const oClass = oBlock.children('template[data-bx-block-class]');
+    if(oClass.length) {
+        oBlock.addClass(oClass.attr('data-bx-block-class'));
+        oClass.remove();
+    }
+    onAsyncBlockLoad.call(this);
 }
 
 function onAsyncBlockLoad() {

@@ -15,6 +15,8 @@ require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
  */
 class BxBasePage extends BxDolPage
 {
+    private const WEB_SCREENS = ['phone', 'tablet', 'desktop'];
+
     protected $_oTemplate;
 
     protected $_sStorage; //--- Storage object for page's images like custom cover, HTML block attachments, etc.
@@ -3014,7 +3016,7 @@ class BxBasePage extends BxDolPage
                 $this->processPageBlock($aBlock, false);
 
                 // Drawing a block may change it (a service that returns a class for its container): kept after.
-                $aCodes[$sKey . ':' . $i] = $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+                $aCodes[$sKey . ':' . $i] = $this->getWebBlockCode($aBlock);
                 $aBlocks[$sKey][$i] = $aBlock;
             }
         }
@@ -3069,6 +3071,67 @@ class BxBasePage extends BxDolPage
         return $aVars;
     }
 
+    /** Nexus injects its mobile-app CSS only for these web views. The user agent never grants access. */
+    protected function isNexusApp()
+    {
+        return bx_mb_strpos($_SERVER['HTTP_USER_AGENT'] ?? '', 'UNAMobileApp') !== false
+            && BxDolModuleQuery::getInstance()->isEnabledByName('bx_nexus');
+    }
+
+    protected function isHiddenInApp($aBlock)
+    {
+        return ((int)($aBlock['hidden_on'] ?? 0) & (1 << (BX_DB_HIDDEN_MOBILE - 1))) && $this->isNexusApp();
+    }
+
+    private function visibleBlockScreens($aBlock)
+    {
+        if ($this->isHiddenInApp($aBlock) || !$this->_isVisibleBlock($aBlock)) {
+            return [];
+        }
+
+        return array_diff(self::WEB_SCREENS, self::getHiddenOnNamesAPI($aBlock['hidden_on'] ?? 0));
+    }
+
+    /** Studio width rules apply to the whole block, independently of its design box and app visibility. */
+    protected function getWebBlockCode(&$aBlock)
+    {
+        if (!empty($aBlock['hidden_on'])) {
+            $aVisible = $this->visibleBlockScreens($aBlock);
+            if (!$aVisible) {
+                return '';
+            }
+
+            // The host page cannot resolve a sub-page's block ID. Keep its synchronous content inline.
+            if (!$this->_bSubPage && $aVisible !== self::WEB_SCREENS && !$aBlock['async']
+                && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+                && !in_array($_GET['bx_render_blocks'] ?? '', $aVisible, true)) {
+                return $this->getResponsiveBlockPlaceholder($aBlock, $aVisible);
+            }
+        }
+
+        return $this->_getBlockCodeWithCache($aBlock, $aBlock['async']);
+    }
+
+    private function getResponsiveBlockPlaceholder($aBlock, $aVisible)
+    {
+        // Without JS, a media query selects a link for the current screen. The resulting GET has its own page cache key.
+        $iId = (int)$aBlock['id'];
+        $aLinks = [];
+        $sTitle = htmlspecialchars(trim(strip_tags($this->getBlockTitle($aBlock))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        foreach ($aVisible as $sScreen) {
+            $sUrl = bx_append_url_params(bx_get_self_url(), ['bx_render_blocks' => $sScreen]) . '#bx-page-block-' . $iId;
+            $aLinks[] = [
+                'screen' => $sScreen,
+                'url' => htmlspecialchars($sUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'title' => $sTitle,
+            ];
+        }
+        return $this->_oTemplate->parseHtmlByName('block_responsive.html', [
+            'id' => $iId,
+            'bx_repeat:links' => $aLinks,
+        ]);
+    }
+
     /**
      * Process block values, especially if someting need to be overrided 
      */
@@ -3087,15 +3150,43 @@ class BxBasePage extends BxDolPage
         return $this->_oTemplate->parseHtmlByName($this->_aObject['template'], $aVars);
     }
 
+    private function prepareResponsiveBlock(&$aBlock)
+    {
+        if (empty($aBlock['active']) || $aBlock['cell_id'] < 1 || $aBlock['cell_id'] > $this->_aObject['cells_number']
+            || $this->isAvailablePage() !== true || $this->isVisiblePage() !== true) {
+            return false;
+        }
+
+        // Apply the same module overrides as the initial page before deciding whether to call the service.
+        $this->processPageBlock($aBlock, false);
+        return !empty($this->visibleBlockScreens($aBlock));
+    }
+
     /**
      * Get one block code only.
      * @return string
      */
     protected function _getBlockOnlyCode ($iBlockId)
     {
-        if (!($aBlock = $this->_oQuery->getPageBlock((int)$iBlockId)))
+        $aBlock = $this->_oQuery->getPageBlock((int)$iBlockId);
+        if (!$aBlock) {
             return '';
-        return $this->_getBlockCodeWithCache($aBlock, 0);
+        }
+
+        $bResponsive = bx_get('dynamic') === 'visible';
+        $bVisible = $bResponsive ? $this->prepareResponsiveBlock($aBlock) : !$this->isHiddenInApp($aBlock);
+        if (!$bVisible) {
+            return '';
+        }
+
+        $sCode = $this->_getBlockCodeWithCache($aBlock, 0);
+        // Service blocks may supply a class for the outer container only when drawn.
+        if ($bResponsive && $sCode && !empty($aBlock['class'])) {
+            $sCode .= $this->_oTemplate->parseHtmlByName('block_responsive_class.html', [
+                'class' => htmlspecialchars($aBlock['class'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            ]);
+        }
+        return $sCode;
     }
 
 
@@ -3880,6 +3971,10 @@ class BxBasePage extends BxDolPage
         $s = 'page_' . $this->_aObject['object'] . '_';
         if ($isPrefixOnly)
             return $s;
+        // A Nexus page can omit entire blocks. Keep invalidation by page prefix shared.
+        if ($this->isNexusApp()) {
+            $s .= 'nexus_';
+        }
         $s .= $this->_getPageCacheParams ();
         $s .= bx_site_hash() . '.php';
         return $s;
