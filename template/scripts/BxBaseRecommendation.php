@@ -118,7 +118,7 @@ class BxBaseRecommendation extends BxDolRecommendation
         else {
             $sClassWrapper = 'bx-recommendation-showcase';
 
-            $this->_oTemplate->addCss([BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'flickity/|flickity.css']);
+            $this->_oTemplate->addCss([BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'flickity/|flickity.css', 'showcase.css']);
             $this->_oTemplate->addJs(['flickity/flickity.pkgd.min.js', 'modules/base/general/js/|showcase.js']);
         }
 

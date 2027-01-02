@@ -541,7 +541,7 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
         if ($this->bShowcaseView) {
             $this->addContainerClass(array('bx-base-unit-showcase-wrapper'));
             $this->aCurrent['paginate']['perPage'] = $this->getItemPerPageInShowCase();
-            $this->oModule->_oTemplate->addCss(array(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'flickity/|flickity.css'));
+            $this->oModule->_oTemplate->addCss(array(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'flickity/|flickity.css', 'showcase.css'));
             $this->oModule->_oTemplate->addJs(array('flickity/flickity.pkgd.min.js','modules/base/general/js/|showcase.js'));
         }
 

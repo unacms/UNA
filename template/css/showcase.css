@@ -1,0 +1,23 @@
+/* Keep both gutters even at an endpoint so another click cannot open a card. */
+.bx-sc-controls.flickity-enabled {
+    --bx-showcase-control: var(--bx-control-regular, 2.75rem);
+    box-sizing: border-box;
+    padding-inline: var(--bx-showcase-control);
+}
+
+.bx-sc-controls > .flickity-prev-next-button {
+    width: var(--bx-showcase-control);
+    height: var(--bx-showcase-control);
+}
+
+.bx-sc-controls.flickity-enabled > .flickity-prev-next-button.previous {
+    inset-inline: 0 auto;
+}
+
+.bx-sc-controls.flickity-enabled > .flickity-prev-next-button.next {
+    inset-inline: auto 0;
+}
+
+.bx-sc-controls > .flickity-prev-next-button:disabled {
+    visibility: hidden;
+}

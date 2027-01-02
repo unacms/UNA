@@ -1583,19 +1583,20 @@ function bx_approve(oSource,  sModule, iContentId, oOptions, oVars) {
 }
 
 function bx_showcase_init(sSelWrapper, sSelItem) {
-    var oWrapper = $(sSelWrapper);
-
-    if(oWrapper.closest('.bx-popup-wrapper').length != 0)
-        return;
-
-    oWrapper.each(function() {
-        var sClassEnabled = 'bx-sc-enabled';
+    $(sSelWrapper).each(function() {
         var oShowcase = $(this);
-        var oCells = oShowcase.find(sSelItem);
+        if(oShowcase.closest('.bx-popup-wrapper').length)
+            return;
 
-        if(oCells.width() * oCells.length <= oShowcase.parent().width()) {
+        var oCells = oShowcase.find(sSelItem);
+        var iWidth = oShowcase.width();
+        var iCellWidth = oCells.first().outerWidth(true);
+        if(!iWidth || !iCellWidth)
+            return;
+
+        if(Math.round(iCellWidth * oCells.length) <= Math.round(iWidth)) {
             if(oShowcase.hasClass('flickity-enabled'))
-                oShowcase.flickity('destroy').removeClass(sClassEnabled);
+                oShowcase.flickity('destroy').removeClass('bx-sc-enabled bx-sc-controls');
 
             return;
         }
@@ -1603,21 +1604,32 @@ function bx_showcase_init(sSelWrapper, sSelItem) {
         if(oShowcase.hasClass('flickity-enabled'))
             return;
 
-        var oShowcaseOptions = {
+        var iGroupCells = parseInt(oShowcase.attr('bx-sc-group-cells'), 10);
+        var bRtl = oShowcase.css('direction') === 'rtl';
+        oShowcase.addClass('bx-sc-controls').flickity({
             cellSelector: sSelItem,
-            cellAlign: 'left',
+            cellAlign: bRtl ? 'right' : 'left',
+            rightToLeft: bRtl,
             imagesLoaded: true,
-            wrapAround: true,
+            groupCells: iGroupCells > 0 ? iGroupCells : false,
+            contain: true,
+            wrapAround: false,
             pageDots: false
-        };
+        }).addClass('bx-sc-enabled');
 
-        var iGroupCells = oShowcase.attr('bx-sc-group-cells');
-        if(iGroupCells != undefined)
-            oShowcaseOptions.groupCells = parseInt(iGroupCells);
-
-        oShowcase.on('ready.flickity', function() {
-            $(this).addClass(sClassEnabled);
-        }).flickity(oShowcaseOptions);
+        // Flickity disables Next by index. With multiple visible cells, several
+        // indices can share the same final position. Stop at the first one so
+        // Previous always moves the track, including after a drag or resize.
+        var oSlider = oShowcase.data('flickity');
+        oSlider.on('select', function() {
+            var i = this.selectedIndex;
+            while(i > 0 && this.slides[i - 1].target === this.selectedSlide.target)
+                i--;
+            if(i !== this.selectedIndex)
+                this.select(i);
+            else if(this.selectedSlide.target === this.slides[this.slides.length - 1].target)
+                this.nextButton.disable();
+        });
     });
 }
 
