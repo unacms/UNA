@@ -511,6 +511,7 @@ class BxBaseCmts extends BxDolCmts
             'class' => $sClass,
             'class_cnt' => $sClassCnt,
             'header' => $sHeader,
+            'search_source' => !empty($aDp['search_result']) ? $this->getSearchSource($aCmt) : '',
             'content' => $sContent,
             'actions' => $sActions,
             'replies' =>  $sReplies,
@@ -554,12 +555,45 @@ class BxBaseCmts extends BxDolCmts
         return !empty($aStructure) && is_array($aStructure) ? $aStructure : false;
     }
 
+    /** Only the module's main comment system identifies its parent by the module entry id. */
+    private function getSearchSourceTitle($aCmt)
+    {
+        $iParent = (int)($aCmt['cmt_object_id'] ?? 0);
+        if($iParent <= 0 || $iParent !== (int)$this->getId())
+            return '';
+
+        $oModule = BxDolModule::getInstance($this->getModule());
+        $aConfig = $oModule->_oConfig->CNF ?? [];
+        if(($aConfig['OBJECT_COMMENTS'] ?? '') !== $this->getSystemName() || empty($aConfig['OBJECT_CONTENT_INFO']))
+            return '';
+
+        $oParent = BxDolContentInfo::getObjectInstance($aConfig['OBJECT_CONTENT_INFO']);
+        if(!$oParent || $oParent instanceof BxDolContentInfoCmts || !$oParent->isViewAllowed($iParent))
+            return '';
+
+        $sTitle = trim(strip_tags((string)$oParent->getContentTitle($iParent)));
+        return htmlspecialchars($sTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+    }
+
+    private function getSearchSource($aCmt)
+    {
+        $sTitle = $this->getSearchSourceTitle($aCmt);
+        if($sTitle === '' || empty($this->_aSystem['base_url']))
+            return '';
+
+        return $this->_oTemplate->parseHtmlByName('comment_search_source.html', [
+            'url' => bx_html_attribute($this->getItemUrl($aCmt['cmt_id'])),
+            'title' => $sTitle
+        ]);
+    }
+
     function getCommentSearch($iCmtId, &$sAddon)
     {
         $aBp = array();
         $aDp = array(
             'type' => BX_CMT_DISPLAY_FLAT, 
-            'view_only' => true
+            'view_only' => true,
+            'search_result' => true
         );
 
         if(empty($sAddon))
@@ -600,6 +634,7 @@ class BxBaseCmts extends BxDolCmts
                 'content' => array()
             ),
             'view_link' => $sViewLink,
+            'source' => $this->getSearchSourceTitle($aCmt),
             'text' => BxTemplFunctions::getInstance()->getStringWithLimitedLength(strip_tags($aCmt['cmt_text']), $this->_sSnippetLenthLiveSearch),
             'sample' => isset($aParams['txt_sample_single']) ? _t($aParams['txt_sample_single']) : ''
         ));
