@@ -11,6 +11,16 @@ define('BX_DOL_STUDIO_METHOD_DEFAULT', 'post');
 
 class BxDolStudioForm extends BxBaseFormView
 {
+    /**
+     * Resolve a module's settings checker with the Studio base checker available,
+     * even when the service is called before the settings form is constructed.
+     */
+    public static function getModuleCheckerHelper($aModule)
+    {
+        bx_import('FormCheckerHelper', $aModule);
+        return $aModule['class_prefix'] . 'FormCheckerHelper';
+    }
+
     function __construct($aInfo, $oTemplate)
     {
         parent::__construct($aInfo, $oTemplate !== false ? $oTemplate : BxDolStudioTemplate::getInstance());

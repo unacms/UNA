@@ -15,6 +15,12 @@ class BxPlyrModule extends BxDolModule
     {
         parent::__construct($aModule);
     }
+
+    public function serviceGetSettingsCheckerHelper()
+    {
+        bx_import('AdTag', $this->_aModule);
+        return BxDolStudioForm::getModuleCheckerHelper($this->_aModule);
+    }
 }
 
 /** @} */
