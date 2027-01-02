@@ -3,3 +3,8 @@
 body .bx-popup-content-wrapped .bx-croppie-element.bx-base-general-croppie-element {
     min-height:190px;
 }
+
+.bx-persons-info-preview .bx-form-row-view-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
