@@ -419,4 +419,14 @@ class SystemSqlDefaultsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('sys_studio_module_help', $sSql);
         $this->assertFileDoesNotExist(__DIR__ . '/../../../studio/classes/BxDolStudioRssPageHelp.php');
     }
+
+    public function testCorePreviewDefaultsRequestWebp(): void
+    {
+        $sSql = self::systemSql();
+        foreach (['sys_cover_preview', 'sys_builder_page_preview', 'sys_cmts_images_preview', 'sys_wiki_images_preview'] as $sObject) {
+            self::assertSame(1, preg_match("/\\('{$sObject}', 'Resize', '([^']+)'/", $sSql, $aMatch));
+            $aParams = unserialize($aMatch[1], ['allowed_classes' => false]);
+            self::assertSame('webp', $aParams['force_type']);
+        }
+    }
 }

@@ -60,6 +60,52 @@ class ImageTranscoderScriptTest extends BxDolIntegrationTestCase
         parent::tearDown();
     }
 
+    public function testForcedWebpMatchesTheStoredBytes(): void
+    {
+        $oImage = BxDolImageResize::getInstance();
+        $bWebp = $oImage->isUsedGD() ? function_exists('imagewebp') : (bool)Imagick::queryFormats('WEBP');
+        $this->assertResizeFormat('webp', $bWebp ? 'webp' : 'jpg', $bWebp ? 'image/webp' : 'image/jpeg');
+    }
+
+    public function testForcedJpegConvertsPngBytes(): void
+    {
+        $this->assertResizeFormat('jpg', 'jpg', 'image/jpeg');
+    }
+
+    public function testUnforcedResizeKeepsPng(): void
+    {
+        $this->assertResizeFormat('', 'png', 'image/png');
+    }
+
+    private function assertResizeFormat(string $sFormat, string $sExtension, string $sMime): void
+    {
+        $aOriginal = $this->bxGetProtected($this->_oTranscoder, '_aObject');
+        $aSettings = $aOriginal;
+        $aSettings['private'] = 'auto';
+        $aParams = ['w' => 20, 'h' => 20, 'square_resize' => $sFormat !== 'jpg'];
+        if ($sFormat !== '')
+            $aParams['force_type'] = $sFormat;
+        $aSettings['filters'] = [['filter' => 'Resize', 'filter_params' => $aParams]];
+
+        try {
+            $this->bxSetProtected($this->_oTranscoder, '_aObject', $aSettings);
+            $this->assertTrue($this->_oTranscoder->transcode($this->_iFileId));
+            $sFile = $this->_oTranscoder->getFileLocalPath($this->_iFileId);
+            $this->assertNotEmpty($sFile);
+            $aInfo = getimagesize($sFile);
+            $this->assertSame($sMime, $aInfo['mime']);
+            $iId = $this->_oTranscoder->getDb()->getFileIdByHandler($this->_iFileId);
+            $aFile = $this->_oTranscoder->getStorage()->getFile($iId);
+            $this->assertSame($sExtension, $aFile['ext']);
+            $this->assertSame($sMime, $aFile['mime_type']);
+            $this->assertTrue($this->_oTranscoder->getStorage()->isFilePrivate($iId));
+            $this->assertSame($sFormat === 'jpg' ? [20, 15] : [20, 20], [$aInfo[0], $aInfo[1]]);
+            $this->assertSame('image/png', getimagesize($this->_oStorage->getFileLocalPath($this->_iFileId))['mime']);
+        } finally {
+            $this->bxSetProtected($this->_oTranscoder, '_aObject', $aOriginal);
+        }
+    }
+
     public function testUnsignedLinkIsRefused(): void
     {
         $this->assertSame(404, $this->request(['o' => self::TRANSCODER, 'h' => $this->_iFileId, 'dpx' => 1]));

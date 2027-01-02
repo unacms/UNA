@@ -148,6 +148,15 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
         $this->_isSquareResize = ($b ? true : false);
     }
 
+    public function supportsWebp()
+    {
+        if ($this->_isUseGD) {
+            return function_exists('imagewebp');
+        }
+
+        return extension_loaded('imagick') && !empty(Imagick::queryFormats('WEBP'));
+    }
+
     function isUsedGD ()
     {
         return $this->_isUseGD;
@@ -280,39 +289,28 @@ class BxDolImageResize extends BxDolFactory implements iBxDolSingleton
     }
 
     function _resize ($sSrcImage, $sDstImage = '')
-    {       
+    {
+        return $this->resizeToFormat($sSrcImage, $sDstImage, null);
+    }
+
+    public function resizeToFormat($sSrcImage, $sDstImage, $sFormat)
+    {
         $this->_sError = '';
         try {
-            if ($this->_isAutoCrop || $this->_isSquareResize) {
-
-                $oImg = $this->_oManager
-                    ->make($sSrcImage)
-                    ->orientate();
-
-                if ($this->_bRemoveTransparency)
-                    $oImg = $this->_removeTransparency($oImg);
-
-                $oImg
-                    ->fit($this->w, $this->_isSquareResize ? $this->w : $this->h)
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
-
-            } 
-            else {
-
-                $oImg = $this->_oManager
-                    ->make($sSrcImage)
-                    ->orientate();
-
-                if ($this->_bRemoveTransparency)
-                    $oImg = $this->_removeTransparency($oImg);
-
-                $oImg
-                    ->resize($this->w, $this->h, function ($constraint) {
-                        $constraint->aspectRatio();
-                        $constraint->upsize();
-                    })
-                    ->save($sDstImage ? $sDstImage : $sSrcImage, $this->_iJpegQuality);
+            $oImg = $this->_oManager->make($sSrcImage)->orientate();
+            if ($this->_bRemoveTransparency) {
+                $oImg = $this->_removeTransparency($oImg);
             }
+
+            if ($this->_isAutoCrop || $this->_isSquareResize) {
+                $oImg->fit($this->w, $this->_isSquareResize ? $this->w : $this->h);
+            } else {
+                $oImg->resize($this->w, $this->h, function ($constraint) {
+                    $constraint->aspectRatio();
+                    $constraint->upsize();
+                });
+            }
+            $oImg->save($sDstImage ?: $sSrcImage, $this->_iJpegQuality, $sFormat);
             chmod($sDstImage ? $sDstImage : $sSrcImage, BX_DOL_FILE_RIGHTS);
         }
         catch (Exception $e) {
