@@ -220,6 +220,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $this->_oDb->registerGroup($sUrl, $iLotId);
         }
 
+        if (!$this->_oDb->canAccessChat($iLotId, $this->_iProfileId))
+            return false;
+
         $sConfig = $this->_oTemplate->loadConfig($this->_iProfileId, ['lot' => $iLotId, 'type' => $iType]);
         $aHeader = $this->_oTemplate->getTalkHeader($iLotId, $this->_iProfileId, true, true);
 
@@ -799,6 +802,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $CNF = &$this->_oConfig->CNF;
 
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        if (empty($aLotInfo))
+            return echoJson(array('code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant')), 'reload' => 1));
+
         $bIsParticipant = $this->_oDb->isParticipant($iLotId, $this->_iProfileId);
         if (!($bIsParticipant || $this->_oDb->getGroupIdByLotId($iLotId)) && !($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PUBLIC || $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_BROADCAST)) {
             return echoJson(array('code' => 1, 'html' => MsgBox(_t('_bx_messenger_not_participant')), 'reload' => 1));
@@ -1003,7 +1009,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $sGroupType = bx_get('area_type');
         $iLotId = (int) bx_get('lot');
         if ($sAction === 'edit') {
-            if (!$iLotId || !($bAllowed = $this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true))
+            if (!$iLotId || !$this->_oDb->canAccessChat($iLotId, $this->_iProfileId) || !($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true))
                 return echoJson(['code' => 1]);
         } else
             $iLotId = 0;
@@ -1038,7 +1044,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $CNF = &$this->_oConfig->CNF;
 
         $mixedUsers = [];
-        if (!$iGroupId || !($aGroupInfo = $this->_oDb->getGroupById($iGroupId)) || $aGroupInfo[$CNF['FMG_MODULE']] === BX_MSG_TALK_TYPE_PAGES)
+        if (!$iGroupId || !$this->_oDb->canUseChatGroup($iGroupId, $this->_iProfileId) || !($aGroupInfo = $this->_oDb->getGroupById($iGroupId)) || $aGroupInfo[$CNF['FMG_MODULE']] === BX_MSG_TALK_TYPE_PAGES)
             return false;
 
         $oContextProfile = BxDolProfile::getInstance($aGroupInfo[$CNF['FMG_PROFILE_ID']]);
@@ -1226,7 +1232,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $CNF = &$this->_oConfig->CNF;
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
-        if (!empty($aLotInfo) && !$this->_oDb->isParticipant($iLotId, $this->_iProfileId) && $aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE)
+        if (empty($aLotInfo) || ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($iLotId, $this->_iProfileId)))
             return false;
 
         return true;
@@ -1598,7 +1604,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $iLotIdOr = $iLotId;
 
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
-        if ($iLotId && !($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
+        if ($iLotId && (!$this->_oDb->canAccessChat($iLotId, $this->_iProfileId) || !($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction)))
             return ['code' => 1, 'message' => _t('_bx_messenger_lot_action_not_allowed')];
 
         $CNF = &$this->_oConfig->CNF;
@@ -1675,7 +1681,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $aResult = array('message' => _t('_bx_messenger_can_not_delete'), 'code' => 1);
 
         $bAllowed = $this->_oDb->isAuthor($iLotId, $this->_iProfileId) || ($this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true);
-        if (!$iLotId || !$bAllowed)
+        if (!$iLotId || !$bAllowed || !$this->_oDb->canAccessChat($iLotId, $this->_iProfileId))
             return echoJson($aResult);
 
         $CNF = &$this->_oConfig->CNF;
@@ -1697,7 +1703,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $iLotId = bx_get('lot');
         $aResult = array('code' => 1, 'message' => _t('_Empty'));
         $bAllowed = $this->_oDb->isAuthor($iLotId, $this->_iProfileId) || ($this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true);
-        if (!$iLotId || !$bAllowed) {
+        if (!$iLotId || !$bAllowed || !$this->_oDb->canAccessChat($iLotId, $this->_iProfileId)) {
             return echoJson($aResult);
         }
 
@@ -2097,6 +2103,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
                 $aPartList = $aRecipients;
         }
 
+        $aPartList = $this->_oDb->filterChatRecipients($iLotId, $aPartList);
         $bIsMention = ($sType == BX_MSG_NTFS_MENTION);
         foreach ($aPartList as &$iPart) {
             if (array_search($iPart, $aOnlineUsers) !== FALSE || $this->_oDb->isMuted($iLotId, $iPart))
@@ -2176,9 +2183,9 @@ class BxMessengerModule extends BxBaseModGeneralModule
                     $sUrl = "i={$oMCNF['URI_VIEW_ENTRY']}&id=" . $aGroupInfo[$oMCNF['FIELD_ID']];
                     if ($sUrl && $aTalk = $this->_oDb->getLotByUrl($sUrl)) {
                         if ($oAlert->sAction == 'fan_added' && BxDolService::call($sModule, 'check_allowed_view_for_profile', array($aGroupInfo)) === CHECK_ACTION_RESULT_ALLOWED) {
-                            if (!$this->_oDb->isParticipant($aTalk[$oMCNF['FIELD_ID']], $iExecutor))
+                            if (!in_array($iExecutor, $this->_oDb->getParticipantsList($aTalk[$oMCNF['FIELD_ID']])))
                                 $this->_oDb->addMemberToParticipantsList($aTalk[$oMCNF['FIELD_ID']], $iExecutor);
-                        } else if ($oAlert->sAction == 'connection_removed' && $this->_oDb->isParticipant($aTalk[$oMCNF['FIELD_ID']], $iExecutor)) {
+                        } else if ($oAlert->sAction == 'connection_removed') {
                             $this->_oDb->removeParticipant($aTalk[$oMCNF['FIELD_ID']], $iExecutor);
                         }
                     }
@@ -2705,6 +2712,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         if (empty($aPartList))
             return false;
 
+        $aPartList = $this->_oDb->filterChatRecipients($iLotId, $aPartList);
         foreach ($aPartList as &$iPart)
             /**
              * @hooks
@@ -3448,7 +3456,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $CNF = &$this->_oConfig->CNF;
         $aLotInfo = $iLotId ? $this->_oDb->getLotInfoById($iLotId) : [];
-        if (!empty($aLotInfo) && ($aLotInfo[$CNF['FIELD_TYPE']] === BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($aLotInfo[$CNF['FIELD_ID']], $this->_iProfileId)))
+        if (($iLotId && empty($aLotInfo)) || (!empty($aLotInfo) && $aLotInfo[$CNF['FIELD_TYPE']] === BX_IM_TYPE_PRIVATE && !$this->_oDb->isParticipant($aLotInfo[$CNF['FIELD_ID']], $this->_iProfileId)))
             return ['code' => 1, 'message' => _t('_bx_messenger_not_participant')];
 
         $sTitle = _t('_bx_messenger_nav_menu_item_title_' . ($mixedGroup ? $mixedGroup : 'inbox'));
@@ -3553,8 +3561,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
             $aLotInfo = $this->_oDb->getLotByUrl($sUrl);
         }
 
-        if (empty($aLotInfo))
-            return $aLotInfo;
+        if (empty($aLotInfo) || !$this->_oDb->canAccessChat($aLotInfo['id'], $this->_iProfileId))
+            return [];
 
         $CNF = &$this->_oConfig->CNF;
         $aMessages = $this->_oDb->getLotJotsCount($aLotInfo[$CNF['FIELD_ID']]);
@@ -3612,6 +3620,10 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $CNF = &$this->_oConfig->CNF;
         $aLotInfo = $this->_oDb->getLotInfoById($iLotId);
+        if (!$aLotInfo) {
+            echo MsgBox(_t('_bx_messenger_jitsi_err_can_join_conference'));
+            exit;
+        }
         $bIsParticipant = $this->_oDb->isParticipant($iLotId, $this->_iProfileId);
         if (!$bIsParticipant) {
             if ($aLotInfo[$CNF['FIELD_TYPE']] == BX_IM_TYPE_PRIVATE) {
@@ -4198,6 +4210,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
      */
     protected function sendCallEventTo($aProfiles, $iLotId, $sState)
     {
+        $aProfiles = $this->_oDb->filterChatRecipients($iLotId, $aProfiles);
         $CNF = &$this->_oConfig->CNF;
 
         $oSockets = BxDolSockets::getInstance();
@@ -4277,7 +4290,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
 
         $aResult = array('code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings'));
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
-        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
+        if (!$this->_oDb->canAccessChat($iLotId, $this->_iProfileId) || !($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction))
             return echoJson($aResult);
 
         $mixedContent = $this->_oTemplate->getLotSettingsForm($iLotId);
@@ -4309,7 +4322,7 @@ class BxMessengerModule extends BxBaseModGeneralModule
         }
 
         $bCheckAction = $this->_oConfig->isAllowedAction(BX_MSG_ACTION_ADMINISTRATE_TALKS, $this->_iProfileId) === true;
-        if (!($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction)) {
+        if (!$this->_oDb->canAccessChat($iLotId, $this->_iProfileId) || !($this->_oDb->isAuthor($iLotId, $this->_iProfileId) || $bCheckAction)) {
             return ['code' => 1, 'msg' => _t('_bx_messenger_lot_can_change_settings')];
         }
 
@@ -5304,7 +5317,8 @@ class BxMessengerModule extends BxBaseModGeneralModule
         $oSockets = BxDolSockets::getInstance();
         if ($sAction == 'added' && $oSockets->isEnabled()) {
             $aEvents = [];
-            foreach ($this->_oDb->getParticipantsList($iLotId, true) as $iProfile) {
+            $aParticipants = $this->_oDb->getParticipantsList($iLotId, true);
+            foreach ($this->_oDb->filterChatRecipients($iLotId, $aParticipants) as $iProfile) {
                 $aEvents['profile_' . $iProfile] = ['convo' => $iLotId, 'id' => $sHash, 'user_id' => $this->_iProfileId];
             }
 

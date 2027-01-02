@@ -95,8 +95,75 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
             if($bValues && in_array($aValues[$CNF['FIELD_STATUS']], array('active', 'hidden')))
                 unset($this->aInputs[$CNF['FIELD_PUBLISHED']]);
 
+        $this->addChatRole($aContentInfo);
         parent::initChecker ($aValues, $aSpecificValues);
     }
+
+    private function chatContext($aEntry)
+    {
+        $a = $this->_oModule->_oConfig->CNF;
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer || $this->aParams['display'] !== ($a['OBJECT_FORM_ENTRY_DISPLAY_EDIT'] ?? '')
+            || (int)$aEntry[$a['FIELD_AUTHOR']] !== $iViewer || empty($a['TABLE_ADMINS'])
+            || !BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            return false;
+
+        return BxDolProfile::getInstanceByContentAndType($aEntry[$a['FIELD_ID']], $this->MODULE);
+    }
+
+    private function addChatRole($aEntry)
+    {
+        unset($this->aInputs['messenger_role']);
+        if (!$aEntry || !($oContext = $this->chatContext($aEntry)))
+            return;
+
+        $oConfig = $this->_oModule->_oConfig;
+        $iRole = BxDolModule::getInstance('bx_messenger')->_oDb->getChatRole($oContext->id());
+        if (!$oConfig->isRoles() && $iRole === false)
+            return;
+
+        $aOptions = ['any' => _t('_bx_messenger_chat_any')];
+        foreach ($oConfig->getRoles() ?: [] as $iId => $sLabel)
+            if (is_int($iId) && $iId >= 0 && (!$oConfig->isMultiRoles() || $iId <= 32))
+                $aOptions[$oConfig->roleIdI2S($iId)] = $sLabel;
+
+        $sValue = $iRole === false ? 'any' : $oConfig->roleIdI2S($iRole);
+        // An operator may have removed the role. Editing the title must not open the chat.
+        if (!isset($aOptions[$sValue]))
+            $aOptions[$sValue] = _t('_bx_messenger_chat_missing');
+
+        $aInput = [
+            'type' => 'select',
+            'name' => 'messenger_role',
+            'caption' => _t('_bx_messenger_chat_role'),
+            'values' => $aOptions,
+            'value' => $sValue,
+        ];
+        $iPosition = 0;
+        foreach ($this->aInputs as $aExisting) {
+            if (in_array($aExisting['type'] ?? '', ['submit', 'input_set']))
+                break;
+            $iPosition++;
+        }
+        $this->aInputs = array_slice($this->aInputs, 0, $iPosition, true)
+            + ['messenger_role' => $aInput] + array_slice($this->aInputs, $iPosition, null, true);
+    }
+
+    private function saveChatRole($aEntry)
+    {
+        if (!isset($this->aInputs['messenger_role']) || !($oContext = $this->chatContext($aEntry)))
+            return true;
+
+        $sValue = $this->getSubmittedValue('messenger_role', $this->aFormAttrs['method'], $this->_aSpecificValues);
+        if ($sValue === false)
+            return true;
+        if (!is_string($sValue) || !isset($this->aInputs['messenger_role']['values'][$sValue]))
+            return false;
+
+        $iRole = $sValue === 'any' ? null : $this->_oModule->_oConfig->roleIdS2I($sValue);
+        return BxDolModule::getInstance('bx_messenger')->_oDb->setChatRole($oContext->id(), $this->MODULE, $iRole) !== false;
+    }
+
 
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
@@ -147,6 +214,9 @@ class BxBaseModGroupsFormEntry extends BxBaseModProfileFormEntry
         $aContentInfo = $this->_oModule->_oDb->getContentInfoById($iContentId);
 
         $mixedResult = parent::update($iContentId, $aValsToAdd, $aTrackTextFieldsChanges);
+        if ($mixedResult !== false && $aContentInfo && !$this->saveChatRole($aContentInfo))
+            return false;
+
         if($mixedResult && ($iAuthorId = (int)$this->getCleanValue($CNF['FIELD_AUTHOR'])) && (int)$aContentInfo[$CNF['FIELD_AUTHOR']] != $iAuthorId) {
             $oProfileAuthor = BxDolProfile::getInstance($iAuthorId);
             $oProfileContent = BxDolProfile::getInstanceByContentAndType($iContentId, $this->MODULE);

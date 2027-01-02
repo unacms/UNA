@@ -748,4 +748,115 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $aPrivateDecoded = $oPersons->decodeDataAPI($aPrivateRow, ['extended' => true]);
         $this->assertSame('sys_private', $aPrivateDecoded['module']);
     }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testMessengerRoleFollowsCurrentGroupMembership(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_messenger'))
+            $this->markTestSkipped('Messenger is not installed.');
+
+        $iOwner = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Chat roles', BX_DOL_PG_ALL, time());
+        $iContext = $aGroup['profile_id'];
+        $sUrl = 'i=view-group-profile&id=' . $aGroup['content_id'];
+        $oDb = BxDolModule::getInstance('bx_messenger')->_oDb;
+        $aLots = [];
+        $iGroup = 0;
+        try {
+            $aEntry = $this->_oGroups->_oDb->getContentInfoById($aGroup['content_id']);
+            $oForm = BxDolForm::getObjectInstance('bx_group', 'bx_group_edit', false);
+            $oForm->initChecker($aEntry);
+            $this->assertSame('any', $oForm->aInputs['messenger_role']['value']);
+            $this->assertArrayHasKey('r2', $oForm->aInputs['messenger_role']['values']);
+
+            $_POST['messenger_role'] = 'r2';
+            $this->assertNotFalse($oForm->update($aGroup['content_id'], [
+                'group_name' => $aEntry['group_name'],
+                'group_desc' => $aEntry['group_desc'],
+                'allow_view_to' => BX_DOL_PG_ALL,
+                'author' => $iOwner,
+            ]));
+            unset($_POST['messenger_role']);
+            $this->assertSame(2, (int)$oDb->getChatRole($iContext));
+            $oDb->setChatRole($iContext, 'bx_groups', null);
+
+            $iMember = $this->bxSwitchToRegularUser(true)['profile_id'];
+            $this->addFan($iMember, $iContext);
+            $oForm = BxDolForm::getObjectInstance('bx_group', 'bx_group_edit', false);
+            $oForm->initChecker($aEntry);
+            $this->assertArrayNotHasKey('messenger_role', $oForm->aInputs);
+
+            $aParts = [$iOwner, $iMember];
+            $aLots[] = $iLot = $oDb->createNewLot($iMember, ['type' => BX_IM_TYPE_PUBLIC, 'url' => $sUrl], $aParts);
+            $_GET['id'] = $_REQUEST['id'] = $aGroup['content_id'];
+            $this->assertTrue((bool)$oDb->registerGroup($sUrl, $iLot));
+            $iGroup = (int)$oDb->getGroupIdByLotId($iLot);
+            $this->assertSame($iContext, (int)$oDb->getGroupById($iGroup)['profile_id']);
+            $aLots[] = $iShortcut = $oDb->createNewLot($iMember, ['url' => $sUrl], $aParts);
+            $aLots[] = $iDirect = $oDb->createNewLot($iMember, ['type' => BX_IM_TYPE_PRIVATE], $aParts);
+            $iJot = (int)$oDb->addJot($iLot, 'classroommessage', $iOwner);
+            $aLots[] = $iThread = $oDb->createNewLot($iMember, ['thread' => $iJot], $aParts);
+            $this->assertTrue($oDb->isParticipant($iLot, $iMember));
+            $this->assertContains($iJot, array_keys($oDb->searchMessage('classroommessage', $iMember)));
+            $this->assertArrayHasKey($iLot, $oDb->getLotsWithUnreadMessages($iMember));
+
+            $oDb->setChatRole($iContext, 'bx_groups', 2);
+            $this->assertTrue($oDb->canAccessChat($iLot, $iOwner));
+            $this->assertFalse($oDb->canAccessChat($iLot, 0));
+            $this->assertFalse($oDb->canAccessChat($iShortcut, $iMember));
+            $this->assertFalse($oDb->isAuthor($iLot, $iMember));
+            $this->assertEmpty($oDb->getNewJots($iMember, $iLot));
+            $this->assertFalse($oDb->canUseChatGroup($iGroup, $iMember));
+            $this->assertFalse($oDb->isParticipant($iLot, $iMember));
+            $this->assertFalse($oDb->canAccessChat($iThread, $iMember));
+            $this->assertSame([$iOwner], $oDb->filterChatRecipients($iLot, $aParts));
+            $this->assertEmpty($oDb->getJotById($iJot));
+            $this->assertFalse($oDb->getLotByJotId($iJot));
+            $this->assertEmpty($oDb->getLotByIdOrUrl(0, $sUrl));
+            $this->assertEmpty($oDb->getMyLotsByGroups($iMember));
+            $this->assertEmpty($oDb->getLotByParentId($iJot));
+            $this->assertEmpty($oDb->getJotFiles($iJot));
+            $this->assertNotEmpty($oDb->getLotsByParticipantsList($aParts, BX_IM_TYPE_PRIVATE));
+            $this->assertFalse($oDb->saveMessage(['group_id' => $iGroup, 'member_id' => $iMember, 'type' => BX_IM_TYPE_PUBLIC]));
+            $this->assertEmpty($oDb->getLotInfoById($iLot));
+            $this->assertEmpty($oDb->getJotsByLotId(['lot' => $iLot]));
+            $this->assertEmpty($oDb->getJotsByLotIdApi(['lot' => $iLot]));
+            $this->assertFalse($oDb->addJot($iLot, 'denied', $iMember));
+            $this->assertFalse($oDb->saveMessage(['lot' => $iLot, 'member_id' => $iMember, 'type' => BX_IM_TYPE_PUBLIC]));
+            $this->assertEmpty($oDb->searchMessage('classroommessage', $iMember));
+            $this->assertArrayNotHasKey($iLot, $oDb->getLotsWithUnreadMessages($iMember));
+            $this->assertArrayNotHasKey($iLot, $oDb->getTalksByGroupId($iGroup));
+            $this->assertNotContains((int)$iLot, array_map('intval', array_column($oDb->getMyLots($iMember), 'id')));
+            $this->assertTrue($oDb->isParticipant($iDirect, $iMember));
+            $this->assertGreaterThan(0, $oDb->addJot($iDirect, 'private', $iMember));
+
+            $this->_oGroups->_oDb->setRole($iContext, $iMember, 2);
+            $this->assertTrue($oDb->isParticipant($iLot, $iMember));
+            $this->assertTrue($oDb->canAccessChat($iThread, $iMember));
+            $this->assertNotEmpty($oDb->getJotById($iJot));
+            $this->assertNotEmpty($oDb->getMyLotsByGroups($iMember));
+            $this->assertNotEmpty($oDb->getLotByParentId($iJot));
+            $this->assertSame($aParts, $oDb->filterChatRecipients($iLot, $aParts));
+            $this->_oGroups->_oDb->updateRoles(['expired' => time() - 1], ['group_profile_id' => $iContext, 'fan_id' => $iMember]);
+            $this->assertFalse($oDb->isParticipant($iLot, $iMember));
+            $oDb->setChatRole($iContext, 'bx_groups', 0);
+            $this->assertTrue($oDb->isParticipant($iLot, $iMember));
+            $this->_oGroups->_oDb->unsetRole($iContext, $iMember);
+            $this->assertTrue($oDb->isParticipant($iLot, $iMember));
+            $oDb->query("UPDATE `bx_groups_fans` SET `mutual` = 0 WHERE `content` = :id", ['id' => $iContext]);
+            $this->assertFalse($oDb->isParticipant($iLot, $iMember));
+            $oDb->setChatRole($iContext, 'bx_groups', null);
+            $this->assertTrue($oDb->isParticipant($iLot, $iMember));
+        } finally {
+            $oDb->setChatRole($iContext, 'bx_groups', null);
+            $this->_oGroups->_oDb->deleteAdminsByGroupId($iContext);
+            foreach (array_reverse($aLots) as $iId)
+                $oDb->deleteLot($iId);
+            if ($iGroup) {
+                $oDb->query("DELETE FROM `bx_messenger_groups_lots` WHERE `group_id` = :id", ['id' => $iGroup]);
+                $oDb->query("DELETE FROM `bx_messenger_groups` WHERE `id` = :id", ['id' => $iGroup]);
+            }
+        }
+    }
 }

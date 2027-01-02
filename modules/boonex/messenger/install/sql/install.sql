@@ -249,6 +249,16 @@ CREATE TABLE IF NOT EXISTS `bx_messenger_mp3_processed` (
   UNIQUE KEY `remote_id` (`remote_id`)
 );
 
+CREATE TABLE IF NOT EXISTS `bx_messenger_context_roles` (
+    `profile_id` int(11) unsigned NOT NULL,
+    `module` varchar(50) NOT NULL,
+    `role` int(11) unsigned NOT NULL,
+    `url` varchar(255) NOT NULL,
+    KEY `url` (`url`(120)),
+    PRIMARY KEY (`profile_id`),
+    KEY `module` (`module`)
+);
+
 CREATE TABLE IF NOT EXISTS `bx_messenger_groups` (
     `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
     `author` int(11) unsigned NOT NULL,

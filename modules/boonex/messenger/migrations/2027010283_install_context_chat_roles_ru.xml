@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian">
+    <string_add name="_bx_messenger_chat_role"><![CDATA[Необходимая роль для доступа к чатам]]></string_add>
+    <string_add name="_bx_messenger_chat_any"><![CDATA[Без ограничения по роли]]></string_add>
+    <string_add name="_bx_messenger_chat_missing"><![CDATA[Недоступная роль]]></string_add>
+</resources>
