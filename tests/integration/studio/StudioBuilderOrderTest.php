@@ -39,6 +39,111 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
     }
 
 
+    public function testNewPositionsLeaveRoomWithoutOverflow(): void
+    {
+        foreach ([[null, 1000], [-4, 1000], [0, 1000], [17, 1000], [1000, 2000], [1999, 2000],
+            [2147483646, 2147483647], [2147483647, false]] as [$iMax, $mExpected])
+            $this->assertSame($mExpected, BxDolStudioOrderQuery::nextPosition($iMax));
+
+        $this->assertSame(2147484000, BxDolStudioOrderQuery::nextPosition(2147483647, 4294967295));
+        $this->assertFalse(BxDolStudioOrderQuery::nextPosition(4294967295, 4294967295));
+    }
+
+    public function testNewPageBlocksAppendWithinTheirOwnColumn(): void
+    {
+        $oPage = new BxDolStudioBuilderPageQuery();
+        $sPage = 'test_append_' . bin2hex(random_bytes(4));
+        $aBlock = ['object' => $sPage, 'module' => 'system', 'title' => '', 'title_system' => '',
+            'icon' => '', 'header_icon' => '', 'content' => '', 'text' => '', 'text_updated' => 0, 'help' => '', 'config_api' => ''];
+        try {
+            foreach ([['order' => 2999], ['cell_id' => 2], ['cell_id' => 0], [], ['cell_id' => 2], ['cell_id' => 0, 'order' => 2147483647]] as $aSettings)
+                $this->assertNotFalse($oPage->insertBlock($aSettings + $aBlock));
+
+            $this->assertFalse($oPage->insertBlock(['cell_id' => 0] + $aBlock));
+            $this->assertEquals([2999, 1000, 1000, 3000, 2000, 2147483647],
+                $oPage->getColumn("SELECT `order` FROM `sys_pages_blocks` WHERE `object` = :page ORDER BY `id`", ['page' => $sPage]));
+        }
+        finally {
+            $oPage->query("DELETE FROM `sys_pages_blocks` WHERE `object` = :page", ['page' => $sPage]);
+        }
+    }
+
+    public function testNewDisplayInputsAppendOnceAndStayInactive(): void
+    {
+        $oForms = new BxDolStudioFormsQuery();
+        $sDisplay = 'test_display_' . bin2hex(random_bytes(4));
+        $aWhere = ['display' => $sDisplay];
+        try {
+            $oForms->addDisplay(['display_name' => $sDisplay, 'object' => 'sys_login', 'module' => 'system', 'title' => '']);
+            $aNames = $oForms->getColumn("SELECT `name` FROM `sys_form_inputs` WHERE `object` = 'sys_login' ORDER BY `id`");
+            $this->assertGreaterThan(2, count($aNames));
+            $oForms->addDisplayInput(['display_name' => $sDisplay, 'input_name' => array_shift($aNames), 'active' => 1, 'order' => 1042]);
+            $this->assertTrue($oForms->checkInputsInDisplays('sys_login', $sDisplay));
+            $this->assertFalse($oForms->checkInputsInDisplays('sys_login', $sDisplay));
+            $aRows = $oForms->getAll("SELECT * FROM `sys_form_display_inputs` WHERE `display_name` = :display ORDER BY `id`", $aWhere);
+            $aOld = array_shift($aRows);
+            $this->assertEquals(1042, $aOld['order']);
+            $this->assertEquals(1, $aOld['active']);
+            $this->assertSame($aNames, array_column($aRows, 'input_name'));
+            $this->assertEquals(range(2000, 1000 * (1 + count($aNames)), 1000), array_column($aRows, 'order'));
+            $this->assertEquals(0, array_sum(array_column($aRows, 'active')));
+        }
+        finally {
+            $oForms->query("DELETE FROM `sys_form_display_inputs` WHERE `display_name` = :display", $aWhere);
+            $oForms->query("DELETE FROM `sys_form_displays` WHERE `display_name` = :display", $aWhere);
+        }
+    }
+
+    public function testFirstReadAndResetUseIndependentSearchAndSortingOrders(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $sName = 'test_search_' . bin2hex(random_bytes(4));
+        $aObject = ['object' => $sName, 'object_content_info' => $sName];
+        $sKey = 'BxDolContentInfo!' . $sName;
+        $oLanguage = $GLOBALS['bxDolClasses']['BxDolStudioLanguagesUtils'] ?? null;
+        $GLOBALS['bxDolClasses'][$sKey] = new class {
+            public function getSearchableFieldsExtended()
+            {
+                $aText = ['type' => 'text', 'values' => '', 'pass' => 'Xss'];
+                return ['title' => $aText, 'body' => $aText];
+            }
+
+            public function getSortableFieldsExtended()
+            {
+                return [['name' => 'date', 'direction' => 'desc'], ['name' => 'title', 'direction' => 'asc']];
+            }
+        };
+        // Avoid writing generated translations or recompiling the site's languages.
+        $GLOBALS['bxDolClasses']['BxDolStudioLanguagesUtils'] = new class {
+            public function getLanguages() { return []; }
+            public function compileLanguage() {}
+        };
+        try {
+            $aObject['fields'] = BxDolSearchExtendedQuery::getSearchFields($aObject);
+            $aObject['sortable_fields'] = BxDolSearchExtendedQuery::getSearchSortableFields($aObject);
+            foreach (['fields', 'sortable_fields'] as $sType)
+                $this->assertEquals([1000, 2000], array_column($aObject[$sType], 'order'));
+
+            $oDb->query("UPDATE `sys_search_extended_fields` SET `order` = 23 WHERE `object` = :object AND `name` = 'body'", ['object' => $sName]);
+            $aObject['fields'] = BxDolSearchExtendedQuery::getSearchFields($aObject);
+            $this->assertEquals([23, 1000], array_column($aObject['fields'], 'order'));
+            $oSearch = new class($aObject) extends BxDolSearchExtended {
+                public function __construct($aObject) { parent::__construct($aObject); }
+                public function options() { return $this->_aObject; }
+            };
+            $this->assertTrue($oSearch->resetSortableFields());
+            $this->assertSame($aObject['fields'], $oSearch->options()['fields']);
+            $this->assertSame(BxDolSearchExtendedQuery::getSearchSortableFields($aObject), $oSearch->options()['sortable_fields']);
+        }
+        finally {
+            unset($GLOBALS['bxDolClasses'][$sKey], $GLOBALS['bxDolClasses']['BxDolStudioLanguagesUtils']);
+            if($oLanguage !== null)
+                $GLOBALS['bxDolClasses']['BxDolStudioLanguagesUtils'] = $oLanguage;
+            $oDb->query("DELETE FROM `sys_search_extended_fields` WHERE `object` = :object", ['object' => $sName]);
+            $oDb->query("DELETE FROM `sys_search_extended_sorting_fields` WHERE `object` = :object", ['object' => $sName]);
+        }
+    }
+
     public function testMenuSlotLimitsAndTies(): void
     {
         $oOrder = new class extends BxDolStudioOrderQuery {
@@ -75,9 +180,11 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
         $oNavigation = new BxDolStudioNavigationQuery();
         $sSet = 'test_append_' . bin2hex(random_bytes(4));
         try {
-            $this->assertSame(1, $oNavigation->getNextItemOrder($sSet));
+            $this->assertSame(1000, $oNavigation->getNextItemOrder($sSet));
             $this->addMenuItem($oDb, $sSet, 9999);
-            $this->assertSame(1, $oNavigation->getNextItemOrder($sSet));
+            $this->assertSame(1000, $oNavigation->getNextItemOrder($sSet));
+            $this->addMenuItem($oDb, $sSet, 9000);
+            $this->assertSame(9001, $oNavigation->getNextItemOrder($sSet));
             $this->addMenuItem($oDb, $sSet, 9998);
             $this->assertSame(10000, $oNavigation->getNextItemOrder($sSet));
             $this->addMenuItem($oDb, $sSet, 10010);
@@ -116,7 +223,7 @@ class StudioBuilderOrderTest extends BxDolIntegrationTestCase
                 $aMoved = array_merge([$iNew], $aIds);
                 $this->assertTrue($oOrder->reorderGrid('sys_menu_items', $sSet, $aMoved));
                 $this->assertSame(array_combine($aMoved, array_merge([1000, 2000, 3000], $aTail)), $read());
-                $this->assertSame(3001, $oNavigation->getNextItemOrder($sSet));
+                $this->assertSame(4000, $oNavigation->getNextItemOrder($sSet));
 
                 // Moving a reserved item into the ordinary group must not promote its neighbour.
                 $iFirstTail = $aIds[2];

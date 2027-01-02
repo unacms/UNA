@@ -47,10 +47,11 @@ class BxDolSearchExtendedQuery extends BxDolDb
                             'direction' => $aField['direction'],
                             'caption' => isset($aField['caption']) ? $aField['caption'] : 'none',
                             'active' => 1,
-                            'order' => $iOrder++
+                            'order' => ++$iOrder * BxDolStudioOrderQuery::STEP
                         )) > 0;
                 }
-            }    
+                $aFields = $oDb->getAll($sQueryFields, $aQueryFieldsBindings);
+            }
         }
         return $aFields;
     }
@@ -96,7 +97,7 @@ class BxDolSearchExtendedQuery extends BxDolDb
                     'search_value' => $sSearchValue, 
                     'search_operator' => isset($aField['search_operator']) ? $aField['search_operator'] : reset(BxDolSearchExtended::$TYPE_TO_OPERATOR[$aField['type']]),
                     'active' => $iActive,
-                    'order' => $iOrder++
+                    'order' => ++$iOrder * BxDolStudioOrderQuery::STEP
                 )) > 0;
 
                 if($bResult) {

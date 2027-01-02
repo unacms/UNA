@@ -61,9 +61,10 @@ class BxBaseStudioFormsLabels extends BxDolStudioFormsLabels
             else
                 $aValsToAdd['level'] = 0;
 
-            $aValsToAdd['order'] = $this->_oLabel->getLabels(array('type' => 'parent_order', 'parent' => $iParent)) + 1;
+            $iMax = $this->_oLabel->getLabels(array('type' => 'parent_order', 'parent' => $iParent));
+            $aValsToAdd['order'] = BxDolStudioOrderQuery::nextPosition($iMax);
 
-            $iId = $oForm->insert($aValsToAdd);
+            $iId = $aValsToAdd['order'] === false ? false : $oForm->insert($aValsToAdd);
             if($iId !== false) {
                 $aRes = array('grid' => $this->getCode(false), 'blink' => $iId);
 

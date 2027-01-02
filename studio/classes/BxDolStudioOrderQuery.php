@@ -25,6 +25,18 @@ class BxDolStudioOrderQuery extends BxDolDb
         parent::__construct();
     }
 
+    // Leave existing positions alone. Near the column limit use the remaining
+    // integers rather than wrapping, clipping, or claiming a reserved slot.
+    public static function nextPosition($iMax, $iLimit = 2147483647)
+    {
+        $iMax = max(0, (int)$iMax);
+        if($iMax >= $iLimit)
+            return false;
+
+        $iNext = (intdiv($iMax, self::STEP) + 1) * self::STEP;
+        return $iNext <= $iLimit ? $iNext : $iMax + 1;
+    }
+
     // Only positive, distinct database IDs can become CASE labels.
     protected function getIds($aItems)
     {
