@@ -108,6 +108,42 @@ class ProfileTimelinePostTest extends BxDolIntegrationTestCase
             $this->markTestSkipped('No installed context module has a context with a feed post: ' . implode(', ', array_keys($aModules)));
     }
 
+    public function testContextWithoutAMembershipConnectionStillHasACard(): void
+    {
+        $this->bxLoginAsAdmin();
+        foreach ($this->profileModules(false) as $sModule => [$oModule, $iContentId, $oProfile]) {
+            if (!$oModule instanceof BxBaseModGroupsModule)
+                continue;
+
+            $aEvent = $this->event($sModule, $iContentId, BX_DOL_PG_ALL);
+            $aPost = $oModule->serviceGetTimelinePost($aEvent);
+            if (!$aPost || empty($aPost['content']['context_card']))
+                continue;
+
+            $aConfig = $oModule->_oConfig->CNF;
+            $aErrors = [];
+            set_error_handler(function ($iErrno, $sError) use (&$aErrors) {
+                $aErrors[] = $sError;
+                return true;
+            }, E_DEPRECATED | E_WARNING);
+            try {
+                unset($oModule->_oConfig->CNF['OBJECT_CONNECTIONS']);
+                $aCard = $oModule->serviceGetTimelinePost($aEvent)['content'];
+                $this->assertSame([], $aErrors, $sModule);
+                $this->assertTrue($aCard['context_card']);
+                $this->assertSame($aPost['content']['url'], $aCard['url']);
+                $this->assertSame($aPost['content']['title'], $aCard['title']);
+                $this->assertArrayNotHasKey('members', $aCard);
+                $this->assertArrayNotHasKey('members_label', $aCard);
+            } finally {
+                restore_error_handler();
+                $oModule->_oConfig->CNF = $aConfig;
+            }
+            return;
+        }
+        $this->markTestSkipped('No installed context module has an active profile with a Timeline card.');
+    }
+
     public function testANewMemberJoinsForThemselves(): void
     {
         $aModules = $this->profileModules(true);
