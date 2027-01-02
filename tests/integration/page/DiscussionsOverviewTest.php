@@ -153,6 +153,36 @@ class DiscussionsOverviewTest extends BxDolIntegrationTestCase
         $this->bxSyncModuleProfiles($iProfileId);
     }
 
+    public function testTopAndRecentTablesUseSeparatePagers(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_forum');
+        $this->bxLoginAsAdmin();
+        $iProfile = (int)bx_get_logged_profile_id();
+        $aIds = [];
+        $sLimit = getParam('bx_forum_per_page_browse');
+        try {
+            setParam('bx_forum_per_page_browse', '2');
+            for ($i = 0; $i < 3; $i++)
+                $aIds[] = $this->insertDiscussion($iProfile, 'Pager fixture ' . $i);
+
+            $sRecent = $oModule->serviceBrowseLatest('table');
+            $sTop = $oModule->serviceBrowseTop('table');
+            foreach (['latest' => $sRecent, 'top' => $sTop] as $sType => $sHtml) {
+                $sClient = 'bx_forum_' . $sType;
+                $this->assertStringContainsString('id="bx-grid-wrap-' . $sClient . '"', $sHtml);
+                $this->assertStringContainsString('id="bx-grid-filter3-' . $sClient . '"', $sHtml);
+                $this->assertStringContainsString('id="bx-grid-table-' . $sClient . '"', $sHtml);
+                $this->assertStringContainsString('glGrids.' . $sClient . '.reload(', $sHtml);
+                $this->assertStringContainsString("server_object: 'bx_forum'", $sHtml);
+                $this->assertStringContainsString(urlencode('"type":"' . $sType . '"'), $sHtml);
+            }
+        } finally {
+            setParam('bx_forum_per_page_browse', $sLimit);
+            $this->cleanupFixtures($aIds, [], []);
+            unset($GLOBALS['bxDolClasses']['BxDolGrid!bx_forum']);
+        }
+    }
+
     public function testGuestCanonicalKeepsDistinctBrowseResults(): void
     {
         $this->bxBecomeGuest();

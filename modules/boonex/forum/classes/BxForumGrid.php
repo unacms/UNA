@@ -793,6 +793,15 @@ class BxForumGrid extends BxBaseModGeneralGrid
         return '';
     }
     
+    protected function _getClientObject()
+    {
+        $sType = $this->_aBrowseParams['type'] ?? '';
+        if ($this->_isAgEngine() || !is_string($sType) || (!isset($this->_aFilter3Values[$sType]) && $sType !== BX_FORUM_FILTER_ORDER_UPDATED))
+            return parent::_getClientObject();
+
+        return parent::_getClientObject() . '_' . $sType;
+    }
+
     protected function _getFilterControls ()
     {
         parent::_getFilterControls();
@@ -801,7 +810,7 @@ class BxForumGrid extends BxBaseModGeneralGrid
 
     protected function _getFilterOnChange()
     {
-        return $this->_oModule->_oConfig->getJsObject('main') . '.onChangeFilter(this)';
+        return $this->_oModule->_oConfig->getJsObject('main') . ".onChangeFilter(this, '" . bx_js_string($this->_getClientObject()) . "')";
     }
 
     protected function _getFilterSelectOne($sFilterName, $sFilterValue, $aFilterValues, $bAddSelectOne = false, $bAsArray = false)

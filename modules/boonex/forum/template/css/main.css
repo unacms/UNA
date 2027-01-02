@@ -365,13 +365,13 @@
 .bx-forum-status-1:hover{
     background-color: rgba(34, 197, 94, 0.2);
 }
-#bx-grid-table-bx_forum tr {
+.bx-forum-grid .bx-grid-table tr {
     border-bottom: 1px solid rgb(228 228 231 / 0.7);
 }
-:where(.dark) #bx-grid-table-bx_forum tr {
+:where(.dark) .bx-forum-grid .bx-grid-table tr {
     border-bottom-color: rgb(63 63 70 / 0.5);
 }
-#bx-grid-table-bx_forum tr:last-child {
+.bx-forum-grid .bx-grid-table tr:last-child {
     border-bottom: none;
 }
 .bx-grid-table-cell-participants .sys-action-counter-iconset .ml-2
@@ -381,7 +381,7 @@
 .bx-grid-table-cell-participants .cmt-counter{
     float: right;
 }
-#bx-grid-table-bx_forum td{
+.bx-forum-grid .bx-grid-table td{
     vertical-align: middle !important;
 }
 .bx-forum-grid td{

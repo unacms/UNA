@@ -1333,6 +1333,8 @@ class BxForumModule extends BxBaseModTextModule
         if(!$oGrid)
             return false;
         
+        // The factory caches one object per grid. Each block has its own filters and pager.
+        $oGrid = clone $oGrid;
         $oGrid->setBrowseParams($aParams);
         
         $this->_oTemplate->addJsTranslation(array('_sys_grid_search'));

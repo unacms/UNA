@@ -234,9 +234,9 @@ class BxBaseGrid extends BxDolGrid
         $sPaginate = '';
         $aData = array();
 
-        $sIdWrapper = 'bx-grid-wrap-' . $this->_sObject;
-        $sIdContainer = 'bx-grid-cont-' . $this->_sObject;
-        $sIdTable = 'bx-grid-table-' . $this->_sObject;
+        $sIdWrapper = 'bx-grid-wrap-' . $this->_getClientObject();
+        $sIdContainer = 'bx-grid-cont-' . $this->_getClientObject();
+        $sIdTable = 'bx-grid-table-' . $this->_getClientObject();
 
         $sFilter = $this->_getFilterValue();
         $sOrderField = $this->_getOrderValue();
@@ -276,7 +276,7 @@ class BxBaseGrid extends BxDolGrid
             $aPaginateParams = [
                 'start' => $iStart,
                 'per_page' => $iPerPage,
-                'page_url' =>  $sPageUrl ? $sPageUrl : "javascript:glGrids." . $this->_sObject . "." . ($this->_sPaginateType == 'load_more' ? 'loadMore' : 'reload') . "('{start}'); void(0);",
+                'page_url' =>  $sPageUrl ? $sPageUrl : "javascript:glGrids." . $this->_getClientObject() . "." . ($this->_sPaginateType == 'load_more' ? 'loadMore' : 'reload') . "('{start}'); void(0);",
             ];
 
             $oPaginate = new BxTemplPaginate($aPaginateParams, $this->_oTemplate);
@@ -323,7 +323,8 @@ class BxBaseGrid extends BxDolGrid
             $sClassHeader .= $this->_getHeaderTitleRowClass($sFilterControls);
 
         $aVars = array (
-            'object' => $this->_sObject,
+            'object' => $this->_getClientObject(),
+            'server_object' => $this->_sObject,
             'csrf_token' => BxDolForm::getCsrfToken(),
             'id_table' => $sIdTable,
             'id_cont' => $sIdContainer,
@@ -399,6 +400,12 @@ class BxBaseGrid extends BxDolGrid
         return $this->_oTemplate->parseHtmlByName('grid.html', $aVars);
     }
 
+    /** Browser identity for a classic grid. The registered object still routes requests and hooks. */
+    protected function _getClientObject()
+    {
+        return $this->_sObject;
+    }
+
     protected function _getJsCodeVars()
     {
         $sFilter = $this->_getFilterValue();
@@ -432,7 +439,8 @@ class BxBaseGrid extends BxDolGrid
             $sConfirmMessages = json_encode($this->_aConfirmMessages);
 
         return [
-            'object' => $this->_sObject,
+            'object' => $this->_getClientObject(),
+            'server_object' => $this->_sObject,
             'csrf_token' => BxDolForm::getCsrfToken(),
             'sortable' => empty($this->_aOptions['field_order']) ? 0 : 1,
             'sorting' => empty($this->_getOrderFields()) ? 0 : 1,
@@ -908,7 +916,7 @@ class BxBaseGrid extends BxDolGrid
         else
             $sId = $mixedRow[$this->_aOptions['field_id']];
 
-        return $this->_sObject . '_row_' . $sId;
+        return $this->_getClientObject() . '_row_' . $sId;
     }
 
     protected function _getRowDesign($mixedRow)
@@ -1337,7 +1345,7 @@ class BxBaseGrid extends BxDolGrid
             'type' => 'text',
             'name' => 'keyword',
             'attrs' => array(
-                'id' => 'bx-grid-search-' . $this->_sObject,
+                'id' => 'bx-grid-search-' . $this->_getClientObject(),
                 'class' => 'bx-form-input-small',
                 'aria-label' => _t('_Search')
             )
@@ -1395,7 +1403,7 @@ class BxBaseGrid extends BxDolGrid
             'type' => 'select',
             'name' => $sFilterName,
             'attrs' => [
-                'id' => 'bx-grid-' . $sFilterName . '-' . $this->_sObject,
+                'id' => 'bx-grid-' . $sFilterName . '-' . $this->_getClientObject(),
                 'class' => 'bx-form-input-small',
                 'onChange' => ($sOnChange = $this->_getFilterOnChange()) ? 'javascript:' . $sOnChange : '',
             ],
@@ -1420,7 +1428,7 @@ class BxBaseGrid extends BxDolGrid
             'type' => 'datepicker',
             'name' => $sFilterName,
             'attrs' => [
-                'id' => 'bx-grid-' . $sFilterName . '-' . $this->_sObject,
+                'id' => 'bx-grid-' . $sFilterName . '-' . $this->_getClientObject(),
                 'class' => 'bx-form-input-small',
                 'onChange' => ($sOnChange = $this->_getFilterOnChange()) ? 'javascript:' . $sOnChange : '',
             ],
@@ -1443,7 +1451,7 @@ class BxBaseGrid extends BxDolGrid
             'type' => 'button',
             'name' => 'button',
             'attrs' => [
-                'id' => 'bx-grid-button-' . $this->_sObject,
+                'id' => 'bx-grid-button-' . $this->_getClientObject(),
                 'onClick' => 'javascript:' . $sOnChange,
             ],
             'value' => _t('_Search'),
@@ -1479,7 +1487,7 @@ class BxBaseGrid extends BxDolGrid
             'type' => 'text',
             'name' => 'search',
             'attrs' => [
-                'id' => 'bx-grid-search-' . $this->_sObject,
+                'id' => 'bx-grid-search-' . $this->_getClientObject(),
                 'aria-label' => _t('_Search'),
                 'onKeyup' => 'javascript:$(this).off(\'keyup focusout\'); ' . $sOnChange,
                 'onBlur' => 'javascript:' . $sOnChange,
