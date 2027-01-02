@@ -9,8 +9,9 @@
  * @{
  */
 
+use Cidaas\OAuth2\Client\Provider\Cidaas;
 use Cidaas\OAuth2\Client\Provider\GrantType;
-use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\HandlerStack;
 
 /**
  * Login via the official Cidaas PHP SDK hosted login page.
@@ -39,170 +40,107 @@ class BxCidaasConModule extends BxBaseModConnectModule
         return true;
     }
 
-	public function actionLogout()
-	{
-		if (!isLogged())
-			return;
+    public function actionLogout()
+    {
+        if (isLogged() && !bx_is_api())
+            bx_logout();
 
-        echo "TODO: logout";
+        $this->_redirect(BX_DOL_URL_ROOT);
     }
 
-	/**
-	 * This service need to be called when we call logout from UNA,
-	 * so it will propagate logout to IDP
-	 * Other words: logout in UNA, IDP and all other SP
-	 */
-	public function serviceLogout()
-	{
-		if (!isLogged() || bx_is_api() || !$this->_oConfig->sBaseUrl)
-			return;
+    /**
+     * Called by the account logout alert before UNA destroys the session.
+     * Leave local cleanup and the other listeners to the original bx_logout call.
+     */
+    public function serviceLogout()
+    {
+        if (!isLogged() || bx_is_api())
+            return;
 
-        $sAccessToken = BxDolSession::getInstance()->getValue('cidaascon_access_token');
-        $sIdToken = BxDolSession::getInstance()->getValue('cidaascon_id_token');
-		if (!$sAccessToken && !$sIdToken)
-			return;
-
-		$aParams = [];
-		if ($this->_oConfig->sClientID)
-			$aParams['client_id'] = $this->_oConfig->sClientID;
-
-		$sEndSession = $this->_oConfig->sBaseUrl . '/session/end_session';
-		if ($aParams)
-			$sEndSession .= '?' . http_build_query($aParams);
-
-		bx_logout(false);
-
-		require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-
-		$sIframe = '<iframe src="' . bx_html_attribute($sEndSession) . '" width="0" height="0" style="display:none;visibility:hidden"></iframe>';
-		$sJs = '<script>setTimeout(function () { window.location.href = ' . json_encode(BX_DOL_URL_ROOT) . '; }, 3000);</script>';
-
-		$oTemplate = BxDolTemplate::getInstance();
-		$oTemplate->setPageNameIndex(BX_PAGE_TRANSITION);
-		$oTemplate->setPageHeader(_t('_Please Wait'));
-		$oTemplate->setPageContent('page_main_code', BxDolTemplate::getInstance()->parseHtmlByName('transition_wait.html', ['text' => _t('_Please Wait')]) . $sIframe . $sJs);
-		// Keep the 1s meta-refresh on this page from navigating away before the iframe request is sent.
-		$oTemplate->setPageContent('url_relocate', '');
-		send_headers_page_changed();
-		$oTemplate->getPageCode();
-		exit;
-
-        /*
-        $sAccessToken = BxDolSession::getInstance()->getUnsetValue('cidaascon_access_token');
-        $sIdToken = BxDolSession::getInstance()->getUnsetValue('cidaascon_id_token');
-        if (!$sAccessToken)
+        $oSession = BxDolSession::getInstance();
+        $sAccessToken = $oSession->getUnsetValue('cidaascon_access_token');
+        $oSession->getUnsetValue('cidaascon_id_token');
+        if (!$sAccessToken || !$this->_oConfig->sBaseUrl)
             return;
 
         try {
             $this->_getProvider()->logout($sAccessToken)->wait();
-        } catch (Exception $oException) {
-            bx_log('bx_cidaas', $this->_getExceptionMessage($oException));
+        } catch (Throwable $oException) {
+            // An unavailable provider must never prevent local sign-out.
+            $this->_logProviderError('logout', $oException);
         }
-        */
-	}
+    }
 
-    /**
-     * Redirect to Cidaas hosted login page.
-     *
-     * @return n/a - redirect or HTML page in case of error
-     */
     function actionStart()
     {
-        if (isset($_GET['error'])) {
-            $this->_oTemplate->getPage(_t($this->_oConfig->sDefaultTitleLangKey), DesignBoxContent(_t($this->_oConfig->sDefaultTitleLangKey), MsgBox(bx_get('error'))));
-            exit;
-        }
-
-        if (isLogged()) {
+        if (isLogged())
             $this->_redirect($this->_oConfig->sDefaultRedirectUrl);
+
+        if (isset($_GET['error'])) {
+            $this->_showProviderError();
+            return;
         }
 
         if (!$this->isConfigured()) {
             require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-            bx_import('BxDolLanguages');
-            $sCode = MsgBox(_t('_bx_cidaascon_profile_error_api_keys'));
-            $this->_oTemplate->getPage(_t('_bx_cidaascon'), $sCode);
+            $this->_oTemplate->getPage(_t('_bx_cidaascon'), MsgBox(_t('_bx_cidaascon_profile_error_api_keys')));
             return;
         }
 
         try {
-            $this->_getProvider()->loginWithBrowser($this->_oConfig->sScope, [
-                'state' => $this->_genToken(),
-            ], $this->_oConfig->bPkce);
-        } catch (Exception $oException) {
-            require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox($this->_getExceptionMessage($oException)));
+            // The SDK creates and consumes both state and the optional PKCE verifier.
+            $this->_getProvider()->loginWithBrowser($this->_oConfig->sScope, [], $this->_oConfig->bPkce);
+        } catch (Throwable $oException) {
+            $this->_logProviderError('start', $oException);
+            $this->_showProviderError();
             return;
         }
-
-        // SDK stores the PKCE verifier in PHP $_SESSION; persist it in UNA session for the callback.
-        if ($this->_oConfig->bPkce && !empty($_SESSION['code-verifier']))
-            BxDolSession::getInstance()->setValue($this->_oConfig->sSessionCodeVerifier, $_SESSION['code-verifier']);
 
         exit;
     }
 
-    /**
-     * $aAuthData = [
-     *    [access_token] => eyJhbGciOiJSUz...
-     *    [id_token] => eyJhbGciOiJS...
-     *    [state] => TkkLRS6wp4ukNyEzPhZi
-     *    [expires_in] => 86400
-     *    [id_token_expires_in] => 86400
-     *    [token_type] => Bearer
-     *    [sub] => 21xxxxxx-9da8-4fd9-ad14-e5f3c615f55a
-     *    [sid] => c5xxxxxx-a54a-403e-b237-99c728059cc6
-     *    [identity_id] => 74e3bf36-d1d7-4e4c-a95b-5822abfc6b97
-     * ]
-     * @return void
-     */
     function actionHandle()
     {
-        require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
-
-        try {
-            $oProvider = $this->_getProvider();
-        } catch (Exception $oException) {
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox($this->_getExceptionMessage($oException)));
+        if (!$this->isConfigured()) {
+            $this->_showProviderError('_bx_cidaascon_profile_error_api_keys');
             return;
         }
 
-        $aParameters = $oProvider->loginCallback();
+        if (!is_string($_GET['state'] ?? null) || !$_GET['state']) {
+            $this->_showProviderError('_sys_connect_state_invalid');
+            return;
+        }
 
-        if ($this->_getToken() != ($aParameters['state'] ?? '')) {
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t('_sys_connect_state_invalid')));
+        try {
+            $oProvider = $this->_getProvider();
+            $aParameters = $oProvider->loginCallback();
+        } catch (UnexpectedValueException $oException) {
+            $this->_showProviderError('_sys_connect_state_invalid');
+            return;
+        } catch (Throwable $oException) {
+            $this->_logProviderError('callback', $oException);
+            $this->_showProviderError();
             return;
         }
 
         $sCode = $aParameters['code'] ?? '';
-        if (!$sCode || !empty($aParameters['error'])) {
-            $sErrorDescription = !empty($aParameters['error_description']) ? $aParameters['error_description'] : (!empty($aParameters['error']) ? $aParameters['error'] : _t('_error occured'));
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox($sErrorDescription));
+        if (!is_string($sCode) || !$sCode || isset($aParameters['error'])) {
+            $this->_showProviderError();
             return;
-        }
-
-        if ($this->_oConfig->bPkce) {
-            $sCodeVerifier = BxDolSession::getInstance()->getUnsetValue($this->_oConfig->sSessionCodeVerifier);
-            if ($sCodeVerifier)
-                $_SESSION['code-verifier'] = $sCodeVerifier;
         }
 
         try {
             $aAuthData = $oProvider->getAccessToken(GrantType::AuthorizationCode, $sCode, '', $this->_oConfig->bPkce)->wait();
-            // echoDbgLog($aAuthData);
-            if (empty($aAuthData['access_token'])) {
-                $sErrorDescription = isset($aAuthData['error_description']) ? $aAuthData['error_description'] : _t('_error occured');
-                $this->_oTemplate->getPage(_t('_Error'), MsgBox($sErrorDescription));
+            $sAccessToken = $aAuthData['access_token'] ?? '';
+            if (!is_string($sAccessToken) || !$sAccessToken) {
+                $this->_showProviderError();
                 return;
             }
 
-            BxDolSession::getInstance()->setValue('cidaascon_access_token', $aAuthData['access_token']);
-            BxDolSession::getInstance()->setValue('cidaascon_id_token', $aAuthData['id_token']);
-
-            $aRemoteProfileInfo = $oProvider->getUserProfile($aAuthData['access_token'])->wait();
-
-        } catch (Exception $oException) {
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox($this->_getExceptionMessage($oException)));
+            $aRemoteProfileInfo = $oProvider->getUserProfile($sAccessToken)->wait();
+        } catch (Throwable $oException) {
+            $this->_logProviderError('sign-in', $oException);
+            $this->_showProviderError();
             return;
         }
 
@@ -212,19 +150,18 @@ class BxCidaasConModule extends BxBaseModConnectModule
         if (empty($aRemoteProfileInfo['id']) && !empty($aRemoteProfileInfo['sub']))
             $aRemoteProfileInfo['id'] = $aRemoteProfileInfo['sub'];
 
-        if ($aRemoteProfileInfo && !empty($aRemoteProfileInfo['id'])) {
-            $iLocalProfileId = $this->_oDb->getProfileId($aRemoteProfileInfo['id']);
+        $sRemoteId = $aRemoteProfileInfo['id'] ?? '';
+        if (isset($aRemoteProfileInfo['error']) || !$sRemoteId || (!is_string($sRemoteId) && !is_int($sRemoteId))) {
+            $this->_showProviderError('_sys_connect_profile_error_info');
+            return;
+        }
 
-            if ($iLocalProfileId && $oProfile = BxDolProfile::getInstance($iLocalProfileId)) {
-                $this->setLogged($oProfile->id(), '', true, true);
-            }
-            else {
-                $this->_createProfile($aRemoteProfileInfo);
-            }
-        }
-        else {
-            $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t('_sys_connect_profile_error_info')));
-        }
+        BxDolSession::getInstance()->setValue('cidaascon_access_token', $sAccessToken);
+        $iLocalProfileId = $this->_oDb->getProfileId($sRemoteId);
+        if ($iLocalProfileId && $oProfile = BxDolProfile::getInstance($iLocalProfileId))
+            $this->setLogged($oProfile->id(), '', true, true);
+        else
+            $this->_createProfile($aRemoteProfileInfo);
     }
 
     public function serviceGetSafeServices()
@@ -441,36 +378,38 @@ class BxCidaasConModule extends BxBaseModConnectModule
         return $aProfileFields;
     }
 
-    /**
-     * @return BxCidaasConProvider
-     */
     protected function _getProvider()
     {
-        bx_import('Provider', $this->_aModule);
-        return new BxCidaasConProvider(
+        $oHandler = HandlerStack::create();
+        $oHandler->unshift(static function ($fnHandler) {
+            return static function ($oRequest, $aOptions) use ($fnHandler) {
+                $aOptions['connect_timeout'] = 3;
+                $aOptions['timeout'] = 5;
+                $aOptions['allow_redirects'] = false;
+                return $fnHandler($oRequest, $aOptions);
+            };
+        });
+
+        return new Cidaas(
             $this->_oConfig->sBaseUrl,
             $this->_oConfig->sClientID,
-            $this->_oConfig->sSecret ? $this->_oConfig->sSecret : '',
+            $this->_oConfig->sSecret ?: '',
             $this->_oConfig->sPageHandle,
-            null,
-            $this->_oConfig->bDebug
+            $oHandler
         );
     }
 
-    protected function _getExceptionMessage($oException)
+    protected function _showProviderError($sKey = '_error occured')
     {
-        if ($oException instanceof ClientException && $oException->hasResponse()) {
-            $aBody = json_decode((string)$oException->getResponse()->getBody(), true);
-            if (!empty($aBody['error']['error_description']))
-                return $aBody['error']['error_description'];
-            if (!empty($aBody['error_description']))
-                return $aBody['error_description'];
-            if (!empty($aBody['error']) && is_string($aBody['error']))
-                return $aBody['error'];
-        }
+        require_once(BX_DIRECTORY_PATH_INC . 'design.inc.php');
+        $this->_oTemplate->getPage(_t('_Error'), MsgBox(_t($sKey)));
+    }
 
-        $sMessage = $oException->getMessage();
-        return $sMessage ? $sMessage : _t('_error occured');
+    // SDK debug output and exception messages can contain request credentials.
+    protected function _logProviderError($sOperation, Throwable $oException)
+    {
+        if ($this->_oConfig->bDebug)
+            bx_log('bx_cidaas', $sOperation . ': ' . get_class($oException) . ' (' . (int)$oException->getCode() . ')');
     }
 }
 
