@@ -509,6 +509,7 @@ export default function RftText(props) {
 
     useEffect(() => {
         const subscription = emitter.addListener(EVENTS.editor, (data) => {
+            if (data.form_instance_id != null && data.form_instance_id !== formInstanceId) return
             if (data.action == 'blur') {
                 if (data.timeout) {
                     setTimeout(() => {
@@ -542,7 +543,7 @@ export default function RftText(props) {
         return () => {
             subscription.remove()
         }
-    }, [])
+    }, [editor, formInstanceId, form_name, isLimitedHtml])
 
 
     useEffect(() => {

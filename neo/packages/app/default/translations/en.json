@@ -1,4 +1,9 @@
 {
+    "share_choose_chat": "Choose a chat to share in",
+    "share_unavailable": "This content can’t be added to this chat.",
+    "share_media": "Attachments: {{total}}",
+    "share_finish_draft": "Send or clear your draft first.",
+    "share_add": "Add to message",
     "This post is no longer available": "This post is no longer available",
     "You can't view this post": "You can't view this post",
     "wiki_empty_page": "Nothing here yet",

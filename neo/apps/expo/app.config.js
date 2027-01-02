@@ -142,6 +142,23 @@ const expoConfig = {
         "EXPO_OS": "native",
     },
     plugins: [
+        ["expo-sharing", {
+            android: {
+                enabled: true,
+                singleShareMimeTypes: ["text/plain", "image/*", "video/*"],
+                multipleShareMimeTypes: ["image/*", "video/*"],
+            },
+            ios: {
+                // Expo's iOS handoff is experimental. A build can omit the extension.
+                enabled: process.env.NEO_IOS_SHARE_EXTENSION !== 'false',
+                activationRule: {
+                    supportsText: true,
+                    supportsWebUrlWithMaxCount: 1,
+                    supportsImageWithMaxCount: 10,
+                    supportsMovieWithMaxCount: 10,
+                },
+            },
+        }],
         "expo-web-browser",
         "expo-font",
         ["expo-router", {}],

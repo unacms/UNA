@@ -1,4 +1,9 @@
 {
+    "share_choose_chat": "Choisissez une discussion",
+    "share_unavailable": "Impossible d’ajouter ce contenu à la discussion.",
+    "share_media": "Pièces jointes : {{total}}",
+    "share_finish_draft": "Envoyez ou effacez votre brouillon d’abord.",
+    "share_add": "Ajouter au message",
     "wiki_empty_page": "Rien pour le moment",
     "app_name": "UNA",
     "poll_show_poll": "Afficher le sondage",

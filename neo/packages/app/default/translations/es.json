@@ -1,4 +1,9 @@
 {
+    "share_choose_chat": "Elige un chat para compartir",
+    "share_unavailable": "No se puede añadir este contenido al chat.",
+    "share_media": "Archivos adjuntos: {{total}}",
+    "share_finish_draft": "Primero envía o borra tu borrador.",
+    "share_add": "Añadir al mensaje",
     "wiki_empty_page": "Todavía no hay nada aquí",
     "app_name": "UNA",
     "poll_show_poll": "Mostrar encuesta",

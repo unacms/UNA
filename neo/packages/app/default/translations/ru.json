@@ -1,4 +1,9 @@
 {
+    "share_choose_chat": "Выберите чат",
+    "share_unavailable": "Это содержимое нельзя добавить в чат.",
+    "share_media": "Вложения: {{total}}",
+    "share_finish_draft": "Сначала отправьте или удалите черновик.",
+    "share_add": "Добавить в сообщение",
     "wiki_empty_page": "Здесь пока ничего нет",
     "app_name": "UNA",
     "poll_show_poll": "Показать опрос",

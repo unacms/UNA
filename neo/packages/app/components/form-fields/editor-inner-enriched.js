@@ -184,6 +184,7 @@ export default function RftTextEnriched(props) {
     // ---- emitter (focus/blur/set_content/insert_inline_image), same as tentap ----
     useEffect(() => {
         const sub = emitter.addListener(EVENTS.editor, (data) => {
+            if (data.form_instance_id != null && data.form_instance_id !== formInstanceId) return
             if (!editorRef.current) return
             switch (data.action) {
                 case 'blur':
@@ -218,7 +219,7 @@ export default function RftTextEnriched(props) {
             }
         })
         return () => sub.remove()
-    }, [form_name, isLimitedHtml])
+    }, [form_name, isLimitedHtml, formInstanceId])
 
     useEffect(() => {
         if (formState.isSubmitted && kb_stay_open != true) {

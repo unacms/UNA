@@ -27,6 +27,7 @@ import { getNativeTabBarHeight } from 'app/components/nav/tabs/tab-menu';
 import { useFooterHeight, useHeaderHeight, useSetPageBottomBlur } from 'app/context/jotai/layout';
 import { PageHeaderOptions as PageHeaderOptionsJs } from 'app/ui/molecules/header/options';
 import ConvosList from 'app/components/elements/chat/parts/convos-list';
+import { ShareNotice } from 'app/components/forms/incoming-message';
 import ItemConvo from 'app/components/elements/messenger/parts/item-convo';
 import JotsPanel, { ChatEmptyState } from 'app/components/elements/messenger/parts/jots-panel';
 import ComposerJs from 'app/components/elements/messenger/parts/composer';
@@ -982,6 +983,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                     ? <PageHeaderOptions main={chatHeader} ownBackButton />
                     : <PageHeaderOptions title={t('Messages')} actions={listActions} sub={listSubHeader} backButton={appSetting('messenger', 'back_button') ? true : undefined} />}
                 {panelsVisible.convos && <View className='w-full'>
+                    {!isWeb && <ShareNotice />}
                     <ConvosList
                         {...convosListProps}
                         data={visibleConvos}
@@ -1048,6 +1050,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                             >
                                 <View onLayout={handleFormLayout} className="w-full" pointerEvents="auto">
                                     <Composer
+                                        key={isWeb ? undefined : selectedConvo.id}
                                         form={data.form}
                                         replyItem={replyItem}
                                         onFormSubmit={onFormSubmit}
@@ -1134,6 +1137,7 @@ export default function Messenger({ defaultConvoId, selectedMenu, convos, fetchC
                                     <EdgeBlurView edge="bottom" config={edgeBlurConfig('footer')} washClassName={CHAT_OVERLAY_COMPOSER_FADE} pointerEvents="box-none">
                                         <View onLayout={handleFormLayout} className='w-full' pointerEvents="auto">
                                             <Composer
+                                                key={isWeb ? undefined : selectedConvo.id}
                                                 form={data.form}
                                                 replyItem={replyItem}
                                                 onFormSubmit={onFormSubmit}
