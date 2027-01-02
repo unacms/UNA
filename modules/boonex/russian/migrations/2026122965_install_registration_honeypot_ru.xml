@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_account_signup_honeypot"><![CDATA[Проверять автоматические регистрации]]></string_add>
+    <string_add name="_adm_stg_inf_option_sys_account_signup_honeypot"><![CDATA[Добавить скрытое поле в форму регистрации на сайте. Если бот заполнит его, регистрация будет отклонена. Некоторые средства автозаполнения тоже могут заполнить это поле.]]></string_add>
+</resources>
