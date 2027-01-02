@@ -75,8 +75,6 @@ class BxAntispamModuleTest extends BxDolTestCase
         $this->_oModule->_oConfig->setAntispamOption('akismet_enable', $sAkismetlEnable);
         $this->_oModule->_oConfig->setAntispamOption('antispam_block', $sBlock);
 
-        $GLOBALS['logged']['admin'] = $isAdmin;
-
         if ($isAdmin) { // if admin no futher call are performed
             $this->_oMockIP->expects($this->never())->method('isIpWhitelisted');
             $this->_oMockDNSURIBlacklists->expects($this->never())->method('isSpam');
@@ -102,7 +100,17 @@ class BxAntispamModuleTest extends BxDolTestCase
 
         // check result boolean value
         $sContent = 'test';
-        $this->assertEquals($bRes, $this->_oModule->serviceIsSpam($sContent, $this->_sSampleIP));
+        $bHadLogin = array_key_exists('logged', $GLOBALS);
+        $aLogged = $GLOBALS['logged'] ?? null;
+        try {
+            $GLOBALS['logged']['admin'] = $isAdmin;
+            $this->assertEquals($bRes, $this->_oModule->serviceIsSpam($sContent, $this->_sSampleIP));
+        } finally {
+            if ($bHadLogin)
+                $GLOBALS['logged'] = $aLogged;
+            else
+                unset($GLOBALS['logged']);
+        }
     }
 
     static public function providerForServiceCheckJoin()
