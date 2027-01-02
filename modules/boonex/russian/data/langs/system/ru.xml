@@ -3900,6 +3900,13 @@
         <string name="_sys_form_profile_input_sys_cfw_value"><![CDATA[Фильтр контента]]></string>
         <string name="_sys_form_profile_input_cfw_value"><![CDATA[Показывать мне контент, отмеченный как]]></string>
         <string name="_sys_form_profile_input_sys_cfu_items"><![CDATA[Содержимое контентного фильтра]]></string>
+        <string name="_sys_form_profile_input_audience_choose"><![CDATA[Выберите получателей]]></string>
+        <string name="_sys_form_profile_input_audience_count"><![CDATA[Профили для просмотра ({0})]]></string>
+        <string name="_sys_form_profile_input_audience_empty"><![CDATA[В этом списке нет подходящих получателей.]]></string>
+        <string name="_sys_form_profile_input_audience_favorites"><![CDATA[Избранные профили]]></string>
+        <string name="_sys_form_profile_input_audience_manual"><![CDATA[Выбрать по одному]]></string>
+        <string name="_sys_form_profile_input_audience_more"><![CDATA[Проверьте первых {0} получателей. После отправки снова откройте форму, чтобы выбрать следующую группу.]]></string>
+        <string name="_sys_form_profile_input_audience_review"><![CDATA[Проверьте список перед отправкой. Из него можно удалить получателей.]]></string>
         <string name="_sys_form_profile_input_cfu_items"><![CDATA[Доступные категории контентного фильтра]]></string>
         <string name="_sys_form_profile_input_sys_cfu_locked"><![CDATA[Заблокировать контентный фильтр]]></string>
         <string name="_sys_form_profile_input_cfu_locked"><![CDATA[Заблокировать контентный фильтр]]></string>

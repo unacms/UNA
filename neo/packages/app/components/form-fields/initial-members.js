@@ -11,6 +11,7 @@ import { NeoButton, Input, Modal } from 'app/design/controls'
 import Loading from 'app/ui/atoms/loading'
 import { Icon } from 'app/ui/atoms/icon'
 import { useTranslation } from 'react-i18next';
+import { selectedMembers } from 'app/lib/form/selected-members';
 import { useFormField } from 'app/lib/form/use-form-field';
 import { Platform } from 'react-native';
 
@@ -210,16 +211,21 @@ export function SelectUsers({ onSave, initedData, requestUrl, isSingle = false, 
 
 export default function FormFieldInitialMembers(props) {
     const { field } = useFormField(props);
-    const [selected, setSelected] = useState(props.value_data ? props.value_data : []);
+    const [additions, setAdditions] = useState([]);
+    const selected = selectedMembers({
+        value: field.value,
+        profiles: Array.isArray(props.value_data) ? props.value_data.map(normalizeSuggestion) : [],
+        additions,
+    });
     const [isModal, setIsModal] = useState(false);
     const isSingle = props?.custom?.only_once;
     const onSave = (data, isAdd = false) => {
         if (isAdd) {
             data = [...selected, ...data]
         }
-        data = data.filter((v, i, a) => a.map(e => e.id).indexOf(v.id) === i);
+        data = [...new Map(data.map(item => [String(item.id), item])).values()];
         const value = data.map(item => item.id);
-        setSelected(data)
+        setAdditions(data)
         field.onChange(value);
         setIsModal(false);
     }
