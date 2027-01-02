@@ -135,7 +135,7 @@ function getHtmlData( elem, url, callback, method, confirmation, values, loading
 
 function loadDynamicBlockAutoPaginate (e, iStart, iPerPage, sAdditionalUrlParams, sStartParamName, sPerPageParamName) {
 
-    sUrl = location.href;
+    var sUrl = location.href;
     sStartParamName = typeof sStartParamName !== 'undefined' ?  sStartParamName : 'start';
     sPerPageParamName = typeof sPerPageParamName !== 'undefined' ?  sPerPageParamName : 'per_page';
 
@@ -144,12 +144,7 @@ function loadDynamicBlockAutoPaginate (e, iStart, iPerPage, sAdditionalUrlParams
     if ('undefined' != typeof(sAdditionalUrlParams))
         sUrl = bx_append_url_params(sUrl, sAdditionalUrlParams);
 
-	if ($(e).parents('.bx-search-result-block-pagination').length > 0){
-		$([document.documentElement, document.body]).animate({
-			scrollTop: $(e).parents('.bx-search-result-block-pagination').first().offset().top
-		}, 500);
-	}
-    return loadDynamicBlockAuto(e, sUrl);
+    return loadDynamicBlockAuto(e, sUrl, undefined, true);
 }
 
 function loadDynamicBlockAutoSort (e, sort, sAdditionalUrlParams) {
@@ -176,7 +171,7 @@ function loadDynamicBlockAutoSort (e, sort, sAdditionalUrlParams) {
  * @param e - element inside the block
  * @return true on success, or false on error - particularly, if block isn't found
  */
-function loadDynamicBlockAuto(e, sUrl, oPostData) {
+function loadDynamicBlockAuto(e, sUrl, oPostData, bPaginate) {
     var oContainer = $(e).parents('.bx-page-block-container:first:not(.no-dynamic)');
     var sId = oContainer.attr('id');
 
@@ -204,7 +199,7 @@ function loadDynamicBlockAuto(e, sUrl, oPostData) {
     	sUrl = bx_append_url_params(sUrl, oParams);
     }
 
-    loadDynamicBlock(parseInt(aMatches[1]), sUrl, oPostData);
+    loadDynamicBlock(parseInt(aMatches[1]), sUrl, oPostData, bPaginate);
     return true;
 }
 
@@ -242,16 +237,30 @@ function bx_form_secret_toggle(e) {
     return loadDynamicBlockAuto(e, sUrl, oData);
 }
 
-function loadDynamicBlock(iBlockID, sUrl, oPostData) {
-    
-    var oCallback = null;
-    if($('#bx-page-block-' + iBlockID + ' .bx-base-unit-showcase-wrapper').length){
-        oCallback = bx_showcase_view_init;
-    }
-    if (typeof oPostData != 'undefined' && oPostData)
-        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=tab&pageBlock=' + iBlockID), oCallback, 'post', false, oPostData);
+function loadDynamicBlock(iBlockID, sUrl, oPostData, bPaginate) {
+    var oBlock = $('#bx-page-block-' + iBlockID);
+    var bShowcase = oBlock.find('.bx-base-unit-showcase-wrapper').length > 0;
+    var oCallback = function () {
+        if (bShowcase)
+            bx_showcase_view_init.call(this);
+
+        // After replacement the old pager is gone. Scroll to the updated section,
+        // allowing for the toolbar that slides back into view when scrolling up.
+        if (!bPaginate || !oBlock.is(':visible'))
+            return;
+
+        var oToolbar = $('#bx-toolbar:visible');
+        var iHeight = ['fixed', 'sticky'].includes(oToolbar.css('position')) ? oToolbar.outerHeight() : 0;
+        var iTop = oBlock[0].getBoundingClientRect().top;
+        if (iTop < iHeight)
+            window.scrollTo({top: window.scrollY + iTop - iHeight, behavior: bx_prefers_reduced_motion() ? 'instant' : 'smooth'});
+    };
+
+    sUrl = bx_append_url_params(sUrl, 'dynamic=tab&pageBlock=' + iBlockID);
+    if (oPostData)
+        getHtmlData(oBlock, sUrl, oCallback, 'post', false, oPostData);
     else
-        getHtmlData($('#bx-page-block-' + iBlockID), bx_append_url_params(sUrl, 'dynamic=tab&pageBlock=' + iBlockID), oCallback);
+        getHtmlData(oBlock, sUrl, oCallback);
     return true;
 }
 
