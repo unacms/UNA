@@ -10,11 +10,11 @@
         <span class="bx-base-general-uploader-ghost flex-1">
             <div class="font-bold"><bx_text:_bx_market_form_entry_input_files_name /></div>
             <div class="bx-form-input-wrapper bx-form-input-wrapper-text mb-2">
-                <input class="bx-def-font-inputs bx-form-input-text block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" type="text" value="{file_name}" readonly="1" />
+                <input class="bx-def-font-inputs bx-form-input-text block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500/20 focus:border-blue-500/70 text-sm text-gray-700 dark:text-gray-300 appearance-none" type="text" value="{file_name}" readonly="1" />
             </div>
             <div class="font-bold"><bx_text:_bx_market_form_entry_input_files_type /></div>
             <div class="bx-form-input-wrapper bx-form-input-wrapper-select mb-2">
-                <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="type-{file_id}" onchange="javascript:oBxMarketForm.changeFileType(this);">
+                <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500/20 focus:border-blue-500/70 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="type-{file_id}" onchange="javascript:oBxMarketForm.changeFileType(this);">
                     <option value="version"{file_type_version_selected}><bx_text:_bx_market_form_entry_input_files_type_version /></option>
                     <option value="update"{file_type_update_selected}><bx_text:_bx_market_form_entry_input_files_type_update /></option>
                 </select>
@@ -23,18 +23,18 @@
             <div class="bx-uploader-ghost-type-rel bx-uploader-ghost-type-version"{file_type_version_elements}>
                 <div class="font-bold"><bx_text:_bx_market_form_entry_input_files_version /></div>
                 <div class="bx-form-input-wrapper bx-form-input-wrapper-text mb-2">
-                    <input class="bx-def-font-inputs bx-form-input-text block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" type="text" name="version-{file_id}" value="{file_version_attr}" />
+                    <input class="bx-def-font-inputs bx-form-input-text block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500/20 focus:border-blue-500/70 text-sm text-gray-700 dark:text-gray-300 appearance-none" type="text" name="version-{file_id}" value="{file_version_attr}" />
                 </div>
             </div>
 
             <div class="bx-uploader-ghost-type-rel bx-uploader-ghost-type-update"{file_type_update_elements}>
                 <div class="font-bold"><bx_text:_bx_market_form_entry_input_files_version_from /></div>
                 <div class="bx-form-input-wrapper bx-form-input-wrapper-select mb-2">
-                    <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="version-from-{file_id}">{file_version_from_options}</select>
+                    <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500/20 focus:border-blue-500/70 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="version-from-{file_id}">{file_version_from_options}</select>
                 </div>
                 <div class="font-bold"><bx_text:_bx_market_form_entry_input_files_version_to /></div>
                 <div class="bx-form-input-wrapper bx-form-input-wrapper-select mb-2">
-                    <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500 focus:border-opacity-70 focus:ring-opacity-20 focus:border-blue-500 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="version-to-{file_id}">{file_version_to_options}</select><br />
+                    <select class="bx-def-font-inputs bx-form-input-select block w-full py-2 px-3 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm bg-white dark:bg-gray-900 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:text-gray-900 dark:focus:text-gray-100 focus:ring-blue-500/20 focus:border-blue-500/70 text-sm text-gray-700 dark:text-gray-300 appearance-none" name="version-to-{file_id}">{file_version_to_options}</select><br />
                 </div>
             </div>
             <div class="bx-base-general-buttons">
