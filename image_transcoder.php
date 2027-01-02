@@ -35,6 +35,18 @@ if (isset($_GET['dpx']))
 elseif (!isset($_COOKIE['devicePixelRatio']))
     $oTranscoder->forceDevicePixelRatio(1);
 
+// Only signed storage images can ask for a width declared on this Resize filter.
+$mixedWidth = bx_get('width', 'get');
+if ($mixedWidth !== false) {
+    $iWidth = filter_var($mixedWidth, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($bUnsigned || !$iWidth || !ctype_digit((string)$sHandler) || !($oTranscoder instanceof BxDolTranscoderImage) ||
+        !isset($oTranscoder->getCardSources((int)$sHandler)[$iWidth])) {
+        bx_transcoder_error_occured();
+        exit;
+    }
+    $oTranscoder = $oTranscoder->forCardWidth($iWidth);
+}
+
 // Video goes through the transcoding queue (getFileUrl queues it), never inline ffmpeg here.
 if (!($oTranscoder instanceof BxDolTranscoderVideo) && !$oTranscoder->isFileReady($sHandler) && !$oTranscoder->transcode ($sHandler)) {
     bx_transcoder_error_occured();

@@ -3,7 +3,12 @@
         <div class="bx-base-text-unit-content-before">__unit_content_before__</div>
         <bx_if:thumb>
             <a class="bx-base-content-card-media" href="__content_url__" <bx_if:show_thumb_onclick>onclick="javascript:__content_onclick__"</bx_if:show_thumb_onclick> aria-hidden="true" tabindex="-1">
-                <span class="bx-base-content-card-img" style="background-image:url(__gallery_url__); __image_settings__"></span>
+                <bx_if:card_sources>
+                    <img class="bx-base-content-card-img" alt="" style="__object_settings__" src="__gallery_url__" srcset="__gallery_srcset__" sizes="auto, (min-width: 1280px) 360px, (min-width: 768px) calc(50vw - 48px), 100vw" loading="lazy" fetchpriority="__priority__" />
+                </bx_if:card_sources>
+                <bx_if:card_background>
+                    <span class="bx-base-content-card-img" style="background-image:url(__gallery_url__); __image_settings__"></span>
+                </bx_if:card_background>
             </a>
         </bx_if:thumb>
         <div class="bx-base-text-unit-text bx-base-content-card-info">

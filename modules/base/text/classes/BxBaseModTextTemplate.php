@@ -55,6 +55,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
             return $sResult;            
 
         $aTemplateVars = $this->getUnit($aData, $aParams);
+        $sGallery = $aTemplateVars['bx_if:thumb']['content']['gallery_url'] ?? '';
 
         /**
          * @hooks
@@ -85,13 +86,67 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
             'tmpl_vars_ref' => &$aTemplateVars,
         ]);
 
-        // a gallery's card is the apps' card (unit_content_card.css; NEO: UnitContentCard)
-        if($sTemplateName == 'unit_gallery.html') {
+        $bGallery = $sTemplateName === 'unit_gallery.html';
+        if ($bGallery) {
             $this->addCss('unit_content_card.css');
-            $this->_resolveGalleryPhoto($aTemplateVars, $aData);
+        }
+        if (($bGallery || $sTemplateName === 'unit.html') && isset($aTemplateVars['bx_if:thumb']['content'])) {
+            // The template compiler learns both branches from the first card, even a text-only one.
+            $aThumb = &$aTemplateVars['bx_if:thumb']['content'];
+            $aSources = [];
+            if (!empty($aTemplateVars['bx_if:thumb']['condition'])) {
+                $aSources = $this->_getCardImages($aThumb, $aData, $sGallery);
+                if (!$aSources && $bGallery) {
+                    $this->_resolveGalleryPhoto($aTemplateVars, $aData);
+                }
+            }
+            $aThumb['bx_if:card_background'] = ['condition' => !$aSources, 'content' => [
+                'gallery_url' => $aThumb['gallery_url'] ?? '',
+                'image_settings' => $aThumb['image_settings'] ?? '',
+                'title' => $aThumb['title'] ?? '',
+            ]];
+            $aThumb['bx_if:card_sources'] = ['condition' => (bool)$aSources, 'content' => $aSources + [
+                'gallery_srcset' => '', 'gallery_url' => '', 'object_settings' => '', 'title' => '', 'priority' => '',
+            ]];
+            if ($aSources) {
+                $this->galleryPhotoChecked = true;
+            }
         }
 
         return $this->parseHtmlByName($sTemplateName, $aTemplateVars);
+    }
+
+    /** Use the selected cover only. A hook's replacement or a gallery fallback has its own source. */
+    protected function _getCardImages($aThumb, $aData, $sGallery)
+    {
+        $aConfig = &$this->_oConfig->CNF;
+        $iFile = (int)($aData[$aConfig['FIELD_THUMB'] ?? ''] ?? 0);
+        if (!$iFile || !$sGallery || ($aThumb['gallery_url'] ?? '') !== $sGallery || bx_is_api() || empty($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY'])) {
+            return [];
+        }
+
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        if (!($oGallery instanceof BxDolTranscoderImage)) {
+            return [];
+        }
+
+        $aSources = $oGallery->getCardSources($iFile);
+        if (count($aSources) < 2) {
+            return [];
+        }
+
+        $aSet = [];
+        foreach ($aSources as $iWidth => $sUrl) {
+            $aSet[] = $sUrl . ' ' . $iWidth . 'w';
+        }
+
+        return [
+            'gallery_url' => bx_html_attribute($sGallery),
+            'gallery_srcset' => bx_html_attribute(implode(', ', $aSet)),
+            'object_settings' => str_replace('background-position:', 'object-position:', $aThumb['image_settings'] ?? ''),
+            'title' => $aThumb['title'] ?? '',
+            'priority' => $this->galleryPhotoChecked ? 'auto' : 'high',
+        ];
     }
 
     /** Check one selected photo per module, after privacy checks and template overrides. */

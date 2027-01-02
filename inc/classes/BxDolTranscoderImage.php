@@ -148,6 +148,79 @@ class BxDolTranscoderImage extends BxDolTranscoder implements iBxDolFactoryObjec
         return parent::getFileUrl($mixedHandler);
     }
 
+    /** A width is a physical pixel count. A density cookie must not double it. */
+    protected $_iCardWidth = 0;
+
+    protected function getCardWidths()
+    {
+        $aResize = $this->getFilterParams('Resize');
+        if (!$aResize || empty($aResize['card_widths']) || !is_array($aResize['card_widths']) ||
+            $this->_aObject['source_type'] !== 'Storage' || count($this->_aObject['filters']) !== 1 ||
+            array_diff_key($aResize, ['w' => true, 'card_widths' => true])) {
+            return [];
+        }
+
+        return array_filter($aResize['card_widths'], static fn($iWidth) => is_int($iWidth) && $iWidth > 0);
+    }
+
+    /** Return a request-local copy. The original object still serves the normal 1x and 2x files. */
+    public function forCardWidth($iWidth)
+    {
+        if (!in_array($iWidth, $this->getCardWidths(), true)) {
+            return false;
+        }
+
+        $oCard = clone $this;
+        $oCard->_iCardWidth = $iWidth;
+        $oCard->_aObject['filters'][0]['filter_params']['w'] = $iWidth;
+        $oCard->forceDevicePixelRatio(1);
+        return $oCard;
+    }
+
+    public function getDevicePixelRatioHandlerSuffix()
+    {
+        return $this->_iCardWidth ? '@w' . $this->_iCardWidth : parent::getDevicePixelRatioHandlerSuffix();
+    }
+
+    /** Generate links only. The browser chooses which one to transcode. */
+    public function getCardSources($iFile)
+    {
+        $aWidths = $this->getCardWidths();
+        if (!$aWidths || bx_is_api() || $iFile <= 0) {
+            return [];
+        }
+
+        $oOriginal = BxDolStorage::getObjectInstance($this->_aObject['source_params']['object']);
+        $iSourceWidth = $oOriginal ? $oOriginal->getStoredCardWidth($iFile) : 0;
+        if (!$iSourceWidth) {
+            return [];
+        }
+
+        $aUrls = [];
+        $sBase = $this->getImageUrlPrefix($iFile) . '&s=' . $this->getHandlerSignature($iFile);
+        foreach ($aWidths as $iWidth) {
+            if ($iWidth <= $iSourceWidth) {
+                $aUrls[$iWidth] = $sBase . '&width=' . $iWidth;
+            }
+        }
+
+        return $aUrls;
+    }
+
+    /** Remove previous sizes too, including widths no longer in the current filter. */
+    public function onDeleteFileOrig($mixedHandler)
+    {
+        $bResult = parent::onDeleteFileOrig($mixedHandler);
+        if ($this->_aObject['source_type'] === 'Storage' && ctype_digit((string)$mixedHandler)) {
+            foreach ($this->_oDb->getCardCopyIds((int)$mixedHandler) as $iCopy) {
+                if (!$this->_oStorage->deleteFile($iCopy)) {
+                    $bResult = false;
+                }
+            }
+        }
+        return $bResult;
+    }
+
     /**
      * A guest's first request can resolve a large mobile cover before the density cookie arrives.
      * Both densities use the same file. Keep the shared transcoder unchanged for other images.

@@ -859,7 +859,22 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
      */
     public function getStoredImageDimensions($iFileId)
     {
+        return $this->_storedDimensions($this->_oDb->getFileById((int)$iFileId));
+    }
+
+    /** Card widths are useful only for still raster images. Never fetch a missing original here. */
+    public function getStoredCardWidth($iFileId)
+    {
         $aFile = $this->_oDb->getFileById((int)$iFileId);
+        if (!in_array($aFile['mime_type'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return 0;
+        }
+
+        return $this->_storedDimensions($aFile)['width'] ?? 0;
+    }
+
+    private function _storedDimensions($aFile)
+    {
         if (empty($aFile['dimensions']) || !empty($aFile['private']) ||
             !preg_match('/^([1-9]\d*)x([1-9]\d*)$/D', $aFile['dimensions'], $aMatches)) {
             return [];

@@ -158,7 +158,106 @@ class ContentCardTest extends BxDolIntegrationTestCase
         $sCard = $this->unit($iPicture, 'unit_gallery.html');
 
         $this->assertStringContainsString('bx-base-content-card-media', $sCard);
-        $this->assertMatchesRegularExpression('/bx-base-content-card-img" style="background-image:url\(https?:/', $sCard);
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $aConfig = &$oModule->_oConfig->CNF;
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $aData = $oModule->_oDb->getContentInfoById($iPicture);
+        $aUrls = $oGallery->getCardSources((int)$aData[$aConfig['FIELD_THUMB']]);
+        if (count($aUrls) >= 2) {
+            $this->assertStringContainsString('sizes="auto, ', $sCard);
+            $this->assertStringContainsString('srcset="', $sCard);
+            $this->assertDoesNotMatchRegularExpression('/bx-base-content-card-img"[^>]*background-image:/', $sCard);
+            foreach ($aUrls as $iWidth => $sUrl) {
+                $this->assertStringContainsString($sUrl . ' ' . $iWidth . 'w', html_entity_decode($sCard));
+            }
+        }
+
+        // Force a non-responsive Studio filter and check the original fallback too.
+        $sGallery = $aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY'];
+        try {
+            $aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY'] = $aConfig['OBJECT_IMAGES_TRANSCODER_PREVIEW'];
+            $sCard = $this->unit($iPicture, 'unit_gallery.html');
+            $this->assertMatchesRegularExpression('/bx-base-content-card-img" style="background-image:url\(https?:/', $sCard);
+            $this->assertDoesNotMatchRegularExpression('/bx-base-content-card-img"[^>]*srcset=/', $sCard);
+        } finally {
+            $aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY'] = $sGallery;
+        }
+    }
+
+    public function testCardWidthsHaveIndependentPhysicalCopies(): void
+    {
+        $this->bxBecomeGuest();
+        $aConfig = BxDolModule::getInstance('bx_posts')->_oConfig->CNF;
+        $oStorage = BxDolStorage::getObjectInstance($aConfig['OBJECT_STORAGE']);
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $sFile = BX_DIRECTORY_PATH_TMP . 'post_card_' . getmypid() . '.png';
+        $aCookies = $_COOKIE;
+        $iFile = 0;
+        try {
+            $_COOKIE['devicePixelRatio'] = 2;
+            imagepng(imagecreatetruecolor(1280, 720), $sFile);
+            $iFile = (int)$oStorage->storeFileFromPath($sFile, false, 0);
+            $this->assertGreaterThan(0, $iFile);
+            $this->assertSame([360, 640, 960], array_keys($oGallery->getCardSources($iFile)));
+            $this->assertFalse($oGallery->forCardWidth(641));
+            $this->assertFalse($oGallery->forCardWidth('640'));
+            $aCopies = [];
+            foreach ([360, 640, 960] as $iWidth) {
+                $oCopy = $oGallery->forCardWidth($iWidth);
+                $this->assertFalse((bool)$oCopy->isFileReady($iFile));
+                $this->assertTrue((bool)$oCopy->transcode($iFile));
+                $sPath = $oCopy->getFileLocalPath($iFile);
+                $this->assertNotEmpty($sPath);
+                $this->assertSame([$iWidth, (int)round($iWidth * 9 / 16)], array_slice(getimagesize($sPath), 0, 2));
+                $aCopies[] = $oCopy;
+            }
+            $this->assertFalse((bool)$oGallery->isFileReady($iFile));
+            $this->assertTrue($oGallery->onDeleteFileOrig($iFile));
+            foreach ($aCopies as $oCopy) {
+                $this->assertFalse((bool)$oCopy->isFileReady($iFile));
+            }
+        } finally {
+            $_COOKIE = $aCookies;
+            @unlink($sFile);
+            if ($iFile > 0) {
+                $oGallery->onDeleteFileOrig($iFile);
+                $oStorage->deleteFile($iFile, 0);
+            }
+        }
+    }
+
+    public function testCardWidthsSkipPrivateAndUndersizedSourcesAndTemplateOverrides(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_posts');
+        $aConfig = $oModule->_oConfig->CNF;
+        $oGallery = BxDolTranscoderImage::getObjectInstance($aConfig['OBJECT_IMAGES_TRANSCODER_GALLERY']);
+        $oStorage = BxDolStorage::getObjectInstance($aConfig['OBJECT_STORAGE']);
+        $oTemplate = $oModule->_oTemplate;
+        if ($oTemplate instanceof BxDolModuleProxy) {
+            $oTemplate = $this->bxGetProtected($oTemplate, '_oProxifiedObject', BxDolModuleProxy::class);
+        }
+
+        $sFile = BX_DIRECTORY_PATH_TMP . 'small_card_' . getmypid() . '.png';
+        $aFiles = [];
+        try {
+            imagepng(imagecreatetruecolor(800, 600), $sFile);
+            foreach ([false, true] as $bPrivate) {
+                $iFile = (int)$oStorage->storeFileFromPath($sFile, $bPrivate, 0);
+                $this->assertGreaterThan(0, $iFile);
+                $aFiles[] = $iFile;
+                $this->assertSame($bPrivate ? [] : [360, 640], array_keys($oGallery->getCardSources($iFile)));
+                $sSelected = $oGallery->getFileUrl($iFile);
+                $aData = [$aConfig['FIELD_THUMB'] => $iFile];
+                $aThumb = ['gallery_url' => 'https://example.org/custom.jpg'];
+                $this->assertSame([], $this->bxCallProtectedArgs($oTemplate, '_getCardImages', [$aThumb, $aData, $sSelected]));
+            }
+        } finally {
+            @unlink($sFile);
+            foreach ($aFiles as $iFile) {
+                $oStorage->deleteFile($iFile, 0);
+            }
+        }
     }
 
     public function testTheBylineHasTheAuthorsAvatarOnACardOnly(): void
