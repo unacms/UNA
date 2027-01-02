@@ -51,6 +51,7 @@ REFS = {
     'sys_options.category_id': ('sys_options_categories', ['name']),
     'sys_options_categories.type_id': ('sys_options_types', ['name']),
     'sys_acl_matrix.IDAction': ('sys_acl_actions', ['Module', 'Name']),
+    'sys_objects_menu.template_id': ('sys_menu_templates', ['template']),
     'sys_menu_items.parent_id': ('sys_menu_items', ['set_name', 'name']),
     'sys_alerts.handler_id': ('sys_alerts_handlers', ['name']),
     'sys_objects_page.layout_id': ('sys_pages_layouts', ['name']),
