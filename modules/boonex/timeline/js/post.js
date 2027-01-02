@@ -260,8 +260,13 @@ BxTimelinePost.prototype.onAttachMediaUploadBefore = function(oUploader)
     $('#' + oUploader._sResultContainerId).parents('form:first').find(":submit").prop('disabled', true).addClass('bx-btn-disabled');
 };
 
-BxTimelinePost.prototype.onAttachMediaUpload = function(oUploader, iEventId)
+BxTimelinePost.prototype.onAttachMediaUpload = function(oUploader, iEventId, bUploaded)
 {
+    $('#' + oUploader._sResultContainerId).parents('form:first').find(":submit").prop('disabled', false).removeClass('bx-btn-disabled');
+    // Only uploaded media can displace an existing link attachment.
+    if (bUploaded === false)
+        return;
+
     var $this = this;
     var oData = this._getDefaultData();
     oData['event_id'] = iEventId;
@@ -305,8 +310,6 @@ BxTimelinePost.prototype.onAttachMediaUpload = function(oUploader, iEventId)
             );
         }
     }
-
-    $('#' + oUploader._sResultContainerId).parents('form:first').find(":submit").prop('disabled', false).removeClass('bx-btn-disabled');
 };
 
 BxTimelinePost.prototype.onAttachMediaRestoreGhosts = function(oUploader, aData)

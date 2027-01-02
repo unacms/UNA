@@ -94,6 +94,23 @@ switch ($sAction) {
         bx_import('BxDolLanguages');
 
         $iProfileId = isset($aUploadToken) && is_array($aUploadToken) ? (int)$aUploadToken['profile_id'] : (int)bx_get_logged_profile_id();
+        if (isset($_POST['chunk_total']) || isset($_POST['chunk_offset']) || isset($_POST['chunk_id']) || isset($_POST['chunk_cancel'])) {
+            header('Content-Type: application/json; charset=utf-8');
+            if (empty($aUploadToken) || !$iProfileId || $iProfileId !== (int)bx_get_logged_profile_id() || !($oUploader instanceof BxBaseUploaderHTML5)) {
+                http_response_code(403);
+                echo json_encode(['error' => _t('_Access denied')]);
+                break;
+            }
+
+            $aResponse = $oUploader->handleUploadPart($iProfileId, $isMultiple, $iContentId, $isPrivate, bx_get('ut'));
+            if (!$aResponse) {
+                http_response_code(400);
+                $aResponse = ['error' => _t('_sys_uploader_crop_err_upload')];
+            }
+            echo json_encode($aResponse);
+            break;
+        }
+
         $oUploader->handleUploads($iProfileId, isset($_FILES['f']) ? $_FILES['f'] : null, $isMultiple, $iContentId, $isPrivate);
         break;
 }

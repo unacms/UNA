@@ -14,9 +14,10 @@
                     return;
                 }
                 __uploader_js_object__.onUploadCompletedDefault = __uploader_js_object__.onUploadCompleted;
-                __uploader_js_object__.onUploadCompleted = function (sErrorMsg) {
-                    __uploader_js_object__.onUploadCompletedDefault(sErrorMsg);
-                    __js_object__.onAfterUpload();
+                __uploader_js_object__.onUploadCompleted = function (sErrorMsg, uploaded = true) {
+                    __uploader_js_object__.onUploadCompletedDefault(sErrorMsg, uploaded);
+                    if (uploaded)
+                        __js_object__.onAfterUpload();
                 }
             }
             $(document).ready(function(){

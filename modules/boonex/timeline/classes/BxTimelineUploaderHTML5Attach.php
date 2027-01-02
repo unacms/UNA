@@ -30,7 +30,7 @@ class BxTimelineUploaderHTML5Attach extends BxTemplUploaderHTML5
 
         $aParams = array_merge($aParams, [
             'on_upload_before' => 'function(oUploader) {' . $sJsObject . '.onAttachMediaUploadBefore(oUploader);}',
-            'on_upload' => 'function(oUploader, iContentId) {' . $sJsObject . '.onAttachMediaUpload(oUploader, iContentId);}',
+            'on_upload' => 'function(oUploader, iContentId, bUploaded) {' . $sJsObject . '.onAttachMediaUpload(oUploader, iContentId, bUploaded);}',
             'on_restore_ghosts' => 'function(oUploader, aData) {' . $sJsObject . '.onAttachMediaRestoreGhosts(oUploader, aData);}',
         ]);
 

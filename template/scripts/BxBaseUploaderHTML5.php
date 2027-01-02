@@ -113,6 +113,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
                 'progress_div_id' => $this->_sProgressDivId,
                 'content_id' => $iContentId,
                 'storage_private' => $isPrivate,
+                'upload_part_size' => $this->getUploadPartSize(),
                 'max_file_size' => $this->getMaxUploadFileSize(),
                 'accepted_files' => null === $sAcceptedFiles ? 'null' : "'" . bx_js_string($sAcceptedFiles) . "'",
                 'resize_width' => $iResizeWidth ? $iResizeWidth : 'null',
@@ -128,6 +129,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
         $iResizeHeight = (int)getParam('client_image_resize_height');
         $sAcceptedFiles = $this->getAcceptedFilesExtensions();
         return [
+            'upload_part_size' => $this->getUploadPartSize(),
             'max_file_size' => $this->getMaxUploadFileSize(),
             'accepted_files' => null === $sAcceptedFiles ? 'null' : "'" . bx_js_string($sAcceptedFiles) . "'",
             'resize_width' => $iResizeWidth ? $iResizeWidth : 'null',
@@ -154,12 +156,86 @@ class BxBaseUploaderHTML5 extends BxDolUploader
             'focus_div_id' => $this->_sFocusDivId,
             'content_id' => $iContentId,
             'storage_private' => $isPrivate,
+            'upload_part_size' => $this->getUploadPartSize(),
             'max_file_size' => $this->getMaxUploadFileSize(),
             'accepted_files' => null === $sAcceptedFiles ? 'null' : "'" . bx_js_string($sAcceptedFiles) . "'",
             'resize_width' => $iResizeWidth ? $iResizeWidth : 'null',
             'resize_height' => $iResizeHeight ? $iResizeHeight : 'null',
             'resize_method' => $iResizeWidth && $iResizeHeight ? "'contain'" : 'null',
         ));
+    }
+
+    // Studio settings belong to the site, while the staging slot always
+    // belongs to the authenticated user who is uploading the file.
+    protected function getUploadOwner($iProfileId)
+    {
+        return $iProfileId;
+    }
+
+    protected function getUploadPartSize()
+    {
+        return !$this->_bIsApi && bx_get_logged_profile_id() && self::isUploadTokenEnabled() ? BxDolUploadChunks::partSize() : 0;
+    }
+
+    private function getUploadPartParams()
+    {
+        $iOffset = filter_var($_POST['chunk_offset'] ?? null, FILTER_VALIDATE_INT);
+        $iTotal = filter_var($_POST['chunk_total'] ?? null, FILTER_VALIDATE_INT);
+        $sId = $_POST['chunk_id'] ?? '';
+        $bCancel = isset($_POST['chunk_cancel']);
+        $aFile = $_FILES['file'] ?? [];
+        $sName = $bCancel ? ($_POST['chunk_name'] ?? '') : ($aFile['name'] ?? '');
+        if ($iOffset === false || $iTotal <= 0 || !is_string($sId) || !is_string($sName) || $sName === ''
+            || get_mb_len($sName) > 255 || preg_match('~[/\\\\\x00-\x1f]~', $sName)) {
+            return false;
+        }
+
+        if (!$bCancel && (($aFile['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file($aFile['tmp_name'])
+            || $aFile['size'] !== min($iTotal - $iOffset, BxDolUploadChunks::partSize()))) {
+            return false;
+        }
+
+        return [$iOffset, $iTotal, $sId, $sName, $bCancel, $aFile];
+    }
+
+    public function handleUploadPart($iActorId, $isMultiple, $iContentId, $bPrivate, $sToken)
+    {
+        $iProfileId = $this->getUploadOwner($iActorId);
+        $aParams = $this->getUploadPartParams();
+        $oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject);
+        if (!$aParams || !$oStorage) {
+            return false;
+        }
+
+        [$iOffset, $iTotal, $sId, $sName, $bCancel, $aFile] = $aParams;
+        if (!$bCancel && $iOffset === 0 && !$oStorage->canStageUpload($iProfileId, $sName, $iTotal)) {
+            return ['error' => $oStorage->getErrorString()];
+        }
+
+        $aScope = [$sToken, $this->_sUniqId, $this->_sStorageObject, $this->_aObject['id'], $isMultiple, $iContentId, $bPrivate, $sName];
+        $rInput = $bCancel ? null : fopen($aFile['tmp_name'], 'rb');
+
+        try {
+            return BxDolUploadChunks::receive($iActorId, $aScope, $iTotal, $iOffset, $sId, $rInput,
+                function ($rFile) use ($oStorage, $aFile, $iTotal, $bPrivate, $iProfileId, $iContentId, $isMultiple) {
+                    $aFile['size'] = $iTotal;
+                    $iId = $oStorage->storeFile('Form', ['file' => $aFile, 'chunk_stream' => $rFile], false, $bPrivate, $iProfileId, $iContentId);
+                    if (!$iId) {
+                        return ['error' => $oStorage->getErrorString()];
+                    }
+
+                    // The new ghost has no uploader ID yet. Replace the old one only on success.
+                    if (!$isMultiple) {
+                        $this->deleteGhostsForProfile($iProfileId, [$iContentId, $this->_aObject['id']]);
+                    }
+                    $oStorage->updateGhostsUploaderId($iId, $this->_aObject['id']);
+                    return ['success' => 1, 'id' => $iId];
+                });
+        } finally {
+            if ($rInput) {
+                fclose($rInput);
+            }
+        }
     }
 
     /**
@@ -169,6 +245,7 @@ class BxBaseUploaderHTML5 extends BxDolUploader
      */
     public function handleUploads ($iProfileId, $mixedFiles, $isMultiple = true, $iContentId = false, $bPrivate = true)
     {
+        $iProfileId = $this->getUploadOwner($iProfileId);
         $oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject);
 
         if (!$isMultiple)
@@ -191,8 +268,17 @@ class BxBaseUploaderHTML5 extends BxDolUploader
 
         if ($this->_bIsApi)
             return $aResponse;
-        else
+
+        // FilePond displays error text itself. Older clients still expect
+        // the HTML-escaped response and may insert it directly into markup.
+        if (bx_get('f') === 'json') {
+            header('Content-Type: application/json; charset=utf-8');
+            if (!$iId)
+                $aResponse['error'] = $this->getUploadErrorMessages('text');
+            echo json_encode($aResponse);
+        } else {
             echo htmlspecialchars(json_encode($aResponse), ENT_NOQUOTES);
+        }
     }
 }
 

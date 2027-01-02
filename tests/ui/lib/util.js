@@ -6,10 +6,11 @@ export async function html5upload(
     fileResultsSelector,
     filePath
 ) {
-    page.on("filechooser", async (fileChooser) => {
-        await fileChooser.setFiles(filePath);
-    });
-    await page.locator(fileChooserSelector).click(); // click on file chooser element
+    const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.locator(fileChooserSelector).click(),
+    ]);
+    await chooser.setFiles(filePath);
     await page.waitForFunction(
         (sel) => !!document.querySelector(sel),
         fileResultsSelector
