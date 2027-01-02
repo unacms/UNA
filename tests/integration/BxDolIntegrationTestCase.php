@@ -9,12 +9,15 @@ abstract class BxDolIntegrationTestCase extends BxDolTestCase
     protected $_aLoggedBackup;
     protected $_aPostBackup;
     protected $_aCookieBackup;
+    private bool $_bGridHeaderTitleRow = false;
 
     protected function setUp(): void
     {
         BxDolDb::getInstance()->cleanMemoryAll();
         BxDolInformer::resetHidden(); // a page's hidden informer messages (a "Create a profile first" state) don't carry over
 
+        // Constructing a Studio widget changes the header layout for every grid in this request.
+        $this->_bGridHeaderTitleRow = BxDolGrid::isHeaderTitleRow();
         $this->_aAccountAuthBackups = [];
         foreach (['admin', 'user'] as $sKind) {
             $oAccount = BxDolAccount::getInstance($this->bxTestEmail($sKind));
@@ -38,6 +41,7 @@ abstract class BxDolIntegrationTestCase extends BxDolTestCase
 
     protected function tearDown(): void
     {
+        BxDolGrid::setHeaderTitleRow($this->_bGridHeaderTitleRow);
         $this->bxBecomeGuest();
         $this->bxRestoreAccountAuth();
 
