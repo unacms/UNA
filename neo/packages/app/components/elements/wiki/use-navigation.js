@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { getPageData } from 'app/lib/util'
-import { currentWebScreen, useScreenTier } from 'app/context/measure'
+import { TakeOverDeferredPage } from 'app/lib/document-menu'
+import { currentWebScreen, useHydrated, useScreenTier } from 'app/context/measure'
 import { needsScreenReload, visibleWikiCells } from 'app/lib/hidden-on'
 import { usePageResize } from 'app/lib/hooks/use-embedded-page'
 import { useGlobalSearchParams, usePathname } from 'app/lib/hooks/router'
@@ -38,6 +39,8 @@ export function useWikiNavigation({ data, url }) {
 
   // The document loader owns the original page. A pushState navigation owns
   // its measured response, including the nested pages list in the left cell.
+  const takeOver = useContext(TakeOverDeferredPage)
+  const hydrated = useHydrated()
   const tier = useScreenTier()
   usePageResize(pageData.screen ? pageData.url : undefined, pageData.data, pageData.screen, (next, screen) => {
     if (clientNavKeyRef.current && clientNavKeyRef.current !== wikiCacheKey(pageData.url)) return
@@ -47,10 +50,12 @@ export function useWikiNavigation({ data, url }) {
 
   const visiblePage = useMemo(() => {
     const cells = pageData.data?.elements
+    // WikiArticleBlock uses BlockWrapper's responsive CSS in the no-script
+    // document. The server's desktop fallback is not a measured viewport.
     if (!cells) return pageData
-    const elements = visibleWikiCells(cells, tier, !isWeb)
+    const elements = visibleWikiCells(cells, isWeb && !hydrated ? undefined : tier, !isWeb)
     return elements === cells ? pageData : { ...pageData, data: { ...pageData.data, elements } }
-  }, [pageData, tier])
+  }, [pageData, tier, hydrated])
 
   const navigateToWikiPath = useCallback(async (itemPath) => {
     if (!itemPath) return
@@ -187,6 +192,7 @@ export function useWikiNavigation({ data, url }) {
         const fullResponse = await getPageData(itemPath, false, {}, '', screen)
         if (requestId !== navigateRequestIdRef.current) return
         if (!fullResponse?.data?.elements?.cell_center) return
+        if (screen) takeOver?.()
         setCachedWikiPage(itemPath, fullResponse.data)
         headingRefs.current.clear()
         setPageData({ data: fullResponse.data, url: itemPath, screen })
@@ -195,7 +201,7 @@ export function useWikiNavigation({ data, url }) {
       }
     })
     return () => subscription.remove()
-  }, [routeUrl])
+  }, [routeUrl, takeOver])
 
   return {
     pageData: visiblePage,

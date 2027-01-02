@@ -55,7 +55,8 @@ type Cells = Record<string, { hidden_on?: unknown }[]>;
 
 /** Wiki renders the contents of cells directly, without BlockWrapper. A cached
  * desktop response may contain blocks that must disappear after narrowing. */
-export function visibleWikiCells(cells: Cells, tier: string, isApp: boolean): Cells {
+export function visibleWikiCells(cells: Cells, tier: string | undefined, isApp: boolean): Cells {
+    if (!tier) return cells;
     let result = cells;
     for (const [name, blocks] of Object.entries(cells)) {
         if (!Array.isArray(blocks)) continue;

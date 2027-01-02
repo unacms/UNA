@@ -100,3 +100,10 @@ test('Wiki hides cached navigation and content by screen without mutating the ca
     assert.deepEqual(visibleWikiCells(cells, 'tablet', true), { cell_left: [menu], cell_center: [] });
     assert.deepEqual(cells.cell_left, [menu]);
 });
+
+test('the unmeasured Wiki document keeps phone-only articles for responsive CSS', () => {
+    const cells = { cell_center: [{ hidden_on: ['desktop', 'tablet'] }] };
+    assert.equal(visibleWikiCells(cells, undefined, false), cells);
+    assert.equal(visibleWikiCells(cells, 'phone', false), cells);
+    assert.deepEqual(visibleWikiCells(cells, 'desktop', false).cell_center, []);
+});

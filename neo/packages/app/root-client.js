@@ -1,9 +1,9 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useHydrated, useScreenTier } from 'app/context/measure'
 import { insertDeferredBlocks } from 'app/lib/deferred-blocks'
-import { FullDocument } from 'app/lib/document-menu'
+import { FullDocument, TakeOverDeferredPage } from 'app/lib/document-menu'
 import { appSetting } from 'app/config'
 import { fetcher } from 'app/lib/fetcher'
 import { Root } from 'app/root'
@@ -16,10 +16,13 @@ export function UnavailablePage() {
 function DeferredPage({ data, deferred, ...props }) {
     const hydrated = useHydrated()
     const tier = useScreenTier()
-    const slots = hydrated && data.deferred_blocks[tier]
     const location = usePathname() + '?' + useSearchParams().toString()
     const initial = useRef(null)
     const [part, setPart] = useState(null)
+    // A local reload replaces this SSR snapshot. Stop measuring the old page
+    // until Next supplies a new document, including on the same URL.
+    const owned = part?.document === data && part.owned
+    const slots = !owned && hydrated && data.deferred_blocks[tier]
     // Tablet and desktop often show the same set of blocks.
     const key = slots && JSON.stringify(slots)
     const loaded = part?.document === data && part.key === key
@@ -36,18 +39,27 @@ function DeferredPage({ data, deferred, ...props }) {
         fetcher(request, false, { signal: controller.signal }).then(({ data: page }) => {
             if (controller.signal.aborted || !page?.elements || page.page_status || page.redirect) return
             if (page.id !== data.id || page.user?.id !== data.user?.id) return
-            setPart({ document: data, key, elements: page.elements })
+            setPart(current => current?.document === data && current.owned
+                ? current
+                : { document: data, key, elements: page.elements })
         }).catch(() => {
             // The common blocks remain usable if a request failed or was cancelled.
         })
         return () => controller.abort()
     }, [data, deferred, key, loaded, location, tier])
 
-    const page = useMemo(() => loaded
-        ? { ...data, elements: insertDeferredBlocks(data.elements, part.elements, slots) }
-        : data, [data, loaded, part, slots])
+    const page = useMemo(() => {
+        if (owned) return part.page
+        if (!loaded) return data
+        return { ...data, elements: insertDeferredBlocks(data.elements, part.elements, slots) }
+    }, [data, loaded, owned, part, slots])
+    const takeOver = useCallback(() => setPart({ document: data, owned: true, page }), [data, page])
 
-    return <Root {...props} data={page} />
+    return (
+        <TakeOverDeferredPage.Provider value={takeOver}>
+            <Root {...props} data={page} />
+        </TakeOverDeferredPage.Provider>
+    )
 }
 
 export default function RootClient(props) {
