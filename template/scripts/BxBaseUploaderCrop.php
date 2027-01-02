@@ -21,6 +21,7 @@ class BxBaseUploaderCrop extends BxDolUploader
      * or a wide cover. A multiple uploader (albums, stories) keeps the button.
      */
     protected $_sPreviewShape = self::PREVIEW_CIRCLE;
+    protected $sCoverTranscoder = '';
     protected $_sPreviewTemplate = 'uploader_crop_preview.html';
 
     public function __construct ($aObject, $sStorageObject, $sUniqId, $oTemplate)
@@ -38,6 +39,32 @@ class BxBaseUploaderCrop extends BxDolUploader
         $this->addCss([
             BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'croppie/|croppie.css'
         ]);
+    }
+
+    private function coverExtensions(): array
+    {
+        $oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject);
+        $aExtensions = $oStorage ? $oStorage->filterExtensions(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']) : [];
+        // The cropper always submits JPEG, even when the source was a different format.
+        return array_intersect(['jpg', 'jpeg'], $aExtensions) ? $aExtensions : [];
+    }
+
+    public function getUploaderJs($mixedGhostTemplate, $isMultiple = true, $aParams = array(), $bDynamic = false)
+    {
+        $aCover = null;
+        if ($this->_sPreviewShape === self::PREVIEW_COVER) {
+            $oCover = $this->sCoverTranscoder ? BxDolTranscoderImage::getObjectInstance($this->sCoverTranscoder) : false;
+            $aCover = [
+                'dimension' => $oCover ? (int)$oCover->getMaxResizeDimention() : 0,
+                'extensions' => $this->coverExtensions(),
+                'maxBytes' => (int)$this->getMaxUploadFileSize(),
+                'width' => (int)getParam('client_image_resize_width'),
+                'height' => (int)getParam('client_image_resize_height'),
+            ];
+        }
+        $aParams['crop_cover'] = json_encode($aCover);
+
+        return parent::getUploaderJs($mixedGhostTemplate, $isMultiple, $aParams, $bDynamic);
     }
 
     /**
@@ -100,6 +127,7 @@ class BxBaseUploaderCrop extends BxDolUploader
             'menu_id' => $sMenuId,
             'uploader_instance_name' => $sJsObject,
             'shape' => $this->_sPreviewShape,
+            'accept' => $bCover ? implode(',', array_map(fn($sExt) => '.' . $sExt, $this->coverExtensions())) : 'image/jpeg,image/png,image/gif,image/webp',
             'frame_class' => $bCover ? 'w-full max-w-xl aspect-[3/1] rounded-xl' : 'w-32 h-32 rounded-full',
             'edit_class' => $bCover ? 'bottom-2 right-2' : 'bottom-0 right-0',
             'disabled' => $bDisabled ? 'disabled="disabled"' : '',
@@ -151,7 +179,8 @@ class BxBaseUploaderCrop extends BxDolUploader
         $s = parent::addCssJs($bDynamic);
         $s .= $this->_oTemplate->addJsTranslation([
             '_sys_uploader_crop_err_upload', 
-            '_sys_uploader_crop_wrong_ext'
+            '_sys_uploader_crop_wrong_ext',
+            '_sys_uploader_html5_invalid_file_type'
         ], $bDynamic);
         return $bDynamic ? $s : '';
     }
