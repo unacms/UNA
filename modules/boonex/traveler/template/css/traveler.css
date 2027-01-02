@@ -1,0 +1,49 @@
+.bx-traveler {
+    overflow-wrap: anywhere;
+}
+.bx-traveler-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--bx-layout-gap, var(--bx-tab-padding));
+}
+.bx-traveler-form {
+    display: grid;
+    gap: var(--bx-form-row-gap, var(--bx-layout-gap, var(--bx-tab-padding)));
+}
+.bx-traveler-form label,
+.bx-traveler-actions label,
+.bx-traveler .bx-btn {
+    min-width: 0;
+    max-width: 100%;
+}
+.bx-traveler .bx-btn {
+    height: auto;
+    float: none;
+    justify-self: start;
+    white-space: normal;
+}
+.bx-traveler-form :is(textarea, input[name="title"]),
+.bx-traveler-actions select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+}
+.bx-traveler-note {
+    white-space: pre-wrap;
+}
+.bx-traveler-route {
+    list-style: decimal;
+    padding-inline-start: 2em;
+}
+
+.bx-traveler-form :is(input[name="title"], textarea),
+.bx-traveler-actions select {
+    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
+}
+.bx-traveler :is(summary, nav a) {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--bx-control-regular);
+}

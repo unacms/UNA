@@ -1,0 +1,19 @@
+<h2 class="bx-def-font-h2 text-xl font-semibold">__heading__</h2>
+<form method="post" class="bx-traveler-form bx-def-margin-top">
+    <input type="hidden" name="csrf_token" value="__csrf_token__">
+    <input type="hidden" name="viewer" value="__viewer__">
+    <input type="hidden" name="trip" value="__id__">
+    <input type="hidden" name="revision" value="__revision__">
+    <label><bx_text:_bx_traveler_title />
+        <input class="bx-form-input-text" name="title" maxlength="160" required value="__title__">
+    </label>
+    <label><bx_text:_bx_traveler_route />
+        <span class="block bx-def-font-small bx-def-font-grayed"><bx_text:_bx_traveler_route_hint /></span>
+        <textarea class="bx-form-input-textarea" name="route" maxlength="10100" rows="5" required>__route__</textarea>
+    </label>
+    <label><bx_text:_bx_traveler_story />
+        <textarea class="bx-form-input-textarea" name="story" maxlength="4000" rows="5">__story__</textarea>
+    </label>
+    <label><input type="checkbox" name="published" value="1" __checked__> <bx_text:_bx_traveler_share /></label>
+    <button type="submit" class="bx-btn" name="traveler_action" value="__action__"><bx_text:_bx_traveler_save /></button>
+</form>

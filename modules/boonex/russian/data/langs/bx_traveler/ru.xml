@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources name="ru" flag="ru" title="Russian">
+    <string name="_sys_module_traveler"><![CDATA[Путешествия]]></string>
+    <string name="_bx_traveler"><![CDATA[Путешествия]]></string>
+    <string name="_bx_traveler_accept"><![CDATA[Присоединиться]]></string>
+    <string name="_bx_traveler_ack"><![CDATA[Я понимаю, что поездка будет удалена для всех.]]></string>
+    <string name="_bx_traveler_back"><![CDATA[Предыдущие друзья]]></string>
+    <string name="_bx_traveler_by"><![CDATA[Организатор]]></string>
+    <string name="_bx_traveler_cancel"><![CDATA[Отменить приглашение]]></string>
+    <string name="_bx_traveler_confirm"><![CDATA[Удалить маршрут, приглашения и заметки для всех участников?]]></string>
+    <string name="_bx_traveler_create"><![CDATA[Запланировать поездку]]></string>
+    <string name="_bx_traveler_decline"><![CDATA[Отклонить]]></string>
+    <string name="_bx_traveler_delete"><![CDATA[Удалить поездку]]></string>
+    <string name="_bx_traveler_edit"><![CDATA[Изменить поездку]]></string>
+    <string name="_bx_traveler_empty"><![CDATA[Пока нет поездок.]]></string>
+    <string name="_bx_traveler_failed"><![CDATA[Не удалось сохранить изменения. Обновите страницу и проверьте права доступа.]]></string>
+    <string name="_bx_traveler_friend"><![CDATA[Выберите друга]]></string>
+    <string name="_bx_traveler_group"><![CDATA[Делиться поездками и приглашать друзей]]></string>
+    <string name="_bx_traveler_invite"><![CDATA[Пригласить друга]]></string>
+    <string name="_bx_traveler_invites"><![CDATA[Приглашения]]></string>
+    <string name="_bx_traveler_leave"><![CDATA[Покинуть поездку и удалить мою заметку]]></string>
+    <string name="_bx_traveler_limits"><![CDATA[Укажите название поездки и до 50 остановок длиной до 200 символов каждая.]]></string>
+    <string name="_bx_traveler_link"><![CDATA[Ссылка на поездку]]></string>
+    <string name="_bx_traveler_missing"><![CDATA[Поездка недоступна.]]></string>
+    <string name="_bx_traveler_more"><![CDATA[Другие друзья]]></string>
+    <string name="_bx_traveler_next"><![CDATA[Далее]]></string>
+    <string name="_bx_traveler_no_friends"><![CDATA[Приглашать можно только тех друзей, которые разрешили связаться с ними.]]></string>
+    <string name="_bx_traveler_note"><![CDATA[Моя заметка для группы]]></string>
+    <string name="_bx_traveler_note_hint"><![CDATA[Заметки видны только организатору и попутчикам. Сохраните пустую заметку, чтобы удалить её.]]></string>
+    <string name="_bx_traveler_notes"><![CDATA[Заметки для группы]]></string>
+    <string name="_bx_traveler_open"><![CDATA[Для всех]]></string>
+    <string name="_bx_traveler_pending"><![CDATA[Приглашение отправлено]]></string>
+    <string name="_bx_traveler_people"><![CDATA[Попутчики]]></string>
+    <string name="_bx_traveler_personal"><![CDATA[Мои поездки]]></string>
+    <string name="_bx_traveler_previous"><![CDATA[Назад]]></string>
+    <string name="_bx_traveler_private"><![CDATA[По приглашению]]></string>
+    <string name="_bx_traveler_public"><![CDATA[Открытые поездки]]></string>
+    <string name="_bx_traveler_remove"><![CDATA[Удалить попутчика и его заметку]]></string>
+    <string name="_bx_traveler_route"><![CDATA[Маршрут]]></string>
+    <string name="_bx_traveler_route_hint"><![CDATA[Укажите каждое место с новой строки в порядке посещения. Можно добавить даты.]]></string>
+    <string name="_bx_traveler_save"><![CDATA[Сохранить поездку]]></string>
+    <string name="_bx_traveler_share"><![CDATA[Открыть маршрут и впечатления для всех, включая гостей]]></string>
+    <string name="_bx_traveler_story"><![CDATA[Впечатления о поездке]]></string>
+    <string name="_bx_traveler_title"><![CDATA[Название поездки]]></string>
+    <string name="_bx_traveler_trips"><![CDATA[Поездки]]></string>
+    <string name="_bx_traveler_write"><![CDATA[Сохранить заметку]]></string>
+</resources>

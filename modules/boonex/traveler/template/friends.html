@@ -1,0 +1,11 @@
+<bx_if:choose>
+    <label><bx_text:_bx_traveler_friend />
+        <select class="bx-form-input-select" name="other" required>
+            <option value=""></option>
+            <bx_repeat:friends><option value="__id__">__name__</option></bx_repeat:friends>
+        </select>
+    </label>
+    <button class="bx-btn" type="submit" name="traveler_action" value="invite"><bx_text:_bx_traveler_invite /></button>
+</bx_if:choose>
+__empty__
+__pages__
