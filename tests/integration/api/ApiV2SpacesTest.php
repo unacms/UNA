@@ -275,6 +275,123 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $this->assertSame(['profile', BxDolProfile::getInstance($iViewer)->getModule()], [$a['json']['kind'] ?? null, $a['json']['module'] ?? null], $a['body']);
     }
 
+    public function testRolePostingListsLimitDirectSubmissions(): void
+    {
+        $this->requireModule('bx_timeline');
+        $this->requireModule('bx_posts');
+        [$iMember, $sToken] = $this->userToken();
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iMember]);
+        $iSpace = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, 0, '', ['post_modules_0' => ['bx_posts']]);
+        $aHeaders = ['Authorization' => 'Bearer ' . $sToken, 'Content-Type' => 'application/json'];
+        $sBody = json_encode(['body_html' => '<p>New update</p>', 'context_id' => (string)$iSpace]);
+        $sPath = 'spaces/' . $iSpace;
+        $this->assertSame('active', $this->http('POST', $sPath . '/membership', $aHeaders)['json']['status'] ?? null);
+        $this->assertFalse($this->http('GET', $sPath, $aHeaders)['json']['viewer']['can_post']);
+        $this->assertSame(403, $this->http('POST', 'feed-posts', $aHeaders, $sBody)['status']);
+
+        $oSpaces = BxDolModule::getInstance('bx_spaces');
+        $iId = BxDolProfile::getInstance($iSpace)->getContentId();
+        $aEntry = $oSpaces->_oDb->getContentInfoById($iId);
+        $this->assertSame([['bx_posts']], json_decode($aEntry['posting_rules'], true));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iMember));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_timeline', 'post', $iOwner));
+
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = $iOwner;
+        try {
+            $oForm = $oSpaces->getFormsHelper()->getObjectFormEdit();
+            $oForm->aFormAttrs['method'] = BX_DOL_FORM_METHOD_SPECIFIC;
+            foreach([['unknown_module'], ['-', 'bx_posts']] as $aInvalid) {
+                $oForm->initChecker($aEntry, ['do_submit' => 1, 'post_modules_0' => $aInvalid, 'post_modules_1' => $aInvalid] + $aEntry);
+                $this->assertTrue($oForm->isSubmitted());
+                $this->assertFalse($oForm->isValid());
+                $this->assertNotEmpty($oForm->aInputs['post_modules_1']['error']);
+                $this->assertFalse($oForm->aInputs['post_modules_1_header']['collapsed']);
+                $this->assertNotEmpty($oForm->aInputs['post_modules_0']['error']);
+            }
+            $oForm->initChecker($aEntry, $aEntry);
+            $this->assertSame(['bx_posts'], $oForm->aInputs['post_modules_0']['value']);
+            $oForm->update($iId, ['posting_rules' => '']);
+            $this->assertSame($aEntry['posting_rules'], $oSpaces->_oDb->getContentInfoById($iId, true)['posting_rules'], 'raw fields and omitted selections cannot clear a rule');
+            $oForm->initChecker($aEntry, ['do_submit' => 1, 'post_modules_present' => 1] + $aEntry);
+            $this->assertGreaterThan(count($oForm->aInputs['post_modules_0']['values']), $oForm->aInputs['post_modules_0']['bulk_actions_min_options']);
+            $this->assertArrayHasKey('bx_timeline', $oForm->aInputs['post_modules_0']['values']);
+            $this->assertTrue((bool)$oForm->update($iId));
+        }
+        finally {
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+        }
+        $aResponse = $this->http('POST', 'feed-posts', $aHeaders, $sBody);
+        $this->assertSame(201, $aResponse['status'], $aResponse['body']);
+        $this->_aEvents[] = (int)$aResponse['json']['id'];
+    }
+
+
+    public function testPostingListsRespectRoleAndFormBoundaries(): void
+    {
+        $this->requireModule('bx_timeline');
+        $this->requireModule('bx_posts');
+        [$iMember, $sToken] = $this->userToken();
+        $iOwner = $this->ordinaryProfileIdOtherThan([$iMember]);
+        $iSpace = $this->makeSpace($iOwner, BX_DOL_PG_ALL, false, 0, '', [
+            'post_modules_0' => ['-'], 'post_modules_1' => ['bx_posts'], 'post_modules_2' => ['bx_timeline'],
+        ]);
+        $oSpaces = BxDolModule::getInstance('bx_spaces');
+        $iId = BxDolProfile::getInstance($iSpace)->getContentId();
+        $aEntry = $oSpaces->_oDb->getContentInfoById($iId);
+        $this->assertSame([[], ['bx_posts'], ['bx_timeline']], json_decode($aEntry['posting_rules'], true));
+        $iAdmin = $this->adminProfileIdOtherThan([$iOwner, $iMember]);
+        foreach([$iSpace, $iAdmin] as $iProfile) {
+            $this->assertFalse($oSpaces->isFan($iId, $iProfile));
+            $this->assertNull($oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iProfile));
+        }
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iMember));
+        $this->assertSame('active', $this->http('POST', 'spaces/' . $iSpace . '/membership', ['Authorization' => 'Bearer ' . $sToken])['json']['status'] ?? null);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $this->assertTrue($oSpaces->isFan($iId, $iMember));
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_posts', 'post', $iMember));
+
+        $sMode = $oSpaces->_oConfig->CNF['PARAM_MMODE'];
+        $sBefore = getParam($sMode);
+        $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
+        $GLOBALS['glForceCurrentProfileId'] = $iMember;
+        $iBefore = $oSpaces->setProfileId($iMember);
+        try {
+            $aEntry['profile_id'] = $iSpace;
+            $oFollows = BxDolConnection::getObjectInstance('sys_profiles_subscriptions');
+            $this->assertFalse($oFollows->isConnected($iAdmin, $iSpace));
+            $oFollows->addConnection($iAdmin, $iSpace);
+            try {
+                $GLOBALS['glForceCurrentProfileId'] = $iAdmin;
+                $oSpaces->setProfileId($iAdmin);
+                BxDolDb::getInstance()->cleanMemoryAll();
+                $this->assertFalse($oSpaces->isFan($iId, $iAdmin));
+                $this->assertContains($iSpace, array_map('intval', $oSpaces->serviceGetParticipatingProfiles($iAdmin)));
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->serviceCheckAllowedPostInProfile($iId));
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
+            }
+            finally {
+                $oFollows->removeConnection($iAdmin, $iSpace);
+                $GLOBALS['glForceCurrentProfileId'] = $iMember;
+                $oSpaces->setProfileId($iMember);
+                BxDolDb::getInstance()->cleanMemoryAll();
+            }
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->serviceCheckAllowedPostInProfile($iId));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
+            setParam($sMode, BX_BASE_MOD_GROUPS_MMODE_MULTI_ROLES);
+            $oSpaces->_oDb->setRole($iSpace, $iMember, [1, 2]);
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->checkAllowedAddContent($aEntry));
+            foreach(['bx_posts', 'bx_timeline'] as $sModule)
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, $sModule, 'post', $iMember));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oSpaces->isAllowedModuleActionByProfile($iId, 'bx_forum', 'post', $iMember));
+        }
+        finally {
+            $oSpaces->setProfileId($iBefore);
+            $GLOBALS['glForceCurrentProfileId'] = $mBefore;
+            setParam($sMode, $sBefore);
+        }
+    }
+
     public function testSearchSpaces(): void
     {
         list($iViewer, $sToken) = $this->userToken();
@@ -299,7 +416,7 @@ class ApiV2SpacesTest extends ApiV2TestCase
      * A space made through the module's add service as its owner, deleted after the test.
      * @param int $iParent the profile id of the space it is in, or 0
      */
-    private function makeSpace(int $iOwner, string $sView, bool $bApproval, int $iParent = 0, string $sName = ''): int
+    private function makeSpace(int $iOwner, string $sView, bool $bApproval, int $iParent = 0, string $sName = '', array $aPosting = []): int
     {
         $this->requireModule('bx_spaces');
         if ($this->_iNotificationsFrom === null)
@@ -319,7 +436,7 @@ class ApiV2SpacesTest extends ApiV2TestCase
         $mBefore = $GLOBALS['glForceCurrentProfileId'] ?? null;
         $GLOBALS['glForceCurrentProfileId'] = $iOwner;
         try {
-            $a = BxDolModule::getInstance('bx_spaces')->serviceEntityAddForcedly($iOwner, $aValues);
+            $a = BxDolModule::getInstance('bx_spaces')->serviceEntityAddForcedly($iOwner, $aValues + $aPosting);
         }
         finally {
             $GLOBALS['glForceCurrentProfileId'] = $mBefore;

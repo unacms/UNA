@@ -70,6 +70,7 @@ class BxOrgsConfig extends BxBaseModGroupsConfig
             'FIELD_JOIN_CONFIRMATION' => 'join_confirmation',
             'FIELD_ALLOW_VIEW_TO' => 'allow_view_to',
             'FIELD_ALLOW_POST_TO' => 'allow_post_to',
+            'FIELD_POSTING_RULES' => 'posting_rules',
             'FIELD_ALLOW_CONTACT_TO' => 'allow_contact_to',
             'FIELD_VIEWS' => 'views',
             'FIELD_VOTES' => 'votes',

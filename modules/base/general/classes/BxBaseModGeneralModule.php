@@ -1940,7 +1940,7 @@ class BxBaseModGeneralModule extends BxDolModule
             $oContextProfile = BxDolProfile::getInstance(abs($mixedContextId));
             $bContext = $oContextProfile !== false;
 
-            if($bContext && $oContextProfile->checkAllowedPostInProfile() !== CHECK_ACTION_RESULT_ALLOWED)
+            if($bContext && $oContextProfile->checkAllowedPostInProfile($oContextProfile->id(), $this->getName()) !== CHECK_ACTION_RESULT_ALLOWED)
                 return false;
         }
 

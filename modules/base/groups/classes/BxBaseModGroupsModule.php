@@ -42,6 +42,9 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
         $CNF = &$this->_oConfig->CNF;
 
+        if(isset($CNF['FIELD_POSTING_RULES']))
+            $this->_aSearchableNamesExcept[] = $CNF['FIELD_POSTING_RULES'];
+
         if(isset($CNF['FIELD_PUBLISHED']))
             $this->_aSearchableNamesExcept = array_merge($this->_aSearchableNamesExcept, array(
                 $CNF['FIELD_PUBLISHED'],
@@ -2199,7 +2202,34 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             'override_result' => &$bResult
         ]);
 
+        // A local list can narrow an existing grant, never override a denial.
+        $sRulesField = $this->_oConfig->CNF['FIELD_POSTING_RULES'] ?? null;
+        if($bResult && $sAction === 'post' && $sActionModule && $sRulesField && !empty($aDataEntry[$sRulesField]))
+            return $this->isPostingTypeAllowed($aDataEntry[$sRulesField], $iProfileRole, $sActionModule);
+
         return $bResult;
+    }
+
+    protected function isPostingTypeAllowed($sRules, $iProfileRole, $sModule)
+    {
+        $aRules = json_decode($sRules, true);
+        if(!is_array($aRules))
+            return false;
+
+        foreach($this->_oConfig->getRoles() as $iRole => $sTitle) {
+            if($iRole == 0 ? $iProfileRole != 0 : !$this->isRole($iProfileRole, $iRole))
+                continue;
+
+            if(!array_key_exists($iRole, $aRules))
+                return true;
+
+            // The Add Content action needs at least one type. Individual items check their own type.
+            $aTypes = $aRules[$iRole];
+            if(is_array($aTypes) && ($sModule === null ? !empty($aTypes) : in_array($sModule, $aTypes, true)))
+                return true;
+        }
+
+        return false;
     }
 
     public function isAllowedModuleActionByRole($sModule, $sAction, $iProfileRole)
@@ -2228,8 +2258,28 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
             if ($bResult === true) return CHECK_ACTION_RESULT_ALLOWED;
             if ($bResult === false) return _t('_sys_txt_access_denied');
         }
+        elseif($sAction === 'post' && $sPostModule && ($sField = $this->_oConfig->CNF['FIELD_POSTING_RULES'] ?? null)) {
+            // When posting is public, leaving the group must not bypass its regular list.
+            $aEntry = $this->_oDb->getContentInfoById($iContentId);
+            if(empty($aEntry[$sField]) || $this->isPostingTypeAllowed($aEntry[$sField], 0, $sPostModule))
+                return NULL;
 
-        return NULL; //undefined, because the profile is either not a fan or his role is not having permissions defined. So process the default way then.
+            $oProfile = $iProfileId ? BxDolProfile::getInstanceByContentAndType($iContentId, $this->getName()) : null;
+            if($this->isPostingRuleExempt($aEntry, $oProfile ? $oProfile->id() : 0, $iProfileId))
+                return NULL;
+
+            return _t('_sys_txt_access_denied');
+        }
+
+        return NULL; // Fall back to the site's permissions.
+    }
+
+    // Non-members still need the profile's own permission to post.
+    protected function isPostingRuleExempt($aEntry, $iContext, $iProfileId)
+    {
+        return $iProfileId && ($iContext == $iProfileId
+            || ($aEntry[$this->_oConfig->CNF['FIELD_AUTHOR']] ?? 0) == $iProfileId
+            || $this->_isModeratorForProfile(false, $iProfileId));
     }
 
     public function isRole($iProfileRole, $iRole)
@@ -2375,6 +2425,16 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
 
         if(bx_srv($sModule, 'check_allowed_post_in_profile', [$aDataEntry[$CNF['FIELD_ID']]]) !== CHECK_ACTION_RESULT_ALLOWED)
             return $sErrAccessDenied;
+
+        // Generic profile posting checks also serve comments, so restrict only the creation action here.
+        $sField = $CNF['FIELD_POSTING_RULES'] ?? null;
+        if($sField && !empty($aDataEntry[$sField])) {
+            $iRole = $this->_oDb->getRole($aDataEntry['profile_id'], $iProfileId);
+            if(!$this->isPostingTypeAllowed($aDataEntry[$sField], $iRole, null)
+                && ($this->isFan($aDataEntry[$CNF['FIELD_ID']], $iProfileId)
+                    || !$this->isPostingRuleExempt($aDataEntry, $aDataEntry['profile_id'], $iProfileId)))
+                return $sErrAccessDenied;
+        }
 
         return CHECK_ACTION_RESULT_ALLOWED;
     }

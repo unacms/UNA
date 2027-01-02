@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_posting_role_invalid"><![CDATA[Выберите запрет публикаций или доступные типы публикаций.]]></string_add>
+    <string_add name="_sys_posting_role_types"><![CDATA[Разрешённые типы публикаций для роли «{0}»]]></string_add>
+    <string_add name="_sys_posting_role_help"><![CDATA[Выберите доступные типы публикаций. Оставьте поле пустым, чтобы использовать разрешения сайта.]]></string_add>
+    <string_add name="_sys_posting_role_none"><![CDATA[Запретить публикации]]></string_add>
+</resources>
