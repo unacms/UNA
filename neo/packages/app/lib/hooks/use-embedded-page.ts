@@ -4,19 +4,22 @@ import { useHydrated, useScreenTier } from 'app/context/measure';
 import { getLayoutName, getPageData, isWeb, type PageData } from 'app/lib/util';
 import { needsScreenReload } from 'app/lib/hidden-on';
 
-/** The caller keys the embed by URL. Keep common fields mounted when a newly
+/** Keep common fields mounted when a newly
  * visible block needs fetching. A closed form stays closed until an explicit reload. */
 export function useEmbeddedPage(url: string, mode: 'layout' | 'inline') {
     const tier = useScreenTier();
     const hydrated = useHydrated();
     const screen = isWeb ? tier : undefined;
     const [revision, setRevision] = useState(0);
-    const [loaded, setLoaded] = useState<{
+    const [result, setLoaded] = useState<{
+        url: string;
         revision: number;
         page: PageData | null;
         screen?: string;
         layout?: ReturnType<typeof getLayoutName>;
     }>();
+    // A parent can change the URL without remounting the page.
+    const loaded = result?.url === url ? result : undefined;
 
     useEffect(() => {
         if (mode !== 'inline') return;
@@ -40,7 +43,7 @@ export function useEmbeddedPage(url: string, mode: 'layout' | 'inline') {
             if (signal.aborted || !response?.data) return;
             const page = response.data;
             const layout = mode === 'layout' ? getLayoutName(page, page.uri?.toString()) : undefined;
-            setLoaded({ revision, page, screen, layout });
+            setLoaded({ url, revision, page, screen, layout });
         }).catch(() => {
             // Keep a mounted form usable if the follow-up request failed.
         });
@@ -50,7 +53,7 @@ export function useEmbeddedPage(url: string, mode: 'layout' | 'inline') {
     return {
         page: loaded?.page,
         layout: loaded?.layout,
-        dismiss: () => setLoaded({ revision, page: null }),
+        dismiss: () => setLoaded(current => current?.url === url ? { url, revision, page: null } : current),
         tier,
     };
 }
