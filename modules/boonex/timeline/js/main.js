@@ -61,8 +61,11 @@ BxTimelineMain.prototype.initView = function() {
 };
 
 BxTimelineMain.prototype.initVideos = function(oParent) {
-    oParent.find('iframe').load(function() {
-        $(this).height(($(this).contents().find('video').height()) + 'px');
+    oParent.find('iframe.' + this.sSP + '-video-iframe').off('load.bxTimelineVideo').on('load.bxTimelineVideo', function() {
+        var oVideo = this.contentDocument && this.contentDocument.querySelector('video');
+        if(oVideo && oVideo.clientHeight) {
+            $(this).height(oVideo.clientHeight);
+        }
     });
 };
 
