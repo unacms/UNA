@@ -31,11 +31,12 @@ class BxDolInstallSiteConfig
     );
 
     /**
-     * Modules and templates that are discontinued: the installer doesn't offer them.
+     * The installer omits discontinued apps and the AI Proxy server maintained for the master site.
      */
     public static $aHiddenModules = array(
         'chat_plus', 'datafox', 'unacon', 'froala',
         'decorous', 'ocean',
+        'ai_proxy',
     );
 
     /**
@@ -1136,6 +1137,7 @@ EOF;
      */
     public function getModuleGroups ($aUris)
     {
+        $aUris = array_diff($aUris, self::$aHiddenModules);
         $aRet = array();
         $aGrouped = array();
         foreach (self::$aModuleGroups as $sGroup => $aGroupUris) {
@@ -1307,7 +1309,7 @@ EOF;
     }
 
     /**
-     * Whether the installer leaves a module or template out: it is discontinued, or its config says it is deprecated.
+     * Whether the installer leaves a module or template out: hidden here or deprecated in its config.
      */
     public static function isHiddenModule ($aConfig)
     {

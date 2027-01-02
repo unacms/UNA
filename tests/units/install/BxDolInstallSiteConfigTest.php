@@ -135,6 +135,17 @@ class BxDolInstallSiteConfigTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayHasKey('timeline', $aModules);
     }
 
+    public function testAiProxyIsMaintainedInSourceButNotOfferedOrPackaged(): void
+    {
+        $this->assertContains('ai_proxy', self::moduleUris());
+        $this->assertSame(['profiles' => ['persons']], self::config()->getModuleGroups(['ai_proxy', 'persons']));
+        $this->assertArrayNotHasKey('ai_proxy', self::call(self::config(), 'getSelectValues', 'module'));
+
+        $oBuild = simplexml_load_file(dirname(__DIR__, 3) . '/build.xml');
+        $this->assertNotFalse($oBuild);
+        $this->assertNotEmpty($oBuild->xpath('/project/fileset[@id="files_dist"]/exclude[@name="modules/boonex/ai_proxy/**"]'));
+    }
+
     public function testFieldChecks(): void
     {
         $o = self::config();
