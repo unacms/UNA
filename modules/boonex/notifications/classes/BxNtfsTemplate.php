@@ -200,7 +200,7 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             if(get_mb_substr($sEntryCaption, 0, 1) == '_')
                 $sEntryCaption = _t($sEntryCaption);
 
-            $aEvent['content']['entry_caption'] = strmaxtextlen($sEntryCaption, $this->_oConfig->getContentMaxLen());
+            $aEvent['content']['entry_caption'] = bx_truncate_html_text($sEntryCaption, $this->_oConfig->getContentMaxLen());
         }
 
         $iObjectOwner = (int)$aEvent['object_owner_id'];
@@ -791,7 +791,7 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
             if(empty($aContent[$sKey]))
                 continue;
 
-            $aContent[$sKey] = strmaxtextlen($this->_getSummaryText($aContent[$sKey]), $this->_oConfig->getSummaryMaxLen());
+            $aContent[$sKey] = bx_truncate_html_text($this->_getSummaryText($aContent[$sKey]), $this->_oConfig->getSummaryMaxLen());
         }
 
         if(!empty($aEvent['content'])) {

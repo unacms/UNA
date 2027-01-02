@@ -1013,7 +1013,7 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
         if(!method_exists($this, $sMethodLength))
             $sMethodLength = 'getCharsDisplayMaxTitle';
 
-        return strmaxtextlen(preg_replace("/<\/p>/", " </p>", $s), $this->$sMethodLength(), '...');
+        return bx_truncate_html_text(preg_replace("/<\/p>/", " </p>", $s), $this->$sMethodLength(), '...');
     }
 
     public function getTitleShort($s, $mixedProfile = false)

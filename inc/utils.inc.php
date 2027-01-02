@@ -80,6 +80,20 @@ function strmaxtextlen($sInput, $iMaxLen = 60, $sEllipsisSign = '&#8230;')
     return htmlspecialchars_adv($s) . $sTail;
 }
 
+/**
+ * Limit visible caption text without cutting an HTML entity in half.
+ * Strip markup before decoding so escaped angle brackets remain literal text.
+ */
+function bx_truncate_html_text($sInput, $iMaxLen, $sEllipsisSign = '&#8230;')
+{
+    $sText = html_entity_decode(trim(strip_tags($sInput)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $bTruncate = get_mb_len($sText) > $iMaxLen;
+    if ($bTruncate)
+        $sText = get_mb_substr($sText, 0, $iMaxLen);
+
+    return htmlspecialchars($sText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ($bTruncate ? $sEllipsisSign : '');
+}
+
 function html2txt($content, $tags = "")
 {
     while($content != strip_tags($content, $tags)) {
