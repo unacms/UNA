@@ -151,6 +151,32 @@ class NotificationsSettingsAgGridTest extends BxDolIntegrationTestCase
         $this->assertSame([], $this->call($this->grid('bx_notifications_settings_common', false), '_agExtraConfig'));
     }
 
+    public function testMemberAppGridKeepsRowIdsWithoutSelectionColumn(): void
+    {
+        $this->loginAdmin();
+
+        foreach ([true, false] as $bGrouped) {
+            $oGrid = $this->grid('bx_notifications_settings_common', $bGrouped);
+            $this->bxSetProtected($oGrid, '_bIsApi', true, BxDolGrid::class);
+            $aGrid = $oGrid->getCodeAPI(true);
+
+            $this->assertSame('id', $aGrid['settings']['field_id']);
+            $aNames = array_column($aGrid['header'], 'name');
+            $this->assertNotContains('checkbox', $aNames);
+            if (!$bGrouped) {
+                $this->assertContains('unit', $aNames);
+                $this->assertContains('type', $aNames);
+            }
+
+            $aRows = array_filter($aGrid['data'][0]['items'], 'is_array');
+            $this->assertNotEmpty($aRows);
+            $aRow = reset($aRows);
+            $this->assertGreaterThan(0, (int)$aRow['id']);
+            $this->assertArrayHasKey('data', $aRow['switcher']);
+            $this->assertArrayHasKey('value', $aRow['title']);
+        }
+    }
+
     public function testAppsStillGetEveryDeliveryType(): void
     {
         $this->loginAdmin();
