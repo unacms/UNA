@@ -13,6 +13,8 @@ define('BX_KEY_SCOPE_ACCOUNT_PASSWORD_RESET', 2);
 // 3: one-time codes an app exchanges for a session, BxDolAuthHandoff::KEY_SCOPE (written by that class only)
 define('BX_KEY_SCOPE_MCP_UPLOAD', 4); ///< A one-time upload link of the MCP server (BxDolMcpServer).
 
+// Module scope 6 is reserved for single-use OAuth callbacks (BxCustomOAuthModule::KEY_SCOPE).
+
 /**
  * Key objects - automatically generate hashed keys.
  *
