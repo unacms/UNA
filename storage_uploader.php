@@ -59,6 +59,14 @@ if ($sAction == 'upload' && BxDolUploader::isUploadTokenEnabled()) {
     }
 }
 
+$iProfileId = isset($aUploadToken) && is_array($aUploadToken) ? (int)$aUploadToken['profile_id'] : (int)bx_get_logged_profile_id();
+if ($iContentId < 0 && !(new BxDolContentDraftQuery())->isOpen(-$iContentId, $iProfileId)) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => _t('_Access denied'), 'code' => 403]);
+    exit;
+}
+
 switch ($sAction) {
     case 'show_uploader_form':
         header('Content-type: text/html; charset=utf-8');
@@ -93,7 +101,6 @@ switch ($sAction) {
 
         bx_import('BxDolLanguages');
 
-        $iProfileId = isset($aUploadToken) && is_array($aUploadToken) ? (int)$aUploadToken['profile_id'] : (int)bx_get_logged_profile_id();
         $oUploader->handleUploads($iProfileId, isset($_FILES['f']) ? $_FILES['f'] : null, $isMultiple, $iContentId, $isPrivate);
         break;
 }

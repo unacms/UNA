@@ -83,6 +83,9 @@ class BxBaseUploaderServices extends BxDol
             $iProfileId = (int)$aUploadToken['profile_id'];
         }
 
+        if ($iContentId < 0 && !(new BxDolContentDraftQuery())->isOpen(-$iContentId, $iProfileId))
+            return ['error' => _t('_Access denied'), 'code' => 403];
+
         $oUploader = BxDolUploader::getObjectInstance($sUploaderObject, $sStorageObject, $sUniqId);
 
         switch ($sAction) {

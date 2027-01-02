@@ -265,7 +265,17 @@ abstract class BxDolUploader extends BxDolFactory
         if(!is_array($aItems))
             return $aResult;
 
+        $aDrafts = [];
         foreach(array_slice(array_values($aItems), 0, self::GHOSTS_BATCH_MAX) as $aItem) {
+            // All uploaders on the same form share a single ownership check.
+            $iContent = is_array($aItem) && is_scalar($aItem['c'] ?? null) ? bx_process_input($aItem['c'], BX_DATA_INT) : 0;
+            if ($iContent < 0) {
+                $aDrafts[$iContent] ??= (new BxDolContentDraftQuery())->isOpen(-$iContent, $iProfileId);
+                if (!$aDrafts[$iContent]) {
+                    $aResult[] = [];
+                    continue;
+                }
+            }
             $aResult[] = self::_getGhostsForItem(is_array($aItem) ? $aItem : [], $iProfileId);
         }
 
@@ -544,7 +554,7 @@ abstract class BxDolUploader extends BxDolFactory
             $oImagesTranscoder = BxDolTranscoderImage::getObjectInstance($sImagesTranscoder);
 
         $a = [];
-        $aGhosts = $oStorage->getGhosts($this->isAdmin($iContent) && $iContent ? false : $iProfileId, $mixedContent);
+        $aGhosts = $oStorage->getGhosts($iContent > 0 && $this->isAdmin($iContent) ? false : $iProfileId, $mixedContent);
         foreach($aGhosts as $aFile) {
             $sFileIcon = '';
 
@@ -608,7 +618,7 @@ abstract class BxDolUploader extends BxDolFactory
     {
         $bResult = true;
         if(($oStorage = BxDolStorage::getObjectInstance($this->_sStorageObject)) !== false)
-            $bResult = $oStorage->reorderGhosts($this->isAdmin($iContentId) && $iContentId ? false : $iProfileId, $iContentId, $aGhosts);
+            $bResult = $oStorage->reorderGhosts($iContentId > 0 && $this->isAdmin($iContentId) ? false : $iProfileId, $iContentId, $aGhosts);
 
         if($sFormat == 'json')
             return json_encode($bResult ? [] : ['msg' => _t('_error occured')]);
@@ -634,6 +644,9 @@ abstract class BxDolUploader extends BxDolFactory
         $oAccount = $oProfile ? $oProfile->getAccountObject() : null;
         // the account's system profile too: it owns what is uploaded before the account has a profile (the first profile's picture)
         $aProfiles = $oAccount ? $oAccount->getProfiles(false, false) : array();
+        if (($aFile['content_id'] ?? 0) < 0 && (int)$aFile['profile_id'] !== (int)$iProfileId)
+            return _t('_sys_txt_access_denied');
+
         if (!isset($aProfiles[$aFile['profile_id']]) && !$this->isAdmin($aFile['content_id']))
             return _t('_sys_txt_access_denied');
 

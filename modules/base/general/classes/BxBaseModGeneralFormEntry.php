@@ -890,7 +890,10 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
 
         $iProfileId = $this->getContentOwnerProfileId($iContentId);
 
-        $aGhostFiles = $oStorage->getGhosts ($iProfileId, $isAssociateWithContent ? 0 : $iContentId, true, $this->_isAdmin($iContentId));
+        $iScope = $isAssociateWithContent ? min(0, (int)($this->aInputs[$sFieldFile]['content_id'] ?? 0)) : $iContentId;
+        $aGhostFiles = $iScope < 0
+            ? $oStorage->getGhosts(bx_get_logged_profile_id(), $iScope)
+            : $oStorage->getGhosts($iProfileId, $iScope, true, $this->_isAdmin($iContentId));
         if(!empty($aGhostFiles) && is_array($aGhostFiles))
             foreach($aGhostFiles as $aFile) {
                 if(is_array($mixedFileIds) && !in_array($aFile['id'], $mixedFileIds))
@@ -903,7 +906,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                     $this->_associalFileWithContent($oStorage, $aFile['id'], $iProfileId, $iContentId, $sFieldFile);
             }
 
-        if($this->_bAllowChangeUserForAdmins && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()) && ($iLoggedId = bx_get_logged_profile_id()) != $iProfileId) {
+        if($iScope >= 0 && $this->_bAllowChangeUserForAdmins && ($this->_oModule->_isModerator() || $this->_oModule->_isAdministrator()) && ($iLoggedId = bx_get_logged_profile_id()) != $iProfileId) {
             $aGhostFiles = $oStorage->getGhosts($iLoggedId, $isAssociateWithContent ? 0 : $iContentId, true, $this->_isAdmin($iContentId));
             if(!empty($aGhostFiles) && is_array($aGhostFiles))
                 foreach($aGhostFiles as $aFile) {

@@ -291,6 +291,7 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
      */
     public static function pruneGhosts()
     {
+        (new BxDolContentDraftQuery())->prune();
         $iLifetime = self::getGhostLifetime();
         if($iLifetime == 0)
             return;
@@ -946,6 +947,11 @@ abstract class BxDolStorage extends BxDolFactory implements iBxDolFactoryObject
      */
     public function getGhosts($iProfileId, $mixedContent = false, $isCheckAllAccountProfiles = false, $isAdmin = false)
     {
+        // A draft belongs to one active profile, even for an operator or a
+        // member who also manages other profiles on the same account.
+        if ((is_array($mixedContent) ? reset($mixedContent) : $mixedContent) < 0)
+            return is_numeric($iProfileId) && $iProfileId > 0 ? $this->_oDb->getGhosts($iProfileId, $mixedContent, false) : [];
+
         if($isCheckAllAccountProfiles && ($oProfile = BxDolProfile::getInstance($iProfileId)) !== false && ($oAccount = $oProfile->getAccountObject()) !== false)
             $iProfileId = $oAccount->getProfilesIds(false, false);
 
