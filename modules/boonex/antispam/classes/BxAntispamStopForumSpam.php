@@ -62,36 +62,45 @@ class BxAntispamStopForumSpam extends BxDol
         return false;
     }
 
-    /**
-     * Submit spammer
-     * @param @aValues - array with keys: ip, email, username
-     * @return false - on error, or true - on success
-     */
+    public function isConfigured()
+    {
+        return getParam('bx_antispam_stopforumspam_enable') == 'on' && trim((string)getParam('bx_antispam_stopforumspam_api_key')) !== '';
+    }
+
+    public function canSubmit($aValues)
+    {
+        return is_array($aValues) && is_string($aValues['username'] ?? null) && trim($aValues['username']) !== ''
+            && is_string($aValues['email'] ?? null) && filter_var($aValues['email'], FILTER_VALIDATE_EMAIL)
+            && is_string($aValues['ip'] ?? null) && filter_var($aValues['ip'], FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE);
+    }
+
     public function submitSpammer ($aValues, $sEvidences = false)
     {
-        if (!getParam('bx_antispam_stopforumspam_enable'))
+        if(!$this->isConfigured() || !$this->canSubmit($aValues) || !function_exists('curl_init'))
             return false;
 
-        $sKey = getParam('bx_antispam_stopforumspam_api_key');
-        if (!$sKey)
-            return false;
+        // https://www.stopforumspam.com/usage documents a 200 with no response body.
+        $iStatus = 0;
+        $sResult = $this->postReport([
+            'username' => $aValues['username'],
+            'email' => $aValues['email'],
+            'ip_addr' => $aValues['ip'],
+            'evidence' => is_string($sEvidences) ? $sEvidences : '',
+            'api_key' => trim(getParam('bx_antispam_stopforumspam_api_key')),
+        ], $iStatus);
 
-        $sData = 'api_key=' . $sKey . '&evidence=' . ($sEvidences ? rawurlencode($sEvidences) : 'spammer');
-        foreach ($this->_aKeys as $k => $b)
-            if (isset($aValues[$k]))
-                $sData .= '&' . ('ip' == $k ? 'ip_addr' : $k) . '=' . rawurlencode($aValues[$k]);
-
-        $fp = fsockopen("www.stopforumspam.com", 80);
-        fputs($fp, "POST /add.php HTTP/1.1\n" );
-        fputs($fp, "Host: www.stopforumspam.com\n" );
-        fputs($fp, "Content-type: application/x-www-form-urlencoded\n" );
-        fputs($fp, "Content-length: " . strlen($sData) . "\n" );
-        fputs($fp, "Connection: close\n\n" );
-        fputs($fp, $sData);
-        fclose($fp);
-
-        return true;
+        return $iStatus === 200 && is_string($sResult) && trim($sResult) === '';
     }
+
+    protected function postReport($aFields, &$iStatus)
+    {
+        return bx_file_get_contents('https://www.stopforumspam.com/add', $aFields, 'post', [], $iStatus, [], 10, [
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+    }
+
 
     public function onPositiveDetection ($sExtraData = '')
     {

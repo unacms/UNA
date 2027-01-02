@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_antispam_sfs_account"><![CDATA[Account ID]]></string_add>
+    <string_add name="_bx_antispam_sfs_details"><![CDATA[Stop Forum Spam will receive these details. Check that the last sign-in IP address matches the spam activity. The account will stay unchanged.]]></string_add>
+    <string_add name="_bx_antispam_sfs_email"><![CDATA[Confirmed email]]></string_add>
+    <string_add name="_bx_antispam_sfs_expired"><![CDATA[The report is no longer valid. Review the account again.]]></string_add>
+    <string_add name="_bx_antispam_sfs_failed"><![CDATA[Stop Forum Spam did not confirm the report. Check the submission status before trying again.]]></string_add>
+    <string_add name="_bx_antispam_sfs_ineligible"><![CDATA[Choose a member account with a name, a confirmed email and a public sign-in IP address. You cannot report an operator or your own account.]]></string_add>
+    <string_add name="_bx_antispam_sfs_ip"><![CDATA[Last sign-in IP address]]></string_add>
+    <string_add name="_bx_antispam_sfs_name"><![CDATA[Account name]]></string_add>
+    <string_add name="_bx_antispam_sfs_report"><![CDATA[Report spam]]></string_add>
+    <string_add name="_bx_antispam_sfs_review"><![CDATA[Review report]]></string_add>
+    <string_add name="_bx_antispam_sfs_send"><![CDATA[Send report to Stop Forum Spam]]></string_add>
+    <string_add name="_bx_antispam_sfs_sent"><![CDATA[Stop Forum Spam accepted the report.]]></string_add>
+    <string_add name="_bx_antispam_sfs_setup"><![CDATA[Enable Stop Forum Spam and enter your API key in Antispam settings to send reports.]]></string_add>
+</resources>
