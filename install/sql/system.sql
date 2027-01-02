@@ -1963,6 +1963,7 @@ CREATE TABLE `sys_objects_search_extended` (
   `module` varchar(32) NOT NULL  default '',
   `title` varchar(255) NOT NULL default '',
   `filter` tinyint(4) NOT NULL DEFAULT '0',
+  `remember_filters` tinyint(1) NOT NULL DEFAULT '0',
   `active` tinyint(4) NOT NULL DEFAULT '0',
   `class_name` varchar(32) NOT NULL  default '',
   `class_file` varchar(255) NOT NULL  default '',

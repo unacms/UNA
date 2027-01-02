@@ -20,6 +20,24 @@ class BxBasePage extends BxDolPage
     protected $_sStorage; //--- Storage object for page's images like custom cover, HTML block attachments, etc.
     protected $_oPageCacheObject = null;
     protected $_oBlockCacheObject = null;
+
+    private static int $iSharedCacheDepth = 0;
+
+    // A cached page can contain a cached block. Session values must stay out of both.
+    public static function isRenderingForSharedCache(): bool
+    {
+        return self::$iSharedCacheDepth > 0;
+    }
+
+    protected static function renderForSharedCache(callable $fnRender)
+    {
+        ++self::$iSharedCacheDepth;
+        try {
+            return $fnRender();
+        } finally {
+            --self::$iSharedCacheDepth;
+        }
+    }
     
     protected $_sJsClassName = '';
     protected $_sJsObjectName = '';
@@ -1878,7 +1896,7 @@ class BxBasePage extends BxDolPage
 
                 BxDolTemplate::getInstance()->collectingStart();
 
-                $sPageCode = $this->_getPageCode();
+                $sPageCode = self::renderForSharedCache(fn() => $this->_getPageCode());
 
                 $aPageCssJs = BxDolTemplate::getInstance()->collectingEndGetCode(array(), array(), 'array');
 
@@ -3120,7 +3138,9 @@ class BxBasePage extends BxDolPage
             } else {
                 BxDolTemplate::getInstance()->collectingStart();
 
-                $sBlockCode = $this->_getBlockCode($aBlock, $iAsync);
+                $sBlockCode = self::renderForSharedCache(function () use (&$aBlock, $iAsync) {
+                    return $this->_getBlockCode($aBlock, $iAsync);
+                });
 
                 $aBlockCssJs = BxDolTemplate::getInstance()->collectingEndGetCode(array(), array(), 'array');
 

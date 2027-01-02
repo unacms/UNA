@@ -1226,6 +1226,7 @@
     <string name="_adm_form_dsc_pre_values_icon"><![CDATA[Значок для отображения в списке (если поддерживается)]]></string>
     <string name="_adm_form_dsc_pre_values_icon_color"><![CDATA[Цвет иконки для светлой и тёмной темы. Оставьте пустым для стандартного цвета текста.]]></string>
     <string name="_adm_form_dsc_search_forms_fields_search_type"><![CDATA[Тип элемента управления в форме поиска]]></string>
+    <string name="_adm_form_dsc_search_forms_remember"><![CDATA[Восстанавливать недавние фильтры при возвращении к форме поиска в течение текущего сеанса на сайте. Поиск не запускается автоматически.]]></string>
     <string name="_adm_form_dsc_search_forms_title"><![CDATA[Название Формы поиска. Отображается только в Студии.]]></string>
     <string name="_adm_form_err_cannot_process_action"><![CDATA[Невозможно выполнить действие. Отсутствует связанный обработчик.]]></string>
     <string name="_adm_form_err_displays_edit"><![CDATA[Невозможно обновить дисплей]]></string>
@@ -1513,6 +1514,7 @@
     <string name="_adm_form_txt_search_forms_manage_fields"><![CDATA[Управление полями]]></string>
     <string name="_adm_form_txt_search_forms_module"><![CDATA[Модуль]]></string>
     <string name="_adm_form_txt_search_forms_n_fields"><![CDATA[{0} полей]]></string>
+    <string name="_adm_form_txt_search_forms_remember"><![CDATA[Запоминать фильтры поиска]]></string>
     <string name="_adm_form_txt_search_forms_title"><![CDATA[Системное имя]]></string>
     <string name="_adm_form_txt_select_display"><![CDATA[Выбрать дисплей...]]></string>
     <string name="_adm_form_txt_select_form"><![CDATA[Выбрать форму...]]></string>

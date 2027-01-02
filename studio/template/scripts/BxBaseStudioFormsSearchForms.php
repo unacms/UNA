@@ -100,6 +100,15 @@ class BxBaseStudioFormsSearchForms extends BxDolStudioFormsSearchForms
                         'error' => _t('_adm_form_err_search_forms_title'),
                     ),
                 ),
+                'remember_filters' => [
+                    'type' => 'switcher',
+                    'name' => 'remember_filters',
+                    'caption' => _t('_adm_form_txt_search_forms_remember'),
+                    'info' => _t('_adm_form_dsc_search_forms_remember'),
+                    'value' => '1',
+                    'checked' => !empty($aFormData['remember_filters']),
+                    'db' => ['pass' => 'Int'],
+                ],
                 'controls' => array(
                     'name' => 'controls',
                     'type' => 'input_set',
