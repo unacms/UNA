@@ -146,6 +146,14 @@ class ConnectModulesGuardTest extends BxDolIntegrationTestCase
 
         $iChecked = 0;
         foreach ($aModules as $sName => $oModule) {
+            // Account credentials have no local-profile/remote-ID fixture. Require
+            // a dedicated fixture before such a provider exposes any API service.
+            if (!($oModule->_oDb instanceof BxBaseModConnectDb)) {
+                $this->assertSame([], $oModule->serviceGetSafeServices(), $sName);
+                $iChecked++;
+                continue;
+            }
+
             [, $sRemoteId, $sEmail] = $this->bxVictim($sName, $oModule);
 
             $iChecked += $this->bxCallSafeServices($sName, $oModule, $this->bxForgedProfiles($sRemoteId, $sEmail), function ($sWhere) {
