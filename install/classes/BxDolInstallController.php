@@ -253,20 +253,7 @@ class BxDolInstallController
 
         $this->_oView->pageStart();
 
-        $sPathToPhp = "/replace/it/with/path/to/php/binary";
-        $a = array(
-            '/usr/local/bin/php',
-            '/usr/bin/php',
-            '/opt/local/bin/php',
-        );
-        foreach ($a as $sPath)
-            if (file_exists($sPath))
-                $sPathToPhp = $sPath;
-
-        // the Docker setup runs periodic/cron.php in its own cron container (UNA_CRON_RUNNER in docker-compose.yml)
-        $bCronContainer = 'docker' === getenv('UNA_CRON_RUNNER');
-
-        $this->_oView->out('finish.php', compact('sPathToPhp', 'bCronContainer'));
+        $this->_oView->out('finish.php', ['sCrontab' => BxDolCron::getCrontab()]);
         $this->_oView->setStep('done');
 
         $this->_oView->setToolbarItem('question', 'https://unacms.com/wiki/cron', _t('_sys_inst_help_finish'), '_blank');
