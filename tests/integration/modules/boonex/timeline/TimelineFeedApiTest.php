@@ -147,6 +147,39 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         return array_map([$this, 'withoutTs'], $mixedValue);
     }
 
+    public function testLanguageSwitchKeepsTheSourceEventTitle(): void
+    {
+        $aLanguages = BxDolContentTranslation::languages();
+        if (count($aLanguages) < 2) {
+            $this->markTestSkipped('Requires a second language module.');
+        }
+
+        $sOriginal = bx_lang_name();
+        $sOther = array_values(array_diff(array_keys($aLanguages), [$sOriginal]))[0];
+        $oForum = BxDolModule::getInstance('bx_forum');
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        $aParams = $oTimeline->getParams(BX_TIMELINE_VIEW_TIMELINE, BX_BASE_MOD_NTFS_TYPE_OWNER, $this->_iAuthorId, 0, 20);
+        $oTemplate = $this->template();
+        $sSource = 'TimelineFeedApiTest discussion';
+        $sTranslation = 'Translated discussion';
+        try {
+            $this->assertNotFalse((new BxDolContentTranslationQuery())->saveTranslation($oForum->_aModule['id'], $this->_iContentId,
+                $aLanguages[$sOther]['id'], 'title', hash('sha256', $sSource), $sTranslation));
+            BxDolDb::getInstance()->query("UPDATE `bx_timeline_events` SET `title` = '' WHERE `id` = :id", ['id' => $this->_iEventId]);
+
+            foreach ([$sOther => $sTranslation, $sOriginal => $sSource] as $sLanguage => $sTitle) {
+                $GLOBALS['sCurrentLanguage'] = $sLanguage;
+                $aEvent = $this->event();
+                $this->assertStringContainsString($sTitle, $oTemplate->getPost($aEvent, $aParams));
+                $this->assertSame($sTitle, $aEvent['content']['title']);
+                $this->assertSame($sSource, $this->event()['title']);
+            }
+        } finally {
+            $GLOBALS['sCurrentLanguage'] = $sOriginal;
+            BxDolContentTranslation::remove($oForum, $this->_iContentId);
+        }
+    }
+
     /**
      * Run the callback and return the SQL statements and service calls it made.
      */

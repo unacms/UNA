@@ -549,9 +549,20 @@ class BxDolMetatags extends BxDolFactory implements iBxDolFactoryObject
          */
         $s = preg_replace('/<a\b[^>]*\bbx-tag-link\b[^>]*>(.*?)<\/a>/si', '$1', $s);
 
+        $aLabels = BxDolContentTranslation::tagLabels($this->getModule(), $this->_sObject, $iId, $a);
         foreach ($a as $sKeyword) {
-            $f = function ($a) use ($sKeyword, $iId) {
-                return $a[1] . '<a class="bx-tag-link" rel="tag" href="' . $this->keywordsGetHashTagUrl($sKeyword, $iId) . '">' . (bx_is_api() ? '#' . $sKeyword : '<s>#</s><b>' . $sKeyword . '</b>') . '</a>';
+            $sLink = null;
+            $f = function ($a) use ($sKeyword, $iId, $aLabels, &$sLink) {
+                if ($sLink === null) {
+                    $sLabel = htmlspecialchars_adv($aLabels[$sKeyword] ?? $sKeyword);
+                    $aContent = ['label' => str_replace('#', '&#35;', $sLabel)];
+                    $sLink = BxDolTemplate::getInstance()->parseHtmlByName('metatags_keyword_link.html', [
+                        'href' => $this->keywordsGetHashTagUrl($sKeyword, $iId),
+                        'bx_if:api' => ['condition' => bx_is_api(), 'content' => $aContent],
+                        'bx_if:web' => ['condition' => !bx_is_api(), 'content' => $aContent]
+                    ]);
+                }
+                return $a[1] . $sLink;
             };
 
             $s = preg_replace_callback('/([^\pN^\pL])\#(' . preg_quote($sKeyword, '/') . ')/u', $f, $s);

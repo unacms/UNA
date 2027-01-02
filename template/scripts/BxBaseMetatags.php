@@ -45,11 +45,12 @@ class BxBaseMetatags extends BxDolMetatags
         if($iMaxCount > 0 && count($aKeywords) > $iMaxCount)
             $aKeywords = array_slice($aKeywords, 0, $iMaxCount);
 
+        $aLabels = BxDolContentTranslation::tagLabels($this->getModule(), $this->_sObject, $iId, $aKeywords);
         $aUnits = array();
         foreach($aKeywords as $sKeyword) {
             $aUnits[] = array(
                 'href' => $this->keywordsGetHashTagUrl($sKeyword, $iId),
-                'keyword' => htmlspecialchars_adv($sKeyword),
+                'keyword' => htmlspecialchars_adv($aLabels[$sKeyword] ?? $sKeyword),
             );
         }
 

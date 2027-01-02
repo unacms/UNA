@@ -50,10 +50,12 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
         else 
             $aParams['template_name'] = $sTemplateName;
 
-    	$sResult = $this->checkPrivacy ($aData, $isCheckPrivateContent, $this->getModule(), $sTemplateName);
-    	if($sResult)
-            return $sResult;            
+        $sResult = $this->checkPrivacy($aData, $isCheckPrivateContent, $this->getModule(), $sTemplateName);
+        if ($sResult) {
+            return $sResult;
+        }
 
+        $aData = BxDolContentTranslation::display($this->getModule(), $aData);
         $aTemplateVars = $this->getUnit($aData, $aParams);
 
         /**
@@ -209,7 +211,7 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
 
     	$aTmplVarsItems[] = array(
             'url' => BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $aContentInfo[$CNF['FIELD_ID']]),
-            'title' => bx_process_output($aContentInfo[$CNF['FIELD_TITLE']])
+            'title' => $this->getTitle($aContentInfo)
         );
 
     	return parent::entryBreadcrumb($aContentInfo, $aTmplVarsItems);

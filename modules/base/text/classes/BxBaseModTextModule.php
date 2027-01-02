@@ -697,6 +697,8 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
                 'title' => _t('_sys_private_content'),
             ];
 
+        $aData = BxDolContentTranslation::display($this, $aData);
+
         $sSummary = '';
         if(!empty($CNF['PARAM_CHARS_SUMMARY_PLAIN'])) {
             $sSummary = $this->_oTemplate->getText($aData);

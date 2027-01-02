@@ -46,6 +46,7 @@ class BxGroupsConfig extends BxBaseModGroupsConfig
             'FIELD_ADDED' => 'added',
             'FIELD_CHANGED' => 'changed',
             'FIELD_NAME' => 'group_name',
+            'TRANSLATABLE_FIELDS' => ['FIELD_TITLE', 'FIELD_TEXT'],
             'FIELD_TITLE' => 'group_name',
             'FIELD_TEXT' => 'group_desc',
             'FIELD_CATEGORY' => 'group_cat',

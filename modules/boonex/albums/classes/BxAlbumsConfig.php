@@ -41,6 +41,7 @@ class BxAlbumsConfig extends BxBaseModTextConfig
             'FIELD_AUTHOR' => 'author',
             'FIELD_ADDED' => 'added',
             'FIELD_CHANGED' => 'changed',
+            'TRANSLATABLE_FIELDS' => ['FIELD_TITLE', 'FIELD_TEXT'],
             'FIELD_TITLE' => 'title',
             'FIELD_TEXT' => 'text',
             'FIELD_TEXT_ID' => 'album-desc',

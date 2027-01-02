@@ -36,6 +36,7 @@ class BxPostsConfig extends BxBaseModTextConfig
             'FIELD_ADDED' => 'added',
             'FIELD_CHANGED' => 'changed',
             'FIELD_PUBLISHED' => 'published',
+            'TRANSLATABLE_FIELDS' => ['FIELD_TITLE', 'FIELD_ABSTRACT', 'FIELD_TEXT'],
             'FIELD_TITLE' => 'title',
             'FIELD_ABSTRACT' => 'abstract',
             'FIELD_TEXT' => 'text',

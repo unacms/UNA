@@ -792,6 +792,8 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
                 $aSpecificValues = $oMetatags->locationGet($iContentId, empty($CNF['FIELD_LOCATION_PREFIX']) ? '' : $CNF['FIELD_LOCATION_PREFIX']);
         }        
 
+        $aContentInfo = BxDolContentTranslation::display($this->_oModule, $aContentInfo);
+
         // display profile
         $oForm->initChecker($aContentInfo, $aSpecificValues);
 

@@ -2804,6 +2804,10 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             ];
         }
 
+        if ($bAllowedView) {
+            $aData = BxDolContentTranslation::display($this, $aData);
+        }
+
         $oProfile = BxDolProfile::getInstanceByContentAndType($iId, $sModule);
 
         $aResult = [

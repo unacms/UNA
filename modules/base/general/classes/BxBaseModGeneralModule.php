@@ -3255,6 +3255,7 @@ class BxBaseModGeneralModule extends BxDolModule
             return [];
 
         // the rows, and only the entries serviceGetTimelinePost shows (there and active) further
+        BxDolContentTranslation::prime($this, $aIds);
         $this->_oDb->primeContentInfos($aIds);
         $aRows = [];
         foreach($aIds as $iId) {
@@ -3388,7 +3389,7 @@ class BxBaseModGeneralModule extends BxDolModule
                 'count' => $aContentInfo['comments']
             );
 
-        //--- Title & Description
+        // Timeline fills missing event metadata from this title. Keep the source language here.
         $sTitle = !empty($aContentInfo[$CNF['FIELD_TITLE']]) ? $aContentInfo[$CNF['FIELD_TITLE']] : '';
         if(empty($sTitle) && !empty($aContentInfo[$CNF['FIELD_TEXT']]))
             $sTitle = $aContentInfo[$CNF['FIELD_TEXT']];
@@ -3397,6 +3398,7 @@ class BxBaseModGeneralModule extends BxDolModule
         if(isset($aEvent['object_privacy_view']) && (int)$aEvent['object_privacy_view'] < 0)
             $iOwnerId = abs($aEvent['object_privacy_view']);
 
+        $aContentInfo = BxDolContentTranslation::display($this, $aContentInfo);
         $aContent = $this->_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
         if(isset($aContent['_cache'])) {
             if($bCache)

@@ -112,6 +112,7 @@ class BxDolStudioInstallerQuery extends BxDolModuleQuery
         $sQuery = $this->prepare("DELETE FROM `sys_modules` WHERE `id`=? LIMIT 1", $iId);
         $this->query($sQuery);
 
+        $this->query("DELETE FROM `sys_content_translations` WHERE `module_id` = :module", ['module' => $iId]);
         $this->deleteModuleTrackFiles($iId);
 
         $this->cleanModulesListCache();

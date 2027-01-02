@@ -132,6 +132,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if(!isset($aData[$CNF['FIELD_TITLE']]))
             return '';
 
+        $aData = BxDolContentTranslation::display($this->getModule(), $aData, 'FIELD_TITLE');
         $sResult = $aData[$CNF['FIELD_TITLE']];
         if($mixedProcessOutput !== false && !empty($sResult))
             $sResult = bx_process_output($sResult, (int)$mixedProcessOutput);
@@ -146,6 +147,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if(!isset($CNF['FIELD_ABSTRACT']) || !isset($aData[$CNF['FIELD_ABSTRACT']]))
             return '';
 
+        $aData = BxDolContentTranslation::display($this->getModule(), $aData, 'FIELD_ABSTRACT');
         $sResult = $aData[$CNF['FIELD_ABSTRACT']];
         if($mixedProcessOutput !== false && !empty($sResult))
             $sResult = bx_process_output($sResult, (int)$mixedProcessOutput);
@@ -160,6 +162,7 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
         if(!isset($CNF['FIELD_TEXT']) || !isset($aData[$CNF['FIELD_TEXT']]))
             return '';
 
+        $aData = BxDolContentTranslation::display($this->getModule(), $aData, 'FIELD_TEXT');
         $sResult = $aData[$CNF['FIELD_TEXT']];
         if($mixedProcessOutput !== false && !empty($sResult))
             $sResult = bx_process_output($sResult, (int)$mixedProcessOutput);
@@ -259,11 +262,11 @@ class BxBaseModGeneralTemplate extends BxDolModuleTemplate
     {
         $CNF = &$this->getModule()->_oConfig->CNF;
 
-        $aVars = $aData;
+        $aVars = BxDolContentTranslation::display($this->getModule(), $aData);
         $aVars['entry_title'] = $this->getTitle($aData);
         $aVars['entry_abstract'] = $this->getAbstract($aData);
         $aVars['bx_if:show_entry_abstract'] = [
-            'condition' => !empty($aVars['entry_abstract']),
+            'condition' => $aVars['entry_abstract'] !== '',
             'content' => [
                 'entry_abstract' => $aVars['entry_abstract']
             ]

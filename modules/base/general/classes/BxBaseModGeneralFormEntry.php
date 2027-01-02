@@ -18,6 +18,7 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         
     protected $MODULE;
 
+    protected $oTranslationEditor;
     protected $_oModule;
 
     protected $_aMetatagsFieldsWithKeywords = array();
@@ -451,7 +452,25 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                 $aValues[$CNF['FIELD_AUTHOR']] = bx_get_logged_profile_id();
         }
 
+        if ($this->oTranslationEditor) {
+            $this->oTranslationEditor->clearInputs($this);
+            $this->oTranslationEditor = null;
+        }
+
+        if ($this->_iContentId && !empty($CNF['TRANSLATABLE_FIELDS']) && $this->_isModeEdit()) {
+            // Field privacy needs the same author as the parent checker before building the edit display.
+            if (isset($aValues[$this->_sAuthorKey])) {
+                $this->_iAuthorId = (int)$aValues[$this->_sAuthorKey];
+            }
+            $this->oTranslationEditor = new BxDolContentTranslationEditor($this->_oModule, $this->_iContentId);
+            $this->oTranslationEditor->addInputs($this);
+        }
+
         parent::initChecker ($aValues, $aSpecificValues);
+
+        if ($this->oTranslationEditor) {
+            $this->oTranslationEditor->revealErrors($this);
+        }
 
         $this->_processContextBeforeAdd();
 
@@ -459,6 +478,15 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             $this->_validatePrivacyField($sField, $sObject, $aValues);
     }
     
+    public function getCodeAPI()
+    {
+        $aForm = parent::getCodeAPI();
+        if ($this->oTranslationEditor && !empty($aForm['inputs'])) {
+            $this->oTranslationEditor->prepareApiInputs($aForm['inputs']);
+        }
+        return $aForm;
+    }
+
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
@@ -702,6 +730,10 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
                     ], $aAllowViewToItems);
                 }
             }
+
+            if ($this->oTranslationEditor) {
+                $mixedResult = $this->oTranslationEditor->save($this, $iContentId, $mixedResult);
+            }
         }
 
         return $mixedResult;
@@ -847,7 +879,11 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         if (isset($aContentInfo[$CNF['FIELD_AUTHOR']]))
             BxBaseMenuProfileStats::clearCacheForProfile($aContentInfo[$CNF['FIELD_AUTHOR']]);
 
-        return parent::delete($iContentId);
+        $mixedResult = parent::delete($iContentId);
+        if ($mixedResult && !empty($CNF['TRANSLATABLE_FIELDS'])) {
+            BxDolContentTranslation::remove($this->_oModule, $iContentId);
+        }
+        return $mixedResult;
     }
 
     protected function _isAdmin ($iContentId = 0)

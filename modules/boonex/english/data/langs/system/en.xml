@@ -5862,4 +5862,8 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_content_translation_hint"><![CDATA[Leave a field empty to show the original. Update translations when the original changes.]]></string>
+    <string name="_sys_content_translation_language"><![CDATA[Translation into {0}]]></string>
+    <string name="_sys_content_translation_outdated"><![CDATA[The original changed. Update this translation before it appears again.]]></string>
+    <string name="_sys_content_translation_tag"><![CDATA[Tag “{0}”]]></string>
 </resources>
