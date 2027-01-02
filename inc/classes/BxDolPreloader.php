@@ -74,12 +74,9 @@ class BxDolPreloader extends BxDolFactory implements iBxDolSingleton
             if(BxDolService::isSerializedService($aEntry['content']))
                 $aEntry['content'] = BxDolService::callSerialized($aEntry['content']);
 
-            // Studio shares this preloader, including on its signed-out login page. Only the
-            // stock site stylesheet has a smaller build. Custom files and older installs stay as supplied.
-            if ($sType === BX_PRELOADER_TYPE_CSS && $aEntry['content'] === '{dir_plugins_public}tailwind/css/|tailwind.min.css'
-                && $oTemplateSystem->getCodeKey() === BX_DOL_TEMPLATE_CODE_KEY
-                && is_file($this->_aMarkers['dir_plugins_public'] . 'tailwind/tailwind.site.min.css'))
-                $aEntry['content'] = '{dir_plugins_public}tailwind/|tailwind.site.min.css';
+            if ($sType === BX_PRELOADER_TYPE_CSS && $oTemplateSystem->getCodeKey() === BX_DOL_TEMPLATE_CODE_KEY) {
+                $aEntry['content'] = $this->siteStylesheet($aEntry['content'], $oTemplateSystem);
+            }
 
             $sContent = bx_replace_markers($aEntry['content'], $this->_aMarkers);
             if(empty($sContent))
@@ -87,6 +84,25 @@ class BxDolPreloader extends BxDolFactory implements iBxDolSingleton
 
             $oTemplateSystem->{$this->_aTypes[$sType]['add']}($sContent);
         }
+    }
+
+    protected function siteStylesheet($sFile, $oTemplate)
+    {
+        if ($sFile === '{dir_plugins_public}tailwind/css/|tailwind.min.css'
+            && is_file($this->_aMarkers['dir_plugins_public'] . 'tailwind/tailwind.site.min.css')) {
+            return '{dir_plugins_public}tailwind/|tailwind.site.min.css';
+        }
+
+        // A base template's RTL file must not replace a more specific theme's general.css.
+        if ($sFile === 'general.css' && bx_lang_direction() === BX_DOL_LANGUAGE_DIRECTION_RTL) {
+            $sRtl = $oTemplate->getCssPath('general.rtl.css');
+            $sDefault = $oTemplate->getCssPath($sFile);
+            if ($sRtl && (!$sDefault || dirname($sRtl) === dirname($sDefault))) {
+                return 'general.rtl.css';
+            }
+        }
+
+        return $sFile;
     }
 }
 
