@@ -100,11 +100,11 @@ function Preview({ name, inputs, share, attach }: Readonly<Props & { share: Pend
     }
 
     return (
-        <View className="w-full rounded-2xl bg-popover p-3 mb-2 gap-2">
-            {unavailable || failed === share ? <Text>{t('share_unavailable')}</Text> : <>
-                {message.text ? <Text numberOfLines={2}>{message.text}</Text> : null}
-                {message.media.length ? <Text>{t('share_media', { total: message.media.length })}</Text> : null}
-                {hasDraft ? <Text>{t('share_finish_draft')}</Text> : null}
+        <View className="w-full rounded-2xl bg-popover shadow-card-outline dark:shadow-card-outline-deep p-3 mb-2 gap-2">
+            {unavailable || failed === share ? <Text className="text-popover-foreground">{t('share_unavailable')}</Text> : <>
+                {message.text ? <Text className="text-popover-foreground" numberOfLines={2}>{message.text}</Text> : null}
+                {message.media.length ? <Text className="text-muted-foreground">{t('share_media', { total: message.media.length })}</Text> : null}
+                {hasDraft ? <Text className="text-muted-foreground">{t('share_finish_draft')}</Text> : null}
             </>}
             <Row className="items-center justify-end flex-wrap gap-2">
                 <NeoButton style="borderless" label={t('Cancel')} onPress={() => dismissShare(share)} />

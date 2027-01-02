@@ -18,6 +18,11 @@ function isLocalMedia(value: string, platform: string) {
     return platform === 'ios' && /^file:\/\/\/.+\/Library\/Caches\/expo-sharing\/[\da-f-]+\/[^/]+$/i.test(value)
 }
 
+function normalizeMimeType(rawType?: string) {
+    const type = rawType?.split(';')[0]?.trim().toLowerCase()
+    return type === 'image/jpg' ? 'image/jpeg' : type
+}
+
 export function sharedMessage(payloads: Payload[], platform: string): SharedMessage | null {
     const text: string[] = []
     const media: SharedMedia[] = []
@@ -29,8 +34,7 @@ export function sharedMessage(payloads: Payload[], platform: string): SharedMess
         // Android grants a content URI. iOS copies into the extension's app group.
         // Reject the entire share if any item is unsupported, including remote files.
         if (shareType !== 'image' && shareType !== 'video') return null
-        const baseType = rawType?.split(';')[0]?.trim().toLowerCase()
-        const mimeType = baseType === 'image/jpg' ? 'image/jpeg' : baseType
+        const mimeType = normalizeMimeType(rawType)
         if (!mimeType?.startsWith(shareType + '/') || !extensions[mimeType] || media.length >= 10) return null
         if (!isLocalMedia(value, platform)) return null
         media.push({ uri: value, type: shareType, mimeType, fileName: 'shared-' + (media.length + 1) + '.' + extensions[mimeType] })
