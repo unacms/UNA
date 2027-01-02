@@ -1891,6 +1891,8 @@
         <string name="_adm_pgt_err_et_hf_save_placeholder"><![CDATA[Cannot save changes, because content placeholder was removed or modified.]]></string>
 	<string name="_adm_pgt_err_et_hf_save_unsubscribe"><![CDATA[Cannot save changes, because {unsubscribe} marker was removed from both templates, header and footer.]]></string>
 	<string name="_adm_prm_btn_actions_cancel"><![CDATA[Cancel]]></string>
+	<string name="_adm_prm_btn_actions_level_only"><![CDATA[{0} only]]></string>
+	<string name="_adm_prm_btn_actions_levels"><![CDATA[Manage membership levels]]></string>
 	<string name="_adm_prm_btn_actions_options"><![CDATA[Edit options]]></string>
 	<string name="_adm_prm_btn_actions_save"><![CDATA[Save]]></string>
 	<string name="_adm_prm_btn_add_level"><![CDATA[Add new level]]></string>
@@ -1906,6 +1908,7 @@
 	<string name="_adm_prm_btn_price_edit"><![CDATA[Edit pricing option]]></string>
 	<string name="_adm_prm_btn_price_save"><![CDATA[Save]]></string>
 	<string name="_adm_prm_dsc_actions_avail"><![CDATA[Leave it blank if the action is always available]]></string>
+	<string name="_adm_prm_dsc_actions_levels"><![CDATA[Selected levels keep their limits. Removing a level also removes its limits for this action. Newly added levels have no limits.]]></string>
 	<string name="_adm_prm_dsc_actions_number"><![CDATA[Leave it blank for unlimited actions]]></string>
 	<string name="_adm_prm_dsc_actions_reset"><![CDATA[In hours. Leave it blank if you don't want to reset counter]]></string>
         <string name="_adm_prm_dsc_level_unavailable_to"><![CDATA[Select nothing if a level should be available to all profile types.]]></string>
@@ -1920,6 +1923,7 @@
 	<string name="_adm_prm_dsc_level_quota_size"><![CDATA[How much storage a member with this level can use across all apps (0 = no limit).]]></string>
 	<string name="_adm_prm_dsc_price_add_days"><![CDATA[Use 0 for life-time]]></string>
 	<string name="_adm_prm_err_action_edit"><![CDATA[Cannot update membership action's options]]></string>
+        <string name="_adm_prm_err_actions_levels"><![CDATA[Permissions changed. Reopen the action and review the current settings.]]></string>
         <string name="_adm_prm_err_level_create"><![CDATA[Cannot create membership level]]></string>
 	<string name="_adm_prm_err_level_delete"><![CDATA[Cannot delete membership level]]></string>
 	<string name="_adm_prm_err_level_edit"><![CDATA[Cannot update membership level]]></string>
@@ -1939,6 +1943,7 @@
 	<string name="_adm_prm_txt_actions"><![CDATA[Actions]]></string>
 	<string name="_adm_prm_txt_actions_avail_end"><![CDATA[This action is available until]]></string>
 	<string name="_adm_prm_txt_actions_avail_start"><![CDATA[This action is available since]]></string>
+	<string name="_adm_prm_txt_actions_levels"><![CDATA[Who can perform this action?]]></string>
 	<string name="_adm_prm_txt_actions_number"><![CDATA[Number of allowed actions]]></string>
 	<string name="_adm_prm_txt_actions_options_popup"><![CDATA[Edit "{0}" Action]]></string>
 	<string name="_adm_prm_txt_actions_reset"><![CDATA[Number of actions is reset every]]></string>

@@ -79,6 +79,61 @@ class BxDolStudioPermissionsQuery extends BxDolAclQuery
         return (int)$this->query($sSql, $aBindings) > 0;
     }
 
+    /** Same eligible levels as the action grid, including the current limits for stale form detection. */
+    public function getActionLevels($iAction)
+    {
+        return $this->getAllWithKey("SELECT l.`ID` AS id, l.`Name` AS name, a.`Title` AS title, m.*
+            FROM `sys_acl_actions` AS a
+            INNER JOIN `sys_acl_levels` AS l ON (a.`DisabledForLevels` & (1 << (l.`ID` - 1))) = 0
+            LEFT JOIN `sys_acl_matrix` AS m ON m.`IDAction` = a.`ID` AND m.`IDLevel` = l.`ID`
+            WHERE a.`ID` = :action ORDER BY l.`Order`, l.`ID`", 'id', ['action' => (int)$iAction]);
+    }
+
+    public function saveActionLevels($iAction, $aSelected, $sRevision)
+    {
+        $aLevels = $this->getActionLevels($iAction);
+        if(!$aLevels || $sRevision !== $this->getActionLevelsRevision($iAction, $aLevels)
+            || !$this->validActionLevels($aSelected, $aLevels)) {
+            return false;
+        }
+
+        $aWanted = array_fill_keys($aSelected, true);
+        $aCurrent = array_filter($aLevels, fn($aLevel) => $aLevel['IDLevel'] !== null);
+        $aRemove = array_keys(array_diff_key($aCurrent, $aWanted));
+        $aAdd = array_keys(array_diff_key($aWanted, $aCurrent));
+        $aBindings = ['action' => (int)$iAction];
+
+        // Keep unchanged matrix rows, including their custom limits and time windows.
+        if($aRemove && $this->query("DELETE FROM `sys_acl_matrix` WHERE `IDAction` = :action AND `IDLevel` IN (" .
+            $this->implode_escape($aRemove) . ")", $aBindings) !== count($aRemove)) {
+            return false;
+        }
+
+        return !$aAdd || $this->query("INSERT INTO `sys_acl_matrix` (`IDLevel`, `IDAction`)
+            SELECT l.`ID`, a.`ID` FROM `sys_acl_levels` AS l
+            INNER JOIN `sys_acl_actions` AS a ON (a.`DisabledForLevels` & (1 << (l.`ID` - 1))) = 0
+            WHERE a.`ID` = :action AND l.`ID` IN (" . $this->implode_escape($aAdd) . ")", $aBindings) === count($aAdd);
+    }
+
+    private function validActionLevels($aSelected, $aLevels)
+    {
+        if(!is_array($aSelected) || !array_is_list($aSelected) || !$aSelected) {
+            return false;
+        }
+
+        foreach($aSelected as $iLevel) {
+            if((!is_string($iLevel) && !is_int($iLevel)) || !isset($aLevels[$iLevel])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public function getActionLevelsRevision($iAction, $aLevels)
+    {
+        return hash('sha256', serialize([(int)$iAction, $aLevels]));
+    }
+
     function getOptions($aParams, &$aItems, $bReturnCount = true)
     {
         $aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));

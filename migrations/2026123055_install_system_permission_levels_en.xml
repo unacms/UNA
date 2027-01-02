@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_prm_btn_actions_levels"><![CDATA[Manage membership levels]]></string_add>
+    <string_add name="_adm_prm_btn_actions_level_only"><![CDATA[{0} only]]></string_add>
+    <string_add name="_adm_prm_txt_actions_levels"><![CDATA[Who can perform this action?]]></string_add>
+    <string_add name="_adm_prm_dsc_actions_levels"><![CDATA[Selected levels keep their limits. Removing a level also removes its limits for this action. Newly added levels have no limits.]]></string_add>
+    <string_add name="_adm_prm_err_actions_levels"><![CDATA[Permissions changed. Reopen the action and review the current settings.]]></string_add>
+</resources>

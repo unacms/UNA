@@ -6094,6 +6094,7 @@ INSERT INTO `sys_grid_actions` (`object`, `type`, `name`, `title`, `icon`, `conf
 ('sys_studio_acl', 'single', 'delete', '', 'x', 1, 2),
 
 ('sys_studio_acl_actions', 'single', 'options', '', 'settings', 0, 1),
+('sys_studio_acl_actions', 'single', 'levels', '', 'users-round', 0, 2),
 
 ('sys_studio_nav_menus', 'independent', 'add', '_adm_nav_btn_menus_create', '', 0, 1),
 ('sys_studio_nav_menus', 'single', 'edit', '', 'pencil-line', 0, 1),

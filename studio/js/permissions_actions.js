@@ -18,6 +18,12 @@ function BxDolStudioPermissionsActions(oOptions) {
     this.sTextSearchInput = oOptions.sTextSearchInput == undefined ? '' : oOptions.sTextSearchInput;
 }
 
+BxDolStudioPermissionsActions.prototype.selectLevel = function(form, level) {
+    $(form).find('input[name="levels[]"]').each(function() {
+        $(this).prop('checked', this.value === String(level)).trigger('change');
+    });
+};
+
 BxDolStudioPermissionsActions.prototype.onChangeLevel = function() {
 	var iLevel = parseInt($('#bx-grid-level-' + this.sObjNameGrid).val().replace('id-', ''));
 	document.location.href = this.sPageUrl + (iLevel > 0 ? '&level=' + iLevel : ''); 

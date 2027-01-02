@@ -1870,6 +1870,8 @@
         <string name="_adm_pgt_err_et_hf_save_placeholder"><![CDATA[Невозможно сохранить изменения, поскольку заполнитель содержимого был удален или изменен.]]></string>
         <string name="_adm_pgt_err_et_hf_save_unsubscribe"><![CDATA[Невозможно сохранить изменения, так как маркер {unsubscribe} был удален из темплейтов заголовка и основания одновременно.]]></string>
 	<string name="_adm_prm_btn_actions_cancel"><![CDATA[Отменить]]></string>
+	<string name="_adm_prm_btn_actions_level_only"><![CDATA[Только {0}]]></string>
+	<string name="_adm_prm_btn_actions_levels"><![CDATA[Выбрать уровни членства]]></string>
 	<string name="_adm_prm_btn_actions_options"><![CDATA[Редактировать опции]]></string>
 	<string name="_adm_prm_btn_actions_save"><![CDATA[Сохранить]]></string>
 	<string name="_adm_prm_btn_add_level"><![CDATA[Добавить новый уровень]]></string>
@@ -1885,6 +1887,7 @@
 	<string name="_adm_prm_btn_price_edit"><![CDATA[Редактировать ценовую опцию]]></string>
 	<string name="_adm_prm_btn_price_save"><![CDATA[Сохранить]]></string>
 	<string name="_adm_prm_dsc_actions_avail"><![CDATA[Оставьте пустым, если действие всегда доступно]]></string>
+	<string name="_adm_prm_dsc_actions_levels"><![CDATA[Для выбранных уровней действующие ограничения сохранятся. Снятие флажка удалит ограничения для этого действия. Новые уровни получат доступ без ограничений.]]></string>
 	<string name="_adm_prm_dsc_actions_number"><![CDATA[Оставьте пустым для бесконечных действий]]></string>
 	<string name="_adm_prm_dsc_actions_reset"><![CDATA[В часах. Оставьте пустым, если не хотите сбрасывать счётчик]]></string>
         <string name="_adm_prm_dsc_level_unavailable_to"><![CDATA[Не выбирайте ничего, если уровень должен быть доступен для всех типов профилей.]]></string>
@@ -1897,6 +1900,7 @@
 	<string name="_adm_prm_dsc_level_quota_size"><![CDATA[Сколько места может занять участник с этим членством во всех приложениях (0 = без ограничений).]]></string>
 	<string name="_adm_prm_dsc_price_add_days"><![CDATA[Используйте 0 для отсутствия ограничений]]></string>
         <string name="_adm_prm_err_action_edit"><![CDATA[Невозможно обновить параметры действия членства]]></string>
+	<string name="_adm_prm_err_actions_levels"><![CDATA[Разрешения изменились. Откройте действие ещё раз и проверьте текущие настройки.]]></string>
 	<string name="_adm_prm_err_level_create"><![CDATA[Невозможно создать членство]]></string>
 	<string name="_adm_prm_err_level_delete"><![CDATA[Невозможно удалить членство]]></string>
 	<string name="_adm_prm_err_level_edit"><![CDATA[Невозможно обновить членство]]></string>
@@ -1914,6 +1918,7 @@
 	<string name="_adm_prm_txt_actions"><![CDATA[Действия]]></string>
 	<string name="_adm_prm_txt_actions_avail_end"><![CDATA[Это действие доступно до]]></string>
 	<string name="_adm_prm_txt_actions_avail_start"><![CDATA[Это действие доступно начиная с]]></string>
+	<string name="_adm_prm_txt_actions_levels"><![CDATA[Кто может выполнять это действие?]]></string>
 	<string name="_adm_prm_txt_actions_number"><![CDATA[Число доступных действий]]></string>
 	<string name="_adm_prm_txt_actions_options_popup"><![CDATA[Редактировать "{0}" действие]]></string>
 	<string name="_adm_prm_txt_actions_reset"><![CDATA[Число действий сбрасывается каждые]]></string>
