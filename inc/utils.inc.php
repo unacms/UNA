@@ -1028,7 +1028,7 @@ function clear_xss($val)
     global $logged;
     global $oHtmlPurifier;
 
-    $bAdmin = isset($logged) && $logged['admin'];
+    $bAdmin = !empty($logged['admin']);
 
     if (!isset($oHtmlPurifier) && !$bAdmin) {
         HTMLPurifier_Bootstrap::registerAutoload();
