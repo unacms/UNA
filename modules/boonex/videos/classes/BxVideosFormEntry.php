@@ -91,11 +91,34 @@ class BxVideosFormEntry extends BxBaseModTextFormEntry
         return $iContentId;
     }
 
+    private function prepareVideoUpdate($iContentId, $bEmbed, &$aValsToAdd)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $sVideo = $CNF['FIELD_VIDEO'];
+        if ($bEmbed) {
+            $aValsToAdd[$sVideo] = 0;
+            $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
+            return;
+        }
+
+        if (!isset($_POST[$sVideo])) {
+            return;
+        }
+
+        $aEntry = $this->_oModule->_oDb->getContentInfoById($iContentId);
+        $aValsToAdd[$sVideo] = (int)bx_process_input($_POST[$sVideo], BX_DATA_INT);
+        // Invalidate only the replaced file. The next ready transcode supplies its duration.
+        if ($aValsToAdd[$sVideo] !== (int)($aEntry[$sVideo] ?? 0)) {
+            $aValsToAdd[$CNF['FIELD_DURATION']] = 0;
+        }
+    }
+
     public function update ($iContentId, $aValsToAdd = array(), &$aTrackTextFieldsChanges = null)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
-        $aValsToAdd[$CNF['FIELD_VIDEO']] = isset($_POST[$CNF['FIELD_VIDEO']]) ? bx_process_input($_POST[$CNF['FIELD_VIDEO']], BX_DATA_INT) : 0;
+        $bEmbed = bx_get('video_source') == 'embed';
+        $this->prepareVideoUpdate($iContentId, $bEmbed, $aValsToAdd);
 
         if(!empty($CNF['FIELD_POSTER']) && $this->_oModule->checkAllowedSetThumb($iContentId) === CHECK_ACTION_RESULT_ALLOWED && isset($CNF['FIELD_PHOTO']) && isset($this->aInputs[$CNF['FIELD_PHOTO']])) {
             $aPoster = bx_process_input (bx_get($CNF['FIELD_POSTER']), BX_DATA_INT);
@@ -105,7 +128,7 @@ class BxVideosFormEntry extends BxBaseModTextFormEntry
                 $aValsToAdd[$CNF['FIELD_POSTER']] = $iFilePoster;
         }
 
-        if (bx_get('video_source') == 'embed') {
+        if ($bEmbed) {
             $aValsToAdd[$CNF['FIELD_STATUS']] = 'active'; //no need to keep awaiting if we've switched to embed
             $aEmbedData = $this->_oModule->parseEmbedLink($this->getCleanValue('video_embed'));
             if ($aEmbedData)

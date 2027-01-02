@@ -242,7 +242,7 @@ class BxVideosTemplate extends BxBaseModTextTemplate
         $CNF = &$this->getModule()->_oConfig->CNF;
 
         $iVideo = (int)$aContentInfo[$CNF['FIELD_VIDEO']];
-        if(empty($iVideo) || !empty($aContentInfo[$CNF['FIELD_DURATION']]))
+        if (empty($iVideo) || !empty($aContentInfo[$CNF['FIELD_DURATION']]) || ($aContentInfo['video_source'] ?? '') === 'embed')
             return;
 
         $sFile = BxDolTranscoderImage::getObjectInstance($CNF['OBJECT_VIDEOS_TRANSCODERS']['mp4'])->getFileUrl($iVideo);
@@ -253,7 +253,13 @@ class BxVideosTemplate extends BxBaseModTextTemplate
         if(empty($iDuration))
             return;
 
-        $this->_oDb->updateEntries(array($CNF['FIELD_DURATION'] => $iDuration), array($CNF['FIELD_ID'] => $aContentInfo[$CNF['FIELD_ID']]));
+        // An edit may have replaced the upload while the probe was running.
+        $this->_oDb->updateEntries([$CNF['FIELD_DURATION'] => $iDuration], [
+            $CNF['FIELD_ID'] => $aContentInfo[$CNF['FIELD_ID']],
+            $CNF['FIELD_VIDEO'] => $iVideo,
+            $CNF['FIELD_DURATION'] => 0,
+        ]);
+        $aContentInfo[$CNF['FIELD_DURATION']] = $iDuration;
     }
 
     public function getResponsiveEmbed($sEmbedCode, $bDynamic = false) {
