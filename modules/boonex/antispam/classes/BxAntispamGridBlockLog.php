@@ -13,15 +13,39 @@ require_once(BX_DIRECTORY_PATH_INC . "design.inc.php");
 
 class BxAntispamGridBlockLog extends BxTemplGrid
 {
+    protected $oMaxMind;
+
     public function __construct ($aOptions, $oTemplate = false)
     {
         parent::__construct ($aOptions, $oTemplate);
         $this->_sDefaultSortingOrder = 'DESC';
+
+        // AG Grid temporarily enables API cell formatting when serving its web rows.
+        if(!$this->_bIsApi && getParam('bx_antispam_maxmind_log') === 'on' && isAdmin()) {
+            bx_import('MaxMind', 'bx_antispam');
+            $this->oMaxMind = new BxAntispamMaxMind();
+        }
+    }
+
+    public function getCode($isDisplayHeader = true)
+    {
+        $sGrid = parent::getCode($isDisplayHeader);
+        if($this->oMaxMind && !$this->oMaxMind->isAvailable() && $isDisplayHeader && is_string($sGrid))
+            return MsgBox(_t('_bx_antispam_maxmind_unavailable')) . $sGrid;
+
+        return $sGrid;
     }
 
     protected function _getCellIp ($mixedValue, $sKey, $aField, $aRow)
     {
-        return parent::_getCellDefault (long2ip($mixedValue), $sKey, $aField, $aRow);
+        $sIp = long2ip($mixedValue);
+        if($this->oMaxMind) {
+            $sCode = $this->oMaxMind->getCountry($sIp);
+            if($sCode !== '')
+                $sIp .= ' (' . $sCode . ')';
+        }
+
+        return parent::_getCellDefault($sIp, $sKey, $aField, $aRow);
     }
     protected function _getCellProfileId ($mixedValue, $sKey, $aField, $aRow)
     {

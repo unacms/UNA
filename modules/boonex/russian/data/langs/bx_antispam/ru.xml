@@ -35,6 +35,8 @@ URI DNSBL - это DNSBL, которые перечисляют доменные
 ]]></string>
     <string name="_bx_antispam_ip_table_status"><![CDATA[IP table режим: {0}]]></string>
     <string name="_bx_antispam_ip_blocked"><![CDATA[IP-адрес заблокирован. {0}]]></string>
+    <string name="_bx_antispam_maxmind_log"><![CDATA[Показывать в журнале блокировок предполагаемые страны IP-адресов по локальной базе MaxMind]]></string>
+    <string name="_bx_antispam_maxmind_unavailable"><![CDATA[Не удалось определить страны. Проверьте модуль чтения MaxMind DB и путь к локальной базе в UNA_MAXMIND_COUNTRY_DB.]]></string>
     <string name="_bx_antispam_spam_detected"><![CDATA[Обнаружен спам. {0}]]></string>
     <string name="_bx_antispam_submit_false_positive_report"><![CDATA[Если Вы думаете, что это ошибка, пожалуйста обратитесь в поддержку: {0}]]></string>
 	<string name="_bx_antispam_ip_allow"><![CDATA[Разрешить]]></string>

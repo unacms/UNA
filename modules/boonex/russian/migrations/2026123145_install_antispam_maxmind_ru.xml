@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Antispam">
+    <string_add name="_bx_antispam_maxmind_log"><![CDATA[Показывать в журнале блокировок предполагаемые страны IP-адресов по локальной базе MaxMind]]></string_add>
+    <string_add name="_bx_antispam_maxmind_unavailable"><![CDATA[Не удалось определить страны. Проверьте модуль чтения MaxMind DB и путь к локальной базе в UNA_MAXMIND_COUNTRY_DB.]]></string_add>
+</resources>
