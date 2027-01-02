@@ -234,6 +234,9 @@ class BxBaseCmtsMenuActions extends BxTemplMenuCustom
         if((int)$this->_aCmt['cmt_pinned'] > 0 && !empty($this->_aBp['pinned']) && $a['name'] != 'item-unpin')
             return false;
 
+        if (!empty($this->_aCmt['cmt_deleted']) && in_array($a['name'], ['item-pin', 'item-edit', 'item-vote', 'item-reaction', 'item-report', 'item-score', 'item-quote']))
+            return false;
+
         $sCheckFuncName = '';
         $aCheckFuncParams = array();
         switch ($a['name']) {
@@ -285,8 +288,11 @@ class BxBaseCmtsMenuActions extends BxTemplMenuCustom
                     $aCheckFuncParams = array($this->_aCmt);
                 break;
 
+            case 'item-delete-content':
+                return $this->_oCmts->canRemoveContent($this->_aCmt);
+
             case 'item-delete':
-                $sCheckFuncName = 'isRemoveAllowed';
+                $sCheckFuncName = 'canRemoveComment';
                 if(!empty($this->_aCmt))
                     $aCheckFuncParams = array($this->_aCmt);
                 break;

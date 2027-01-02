@@ -62,6 +62,14 @@ class BxBaseCmtsMenuManage extends BxTemplCmtsMenuActions
             'cmt_id' => (int)$this->_aCmt['cmt_id']
         ]);
     }
+
+    protected function _getMenuItem($a)
+    {
+        if ($a['name'] === 'item-delete' && !empty($this->_aCmt['cmt_replies']) && $a['title'] === '_sys_menu_item_title_cmts_item_delete')
+            $a['title'] = '_sys_cmts_delete_thread';
+
+        return parent::_getMenuItem($a);
+    }
 }
 
 /** @} */

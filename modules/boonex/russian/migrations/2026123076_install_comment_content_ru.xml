@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_cmts_deleted"><![CDATA[[Удалено]]]></string_add>
+    <string_add name="_sys_cmts_delete_thread"><![CDATA[Удалить ветку]]></string_add>
+    <string_add name="_sys_cmts_delete_content"><![CDATA[Удалить комментарий и сохранить ответы]]></string_add>
+</resources>

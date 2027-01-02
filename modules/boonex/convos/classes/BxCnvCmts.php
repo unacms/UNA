@@ -82,7 +82,7 @@ class BxCnvCmts extends BxTemplCmts
 
     public function isEditAllowed ($aCmt, $isPerformAction = false)
     {
-        return $this->isRemoveAllowed ($aCmt, $isPerformAction);
+        return empty($aCmt['cmt_deleted']) && $this->isRemoveAllowed ($aCmt, $isPerformAction);
     }
 
     public function msgErrEditAllowed ()

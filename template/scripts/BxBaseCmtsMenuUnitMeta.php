@@ -52,23 +52,14 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
         if(empty($aParent) || !is_array($aParent))
             return '';
 
-        $oProfile = BxDolProfile::getInstanceMagic((int)$aParent['cmt_author_id']);
-        $sParAuthorName = $oProfile->getDisplayName();
-        $sParAuthorUnit = $oProfile->getUnit(0, array('template' => array('name' => 'unit_wo_info_links', 'size' => 'icon')));
-
-        $sResult = $this->_oTemplate->parseHtmlByName('comment_reply_to.html', array(
-            'style_prefix' => $this->_sCmtStylePrefix,
-            'par_cmt_link' => $this->_oCmts->getItemUrl($this->_aCmt['cmt_parent_id']),
-            'par_cmt_title' => bx_html_attribute(_t('_in_reply_to_x', $sParAuthorName)),
-            'par_cmt_author' => $sParAuthorName,
-            'par_cmt_author_unit' => $sParAuthorUnit
-        ));
-
-        return $this->getUnitMetaItemCustom($sResult);
+        return $this->getUnitMetaItemCustom($this->_oCmts->getReplyToLink($aParent));
     }
 
     protected function _getMenuItemAuthor($aItem)
     {
+        if (!empty($this->_aCmt['cmt_deleted']))
+            return $this->getUnitMetaItemText(_t('_sys_cmts_deleted'));
+
         list($sAuthorName, $sAuthorLink, $sAuthorIcon, $sAuthorUnit, $sAuthorBadges) = $this->_oCmts->getAuthorInfo($this->_aCmt['cmt_author_id']);
         $bAuthorLink = !empty($sAuthorLink);
 
@@ -114,6 +105,9 @@ class BxBaseCmtsMenuUnitMeta extends BxTemplMenuUnitMeta
 
     protected function _getMenuItemMembership($aItem)
     {
+        if (!empty($this->_aCmt['cmt_deleted']))
+            return '';
+
         $iUserId = bx_get_logged_profile_id();
         $iAuthorId = (int)$this->_aCmt['cmt_author_id'];
         if($iAuthorId < 0  && (abs($iAuthorId) == $iUserId || $this->_oCmts->isModerator()))

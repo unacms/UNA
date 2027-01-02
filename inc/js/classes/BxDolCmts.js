@@ -396,14 +396,14 @@ BxDolCmts.prototype.cmtEdit = function(oLink, iCmtId, bHideMenu) {
     );
 };
 
-BxDolCmts.prototype.cmtRemove = function(e, iCmtId) {
+BxDolCmts.prototype.cmtRemove = function(e, iCmtId, bKeepReplies) {
 	var $this = this;
 
 	$(e).parents('.bx-popup-active:first').dolPopupHide();
 
 	bx_confirm('', function() {
 	    var oParams = $this._getDefaultActions();
-	    oParams['action'] = 'Remove';
+	    oParams['action'] = bKeepReplies ? 'RemoveContent' : 'Remove';
 	    oParams['Cmt'] = iCmtId;
 
 	    $this._loadingInContent(e, true);
@@ -415,6 +415,27 @@ BxDolCmts.prototype.cmtRemove = function(e, iCmtId) {
 	            var fContinue = function() {
 	            	if(oData && oData.id != undefined) {
                             $(e).parents('.bx-popup-applied:first:visible').dolPopupHide();
+
+                            if (bKeepReplies) {
+                                // Refresh this comment only. Keep loaded replies and unsent reply forms.
+                                if (oData.placeholder) {
+                                    var oRoot = $($this._sRootId);
+                                    var oNew = $(oData.placeholder).filter('li').first();
+                                    var sItem = 'li[id="cmt' + iCmtId + '"]';
+                                    oRoot.find('.cmts-pinned ' + sItem).remove();
+                                    oRoot.find(sItem).each(function() {
+                                        var oBody = oNew.children('div').first().clone();
+                                        $(this).attr('class', oNew.attr('class')).children('div:first').replaceWith(oBody);
+                                        oBody.bxProcessHtml();
+                                    });
+                                    oRoot.find('[data-cmt-parent="' + iCmtId + '"]').each(function() {
+                                        var oLink = $(oData.reply_to);
+                                        $(this).replaceWith(oLink);
+                                        oLink.bxProcessHtml();
+                                    });
+                                }
+                                return;
+                            }
 
                             var fDelete = function() {
                                 var sCmtSel = '#cmt' + oData.id;

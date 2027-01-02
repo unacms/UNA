@@ -9,19 +9,11 @@
 
 class BxDolCmtsScore extends BxTemplScore
 {
+    use BxDolCmtsVoteGuard;
+
     protected function __construct($sSystem, $iId, $iInit = true, $oTemplate = false)
     {
         parent::__construct($sSystem, $iId, $iInit, $oTemplate);
     }
-
-    protected function _isAllowedVoteByObject($aObject)
-    {
-        $oCmts = BxDolCmts::getObjectInstanceByUniqId($aObject['id'], true, $this->_oTemplate);
-        if(!$oCmts)
-            return false;
-
-        return $oCmts->isViewAllowed() === CHECK_ACTION_RESULT_ALLOWED;
-    }
 }
-
 /** @} */

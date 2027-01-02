@@ -461,10 +461,10 @@ class BxBaseCmts extends BxDolCmts
             $sClass = ' ' . $this->_sStylePrefix . '-hidden';
         }
 
-        if($aCmt['cmt_author_id'] == $iUserId)
+        if(empty($aCmt['cmt_deleted']) && $aCmt['cmt_author_id'] == $iUserId)
             $sClass .= ' ' . $this->_sStylePrefix . '-mine';
 
-        $aAuthorAcl = BxDolAcl::getInstance()->getMemberMembershipInfo($aCmt['cmt_author_id']);
+        $aAuthorAcl = !empty($aCmt['cmt_deleted']) ? [] : BxDolAcl::getInstance()->getMemberMembershipInfo($aCmt['cmt_author_id']);
         if(!empty($aAuthorAcl) && isset($this->_aAclId2Name[$aAuthorAcl['id']]))
             $sClass .= ' ' . $this->_sStylePrefix . '-aml-' . $this->_aAclId2Name[$aAuthorAcl['id']];
 
@@ -490,7 +490,7 @@ class BxBaseCmts extends BxDolCmts
                     $sReplies = $this->getCommentsByStructure(array('parent_id' => $aCmt['cmt_id'], 'type' => $aBp['type']), $aDp);
                 }
             }
-            else if((int)$aCmt['cmt_replies'] > 0 && $aDp['type'] == BX_CMT_DISPLAY_THREADED)
+            else if((int)$aCmt['cmt_replies'] > 0 && ($aDp['type'] ?? BX_CMT_DISPLAY_FLAT) === BX_CMT_DISPLAY_THREADED)
                 $sReplies = $this->getComments(['parent_id' => $aCmt['cmt_id'], 'vparent_id' => $aCmt['cmt_id'], 'type' => $aBp['type'], 'order_way' => BX_CMT_ORDER_WAY_ASC], $aDp);
         }
 
@@ -1120,26 +1120,31 @@ class BxBaseCmts extends BxDolCmts
         ));
     }
 
+    protected function getReplyToVars($aParent)
+    {
+        if (!$aParent)
+            return [];
+
+        $oProfile = empty($aParent['cmt_deleted']) ? $this->_getAuthorObject($aParent['cmt_author_id']) : null;
+        $sName = $oProfile ? $oProfile->getDisplayName() : _t('_sys_cmts_deleted');
+        return [
+            'style_prefix' => $this->_sStylePrefix,
+            'par_cmt_id' => (int)$aParent['cmt_id'],
+            'par_cmt_link' => $this->getItemUrl($aParent['cmt_id']),
+            'par_cmt_title' => bx_html_attribute(_t('_in_reply_to_x', $sName)),
+            'par_cmt_author' => $sName,
+            'par_cmt_author_unit' => $oProfile ? $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]) : ''
+        ];
+    }
+
+    public function getReplyToLink($aParent)
+    {
+        return $this->_oTemplate->parseHtmlByName('comment_reply_to.html', $this->getReplyToVars($aParent));
+    }
+
     protected function _getHeaderBox(&$aCmt, $aBp = [], $aDp = [])
     {
-        $aTmplReplyTo = [];
-        if((int)$aCmt['cmt_parent_id'] != 0) {
-            $aParent = $this->getCommentRow($aCmt['cmt_parent_id']);
-
-            if(!empty($aParent) && is_array($aParent)) {
-                $oProfile = $this->_getAuthorObject($aParent['cmt_author_id']);
-                $sParAuthorName = $oProfile->getDisplayName();
-                $sParAuthorUnit = $oProfile->getUnit(0, ['template' => ['name' => 'unit_wo_info_links', 'size' => 'icon']]);
-
-                $aTmplReplyTo = [
-                    'style_prefix' => $this->_sStylePrefix,
-                    'par_cmt_link' => $this->getItemUrl($aCmt['cmt_parent_id']),
-                    'par_cmt_title' => bx_html_attribute(_t('_in_reply_to_x', $sParAuthorName)),
-                    'par_cmt_author' => $sParAuthorName,
-                    'par_cmt_author_unit' => $sParAuthorUnit
-                ];
-            }
-        }
+        $aTmplReplyTo = !empty($aCmt['cmt_parent_id']) ? $this->getReplyToVars($this->getCommentRow($aCmt['cmt_parent_id'])) : [];
 
         $aTmplVarsMeta = [];
         if(!empty($this->_sMenuObjMeta) && ($oMenuMeta = BxDolMenu::getObjectInstance($this->_sMenuObjMeta, $this->_oTemplate)) !== false) {
@@ -1629,8 +1634,8 @@ class BxBaseCmts extends BxDolCmts
 
     protected function _getContent($aCmt, $aBp = [], $aDp = [])
     {
-        $sAttachments = $this->_getAttachments($aCmt);
-        $sCounters = $this->_getCountersBox($aCmt, $aBp, $aDp);
+        $sAttachments = !empty($aCmt['cmt_deleted']) ? '' : $this->_getAttachments($aCmt);
+        $sCounters = !empty($aCmt['cmt_deleted']) ? '' : $this->_getCountersBox($aCmt, $aBp, $aDp);
 
         return $this->_oTemplate->parseHtmlByName($this->_sTmplNameItemContent, array_merge(array(
             'style_prefix' => $this->_sStylePrefix,
@@ -1841,7 +1846,8 @@ class BxBaseCmts extends BxDolCmts
 
     protected function _getTmplVarsAuthor($aCmt)
     {
-    	list($sAuthorName, $sAuthorLink, $sAuthorIcon, $sAuthorUnit) = $this->_getAuthorInfo($aCmt['cmt_author_id']);
+        list($sAuthorName, $sAuthorLink, $sAuthorIcon, $sAuthorUnit) = !empty($aCmt['cmt_deleted'])
+            ? [_t('_sys_cmts_deleted'), '', '', ''] : $this->_getAuthorInfo($aCmt['cmt_author_id']);
     	$bAuthorIcon = !empty($sAuthorIcon);
 
     	return array(
@@ -1877,7 +1883,7 @@ class BxBaseCmts extends BxDolCmts
     {
         return [
             'style_prefix' => $this->_sStylePrefix,
-            'text' => $this->_prepareTextForOutput($aCmt['cmt_text'], $aCmt['cmt_id'])
+            'text' => !empty($aCmt['cmt_deleted']) ? _t('_sys_cmts_deleted') : $this->_prepareTextForOutput($aCmt['cmt_text'], $aCmt['cmt_id'])
         ];
     }
 

@@ -219,6 +219,8 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     protected $_bLiveUpdates = true;
 
+    private array $aRemovingThreads = [];
+
     /**
      * Constructor
      * $sSystem - comments system name
@@ -542,6 +544,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         if(empty($mixedItem) || !is_array($mixedItem))
             return '';
 
+        if (!empty($mixedItem['cmt_deleted']))
+            return _t('_sys_cmts_deleted');
+
         return $this->_prepareTextForOutput($mixedItem['cmt_text'], (int)$mixedItem['cmt_id']);
     }
 
@@ -552,6 +557,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         if(empty($mixedItem) || !is_array($mixedItem))
             return '';
+
+        if (!empty($mixedItem['cmt_deleted']))
+            return _t('_sys_cmts_deleted');
 
         $sResult = bx_process_output(strip_tags($mixedItem['cmt_text']), BX_DATA_TEXT);
         if(mb_strlen($sResult) > $sMaxLength)
@@ -1321,7 +1329,11 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function isQuoteAllowed ($mixedCmt, $isPerformAction = false)
     {
-        return $this->_bPostQuote && $this->isReplyAllowed ($mixedCmt, $isPerformAction);
+        if (!$this->_bPostQuote)
+            return false;
+
+        $aCmt = is_array($mixedCmt) ? $mixedCmt : $this->getCommentRow($mixedCmt);
+        return $aCmt && empty($aCmt['cmt_deleted']) && $this->isReplyAllowed($aCmt, $isPerformAction);
     }
 
     public function msgErrQuoteAllowed ()
@@ -1331,7 +1343,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function isPinAllowed ($aCmt, $isPerformAction = false)
     {
-        if((int)$aCmt['cmt_parent_id'] != 0 || (int)$aCmt['cmt_pinned'] != 0)
+        if(!empty($aCmt['cmt_deleted']) || (int)$aCmt['cmt_parent_id'] != 0 || (int)$aCmt['cmt_pinned'] != 0)
             return false;
 
         if(isAdmin())
@@ -1363,6 +1375,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function isEditAllowed ($aCmt, $isPerformAction = false)
     {
+        if (!empty($aCmt['cmt_deleted']))
+            return false;
+
         if(isAdmin())
             return true;
 
@@ -1424,6 +1439,26 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
     public function isRemoveAllowedAll ($isPerformAction = false)
     {
         return $this->checkAction ('comments remove all', $isPerformAction);
+    }
+
+    public function isThreadRemovalAllowed()
+    {
+        return isAdmin() || $this->isRemoveAllowedAll();
+    }
+
+    public function canRemoveComment($aCmt)
+    {
+        return $this->isRemoveAllowed($aCmt) && (empty($aCmt['cmt_replies']) || $this->isThreadRemovalAllowed());
+    }
+
+    protected function supportsContentRemoval()
+    {
+        return true;
+    }
+
+    public function canRemoveContent($aCmt)
+    {
+        return $this->supportsContentRemoval() && !empty($aCmt['cmt_replies']) && empty($aCmt['cmt_deleted']) && $this->_getAuthorId() && $this->isRemoveAllowed($aCmt);
     }
 
     public function msgErrRemoveAllowed ()
@@ -1597,6 +1632,26 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
         echoJson($this->remove($iCmtId));
     }
+
+    public function actionRemoveContent()
+    {
+        if (!$this->isEnabled() || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' ||
+            ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
+            echoJson(['msg' => _t('_Access denied')]);
+            return;
+        }
+
+        $iCmtId = (int)($_POST['Cmt'] ?? 0);
+        $aResult = $this->removeContent($iCmtId);
+        if (!empty($aResult['id'])) {
+            $aRow = $this->getCommentRow($iCmtId);
+            if ($aRow) {
+                $aResult['placeholder'] = $this->getComment($aRow, [], ['dynamic_mode' => true]);
+                $aResult['reply_to'] = $this->getReplyToLink($aRow);
+            }
+        }
+        echoJson($aResult);
+    }
     
     /**
      * Take the link preview card off a comment and keep its links: each external link of the text gets
@@ -1617,59 +1672,40 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         return (bool)$this->_oQuery->updateComments(['cmt_text' => $sTextNew], ['cmt_id' => (int)$iCmtId]);
     }
 
+    private function removeReplies($iObjId, $iCmtId)
+    {
+        // Removed rows leave the result set. Always start at the first remaining reply.
+        $aParams = ['type' => 'parent_id', 'object_id' => $iObjId, 'parent_id' => $iCmtId, 'start' => 0, 'per_page' => 50];
+        do {
+            $aReplies = $this->_oQuery->getCommentsBy($aParams);
+            if (!is_array($aReplies))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            foreach ($aReplies as $aReply) {
+                $aResult = $this->remove($aReply['cmt_id']);
+                if (empty($aResult['id']))
+                    return $aResult ?: ['msg' => _t('_cmt_err_cannot_perform_action')];
+            }
+        } while (count($aReplies) === $aParams['per_page']);
+
+        return [];
+    }
+
     public function remove($iCmtId)
     {
-        $aCmt = $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iCmtId));
-        if(!$aCmt)
-            return array('msg' => _t('_No such comment'));
-        
-        $iObjId = $this->getId();
-        if(!$iObjId){
-            $this->setId($aCmt['cmt_object_id']);
-            $iObjId = $aCmt['cmt_object_id'];
-        }
-        $iObjAthrId = $this->getObjectAuthorId($iObjId);
-        $iObjAthrPrivacyView = $this->getObjectPrivacyView($iObjId);
+        return $this->removeCommentOrContent($iCmtId, false);
+    }
 
-        if($aCmt['cmt_replies'] > 0) {
-            if(!$this->isModerator())
-                return array('msg' => _t('_Can not delete comments with replies'));
+    public function removeContent($iCmtId)
+    {
+        return $this->removeCommentOrContent($iCmtId, true);
+    }
 
-            $aReplies = $this->_oQuery->getCommentsBy(array('type' => 'parent_id', 'parent_id' => $iCmtId));
-            foreach($aReplies as $aReply)
-                $this->remove($aReply['cmt_id']);
-        }
-
-        $iPerformerId = $this->_getAuthorId();
-        if(!$this->isRemoveAllowed($aCmt))
-            return array('msg' => $aCmt['cmt_author_id'] == $iPerformerId ? strip_tags($this->msgErrRemoveAllowed()) : _t('_Access denied'));
-
+    private function notifyCommentRemoval($aCmt, $iPerformerId)
+    {
+        $iObjId = (int)$aCmt['cmt_object_id'];
+        $iCmtId = (int)$aCmt['cmt_id'];
         $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
-        if(!$this->_oQuery->removeComment($iObjId, $iCmtId, $iCmtPrntId)) 
-            return array('msg' => _t('_cmt_err_cannot_perform_action'));
-
-        $this->_triggerComment();
-
-        $oStorage = BxDolStorage::getObjectInstance($this->getStorageObjectName());
-
-        $aImages = $this->_oQuery->getFiles($this->_aSystem['system_id'], $iCmtId);
-        foreach($aImages as $aImage)
-            $oStorage->deleteFile($aImage['image_id']);
-
-        $this->_oQuery->deleteImages($this->_aSystem['system_id'], $iCmtId);
-
-        $this->isRemoveAllowed($aCmt, true);
-
-        $this->deleteVotes($iCmtId);
-
-        $this->deleteReactions($iCmtId);
-
-        $this->deleteScores($iCmtId);
-
-        $this->deleteReports($iCmtId);
-
-        $this->deleteMetaInfo($iCmtId);
-
         $aAuditParams = $this->_prepareAuditParams($iCmtId, array('comment_author_id' => $aCmt['cmt_author_id'], 'comment_text' => $aCmt['cmt_text']));
         bx_audit($iObjId, $this->_aSystem['module'], '_sys_audit_action_delete_comment', $aAuditParams);
 
@@ -1696,7 +1732,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
          * @hook @ref hook-bx_dol_comment-commentRemoved
          */
         $this->_callAlert($this->_sSystem, 'commentRemoved', $iObjId, $iPerformerId, $aAlertParams);
-        
+
         /**
          * @hooks
          * @hookdef hook-comment-deleted 'comment', 'deleted' - hook after a comment was removed
@@ -1735,7 +1771,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
                  * @hook @ref hook-bx_dol_comment-replyRemoved
                  */
                 $this->_callAlert($this->_sSystem, 'replyRemoved', $iCmtPrntId, $iPerformerId, $aAlertParamsReply);
-                
+
                 /**
                  * @hooks
                  * @hookdef hook-reply-deleted 'reply', 'deleted' - hook after a reply was removed
@@ -1746,6 +1782,91 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
                 $this->_callAlert('reply', 'deleted', $iCmtId, $iPerformerId, $aAlertParamsReply);
             }
         }
+    }
+
+    private function removeCommentOrContent($iCmtId, $bKeepReplies)
+    {
+        if ($bKeepReplies && (!$this->supportsContentRemoval() || !$this->getId() || !$this->_getAuthorId() || $this->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED))
+            return ['msg' => _t('_Access denied')];
+
+        $aCmt = $bKeepReplies ? $this->getCommentRow($iCmtId) : $this->_oQuery->getCommentById($iCmtId);
+        $iObjId = (int)$this->getId();
+        if (!$aCmt || ($iObjId && $iObjId !== (int)$aCmt['cmt_object_id']))
+            return array('msg' => _t('_No such comment'));
+
+        if (!$iObjId) {
+            $iObjId = (int)$aCmt['cmt_object_id'];
+            $this->setId($iObjId);
+        }
+
+        $iPerformerId = $this->_getAuthorId();
+        if (!$this->isRemoveAllowed($aCmt))
+            return array('msg' => $aCmt['cmt_author_id'] == $iPerformerId ? strip_tags($this->msgErrRemoveAllowed()) : _t('_Access denied'));
+
+        if ($bKeepReplies && !empty($aCmt['cmt_deleted']))
+            return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+        if (!$bKeepReplies && $aCmt['cmt_replies'] > 0) {
+            if (!$this->isThreadRemovalAllowed())
+                return array('msg' => _t('_Can not delete comments with replies'));
+
+            if (isset($this->aRemovingThreads[$iCmtId]))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            $this->aRemovingThreads[$iCmtId] = true;
+            try {
+                $aError = $this->removeReplies($iObjId, $iCmtId);
+                if ($aError)
+                    return $aError;
+            } finally {
+                unset($this->aRemovingThreads[$iCmtId]);
+            }
+        }
+
+        $iObjAthrId = $this->getObjectAuthorId($iObjId);
+        $iObjAthrPrivacyView = $this->getObjectPrivacyView($iObjId);
+
+        $iCmtPrntId = (int)$aCmt['cmt_parent_id'];
+        if ($bKeepReplies) {
+            if (!$this->_oQuery->removeCommentContent($iObjId, $iCmtId, $aCmt['cmt_author_id']))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            // The replies still need the comment ID, so deleteUniqueIds() will not clear this attribution.
+            BxDolAgentMark::remove($this->_aSystem['table'], $iCmtId);
+        } else {
+            if (!$this->_oQuery->removeComment($iObjId, $iCmtId, $iCmtPrntId))
+                return ['msg' => _t('_cmt_err_cannot_perform_action')];
+
+            $this->_triggerComment();
+        }
+
+        $oStorage = BxDolStorage::getObjectInstance($this->getStorageObjectName());
+
+        $aImages = $this->_oQuery->getFiles($this->_aSystem['system_id'], $iCmtId);
+        foreach($aImages as $aImage)
+            $oStorage->deleteFile($aImage['image_id']);
+
+        $this->_oQuery->deleteImages($this->_aSystem['system_id'], $iCmtId);
+
+        $this->isRemoveAllowed($aCmt, true);
+
+        $this->deleteVotes($iCmtId);
+
+        $this->deleteReactions($iCmtId);
+
+        $this->deleteScores($iCmtId);
+
+        $this->deleteReports($iCmtId);
+
+        $this->deleteMetaInfo($iCmtId);
+
+        // Clearing the content already notified subscribers and adjusted reputation.
+        if (empty($aCmt['cmt_deleted']))
+            $this->notifyCommentRemoval($aCmt, $iPerformerId);
+
+        // Preserve the ID referenced by the replies, and never tell clients to remove the thread.
+        if ($bKeepReplies)
+            return ['id' => $iCmtId, 'content_deleted' => true];
 
         $this->deleteUniqueIds($iCmtId);
 
@@ -2085,7 +2206,10 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function serviceGetInfo ($iContentId, $bSearchableFieldsOnly = true)
     {
-        $aComment = $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iContentId));
+        $aComment = $this->_oQuery->getCommentById($iContentId);
+        if (!$aComment)
+            return [];
+
         $this->init($aComment['cmt_object_id']);
 
         return BxDolContentInfo::formatFields($aComment);
@@ -2102,7 +2226,7 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
     public function serviceGetSearchResultUnit ($iContentId, $sUnitTemplate = '')
     {
-        $aComment = $this->_oQuery->getCommentsBy(array('type' => 'id', 'id' => $iContentId));
+        $aComment = $this->_oQuery->getCommentById($iContentId);
         if(empty($aComment) || !is_array($aComment))
             return '';
 
@@ -2780,14 +2904,24 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         }
     }
 
+    public static function getDeletedAuthorData()
+    {
+        return ['id' => 0, 'display_name' => _t('_sys_cmts_deleted'), 'url' => false, 'url_avatar' => false];
+    }
+
     public function getDataAPI($aData, $aParams = [])
     {
         $iAuthorId = (int)($aData['cmt_author_id'] ?? 0);
+        $bDeleted = !empty($aData['cmt_deleted']);
+        $aData['cmt_deleted'] = $bDeleted;
+        if ($bDeleted)
+            $aData['cmt_text'] = _t('_sys_cmts_deleted');
+
         $aDataApi = array_merge($aData, [
             'cmt_url' => bx_api_get_relative_url($this->getItemUrlApi($aData['cmt_id'])),
-            'author_data' => BxDolProfile::getData($iAuthorId),
-            'author_badges' => BxDolProfile::getInstanceMagic($iAuthorId)->getBadges(),
-            'agent' => BxDolAgentMark::get($this->_aSystem['table'], (int)($aData['cmt_id'] ?? 0))
+            'author_data' => $bDeleted ? $this->getDeletedAuthorData() : BxDolProfile::getData($iAuthorId),
+            'author_badges' => $bDeleted ? [] : BxDolProfile::getInstanceMagic($iAuthorId)->getBadges(),
+            'agent' => $bDeleted ? null : BxDolAgentMark::get($this->_aSystem['table'], (int)($aData['cmt_id'] ?? 0))
         ]);
 
         $sModule = $this->_aSystem['module'];
