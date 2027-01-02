@@ -2804,7 +2804,6 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             ];
         }
 
-        $sOriginalTitle = $aData[$CNF['FIELD_TITLE']];
         if ($bAllowedView) {
             $aData = BxDolContentTranslation::display($this, $aData);
         }
@@ -2841,9 +2840,7 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
                 $bIncludeConnLists = false;
             }
             $iProfileId = $oProfile->id();
-            if ($sOriginalTitle === $aData[$CNF['FIELD_TITLE']]) {
-                $aResult['title'] = $oProfile->getDisplayName();
-            }
+            $aResult['title'] = $oProfile->getDisplayName();
             if(($oConnection = BxDolConnection::getObjectInstance('sys_profiles_friends')) !== false && isset($CNF['URI_VIEW_FRIENDS'])) {
                 $aResult['friends_count'] = $oConnection->getConnectedContentCount($iProfileId, true);
                 if($bIncludeConnLists)

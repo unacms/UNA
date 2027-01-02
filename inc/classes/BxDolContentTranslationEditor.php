@@ -57,7 +57,7 @@ class BxDolContentTranslationEditor
                 'pass' => $aInput['db']['pass'],
                 'input' => array_intersect_key($aInput, array_flip(['type', 'caption', 'html']))
             ];
-            if (($aInput['checker']['func'] ?? '') === 'Length') {
+            if (strcasecmp($aInput['checker']['func'] ?? '', 'Length') === 0) {
                 $aFields[$sField]['input']['checker'] = $aInput['checker'];
                 $aFields[$sField]['input']['checker']['params']['min'] = 0;
             }
@@ -131,6 +131,31 @@ class BxDolContentTranslationEditor
             $iOffset = count($oForm->aInputs);
         }
         $oForm->aInputs = array_slice($oForm->aInputs, 0, $iOffset, true) + $aInputs + array_slice($oForm->aInputs, $iOffset, null, true);
+    }
+
+    public function revealErrors($oForm)
+    {
+        foreach ($this->aInputs as $sName => [$iLanguage]) {
+            if (!empty($oForm->aInputs[$sName]['error'])) {
+                $oForm->aInputs['content_translation_' . $iLanguage . '_begin']['collapsed'] = false;
+            }
+        }
+    }
+
+    public function prepareApiInputs(&$aInputs)
+    {
+        foreach ($this->aNames as $sName) {
+            if (!isset($aInputs[$sName])) {
+                continue;
+            }
+
+            // The apps render plain text and interpret a checker as a required field.
+            // Keep validation on the server and only change the outgoing copy.
+            if (isset($aInputs[$sName]['caption'])) {
+                $aInputs[$sName]['caption'] = htmlspecialchars_decode($aInputs[$sName]['caption'], ENT_COMPAT);
+            }
+            unset($aInputs[$sName]['checker']);
+        }
     }
 
     public function save($oForm, $iId, $mixedResult)

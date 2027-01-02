@@ -458,11 +458,19 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
         }
 
         if ($this->_iContentId && !empty($CNF['TRANSLATABLE_FIELDS']) && $this->_isModeEdit()) {
+            // Field privacy needs the same author as the parent checker before building the edit display.
+            if (isset($aValues[$this->_sAuthorKey])) {
+                $this->_iAuthorId = (int)$aValues[$this->_sAuthorKey];
+            }
             $this->oTranslationEditor = new BxDolContentTranslationEditor($this->_oModule, $this->_iContentId);
             $this->oTranslationEditor->addInputs($this);
         }
 
         parent::initChecker ($aValues, $aSpecificValues);
+
+        if ($this->oTranslationEditor) {
+            $this->oTranslationEditor->revealErrors($this);
+        }
 
         $this->_processContextBeforeAdd();
 
@@ -470,6 +478,15 @@ class BxBaseModGeneralFormEntry extends BxTemplFormView
             $this->_validatePrivacyField($sField, $sObject, $aValues);
     }
     
+    public function getCodeAPI()
+    {
+        $aForm = parent::getCodeAPI();
+        if ($this->oTranslationEditor && !empty($aForm['inputs'])) {
+            $this->oTranslationEditor->prepareApiInputs($aForm['inputs']);
+        }
+        return $aForm;
+    }
+
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

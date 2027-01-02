@@ -20,6 +20,16 @@ class BxGroupsModule extends BxBaseModGroupsModule
 
         $this->_aSearchableNamesExcept[] = $this->_oConfig->CNF['FIELD_JOIN_CONFIRMATION'];
     }
+
+    public function getProfileName($aContentInfo)
+    {
+        $aDisplay = BxDolContentTranslation::display($this, $aContentInfo, 'FIELD_TITLE');
+        if ($aDisplay !== $aContentInfo && $this->checkAllowedView($aContentInfo) === CHECK_ACTION_RESULT_ALLOWED) {
+            return parent::getProfileName($aDisplay);
+        }
+
+        return parent::getProfileName($aContentInfo);
+    }
 }
 
 /** @} */

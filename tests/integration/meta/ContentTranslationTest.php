@@ -140,7 +140,10 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
         $this->assertSame(['text'], array_column($aRows, 'field'));
         $this->assertSame(bx_process_input($sSource, BX_DATA_HTML), $aRows[0]['translation']);
         $this->assertSame((int)bx_get_logged_profile_id(), (int)$this->row()['author']);
-        $this->assertFalse($this->form([$this->sPrefix . 'title' => str_repeat('é', 161)])->isValid());
+        $oInvalid = $this->form([$this->sPrefix . 'title' => str_repeat('é', 161)]);
+        $this->assertFalse($oInvalid->isValid());
+        $this->assertNotEmpty($oInvalid->aInputs[$this->sPrefix . 'title']['error']);
+        $this->assertFalse($oInvalid->aInputs[$this->sPrefix . 'begin']['collapsed']);
         $oForm = $this->form();
         unset($oForm->aInputs['text']);
         $oForm->initChecker($this->row());
@@ -155,7 +158,7 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
     public function testGuestPrivatePlaceholderDoesNotContainTranslation(): void
     {
         $this->edit([$this->sPrefix . 'title' => 'Private translation']);
-        BxDolDb::getInstance()->query("UPDATE `bx_posts_posts` SET `allow_view_to` = 1 WHERE `id` = :id", ['id' => $this->iId]);
+        BxDolDb::getInstance()->query("UPDATE `bx_posts_posts` SET `allow_view_to` = 4 WHERE `id` = :id", ['id' => $this->iId]);
         $this->bxBecomeGuest();
         $aResult = $this->oModule->decodeDataAPI($this->row());
         $this->assertSame('sys_private', $aResult['module']);
@@ -209,7 +212,25 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
             $this->assertStringContainsString('name="' . $sPrefix . 'title"', $sHtml);
             $this->assertStringContainsString('name="' . $sPrefix . 'text"', $sHtml);
         }
-        $this->assertStringContainsString($this->sPrefix . 'title', json_encode($this->form()->getCodeAPI()));
+        $oForm->aInputs['title']['checker']['func'] = 'length';
+        $oForm->initChecker($this->row());
+        $sName = $this->sPrefix . 'title';
+        $this->assertSame(0, $oForm->aInputs[$sName]['checker']['params']['min']);
+        $aApi = $oForm->getCodeAPI()['inputs'];
+        $this->assertArrayHasKey($sName, $aApi);
+        $this->assertArrayNotHasKey('checker', $aApi[$sName]);
+        $this->assertNotEmpty($oForm->aInputs[$sName]['checker']);
+        $this->assertNotEmpty($aApi['title']['checker']);
+    }
+
+    public function testApiTagCaptionUsesPlainTextAndHtmlRemainsEscaped(): void
+    {
+        BxDolDb::getInstance()->query("INSERT INTO `bx_posts_meta_keywords` SET `object_id` = :id, `keyword` = 'r&d'", ['id' => $this->iId]);
+        $sName = $this->sPrefix . BxDolContentTranslation::tagField('r&d');
+        $oForm = $this->form();
+        $this->assertStringContainsString('r&amp;d', $oForm->aInputs[$sName]['caption']);
+        $this->assertStringContainsString('r&d', $oForm->getCodeAPI()['inputs'][$sName]['caption']);
+        $this->assertStringContainsString('r&amp;d', $oForm->aInputs[$sName]['caption']);
     }
 
     public static function otherModules(): array
@@ -218,7 +239,7 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
             'Albums' => ['bx_albums', ['thumb' => 0, 'labels' => '', 'location' => '']],
             'Discussions' => ['bx_forum', ['thumb' => 0, 'thumb_data' => '', 'cat' => 1, 'multicat' => '', 'text_comments' => '',
                 'lr_timestamp' => 0, 'lr_profile_id' => 0, 'lr_comment_id' => 0, 'labels' => '']],
-            'Groups' => ['bx_groups', ['picture' => 0, 'cover' => 0, 'cover_data' => '', 'group_cat' => 1,
+            'Groups' => ['bx_groups', ['allow_view_to' => BX_DOL_PG_MEMBERS, 'picture' => 0, 'cover' => 0, 'cover_data' => '', 'group_cat' => 1,
                 'labels' => '', 'location' => '', 'stg_tabs' => '']]
         ];
     }
@@ -263,6 +284,15 @@ class ContentTranslationTest extends BxDolIntegrationTestCase
             $this->assertSame('Nuevo título', $oModule->_oTemplate->getTitle($aRow, false));
             $this->assertSame('Descripción', $oModule->_oTemplate->getText($aRow, false));
             $this->assertSame('Nuevo título', $oModule->decodeDataAPI($aRow, ['extended' => true])['title']);
+            if ($sModule === 'bx_groups') {
+                $this->assertSame('Nuevo título', BxDolProfile::getInstance($iProfile)->getDisplayName());
+                $aPost = $oModule->serviceGetTimelinePost(['object_id' => $iId, 'owner_id' => bx_get_logged_profile_id()]);
+                $this->assertSame('Nuevo título', $aPost['content']['title']);
+                $this->bxBecomeGuest();
+                $aPrivate = $oModule->_oDb->getContentInfoById($iId, true);
+                $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedView($aPrivate));
+                $this->assertSame('Fixture title', $oModule->getProfileName($aPrivate));
+            }
             $this->assertSame('Fixture title', $oModule->_oDb->getContentInfoById($iId, true)[$sTitle]);
         } finally {
             BxDolForm::unSetObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_EDIT']);
