@@ -1933,7 +1933,7 @@ class BxBaseModGroupsModule extends BxBaseModProfileModule
         $a['content']['url'] = $oGroupProfile->getUrl();
         $a['content']['title'] = $oGroupProfile->getDisplayName();
         
-        $oConnection = BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']);
+        $oConnection = !empty($CNF['OBJECT_CONNECTIONS']) ? BxDolConnection::getObjectInstance($CNF['OBJECT_CONNECTIONS']) : false;
         $a['content']['context_card'] = true;
         if($oConnection) {
             $iMembers = $oConnection->getConnectedInitiatorsCount($oGroupProfile->id(), true);
