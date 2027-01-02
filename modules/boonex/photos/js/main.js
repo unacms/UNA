@@ -20,7 +20,26 @@ function BxPhotosMain(oOptions) {
     this._oRequestParams = oOptions.oRequestParams == undefined ? {} : oOptions.oRequestParams;
 }
 
+// Search can combine categories, keywords and custom filters. Navigate the
+// cards actually shown in this results block, in the order they were rendered.
+BxPhotosMain.prototype.viewSearchEntry = function(oLink, iId) {
+    var oResults = oLink.closest('.bx-search-result-block');
+    if (!oResults)
+        return true;
+
+    this._aSearchIds = Array.from(oResults.querySelectorAll('[data-bx-photo-id]'), function(oCard) {
+        return Number(oCard.dataset.bxPhotoId);
+    });
+    return this.viewEntry(iId, 'search');
+};
+
 BxPhotosMain.prototype.viewEntry = function(iId, sMode, oParams) {
+    if (sMode === 'search' && this._aSearchIds) {
+        var iIndex = this._aSearchIds.indexOf(iId);
+        if (iIndex >= 0)
+            oParams = {previous: this._aSearchIds[iIndex - 1] || 0, next: this._aSearchIds[iIndex + 1] || 0};
+    }
+
 	var oData = $.extend({}, this._getDefaultData(), {id: iId, mode: sMode}, (oParams != undefined ? oParams : {}));
 
 	$(".bx-popup-full-screen.bx-popup-applied:visible").dolPopupHide();

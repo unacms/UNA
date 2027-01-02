@@ -140,6 +140,17 @@ class BxPhotosSearchResult extends BxBaseModTextSearchResult
         $this->addCustomConditions($CNF, $oProfileAuthor, $sMode, $aParams);
     }
 
+    public function addCustomParts()
+    {
+        $sParts = parent::addCustomParts();
+        if ($this->_sMode !== '' || $this->_bLiveSearch || $this->_bIsApi)
+            return $sParts;
+
+        $this->setUnitParams(['context' => 'search']);
+        $this->oModule->_oTemplate->addJs(['main.js']);
+        return $sParts . $this->oModule->_oTemplate->getJsCode('main');
+    }
+
     function getSearchData ()
     {
         $aResult = parent::getSearchData();

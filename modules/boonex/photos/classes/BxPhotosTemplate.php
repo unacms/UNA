@@ -71,7 +71,15 @@ class BxPhotosTemplate extends BxBaseModTextTemplate
         $sParams = '';
         $iIdPrw = $iIdNxt = 0;
         $bIdPrw = $bIdNxt = false;
-        if(!empty($sMode)) {
+        if ($sMode === 'search') {
+            // Only navigation hints from the rendered list. Every photo opens
+            // through the normal entry page and its own visibility checks.
+            $iIdPrw = (int)bx_get('previous');
+            $iIdNxt = (int)bx_get('next');
+            $bIdPrw = $iIdPrw > 0;
+            $bIdNxt = $iIdNxt > 0;
+            $sParams = '{}';
+        } elseif (!empty($sMode)) {
             bx_import('SearchResult', $this->_oModule->_aModule);
             $sSearch = $this->_oConfig->getClassPrefix() . 'SearchResult';
             $oSearch = new $sSearch($sMode);
@@ -170,7 +178,17 @@ class BxPhotosTemplate extends BxBaseModTextTemplate
             $aData[$CNF['FIELD_TITLE']] = _t('_sys_txt_no_title');
 
         $aResult = parent::getUnit($aData, $aParams);
-        $aResult['bx_if:thumb']['content']['content_onclick'] = !empty($sMode) ? $this->_oConfig->getJsObject('main') . ".viewEntry(" . $aData[$CNF['FIELD_ID']] . ", '" . $sMode . "', " . bx_html_attribute(json_encode($aParams)) . "); return false;" : "";
+        $iId = (int)$aData[$CNF['FIELD_ID']];
+        $sObject = $this->_oConfig->getJsObject('main');
+        $sOnclick = '';
+        if ($sMode === 'search')
+            $sOnclick = "return " . $sObject . ".viewSearchEntry(this, " . $iId . ");";
+        elseif ($sMode !== '')
+            $sOnclick = "return " . $sObject . ".viewEntry(" . $iId . ", " . bx_html_attribute(json_encode($sMode)) . ", " . bx_html_attribute(json_encode($aParams)) . ");";
+
+        $aResult['photo_id'] = $iId;
+        $aResult['content_onclick'] = $sOnclick;
+        $aResult['bx_if:thumb']['content']['content_onclick'] = $sOnclick;
 
         return $aResult;
     }
