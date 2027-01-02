@@ -1630,6 +1630,7 @@
 	<string name="_adm_nav_btn_items_done"><![CDATA[Done]]></string>
 	<string name="_adm_nav_btn_items_edit"><![CDATA[Edit item]]></string>
 	<string name="_adm_nav_btn_items_gl_create"><![CDATA[Add new item]]></string>
+	<string name="_adm_nav_btn_items_gl_divider"><![CDATA[Add divider]]></string>
 	<string name="_adm_nav_btn_items_gl_import"><![CDATA[Import items]]></string>
 	<string name="_adm_nav_btn_items_gl_visible"><![CDATA[Visible for]]></string>
 	<string name="_adm_nav_btn_items_import"><![CDATA[Import item]]></string>
@@ -1699,6 +1700,7 @@
     <string name="_adm_nav_txt_items_persistent"><![CDATA[Persistant]]></string>
     
 	<string name="_adm_nav_txt_items_create_popup"><![CDATA[Add New Item]]></string>
+	<string name="_adm_nav_txt_items_divider"><![CDATA[Divider]]></string>
 	<string name="_adm_nav_txt_items_edit_popup"><![CDATA[Edit {0} Item]]></string>
 	<string name="_adm_nav_txt_items_gl_icon"><![CDATA[Icon]]></string>
 	<string name="_adm_nav_txt_items_gl_link"><![CDATA[URL]]></string>

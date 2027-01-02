@@ -1610,6 +1610,7 @@
 	<string name="_adm_nav_btn_items_done"><![CDATA[Выполнено]]></string>
 	<string name="_adm_nav_btn_items_edit"><![CDATA[Редактировать элемент]]></string>
 	<string name="_adm_nav_btn_items_gl_create"><![CDATA[Добавить новый элемент]]></string>
+	<string name="_adm_nav_btn_items_gl_divider"><![CDATA[Добавить разделитель]]></string>
 	<string name="_adm_nav_btn_items_gl_import"><![CDATA[Импортировать элементы]]></string>
 	<string name="_adm_nav_btn_items_gl_visible"><![CDATA[Видимо для]]></string>
 	<string name="_adm_nav_btn_items_import"><![CDATA[Импортировать элемент]]></string>
@@ -1678,6 +1679,7 @@
         <string name="_adm_nav_txt_items_collapsed"><![CDATA[Свёрнуто]]></string>
     <string name="_adm_nav_txt_items_persistent"><![CDATA[Показывать постоянно]]></string>
 	<string name="_adm_nav_txt_items_create_popup"><![CDATA[Добавить новый элемент]]></string>
+	<string name="_adm_nav_txt_items_divider"><![CDATA[Разделитель]]></string>
 	<string name="_adm_nav_txt_items_edit_popup"><![CDATA[Редактировать {0} элемент]]></string>
 	<string name="_adm_nav_txt_items_gl_icon"><![CDATA[Иконка]]></string>
 	<string name="_adm_nav_txt_items_gl_link"><![CDATA[URL]]></string>

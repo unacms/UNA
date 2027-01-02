@@ -39,6 +39,30 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         echoJson(array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false))));
     }
 
+    public function performActionAddDivider()
+    {
+        if (!$this->supportsDividers()) {
+            echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+            return;
+        }
+
+        $iId = $this->oDb->addItem([
+            'set_name' => $this->sSet, 'module' => BX_DOL_STUDIO_MODULE_CUSTOM,
+            'name' => 'divider-' . bin2hex(random_bytes(8)), 'is_divider' => 1,
+            'title_system' => '', 'title' => '_adm_nav_txt_items_divider',
+            'link' => '', 'onclick' => '', 'target' => '', 'icon' => '', 'addon' => '',
+            'markers' => '', 'submenu_object' => '', 'visibility_custom' => '', 'config_api' => '',
+            'copyable' => 0, 'editable' => 0, 'order' => $this->oDb->getItemOrderMax($this->sSet) + 1,
+        ]);
+        if (!$iId) {
+            echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+            return;
+        }
+
+        $this->onMenuItemsChanged();
+        echoJson(['grid' => $this->getCode(false), 'blink' => $iId]);
+    }
+
     public function performActionAdd()
     {
         $sAction = 'add';
@@ -47,6 +71,11 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
+            if (!$this->isMenuParent($oForm, (int)$oForm->getCleanValue('parent_id'))) {
+                echoJson(['msg' => _t('_adm_nav_err_items_create')]);
+                return;
+            }
+
             if(!empty($_FILES['icon_image']['tmp_name'])) {
                 $oStorage = BxDolStorage::getObjectInstance(BX_DOL_STORAGE_OBJ_IMAGES);
 
@@ -60,22 +89,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
                 BxDolForm::setSubmittedValue('icon', $mixedIcon, $oForm->aFormAttrs['method']);
             }
 
-            $oPermalinks = BxDolPermalinks::getInstance();
-
-            $sLink = $oForm->getCleanValue('link');
-            $sLink = $oPermalinks->unpermalink($sLink);
-            BxDolForm::setSubmittedValue('link', $sLink, $oForm->aFormAttrs['method']);
-
-            $sName = $oPermalinks->getPageNameFromLink($sLink);
-            if($sName == '') {
-                $sLanguage = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
-
-                $sName = BxDolForm::getSubmittedValue('title-' . $sLanguage, $oForm->aFormAttrs['method']);
-                if(empty($sName))
-                    $sName = BxDolForm::getSubmittedValue('title_system-' . $sLanguage, $oForm->aFormAttrs['method']);
-
-                $sName = uriGenerate($sName, 'sys_menu_items', 'name', ['empty' => 'item']);
-            }
+            $sName = $this->prepareItemName($oForm);
 
             bx_import('BxDolStudioUtils');
             $iId = (int)$oForm->insert(array('module' => BX_DOL_STUDIO_MODULE_CUSTOM, 'name' => $sName, 'active' => 1, 'order' => $this->oDb->getItemOrderMax($this->sSet) + 1));
@@ -104,7 +118,7 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $sAction = 'edit';
 
         $aItem = $this->_getItem('getItems');
-        if($aItem === false) {
+        if($aItem === false || !empty($aItem['is_divider'])) {
             echoJson(array());
             exit;
         }
@@ -113,6 +127,11 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         $oForm->initChecker();
 
         if($oForm->isSubmittedAndValid()) {
+            if (!$this->isMenuParent($oForm, (int)$oForm->getCleanValue('parent_id'))) {
+                echoJson(['msg' => _t('_adm_nav_err_items_edit')]);
+                return;
+            }
+
             $bIconImageCur = is_numeric($aItem['icon']) && (int)$aItem['icon'] != 0;
             $bIconImageNew = !empty($_FILES['icon_image']['tmp_name']);
 
@@ -433,8 +452,9 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellSwitcher ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(!$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow)) {
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
+        }
 
         return parent::_getCellSwitcher($mixedValue, $sKey, $aField, $aRow);
     }
@@ -526,8 +546,9 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
 
     protected function _getCellVisibleForLevels ($mixedValue, $sKey, $aField, $aRow)
     {
-        if(!$this->_isEditable($aRow))
+        if(empty($aRow['is_divider']) && !$this->_isEditable($aRow)) {
             return parent::_getCellDefault('', $sKey, $aField, $aRow);
+        }
 
         $mixedValue = $this->_oTemplate->parseLink('javascript:void(0)', BxDolStudioUtils::getVisibilityTitle($aRow['visible_for_levels']), array(
             'title' => _t('_adm_nav_txt_manage_visibility'),
@@ -544,6 +565,47 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
             $isDisabled = true;
 
         return  parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+    }
+
+    protected function _getActionAddDivider($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = [])
+    {
+        if (!$this->supportsDividers()) {
+            return '';
+        }
+
+        return parent::_getActionDefault($sType, $sKey, $a, false, $isDisabled, $aRow);
+    }
+
+    private function prepareItemName($oForm)
+    {
+        $oPermalinks = BxDolPermalinks::getInstance();
+
+        $sLink = $oForm->getCleanValue('link');
+        $sLink = $oPermalinks->unpermalink($sLink);
+        BxDolForm::setSubmittedValue('link', $sLink, $oForm->aFormAttrs['method']);
+
+        $sName = $oPermalinks->getPageNameFromLink($sLink);
+        if($sName == '') {
+            $sLanguage = BxDolStudioLanguagesUtils::getInstance()->getCurrentLangName(false);
+
+            $sName = BxDolForm::getSubmittedValue('title-' . $sLanguage, $oForm->aFormAttrs['method']);
+            if(empty($sName))
+                $sName = BxDolForm::getSubmittedValue('title_system-' . $sLanguage, $oForm->aFormAttrs['method']);
+
+            $sName = uriGenerate($sName, 'sys_menu_items', 'name', ['empty' => 'item']);
+        }
+
+        return $sName;
+    }
+
+    private function isMenuParent($oForm, $iParentId)
+    {
+        return isset($oForm->aInputs['parent_id']['values'][$iParentId]);
+    }
+
+    private function supportsDividers()
+    {
+        return $this->sSet !== '' && $this->oDb->supportsDividers($this->sSet);
     }
 
     protected function _getActionAdd ($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
@@ -948,8 +1010,12 @@ class BxBaseStudioNavigationItems extends BxDolStudioNavigationItems
         
         $aSetItems = array();
         $this->oDb->getItems(array('type' => 'by_set_name', 'value' => $this->sSet), $aSetItems, false);
-        foreach($aSetItems as $aSetItem)
+        foreach ($aSetItems as $aSetItem) {
+            if (!empty($aSetItem['is_divider'])) {
+                continue;
+            }
             $aForm['inputs']['parent_id']['values'][$aSetItem['id']] = _t(!empty($aSetItem['title_system']) ? $aSetItem['title_system'] : $aSetItem['title']);
+        }
 
         $aMenus = array();
         $this->oDb->getMenus(array('type' => 'all'), $aMenus, false);

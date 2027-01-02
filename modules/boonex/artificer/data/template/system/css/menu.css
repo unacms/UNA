@@ -2,6 +2,8 @@
 import url(../../../../../../../template/css/menu.css);
 --*/
 
+@import url(../../../../../../../template/css/menu_divider.css);
+
 ul.bx-menu-hor,
 ul.bx-menu-custom-hor,
 ul.bx-menu-notif,

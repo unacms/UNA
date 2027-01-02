@@ -2,6 +2,8 @@
    coloured links (blue-700, blue-400 in dark). Each has a :where(.dark) twin, which keeps the light rule's specificity so a
    template's own overrides still win in both schemes. */
 
+@import url(menu_divider.css);
+
 /* --------------- general */
 
 li.bx-mi-aux {}
@@ -457,7 +459,7 @@ ul.bx-menu-floating-blocks {
 .bx-menu-floating-blocks-big li,
 
 .bx-menu-floating-blocks-wide li,
-.bx-menu-floating-blocks li {
+.bx-menu-floating-blocks li:not(:where(.bx-menu-divider)) {
     display: inline-block;
     /* For IE 7 */
     zoom: 1;
@@ -684,7 +686,7 @@ ul.bx-menu-floating-blocks::before,
 ul.bx-menu-floating-blocks::after {
     display: none;
 }
-ul.bx-menu-floating-blocks li {
+ul.bx-menu-floating-blocks li:not(:where(.bx-menu-divider)) {
     width: auto;
     height: auto;
     min-height: 5rem;

@@ -49,6 +49,9 @@ class BxTemplMenuSidebarSite extends BxTemplMenu
             $aButtonsHiddenOn = $aButtonsHiddenOn === null ? $aHiddenOn : array_intersect($aButtonsHiddenOn, $aHiddenOn);
         }
 
+        if ($aItems) {
+            $aItems[0]['bx_if:divider_before']['condition'] = false;
+        }
         $aVars['bx_repeat:menu_items'] = $aItems;
         $aVars['bx_if:show_buttons'] = [
             'condition' => !empty($aButtons),
@@ -96,6 +99,9 @@ class BxTemplMenuSidebarSite extends BxTemplMenu
                 $oSubmenu->setHtmx(false);
 
             $aTmplVarsSubmenu['bx_repeat:submenu_items'] = $oSubmenu->getMenuItems();
+            if (is_array($aTmplVarsSubmenu['bx_repeat:submenu_items'])) {
+                $this->_prepareMenuDividers($aTmplVarsSubmenu['bx_repeat:submenu_items']);
+            }
         }
 
         $aResult['bx_if:show_arrow'] = [

@@ -4,6 +4,7 @@
     <bx_if:links>
         <ul class="bx-menu-hor bx-menu-footer-links max-w-full flex flex-wrap items-center justify-center gap-4">
             <bx_repeat:menu_links>
+                <bx_if:divider_before><li class="bx-menu-divider" role="presentation"><bx_include_auto:menu_divider_vertical.html /></li></bx_if:divider_before>
                 <li class="bx-menu-item bx-menu-item-__name__ __class_add__">
                     <bx_if:link>
                         <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__<bx_if:tooltip> data-bx-tooltip="__tooltip__" data-bx-tooltip-side="top"</bx_if:tooltip>>
@@ -24,6 +25,7 @@
     <bx_if:tools>
         <ul class="bx-menu-hor bx-menu-footer-tools max-w-full flex flex-wrap items-center justify-center gap-4">
             <bx_repeat:menu_tools>
+                <bx_if:divider_before><li class="bx-menu-divider" role="presentation"><bx_include_auto:menu_divider_vertical.html /></li></bx_if:divider_before>
                 <li class="bx-menu-item bx-menu-item-__name__ __class_add__">
                     <bx_if:link>
                         <a href="__link__" <bx_if:onclick>onclick="__onclick__"</bx_if:onclick>__attrs__<bx_if:tooltip> data-bx-tooltip="__tooltip__" data-bx-tooltip-side="top"</bx_if:tooltip>>

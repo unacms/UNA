@@ -495,6 +495,10 @@ class BxBaseMenu extends BxDolMenu
     protected function _getTemplateVars ()
     {
         $aMenuItems = $this->getMenuItems();
+        if (!$this->_bIsApi && !$this->_bInApiCall && is_array($aMenuItems)) {
+            $this->_prepareMenuDividers($aMenuItems);
+        }
+
         $sMenuItemSelected = _t($aMenuItems && $this->_aSelected && !empty($this->_aSelected['title']) ? $this->_aSelected['title'] : '_Contents');
 
         $bMoreAuto = $this->_isMoreAuto();
@@ -510,6 +514,17 @@ class BxBaseMenu extends BxDolMenu
             ],
             'js_code' => $bMoreAuto ? $this->_getJsCodeMoreAuto() : '',
         ];
+    }
+
+    // Custom menus can supply rows directly. The template compiler needs
+    // the condition even on a first row without a divider.
+    protected function _prepareMenuDividers(&$aItems)
+    {
+        foreach ($aItems as $i => $aItem) {
+            if (is_array($aItem) && !isset($aItem['bx_if:divider_before'])) {
+                $aItems[$i]['bx_if:divider_before'] = ['condition' => false, 'content' => [true]];
+            }
+        }
     }
 
     protected function _getJsCodeMoreAuto()
@@ -571,24 +586,51 @@ class BxBaseMenu extends BxDolMenu
         if (!isset($this->_aObject['menu_items']))
             $this->_aObject['menu_items'] = $this->getMenuItemsRaw ();
 
-        $aItems = array();
-        $bHasMoreAuto = false;
-        foreach ($this->_getMenuItemsShown($this->_aObject['menu_items']) as $aItem) {
-            $aItem = $this->_getMenuItem ($aItem);
-            if($aItem !== false) {
-                if (($aItem['name'] ?? '') == BX_DEF_MENU_ITEM_MORE_AUTO)
-                    $bHasMoreAuto = true;
-                $aItems[] = $aItem;
-            }
-        }
-
-        if (!$bHasMoreAuto && !empty($aItems) && $this->_isSubmenuMoreAuto()) {
+        $aItems = $this->_getMenuRows($this->_getMenuItemsShown($this->_aObject['menu_items']));
+        if ($aItems && $this->_isSubmenuMoreAuto() && !in_array(BX_DEF_MENU_ITEM_MORE_AUTO, array_column($aItems, 'name'), true)) {
             $aMoreItem = $this->_getMenuItem($this->_getMoreAutoItem());
             if ($aMoreItem !== false)
                 $aItems[] = $aMoreItem;
         }
 
         return $aItems;
+    }
+
+    /**
+     * Attach a divider to the next visible row. Never give it a link, a
+     * selectable index, a slot in More, or a place in the apps' action list.
+     */
+    protected function _getMenuRows($aRows)
+    {
+        $aItems = [];
+        $bDivider = false;
+        foreach ($aRows as $aRow) {
+            if (!empty($aRow['is_divider'])) {
+                if ($this->_shouldShowDivider($aRow, $aItems)) {
+                    $bDivider = true;
+                }
+                continue;
+            }
+
+            $aItem = $this->_getMenuItem($aRow);
+            if ($aItem === false) {
+                continue;
+            }
+
+            if ($bDivider && is_array($aItem) && ($aRow['name'] ?? '') !== BX_DEF_MENU_ITEM_MORE_AUTO) {
+                $aItem['bx_if:divider_before'] = ['condition' => true, 'content' => [true]];
+            }
+            $bDivider = false;
+            $aItems[] = $aItem;
+        }
+
+        return $aItems;
+    }
+
+    protected function _shouldShowDivider($aRow, $aItems)
+    {
+        return $aItems && !$this->_bIsApi && !$this->_bInApiCall
+            && $this->_isActive($aRow) && $this->_isVisible($aRow);
     }
 
     /**
@@ -660,6 +702,10 @@ class BxBaseMenu extends BxDolMenu
         if (!isset($this->_aObject['menu_items']))
             $this->_aObject['menu_items'] = $this->getMenuItemsRaw ();
 
+        if (!empty($this->_aObject['menu_items'][$sName]['is_divider'])) {
+            return false;
+        }
+
         if(!empty($sName))
             return $this->_getMenuItem($this->_aObject['menu_items'][$sName]);
     }
@@ -675,8 +721,9 @@ class BxBaseMenu extends BxDolMenu
 
         $aNames = [];
         foreach ($this->_aObject['menu_items'] as $a)
-            if ($this->_isActive($a) && $this->_isVisible($a))
+            if (empty($a['is_divider']) && $this->_isActive($a) && $this->_isVisible($a)) {
                 $aNames[] = $a['name'];
+            }
 
         return $aNames;
     }
@@ -737,7 +784,7 @@ class BxBaseMenu extends BxDolMenu
         }
 
         foreach ($aItems as $a) {
-            if (!is_array($a) || !isset($a['name'])) {
+            if (!is_array($a) || !isset($a['name']) || !empty($a['is_divider'])) {
                 continue;
             }
 
@@ -977,12 +1024,8 @@ class BxBaseMenu extends BxDolMenu
             else if(isset($a['collapsed']) && $a['collapsed'])
                 $a['class_add'] .= ' ' . $sClassCollpsed;
 
-            $aSubitems = array();
-            foreach($a['subitems'] as $aSubitem) {
-                $aSubitem = $this->_getMenuItem($aSubitem);
-                if($aSubitem !== false)
-                    $aSubitems[] = $aSubitem;
-            }
+            $aSubitems = $this->_getMenuRows($a['subitems']);
+            $this->_prepareMenuDividers($aSubitems);
 
             if(!$bOnClick)
                 $a['bx_if:onclick'] = [
@@ -1067,12 +1110,7 @@ class BxBaseMenu extends BxDolMenu
         }
 
         if($this->isMultilevel() && !empty($a['subitems'])) {
-            $aSubitems = [];
-            foreach($a['subitems'] as $aSubitem) {
-                $aSubitem = $this->_getMenuItem($aSubitem);
-                if($aSubitem !== false)
-                    $aSubitems[] = $aSubitem;
-            }
+            $aSubitems = $this->_getMenuRows($a['subitems']);
 
             $aResult['subitems'] = $aSubitems;
         }
