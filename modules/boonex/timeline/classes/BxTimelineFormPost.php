@@ -175,8 +175,16 @@ class BxTimelineFormPost extends BxBaseModGeneralFormEntry
             if(!$bValueId && !$this->isSubmitted())
                 $this->_oModule->deleteLinksUnused($iUserId);
 
-            $this->aInputs[$CNF['FIELD_LINK']]['content'] = $this->_oModule->_oTemplate->getAttachLinkField($iUserId, $iValueId);
+            $this->aInputs[$CNF['FIELD_LINK']]['content'] = $this->_oModule->_oTemplate->getAttachLinkField($iUserId, $iValueId, $this->isPreviewRemoved());
         }
+    }
+
+    public function isPreviewRemoved(): bool
+    {
+        return isset($this->aInputs[$this->_oModule->_oConfig->CNF['FIELD_LINK']])
+            && $this->aFormAttrs['method'] === BX_DOL_FORM_METHOD_POST
+            && $this->isSubmitted()
+            && self::getSubmittedValue('preview_removed', BX_DOL_FORM_METHOD_POST) === '1';
     }
 
     public function insert($aValsToAdd = array(), $isIgnore = false)

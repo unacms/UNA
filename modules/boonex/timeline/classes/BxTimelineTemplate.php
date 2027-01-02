@@ -2118,7 +2118,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         ));
     }
 
-    public function getAttachLinkField($iUserId, $iEventId = 0)
+    public function getAttachLinkField($iUserId, $iEventId = 0, $bPreviewRemoved = false)
     {
         $sStylePrefix = $this->_oConfig->getPrefix('style');
 
@@ -2132,6 +2132,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             $sLinks .= $this->getAttachLinkItem($iUserId, $aLink);
 
         return $this->parseHtmlByName('attach_link_form_field.html', array(
+            'preview_removed' => $bPreviewRemoved ? 1 : 0,
             'html_id' => $this->_oConfig->getHtmlIds('post', 'attach_link_form_field') . $iEventId,
             'style_prefix' => $sStylePrefix,
             'links' => $sLinks
@@ -2664,9 +2665,11 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                     if(($oEmbed = BxDolEmbed::getObjectInstance('sys_system')) !== false)
                         $aCnt[$sKe] = $oEmbed->getLinkHTML(current($aCnt[$sKl])['url']);
                 }
-                else if(($sKt = 'text') && !empty($aCnt[$sKt]))
-                    $aCnt[$sKe] = bx_linkify_embeded($aCnt[$sKt]);
+                // Never rebuild a dismissed card from the body. Explicit attachments still take priority.
+                else if(empty($aCnt['preview_removed']) && !empty($aCnt['text']))
+                    $aCnt[$sKe] = bx_linkify_embeded($aCnt['text']);
             }
+            unset($aCnt['preview_removed']);
         }
 
         //--- Menu: Actions

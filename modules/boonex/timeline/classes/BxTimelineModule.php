@@ -4250,7 +4250,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             $bText = !empty($sText);
 
             if($bText)
-            	$aContent['text'] = $sText;
+                $aContent['text'] = $sText;
+            if($oForm instanceof BxTimelineFormPost && $oForm->isPreviewRemoved())
+                $aContent['preview_removed'] = true;
 
             //--- Process Context and Privacy ---//
             $iOwnerId = (int)$oForm->getCleanValue('owner_id');
@@ -4477,7 +4479,9 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             unset($oForm->aInputs['text']);
 
             if($bText)
-            	$aContent['text'] = $sText;
+                $aContent['text'] = $sText;
+            if($oForm instanceof BxTimelineFormPost && $oForm->isPreviewRemoved())
+                $aContent['preview_removed'] = true;
 
             $aValsToAdd = [
             	'content' => serialize($aContent),
