@@ -209,6 +209,7 @@ CREATE TABLE `bx_glossary_favorites_track` (
   `list_id` int(11) NOT NULL default '0',
   `date` int(11) NOT NULL default '0',
   KEY `id` (`object_id`,`author_id`),
+  KEY `author_saved` (`author_id`,`id`),
   PRIMARY KEY (`id`)
 );
 

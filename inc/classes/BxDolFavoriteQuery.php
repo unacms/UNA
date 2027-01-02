@@ -147,6 +147,52 @@ class BxDolFavoriteQuery extends BxDolObjectQuery
         $sQuery = $this->prepare("DELETE FROM  `{$this->_sTableTrack}` WHERE  `list_id` = ?", $iListId);
         $this->query($sQuery);
     }
+
+    /**
+     * The caller's own saves across all lists. Read a bounded slice per system in one
+     * round trip, newest first. A later save of the same item supersedes older lists.
+     */
+    public static function getOwnSavedItems($sType, $iBefore, $iLimit)
+    {
+        $iOwner = (int)bx_get_logged_profile_id();
+        if (!$iOwner || !isLogged()) {
+            return [];
+        }
+
+        $oDb = BxDolDb::getInstance();
+        $aContent = BxDolContentInfo::getSystems();
+        $aQueries = [];
+        foreach (BxDolFavorite::getSystems() as $sName => $aSystem) {
+            if (!$aSystem['is_on'] || ($sType !== '' && $sType !== $sName) || empty($aContent[$sName])) {
+                continue;
+            }
+
+            $sTable = $aSystem['table_track'];
+            $aModule = BxDolModuleQuery::getInstance()->getModuleByName($aContent[$sName]['alert_unit']);
+            if (empty($aModule['enabled']) || !preg_match('/^\w+$/D', $sTable)) {
+                continue;
+            }
+
+            $sCursor = $iBefore > 0 ? $oDb->prepareAsString(' AND f.`id` < ?', (int)$iBefore) : '';
+            $aQueries[] = $oDb->prepareAsString(
+                "(SELECT ? AS `system`, f.`id`, f.`object_id` FROM `{$sTable}` AS f
+                  WHERE f.`author_id` = ? {$sCursor}
+                    AND NOT EXISTS (SELECT 1 FROM `{$sTable}` AS newer
+                        WHERE newer.`object_id` = f.`object_id` AND newer.`author_id` = f.`author_id` AND newer.`id` > f.`id`)
+                  ORDER BY f.`id` DESC LIMIT ?)",
+                $sName, $iOwner, (int)$iLimit
+            );
+        }
+
+        $aGroups = [];
+        if ($aQueries) {
+            $sSql = implode(' UNION ALL ', $aQueries) . ' ORDER BY `system`, `id` DESC';
+            foreach ($oDb->getAll($sSql) as $aRow) {
+                $aGroups[$aRow['system']][(int)$aRow['id']] = (int)$aRow['object_id'];
+            }
+        }
+        return $aGroups;
+    }
 }
 
 /** @} */

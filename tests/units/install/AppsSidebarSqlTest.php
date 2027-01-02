@@ -103,7 +103,7 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
 
         // the site menu and the member menu have no item that is there for the apps' sidebar
         $this->assertSame(['home', 'about', 'search', 'more-auto', 'login', 'create-account'], array_keys(self::items($sSystem, 'sys_site')));
-        $this->assertSame(['profile-stats-profile', 'friend-suggestions'], array_keys(self::items($sSystem, 'sys_profile_stats')));
+        $this->assertSame(['profile-stats-profile', 'favorites', 'friend-suggestions'], array_keys(self::items($sSystem, 'sys_profile_stats')));
         // the Site Panel: its four items in the site's order (the avatar off: the Application layout has the account at the
         // sidebar's foot), then the three that are for the apps' drawer and off on
         // the site (the modules, the account's menu, the footer's links). A title heads a menu in the apps; the site
@@ -124,6 +124,9 @@ class AppsSidebarSqlTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString("`set_name`='sys_site_panel' AND `module`='system' AND `name`='public-menu'", $sApp, 'The Site Panel\'s Public Menu stays off in the apps.');
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_site_panel' AND `module`='system' AND `name`='member-followings';", $sApp);
         $this->assertStringContainsString("SET `active_api`=1, `config_api`='{\"drawer\":true}' WHERE `set_name`='sys_site_panel' AND `module`='system' AND `name` IN ('homepage-menu', 'account-menu', 'footer-menu');", $sApp, 'The drawer\'s three are on in the apps, and marked for the drawer.');
+        // Favorites belongs to the same member menu on the site and in the apps.
+        $this->assertStringContainsString("('sys_profile_stats', 'system', 'favorites', '_sys_page_title_favorites', '_sys_page_title_favorites', 'page.php?i=favorites', '', '', 'bookmark', '', '', 2147483646, 1, 1, 2)", $sSystem);
+        $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `name`='favorites' AND `module`='system' AND `title_system`='_sys_page_title_favorites' AND `link`='page.php?i=favorites';", $sApp);
         // Connections is on in the apps too: the member's own menu lists the same items on the site and in the apps.
         $this->assertStringContainsString("SET `active_api`=1 WHERE `set_name`='sys_profile_stats' AND `module`='system' AND `name`='friend-suggestions';", $sApp);
 

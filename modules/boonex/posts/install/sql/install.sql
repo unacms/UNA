@@ -345,6 +345,7 @@ CREATE TABLE `bx_posts_favorites_track` (
   `author_id` int(11) NOT NULL default '0',
   `list_id` int(11) NOT NULL default '0',
   `date` int(11) NOT NULL default '0',
+  KEY `author_saved` (`author_id`,`id`),
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`author_id`)
 );

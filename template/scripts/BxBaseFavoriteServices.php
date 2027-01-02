@@ -83,6 +83,104 @@ class BxBaseFavoriteServices extends BxDol
 
         return $oFavorite->getPerformedByAPI($aParams);
     }
+
+    /** The member's private Favorites page. Never take an owner or list from the request. */
+    public function serviceBrowseMySaved($aParams = [])
+    {
+        $sType = bx_get('favorite_type');
+        $sType = is_string($sType) ? $sType : '';
+        $iBefore = $sType !== '' ? (int)bx_get('favorite_before') : 0;
+        $iLimit = $sType === '' ? (int)($aParams['per_page'] ?? 3) : (int)getParam('sys_per_page_browse_showcase');
+        $iLimit = max(1, min(50, $iLimit));
+        $aGroups = [];
+        foreach (BxDolFavoriteQuery::getOwnSavedItems($sType, $iBefore, $iLimit + 1) as $sName => $aRows) {
+            $oInfo = BxDolContentInfo::getObjectInstance($sName);
+            $bMore = count($aRows) > $iLimit;
+            if ($bMore) {
+                array_pop($aRows);
+            }
+
+            $aItems = $this->getSavedLinks($oInfo, $aRows);
+            if ($bMore) {
+                $aItems[] = $this->getSavedPageLink($sName, $sType === '' ? 0 : array_key_last($aRows));
+            }
+            if ($aItems) {
+                $aGroups[] = ['key' => $sName, 'title' => _t($oInfo->getTitle()), 'items' => $aItems];
+            }
+        }
+
+        if (!$aGroups) {
+            $sEmpty = _t('_sys_txt_empty_list_text_favorite');
+            return bx_is_api() ? [bx_api_get_msg($sEmpty)] : MsgBox($sEmpty);
+        }
+
+        return bx_is_api() ? $this->getSavedMenu($aGroups) : $this->getSavedList($aGroups);
+    }
+
+    private function getSavedLinks($oInfo, $aRows)
+    {
+        $aLinks = [];
+        foreach ($aRows as $iId) {
+            // Check the module's current ACL, visibility and status before reading even a title.
+            if (!$oInfo->isViewAllowed($iId)) {
+                continue;
+            }
+
+            $sUrl = (string)$oInfo->getContentLink($iId);
+            if (!str_starts_with($sUrl, BX_DOL_URL_ROOT)) {
+                continue;
+            }
+
+            $sText = trim(strip_tags((string)$oInfo->getContentTitle($iId)));
+            $aLinks[] = [
+                'name' => $oInfo->getName() . '-' . $iId,
+                'url' => $sUrl,
+                'title' => $sText === '' ? _t('_sys_txt_no_title') : $sText,
+            ];
+        }
+        return $aLinks;
+    }
+
+    private function getSavedPageLink($sName, $iBefore)
+    {
+        $sQuery = 'page.php?i=favorites&favorite_type=' . rawurlencode($sName);
+        if ($iBefore) {
+            $sQuery .= '&favorite_before=' . (int)$iBefore;
+        }
+        return [
+            'name' => $sName . '-more',
+            'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink($sQuery)),
+            'title' => _t($iBefore ? '_sys_paginate_next' : '_sys_paginate_view_all'),
+        ];
+    }
+
+    private function getSavedMenu($aGroups)
+    {
+        $aItems = [];
+        foreach ($aGroups as $aGroup) {
+            foreach ($aGroup['items'] as $aItem) {
+                $aItem['section'] = ['key' => $aGroup['key'], 'title' => $aGroup['title']];
+                $aItem['url'] = bx_api_get_relative_url($aItem['url']);
+                $aItems[] = $aItem;
+            }
+        }
+        return [bx_api_get_block('menu', ['content' => ['items' => $aItems]])];
+    }
+
+    private function getSavedList($aGroups)
+    {
+        $aSections = [];
+        foreach ($aGroups as $aGroup) {
+            $aSections[] = [
+                'title' => htmlspecialchars_adv($aGroup['title']),
+                'bx_repeat:links' => array_map(static fn($aItem) => [
+                    'url' => htmlspecialchars_adv($aItem['url']),
+                    'text' => htmlspecialchars_adv($aItem['title']),
+                ], $aGroup['items']),
+            ];
+        }
+        return BxDolTemplate::getInstance()->parseHtmlByName('my_favorites.html', ['bx_repeat:sections' => $aSections]);
+    }
 }
 
 /** @} */

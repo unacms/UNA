@@ -93,3 +93,5 @@ UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_recom_subscript
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_cmts_view' AND `module`='system' AND `title_system`='_sys_page_block_title_system_cmts_view_author' AND `title`='_cmt_page_view_title_author';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_cmts_view' AND `module`='system' AND `title_system`='_sys_page_block_title_system_cmts_view' AND `title`='_cmt_page_view_title';
 UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_cmts_view' AND `module`='system' AND `title_system`='_sys_page_block_title_system_cmts_view_content' AND `title`='_cmt_page_view_title_content';
+
+UPDATE `sys_pages_blocks` SET `active_api`=1 WHERE `object`='sys_favorites' AND `module`='system' AND `title_system`='_sys_page_title_favorites';

@@ -197,6 +197,7 @@ CREATE TABLE IF NOT EXISTS `bx_shopify_favorites_track` (
   `object_id` int(11) NOT NULL default '0',
   `author_id` int(11) NOT NULL default '0',
   `date` int(11) NOT NULL default '0',
+  KEY `author_saved` (`author_id`,`id`),
   PRIMARY KEY (`id`),
   KEY `id` (`object_id`,`author_id`)
 );
