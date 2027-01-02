@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { getPageData } from 'app/lib/util'
+import { TakeOverDeferredPage } from 'app/lib/document-menu'
+import { currentWebScreen, useHydrated, useScreenTier } from 'app/context/measure'
+import { needsScreenReload, visibleWikiCells } from 'app/lib/hidden-on'
+import { usePageResize } from 'app/lib/hooks/use-embedded-page'
 import { useGlobalSearchParams, usePathname } from 'app/lib/hooks/router'
 import emitter, { EVENTS } from 'app/context/emitter'
 import {
@@ -33,6 +37,26 @@ export function useWikiNavigation({ data, url }) {
   const clientNavKeyRef = useRef(null)
   const navigateRequestIdRef = useRef(0)
 
+  // The document loader owns the original page. A pushState navigation owns
+  // its measured response, including the nested pages list in the left cell.
+  const takeOver = useContext(TakeOverDeferredPage)
+  const hydrated = useHydrated()
+  const tier = useScreenTier()
+  usePageResize(pageData.screen ? pageData.url : undefined, pageData.data, pageData.screen, (next, screen) => {
+    if (clientNavKeyRef.current && clientNavKeyRef.current !== wikiCacheKey(pageData.url)) return
+    setCachedWikiPage(pageData.url, next)
+    setPageData({ data: next, url: pageData.url, screen })
+  })
+
+  const visiblePage = useMemo(() => {
+    const cells = pageData.data?.elements
+    // WikiArticleBlock uses BlockWrapper's responsive CSS in the no-script
+    // document. The server's desktop fallback is not a measured viewport.
+    if (!cells) return pageData
+    const elements = visibleWikiCells(cells, isWeb && !hydrated ? undefined : tier, !isWeb)
+    return elements === cells ? pageData : { ...pageData, data: { ...pageData.data, elements } }
+  }, [pageData, tier, hydrated])
+
   const navigateToWikiPath = useCallback(async (itemPath) => {
     if (!itemPath) return
 
@@ -50,40 +74,48 @@ export function useWikiNavigation({ data, url }) {
     emitter.emit(EVENTS.link, { action: 'pressed' })
 
     const requestId = ++navigateRequestIdRef.current
+    const screen = currentWebScreen()
     const cached = getCachedWikiPage(pathKey)
+    const shellPage = cached?.data || pageDataRef.current?.data
+    // The content endpoint omits the nested menu. A shell that deferred or
+    // omitted blocks can't supply that menu reliably on the next screen.
+    const needShell = screen && (shellPage?.deferred_blocks || shellPage?.reload_on?.length)
+    const canReuse = !screen || (!cached?.data?.deferred_blocks && !needsScreenReload(cached?.data?.reload_on, screen))
 
     // Show cached page immediately; revalidate in the background when stale.
-    if (cached?.data) {
-      setPageData({ data: cached.data, url: itemPath })
+    if (cached?.data && canReuse) {
+      if (screen && takeOver && !takeOver()) return
+      setPageData({ data: cached.data, url: itemPath, screen })
       if (!cached.isStale) return
     }
 
     try {
       // Content-only: smaller payload; left nav is merged from the current shell.
-      const contentResponse = await getPageData(itemPath, true)
+      const contentResponse = needShell ? null : await getPageData(itemPath, true, {}, '', screen)
       if (requestId !== navigateRequestIdRef.current) return
 
-      const shellPage = cached?.data || pageDataRef.current?.data
       const merged = mergeWikiPageContent(shellPage, contentResponse?.data, itemPath)
 
       if (merged) {
+        if (screen && takeOver && !takeOver()) return
         setCachedWikiPage(pathKey, merged)
-        setPageData({ data: merged, url: itemPath })
+        setPageData({ data: merged, url: itemPath, screen })
         return
       }
 
       // Content-only missing center (or failed) — fetch the full page.
       // Never cache/show the previous shell under the new path.
-      const fullResponse = await getPageData(itemPath, false)
+      const fullResponse = await getPageData(itemPath, false, {}, '', screen)
       if (requestId !== navigateRequestIdRef.current) return
       if (!fullResponse?.data?.elements?.cell_center) return
 
+      if (screen && takeOver && !takeOver()) return
       setCachedWikiPage(pathKey, fullResponse.data)
-      setPageData({ data: fullResponse.data, url: itemPath })
+      setPageData({ data: fullResponse.data, url: itemPath, screen })
     } catch (error) {
       console.error('Failed to load wiki page:', error)
     }
-  }, [])
+  }, [takeOver])
 
   // Next preserves this client layout while navigating between wiki routes, so
   // useState's initializer does not run again. Sync the newly streamed page
@@ -158,20 +190,24 @@ export function useWikiNavigation({ data, url }) {
       clientNavKeyRef.current = pathKey || null
 
       try {
-        const fullResponse = await getPageData(itemPath, false)
+        const requestId = ++navigateRequestIdRef.current
+        const screen = currentWebScreen()
+        const fullResponse = await getPageData(itemPath, false, {}, '', screen)
+        if (requestId !== navigateRequestIdRef.current) return
         if (!fullResponse?.data?.elements?.cell_center) return
+        if (screen && takeOver && !takeOver()) return
         setCachedWikiPage(itemPath, fullResponse.data)
         headingRefs.current.clear()
-        setPageData({ data: fullResponse.data, url: itemPath })
+        setPageData({ data: fullResponse.data, url: itemPath, screen })
       } catch (error) {
         console.error('Failed to reload wiki page:', error)
       }
     })
     return () => subscription.remove()
-  }, [routeUrl])
+  }, [routeUrl, takeOver])
 
   return {
-    pageData,
+    pageData: visiblePage,
     routeUrl,
     navigateToWikiPath,
     headingRefs,

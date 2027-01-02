@@ -17,7 +17,7 @@ import { useEffect, useCallback, useRef } from 'react'
 import { Loading } from 'app/customization/loading'
 import { getModalPostTitle } from 'app/customization/functions'
 import { appSetting } from 'app/lib/util';
-import { useModal, useCloseModal, useOpenModalByUrl } from 'app/context/jotai/modal';
+import { useModalHost, useCloseModal, useOpenModalByUrl } from 'app/context/jotai/modal';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { useRecordPageView } from 'app/lib/hooks/use-record-page-view';
 import { confirmDiscardUnsavedFormChanges } from 'app/lib/form/form-helpers';
@@ -340,7 +340,7 @@ export default function FormModal({ pageData, setPageData, modalView, url, histo
 
 
 export const FormModalHost = () => {
-    const modal = useModal();
+    const modal = useModalHost();
     const closeModal = useCloseModal();
     const openModalByUrl = useOpenModalByUrl();
 

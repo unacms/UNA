@@ -1,4 +1,5 @@
 import { useCallback, useState, useEffect, useEffectEvent, useMemo } from 'react'
+import { resizedTabEndpoint } from 'app/lib/conductor-filters'
 import { getCoverMorphSizing } from 'app/components/elements/covers/constants'
 import { PageCoverBand } from 'app/components/elements/covers/page-cover-band';
 import { navigatorBlockClass } from './layout-spacing'
@@ -221,6 +222,22 @@ export function Conductor({
         adapter: routesAdapter,
     })
 
+    // A screen-specific block arriving for the document updates only that tab.
+    // The reader may already be on another one, or have applied search filters.
+    const syncDocument = useEffectEvent(() => {
+        const fresh = initedTabs.find((route) => route.pageData === data)
+        const saved = storedRoutes.find((route) => route.link === fresh?.link)
+        if (!fresh || !saved || saved.pageData?.elements === data.elements) return
+        setRoutes((routes) => routes.map((route) =>
+            route.link === fresh.link && route.pageData?.deferred_blocks === data.deferred_blocks
+                ? { ...route, ...fresh, endpoint: resizedTabEndpoint(route.endpoint, fresh.endpoint) }
+                : route
+        ))
+    })
+    useEffect(() => {
+        if (data?.deferred_blocks) syncDocument()
+    }, [data?.elements, data?.deferred_blocks])
+
     // The tabs as shown at this screen size (`hideRoutesOnTier`); `storedRoutes` keep the loaded pages.
     const routes = useMemo(() => hideRoutesOnTier(storedRoutes, tier), [storedRoutes, tier])
     const router = useRouter()
@@ -276,16 +293,20 @@ export function Conductor({
 
     // Only the URL tab is hydrated up front; the rest load their page JSON the
     // first time they are selected.
-    const loadTab = useEffectEvent((selectedIndex) => {
+    const loadTab = useEffectEvent((selectedIndex, signal) => {
         // The same-origin proxy can ask UNA for the first rows with the tab.
         // Direct cross-origin API hosts may not allow the extra header.
         const guestTab = layoutName === 'profile' && !currentUser && !data?.user && !keyword
             && appSetting('config', 'use_proxy_web') ? { ts } : undefined
-        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab)
+        void ensureRouteInited(routes, selectedIndex, setRoutes, prepareData, guestTab, tier, signal)
     })
     useEffect(() => {
-        loadTab(index)
-    }, [index])
+        if (!hydrated) return
+        // In-flight requests may be shared. Discard only this consumer's stale result.
+        const controller = new AbortController()
+        loadTab(index, controller.signal)
+        return () => controller.abort()
+    }, [index, hydrated, tier, activeRoute?.link])
     // `reset_routes`: the named tabs load again when opened.
     useConductorResetRoutes({ routes: storedRoutes, index, setRoutes })
     useConductorCounters({ menuObject: menu?.object, setRoutes })

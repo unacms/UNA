@@ -32,6 +32,12 @@ class BxBasePage extends BxDolPage
 
     protected $_bSubPage = false;
 
+    private const WEB_API_SCREENS = ['phone', 'tablet', 'desktop'];
+    private $_sWebScreen = '';
+    private $_aReloadOn = [];
+    private $_aDeferredBlocks = [];
+    private $_bDeferredOnly = false;
+
     protected $_aMetaImages = []; //--- Size and twitter card of page meta images by url, @see _getMetaImage
 
     public function __construct ($aObject, $oTemplate)
@@ -2428,6 +2434,56 @@ class BxBasePage extends BxDolPage
         return false;
     }
 
+    /**
+     * Web documents can defer width-dependent blocks until the browser measures its screen. Keep page overrides
+     * and restore the instance for any other caller in the same request.
+     */
+    public function getPageForScreenAPI($aBlocks, $sScreen, $bDeferredOnly = false, $bContentOnly = false)
+    {
+        if (($sScreen !== 'defer' && !in_array($sScreen, self::WEB_API_SCREENS, true)) || BxDolSplash::getPlatformFromRequest() !== 'web')
+            return $bContentOnly ? $this->getPageContentAPI($aBlocks) : $this->getPageAPI($aBlocks);
+
+        $sPrevious = $this->_sWebScreen;
+        $aPrevious = $this->_aReloadOn;
+        $aDeferred = $this->_aDeferredBlocks;
+        $bPrevious = $this->_bDeferredOnly;
+        try {
+            $this->_sWebScreen = $sScreen;
+            $this->_aReloadOn = [];
+            $this->_aDeferredBlocks = [];
+            $this->_bDeferredOnly = $bDeferredOnly && $sScreen !== 'defer';
+            $aPage = $bContentOnly ? $this->getPageContentAPI($aBlocks) : $this->getPageAPI($aBlocks);
+            if ($this->_aReloadOn && isset($aPage['elements'])) {
+                $aPage['reload_on'] = array_values($this->_aReloadOn);
+            }
+            if ($this->_aDeferredBlocks && isset($aPage['elements'])) {
+                $aPage['deferred_blocks'] = $this->_aDeferredBlocks;
+            }
+            return $aPage;
+        } finally {
+            $this->_sWebScreen = $sPrevious;
+            $this->_aReloadOn = $aPrevious;
+            $this->_aDeferredBlocks = $aDeferred;
+            $this->_bDeferredOnly = $bPrevious;
+        }
+    }
+
+    /** A nested page renders in the parent's screen context. Keep the positions in the destination cell. */
+    protected function getSubpageCellAPI($oPage, $sSource, $sDestination)
+    {
+        $aPage = $oPage instanceof BxBasePage
+            ? $oPage->getPageForScreenAPI([], $this->_sWebScreen, $this->_bDeferredOnly, true)
+            : $oPage->getPageContentAPI();
+        if (!empty($aPage['reload_on']))
+            $this->_aReloadOn += array_intersect(self::WEB_API_SCREENS, $aPage['reload_on']);
+
+        foreach ($aPage['deferred_blocks'] ?? [] as $sTier => $aCells)
+            if (isset($aCells[$sSource]))
+                $this->_aDeferredBlocks[$sTier][$sDestination] = $aCells[$sSource];
+
+        return $aPage['elements'][$sSource] ?? [];
+    }
+
     public function getPageAPI ($aBlocks = [])
     {
         if(!defined('BX_API_PAGE'))
@@ -2828,6 +2884,39 @@ class BxBasePage extends BxDolPage
         return is_array($aContent) && isset($aContent['module'], $aContent['method']) ? $aContent['module'] . ':' . $aContent['method'] : '';
     }
 
+    // Only whole-block rules can suppress a service. Title, padding and background
+    // visibility do not affect its content. The usual access checks always run first.
+    private function skipWebBlock($aBlock, $aBlocks, $sCell, $iPosition)
+    {
+        $aHidden = empty($aBlock['hidden_on']) ? [] : self::getHiddenOnNamesAPI($aBlock['hidden_on']);
+        $aVisible = array_diff(self::WEB_API_SCREENS, $aHidden);
+        if (count($aVisible) === count(self::WEB_API_SCREENS)) {
+            return $this->_bDeferredOnly;
+        }
+
+        $bSkip = !in_array($this->_sWebScreen, $aVisible, true);
+        if ($bSkip && !$this->_bDeferredOnly && (!$aBlocks || in_array(self::getApiBlockSource($aBlock), $aBlocks, true))) {
+            if ($this->_sWebScreen === 'defer') {
+                // Positions count the common blocks actually returned in this cell.
+                foreach ($aVisible as $sScreen) {
+                    $this->_aDeferredBlocks[$sScreen][$sCell][$aBlock['id']] = $iPosition;
+                }
+            } else {
+                $this->_aReloadOn += $aVisible;
+            }
+        }
+        return $bSkip;
+    }
+
+    private static function getApiBlockSource($aBlock)
+    {
+        return match ($aBlock['type']) {
+            'service' => self::getBlockServiceSource($aBlock),
+            'custom' => $aBlock['content'],
+            default => 'system:block_' . $aBlock['id']
+        };
+    }
+
     /**
      * The page's blocks for the apps, by cell.
      * @param array $aBlocks only these blocks (`module:method` of a service block, a custom block's content, `system:block_<id>`)
@@ -2853,6 +2942,7 @@ class BxBasePage extends BxDolPage
 
         $aCells = $this->_oQuery->getPageBlocks(true, $bSourcesOff);
         foreach($aCells as $sKey => &$aCell) {
+            $iPosition = 0;
             foreach($aCell as $i => &$aBlock) {
                 $bSplashOnly = $bSourcesOff && (int)$aBlock['active_api'] != 1;
                 if($bSplashOnly && !in_array(self::getBlockServiceSource($aBlock), $aSourcesOff, true)) {
@@ -2865,18 +2955,15 @@ class BxBasePage extends BxDolPage
                     continue;
                 }
 
+                if ($this->_sWebScreen && $this->skipWebBlock($aBlock, $bBlocks ? $aBlocks : [], $sKey, $iPosition)) {
+                    unset($aCells[$sKey][$i]);
+                    continue;
+                }
+
                 $this->processPageBlock($aCells[$sKey][$i], true);
                 $aBlock = $aCells[$sKey][$i];
 
-                $sSource = '';
-                if($aBlock['type'] == 'service') {
-                    $sSource = self::getBlockServiceSource($aBlock);
-                }
-                else if($aBlock['type'] == 'custom')
-                    $sSource = $aBlock['content'];
-                else
-                    $sSource = 'system:block_' . $aBlock['id'];
-
+                $sSource = self::getApiBlockSource($aBlock);
                 if($bBlocks && !in_array($sSource, $aBlocks)) {
                     unset($aCells[$sKey][$i]);
                     continue;
@@ -2957,6 +3044,7 @@ class BxBasePage extends BxDolPage
                 if($bInplaceEdit && self::isInplaceEditType($aBlock['type']))
                     $aCells[$sKey][$i]['inplace_edit'] = $aBlock['type'];
 
+                ++$iPosition;
                 $aCells[$sKey][$i] = array_diff_key($aCells[$sKey][$i], array_flip($aFieldsUnset));
             }
         }

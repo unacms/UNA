@@ -1,3 +1,4 @@
+import { documentMenu } from 'app/lib/document-menu';
 import { guestAction } from 'app/lib/guest-action';
 import { memo, Suspense, useState } from "react";
 import { useHydrated } from 'app/context/measure';
@@ -18,9 +19,9 @@ const Element = dynamic(() => import('./element'));
 const Callback = dynamic(() => import('./callback'));
 const Modal = dynamic(() => import('./modal'), { loading: DynamicFallback });
 const Blockmenu = dynamic(() => import('./blockmenu'), { loading: DynamicFallback });
-const Sidebar = dynamic(() => import('./sidebar'), { loading: DynamicFallback });
+const Sidebar = documentMenu(dynamic(() => import('./sidebar')));
 const Unit = dynamic(() => import('./unit'));
-const SidebarWithWrapper = dynamic(() => import('./sidebar-with-wrapper'), { loading: DynamicFallback });
+const SidebarWithWrapper = documentMenu(dynamic(() => import('./sidebar-with-wrapper')));
 
 // A guest card's server-rendered action must keep its height while the list hydrates.
 // Actions mounted later still load independently.

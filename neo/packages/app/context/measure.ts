@@ -99,6 +99,14 @@ export const useBreakpoint = () => {
 export const useBreakpointName = () => getBreakpoint(useBreakpoint());
 /** UNA's screen tier (`phone`, `tablet`, `desktop`); desktop until hydration. */
 export const useScreenTier = () => screenTierOf(useBreakpoint());
+/** For asynchronous actions outside render, including callbacks retained across resizes.
+ * Server rendering has no measured viewport. Native uses UNA's mobile-app rule instead. */
+export function currentWebScreen() {
+    return Platform.OS === 'web' && typeof window !== 'undefined'
+        ? screenTierOf(useMeasureStore.getState().currentBreakpoint)
+        : undefined;
+}
+
 export const useIsDesktop = () => {
     const isDesktop = useMeasureStore((s) => s.isDesktop);
     const hydrated = useHydrated();

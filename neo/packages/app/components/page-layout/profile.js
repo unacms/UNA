@@ -1,7 +1,8 @@
 import { Conductor } from 'app/ui/molecules/sections/conductor';
 import { useState, useEffect, useMemo, memo, useCallback, useRef } from 'react';
 import { appSetting, getBlocksFromData, getPageData, isWeb } from 'app/lib/util';
-import { useScreenTier } from 'app/context/measure';
+import { profileDocument, sameProfileConductor } from 'app/lib/deferred-blocks';
+import { currentWebScreen, useScreenTier } from 'app/context/measure';
 import { isPageCoverHiddenOn } from 'app/lib/page-cover';
 import { useFocusEffect, useIsFocused, useRouter } from 'app/lib/hooks/router'
 import { useCurrentUser } from 'app/context/user';
@@ -10,10 +11,7 @@ import { patchCachedPageDataByUrl } from 'app/lib/cache/native-tab-page-cache';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { CONNECTION_PATCHED } from 'app/lib/connection-cache';
 
-const ConductorMemo = memo(Conductor, (prev, next) => (
-    prev.ts === next.ts && prev.data?.timestamp === next.data?.timestamp
-    && prev.isCoverDisabled === next.isCoverDisabled
-));
+const ConductorMemo = memo(Conductor, sameProfileConductor);
 
 /** The same page, apart from the client's own `timestamp`. */
 function isSamePageContent(a, b) {
@@ -27,7 +25,8 @@ function isSamePageContent(a, b) {
 }
 
 export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
-    const [pageData, setPageData] = useState(data);
+    const [localPage, setPageData] = useState(data);
+    const pageData = useMemo(() => profileDocument(localPage, data), [localPage, data]);
     const { currentUser, setCurrentUser } = useCurrentUser();
 
     // A refetched page may come back under another url (the conductor then selects that tab, e.g. Posts).
@@ -127,7 +126,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         if (!profileId || !pageUrl) return;
 
         return subscribe('profile_' + profileId, 'changed', async () => {
-            const sResponse = await getPageData(pageUrl);
+            const sResponse = await getPageData(pageUrl, false, {}, '', currentWebScreen());
             if (sResponse?.data) {
                 adoptPageData(sResponse.data);
             }
@@ -161,7 +160,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         const url = pageDataRef.current?.url;
         if (!url) return;
         try {
-            const sResponse = await getPageData(url);
+            const sResponse = await getPageData(url, false, {}, '', currentWebScreen());
             if (sResponse?.data) adoptPageDataRef.current(sResponse.data);
         } catch {
             // Keep showing the last good page.
@@ -193,7 +192,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
                 const url = contextChanged && isOwnProfile ? '/profile' : current.url;
 
                 try {
-                    const sResponse = await getPageData(url);
+                    const sResponse = await getPageData(url, false, {}, '', currentWebScreen());
                     if (cancelled || !sResponse?.data) return;
                     if (contextChanged || !isSamePageContent(sResponse.data, pageDataRef.current)) {
                         adoptPageData(sResponse.data);

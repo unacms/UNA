@@ -29,8 +29,7 @@ import { Icon } from 'app/ui/atoms/icon'
 import { usePulseOne } from 'app/lib/hooks/use-pulse-once'
 import emitter, { EVENTS } from 'app/context/emitter';
 import { CardList } from 'app/ui/molecules/page/card'
-import { getPageData } from 'app/lib/util';
-import FormModal from 'app/ui/molecules/dialogs/form-modal';
+import { useOpenModalByUrl } from 'app/context/jotai/modal';
 
 function isSystemRootComment(item) {
     return item?.data?.author_data?.module === 'system' && item?.data?.cmt_level === 0
@@ -45,31 +44,19 @@ export default function UnitComments(props) {
 
 function UnitCommentsSearch(props) {
     const module = props.module.replace("_cmts", '');
-    const [pageData, setPageData] = useState(false);
-
-    const keys = Object.keys(props.data);
-    const url = props?.data[keys[0]].data.cmt_url;
-
-    const isCommentsModal = appSetting('browse', 'show_in_modal', module)
-
-    const showCommentsModal = async (initFormData) => {
-        const url2 = url;
-        setPageData({ data: 'loading', url: url, url2: url2 });
-        const sResponse = await getPageData(url2, false);
-        if (sResponse.data !== pageData.data) {
-            setPageData({ data: sResponse.data, url: url, url2: url2 });
-        }
-    }
+    const openModalByUrl = useOpenModalByUrl();
+    const comment = props.data[Object.keys(props.data)[0]];
+    const inModal = appSetting('browse', 'show_in_modal', module);
 
     return (
-        <>
-            <FormModal pageData={pageData.data} setPageData={setPageData} modalView='content_page' url={pageData.url2} />
-            <CardList
-                className="mb-0.5 sm:mb-3"
-            >
-                <UnitComments contentUrl={url} handleReply={isCommentsModal ? showCommentsModal : 'link'} {...props.data[keys[0]]} module={props.module} />
-            </CardList>
-        </>
+        <CardList className="mb-0.5 sm:mb-3">
+            <UnitComments
+                contentUrl={comment.data.cmt_url}
+                handleReply={inModal ? () => openModalByUrl(comment.data.cmt_url) : 'link'}
+                {...comment}
+                module={module}
+            />
+        </CardList>
     )
 }
 

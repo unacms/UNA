@@ -1,3 +1,4 @@
+import { documentRequest } from 'app/lib/deferred-blocks';
 import { TRACKING_PARAM } from '../../lib/tracking-param';
 import { UNA_URL, UNA_API_KEY, appSetting } from 'app/config';
 import { decodeTextNode, truncateWords } from 'app/lib/util/html-text';
@@ -46,6 +47,7 @@ type UnaPage = {
     url?: string;
     uri?: string;
     page_status?: number | string;
+    deferred_blocks?: unknown;
     guest_access?: GuestAccess;
     user?: unknown;
     redirect?: string;
@@ -105,7 +107,7 @@ function pagePath(path: string[] = [], searchParams: SearchParams | undefined, d
     const pathname = isHome ? '/' : '/' + path.map(encodeURIComponent).join('/');
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(searchParams || {})) {
-        if (dropTracking && TRACKING_PARAM.test(key)) continue;
+        if (dropTracking && (key === 'neo_full' || TRACKING_PARAM.test(key))) continue;
         for (const item of Array.isArray(value) ? value : [value]) query.append(key, item ?? '');
     }
     const search = query.toString();
@@ -163,32 +165,12 @@ const getData = cache(async (path: string, searchParamsKey: string): Promise<Una
         'x-neo-guest-paging': 'reputation_actions',
     };
 
-    let l = tenantUnaUrl ?? UNA_URL;
-    l += '/api.php' + '?r=system/get_page_by_request/TemplServicePages&params[]=' + path;
+    // The first request has no reliable viewport. Only defer whole blocks
+    // with screen rules. A no-script visitor can request the complete page.
+    let l = (tenantUnaUrl ?? UNA_URL) + documentRequest(path, search_params);
+    if (search_params.neo_full !== '1') l += '&neo_screen=defer';
     const langCode = resolveLangCode(cookieString, hdrs.get('accept-language') || '');
-    if (langCode) {
-        l += '&lang=' + encodeURIComponent(langCode);
-    }
-    const searchParams: SearchParams = { ...search_params };
-
-    delete searchParams.cookieString; // legacy: old proxy put cookies in the URL
-    delete searchParams.path;
-    delete searchParams._rsc;
-    let sBlocks: string | string[] = '';
-    if (searchParams.blocks) {
-        sBlocks = searchParams.blocks;
-    }
-    delete searchParams.blocks;
-
-    if (sBlocks != '' && Object.keys(searchParams).length == 0) {
-        l = l + '&params[]=' + sBlocks;
-    }
-
-    if (Object.keys(searchParams).length > 0) {
-        // A search can contain URL delimiters or literal plus signs. UNA expects one JSON parameter.
-        const params = JSON.stringify(searchParams);
-        l = l + '&params[]=' + sBlocks + '&params[]=' + (path === 'search-keyword' ? encodeURIComponent(params) : params);
-    }
+    if (langCode) l += '&lang=' + encodeURIComponent(langCode);
 
     const loadUnaPage = async (): Promise<UnaPageResponse> => {
         let res: Response;
@@ -375,5 +357,7 @@ export default async function Page(props: PageProps) {
         forbidden()
     }
 
-    return <Root path={path} data={data?.data} uri={data?.data?.uri} url={data?.data?.url} code={data?.code} />;
+    const query = await props.searchParams;
+    const deferred = data.data.deferred_blocks && query.neo_full !== '1' ? documentRequest(path, query) : null;
+    return <Root path={path} data={data.data} uri={data.data.uri} url={data.data.url} code={data.code} deferred={deferred} fullDocument={query.neo_full === '1'} />;
 }

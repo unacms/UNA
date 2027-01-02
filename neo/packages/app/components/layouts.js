@@ -21,10 +21,11 @@ import Page from 'app/ui/molecules/page/page'
 import { PageFooter } from 'app/components/nav/menu-footer'
 import { View } from 'app/design/view'
 import { Suspense, useRef, useEffect, useMemo, useState } from 'react';
+import { useEmbeddedPage, usePageResize } from 'app/lib/hooks/use-embedded-page'
 import PageByUrl from 'app/ui/molecules/page/page-by-url'
 import { registerAll } from 'app/components/registry-init';
 import { useWindowDimensions, Platform } from 'react-native';
-import { useSetWindowSize } from 'app/context/measure';
+import { currentWebScreen, useSetWindowSize } from 'app/context/measure';
 import { coerceVersion, isBelowRange, isAboveRange } from 'app/lib/server-version';
 import { FormModalHost, getItemDirectModal, parseItemDirectUrl } from 'app/ui/molecules/dialogs/form-modal';
 import { useOpenModalByUrl } from 'app/context/jotai/modal';
@@ -83,7 +84,7 @@ export default function Layouts({ path, data }) {
             if (payload?.action !== 'changed' || payload?.reload === false) return;
             const pageUrl = urlRef.current;
             if (!pageUrl) return;
-            const sResponse = await getPageData(pageUrl);
+            const sResponse = await getPageData(pageUrl, false, {}, '', currentWebScreen());
             if (sResponse?.data) {
                 emitter.emit(EVENTS.page, { action: 'updated', data: sResponse.data });
             }
@@ -175,7 +176,11 @@ function ItemDirectModal({ data, options, path, children }) {
     const openModalByUrl = useOpenModalByUrl();
     const isAuthReady = isWebAuthReady(data, currentUser);
     const isLogged = !!currentUser;
-    const [bgData, setBgData] = useState(null);
+    const [background, setBackground] = useState(null);
+    usePageResize(isLogged ? background?.url : undefined, background?.data, background?.screen, (page, screen) => {
+        if (page.uri?.toString() !== options.uri)
+            setBackground(current => current === background ? { ...current, data: page, screen } : current);
+    });
 
     useEffect(() => {
         if (!isAuthReady)
@@ -190,16 +195,18 @@ function ItemDirectModal({ data, options, path, children }) {
         let cancelled = false;
         const feedUrl = options.feed_url || '/';
         const isPostPage = (pageData) => pageData?.uri?.toString() === options.uri;
-        getPageData(bgUrl.replace(/^\/+/, ''), false)
+        const screen = currentWebScreen();
+        const loadBackground = url => getPageData(url.replace(/^\/+/, ''), false, {}, '', screen);
+        loadBackground(bgUrl)
             // A post page under the popup would open its own popup again: the feed instead.
             .then((sResponse) => (isPostPage(sResponse?.data) && bgUrl !== feedUrl
-                ? getPageData(feedUrl.replace(/^\/+/, ''), false).then((feedResponse) => ({ response: feedResponse, closeUrl: feedUrl }))
+                ? loadBackground(feedUrl).then((feedResponse) => ({ response: feedResponse, closeUrl: feedUrl }))
                 : { response: sResponse, closeUrl: bgUrl }))
             .then(({ response, closeUrl }) => {
                 if (cancelled)
                     return;
                 if (response?.data && !isPostPage(response.data))
-                    setBgData(response.data);
+                    setBackground({ url: closeUrl, data: response.data, screen });
                 openModalByUrl(itemUrl, historyUrl, { closeUrl });
             }).catch((error) => {
                 // No page under it (network, a malformed ?bg=): the post still opens, closing to the feed.
@@ -210,9 +217,9 @@ function ItemDirectModal({ data, options, path, children }) {
         return () => { cancelled = true; };
     }, [isAuthReady, isLogged]);
 
-    if (!bgData)
+    if (!isLogged || !background)
         return children;
-    return <Layouts path={path} data={bgData} />;
+    return <Layouts path={path} data={background.data} />;
 }
 
 function ErrorPage({ type, data }) {
@@ -245,15 +252,7 @@ function ErrorPage({ type, data }) {
  * than PageByUrl, which embeds bare blocks for inline forms.
  */
 function NoProfilePage({ uri }) {
-    const [page, setPage] = useState(null);
-    useEffect(() => {
-        let alive = true;
-        getPageData(uri, false).then((sResponse) => {
-            if (alive && sResponse?.data) setPage(sResponse.data);
-        });
-        return () => { alive = false; };
-    }, [uri]);
-    const layout = useMemo(() => (page ? getLayoutName(page, page.uri?.toString()) : null), [page]);
+    const { page, layout } = useEmbeddedPage(uri, 'layout');
     if (!page || !layout) return null;
     // Loaded asynchronously after mount (outside a router transition), so catch its
     // layout chunk here instead of suspending past the outer Layout chrome.
@@ -289,7 +288,7 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
     const pageUri = data?.uri;
     const pageUrl = data?.url;
     const pageTimestamp = data?.timestamp;
-    const componentKey = isWikiLayout
+    const componentKey = isWikiLayout || skipProfileLock
         ? `layout-${layoutName}`
         : `layout-${layoutName}-${pageUri || pageUrl || ''}-${pageTimestamp || ''}`;
 
@@ -312,7 +311,8 @@ function PageLayoutContent({ layout, data, skipProfileLock = false }) {
             return <NoProfilePage uri="account-profile-switcher" />;
         }
         else {
-            return <PageByUrl url={currentUser?.menu?.items[0].link} />;
+            const url = currentUser?.menu?.items[0]?.link;
+            return url ? <PageByUrl key={url} url={url} /> : null;
         }
     }
 

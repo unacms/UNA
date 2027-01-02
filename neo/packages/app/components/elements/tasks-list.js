@@ -17,7 +17,8 @@ import DropdownMenu from 'app/ui/atoms/dropdown-menu';
 import { Icon } from 'app/ui/atoms/icon';
 import { BlockByDataInt as BlockByData } from 'app/components/block';
 import { fetcher } from 'app/lib/fetcher';
-import { appSetting, cn, getLayoutName, getPageContentWidth, getPageData } from 'app/lib/util';
+import { appSetting, cn, getLayoutName, getPageContentWidth } from 'app/lib/util';
+import { useEmbeddedPage } from 'app/lib/hooks/use-embedded-page';
 import { redirectTo, useRouter } from 'app/lib/hooks/router';
 import emitter, { EVENTS } from 'app/context/emitter';
 import { useIsDesktop } from 'app/context/measure';
@@ -178,7 +179,8 @@ function TaskPageView({ pageData, url, fill }) {
     );
 }
 
-function ActiveTaskView({ task, pageData, loading, onBack, originTitle, fill }) {
+function ActiveTaskView({ task, onBack, originTitle, fill }) {
+    const { page: pageData, loading } = useEmbeddedPage(task.url, 'detail');
     const NoContent = components['molecule']['no_content'];
 
     // A loaded task leads back through its author line ("in <context>" opens that context's tasks).
@@ -329,11 +331,9 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
     const [rememberedContextTitle, setRememberedContextTitle] = useState(null);
     const [restored] = useState(openTaskFromHistory);
     const [activeTask, setActiveTask] = useState(() => restored?.task ?? null);
-    const [taskPage, setTaskPage] = useState(null); // { url, data } for the last loaded task
     const [formBlock, setFormBlock] = useState(null);
     const [showConfirm, setShowConfirm] = useState(NO_CONFIRM);
     const [filterSelectionNonce, setFilterSelectionNonce] = useState(0);
-    const taskRequestIdRef = useRef(0);
     const contextRequestIdRef = useRef(0);
     const listUrlRef = useRef(restored?.origin || getBrowserLocation());
     // Read by `applyContextQuery` (stable across tasklist changes on purpose —
@@ -376,8 +376,6 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         fallback: listsData?.request_url ?? data?.request_url,
     });
 
-    const taskPageData = activeTask && taskPage?.url === activeTask.url ? taskPage.data : null;
-    const taskPageLoading = !!activeTask && taskPage?.url !== activeTask.url;
     const originContextPid = usableContextId(selectedContextPid)
         ?? usableContextId(isWeb ? tasksHomeQueryFromBrowser().contextPid : null)
         ?? (isProfileTasksBrowse(listsData || data) ? null : extractContextId(listsData || data));
@@ -420,9 +418,7 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
 
     const closeTask = useCallback(({ restoreUrl = true, refresh = false } = {}) => {
         const shouldBack = restoreUrl && isWeb && !!window.history.state?.tasksListTask;
-        taskRequestIdRef.current += 1;
         setActiveTask(null);
-        setTaskPage(null);
         if (refresh) emitTasksListRefresh();
         if (shouldBack) window.history.back();
     }, []);
@@ -464,18 +460,6 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
         }, 0);
         return () => clearTimeout(timer);
     }, [openTask]);
-
-    useEffect(() => {
-        const url = activeTask?.url;
-        if (!url) return;
-        const requestId = ++taskRequestIdRef.current;
-        getPageData(url, false)
-            .then((response) => ({ url, data: response?.data || null }))
-            .catch(() => ({ url, data: null }))
-            .then((page) => {
-                if (requestId === taskRequestIdRef.current) setTaskPage(page);
-            });
-    }, [activeTask?.url]);
 
     /* ---- context / tasklist selection ------------------------------ */
 
@@ -777,8 +761,6 @@ export default function ElementTasksList({ data, blockWrapperProps }) {
                 {confirmAndForm}
                 <ActiveTaskView
                     task={activeTask}
-                    pageData={taskPageData}
-                    loading={taskPageLoading}
                     originTitle={originTitle}
                     fill={fillViewport}
                     onBack={() => closeTask({ refresh: true })}

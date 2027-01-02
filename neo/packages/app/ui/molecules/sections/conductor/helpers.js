@@ -30,6 +30,8 @@ import {
     partitionVisibleLeftColumn,
     stacksAboveList,
 } from 'app/lib/conductor-left-column'
+import { resizedTabEndpoint } from 'app/lib/conductor-filters'
+import { tabPageRequest } from 'app/lib/hidden-on'
 import { fetcher } from 'app/lib/fetcher'
 import { getSkeletonByEndPoint } from 'app/customization/functions'
 import { components } from 'app/components/registry'
@@ -526,15 +528,14 @@ export function conductorListHasEntries(items) {
 // Lazy tab init: fetch page JSON for a tab the first time it is opened
 // ---------------------------------------------------------------------------
 
-/** In-flight page requests, keyed by link → the pending fetch promise. */
+/** In-flight page requests, keyed by path (including screen) and format → the pending fetch promise. */
 const routeInitInFlight = new Map()
 
-/** Fetch page JSON once per link and response format; concurrent callers share the same promise. */
-function fetchRoutePage(link, guestTab) {
-    const key = JSON.stringify([link, !!guestTab])
+/** Fetch page JSON once per path and response format; concurrent callers share the same promise. */
+function fetchRoutePage(path, guestTab) {
+    const key = JSON.stringify([path, !!guestTab])
     const pending = routeInitInFlight.get(key)
     if (pending) return pending
-    const path = '/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link
     const request = fetcher(guestTab ? [path, null, null, null, { 'x-neo-guest-list': '1' }] : path)
         .finally(() => routeInitInFlight.delete(key))
     routeInitInFlight.set(key, request)
@@ -542,7 +543,7 @@ function fetchRoutePage(link, guestTab) {
 }
 
 /**
- * Load page JSON for an uninited navigable tab and merge into routes.
+ * Load a new tab or replace its blocks after a screen change.
  *
  * Guarded against fast tab switching: concurrent calls for the same link
  * share one request (two mounted conductors with the same tab both still get
@@ -550,9 +551,9 @@ function fetchRoutePage(link, guestTab) {
  * meanwhile — addMoreData writes by index, so a late response would clobber
  * fresh state.
  */
-export async function ensureRouteInited(routes, index, setRoutes, prepareData, guestTab) {
+export async function ensureRouteInited(routes, index, setRoutes, prepareData, guestTab, screen, signal) {
     const currentRoute = routes.find((item) => item.index === index)
-    if (!currentRoute || currentRoute.inited || currentRoute.canNavigate === false) {
+    if (!currentRoute || currentRoute.canNavigate === false) {
         return
     }
     const link = resolvePageRequestLink(currentRoute.link)
@@ -560,14 +561,17 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData, g
         return
     }
 
+    const path = tabPageRequest(link, currentRoute.inited, currentRoute.pageData?.reload_on, screen)
+    if (!path) return
+
     let sResponse
     try {
-        sResponse = await fetchRoutePage(link, guestTab)
+        sResponse = await fetchRoutePage(path, guestTab)
     } catch {
         return
     }
 
-    if (!sResponse?.data) {
+    if (signal?.aborted || !sResponse?.data) {
         return
     }
 
@@ -589,7 +593,8 @@ export async function ensureRouteInited(routes, index, setRoutes, prepareData, g
         contentAndEndpoint.leftbar,
         data,
         link,
-        guestTab ? { ...guestTab, updatedAt: Date.now() } : undefined
+        guestTab ? { ...guestTab, updatedAt: Date.now() } : undefined,
+        currentRoute.inited ? currentRoute.pageData : null
     )
 }
 
@@ -604,7 +609,8 @@ export function addMoreData(
     leftbar = false,
     pageData = null,
     expectedLink = null,
-    guestTab = undefined
+    guestTab = undefined,
+    replacing = null
 ) {
     // The fetched tab page carries the same submenu with fresh addons (e.g. a counter the server
     // reset because this tab was just opened); the tab bar was built from the first page.
@@ -623,7 +629,7 @@ export function addMoreData(
             // Late response for a tab that has since been hydrated, or whose
             // slot now holds a different page (routes rebuilt) — drop it.
             if (expectedLink !== null) {
-                if (route.inited) return route
+                if (replacing ? route.pageData !== replacing : route.inited) return route
                 if (resolvePageRequestLink(route.link) !== expectedLink) return route
             }
 
@@ -632,18 +638,18 @@ export function addMoreData(
             const updatedRoute = {
                 ...withFreshAddon(route, menuItems),
                 guestTab,
-                endpoint,
+                endpoint: replacing ? resizedTabEndpoint(route.endpoint, endpoint) : endpoint,
                 inited: true,
                 data: conductorBlockItems({
-                    data: (route.data || []).concat(newItems || []),
+                    data: replacing ? newItems : (route.data || []).concat(newItems || []),
                 }),
             }
 
-            if (blocks && !route.blocks) {
+            if (blocks && (replacing || !route.blocks)) {
                 updatedRoute.blocks = blocks
             }
 
-            if (pageData && !route.pageData) {
+            if (pageData && (replacing || !route.pageData)) {
                 updatedRoute.pageData = pageData
             }
 
@@ -651,10 +657,10 @@ export function addMoreData(
                 updatedRoute.config = pageData?.config
             }
 
-            if (sidebar) {
+            if (sidebar || replacing) {
                 updatedRoute.sidebar = sidebar
             }
-            if (leftbar) {
+            if (leftbar || replacing) {
                 updatedRoute.leftbar = leftbar
             }
 
