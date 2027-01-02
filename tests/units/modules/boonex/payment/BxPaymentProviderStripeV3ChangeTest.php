@@ -25,6 +25,7 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
 
         $this->_oModule = new class {
             public $aLogs = [];
+            public $_oConfig;
 
             public function log($mixedContents, $sName = '', $sTitle = '', $iLevel = 0)
             {
@@ -39,6 +40,107 @@ class BxPaymentProviderStripeV3ChangeTest extends BxDolTestCase
             'trialing' => BX_PAYMENT_SBS_STATUS_TRIAL,
         ]);
         $this->bxSetProtected($this->_oProvider, '_oModule', $this->_oModule);
+    }
+
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function testChangeDoesNotStartASecondCheckout(): void
+    {
+        $oModule = new class {
+            public int $iCode = 1;
+            public $_oConfig;
+
+            public function __construct()
+            {
+                $this->_oConfig = $this;
+            }
+
+            public function getProfileInfo()
+            {
+                return ['id' => 1];
+            }
+
+            public function getRequestedSubscriptionQuantity()
+            {
+                return 1;
+            }
+
+            public function isSubscriptionQuantityAllowed()
+            {
+                return true;
+            }
+
+            public function descriptorA2S($aItem)
+            {
+                return 'item';
+            }
+
+            public function getObjectCart()
+            {
+                return $this;
+            }
+
+            public function getInfo()
+            {
+                return ['items' => [['id' => 5]]];
+            }
+
+            public function getObjectSubscriptions()
+            {
+                return $this;
+            }
+
+            public function subscribeOrChange()
+            {
+                return ['code' => $this->iCode, 'message' => 'change'];
+            }
+        };
+        $this->bxSetProtected($this->_oProvider, '_oModule', $oModule);
+        foreach ([['msg' => 'change', 'reload' => 1], ['msg' => 'change']] as $iCode => $aExpected) {
+            $oModule->iCode = $iCode;
+            ob_start();
+            try {
+                $this->_oProvider->actionGetSessionRecurring();
+                $sResponse = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            $this->assertSame($aExpected, json_decode($sResponse, true, 512, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function testCancellationSchedulesTheEndOfThePaidPeriod(): void
+    {
+        $this->_oModule->_oConfig = new class {
+            public function getName()
+            {
+                return 'test_payment';
+            }
+        };
+        $oStripe = $this->bxFakeStripe(null);
+        $oStripe->subscriptions = new class {
+            public array $aUpdated = [];
+
+            public function retrieve($sId)
+            {
+                return $this;
+            }
+
+            public function jsonSerialize(): array
+            {
+                return ['status' => 'active'];
+            }
+
+            public function update($sId, $aParams)
+            {
+                $this->aUpdated[] = [$sId, $aParams];
+                return $this;
+            }
+        };
+        $this->bxSetProtected($this->_oProvider, '_oStripe', $oStripe);
+        $this->assertTrue($this->_oProvider->isCancelAtPeriodEndSupported());
+        $this->assertTrue($this->_oProvider->cancelRecurring(1, 'customer_1', 'sub_1', true));
+        $this->assertSame([['sub_1', ['cancel_at_period_end' => true]]], $oStripe->subscriptions->aUpdated);
     }
 
     public function testGetPeriod(): void

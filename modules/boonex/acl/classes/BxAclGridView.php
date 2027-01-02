@@ -40,21 +40,24 @@ class BxAclGridView extends BxAclGridLevels
 
     public function performActionChoose()
     {
-        if(!$this->_iLogged)
-            return $this->_bIsApi ? [] : echoJson([]);
+        $aResult = $this->chooseFreeLevel();
+        if ($this->_bIsApi) {
+            return $aResult;
+        }
 
-        $aIds = $this->_getIds();
-        if($aIds === false)
-            return $this->_bIsApi ? [] : echoJson([]);
+        echoJson($aResult);
+        return null;
+    }
 
-        $aItem = $this->_oModule->_oDb->getPrices(['type' => 'by_id', 'value' => $aIds[0]]);
-        if(!is_array($aItem) || empty($aItem) || (float)$aItem['price'] != 0)
-            return $this->_bIsApi ? [] : echoJson([]);
+    private function chooseFreeLevel(): array
+    {
+        $aIds = $this->_iLogged ? $this->_getIds() : [];
+        $aItem = !empty($aIds[0]) ? $this->_oModule->_oDb->getPrices(['type' => 'by_id', 'value' => $aIds[0]]) : [];
+        if (!is_array($aItem) || !isset($aItem['price']) || (float)$aItem['price'] != 0) {
+            return [];
+        }
 
-        $oAcl = BxDolAcl::getInstance();
         $iUserId = bx_get_logged_profile_id();
-        $aMembershipInfo = $oAcl->getMemberMembershipInfo($iUserId);
-
         /*
          * A member who has a subscription for this module changes it: the subscription is stopped
          * at the end of the period it was paid for, and the member gets the level then.
@@ -62,18 +65,13 @@ class BxAclGridView extends BxAclGridLevels
         $aSubscription = $this->_oPayment->getClientSubscription($iUserId, $this->_iOwner, $this->_oModule->_oConfig->getId());
         if(!empty($aSubscription) && is_array($aSubscription)) {
             $aChange = $this->_oPayment->changeSubscription((int)$aSubscription['pending_id'], (int)$aItem['id'], 1);
-            if(isset($aChange['code']) && empty($aChange['gone'])) {
-                if($this->_bIsApi)
-                    return [bx_api_get_msg($aChange['message'])];
-
-                if((int)$aChange['code'] != 0)
-                    return echoJson(['msg' => $aChange['message']]);
-
-                return echoJson(['grid' => $this->getCode(false), 'blink' => $aItem['id'], 'msg' => $aChange['message']]);
+            if (isset($aChange['code']) && empty($aChange['gone'])) {
+                return $this->subscriptionChangeResult($aChange, $aItem);
             }
         }
 
-        $aResult = [];
+        $oAcl = BxDolAcl::getInstance();
+        $aMembershipInfo = $oAcl->getMemberMembershipInfo($iUserId);
         if($oAcl->setMembership($iUserId, $aItem['level_id'], ['period' => $aItem['period'], 'period_unit' => $aItem['period_unit']], true)) {
             $this->_oModule->cancelSubscription($iUserId, $aMembershipInfo);
 
@@ -82,7 +80,21 @@ class BxAclGridView extends BxAclGridLevels
         else
             $aResult = ['msg' => _t('_bx_acl_err_cannot_perform')];
 
-        return $this->_bIsApi ? [] : echoJson($aResult);
+        return $this->_bIsApi ? [] : $aResult;
+    }
+
+    private function subscriptionChangeResult(array $aChange, array $aItem): array
+    {
+        if ($this->_bIsApi) {
+            return [bx_api_get_msg($aChange['message'])];
+        }
+
+        $aResult = ['msg' => $aChange['message']];
+        if ((int)$aChange['code'] === 0) {
+            $aResult['grid'] = $this->getCode(false);
+            $aResult['blink'] = $aItem['id'];
+        }
+        return $aResult;
     }
 
     public function performActionBuy()

@@ -23,6 +23,28 @@ class BxDolAclQueryQueuedSqlTestDouble extends BxDolAclQuery
  */
 class BxDolAclQueryQueuedTest extends \PHPUnit\Framework\TestCase
 {
+    public function testExplicitExpiryOverridesPeriodAndReserveWithoutLeavingBindings(): void
+    {
+        BxDolDb::getInstance();
+        $o = new BxDolAclQueryQueuedSqlTestDouble();
+        $aPeriod = ['period' => 2, 'period_unit' => MEMBERSHIP_PERIOD_UNIT_WEEK, 'period_reserve' => 3, 'period_trial' => true];
+        $this->assertTrue($o->insertLevelByProfileId(5, 3, 1000, $aPeriod, 'renewal', 2000));
+        [$sQuery, $aBindings] = $o->aQueries[0];
+        $this->assertStringContainsString('FROM_UNIXTIME(:date_expires)', $sQuery->queryString);
+        $this->assertSame(2000, $aBindings['date_expires']);
+        $this->assertSame('trial', $aBindings['state']);
+        $this->assertArrayNotHasKey('period', $aBindings);
+        $this->assertArrayNotHasKey('reserve', $aBindings);
+
+        $this->assertTrue($o->insertLevelByProfileId(5, 3, 1000, $aPeriod, 'initial'));
+        [$sQuery, $aBindings] = $o->aQueries[1];
+        $this->assertStringContainsString('INTERVAL :period DAY', $sQuery->queryString);
+        $this->assertStringContainsString('INTERVAL :reserve DAY', $sQuery->queryString);
+        $this->assertSame(14, $aBindings['period']);
+        $this->assertSame(3, $aBindings['reserve']);
+        $this->assertSame('trial', $aBindings['state']);
+    }
+
     public function testDeleteQueuedLevelsByProfileIdWithTransactions(): void
     {
         BxDolDb::getInstance();
