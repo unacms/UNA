@@ -22,13 +22,7 @@ if (bx_get('window')) {
 if (bx_get('keyword')){
     bx_import('BxDolLanguages');
 
-    $sClass = bx_get_search_class_name();
-
-    $o = new $sClass(bx_get('section'));
-    $o->setLiveSearch(bx_get('live_search') ? 1 : 0);
-    $o->setMetaType(bx_process_input(bx_get('type')));
-    $o->setCategoryObject(bx_process_input(bx_get('cat')));
-
+    $o = BxTemplSearch::fromKeywordRequest(bx_get_search_class_name());
     $s = $o->response();
     if (!$s)
         $s = $o->getEmptyResult();

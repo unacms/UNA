@@ -157,7 +157,7 @@ class BxBaseSearchWindow extends BxDol
                 'name' => $aField['type'] == 'toggle' ? 'toggle' : 'field',
                 'value' => $aField['name'],
                 'title' => $aField['caption'],
-                'icon' => $aTypeIcons[$aField['type']] ?? 'list-filter',
+                'icon' => $aField['icon'] ?? $aTypeIcons[$aField['type']] ?? 'list-filter',
             ];
 
         if($aScope['scope'] == BxDolSearchUnified::SCOPE_GLOBAL && count($aScope['groups']) > 1)
@@ -248,7 +248,7 @@ class BxBaseSearchWindow extends BxDol
                 ]);
 
             case 'toggle':
-                $sIcon = $this->_getIcon('type', 'size-4');
+                $sIcon = $this->_getIcon($aChip['icon'] ?? 'type', 'size-4');
                 $sAttrs = 'data-toggle="' . $aChip['name'] . '" aria-pressed="' . ($bActive ? 'true' : 'false') . '"';
                 break;
 

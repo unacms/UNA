@@ -15374,7 +15374,7 @@ export interface operations {
                 /** @description Created by this profile */
                 author?: components["schemas"]["Id"];
                 title_only?: boolean;
-                /** @description false: the modules' entries only, without their comments, in the hits and the counts */
+                /** @description Include readable comments in hits and counts. Defaults to false in one section and true across sections. */
                 comments?: boolean;
                 date_from?: string;
                 date_to?: string;

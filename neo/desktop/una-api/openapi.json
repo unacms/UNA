@@ -13923,10 +13923,9 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "boolean",
-              "default": true
+              "type": "boolean"
             },
-            "description": "false: the modules' entries only, without their comments, in the hits and the counts"
+            "description": "Include readable comments in hits and counts. Defaults to false in one section and true across sections."
           },
           {
             "name": "date_from",

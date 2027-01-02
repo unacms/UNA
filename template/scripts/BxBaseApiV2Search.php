@@ -46,7 +46,7 @@ class BxBaseApiV2Search
             'context' => ['in' => 'query', 'schema' => ['$ref' => '#/components/schemas/Id'], 'description' => 'A context profile: what is posted in it'],
             'author' => ['in' => 'query', 'schema' => ['$ref' => '#/components/schemas/Id'], 'description' => 'Created by this profile'],
             'title_only' => ['in' => 'query', 'schema' => ['type' => 'boolean']],
-            'comments' => ['in' => 'query', 'schema' => ['type' => 'boolean', 'default' => true], 'description' => 'false: the modules\' entries only, without their comments, in the hits and the counts'],
+            'comments' => ['in' => 'query', 'schema' => ['type' => 'boolean'], 'description' => 'Include readable comments in hits and counts. Defaults to false in one section and true across sections.'],
             'date_from' => ['in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
             'date_to' => ['in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
             'date_field' => ['in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['created', 'starts', 'ends']]],
@@ -66,7 +66,8 @@ class BxBaseApiV2Search
                 $aIn[$sName] = $s;
         $aIn['keyword'] = (string)$oReq->query('q', '');
         $aIn['title_only'] = $oReq->queryBool('title_only') ? 1 : 0;
-        $aIn['comments'] = $oReq->queryBool('comments', true) ? 1 : 0;
+        if($oReq->query('comments') !== null)
+            $aIn['comments'] = (int)$oReq->queryBool('comments');
         $aIn['per_page'] = $oReq->limit();
 
         // the modules the site searches for its apps (sys_api_search_sections), as GET /search/content does

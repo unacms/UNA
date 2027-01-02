@@ -5262,6 +5262,7 @@
     <string name="_sys_search_chip_any_time"><![CDATA[В любое время]]></string>
     <string name="_sys_search_chip_anyone"><![CDATA[Любой]]></string>
     <string name="_sys_search_chip_apply"><![CDATA[Применить]]></string>
+    <string name="_sys_search_chip_comments"><![CDATA[Искать также в комментариях]]></string>
     <string name="_sys_search_chip_created_by"><![CDATA[Автор]]></string>
     <string name="_sys_search_chip_created_by_me"><![CDATA[Я]]></string>
     <string name="_sys_search_chip_created_by_placeholder"><![CDATA[Введите имя]]></string>

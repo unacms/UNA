@@ -128,7 +128,7 @@ class SearchWindowTest extends ApiV2TestCase
                 $this->assertSame(count($aPosts) + count($aCmts), $iCount, 'the count is what may be opened');
             }
 
-        // comments come with their module in the "All" view and its tab; the module scope is its entries only
+        // comments come with their module in the "All" view and its tab; one module starts with just its entries
         list(, $aCmts) = $this->found(['keyword' => $sWord, 'tab' => 'bx_posts'], $iOther);
         $this->assertSame([$iCmtPublic], $aCmts);
         // with their own date, so they take their place among the newest
@@ -138,6 +138,34 @@ class SearchWindowTest extends ApiV2TestCase
             $this->assertGreaterThan(0, $aHit['date'], $aHit['kind'] . ' ' . $aHit['id']);
         list(, $aCmts) = $this->found(['keyword' => $sWord, 'section' => 'bx_posts'], $iOther);
         $this->assertSame([], $aCmts);
+
+        $aWithComments = ['keyword' => $sWord, 'section' => 'bx_posts', 'comments' => 1];
+        foreach([0, $iOther] as $iViewer) {
+            list(, $aCmts) = $this->found($aWithComments, $iViewer);
+            $this->assertSame([$iCmtPublic], $aCmts);
+        }
+        list(, $aCmts) = $this->found($aWithComments, $iOwner);
+        $this->assertEqualsCanonicalizing([$iCmtPublic, $iCmtPrivate], $aCmts);
+        foreach([['title_only' => 1], ['filters' => ['cat' => '1']]] as $aFilter) {
+            list(, $aCmts) = $this->found($aWithComments + $aFilter, $iOwner);
+            $this->assertSame([], $aCmts);
+        }
+
+        $aLegacy = ['keyword' => $sWord, 'section' => ['bx_posts_cmts']];
+        list($aPosts, $aCmts, $iCount) = $this->found($aLegacy, 0);
+        $this->assertSame([], $aPosts);
+        $this->assertSame([$iCmtPublic], $aCmts);
+        $this->assertSame(1, $iCount);
+        $oSearch = BxDolSearchUnified::getInstance();
+        $aQuery = $oSearch->normalize($aLegacy);
+        $oClassic = new BxTemplSearch('bx_posts_cmts');
+        $oClassic->setCustomSearchCondition(['keyword' => $sWord]);
+        $sComments = $oClassic->response();
+        $this->assertStringNotContainsString($sWord . ' on private', $sComments);
+        $this->assertStringContainsString($sWord . ' on public', $sComments);
+
+        $this->assertSame('bx_posts_cmts', $oSearch->toUrlParams($aQuery)['section']);
+        $this->assertSame($aQuery, $oSearch->normalize($oSearch->toUrlParams($aQuery)));
 
         // the owner gets every one of them
         list($aPosts, $aCmts) = $this->found(['keyword' => $sWord, 'tab' => 'bx_posts'], $iOwner);
@@ -271,6 +299,42 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertStringNotContainsString('bx-msg-box-state', $aParts['results'], 'not the centred card');
     }
 
+    public function testCommentFilterUsesTheModuleScopeAndSurvivesLinks(): void
+    {
+        $o = BxDolSearchUnified::getInstance();
+        $oWindow = new BxTemplSearchWindow();
+        $aIn = ['section' => 'bx_posts', 'keyword' => 'garden'];
+        $aParts = $oWindow->getParts($o->normalize($aIn));
+        $this->assertStringContainsString('data-add="toggle" data-value="comments"', $aParts['chips']);
+        $aQuery = $o->normalize($aIn + ['comments' => '1']);
+        $aParts = $oWindow->getParts($aQuery);
+        $this->assertStringContainsString('data-remove="comments"', $aParts['chips']);
+        $this->assertStringContainsString('comments=1', $aParts['results_url']);
+        $this->assertSame($aQuery, $o->normalize($o->toUrlParams($aQuery)));
+        foreach([[], ['section' => 'system'], $aIn + ['title_only' => 1], $aIn + ['filters' => ['cat' => 1]]] as $aOther)
+            $this->assertNotContains('comments', array_column($o->getScope($o->normalize($aOther))['chips'], 'name'));
+    }
+
+    public function testClassicKeywordSearchOffersOneChoiceAndKeepsExplicitCommentLinks(): void
+    {
+        $o = new BxTemplSearch();
+        $aForm = (new ReflectionMethod($o, '_getForm'))->invoke($o, ['section' => 'bx_posts', 'keyword' => 'garden']);
+        $this->assertArrayHasKey('bx_posts', $aForm['inputs']['section']['values']);
+        $this->assertArrayNotHasKey('bx_posts_cmts', $aForm['inputs']['section']['values']);
+        $this->assertSame('checkbox', $aForm['inputs']['comments']['type']);
+        $o = new BxTemplSearch('bx_posts');
+        $this->assertFalse($o->getSearchResultObject('bx_posts_cmts'));
+        $o->includeComments();
+        $this->assertNotFalse($o->getSearchResultObject('bx_posts'));
+        $this->assertNotFalse($o->getSearchResultObject('bx_posts_cmts'));
+        $this->assertFalse($o->getSearchResultObject('bx_persons_cmts'));
+
+        $o = new BxTemplSearch(['bx_posts_cmts']);
+        $o->includeComments();
+        $this->assertFalse($o->getSearchResultObject('bx_posts'));
+        $this->assertNotFalse($o->getSearchResultObject('bx_posts_cmts'));
+    }
+
     public function testOneQueryFormat(): void
     {
         $o = BxDolSearchUnified::getInstance();
@@ -290,7 +354,8 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertSame('', $a['date_from']);
         $this->assertSame(['cat' => ['1']], $a['filters']);
         $this->assertSame('best', $a['sort']);
-        $this->assertSame(1, $a['comments'], 'comments are searched unless left out');
+        $this->assertSame(0, $a['comments'], 'one module searches entries by default');
+        $this->assertSame(1, $o->normalize([])['comments'], 'global search includes comments by default');
         $this->assertArrayNotHasKey('unknown', $a);
 
         // field filters belong to one module
@@ -395,6 +460,28 @@ class SearchWindowTest extends ApiV2TestCase
         $this->assertStringStartsWith($sWord . ' bold and & Plenty to say here.', $sTitle);
         $this->assertSame(BxDolSearchUnified::EXCERPT_MAX, mb_strlen($sTitle));
         $this->assertStringEndsWith('…', $sTitle);
+
+        $oSearch = BxDolSearchUnified::getInstance();
+        $aQuery = $oSearch->normalize(['keyword' => $sWord, 'section' => 'bx_posts', 'comments' => 1]);
+        $aPage = $aQuery;
+        $aPage['per_page'] = 1;
+        $aFirst = $oSearch->search($aPage, 'hits')['group'];
+        $this->assertNotEmpty($aFirst['cursor']);
+        $aPage['cursor'] = $aFirst['cursor'];
+        $aNext = $oSearch->search($aPage, 'hits')['group'];
+        $this->assertEqualsCanonicalizing(['comment', 'content'], array_column(array_merge($aFirst['items'], $aNext['items']), 'kind'));
+
+        $aApp = $oSearch->search($aQuery, 'api');
+        $aComment = array_column($aApp['group']['items'], null, 'search_kind')['comment'];
+        $this->assertSame($iCmt, (int)$aComment['id']);
+        $this->assertSame($sTitle, $aComment['title']);
+        $this->assertStringEndsWith('#cid=' . $iCmt, $aComment['url']);
+
+        foreach(['' => 1, '&comments=false' => 1, '&comments=true' => 2] as $sSuffix => $iCount) {
+            $a = $this->http('GET', 'search?q=' . $sWord . '&section=bx_posts' . $sSuffix);
+            $this->assertSame(200, $a['status']);
+            $this->assertSame($iCount, $a['json']['total'], $sSuffix);
+        }
 
         // without comments: the entries alone, in the hits and the count
         $a = $this->http('GET', 'search?q=' . $sWord . '&section=bx_persons,bx_posts&comments=false');

@@ -48,6 +48,9 @@ class BxBaseModGeneralCmtsSearchResult extends BxBaseModGeneralSearchResult
     function displaySearchUnit($aData)
     {
         $oCmts = BxDolCmts::getObjectInstance($this->sModuleObjectComments, $aData['object_id']);
+        if(!$oCmts || $oCmts->isViewAllowed() !== CHECK_ACTION_RESULT_ALLOWED)
+            return '';
+
         $oCmts->addCssJs();
 
         if($this->_bLiveSearch) {

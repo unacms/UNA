@@ -14,6 +14,7 @@ export type SearchQuery = {
     /** A profile id: what it created ("Created by"). */
     author?: string;
     title_only?: string;
+    comments?: string;
     date_from?: string;
     date_to?: string;
     /** created (default), starts, ends */
@@ -38,7 +39,7 @@ export type SearchScope = {
 };
 
 export const SEARCH_QUERY_KEYS: Array<keyof SearchQuery> = [
-    'type', 'keyword', 'section', 'context', 'author', 'title_only', 'date_from', 'date_to', 'date_field', 'timezone', 'filters', 'tab', 'sort', 'cursor',
+    'type', 'keyword', 'section', 'context', 'author', 'title_only', 'comments', 'date_from', 'date_to', 'date_field', 'timezone', 'filters', 'tab', 'sort', 'cursor',
 ];
 
 /**
@@ -51,7 +52,7 @@ export function normalizeSearchQuery(input: Record<string, unknown> | null | und
         const value = input[key];
         if (value === undefined || value === null || value === false) continue;
         const text = typeof value === 'string' ? value.trim() : typeof value === 'number' || value === true ? String(value === true ? 1 : value) : '';
-        if (text === '' || text === '0' && key !== 'keyword') continue;
+        if (text === '' || text === '0' && key !== 'keyword' && key !== 'comments') continue;
         out[key] = text;
     }
     if (!allowTags || out.type !== 'keyword' || !out.keyword) delete out.type;
@@ -273,6 +274,7 @@ export function withSearchValue(query: SearchQuery, key: keyof SearchQuery, valu
     delete out.cursor;
     if (key === 'section' || key === 'context') {
         delete out.tab;
+        delete out.comments;
         if (key === 'section') delete out.filters;
     }
     return out;
@@ -305,6 +307,7 @@ export type FilterChip = {
     name: string;
     type: 'scope' | 'toggle' | 'profile' | 'date_range' | 'options' | string;
     caption: string;
+    icon?: string;
     value?: unknown;
     options?: Array<{ value: string; title: string }>;
     fields?: Array<{ value: string; title: string }>;
@@ -374,7 +377,7 @@ export function filterMenuItems(
         if (isChipSet(c, query)) continue;
         switch (c.type) {
             case 'toggle':
-                menu.push({ id: 't:' + c.name, title: c.caption, icon: 'Type' });
+                menu.push({ id: 't:' + c.name, title: c.caption, icon: c.icon || 'Type' });
                 break;
             case 'profile':
                 separate();
