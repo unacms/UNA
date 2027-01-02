@@ -1,5 +1,8 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 /**
  * In the API a form still runs genForm (getCodeAPI checks that it is not empty), and a custom input such as Labels
  * returns its description as an array there. The input's wrapper took that array as its content and every such
@@ -63,6 +66,10 @@ class BxBaseFormViewApiWrapperTest extends BxDolTestCase
         $this->assertStringContainsString('<b>input</b>', $oForm->genWrapperInput(['type' => 'text'], '<b>input</b>'));
     }
 
+    // Building the labels list creates module singletons in API mode.
+    // Restoring the query string alone leaves later HTML requests returning arrays.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testApiFormWithLabelsInputLogsNoWarning(): void
     {
         $_GET['api'] = 1;
