@@ -576,6 +576,7 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
 
     $(".bx-popup-full-screen.bx-popup-applied:visible").dolPopupHide();
 
+    var restoreActions = null, bClosed = false;
     $(window).dolPopupAjax({
         id: {
             value: this._getHtmlId('item_popup', this._oRequestParams, {whole: false, hash: false}) + iId, 
@@ -586,17 +587,75 @@ BxTimelineView.prototype.showItem = function(oLink, iId, sMode, oParams)
         removeOnClose: true,
         fullScreen: true,
         displayMode: 'box',
+        onBeforeHide: function() {
+            bClosed = true;
+            if (restoreActions) {
+                restoreActions();
+                restoreActions = null;
+            }
+        },
         onLoad: function(oPopup) {
+            // dolPopupAjax may call onLoad once for each uncached gallery image.
+            if (bClosed || restoreActions)
+                return;
+
             var sClassImages = $this.sSP + '-bview-images';
             var sClassImage = $this.sSP + '-bview-image';
             var oParent = $(oPopup).find('.' + sClassImages);
 
             if(oParent.length > 0 && oParent.find('.' + sClassImage).length > 1)
                 $this.initFlickityImages(oParent, '.' + sClassImage);
+
+            if (sMode === 'photo')
+                restoreActions = $this.showPhotoActions(oPopup, oLink, iId);
         }
     });
 
     return false;
+};
+
+// A gallery belongs to one post. Use its live controls so Studio visibility,
+// menu IDs, reactions and the comments thread stay in sync across slides.
+BxTimelineView.prototype.showPhotoActions = function(oPopup, oLink, iId)
+{
+    var oSlot = $(oPopup).find('[data-photo-event]').first();
+    var oContent = $(oLink).closest('.' + this.sClassItemContent);
+    var oItem = oContent.closest('.' + this.sClassItem);
+    if (!oSlot.length || !oSlot[0].isConnected || !oLink.isConnected ||
+        oSlot.attr('data-photo-event') !== String(iId) ||
+        oItem.children('a[name]').first().attr('name') !== 'timeline-event-' + iId)
+        return null;
+
+    // Some templates group actions and counters in a footer.
+    var oFooter = oContent.siblings('.' + this.sSP + '-item-footer');
+    var oActions = oFooter.length ? oFooter : oContent.siblings('.' + this.sSP + '-item-activity, .' + this.sSP + '-item-activity-divider');
+    var oManage = oContent.siblings('.' + this.sSP + '-item-owner').find('.' + this.sSP + '-item-manage').first();
+    if (!oManage.length && !oActions.find('a, button').length)
+        return null;
+
+    var aLocations = [];
+    oManage.add(oActions).add(oContent.siblings('.' + this.sClassItemComments)).each(function() {
+        var oMarker = document.createComment('timeline');
+        this.parentNode.insertBefore(oMarker, this);
+        aLocations.push({marker: oMarker, element: this});
+        var oParent = this === oManage[0] ? oSlot[0].firstElementChild : oSlot[0];
+        oParent.appendChild(this);
+    });
+    oSlot.prop('hidden', false);
+
+    return function() {
+        aLocations.forEach(function(oLocation) {
+            if (oLocation.marker.parentNode)
+                oLocation.marker.replaceWith(oLocation.element);
+        });
+    };
+};
+
+// These actions edit or replace the underlying feed card. Restore its controls first.
+BxTimelineView.prototype._closePhotoPreview = function(iId)
+{
+    var sId = this._getHtmlId('item_popup', this._oRequestParams, {whole: false}) + iId;
+    $(sId).filter(':visible').has('[data-photo-event]').dolPopupHide();
 };
 
 BxTimelineView.prototype.commentItem = function(oLink, sSystem, iId)
@@ -655,6 +714,7 @@ BxTimelineView.prototype.onStickPost = function(oData)
 
 BxTimelineView.prototype.promotePost = function(oLink, iId, iWay)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData();
     oData['id'] = iId;
@@ -776,6 +836,7 @@ BxTimelineView.prototype.sendMarkPostAsViewed = function()
 
 BxTimelineView.prototype.muteAuthor = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData();
     oData['id'] = iId;
@@ -870,6 +931,7 @@ BxTimelineView.prototype.afterFormEditSubmit = function (oForm, oData)
 
 BxTimelineView.prototype.editPost = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
     var oData = this._getDefaultData(oLink);
     oData['id'] = iId;
@@ -927,6 +989,7 @@ BxTimelineView.prototype.editPostCancel = function(oButton, iId)
 
 BxTimelineView.prototype.deletePost = function(oLink, iId)
 {
+    this._closePhotoPreview(iId);
     var $this = this;
 
     $(oLink).parents('.bx-popup-applied:first:visible').dolPopupHide();
@@ -1330,6 +1393,7 @@ BxTimelineView.prototype._onGetPost = function(oData)
 
 BxTimelineView.prototype._markPost = function(oLink, iId, iWay, sAction)
 {
+    this._closePhotoPreview(iId);
     var oData = this._getDefaultData();
     oData['id'] = iId;
 
