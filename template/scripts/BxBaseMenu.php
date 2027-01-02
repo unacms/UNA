@@ -886,6 +886,11 @@ class BxBaseMenu extends BxDolMenu
 
         if(!isset($a['class_add']))
             $a['class_add'] = '';
+        // A Studio set can be rendered by more than one menu. Keep zero
+        // counters addressable too, before the first live update arrives.
+        if ($this->_bDisplayAddons && !empty($a['addon']) && !empty($a['set_name']) && !empty($a['name'])
+            && preg_match('/^[a-zA-Z0-9_-]+$/D', $a['set_name']) && preg_match('/^[a-zA-Z0-9_-]+$/D', $a['name']))
+            $a['class_add'] .= ' bx-menu-live-set-' . $a['set_name'] . ' bx-menu-live-item-' . $a['name'];
         if($a['icon_only'])
             $a['class_add'] .= ' bx-menu-item-icon-only';
         if($bIsSelected)
