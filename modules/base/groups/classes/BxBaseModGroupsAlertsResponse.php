@@ -86,12 +86,14 @@ class BxBaseModGroupsAlertsResponse extends BxBaseModProfileAlertsResponse
 
     protected function sendMailJoinRequest ($oAlert, $iProfileId, $iSender = 0)
     {
+        $sMembersUrl = $this->_oModule->_oConfig->getMembersUrl($oAlert->aExtras['group_profile'], true);
+        $sEntryUrl = $sMembersUrl ? bx_absolute_url($sMembersUrl) : $oAlert->aExtras['entry_url'];
         $aAdmins = $this->_oModule->_oDb->getAdmins($oAlert->aExtras['group_profile']);
         foreach ($aAdmins as $iAdminProfileId) {
             sendMailTemplate($this->_oModule->_oConfig->CNF['EMAIL_JOIN_REQUEST'], 0, $iAdminProfileId, array(
                 'NewMemberUrl' => BxDolProfile::getInstance($iProfileId)->getUrl(),
                 'NewMemberDisplayName' => BxDolProfile::getInstance($iProfileId)->getDisplayName(),
-                'EntryUrl' => $oAlert->aExtras['entry_url'],
+                'EntryUrl' => $sEntryUrl,
                 'EntryTitle' => $oAlert->aExtras['entry_title'],
             ), BX_EMAIL_NOTIFY);
         }
