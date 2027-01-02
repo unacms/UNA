@@ -432,6 +432,9 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
             return CHECK_ACTION_RESULT_ALLOWED;
 
         if(!empty($CNF['FIELD_ALLOW_VIEW_TO']) && (int)$mixedContent[$CNF['FIELD_ALLOW_VIEW_TO']] < 0) {
+            if(BxDolContextContentQuery::getInstance()->getEntry($this->getName(), $mixedContent[$CNF['FIELD_ID']]))
+                return _t($sTxtError);
+
             $iContextProfileId = abs((int)$mixedContent[$CNF['FIELD_ALLOW_VIEW_TO']]);
             $oContextProfile = BxDolProfile::getInstance($iContextProfileId);
 
@@ -566,6 +569,11 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
 
     public function alertAfterEdit($aContentInfo)
     {
+        $aConfig = $this->_oConfig->CNF;
+        if(isset($aConfig['FIELD_STATUS_ADMIN']) && ($aContentInfo[$aConfig['FIELD_STATUS_ADMIN']] ?? '') == 'pending'
+            && BxDolContextContentQuery::getInstance()->getEntry($this->getName(), $aContentInfo[$aConfig['FIELD_ID']]))
+            return;
+
         $CNF = &$this->_oConfig->CNF;
 
         $iId = (int)$aContentInfo[$CNF['FIELD_ID']];

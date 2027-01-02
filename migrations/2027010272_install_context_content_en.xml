@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_context_review_title"><![CDATA[Review posts]]></string_add>
+    <string_add name="_sys_context_review_enable"><![CDATA[Require approval for new posts]]></string_add>
+    <string_add name="_sys_context_review_empty"><![CDATA[No posts are waiting for approval.]]></string_add>
+    <string_add name="_sys_context_review_site"><![CDATA[Site approval is also required.]]></string_add>
+    <string_add name="_sys_context_review_changed"><![CDATA[This post has changed or is no longer waiting for approval.]]></string_add>
+    <string_add name="_sys_context_review_subject"><![CDATA[A post needs your approval]]></string_add>
+    <string_add name="_sys_context_review_body"><![CDATA[A new post is waiting for your approval. <a href="{review_url}">Review posts</a>]]></string_add>
+</resources>

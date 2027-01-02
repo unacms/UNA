@@ -72,6 +72,12 @@ class BxBaseModTextGridAdministration extends BxBaseModGeneralGridAdministration
                 $sStatusBefore = $aContentInfo[$this->_sStatusField];
         }
 
+        if($bStatusAdmin && $isChecked) {
+            $mixedReview = BxDolContextContent::siteApproval($this->_oModule, $mixedId);
+            if($mixedReview !== null)
+                return $mixedReview;
+        }
+
         $mixedResult = parent::_enable($mixedId, $isChecked);
         if((int)$mixedResult > 0) {
             if($bStatusAdmin && $sStatusBefore == BX_BASE_MOD_GENERAL_STATUS_PENDING) {

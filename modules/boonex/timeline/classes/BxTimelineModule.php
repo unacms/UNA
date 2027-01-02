@@ -3315,6 +3315,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             return ['code' => 3, 'message' => _t('_bx_timeline_txt_err_already_reposted')];
 
         $iDate = time();
+        $aStatus = ['status_admin' => $this->getStatusAdmin()];
+        $aReview = BxDolContextContent::prepare($this, $iOwnerId, $aStatus, [], 'repost');
         $iId = $this->_oDb->insertEvent([
             'owner_id' => $iOwnerId,
             'system' => 0,
@@ -3333,7 +3335,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             'description' => '',
             'date' => $iDate,
             'reacted' => $iDate,
-            'status_admin' => $this->getStatusAdmin()
+            'status_admin' => $aStatus['status_admin']
         ]);
 
         if(empty($iId))
@@ -3343,7 +3345,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             'source' => $this->getName() . '_' . $iAuthorId . '_' . $iId
         ], ['id' => $iId]);
 
-        $this->onRepost($iId, $aReposted);
+        if($aReview)
+            BxDolContextContent::save($aReview, $iId);
+        else
+            $this->onRepost($iId, $aReposted);
 
         return $iId;
     }
@@ -4311,6 +4316,8 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
             unset($oForm->aInputs['text']['db']);
             $oForm->aInputs['text']['value'] = '';
 
+            $aStatus = ['status_admin' => $this->getStatusAdmin()];
+            $aReview = BxDolContextContent::prepare($this, $iOwnerId, $aStatus, [], 'update');
             $iId = $oForm->insert([
                 'owner_id' => $iOwnerId,
                 'object_id' => $iUserId,
@@ -4319,10 +4326,13 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 'content' => serialize($aContent),
                 'title' => $sTitle,
                 'description' => $sDescription,
-                'status_admin' => $this->getStatusAdmin()
+                'status_admin' => $aStatus['status_admin']
             ]);
 
             if(!empty($iId)) {
+                if($aReview)
+                    BxDolContextContent::save($aReview, $iId);
+
                 $this->isAllowedPost(true);
 
                 $sSource = $this->getName() . '_' . $iUserId . '_' . $iId;
@@ -4534,8 +4544,14 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
                 ], $bAjaxMode);
             }
 
+            $aReview = BxDolContextContent::prepare($this, $aValsToAdd['owner_id'] ?? $aEvent['owner_id'], $aValsToAdd, $aEvent, 'update');
             if($oForm->update($iId, $aValsToAdd) === false)
                  return $this->_bIsApi ? bx_api_get_msg(_t('_bx_timeline_txt_err_cannot_perform_action')) : ['message' => _t('_bx_timeline_txt_err_cannot_perform_action')];
+
+            if($aReview)
+                BxDolContextContent::save($aReview, $iId);
+            else
+                BxDolContextContentQuery::getInstance()->removeEntry($this->getName(), $iId);
 
             $this->isAllowedEdit($aEvent, true);
 
@@ -5420,6 +5436,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $CNF = &$this->_oConfig->CNF;
 
         $aEvent = $this->_oDb->getEvents(['browse' => 'id', 'value' => $iContentId]);
+        if($aEvent && $aEvent[$CNF['FIELD_STATUS_ADMIN']] == BX_TIMELINE_STATUS_PENDING
+            && BxDolContextContentQuery::getInstance()->getEntry($this->getName(), $iContentId))
+            return;
+
 
         if($this->_oConfig->isSystem($aEvent[$CNF['FIELD_TYPE']], $aEvent[$CNF['FIELD_ACTION']])) {
             //--- Request event's data from content module and update it in the Timeline DB.
@@ -5493,6 +5513,10 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         $CNF = &$this->_oConfig->CNF;
 
         $aEvent = $this->_oDb->getEvents(['browse' => 'id', 'value' => $iContentId]);
+        if($aEvent && $aEvent[$CNF['FIELD_STATUS_ADMIN']] == BX_TIMELINE_STATUS_PENDING
+            && BxDolContextContentQuery::getInstance()->getEntry($this->getName(), $iContentId))
+            return;
+
         $iSenderId = $this->_oConfig->isSystem($aEvent[$CNF['FIELD_TYPE']], $aEvent[$CNF['FIELD_ACTION']]) ? $aEvent['owner_id'] : $aEvent['object_id'];
 
         if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
@@ -5744,6 +5768,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
 
     public function onDelete($aEvent)
     {
+        BxDolContextContentQuery::getInstance()->removeEntry($this->getName(), $aEvent['id']);
         $CNF = &$this->_oConfig->CNF;
 
         $iUserId = $this->getUserId();

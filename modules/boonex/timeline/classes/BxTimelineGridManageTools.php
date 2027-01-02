@@ -88,6 +88,12 @@ class BxTimelineGridManageTools extends BxBaseModGeneralGridAdministration
 
     protected function _enable ($mixedId, $isChecked)
     {
+        if($isChecked && $this->_aOptions['field_active'] == $this->_oModule->_oConfig->CNF['FIELD_STATUS_ADMIN']) {
+            $mixedReview = BxDolContextContent::siteApproval($this->_oModule, $mixedId);
+            if($mixedReview !== null)
+                return $mixedReview;
+        }
+
         $bResult = parent::_enable($mixedId, $isChecked);
         if(!$bResult) 
             return $bResult;
