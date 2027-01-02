@@ -13,6 +13,7 @@
  */
 class BxBaseCaptchaReCAPTCHANew extends BxDolCaptcha
 {
+    protected $_sApiProvider = 'recaptcha';
     protected $_sSkin;
     protected $sApiUrl;
     protected $sVerifyUrl;
@@ -74,22 +75,8 @@ class BxBaseCaptchaReCAPTCHANew extends BxDolCaptcha
      */
     public function check ()
     {
-    	$mixedResponce = bx_file_get_contents($this->sVerifyUrl, array(
-    		'secret' => $this->_sKeyPrivate, 
-    		'response' => bx_process_input(bx_get('g-recaptcha-response')),
-    		'remoteip' => getVisitorIP()
-    	));
-    	if($mixedResponce === false)
-    		return false;
-
-    	$aResponce = json_decode($mixedResponce, true); 	
-    	if(isset($aResponce['success']) && $aResponce['success'] === true)
-    		return true;
-
-		if(!empty($aResponce['error-codes']))
-			$this->_error = $aResponce['error-codes'];
-
-		return false;
+        $sToken = bx_process_input(bx_get('g-recaptcha-response'));
+        return is_string($sToken) && $this->checkApiResponse($sToken);
     }
 }
 
