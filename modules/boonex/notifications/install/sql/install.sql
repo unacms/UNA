@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS `bx_notifications_events2users` (
 CREATE TABLE IF NOT EXISTS `bx_notifications_read` (
   `user_id` int(11) NOT NULL DEFAULT '0',
   `event_id` int(11) NOT NULL DEFAULT '0',
+  `cleared_id` int(11) NOT NULL DEFAULT '0',
   PRIMARY KEY (`user_id`)
 );
 

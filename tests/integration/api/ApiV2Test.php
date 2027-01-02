@@ -2082,6 +2082,47 @@ class ApiV2Test extends ApiV2TestCase
         }
     }
 
+    public function testClearHistoryOnlyHidesOlderEventsForOneProfile(): void
+    {
+        $this->requireModule('bx_notifications');
+        [$iViewer, $sToken] = $this->userToken();
+        $aAuth = ['Authorization' => 'Bearer ' . $sToken];
+        $oModule = BxDolModule::getInstance('bx_notifications');
+        $oDb = BxDolDb::getInstance();
+        $aState = $oDb->getRow("SELECT * FROM `bx_notifications_read` WHERE `user_id` = :id", ['id' => $iViewer]);
+        $iOther = $this->seedNotification($iViewer);
+        $iThrough = $oModule->_oDb->getHistorySnapshot();
+        $aOther = $oDb->getRow("SELECT * FROM `bx_notifications_read` WHERE `user_id` = :id", ['id' => $iOther]);
+        $iRead = $oModule->_oDb->getLastRead($iViewer);
+
+        try {
+            $this->assertNotEmpty($this->http('GET', 'notifications?limit=10', $aAuth)['json']['items']);
+            $this->assertFalse($oModule->_oDb->clearHistoryThrough(0, $iThrough));
+            $this->assertTrue($oModule->_oDb->clearHistoryThrough($iViewer, $iThrough));
+            $this->assertTrue($oModule->_oDb->clearHistoryThrough($iViewer, $iThrough - 1));
+            $this->assertSame($iRead, $oModule->_oDb->getLastRead($iViewer));
+            $this->assertSame([], $oModule->serviceGetNotifications($iViewer));
+            $this->assertSame([], $this->http('GET', 'notifications?limit=10', $aAuth)['json']['items']);
+            $this->assertSame(0, $this->http('GET', 'notifications/unread-count', $aAuth)['json']['unread']);
+            $this->assertSame($aOther, $oDb->getRow("SELECT * FROM `bx_notifications_read` WHERE `user_id` = :id", ['id' => $iOther]));
+            $this->assertNotEmpty($oDb->getOne("SELECT `id` FROM `bx_notifications_events` WHERE `id` = :id", ['id' => $iThrough]));
+
+            $this->seedNotification($iViewer, 0);
+            // A late second submission must not remove the new event.
+            $this->assertTrue($oModule->_oDb->clearHistoryThrough($iViewer, $iThrough));
+            $aItems = $this->http('GET', 'notifications?limit=10', $aAuth)['json']['items'];
+            $this->assertNotEmpty($aItems);
+            foreach ($aItems as $aItem)
+                $this->assertGreaterThan($iThrough, (int)$aItem['id']);
+        } finally {
+            if ($aState)
+                $oDb->query("UPDATE `bx_notifications_read` SET `cleared_id` = :old WHERE `user_id` = :id", ['old' => $aState['cleared_id'], 'id' => $iViewer]);
+            else
+                $oDb->query("DELETE FROM `bx_notifications_read` WHERE `user_id` = :id", ['id' => $iViewer]);
+        }
+    }
+
+
     public function testNotificationsPagePastHiddenOnes(): void
     {
         $this->requireModule('bx_notifications');

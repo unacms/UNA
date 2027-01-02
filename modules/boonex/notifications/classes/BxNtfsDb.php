@@ -75,6 +75,23 @@ class BxNtfsDb extends BxBaseModNotificationsDb
         ));
     }
 
+    public function getHistorySnapshot()
+    {
+        return (int)$this->getOne("SELECT MAX(`id`) FROM `{$this->_sTable}`");
+    }
+
+    // The read cursor also affects delivery. Keep the history cursor independent and monotonic.
+    public function clearHistoryThrough($iProfile, $iEvent)
+    {
+        if ($iProfile <= 0 || $iEvent <= 0)
+            return false;
+
+        return $this->query("INSERT INTO `{$this->_sTableRead}` (`user_id`, `cleared_id`) VALUES (:profile, :event)
+            ON DUPLICATE KEY UPDATE `cleared_id` = GREATEST(`cleared_id`, :event)", [
+            'profile' => (int)$iProfile, 'event' => (int)$iEvent,
+        ]) !== false;
+    }
+
     public function getLastRead($iUserId)
     {
         return (int)$this->getOne("SELECT `event_id` FROM `" . $this->_sTableRead . "` WHERE `user_id`=:user_id LIMIT 1", array(
@@ -486,6 +503,11 @@ class BxNtfsDb extends BxBaseModNotificationsDb
             'where_clause_settings_ref' => &$sWhereClauseSettings,
             'where_clause_type_ref' => &$sWhereClauseType,
         ]);
+
+        // Apply before grouping, pagination and both sides of the combined feed. An event may
+        // also belong to another viewer, or still be queued for delivery by email or push.
+        if (!empty($aParams['owner_id']))
+            $sWhereClause .= $this->prepareAsString(" AND `{$this->_sTable}`.`id` > COALESCE((SELECT `cleared_id` FROM `{$this->_sTableRead}` WHERE `user_id` = ?), 0) ", (int)$aParams['owner_id']);
 
         $sWhereClause .= $sWhereClauseStartFrom;
         $sWhereClause .= $sWhereClauseStatus;
