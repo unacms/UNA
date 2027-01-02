@@ -2,7 +2,7 @@ import { Conductor } from 'app/ui/molecules/sections/conductor';
 import { useState, useEffect, useMemo, memo, useCallback, useRef } from 'react';
 import { appSetting, getBlocksFromData, getPageData, isWeb } from 'app/lib/util';
 import { profileDocument, sameProfileConductor } from 'app/lib/deferred-blocks';
-import { useScreenTier } from 'app/context/measure';
+import { currentWebScreen, useScreenTier } from 'app/context/measure';
 import { isPageCoverHiddenOn } from 'app/lib/page-cover';
 import { useFocusEffect, useIsFocused, useRouter } from 'app/lib/hooks/router'
 import { useCurrentUser } from 'app/context/user';
@@ -126,7 +126,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         if (!profileId || !pageUrl) return;
 
         return subscribe('profile_' + profileId, 'changed', async () => {
-            const sResponse = await getPageData(pageUrl);
+            const sResponse = await getPageData(pageUrl, false, {}, '', currentWebScreen());
             if (sResponse?.data) {
                 adoptPageData(sResponse.data);
             }
@@ -160,7 +160,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
         const url = pageDataRef.current?.url;
         if (!url) return;
         try {
-            const sResponse = await getPageData(url);
+            const sResponse = await getPageData(url, false, {}, '', currentWebScreen());
             if (sResponse?.data) adoptPageDataRef.current(sResponse.data);
         } catch {
             // Keep showing the last good page.
@@ -192,7 +192,7 @@ export default function PageLayoutProfile({ layoutName, data, uri, blocks }) {
                 const url = contextChanged && isOwnProfile ? '/profile' : current.url;
 
                 try {
-                    const sResponse = await getPageData(url);
+                    const sResponse = await getPageData(url, false, {}, '', currentWebScreen());
                     if (cancelled || !sResponse?.data) return;
                     if (contextChanged || !isSamePageContent(sResponse.data, pageDataRef.current)) {
                         adoptPageData(sResponse.data);

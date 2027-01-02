@@ -38,8 +38,8 @@ function isScreen(screen?: string) {
 }
 
 /** Only omitted blocks that become visible require another request. */
-export function needsScreenReload(reloadOn: unknown, screen?: string): boolean {
-    return isScreen(screen) && Array.isArray(reloadOn) && reloadOn.includes(screen);
+export function needsScreenReload(reloadOn: unknown, screen?: string, loadedScreen?: string): boolean {
+    return screen !== loadedScreen && isScreen(screen) && Array.isArray(reloadOn) && reloadOn.includes(screen);
 }
 
 export function measuredPagePath(path: string, screen?: string): string {

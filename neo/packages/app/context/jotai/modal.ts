@@ -1,5 +1,7 @@
 import { atom, useSetAtom, useAtomValue } from 'jotai';
-import { getPageData } from 'app/lib/util';
+import { getPageData, type ScreenTier } from 'app/lib/util';
+import { currentWebScreen } from 'app/context/measure';
+import { usePageResize } from 'app/lib/hooks/use-embedded-page';
 
 import type { ReactNode } from 'react';
 
@@ -14,6 +16,7 @@ export type ModalState = {
     closeUrl: string;
     /** Loaded page data; `'loading'` while fetching, `false` when none. */
     pageData: any;
+    screen?: ScreenTier;
     mode: 'url' | 'content';
     /** Rendered body for `mode: 'content'`. */
     content: ReactNode;
@@ -45,6 +48,8 @@ export const openModalByUrlAtom = atom(
         if (!url) return;
         const closeUrl = options?.closeUrl || '';
         const requestId = ++modalRequestId;
+        // Read at open time, including opens triggered by a URL before the host hydrates.
+        const screen = currentWebScreen();
 
         set(modalAtom, {
             visible: true,
@@ -59,7 +64,7 @@ export const openModalByUrlAtom = atom(
         });
 
         try {
-            const sResponse = await getPageData(url, false);
+            const sResponse = await getPageData(url, false, {}, '', screen);
             if (requestId !== modalRequestId) return;
             set(modalAtom, {
                 visible: true,
@@ -68,6 +73,7 @@ export const openModalByUrlAtom = atom(
                 historyUrl,
                 closeUrl,
                 pageData: sResponse?.data || false,
+                screen,
                 mode: 'url',
                 content: null,
                 title: null,
@@ -104,6 +110,17 @@ export const closeModalAtom = atom(
 
 
 export const useModal = () => useAtomValue(modalAtom);
+/** Only the host requests newly visible blocks. Keep the existing modal mounted during resize. */
+export function useModalHost() {
+    const modal = useModal();
+    const setModal = useSetAtom(modalAtom);
+    const url = modal.visible && modal.mode === 'url' && !modal.loading ? modal.url : undefined;
+    usePageResize(url, modal.pageData, modal.screen, (pageData, screen) => {
+        setModal(current => current === modal ? { ...current, screen, pageData } : current);
+    });
+    return modal;
+}
+
 export const useOpenModalByUrl = () => useSetAtom(openModalByUrlAtom);
 export const useOpenModalWithContent = () => useSetAtom(openModalWithContentAtom);
 export const useCloseModal = () => useSetAtom(closeModalAtom);

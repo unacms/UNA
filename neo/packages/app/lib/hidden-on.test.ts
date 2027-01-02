@@ -78,3 +78,13 @@ test('a profile picker only needs blocks missing from the last response', () => 
     assert.equal(needsScreenReload(undefined, 'desktop'), false);
     assert.equal(needsScreenReload('desktop', 'desktop'), false);
 });
+
+test('a task or popup refetches once when crossing into a missing screen', () => {
+    const desktopOnly = ['desktop'];
+    assert.equal(needsScreenReload(desktopOnly, 'tablet', 'phone'), false);
+    assert.equal(needsScreenReload(desktopOnly, 'desktop', 'phone'), true);
+    // Never loop if an older server returns the same hint on a measured response.
+    assert.equal(needsScreenReload(desktopOnly, 'desktop', 'desktop'), false);
+    assert.equal(needsScreenReload(desktopOnly, undefined, 'desktop'), false);
+    assert.equal(needsScreenReload(undefined, 'phone', 'desktop'), false);
+});
