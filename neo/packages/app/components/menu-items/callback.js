@@ -3,6 +3,8 @@ import { Modal } from 'app/design/controls';
 import { ScrollView } from 'app/design/view';
 import { fetcher } from 'app/lib/fetcher';
 import Submenu from './submenu';
+import { isCartQuantityResponse } from 'app/lib/payment/cart-quantity';
+import CartQuantityDialog from './cart-quantity-dialog';
 import SubmenuShare from './submenu-share';
 import Redirect from 'app/ui/atoms/redirect';
 import { useBottomSheetData } from 'app/context/bottomsheet';
@@ -104,6 +106,8 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
     let sResponse;
     try {
         sResponse = await fetcher(request_url);
+        if (oProps.data?.cart_quantity && !isCartQuantityResponse(oProps.data.on_callback, sResponse?.data))
+            throw new Error('Missing cart response');
     }
     catch (error) {
         setPendingTitle(false);
@@ -125,6 +129,9 @@ const handleClick = async (event, oProps, setBottomSheetData, redirectdRef, butt
 
     if (oProps.data.on_callback == 'change')
         setButtonProps({ ...buttonProps, title: sResponse.data?.title, request_url: sResponse.data?.request_url });
+
+    if (oProps.data.cart_quantity && sResponse.data?.[0]?.type === 'msg')
+        return sResponse.data[0].data;
 
     if (oProps.data.on_callback == 'redirect') {
         if (sResponse.data?.[0]?.type == 'msg') {
@@ -161,6 +168,7 @@ export default function MenuItemCallback(oProps) {
     const redirectdRef = useRef();
     const { setBottomSheetData } = useBottomSheetData();
     const [buttonProps, setButtonProps] = useState({ isVisible: true, title: oProps.title, request_url: oProps.data?.request_url });
+    const [quantityOpen, setQuantityOpen] = useState(false);
     const [showMsg, setShowMsg] = useState(false);
     const [showModal, setShowModal] = useState(false);
     const { showVertical } = getMenuItemFlags(oProps);
@@ -180,12 +188,17 @@ export default function MenuItemCallback(oProps) {
         return <></>;
 
     const msgBox = <Msg onVisible={showMsg} title={showMsg} handleOk={() => { setShowMsg(false); }} />;
-    const stripeModal = showModal ? (
-        <Modal onVisible={!!showModal} onClose={() => { setShowModal(false); }} transparent={false}>
-            <ScrollView className="h-[400px]">
-                <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} onClose={() => { setShowModal(false); }} />
-            </ScrollView>
-        </Modal>
+    const closePayment = () => {
+        setShowModal(false);
+        setQuantityOpen(false);
+    };
+    const stripe = showModal ? (
+        <ScrollView className="h-[400px]">
+            <Stripe payment_type={showModal.payment_type} seller_id={showModal.seller_id} items={showModal.items} onClose={closePayment} />
+        </ScrollView>
+    ) : null;
+    const stripeModal = stripe && !quantityOpen ? (
+        <Modal onVisible onClose={closePayment} transparent={false}>{stripe}</Modal>
     ) : null;
     if (oProps.content_type === 'submenu') {
         return (
@@ -203,6 +216,10 @@ export default function MenuItemCallback(oProps) {
 
     const onPress = (event) => {
         if (pendingTitle) return undefined;
+        if (oProps.data?.cart_quantity && (oProps.data.on_callback === 'redirect' || (oProps.data.on_callback === 'object' && oProps.data.object_name === 'stripe_v3'))) {
+            setQuantityOpen(true);
+            return;
+        }
         return handleClick(event, oProps, setBottomSheetData, redirectdRef, buttonProps, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
     };
 
@@ -216,6 +233,22 @@ export default function MenuItemCallback(oProps) {
             extra={
                 <>
                     <Redirect ref={redirectdRef} />
+                    {quantityOpen && oProps.data?.cart_quantity && (
+                        <CartQuantityDialog
+                            quantity={oProps.data.cart_quantity}
+                            request={oProps.data.request_url}
+                            onCancel={closePayment}
+                            onConfirm={async (url) => {
+                                const message = await handleClick(null, oProps, setBottomSheetData, redirectdRef,
+                                    { ...buttonProps, request_url: url }, setButtonProps, setShowMsg, setShowModal, setPendingTitle);
+                                if (message) return message;
+                                if (oProps.data.on_callback === 'redirect') setQuantityOpen(false);
+                            }}
+                        >
+                            {/* Keep the same native modal mounted when checkout replaces the picker. */}
+                            {stripe}
+                        </CartQuantityDialog>
+                    )}
                     {msgBox}
                     {stripeModal}
                 </>

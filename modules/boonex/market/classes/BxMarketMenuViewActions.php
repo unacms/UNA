@@ -48,6 +48,8 @@ class BxMarketMenuViewActions extends BxBaseModTextMenuViewActions
             $oPayment = BxDolPayments::getInstance();
 
             $iSeller = (int)$this->_aContentInfo[$CNF['FIELD_AUTHOR']];
+            $iBuyer = (int)bx_get_logged_profile_id();
+            $iMax = $this->_oModule->getSingleQuantityMax();
             $sDescriptor = $oPayment->getCartItemDescriptor($iSeller, $this->_oModule->_oConfig->getId(), (int)$this->_aContentInfo[$CNF['FIELD_ID']], 1);
             return array_merge($mixedResult, [
                 'title' => _t('_bx_market_menu_item_title_add_to_cart', $this->_aContentInfo[$CNF['FIELD_PRICE_SINGLE']], ' ' . $oPayment->getCurrencyCode($iSeller)),
@@ -57,7 +59,12 @@ class BxMarketMenuViewActions extends BxBaseModTextMenuViewActions
                     'request_url' => $this->_sModule . '/add_to_cart_api/&params[]=' . $sDescriptor, 
                     'payment_type' => BX_PAYMENT_TYPE_SINGLE,
                     'seller_id' => $iSeller,
-                    'items' => [$sDescriptor],  
+                    'items' => [$sDescriptor],
+                    'cart_quantity' => $iMax > 1 && $iBuyer && $iBuyer !== $iSeller && $oPayment->supportsCartQuantity() ? [
+                        'label' => _t('_bx_market_txt_cart_quantity'),
+                        'error' => _t('_bx_market_err_cart_quantity', $iMax),
+                        'max' => $iMax
+                    ] : null,
                 ]
             ]);
         }

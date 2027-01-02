@@ -1065,6 +1065,7 @@ class BxMarketModule extends BxBaseModTextModule
             'description' => $aItem[$CNF['FIELD_TEXT']],
             'url' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=view-product&id=' . $aItem[$CNF['FIELD_ID']])),
             'price_single' => $aItem[$CNF['FIELD_PRICE_SINGLE']],
+            'quantity_max_single' => $this->getSingleQuantityMax(),
             'price_recurring' => $aItem[$CNF['FIELD_PRICE_RECURRING']],
             'period_recurring' => 1,
             'period_unit_recurring' => $aItem[$CNF['FIELD_DURATION_RECURRING']],
@@ -1314,25 +1315,42 @@ class BxMarketModule extends BxBaseModTextModule
         return true;
     }
 
-    public function serviceAddToCartApi($sDescriptor)
+    public function getSingleQuantityMax()
     {
-        if(!$this->_bIsApi)
+        return max(1, min(BX_DOL_INT_MAX, (int)getParam($this->_oConfig->CNF['OPTION_SINGLE_QUANTITY_MAX'])));
+    }
+
+    public function serviceAddToCartApi($sDescriptor, $iQuantity = 1)
+    {
+        if (!$this->_bIsApi)
             return;
 
         $oPayment = BxDolPayments::getInstance();
+        $oActive = $oPayment->getActiveObject();
+        $aDescriptor = $oActive && is_string($sDescriptor) ? $oActive->_oConfig->descriptorS2A($sDescriptor) : [];
+        if (!is_array($aDescriptor) || !array_is_list($aDescriptor) || !in_array(count($aDescriptor), [3, 4], true)
+            || (string)$aDescriptor[1] !== (string)$this->_oConfig->getId() || (isset($aDescriptor[3]) && (string)$aDescriptor[3] !== '1')
+            || !preg_match('/^[1-9][0-9]*$/D', (string)$aDescriptor[0]) || !preg_match('/^[1-9][0-9]*$/D', (string)$aDescriptor[2]))
+            return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
 
-        $aDescriptor = $oPayment->getActiveObject()->_oConfig->descriptorS2A($sDescriptor);
-        if(!$aDescriptor || !is_array($aDescriptor)) 
-            return [bx_api_get_msg(_t('_sys_txt_error_occured'))]; //TODO: Ask Roman How to return error message.
+        if ((!is_int($iQuantity) && !is_string($iQuantity)) || !preg_match('/^[1-9][0-9]*$/D', (string)$iQuantity)
+            || $iQuantity > $this->getSingleQuantityMax() || ($iQuantity != 1 && !$oPayment->supportsCartQuantity()))
+            return [bx_api_get_msg(_t('_bx_market_err_cart_quantity', $this->getSingleQuantityMax()))];
 
+        $CNF = &$this->_oConfig->CNF;
         $iSeller = (int)$aDescriptor[0];
-        $aResult = $oPayment->addToCart($iSeller, $this->_oConfig->getName(), (int)$aDescriptor[2], 1, true);
-        if(($iCode = $aResult['code'] ?? false) && (int)$iCode != 0)
-            return [bx_api_get_msg($aResult['message'])]; //TODO: Ask Roman How to return error message.
-        else
-            return [
-                'url' => $oPayment->getCartUrl($iSeller)
-            ];
+        $iProduct = (int)$aDescriptor[2];
+        $aProduct = $this->_oDb->getContentInfoById($iProduct);
+        $oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_PURCHASE']);
+        if (!$aProduct || (int)$aProduct[$CNF['FIELD_AUTHOR']] !== $iSeller || (float)$aProduct[$CNF['FIELD_PRICE_SINGLE']] <= 0
+            || $this->checkAllowedView($aProduct) !== CHECK_ACTION_RESULT_ALLOWED || !$oPrivacy || !$oPrivacy->check($iProduct))
+            return [bx_api_get_msg(_t('_sys_txt_error_occured'))];
+
+        $aResult = $oPayment->addToCart($iSeller, $this->_oConfig->getName(), $iProduct, (int)$iQuantity);
+        if (!isset($aResult['code']) || (int)$aResult['code'] !== 0)
+            return [bx_api_get_msg($aResult['message'] ?? _t('_sys_txt_error_occured'))];
+
+        return ['url' => $oPayment->getCartUrl($iSeller)];
     }
 
     public function serviceSubscribeApi($sProvider, $sDescriptor)

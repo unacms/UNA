@@ -248,11 +248,11 @@
                 // set popup position
                 $el._dolPopupSetPosition(o);
 
+                // A shared popup needs this opening's cleanup and focus callbacks.
+                $el.data('bx-popup-options', o);
+
                 if (!$el.hasClass('bx-popup-applied')) { // do this only once
                     $el.addClass('bx-popup-applied');
-
-                    // save options for element
-                    $el.data('bx-popup-options', o);
 
                     // attach event for "close element"
                     if (o.closeElement) {
@@ -951,7 +951,8 @@
                 return;
 
             oEvent.preventDefault();
-            oBtnOk.trigger('click');
+            if (!oBtnOk.prop('disabled'))
+                oBtnOk.trigger('click');
         });
 
         options.onShow = function(oPopup) {

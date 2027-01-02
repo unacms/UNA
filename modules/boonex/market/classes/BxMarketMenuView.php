@@ -72,7 +72,12 @@ class BxMarketMenuView extends BxBaseModTextMenuView
                     break;
 
                 $iAuthorId = (int)$this->_aContentInfo[$CNF['FIELD_AUTHOR']];
-                $aJs = $oPayment->getAddToCartJs($iAuthorId, $this->MODULE, $this->_aContentInfo[$CNF['FIELD_ID']], 1, true);
+                $iProductId = (int)$this->_aContentInfo[$CNF['FIELD_ID']];
+                $iBuyer = (int)bx_get_logged_profile_id();
+                $iMax = $this->_oModule->getSingleQuantityMax();
+                $aJs = !$iBuyer || $iBuyer === $iAuthorId || $iMax === 1 || $this->_sObject === $CNF['OBJECT_MENU_ACTIONS_SNIPPET_MORE'] || $this->_bIsApi
+                    ? $oPayment->getAddToCartJs($iAuthorId, $this->MODULE, $iProductId, 1, true)
+                    : $oPayment->getAddToCartQuantityJs($iAuthorId, $this->MODULE, $iProductId, $iMax);
                 if(empty($aJs) || !is_array($aJs))
                     break;
 

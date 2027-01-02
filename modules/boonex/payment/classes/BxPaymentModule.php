@@ -674,6 +674,11 @@ class BxPaymentModule extends BxBaseModPaymentModule
      */
     public function actionAddToCart($iSellerId, $iModuleId, $iItemId, $iItemCount, $sCustom = '')
     {
+        if (!preg_match('/^[1-9][0-9]*$/D', (string)$iItemCount) || $iItemCount > BX_DOL_INT_MAX) {
+            echoJson(['code' => 1, 'message' => _t('_bx_payment_err_wrong_quantity')]);
+            return;
+        }
+
         if(empty($sCustom) && ($sCustom = bx_get('custom')) !== false)
             $sCustom = bx_process_input($sCustom);
 

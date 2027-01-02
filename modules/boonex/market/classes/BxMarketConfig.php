@@ -195,6 +195,7 @@ class BxMarketConfig extends BxBaseModTextConfig
             ),
 
             // global settings
+            'OPTION_SINGLE_QUANTITY_MAX' => 'bx_market_single_quantity_max',
             'OPTION_ENABLE_RECURRING' => 'bx_market_enable_recurring',
             'OPTION_RECURRING_RESERVE' => 'bx_market_recurring_reserve',
 
