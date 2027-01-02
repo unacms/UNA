@@ -179,6 +179,40 @@ class LinkPreviewPrivacyTest extends BxDolIntegrationTestCase
         $this->assertSame([], BxDolPage::getEmbedData('page.php?i=view-post&id=' . $iMeOnly));
     }
 
+    public function testEmailSharingChecksTheEntryPageAsTheSender(): void
+    {
+        // A preceding API request may have cached the app version of this menu.
+        unset($GLOBALS['bxDolClasses']['BxDolMenu!sys_social_sharing']);
+        $this->bxLoginAsUser();
+        $iPublic = $this->addPost();
+        $iPrivate = $this->addPost(['allow_view_to' => BX_DOL_PG_MEONLY]);
+        $oPage = BxDolPage::getObjectInstance('sys_home');
+        $aRequest = [$_POST, $_SERVER['REQUEST_METHOD'] ?? null];
+        try {
+            $_SERVER['REQUEST_METHOD'] = 'GET';
+            $_POST = [];
+            foreach (["view-post&id=$iPublic", "view-post&id=$iPrivate", "posts-home&id=$iPrivate"] as $i => $sPath) {
+                $_GET['url'] = BX_DOL_URL_ROOT . 'page.php?i=' . $sPath . '&token=drop-me';
+                ob_start();
+                try {
+                    $oPage->performActionShareEmail();
+                    $sPopup = ob_get_contents();
+                } finally {
+                    ob_end_clean();
+                }
+                $this->assertSame($i === 0, str_contains($sPopup, 'share_recipient'), $sPath);
+                $this->assertStringNotContainsString('drop-me', $sPopup);
+                $this->assertStringNotContainsString('secret text', $sPopup);
+            }
+        } finally {
+            [$_POST, $sMethod] = $aRequest;
+            if ($sMethod === null)
+                unset($_SERVER['REQUEST_METHOD']);
+            else
+                $_SERVER['REQUEST_METHOD'] = $sMethod;
+        }
+    }
+
     public function testSharePopupPageKeepsItsEmbed(): void
     {
         $iPublic = $this->addPost();

@@ -421,6 +421,20 @@ class BxDolAclQuery extends BxDolDb implements iBxDolSingleton
         return $this->fromMemory($sKey, 'getRow', $sQuery);
     }
 
+    /** Serialize a counted action's read and update across concurrent requests. */
+    public function consumeAction(int $iProfile, int $iAction): ?array
+    {
+        $aLock = ['name' => 'una_acl_' . $iProfile . '_' . $iAction];
+        if (!$iProfile || !$iAction || (int)$this->getOne('SELECT GET_LOCK(:name, 2)', $aLock) !== 1)
+            return null;
+
+        try {
+            return checkAction($iProfile, $iAction, true);
+        } finally {
+            $this->getOne('SELECT RELEASE_LOCK(:name)', $aLock);
+        }
+    }
+
     function getActionTrack($iActionId, $iProfileId)
     {
         $sQuery = $this->prepare("SELECT

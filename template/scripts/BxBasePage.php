@@ -85,6 +85,58 @@ class BxBasePage extends BxDolPage
         ));
     }
     
+    public function performActionShareEmail()
+    {
+        $bSubmit = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+        $sUrl = $bSubmit ? ($_POST['share_url'] ?? '') : ($_GET['url'] ?? '');
+        $sContent = MsgBox(_t('_sys_share_email_failed'));
+        if (is_string($sUrl) && isLogged() && !bx_is_api() && getParam('sys_a2a_enable') != 'on'
+            && ($oMenu = BxDolMenu::getObjectInstance('sys_social_sharing'))
+            && in_array('social-sharing-email', $oMenu->getMenuItemsNames(), true)
+            && ($sLink = self::getShareEmailLink($sUrl))) {
+            $oForm = new BxBaseFormShareEmail($this->getName(), $sLink);
+            $sContent = $oForm->renderShare();
+        }
+
+        echo $bSubmit ? $sContent : PopupBox('sys_share_email_popup', _t('_sys_share_email'),
+            $this->_oTemplate->parseHtmlByName('designbox_share_email.html', ['content' => $sContent]), true);
+    }
+
+    /** Only share a local page the sender can open. Drop unrelated parameters and fragments. */
+    private static function getShareEmailLink(string $sUrl): string
+    {
+        if (!str_starts_with($sUrl, BX_DOL_URL_ROOT))
+            return '';
+
+        [$sPath, $aParams] = bx_get_base_url(explode('#', $sUrl, 2)[0]);
+        $sUri = $aParams['i'] ?? '';
+        if (!in_array($sPath, ['page.php', BX_DOL_URL_ROOT . 'page.php'], true)
+            || !is_string($sUri) || !BxDolPageQuery::getPageObjectNameByURI($sUri))
+            return '';
+
+        $aPage = [];
+        if (isset($aParams['id'])) {
+            $sId = $aParams['id'];
+            if (!is_string($sId) || !ctype_digit($sId) || (int)$sId <= 0)
+                return '';
+
+            $oInfo = BxDolContentInfo::getObjectInstance(BxDolPageQuery::getContentInfoObjectNameByURI($sUri));
+            if (!$oInfo || !($sLink = $oInfo->getContentLink((int)$sId)))
+                return '';
+
+            $sLink = bx_absolute_url($sLink);
+            [, $aTarget] = bx_get_base_url($sLink);
+            if (($aTarget['i'] ?? '') !== $sUri || (int)($aTarget['id'] ?? 0) !== (int)$sId)
+                return '';
+
+            $aPage = ['id' => (int)$sId];
+        } else {
+            $sLink = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $sUri));
+        }
+
+        return str_starts_with($sLink, BX_DOL_URL_ROOT) && self::_getEmbedPage($sUri, $aPage) ? $sLink : '';
+    }
+
     public function performActionGetShare ()
     {
         $aEmbedData = BxDolPage::getEmbedData(bx_get('url'));

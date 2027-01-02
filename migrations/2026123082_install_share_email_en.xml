@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_share_email"><![CDATA[Share by email]]></string_add>
+    <string_add name="_sys_share_email_message"><![CDATA[Message]]></string_add>
+    <string_add name="_sys_share_email_subject"><![CDATA[A link from {0}]]></string_add>
+    <string_add name="_sys_share_email_intro"><![CDATA[I thought you might like this.]]></string_add>
+    <string_add name="_sys_share_email_sender"><![CDATA[{0} shared a link with you.]]></string_add>
+    <string_add name="_sys_share_email_invalid"><![CDATA[Enter one email address, a subject and a message.]]></string_add>
+    <string_add name="_sys_share_email_submitted"><![CDATA[Your request has been processed.]]></string_add>
+    <string_add name="_sys_share_email_failed"><![CDATA[We couldn’t send your link. Try again later.]]></string_add>
+</resources>
