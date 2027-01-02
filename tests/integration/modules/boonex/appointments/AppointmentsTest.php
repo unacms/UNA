@@ -255,6 +255,34 @@ class AppointmentsTest extends BxDolIntegrationTestCase
         $this->assertSame(12, substr_count($this->module->serviceAppointments(), htmlspecialchars($this->service)));
     }
 
+    public function testProfileDeletionRequiresAnIdentity(): void
+    {
+        $id = 4294967294;
+        $this->fixture->offer($this->service, $id, $this->start, $this->start + 60);
+        bx_import('Alerts', $this->module->_aModule);
+        $handler = new BxAppointmentsAlerts();
+        $handler->response(new BxDolAlerts('profile', 'delete', 0));
+        $this->assertNotEmpty($this->fixture->slot($this->service));
+        $handler->response(new BxDolAlerts('profile', 'delete', $id));
+        $this->assertSame([], $this->fixture->slot($this->service));
+    }
+
+    public function testBoundedScanCanContinueWithoutPublishingHiddenTimes(): void
+    {
+        $start = time() + 60;
+        for ($i = 0; $i < 150; $i++) {
+            $this->fixture->offer($this->service, 4294967294 - $i, $start, $start + 60);
+        }
+        $this->fixture->offer($this->service, $this->provider, $start + 60, $start + 120);
+        $this->loginAsClient();
+        $first = $this->module->serviceAppointments();
+        $this->assertStringNotContainsString(htmlspecialchars($this->service), $first);
+        $this->assertSame(1, preg_match('/href="([^"]+)" rel="next"/', $first, $match));
+        $this->assertStringNotContainsString((string)$start, $match[1]);
+        parse_str(parse_url(html_entity_decode($match[1]), PHP_URL_QUERY), $_GET);
+        $this->assertStringContainsString(htmlspecialchars($this->service), $this->module->serviceAppointments());
+    }
+
     private function loginAsClient(): void
     {
         $this->bxBecomeGuest();

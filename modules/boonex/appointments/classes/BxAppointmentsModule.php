@@ -2,6 +2,7 @@
 
 class BxAppointmentsModule extends BxDolModule
 {
+    private const MAX_BATCHES = 6;
     private const PAGE_SIZE = 12;
     private const UNAVAILABLE = '_bx_appointments_unavailable';
     private const INVALID = '_bx_appointments_invalid';
@@ -88,33 +89,50 @@ class BxAppointmentsModule extends BxDolModule
         return $this->_oTemplate->listing($rows, $viewer, $view, $previous, $next, $canBook);
     }
 
+    // A run of hidden slots must not expose a private appointment time in the URL.
+    private function continuation(array $row): string
+    {
+        $session = BxDolSession::getInstance();
+        $cursors = $session->getValue('bx_appointments_cursors') ?: [];
+        $token = bin2hex(random_bytes(16));
+        $cursors[$token] = ['starts' => $row['starts'], 'id' => $row['id']];
+        $session->setValue('bx_appointments_cursors', array_slice($cursors, -12, null, true));
+        return $token;
+    }
+
     private function offers(int $viewer, bool $canBook): string
     {
         $back = isset($_GET['before']);
         $key = $_GET[$back ? 'before' : 'after'] ?? '';
         $cursor = is_string($key) && preg_match('/^([0-9]{1,12})\.([1-9][0-9]{0,9})$/D', $key, $match)
             ? ['starts' => (int)$match[1], 'id' => (int)$match[2]] : [];
+        if (is_string($key) && preg_match('/^[a-f0-9]{32}$/D', $key)) {
+            $cursor = BxDolSession::getInstance()->getValue('bx_appointments_cursors')[$key] ?? [];
+        }
         $back = $back && $cursor;
         $hasPrevious = (bool)$cursor;
         $items = [];
         $allowed = [];
-        // Seek from the last raw row, but build both navigation links from visible rows only.
+        $rejected = [];
+        $remaining = self::MAX_BATCHES;
         $limit = self::PAGE_SIZE * 2;
         do {
-            $rows = $this->_oDb->offers($viewer, $cursor, $back, $limit);
+            $rows = $this->_oDb->offers($viewer, $cursor, $back, $limit, $rejected);
             BxDolProfileQuery::getInstance()->primeInfos(array_unique(array_column($rows, 'provider')));
             foreach ($rows as $row) {
                 $cursor = $row;
                 $provider = (int)$row['provider'];
                 $allowed[$provider] ??= $this->available($provider, $viewer);
-                if ($allowed[$provider]) {
+                if (!$allowed[$provider]) {
+                    $rejected[$provider] = $provider;
+                } else {
                     $items[] = $row + ['other' => $provider];
                     if (count($items) > self::PAGE_SIZE) {
                         break 2;
                     }
                 }
             }
-        } while (count($rows) === $limit);
+        } while (count($rows) === $limit && --$remaining);
 
         $more = count($items) > self::PAGE_SIZE;
         $items = array_slice($items, 0, self::PAGE_SIZE);
@@ -122,8 +140,11 @@ class BxAppointmentsModule extends BxDolModule
             $items = array_reverse($items);
         }
         $keyFor = fn($row) => $row['starts'] . '.' . $row['id'];
-        $previous = $items && ($back ? $more : $hasPrevious) ? ['before' => $keyFor(reset($items))] : [];
-        $next = $items && ($back ? $hasPrevious : $more) ? ['after' => $keyFor(end($items))] : [];
+        $first = $items ? $keyFor(reset($items)) : $key;
+        $last = $items ? $keyFor(end($items)) : $key;
+        $resume = !$remaining ? $this->continuation($cursor) : '';
+        $previous = ($back ? $more || $resume : $hasPrevious) ? ['before' => ($back && $resume ? $resume : $first)] : [];
+        $next = ($back ? $hasPrevious : $more || $resume) ? ['after' => (!$back && $resume ? $resume : $last)] : [];
         return $this->_oTemplate->listing($items, $viewer, 'open', $previous, $next, $canBook);
     }
 

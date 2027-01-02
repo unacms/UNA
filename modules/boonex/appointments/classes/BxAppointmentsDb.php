@@ -2,7 +2,7 @@
 
 class BxAppointmentsDb extends BxDolModuleDb
 {
-    public function offers(int $viewer, array $cursor, bool $back, int $limit): array
+    public function offers(int $viewer, array $cursor, bool $back, int $limit, array $excluded = []): array
     {
         $params = ['viewer' => $viewer];
         $seek = '';
@@ -10,6 +10,9 @@ class BxAppointmentsDb extends BxDolModuleDb
             $op = $back ? '<' : '>';
             $seek = " AND (starts $op :start OR (starts=:same AND id $op :id))";
             $params += ['start' => $cursor['starts'], 'same' => $cursor['starts'], 'id' => $cursor['id']];
+        }
+        if ($excluded) {
+            $seek .= ' AND provider NOT IN (' . implode(',', array_map('intval', $excluded)) . ')';
         }
         $order = $back ? 'starts DESC, id DESC' : 'starts, id';
         return $this->getAll("SELECT * FROM bx_appointments_slots WHERE provider<>:viewer
@@ -83,6 +86,9 @@ class BxAppointmentsDb extends BxDolModuleDb
 
     public function removeProfile(int $profile): void
     {
+        if ($profile <= 0) {
+            return;
+        }
         $this->query("DELETE FROM bx_appointments_slots WHERE provider=:provider OR client=:client",
             ['provider' => $profile, 'client' => $profile]);
     }
