@@ -51,13 +51,16 @@ class BxRemindersModule extends BxBaseModGeneralModule
 
     public function serviceGetBlockView($iProfileId = 0)
     {
-        if(!isLogged())
-            return '';
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer || ($iProfileId && (int)$iProfileId !== $iViewer)
+            || $this->serviceCheckAllowedViewForProfile(['rmd_pid' => $iViewer], false, $iViewer) !== CHECK_ACTION_RESULT_ALLOWED)
+            return $this->_bIsApi ? [] : '';
 
-        if(!$iProfileId)
-            $iProfileId = bx_get_logged_profile_id();
+        $sContent = $this->_oTemplate->getBlockView($iViewer, $this->_bIsApi);
+        if (!$this->_bIsApi)
+            return $sContent;
 
-        return $this->_oTemplate->getBlockView($iProfileId);
+        return $sContent !== '' ? [bx_api_get_block('html', ['content' => $sContent])] : [];
     }
 
     public function serviceGetNotificationsData()
@@ -91,7 +94,7 @@ class BxRemindersModule extends BxBaseModGeneralModule
             'lang_key' => $aEntry[$CNF['FIELD_TEXT']]
         );
 
-        $aParams = unserialize($aEntry['params']);
+        $aParams = $this->getEntryParams($aEntry);
         if(!empty($aParams) && is_array($aParams))
             $aReturn = array_merge($aReturn, $aParams);
 
@@ -142,19 +145,26 @@ class BxRemindersModule extends BxBaseModGeneralModule
     /**
      * Auxiliary methods
      */
-    public function getEntryUrl(&$aEntry)
+    public function getEntryParams($aEntry)
     {
-        $aParams = unserialize($aEntry['params']);
+        if (empty($aEntry['params']))
+            return [];
+
+        $aParams = unserialize($aEntry['params'], ['allowed_classes' => false]);
+        return is_array($aParams) ? $aParams : [];
+    }
+
+    public function getEntryUrl(&$aEntry, $aParams = null)
+    {
+        $aParams ??= $this->getEntryParams($aEntry);
 
         $sResult = '';
         if(!empty($aEntry['link']))
             $sResult = bx_replace_markers($aEntry['link'], $aParams);
         else if(!empty($aParams['profile_link']))
             $sResult = $aParams['profile_link'];
-        else if(!empty($aParams['profile_id']))
-            $sResult = $oProfile->getUrl((int)$aParams['profile_id']);
-        else
-            $sResult = 'javascript:void(0)';
+        else if (!empty($aParams['profile_id']) && ($oProfile = BxDolProfile::getInstance((int)$aParams['profile_id'])))
+            $sResult = $oProfile->getUrl();
 
         return $sResult;
     }
