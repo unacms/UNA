@@ -1,0 +1,15 @@
+<h3 class="bx-def-font-semibold bx-def-margin-top"><bx_text:_bx_assessments_thread /></h3>
+<form method="post" class="bx-assessments-form bx-def-margin-sec-bottom">
+    __fields__
+    <label for="message-__uid__"><bx_text:_bx_assessments_message />
+        <textarea class="bx-form-input-textarea" id="message-__uid__" name="message" rows="3" maxlength="2000" required></textarea>
+    </label>
+    <button class="bx-btn" name="assessment_action" value="post" type="submit"><bx_text:_bx_assessments_post /></button>
+</form>
+<bx_repeat:messages>
+    <div class="bx-def-margin-sec-bottom">
+        <strong>__author__</strong> · __when__
+        <div class="bx-assessments-answer">__message__</div>
+    </div>
+</bx_repeat:messages>
+__pages__

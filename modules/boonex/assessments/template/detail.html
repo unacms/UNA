@@ -1,0 +1,7 @@
+<h2 class="bx-def-font-h2 text-xl font-semibold">__title__</h2>
+<div class="bx-def-font-grayed bx-def-margin-sec-bottom">__teacher__ __closed__</div>
+<div class="bx-assessments-actions bx-def-margin-bottom">
+    <bx_if:close><form method="post">__fields__<button type="submit" class="bx-btn bx-btn-outline" name="assessment_action" value="close"><bx_text:_bx_assessments_close /></button></form></bx_if:close>
+    <bx_if:feature><form method="post">__fields__<button type="submit" class="bx-btn bx-btn-outline" name="assessment_action" value="__action__">__label__</button></form></bx_if:feature>
+</div>
+__body__

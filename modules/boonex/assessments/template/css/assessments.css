@@ -1,0 +1,50 @@
+.bx-assessments {
+    overflow-wrap: anywhere;
+}
+.bx-assessments-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--bx-layout-gap, var(--bx-tab-padding));
+}
+.bx-assessments-form {
+    display: grid;
+    gap: var(--bx-form-row-gap, var(--bx-layout-gap, var(--bx-tab-padding)));
+}
+.bx-assessments-form label,
+.bx-assessments-actions label,
+.bx-assessments .bx-btn {
+    min-width: 0;
+    max-width: 100%;
+}
+.bx-assessments .bx-btn {
+    height: auto;
+    float: none;
+    justify-self: start;
+    white-space: normal;
+}
+.bx-assessments-form input:is([type="text"],[type="number"]),
+.bx-assessments-form textarea,
+.bx-assessments-form select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
+}
+.bx-assessments-actions [aria-current="page"] { text-decoration: underline; }
+.bx-assessments-form {
+    min-width: 0;
+}
+.bx-assessments-answer {
+    white-space: pre-wrap;
+}
+.bx-assessments-options .bx-assessments-actions input[type="text"] {
+    flex: 1;
+    min-width: 0;
+}
+.bx-assessments-form:has(> label option[value="written"]:checked) > .bx-assessments-options {
+    display: none;
+}
+.bx-assessments-form:has(> label option[value="public"]:checked) > label:has(input[name="term"]) {
+    display: none;
+}

@@ -1,0 +1,11 @@
+<fieldset class="bx-assessments-form">
+    <legend>__prompt__ · <bx_text:_bx_assessments_weight /> __weight__</legend>
+    <bx_if:written>
+        <label for="answer-__uid__-__i__"><bx_text:_bx_assessments_answer />
+            <textarea class="bx-form-input-textarea" id="answer-__uid__-__i__" name="answers[__i__]" rows="4" maxlength="4000" required>__value__</textarea>
+        </label>
+    </bx_if:written>
+    <bx_repeat:options>
+        <label for="pick-__uid__-__i__-__key__"><input id="pick-__uid__-__i__-__key__" type="checkbox" name="answers[__i__][]" value="__key__" __checked__> __label__</label>
+    </bx_repeat:options>
+</fieldset>

@@ -1,0 +1,21 @@
+<form method="post" class="bx-assessments-form">
+    __fields__
+    <input type="hidden" name="audience" value="__audience__">
+    <bx_if:public><input type="hidden" name="target" value="0"></bx_if:public>
+    <bx_if:direct>
+        <label for="target-__uid__"><bx_text:_bx_assessments_choose />
+            <select class="bx-form-input-select" name="target" id="target-__uid__" required>
+                <option value=""></option>
+                <bx_repeat:targets><option value="__id__" __selected__>__name__</option></bx_repeat:targets>
+            </select>
+        </label>
+    </bx_if:direct>
+    <label for="title-__uid__"><bx_text:_bx_assessments_title />
+        <input class="bx-form-input-text" id="title-__uid__" type="text" name="title" maxlength="160" value="__title__" required>
+    </label>
+    <label for="pass-__uid__"><bx_text:_bx_assessments_pass_mark />
+        <input class="bx-form-input-text" id="pass-__uid__" type="number" name="pass_mark" min="1" max="100" value="__pass__" required>
+    </label>
+    __questions__
+    <button type="submit" class="bx-btn" name="assessment_action" value="publish"><bx_text:_bx_assessments_publish /></button>
+</form>
