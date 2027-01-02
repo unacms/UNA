@@ -10,7 +10,7 @@ if (!$sInput || mb_strlen($sInput, '8bit') > 65536 || !is_array($aMail = json_de
     exit(1);
 }
 
-require dirname(__DIR__, 3) . '/inc/header.inc.php';
+require_once dirname(__DIR__, 3) . '/inc/header.inc.php';
 require_once BX_DIRECTORY_PATH_INC . 'design.inc.php';
 BxDolLanguages::getInstance();
 

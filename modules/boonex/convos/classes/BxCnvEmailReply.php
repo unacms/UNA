@@ -134,12 +134,11 @@ class BxCnvEmailReply
             'bx_repeat:lines' => array_map(static fn($sLine) => ['line' => htmlspecialchars($sLine, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')], preg_split('/\R/u', $sText)),
         ]);
         $aResult = $oCmts->add(['cmt_text' => $sBody, 'cmt_parent_id' => 0]);
-        if (empty($aResult['id'])) {
-            return false;
+        $bPosted = !empty($aResult['id']);
+        if ($bPosted) {
+            // The direct add path leaves membership usage accounting to its caller.
+            $oCmts->isPostAllowed(true);
         }
-
-        // The direct add path leaves membership usage accounting to its caller.
-        $oCmts->isPostAllowed(true);
-        return true;
+        return $bPosted;
     }
 }
