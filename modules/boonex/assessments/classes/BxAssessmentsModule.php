@@ -2,6 +2,7 @@
 
 class BxAssessmentsModule extends BxDolModule
 {
+    private const MAX_BATCHES = 6;
     private const LIMIT = 12;
     private const DENIED = '_bx_assessments_unavailable';
     private const INVALID = '_bx_assessments_invalid';
@@ -131,13 +132,29 @@ class BxAssessmentsModule extends BxDolModule
         return $this->_oTemplate->courseLink($course);
     }
 
+    // Never expose an inaccessible test or submission ID in the continuation link.
+    private function continuation(int $cursor): string
+    {
+        $session = BxDolSession::getInstance();
+        $cursors = $session->getValue('bx_assessments_cursors') ?: [];
+        $token = bin2hex(random_bytes(16));
+        $cursors[$token] = $cursor;
+        $session->setValue('bx_assessments_cursors', array_slice($cursors, -12, null, true));
+        return $token;
+    }
+
     private function visiblePage(callable $fetch, callable $accept): array
     {
         $back = isset($_GET['before']);
-        $cursor = max(0, BxAssessmentsPaper::number($_GET[$back ? 'before' : 'after'] ?? '0'));
+        $key = $_GET[$back ? 'before' : 'after'] ?? '0';
+        $cursor = max(0, BxAssessmentsPaper::number($key));
+        if (is_string($key) && preg_match('/^[a-f0-9]{32}$/D', $key)) {
+            $cursor = BxDolSession::getInstance()->getValue('bx_assessments_cursors')[$key] ?? 0;
+        }
         $back = $back && $cursor;
         $hasOther = $cursor > 0;
         $items = [];
+        $remaining = self::MAX_BATCHES;
         $limit = self::LIMIT * 2;
         do {
             $rows = $fetch($cursor, $back, $limit);
@@ -152,15 +169,22 @@ class BxAssessmentsModule extends BxDolModule
                     }
                 }
             }
-        } while (count($rows) === $limit);
+        } while (count($rows) === $limit && --$remaining);
 
         $more = count($items) > self::LIMIT;
         $items = array_slice($items, 0, self::LIMIT);
         if ($back) {
             $items = array_reverse($items);
         }
-        $before = ($back ? $more : $hasOther) ? ($items[0]['id'] ?? 0) : 0;
-        $after = ($back ? $hasOther : $more) ? ($items[count($items) - 1]['id'] ?? 0) : 0;
+        $before = ($back ? $more : $hasOther) ? ($items[0]['id'] ?? $key) : 0;
+        $after = ($back ? $hasOther : $more) ? ($items[count($items) - 1]['id'] ?? $key) : 0;
+        if (!$remaining) {
+            if ($back) {
+                $before = $this->continuation($cursor);
+            } else {
+                $after = $this->continuation($cursor);
+            }
+        }
         return [$items, $before, $after];
     }
 

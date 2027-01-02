@@ -128,6 +128,9 @@ class BxAssessmentsDb extends BxDolModuleDb
 
     public function removeProfile(int $profile): void
     {
+        if ($profile <= 0) {
+            return;
+        }
         $this->query("DELETE t,a,m FROM bx_assessments_tests t
             LEFT JOIN bx_assessments_attempts a ON a.test=t.id LEFT JOIN bx_assessments_messages m ON m.attempt=a.id
             WHERE t.teacher=:teacher OR t.target=:target", ['teacher' => $profile, 'target' => $profile]);

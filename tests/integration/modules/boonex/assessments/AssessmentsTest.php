@@ -209,6 +209,44 @@ class AssessmentsTest extends BxDolIntegrationTestCase
         $this->assertSame(100, $this->db->percentile($id, 5));
     }
 
+    public function testProfileDeletionLeavesUnrelatedAndPublicTests(): void
+    {
+        $id = $this->publish(['audience' => 'public', 'target' => '0']);
+        bx_import('Alerts', $this->module->_aModule);
+        $handler = new BxAssessmentsAlerts();
+        $handler->response(new BxDolAlerts('profile', 'delete', 0));
+        $this->assertNotEmpty($this->db->paper($id));
+        $student = 4294967294;
+        $this->assertTrue($this->db->submit($id, $student, '[]', 0));
+        $attempt = $this->db->attempt($id, $student, $this->teacher);
+        $this->assertTrue($this->db->message($attempt['id'], $student, 'Private note', $this->request));
+        $handler->response(new BxDolAlerts('profile', 'delete', $student));
+        $this->assertSame([], $this->db->attempt($id, $student, $this->teacher));
+        $this->assertNotEmpty($this->db->paper($id));
+    }
+
+    public function testLongPrivateRunHasAnOpaqueContinuation(): void
+    {
+        $fetch = function (int $cursor, bool $back, int $limit): array {
+            $first = $cursor ? $cursor - 1 : 150;
+            $items = [];
+            for ($i = $first; $i > 0 && count($items) < $limit; $i--) {
+                $items[] = ['id' => $i];
+            }
+            return $items;
+        };
+        $allow = fn($row) => $row['id'] === 1;
+        $method = new ReflectionMethod($this->module, 'visiblePage');
+        [$rows, $before, $after] = $method->invoke($this->module, $fetch, $allow);
+        $this->assertSame([], $rows);
+        $this->assertSame(0, $before);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/D', $after);
+        $_GET['after'] = $after;
+        [$rows, , $after] = $method->invoke($this->module, $fetch, $allow);
+        $this->assertSame([['id' => 1]], $rows);
+        $this->assertSame(0, $after);
+    }
+
     public function testPageFillsAcrossHiddenResultsAndGoesBack(): void
     {
         $ids = [];

@@ -51,7 +51,7 @@ class BxAssessmentsTemplate extends BxDolModuleTemplate
         ]);
     }
 
-    private function links(array $items, array $params, int $before, int $after): string
+    private function links(array $items, array $params, int|string $before, int|string $after): string
     {
         return $this->parseHtmlByName('links.html', [
             'bx_repeat:items' => $items, 'pages' => $this->pages($params,
@@ -67,7 +67,7 @@ class BxAssessmentsTemplate extends BxDolModuleTemplate
         ]);
     }
 
-    public function directory(string $view, int $course, array $rows, int $before, int $after): string
+    public function directory(string $view, int $course, array $rows, int|string $before, int|string $after): string
     {
         $items = [];
         foreach ($rows as $row) {
@@ -83,7 +83,7 @@ class BxAssessmentsTemplate extends BxDolModuleTemplate
         return $this->links($items, $params, $before, $after);
     }
 
-    public function inbox(array $test, array $rows, int $before, int $after): string
+    public function inbox(array $test, array $rows, int|string $before, int|string $after): string
     {
         $items = [];
         foreach ($rows as $row) {
