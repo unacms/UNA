@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_sys_module_azrcon" old_md5="5775f9008be11889db447b748b810161"><![CDATA[Microsoft Entra]]></string_upd>
+    <string_upd name="_bx_azrcon" old_md5="5775f9008be11889db447b748b810161"><![CDATA[Microsoft Entra]]></string_upd>
+    <string_upd name="_bx_azrcon_settings" old_md5="5775f9008be11889db447b748b810161"><![CDATA[Microsoft Entra]]></string_upd>
+    <string_upd name="_bx_azrcon_information_block" old_md5="b01a329f7cad9c641732dff7857e9d3e"><![CDATA[<p>Register a web app in the <a href="https://entra.microsoft.com/" target="_blank" rel="noopener">Microsoft Entra admin center</a>. Use this redirect URI for the app.</p>
+<p><strong>{0}</strong></p>
+<p>Allow delegated Microsoft Graph User.Read access. Copy the tenant ID, client ID and client secret value to Settings.</p>
+<p>For External ID, use the directory ID and enter just the tenant subdomain from the sign-in address. For example, enter contoso for contoso.ciamlogin.com. Add the app to your sign-up and sign-in user flow.</p>
+<p>Existing Azure B2C links stay with Azure B2C. Signing out of this site leaves your Microsoft session open.</p>]]></string_upd>
+    <string_upd name="_bx_azrcon_profile_error_api_keys" old_md5="759177f45cf724999f7bcd2d84f050e0"><![CDATA[Check the Microsoft Entra settings in Studio.]]></string_upd>
+    <string_upd name="_bx_azrcon_adm_stg_cpt_type" old_md5="5775f9008be11889db447b748b810161"><![CDATA[Microsoft Entra]]></string_upd>
+    <string_add name="_bx_azrcon_option_external_tenant"><![CDATA[External ID tenant subdomain (leave blank for Microsoft Entra ID)]]></string_add>
+    <string_upd name="_bx_azrcon_et_password_generated" old_md5="4be0eeb4e2c061ac8bb94532a0cd7a3a"><![CDATA[Microsoft Entra temporary password]]></string_upd>
+    <string_add name="_bx_azrcon_link"><![CDATA[Link this account to Microsoft Entra]]></string_add>
+</resources>

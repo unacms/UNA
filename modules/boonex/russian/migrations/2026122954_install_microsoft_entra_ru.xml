@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Azure Connect">
+    <string_add name="_bx_azrcon_option_external_tenant"><![CDATA[Поддомен клиента External ID (оставьте пустым для Microsoft Entra ID)]]></string_add>
+    <string_add name="_bx_azrcon_link"><![CDATA[Связать аккаунт с Microsoft Entra]]></string_add>
+</resources>

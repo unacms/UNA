@@ -33,6 +33,7 @@ SET @iCategId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options` (`name`, `value`, `category_id`, `caption`, `type`, `check`, `check_error`, `order`, `extra`) VALUES
 ('bx_azrcon_tenant_id', 'common', @iCategId, '_bx_azrcon_option_tenant_id', 'digit', '', '', 20, ''),
+('bx_azrcon_external_tenant', '', @iCategId, '_bx_azrcon_option_external_tenant', 'digit', '', '', 21, ''),
 ('bx_azrcon_client_id', '', @iCategId, '_bx_azrcon_option_client_id', 'digit', '', '', 22, ''),
 ('bx_azrcon_secret', '', @iCategId, '_bx_azrcon_option_secret', 'secret', '', '', 24, ''),
 ('bx_azrcon_redirect_page', 'index', @iCategId, '_sys_connect_option_redirect', 'select', '', '', 40, 'join,settings,dashboard,index'),

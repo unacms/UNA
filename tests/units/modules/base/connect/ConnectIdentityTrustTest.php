@@ -47,9 +47,12 @@ class ConnectIdentityTrustTest extends BxDolTestCase
     }
 
     #[DataProvider('providerForEmailVerified')]
-    public function testEmailVerified(string $sClass, string $sFile, array $aProfileInfo, bool $bExpected)
+    public function testEmailVerified(string $sClass, string $sFile, array $aProfileInfo, bool $bExpected, string $sExternalTenant = '')
     {
         $o = $this->bxModule($sClass, $sFile, 'phpunit');
+
+        if ($o instanceof BxAzrConModule)
+            $this->bxSetProtected($o, '_aInstancesStorage', ['_oConfig' => (object)['sExternalTenant' => $sExternalTenant]], BxDolModule::class);
 
         $this->assertSame($bExpected, $this->bxCallProtected($o, '_isRemoteEmailVerified', $aProfileInfo));
     }
@@ -76,6 +79,7 @@ class ConnectIdentityTrustTest extends BxDolTestCase
             'azure no mail' => [...$aAzure, ['userPrincipalName' => 'a@example.com'], true],
             'azure mail is not upn' => [...$aAzure, ['mail' => 'ceo@victim.example', 'userPrincipalName' => 'attacker@tenant.example'], false],
             'azure mail without upn' => [...$aAzure, ['mail' => 'ceo@victim.example'], false],
+            'external ID matching mail is not verified' => [...$aAzure, ['mail' => 'a@example.com', 'userPrincipalName' => 'a@example.com'], false, 'example'],
             'azure nothing' => [...$aAzure, [], false],
         ];
     }

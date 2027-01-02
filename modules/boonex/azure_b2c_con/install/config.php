@@ -17,12 +17,13 @@ $aConfig = array(
     'name' => 'bx_azrb2c',
     'title' => 'Azure B2C Connect',
     'note' => 'Azure B2C login, join with an Azure B2C account',
-    'version' => '13.0.0.DEV',
+    'version' => '15.0.0',
+    'deprecated' => ['replaced_by' => 'bx_azrcon'],
     'vendor' => 'UNA INC',
     'help_url' => '',
 
     'compatible_with' => array(
-        '13.0.x'
+        '15.0.x'
     ),
 
     /**
