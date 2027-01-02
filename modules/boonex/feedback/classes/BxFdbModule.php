@@ -16,34 +16,6 @@ class BxFdbModule extends BxBaseModGeneralModule
         parent::__construct($aModule);
     }
 
-    public function actionAnswer()
-    {
-        $iProfileId = bx_get_logged_profile_id();
-        if(!$iProfileId)
-            return echoJson(array('code' => 1, 'msg' => _t('_bx_feedback_err_login_required')));
-
-        $iQuestionId = (int)bx_get('question_id');
-        $iAnswerId = (int)bx_get('answer_id');
-        if(empty($iQuestionId) || empty($iAnswerId))
-            return echoJson(array('code' => 2, 'msg' => _t('_bx_feedback_err_wrong_data')));
-
-        if(($iAnswerIdOld = $this->_oDb->isAnswer($iQuestionId, $iProfileId)) !== false)
-            if($this->_oDb->undoAnswer($iAnswerIdOld, $iProfileId)) 
-                $this->onDeleteAnswer($iQuestionId, $iAnswerIdOld, $iProfileId);
-
-        $sText = bx_process_input(bx_get('text'));
-        if(!$this->_oDb->doAnswer($iAnswerId, $iProfileId, $sText))
-            return echoJson(array('code' => 3, 'msg' => _t('_bx_feedback_err_cannot_perform')));
-
-        $this->onAddAnswer($iQuestionId, $iAnswerId, $iProfileId, array(
-            'text' => $sText
-        ));
-
-        return echoJson(array(
-            'code' => 0
-        ));
-    }
-
     public function serviceGetInfoAnswer ($iContentId)
     {
         $aAnswer = $this->_oDb->getAnswers(array('type' => 'id', 'id' => $iContentId));
@@ -53,21 +25,156 @@ class BxFdbModule extends BxBaseModGeneralModule
         return $aAnswer;
     }
 
+    public function serviceGetSafeServices()
+    {
+        return ['SubmitAnswer' => ''];
+    }
+
+    private function getCurrentQuestion()
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if (!bx_get_logged_profile_id() || !getParam($CNF['PARAM_QUESTIONS']))
+            return [];
+
+        return $this->_oDb->getQuestions(['type' => 'actual']);
+    }
+
+    private function getChoices($iQuestionId)
+    {
+        return $this->_oDb->getAnswers([
+            'type' => 'question_id_for_profile',
+            'question_id' => $iQuestionId,
+            'profile_id' => bx_get_logged_profile_id(),
+        ]);
+    }
+
+    // Bind the form to the viewer, the displayed choices and the previous answer.
+    // A later change in Studio or a submission from another tab invalidates it.
+    private function getAnswerSignature($aQuestion, $aAnswers)
+    {
+        $aState = [bx_get_logged_profile_id(), $aQuestion['id'], $aQuestion['text'], $aQuestion['changed']];
+        foreach ($aAnswers as $aAnswer)
+            $aState[] = [$aAnswer['id'], $aAnswer['title'], $aAnswer['checked'], $aAnswer['comment']];
+
+        return hash_hmac('sha256', 'bx_feedback|' . serialize($aState), BX_DOL_SECRET);
+    }
+
+    private function getAnswerForm($aQuestion, $aAnswers)
+    {
+        $aValues = [];
+        $sSelected = $sComment = '';
+        foreach ($aAnswers as $aAnswer) {
+            $aValues[$aAnswer['id']] = $this->choiceText(_t($aAnswer['title']));
+            if ($aAnswer['checked'] !== null) {
+                $sSelected = (string)$aAnswer['id'];
+                $sComment = $aAnswer['comment'];
+            }
+        }
+
+        $sName = 'bx_feedback_answer_' . (int)$aQuestion['id'];
+        return new BxTemplFormView([
+            'form_attrs' => ['id' => $sName, 'name' => $sName, 'method' => 'post', 'action' => ''],
+            'params' => ['db' => ['submit_name' => 'fdb_submit']],
+            'inputs' => [
+                'fdb_state' => [
+                    'type' => 'hidden', 'name' => 'fdb_state',
+                    'value' => $this->getAnswerSignature($aQuestion, $aAnswers),
+                ],
+                'fdb_answer' => [
+                    'type' => 'radio_set', 'name' => 'fdb_answer',
+                    'caption' => $this->choiceText(_t($aQuestion['text'])),
+                    'values' => $aValues, 'value' => $sSelected, 'required' => true,
+                    'checker' => ['func' => 'Avail', 'error' => _t('_bx_feedback_err_wrong_data')],
+                ],
+                'fdb_text' => [
+                    'type' => 'text', 'name' => 'fdb_text', 'caption' => _t('_bx_feedback_txt_enter_text'),
+                    'value' => $sComment, 'attrs' => ['maxlength' => 255],
+                ],
+                'fdb_submit' => ['type' => 'submit', 'name' => 'fdb_submit', 'value' => _t('_Submit')],
+            ],
+        ], $this->_oTemplate);
+    }
+
     public function serviceGetBlockQuestion()
     {
+        $aQuestion = $this->getCurrentQuestion();
+        if (!$aQuestion || !($aAnswers = $this->getChoices($aQuestion['id'])))
+            return bx_is_api() ? [] : '';
+
+        $oForm = $this->getAnswerForm($aQuestion, $aAnswers);
+        $oForm->initChecker();
+        if (bx_is_api())
+            return [bx_api_get_block('form', $oForm->getCodeAPI(), ['ext' => [
+                'request' => ['url' => '/api.php?r=bx_feedback/submit_answer', 'immutable' => true],
+            ]])];
+
+        $sMessage = '';
+        if ($oForm->isSubmittedAndValid()) {
+            $sMessage = MsgBox(_t($this->saveAnswer($aQuestion, $oForm)));
+            $oForm = $this->getAnswerForm($aQuestion, $this->getChoices($aQuestion['id']));
+        }
+
+        return $sMessage . $oForm->getCode();
+    }
+
+    // Only the page block supplies the question. Direct submissions return a result, never the form.
+    public function serviceSubmitAnswer()
+    {
+        $sMessage = '_bx_feedback_err_wrong_data';
+        if (bx_is_api() && BxDolService::isExternalCall($this->getName(), 'submit_answer')
+            && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($aQuestion = $this->getCurrentQuestion())) {
+            $oForm = $this->getAnswerForm($aQuestion, $this->getChoices($aQuestion['id']));
+            $oForm->initChecker();
+            if ($oForm->isSubmittedAndValid())
+                $sMessage = $this->saveAnswer($aQuestion, $oForm);
+        }
+
+        return [bx_api_get_msg($sMessage, ['ext' => ['msg_type' => 'result']])];
+    }
+
+    private function saveAnswer($aQuestion, $oForm)
+    {
         $iProfileId = bx_get_logged_profile_id();
-        if(!$iProfileId)
-            return '';
+        $iQuestionId = (int)$aQuestion['id'];
+        $sAnswer = $oForm->getCleanValue('fdb_answer');
+        $sText = $oForm->getCleanValue('fdb_text');
+        $sText = is_bool($sText) || $sText === null ? '' : $sText;
+        $sState = $oForm->getCleanValue('fdb_state');
+        if (!is_scalar($sAnswer) || !ctype_digit((string)$sAnswer) || !is_string($sText) || get_mb_len($sText) > 255 || !is_string($sState))
+            return '_bx_feedback_err_wrong_data';
 
-        $aQuestion = $this->_oDb->getQuestions(array('type' => 'actual'));
-        if(empty($aQuestion) || !is_array($aQuestion))
-            return '';
+        $iAnswerId = (int)$sAnswer;
+        $sText = trim(strip_tags($sText));
+        if (!$this->_oDb->lockAnswer($iQuestionId, $iProfileId))
+            return '_bx_feedback_err_cannot_perform';
 
-        $aAnswers = $this->_oDb->getAnswers(array('type' => 'question_id_for_profile', 'question_id' => $aQuestion['id'], 'profile_id' => $iProfileId));
-        if(empty($aAnswers) || !is_array($aAnswers))
-            return '';
+        try {
+            $aAnswers = $this->getChoices($iQuestionId);
+            if (!hash_equals($this->getAnswerSignature($aQuestion, $aAnswers), $sState) ||
+                !in_array($iAnswerId, array_map('intval', array_column($aAnswers, 'id')), true))
+                return '_bx_feedback_err_wrong_data';
 
-        return $this->_oTemplate->getBlockQuestion($aQuestion, $aAnswers);
+            $iPrevious = 0;
+            foreach ($aAnswers as $aAnswer)
+                if ($aAnswer['checked'] !== null) {
+                    $iPrevious = (int)$aAnswer['id'];
+                    break;
+                }
+            if (!$this->_oDb->saveAnswer($iPrevious, $iAnswerId, $iProfileId, $sText))
+                return '_bx_feedback_err_cannot_perform';
+        } finally {
+            $this->_oDb->unlockAnswer($iQuestionId, $iProfileId);
+        }
+
+        // Never publish replies. The legacy delete alert identifies the choice, so emitting
+        // it here would also delete other members' public entries for that choice.
+        return '_sys_txt_data_successfully_submitted';
+    }
+
+
+    private function choiceText($sText)
+    {
+        return bx_is_api() ? $sText : htmlspecialchars($sText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
 
@@ -172,7 +279,7 @@ class BxFdbModule extends BxBaseModGeneralModule
             return false;
 
         //--- Title & Description
-        $sTitle = !empty($aAnswer[$CNF['FIELD_ANS2USR_TEXT']]) ? $aAnswer[$CNF['FIELD_ANS2USR_TEXT']] : '';
+        $sTitle = htmlspecialchars($aAnswer[$CNF['FIELD_ANS2USR_TEXT']] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         $bCache = true;
         $aContent = $this->_getContentForTimelineAnswer($aEvent, $aQuestion, $aAnswer, $aBrowseParams);
@@ -201,7 +308,12 @@ class BxFdbModule extends BxBaseModGeneralModule
 
     public function serviceGetTimelineAnswerAllowedView($aEvent)
     {
-        return CHECK_ACTION_RESULT_ALLOWED;
+        $aAnswer = $this->_oDb->getAnswers([
+            'type' => 'id_for_profile',
+            'id' => (int)$aEvent['object_id'],
+            'profile_id' => (int)$aEvent['owner_id'],
+        ]);
+        return $aAnswer ? CHECK_ACTION_RESULT_ALLOWED : CHECK_ACTION_RESULT_NOT_ALLOWED;
     }
 
     /**
@@ -511,7 +623,10 @@ class BxFdbModule extends BxBaseModGeneralModule
         $sTitle = strmaxtextlen(_t($aQuestion[$CNF['FIELD_TEXT']]), 20, '...');
 
         $sTextKey = '_bx_feedback_txt_answer_format' . (empty($aAnswer[$CNF['FIELD_ANS2USR_TEXT']]) ? '_wo_comment' : '');
-        $sText = _t($sTextKey, _t($aAnswer[$CNF['FIELD_ANS_TITLE']]), $aAnswer[$CNF['FIELD_ANS2USR_TEXT']]); 
+        $sText = _t($sTextKey,
+            htmlspecialchars(_t($aAnswer[$CNF['FIELD_ANS_TITLE']]), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            htmlspecialchars($aAnswer[$CNF['FIELD_ANS2USR_TEXT']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+        );
 
     	return array(
             'sample' => isset($CNF['T']['txt_sample_answer_single_with_article']) ? $CNF['T']['txt_sample_answer_single_with_article'] : $CNF['T']['txt_sample_answer_single'],

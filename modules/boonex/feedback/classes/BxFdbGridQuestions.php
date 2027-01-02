@@ -26,6 +26,11 @@ class BxFdbGridQuestions extends BxTemplGrid
         $this->_sParamsDivider = '#-#';
     }
 
+    protected function _isVisibleGrid($a)
+    {
+        return isAdmin() && BxDolStudioRolesUtils::getInstance()->isPageAllowed($this->_sModule);
+    }
+
     public function getJsCode($sKey = 'question')
     {
         return $this->_oModule->_oTemplate->getJsCode($sKey, array(
@@ -127,12 +132,37 @@ class BxFdbGridQuestions extends BxTemplGrid
 
         $sContent = BxTemplFunctions::getInstance()->popupBox($this->_oModule->_oConfig->getHtmlIds('question_popup_edit'), _t('_bx_feedback_grid_question_popup_title_edit'), $this->_oModule->_oTemplate->parseHtmlByName('question_popup_form.html', array(
             'form_id' => $oForm->getId(),
-            'form' => $oForm->getCode(true),
+            'form' => $this->getResults($iId) . $oForm->getCode(true),
             'object' => $this->_sObject,
             'action' => $sAction
         )));
 
         echoJson(array('popup' => array('html' => $sContent, 'options' => array('closeOnOuterClick' => false))));
+    }
+
+    private function getResults($iQuestionId)
+    {
+        if (!$this->_isVisibleGrid([]))
+            return '';
+
+        $aChoices = [];
+        foreach ($this->_oModule->_oDb->getAnswers(['type' => 'question_id', 'question_id' => $iQuestionId]) as $aAnswer)
+            $aChoices[] = [
+                'choice' => htmlspecialchars(_t($aAnswer['title']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'votes' => (int)$aAnswer['votes'],
+            ];
+
+        $aComments = [];
+        foreach ($this->_oModule->_oDb->getRecentComments($iQuestionId) as $aComment)
+            $aComments[] = [
+                'choice' => htmlspecialchars(_t($aComment['title']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'comment' => htmlspecialchars($aComment['text'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            ];
+
+        return $this->_oModule->_oTemplate->parseHtmlByName('results.html', [
+            'bx_repeat:choices' => $aChoices,
+            'bx_if:comments' => ['condition' => !empty($aComments), 'content' => ['bx_repeat:items' => $aComments]],
+        ]);
     }
 
     protected function _delete($mixedId)

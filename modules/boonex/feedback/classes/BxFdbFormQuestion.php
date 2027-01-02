@@ -87,6 +87,13 @@ class BxFdbFormQuestion extends BxTemplStudioFormView
     {
         $CNF = &$this->_oModule->_oConfig->CNF;
 
+        // The Studio default seeds new questions. A blank lifetime explicitly means unlimited.
+        if (empty($aValues['id']) && isset($this->aInputs['lifetime']) && !$this->isSubmitted()) {
+            $iDays = (int)getParam($CNF['PARAM_QUESTION_LIFETIME']);
+            if ($iDays > 0)
+                $this->aInputs['lifetime']['value'] = $iDays;
+        }
+
         if(isset($this->aInputs[$CNF['FIELD_ANSWERS']]) && !empty($aValues['id'])) {
             $aAnswers = $this->_oModule->_oDb->getAnswers(array(
                 'type' => 'question_id',
@@ -289,14 +296,8 @@ class BxFdbFormQuestion extends BxTemplStudioFormView
         if(!is_array($aInput['attrs']))
             $aInput['attrs'] = array();
 
-        $sJsMethod = 'javascript:' . $this->_sJsObject . '.answerOnType(event, \'' . $aInput['name'] . '\')';
-        $aInput['attrs'] = array_merge($aInput['attrs'], array(
-            'bx-index' => $iIndex,
-            'class' => 'bx-def-margin-sec-top-auto',
-            'onkeyup' => $sJsMethod,
-            'onpaste' => $sJsMethod,
-            'onblur' => $sJsMethod
-        ));
+        $aInput['attrs']['bx-index'] = $iIndex;
+        $aInput['attrs']['class'] = 'bx-def-margin-sec-top-auto';
 
         return $this->genRow($aInput);
     }
