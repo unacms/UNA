@@ -1375,7 +1375,7 @@ class BxPaymentModule extends BxBaseModPaymentModule
 
         //--- Register payment for purchased items in associated modules 
         if($bPaid || ($bTypeRecurring && $bTrial))
-            $this->registerPayment($aPending);
+            $this->registerPayment($aPending, $aResult['payment_details'] ?? []);
 
         //--- Get updated pending order
         $aPending = $this->_oDb->getOrderPending(['type' => 'id', 'id' => $aPending['id']]);

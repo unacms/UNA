@@ -8,6 +8,7 @@
     <string name="_bx_acl_option_recurring_reserve"><![CDATA[Резерв (в днях) на принятие и обработку сообщения об оплате подписки.]]></string>
     <string name="_bx_acl_option_recurring_prioritize"><![CDATA[Отдавать предпочтение подпискам]]></string>
     <string name="_bx_acl_option_show_to_unauthenticated"><![CDATA[Показывать список доступных уровней неавторизованным посетителям.]]></string>
+    <string name="_bx_acl_option_stripe_promotion_codes"><![CDATA[Разрешить промокоды при оплате членства через Stripe Checkout (v3)]]></string>
 
 
     <!-- Pages -->

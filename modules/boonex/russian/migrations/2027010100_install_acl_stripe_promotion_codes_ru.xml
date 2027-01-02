@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Paid Levels">
+    <string_add name="_bx_acl_option_stripe_promotion_codes"><![CDATA[Разрешить промокоды при оплате членства через Stripe Checkout (v3)]]></string_add>
+</resources>
