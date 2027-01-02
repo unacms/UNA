@@ -15,6 +15,14 @@ class EpisodesMediaFirstTest extends \PHPUnit\Framework\TestCase
         return str_replace("\r\n", "\n", $s);
     }
 
+    public function testPlayAndDurationOverlaysArePositionedInsideTheEpisodeLink(): void
+    {
+        $sTemplate = self::read('modules/boonex/podcasts/template/unit.html');
+        $sCss = self::read('modules/boonex/podcasts/template/css/main.css');
+        $this->assertMatchesRegularExpression('~<a class="bx-podcasts-unit-image"[^>]*>.*?bx-podcasts-media-play.*?bx-podcasts-media-duration.*?</a>~s', $sTemplate);
+        $this->assertMatchesRegularExpression('~\.bx-podcasts-unit-image\s*\{[^}]*position:\s*relative~', $sCss);
+    }
+
     public function testEpisodesStorageListsVideoAndAudioBeforeImages(): void
     {
         $sSql = self::read('modules/boonex/podcasts/install/sql/install.sql');

@@ -184,6 +184,7 @@
 }
 
 .bx-podcasts-unit-image {
+    position: relative;
     display: inline-block;
     margin-right: 0.125rem;
 }
