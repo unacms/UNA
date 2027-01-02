@@ -274,6 +274,24 @@ class BxBaseModGroupsDb extends BxBaseModProfileDb
         return (int)$this->getRoles(array('type' => 'by_gf_id', 'group_profile_id' => $iGroupProfileId, 'fan_id' => $iProfileId, 'role_only' => true));
     }
 
+    // The member grid left joins the role table, so regular members can have no row.
+    public function getMemberGridRoleCondition(int $iRole): string
+    {
+        // Multiple roles use one bit per role in the unsigned INT column.
+        $bMulti = $this->_oConfig->isMultiRoles();
+        if ($iRole < 0 || ($bMulti && $iRole > 32)) {
+            return ' AND 0';
+        }
+
+        if ($iRole === 0) {
+            return ' AND (`ca`.`role` IS NULL OR `ca`.`role` = 0)';
+        }
+
+        return $bMulti
+            ? $this->prepareAsString(' AND (`ca`.`role` & ?) <> 0', 1 << ($iRole - 1))
+            : $this->prepareAsString(' AND `ca`.`role` = ?', $iRole);
+    }
+
     public function getRoles($aParams)
     {
         $aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));
