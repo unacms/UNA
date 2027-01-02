@@ -13,7 +13,7 @@ class BxReferralsAlerts extends BxDolAlertsResponse
             $db->removeProfile((int)$oAlert->iObject);
         }
         if ($oAlert->sUnit === 'bx_groups_fans' && $oAlert->sAction === 'connection_removed') {
-            $db->removeMember((int)$oAlert->aExtras['content'], (int)$oAlert->aExtras['initiator']);
+            $db->removeMembership((int)$oAlert->aExtras['content'], (int)$oAlert->aExtras['initiator']);
         }
     }
 }

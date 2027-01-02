@@ -96,8 +96,15 @@ class BxReferralsModule extends BxDolModule
         $rows = $this->_oDb->entries($group, $viewer, $sent, $page * self::PAGE_SIZE, self::PAGE_SIZE + 1);
         $other = $sent ? 'recipient' : 'sender';
         BxDolProfileQuery::getInstance()->primeInfos(array_column($rows, $other));
-        $items = array_filter(array_slice($rows, 0, self::PAGE_SIZE), fn($row) =>
-            $this->member($row[$other], $group) && $this->contact($viewer, $row[$other]));
+        $items = [];
+        foreach (array_slice($rows, 0, self::PAGE_SIZE) as $row) {
+            if ($this->member($row[$other], $group) && $this->contact($viewer, $row[$other])) {
+                $items[] = $row;
+            } elseif ($sent && $row['status'] === 'sent') {
+                // Preserve only the sender's withdrawal control after contact is lost.
+                $items[] = ['id' => $row['id'], 'status' => 'sent', 'updated' => $row['updated']];
+            }
+        }
         return $this->_oTemplate->listing($group, $viewer, $sent, $items, $page, count($rows) > self::PAGE_SIZE);
     }
 
@@ -130,8 +137,10 @@ class BxReferralsModule extends BxDolModule
         }
         $sender = (int)$entry['sender'] === $viewer;
         $other = (int)$entry[$sender ? 'recipient' : 'sender'];
-        if (!$this->member($other, $group) || !$this->contact($viewer, $other)
-            || !$this->_oDb->transition($group, $id, $viewer, $action)) {
+        if (!($sender && $action === 'cancel') && (!$this->member($other, $group) || !$this->contact($viewer, $other))) {
+            return '_bx_referrals_failed';
+        }
+        if (!$this->_oDb->transition($group, $id, $viewer, $action)) {
             return '_bx_referrals_failed';
         }
         return $sender ? 'sentbox' : 'inbox';
@@ -141,7 +150,7 @@ class BxReferralsModule extends BxDolModule
     {
         $recipient = $this->id($data['recipient'] ?? 0);
         $title = is_string($data['title'] ?? null) ? trim($data['title']) : '';
-        $details = is_string($data['details'] ?? null) ? trim($data['details']) : '';
+        $details = is_string($data['details'] ?? null) ? trim(str_replace(["\r\n", "\r"], "\n", $data['details'])) : '';
         $request = $data['request_id'] ?? '';
         if (!$recipient || $title === '' || $details === '' || get_mb_len($title) > 160 || get_mb_len($details) > 2000
             || ($data['consent'] ?? '') !== '1' || !is_string($request) || !preg_match('/^[a-f0-9]{32}$/D', $request)) {

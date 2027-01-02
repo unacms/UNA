@@ -80,10 +80,15 @@ class BxReferralsTemplate extends BxDolModuleTemplate
                 'accepted' => $sent ? [] : ['win', 'lose'],
                 default => [],
             };
+            $status = _t('_bx_referrals_' . $row['status']);
+            $hasText = isset($row['title']) && $row['status'] !== 'withdrawn';
             $items[] = [
-                'name' => $this->name($row[$sent ? 'recipient' : 'sender']),
-                'title' => $row['status'] === 'withdrawn' ? _t('_bx_referrals_withdrawn') : $this->text($row['title']), 'details' => $this->text($row['details']),
-                'status' => _t('_bx_referrals_' . $row['status']), 'date' => bx_time_js($row['updated']),
+                'title' => $hasText ? $this->text($row['title']) : $status,
+                'details' => $this->text($row['details'] ?? ''),
+                'date' => bx_time_js($row['updated']),
+                'bx_if:info' => ['condition' => $hasText, 'content' => $hasText ? [
+                    'name' => $this->name($row[$sent ? 'recipient' : 'sender']), 'status' => $status,
+                ] : []],
                 'bx_if:actions' => ['condition' => (bool)$actions, 'content' => $identity + [
                     'entry' => $row['id'], 'bx_repeat:buttons' => array_map(static fn($action) =>
                         ['value' => $action, 'label' => _t('_bx_referrals_' . $action)], $actions),

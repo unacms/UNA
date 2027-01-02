@@ -56,9 +56,13 @@ class BxReferralsDb extends BxDolModuleDb
             ['group' => $profile, 'sender' => $profile, 'recipient' => $profile]);
     }
 
-    public function removeMember(int $group, int $member): void
+    public function removeMembership(int $first, int $second): void
     {
-        $this->query("DELETE FROM bx_referrals_entries WHERE group_id=:group AND (sender=:sender OR recipient=:recipient)",
-            ['group' => $group, 'sender' => $member, 'recipient' => $member]);
+        // A mutual connection can emit the alert in either direction.
+        $this->query("DELETE FROM bx_referrals_entries
+            WHERE (group_id=:first AND (sender=:peer OR recipient=:target))
+               OR (group_id=:second AND (sender=:member OR recipient=:source))",
+            ['first' => $first, 'peer' => $second, 'target' => $second,
+                'second' => $second, 'member' => $first, 'source' => $first]);
     }
 }

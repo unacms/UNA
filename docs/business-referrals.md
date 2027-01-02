@@ -13,7 +13,7 @@ Enable Groups first, then install the Business referrals preview in Studio. Chec
 
 Only the two selected profiles can see the referral text. Group admins can see status totals for their group. Totals include no titles, details or profile names. Small groups may still be able to infer activity. Group membership alone never grants access to someone else's inbox.
 
-The preview checks current membership, profile visibility and contact permission on each visit. A change to contact permissions can hide a referral until contact is allowed again. When the module receives a membership removal, it deletes referrals involving that member in that group, including closed referrals. Profile deletion also removes associated referrals. Totals describe remaining records. This preview does not provide a permanent sales ledger.
+The preview checks current membership, profile visibility and contact permission on each visit. A change to contact permissions can hide a referral until contact is allowed again. A sender can still withdraw a pending referral from Sent. The restricted row shows only the status, date and withdrawal button. When the module receives a membership removal, it deletes referrals involving that member in that group, including closed referrals. Profile deletion also removes associated referrals. Totals describe remaining records. This preview does not provide a permanent sales ledger.
 
 ## Review
 

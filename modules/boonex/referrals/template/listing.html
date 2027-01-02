@@ -2,7 +2,7 @@
 <bx_repeat:items>
     <article class="bx-def-margin-top">
         <h4 class="bx-def-font-h4 font-semibold">__title__</h4>
-        <div class="bx-def-font-small bx-def-font-grayed">__name__ · __status__ · __date__</div>
+        <div class="bx-def-font-small bx-def-font-grayed"><bx_if:info>__name__ · __status__ · </bx_if:info>__date__</div>
         <p class="bx-referrals-note bx-def-margin-sec-top">__details__</p>
         <bx_if:actions>
             <form method="post" class="bx-referrals-actions bx-def-margin-sec-top">

@@ -1,6 +1,15 @@
 <?php
 
-use PHPUnitFramework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
+
+class BxReferralsContactDenied extends BxDolAlertsResponse
+{
+    public function response($alert)
+    {
+        $alert->aExtras['override_result'] = 'denied';
+    }
+}
 
 #[Group('integration')]
 class ReferralsTest extends BxDolIntegrationTestCase
@@ -59,6 +68,8 @@ class ReferralsTest extends BxDolIntegrationTestCase
             $this->members->addConnection($this->viewer, $this->group);
             $this->members->addConnection($this->group, $this->viewer);
         }
+        BxDolDb::getInstance()->cleanMemoryAll();
+        BxDolService::cleanMemoryCache();
         $this->assertTrue((bool)$this->members->isConnected($this->viewer, $this->group, true));
     }
 
@@ -78,8 +89,6 @@ class ReferralsTest extends BxDolIntegrationTestCase
         $this->members->addConnection($this->viewer, $this->group);
         $this->assertStringNotContainsString('show=new', $this->module->serviceReferrals());
         $this->joinGroup();
-        BxDolDb::getInstance()->cleanMemoryAll();
-        BxDolService::cleanMemoryCache();
         $this->assertStringContainsString('show=new', $this->module->serviceReferrals());
         $this->assertSame('sentbox', $this->change($this->form()));
         $_GET['show'] = 'totals';
@@ -145,12 +154,60 @@ class ReferralsTest extends BxDolIntegrationTestCase
         $this->assertSame('', $withdrawn['details']);
     }
 
-    public function testMemberRemovalClearsBothDirections(): void
+    public function testRecipientPrivacyDoesNotPreventWithdrawal(): void
+    {
+        $this->joinGroup();
+        $this->assertSame('sentbox', $this->change($this->form()));
+        $entry = $this->db->entries($this->group, $this->viewer, true, 0, 1)[0];
+        $_GET['show'] = 'sentbox';
+        $this->assertStringContainsString('Design work', $this->module->serviceReferrals());
+        $property = new ReflectionProperty(BxDolAlerts::class, '_aCacheData');
+        $original = $property->getValue();
+        $cache = $original;
+        $cache['handlers']['deny_contact'] = [
+            'active' => 1, 'name' => 'deny_contact', 'class' => BxReferralsContactDenied::class,
+            'file' => 'tests/integration/modules/boonex/referrals/ReferralsTest.php',
+        ];
+        $cache['alerts']['system']['check_allowed_contact'] = ['deny_contact'];
+        try {
+            $property->setValue(null, $cache);
+            BxDolService::cleanMemoryCache();
+            $html = $this->module->serviceReferrals();
+            $this->assertStringNotContainsString('Design work', $html);
+            $this->assertStringNotContainsString('Private', $html);
+            $this->assertStringContainsString('value="cancel"', $html);
+            $this->assertSame('_bx_referrals_failed', $this->change($this->form()));
+            $this->assertSame('sentbox', $this->change(['referral_action' => 'cancel', 'entry' => $entry['id']], false));
+            $this->assertSame('', $this->db->entries($this->group, $this->other, false, 0, 1)[0]['details']);
+        } finally {
+            $property->setValue(null, $original);
+            BxDolService::cleanMemoryCache();
+        }
+    }
+
+    public function testMultilineDetailsUseBrowserLineEndings(): void
+    {
+        $this->joinGroup();
+        $details = str_repeat("A\r\n", 999) . "BC";
+        $this->assertSame('sentbox', $this->change(['details' => $details] + $this->form()));
+        $row = $this->db->entries($this->group, $this->viewer, true, 0, 1)[0];
+        $this->assertSame(2000, get_mb_len($row['details']));
+    }
+
+    #[TestWith(['member'])]
+    #[TestWith(['group'])]
+    #[TestWith(['action'])]
+    public function testMemberRemovalClearsBothDirections(string $path): void
     {
         $this->joinGroup();
         $this->assertSame('sentbox', $this->change($this->form()));
         $this->assertTrue($this->db->send($this->group, $this->other, $this->viewer, 'Studio', 'Work', bin2hex(random_bytes(16))));
-        $this->members->removeConnection($this->viewer, $this->group);
+        match ($path) {
+            'member' => $this->members->removeConnection($this->viewer, $this->group),
+            'group' => $this->members->removeConnection($this->group, $this->viewer),
+            'action' => $this->members->actionRemove($this->group, $this->viewer),
+        };
+        $this->assertFalse((bool)$this->members->isConnected($this->viewer, $this->group, true));
         $this->assertSame([], $this->db->totals($this->group));
         $this->joinGroup();
         $this->assertSame([], $this->db->entries($this->group, $this->viewer, false, 0, 12));
