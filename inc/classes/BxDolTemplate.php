@@ -3544,6 +3544,9 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
                         $aSearchIn = $bSystem ? $this->aPage[$sArrayKey] : array_merge($this->aPage[$sType . '_system'], $this->aPage[$sArrayKey]);
                         foreach($aSearchIn as $iKey => $aValue)
                             if($aValue['url'] == $sUrl && $aValue['path'] == $sPath) {
+                                // A page can rely on a preloaded dependency being available synchronously.
+                                if ($sType === 'js' && !$bSystem)
+                                    $this->aPage['js_required'][$sUrl] = true;
                                 $bFound = true;
                                 break;
                             }
@@ -4197,6 +4200,20 @@ class BxDolTemplate extends BxDolFactory implements iBxDolSingleton
      */
     function _processJsOptions()
     {
+        // Only pages emitting the site options can supply the loader with a URL.
+        // Check the resolved files after add_files hooks, keeping Studio and custom bundles intact.
+        if ($this->getCodeKey() === BX_DOL_TEMPLATE_CODE_KEY && !empty($this->aPage['js_system'])
+            && empty($this->aPage['js_required'][BX_DOL_URL_PLUGINS_PUBLIC . 'prism/prism.js'])) {
+            $aFiles = $this->aPage['js_system'];
+            $aPrism = ['url' => BX_DOL_URL_PLUGINS_PUBLIC . 'prism/prism.js', 'path' => realpath(BX_DIRECTORY_PATH_PLUGINS_PUBLIC . 'prism/prism.js')];
+            $aLoader = ['url' => BX_DOL_URL_ROOT . 'inc/js/functions.js', 'path' => realpath(BX_DIRECTORY_PATH_ROOT . 'inc/js/functions.js')];
+            $iKey = array_search($aPrism, $aFiles, true);
+            if ($iKey !== false && in_array($aLoader, $aFiles, true)) {
+                $this->aPage['js_options']['prism_url'] = $this->addRevision($aPrism['url']);
+                unset($this->aPage['js_system'][$iKey]);
+            }
+        }
+
         $sReturn = '';
         if(isset($this->aPage['js_options']) && is_array($this->aPage['js_options'])) {
             foreach($this->aPage['js_options'] as $sName => $mixedValue)
