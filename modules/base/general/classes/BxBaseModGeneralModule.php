@@ -3113,7 +3113,8 @@ class BxBaseModGeneralModule extends BxDolModule
             'entry_caption' => $sEntryCaption,
             'entry_summary' => $sEntrySummary,
             'entry_author' => $aContentInfo[$CNF['FIELD_AUTHOR']],
-            'subentry_sample' => $CNF['T']['txt_sample_reaction_single'],
+            // profile modules have no text for a reaction, only for a vote
+            'subentry_sample' => $CNF['T']['txt_sample_reaction_single'] ?? $CNF['T']['txt_sample_vote_single'] ?? '',
             'subentry_sample_params' => $aSubentrySampleParams,
             // the email shows the reaction as its emoji
             'subentry_emoji' => $aReaction['emoji'] ?? '',

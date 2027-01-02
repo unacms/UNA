@@ -878,9 +878,10 @@ class BxNtfsTemplate extends BxBaseModNotificationsTemplate
 
     protected function _parseContentLangKey($sLangKey, &$aEvent, $aMarkersExtra = [])
     {
-        $aMarkers = array_diff_key($aEvent['content'], array_flip([
+        // Only texts can stand in for a marker: a list (the parameters of a sample its module has no text for) is left out.
+        $aMarkers = array_filter(array_diff_key($aEvent['content'], array_flip([
             'lang_key', 'settings'
-        ]));
+        ])), fn($mValue) => !is_array($mValue));
         if($aMarkersExtra)
             $aMarkers = array_merge($aMarkers, $aMarkersExtra);
 
