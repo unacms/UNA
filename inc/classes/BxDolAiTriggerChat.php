@@ -128,7 +128,7 @@ class BxDolAiTriggerChat extends BxDolAiTrigger
             return ['error' => _t('_sys_agents_unauthorized'), 'code' => 403];
 
         $oChat = BxDolAiChat::getInstance();
-        $sThreadId = trim((string)$sThreadId);
+        $sThreadId = $oChat->resolveThreadReference($aAgent, trim((string)$sThreadId));
         if ($sThreadId === '' || !$oChat->isOwnAgentChatThread($aAgent, $sThreadId))
             return ['error' => _t('_sys_agents_unauthorized'), 'code' => 403];
 
@@ -261,7 +261,8 @@ class BxDolAiTriggerChat extends BxDolAiTrigger
     public function chatAdapter($iAgentId, $aParams = [], $sThreadId = null)
     {
         $aAgent = BxDolAiQuery::getAgentObject((int)$iAgentId);
-        return new BxDolAiAguiAdapter((string)($sThreadId ?: ($aAgent ? BxDolAiChat::threadId($aAgent, $aParams) : $iAgentId)));
+        $sThreadId = (string)($sThreadId ?: ($aAgent ? BxDolAiChat::threadId($aAgent, $aParams) : $iAgentId));
+        return new BxDolAiAguiAdapter(BxDolAiChat::publicThreadId($sThreadId));
     }
 
     /**

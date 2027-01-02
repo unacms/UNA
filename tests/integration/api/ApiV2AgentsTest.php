@@ -141,6 +141,64 @@ class ApiV2AgentsTest extends ApiV2TestCase
         $this->assertSame(401, $this->http('GET', 'agents/' . $iEveryone . '/chats')['status'], 'a guest\'s chats need a sign-in');
     }
 
+    public function testGuestThreadReferencesKeepSessionOutOfClients(): void
+    {
+        $iAgent = $this->agent(['acl_levels' => 2147483647]);
+        $aAgent = BxDolAiQuery::getAgentObject($iAgent);
+        $oChat = BxDolAiChat::getInstance();
+        $oTrigger = new BxDolAiTriggerChat();
+        $oDb = new BxDolAiQuery();
+        $oBefore = BxDolSession::getInstance();
+        $oGuest = $this->createStub(BxDolSession::class);
+        $sOwner = bin2hex(random_bytes(16));
+        $oGuest->method('getId')->willReturn($sOwner);
+        $GLOBALS['bxDolClasses'][BxDolSession::class] = $oGuest;
+        try {
+            $aParams = ['chat_history_subindex' => $sOwner . '#testchat01', 'chat_history_context_pid' => 42];
+            $sThread = BxDolAiChat::threadId($aAgent, $aParams);
+            $sMessages = json_encode([['role' => 'user', 'content' => 'Guest question']]);
+            $oDb->setChatHistoryMessagesByThreadId($sThread, $sMessages);
+            $oDb->ensureChatHistoryRow('manual:' . $iAgent . ':' . bin2hex(random_bytes(16)) . '#another01');
+            $aMine = $oTrigger->listThreads($iAgent);
+            $this->assertCount(1, $aMine['threads']);
+            $aAll = $oChat->listAgentChatThreads($aAgent);
+            $this->assertStringNotContainsString($sOwner, json_encode([$aMine, $aAll]));
+            $aItem = $aMine['threads'][0];
+            $this->assertSame('testchat01', $aItem['chat']);
+            $this->assertSame(42, $aItem['context_pid']);
+            $sRef = $aItem['thread_id'];
+            $this->assertContains($sRef, array_column($aAll, 'thread_id'));
+            $this->assertSame($sThread, $oChat->resolveThreadReference($aAgent, $sRef));
+            $aDetail = $oTrigger->getThread($iAgent, $sRef);
+            $this->assertSame('opened', $aDetail['status']);
+            $this->assertStringContainsString('Guest question', json_encode($aDetail['messages']));
+            $this->assertStringNotContainsString($sOwner, json_encode($aDetail));
+            $this->assertSame(403, $oTrigger->getThread($iAgent, $sRef . '0')['code']);
+            $this->assertSame(403, $oTrigger->getThread($iAgent, $sThread)['code']);
+            $this->assertSame('', $oChat->resolveThreadReference(['id' => $iAgent + 1, 'trigger' => 'manual'], $sRef));
+            $aOther = array_values(array_filter($aAll, static fn ($a) => !$a['writable']));
+            $this->assertCount(1, $aOther);
+            $this->assertSame(403, $oTrigger->getThread($iAgent, $aOther[0]['thread_id'])['code']);
+
+            foreach ([null, $sThread] as $sGiven) {
+                $sFrames = '';
+                foreach ($oTrigger->chatAdapter($iAgent, $aParams, $sGiven)->start() as $sEvent)
+                    $sFrames .= NeuronAI\Workflow\Streaming\SSEEncoder::frame($sEvent);
+                $this->assertStringContainsString('RUN_STARTED', $sFrames);
+                $this->assertStringNotContainsString($sOwner, $sFrames);
+            }
+            $aActivity = BxDolAiActivity::formatRow(['action' => 'email', 'thread_id' => $sThread]);
+            $this->assertStringNotContainsString($sOwner, json_encode($aActivity));
+            $sMember = 'manual:' . $iAgent . ':42:71#testchat01';
+            $this->assertSame(1, $oDb->adoptGuestChatHistory($aAgent, $sOwner, 71));
+            $this->assertSame('', $oChat->resolveThreadReference($aAgent, $sRef));
+            $this->assertSame($sMessages, $oDb->getChatHistoryMessagesByThreadId($sMember));
+            $this->assertSame($sMember, $oChat->resolveThreadReference($aAgent, $sMember));
+        } finally {
+            $GLOBALS['bxDolClasses'][BxDolSession::class] = $oBefore;
+        }
+    }
+
     public function testChatsAreTheViewersOwn(): void
     {
         [$iViewer, $sToken] = $this->userToken();
