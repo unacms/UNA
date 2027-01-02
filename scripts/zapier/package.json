@@ -1,0 +1,18 @@
+{
+  "name": "una-public-posts",
+  "version": "0.1.0",
+  "description": "Private Zapier integration for public UNA posts",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.4.0"
+  },
+  "overrides": {
+    "zapier-platform-core": {
+      "semver": "7.8.6"
+    }
+  }
+}
