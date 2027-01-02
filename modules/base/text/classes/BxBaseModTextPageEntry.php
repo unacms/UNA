@@ -69,7 +69,11 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             if(!$bFieldPublished || (isset($this->_aContentInfo[$CNF['FIELD_PUBLISHED']]) && $this->_aContentInfo[$CNF['FIELD_PUBLISHED']] <= $iNow)) {
                 if(!empty($CNF['INFORMERS']['processing']) && isset($CNF['INFORMERS']['processing']['map'][$sStatus])) {
                     $aInformer = $CNF['INFORMERS']['processing'];
-                    $aInformers[] = array ('name' => $aInformer['name'], 'msg' => _t($aInformer['map'][$sStatus]['msg']), 'type' => $aInformer['map'][$sStatus]['type']);
+                    $aInformers[] = [
+                        'name' => $aInformer['name'],
+                        'msg' => $this->getProcessingMessage($sStatus, _t($aInformer['map'][$sStatus]['msg'])),
+                        'type' => $aInformer['map'][$sStatus]['type'],
+                    ];
                 }
             }
             //--- Display 'scheduled' informer if an item wasn't published yet.
@@ -91,24 +95,26 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
         }
     }
 
+    protected function getProcessingMessage($sStatus, $sMessage)
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        if ($sStatus !== BX_BASE_MOD_TEXT_STATUS_AWAITING || bx_is_api() || !bx_get_logged_profile_id()
+            || $this->_aObject['uri'] !== $oConfig->CNF['URI_VIEW_ENTRY'] || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET')
+            return $sMessage;
+
+        $iId = (int)$this->_aContentInfo[$oConfig->CNF['FIELD_ID']];
+        $oTemplate = $this->_oModule->_oTemplate;
+        $oTemplate->addJs('modules/base/text/js/|processing.js');
+        return $oTemplate->parseHtmlByName('processing_informer.html', [
+            'message' => $sMessage,
+            'url' => bx_html_attribute(BX_DOL_URL_ROOT . $oConfig->getBaseUri() . 'check_processing/' . $iId),
+        ]);
+    }
+
     public function setContentId($iId)
     {
-        $CNF = &$this->_oModule->_oConfig->CNF;
-        $iProfileId = bx_get_logged_profile_id();
-
         $this->_aContentInfo = $this->_oModule->_oDb->getContentInfoById($iId);
-
-        $this->_bLoggedOwner = isset($this->_aContentInfo[$CNF['FIELD_AUTHOR']]) && $this->_aContentInfo[$CNF['FIELD_AUTHOR']] == $iProfileId;
-        $this->_bLoggedModerator = $this->_oModule->checkAllowedEditAnyEntry() === CHECK_ACTION_RESULT_ALLOWED;
-        $this->_bLoggedContextModerator = false;
-        if($this->_aContentInfo && !empty($CNF['FIELD_ALLOW_VIEW_TO']) && (int)$this->_aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']] < 0) {
-            $iContextProfileId = abs((int)$this->_aContentInfo[$CNF['FIELD_ALLOW_VIEW_TO']]);
-            if(($oContextProfile = BxDolProfile::getInstance($iContextProfileId)) !== false) {
-                $aAdmins = bx_srv($oContextProfile->getModule(), 'get_admins_to_manage_content', [$iContextProfileId]);
-                if(!empty($aAdmins) && in_array($iProfileId, $aAdmins))
-                    $this->_bLoggedContextModerator = true;
-            }
-        }
+        [$this->_bLoggedOwner, $this->_bLoggedModerator, $this->_bLoggedContextModerator] = $this->_oModule->getEntryInformerRoles($this->_aContentInfo);
     }
 
     public function getCode ()

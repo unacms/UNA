@@ -30,6 +30,52 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
 
 
     // ====== ACTIONS METHODS
+    public function actionCheckProcessing($iId = 0)
+    {
+        header('Cache-Control: private, no-store');
+        echoJson($this->getProcessingUpdate((int)$iId));
+    }
+
+    // Share the page's informer access checks. Missing and unauthorized entries give the same empty response.
+    public function getProcessingUpdate($iId)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        if (!bx_get_logged_profile_id() || $iId <= 0 || empty($CNF['INFORMERS']['processing']['map'][BX_BASE_MOD_TEXT_STATUS_AWAITING]))
+            return [];
+
+        $aEntry = $this->_oDb->getContentInfoById($iId);
+        if (!$aEntry || !in_array(true, $this->getEntryInformerRoles($aEntry), true) || CHECK_ACTION_RESULT_ALLOWED !== $this->checkAllowedView($aEntry))
+            return [];
+
+        $sStatus = $aEntry[$CNF['FIELD_STATUS']];
+        if ($sStatus === BX_BASE_MOD_TEXT_STATUS_AWAITING)
+            return ['waiting' => true];
+
+        if ($sStatus === BX_BASE_MOD_TEXT_STATUS_ACTIVE || isset($CNF['INFORMERS']['processing']['map'][$sStatus]))
+            return ['waiting' => false];
+
+        return [];
+    }
+
+    public function getEntryInformerRoles($aEntry)
+    {
+        $CNF = &$this->_oConfig->CNF;
+        $iProfileId = bx_get_logged_profile_id();
+
+        $bOwner = isset($aEntry[$CNF['FIELD_AUTHOR']]) && $aEntry[$CNF['FIELD_AUTHOR']] == $iProfileId;
+        $bModerator = $this->checkAllowedEditAnyEntry() === CHECK_ACTION_RESULT_ALLOWED;
+        $bContextModerator = false;
+        if($aEntry && !empty($CNF['FIELD_ALLOW_VIEW_TO']) && (int)$aEntry[$CNF['FIELD_ALLOW_VIEW_TO']] < 0) {
+            $iContextProfileId = abs((int)$aEntry[$CNF['FIELD_ALLOW_VIEW_TO']]);
+            if(($oContextProfile = BxDolProfile::getInstance($iContextProfileId)) !== false) {
+                $aAdmins = bx_srv($oContextProfile->getModule(), 'get_admins_to_manage_content', [$iContextProfileId]);
+                if(!empty($aAdmins) && in_array($iProfileId, $aAdmins))
+                    $bContextModerator = true;
+            }
+        }
+        return [$bOwner, $bModerator, $bContextModerator];
+    }
+
     public function actionFileEmbedVideo($iFileId)
     {
         $this->_oTemplate->embedVideo($iFileId);
