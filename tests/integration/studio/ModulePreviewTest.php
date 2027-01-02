@@ -106,9 +106,16 @@ class ModulePreviewTest extends BxDolIntegrationTestCase
         $this->assertStringContainsString('Preview fixture', BxDolStudioModule::getPreviewMessage($aModule));
     }
 
+    public function testEditorLeavesPreviewWithCoreAsItsReplacement(): void
+    {
+        $aConfig = BxDolInstallerUtils::getModuleConfig(BX_DIRECTORY_PATH_MODULES . 'boonex/editor/install/config.php');
+        $this->assertSame(['preview' => 0], BxDolModuleQuery::getConfigPreview($aConfig));
+        $this->assertSame(['deprecated' => 1, 'replaced_by' => 'system'], BxDolModuleQuery::getConfigDeprecation($aConfig));
+    }
+
     public function testThePreviewModulesSayItAndAreNotDeprecated(): void
     {
-        foreach (['editor', 'github', 'resources'] as $sDir) {
+        foreach (['github', 'resources'] as $sDir) {
             $aConfig = BxDolInstallerUtils::getModuleConfig(BX_DIRECTORY_PATH_MODULES . 'boonex/' . $sDir . '/install/config.php');
             $this->assertSame(['preview' => 1], BxDolModuleQuery::getConfigPreview($aConfig), $sDir);
             $this->assertEmpty(BxDolModuleQuery::getConfigDeprecation($aConfig)['deprecated'] ?? 0, $sDir . ': a preview is maintained, not retired.');
