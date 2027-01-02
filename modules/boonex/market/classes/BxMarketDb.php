@@ -594,6 +594,72 @@ class BxMarketDb extends BxBaseModTextDb
         return (int)$this->query($sQuery) > 0;
     }
 
+    // Payment records the first key only. Market issues a separate key for each unit.
+    public function refundPurchaseLicenses($iProfileId, $iProductId, $sOrder, $sLicense, int $iCount, $sType)
+    {
+        if (empty($sOrder) || empty($sLicense) || $iCount < 2)
+            return false;
+
+        $sActive = $this->_oConfig->CNF['TABLE_LICENSES'];
+        $sArchive = $this->_oConfig->CNF['TABLE_LICENSES_DELETED'];
+        $sWhere = "l.`profile_id` = :profile AND l.`order` = :ref AND l.`type` = :type";
+        $aParams = ['profile' => $iProfileId, 'ref' => $sOrder, 'type' => $sType];
+        $aKey = ['key' => $sLicense];
+
+        // A plan change moves the licenses but leaves the original transaction on the old product.
+        if ($sType === BX_MARKET_LICENSE_TYPE_RECURRING) {
+            $aProducts = $this->getColumn("SELECT l.`product_id` FROM `$sActive` l
+                WHERE $sWhere AND l.`license` = :key LIMIT 2", $aParams + $aKey);
+            if (count($aProducts) > 1)
+                return false;
+            $iProductId = $aProducts[0] ?? $iProductId;
+        }
+
+        $sWhere .= " AND l.`product_id` = :product";
+        $aParams['product'] = $iProductId;
+        $aBatch = $this->getRow("SELECT COUNT(*) AS units, MAX(l.`id`) AS last_id, SUM(l.`license` = :key) AS matches_key
+            FROM `$sActive` l WHERE $sWhere", $aParams + $aKey);
+        if (!$aBatch)
+            return false;
+
+        // Renewals extend the same licenses. The original refund already removed them.
+        $iActive = (int)$aBatch['units'];
+        if (!$iActive && $sType === BX_MARKET_LICENSE_TYPE_RECURRING)
+            return true;
+
+        // Include earlier removals, without counting an interrupted archive twice.
+        $aRemoved = $this->getRow("SELECT COUNT(*) AS units, SUM(l.`license` = :key) AS matches_key
+            FROM `$sArchive` l WHERE $sWhere AND NOT EXISTS
+                (SELECT 1 FROM `$sActive` a WHERE a.`id` = l.`id`)", $aParams + $aKey);
+        if (!$aRemoved || $iActive + (int)$aRemoved['units'] !== $iCount
+            || (int)$aBatch['matches_key'] + (int)$aRemoved['matches_key'] !== 1)
+            return false;
+
+        return !$iActive || $this->archivePurchaseLicenses($sWhere, $aParams, $aBatch['last_id'], $iActive);
+    }
+
+    private function archivePurchaseLicenses($sWhere, $aParams, $iLastId, $iCount)
+    {
+        $sActive = $this->_oConfig->CNF['TABLE_LICENSES'];
+        $sArchive = $this->_oConfig->CNF['TABLE_LICENSES_DELETED'];
+
+        // An interrupted archive can be resumed on sites with nontransactional tables.
+        $sWhere .= " AND l.`id` <= :last_id";
+        $aParams['last_id'] = $iLastId;
+        if ($this->query("INSERT IGNORE INTO `$sArchive` SELECT l.*, 'refund', UNIX_TIMESTAMP()
+                FROM `$sActive` l WHERE $sWhere", $aParams) === false)
+            return false;
+
+        $sJoin = "FROM `$sActive` l INNER JOIN `$sArchive` d
+            ON d.`id` = l.`id` AND d.`license` = l.`license` AND d.`order` = l.`order`
+            AND d.`profile_id` = l.`profile_id` AND d.`product_id` = l.`product_id`
+            AND d.`type` = l.`type` AND d.`reason` = 'refund' WHERE $sWhere";
+        if ((int)$this->getOne("SELECT COUNT(*) $sJoin", $aParams) !== $iCount)
+            return false;
+
+        return $this->query("DELETE l $sJoin", $aParams) === $iCount;
+    }
+
     public function unregisterLicense($iProfileId, $iProductId, $sOrder, $sLicense, $sType)
     {
     	$sWhereClause = "`profile_id` = :profile_id AND `product_id` = :product_id AND `order` = :order AND `license` = :license";

@@ -1702,7 +1702,10 @@ class BxPaymentModule extends BxBaseModPaymentModule
         $bTypeSingle = $aPending['type'] == BX_PAYMENT_TYPE_SINGLE;
 
         $iCanceled = 0;
-        $aOrders = $this->_oDb->getOrderProcessed(array('type' => 'pending_id', 'pending_id' => (int)$aPending['id']));
+        // Renewals have new transaction keys. Refund the original purchase before its renewals.
+        $aOrders = $this->_oDb->getOrderProcessed(['type' => 'pending_id', 'pending_id' => (int)$aPending['id'], 'with_key' => 'id']);
+        if (!$bTypeSingle)
+            ksort($aOrders, SORT_NUMERIC);
         foreach($aOrders as $aOrder) {
             $sMethod = $bTypeSingle ? 'callUnregisterCartItem' : 'callUnregisterSubscriptionItem';
             $bResult = $this->$sMethod((int)$aOrder['module_id'], array($aOrder['client_id'], $aOrder['seller_id'], $aOrder['item_id'], $aOrder['item_count'], $aPending['order'], $aOrder['license']));
