@@ -45,6 +45,10 @@
       "description": "Reactions to what an activity shows"
     },
     {
+      "name": "notes",
+      "description": "Notes"
+    },
+    {
       "name": "posts",
       "description": "Posts"
     },
@@ -8410,6 +8414,100 @@
         }
       }
     },
+    "/me/notes": {
+      "get": {
+        "operationId": "listMyNotes",
+        "summary": "The acting profile's own notes, newest first, in any state",
+        "tags": [
+          "notes"
+        ],
+        "description": "The site keeps no drafts, so without `state` it lists every note of one's own (published, scheduled, processing, hidden, and those waiting for approval or rejected: `moderation`); `state` keeps one state, and `draft` and `deleted` give an empty page. Anonymous notes of one's own are listed too, with their author shown to the viewer only.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ContentState"
+            },
+            "description": "Only notes in this state; every state by default"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/posts": {
       "get": {
         "operationId": "listMyPosts",
@@ -9235,6 +9333,632 @@
           },
           "422": {
             "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notes": {
+      "get": {
+        "operationId": "listNotes",
+        "summary": "Notes the viewer may see, newest first or in another order",
+        "tags": [
+          "notes"
+        ],
+        "description": "As the site's browse pages list them: published notes, with the module's privacy, so a page can have fewer items than `limit` and still a `next_cursor`. `sort`: `recent` (the default, newest first), `updated`, `popular` (most viewed), `top` (most liked) or `featured` (featured ones only). `author` keeps one profile's notes (the Notes of a profile's page; one's own scheduled and processing ones too), `context` (or `context_id`) those in a group or other context: 422 for one that is no context or that the viewer may not know of, 403 for one whose content the viewer may not see. `category` keeps one category's notes (its `id` or `slug` from GET /notes/categories; 422 for none of them). In lists `body_html` is null and `media` and `links` are empty: GET /notes/{id} has them.",
+        "security": [
+          {},
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "updated",
+                "popular",
+                "top",
+                "featured"
+              ],
+              "default": "recent"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "A profile id"
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Only notes in this group (or other context): its profile id"
+          },
+          {
+            "name": "context_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "The same as `context`"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "Only notes in this category: its `id` or `slug` (GET /notes/categories)"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Note"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createNote",
+        "summary": "Write a note",
+        "tags": [
+          "notes"
+        ],
+        "description": "Through the site's note form after its add check (403 otherwise). `title` is 3 to 160 characters, as the site's form takes it. `body_html` is user HTML the site filters (plain text becomes paragraphs); `summary` is plain text (the site's abstract), taken from the text when absent. `audience` (public by default; one the site has turned off is 422), or `context_id` for a group or other context whose members may publish there (403 otherwise; then `audience` may not be sent). `cover_media_id` is one of the viewer's uploads of purpose `note_cover` (POST /uploads) that nothing took yet. `category_id` is one of GET /notes/categories, required where the site's form requires a category (422 `required` without one). The note is published at once (`status` other than `published` and `publish_at` are 422: the site's form schedules for administrators only), `media_ids`, `poll` and `anonymous` are not taken here (attach photos, videos and polls on the site), and `comments_enabled` false is 422 where the site's form does not offer it to the viewer. It shows in the feeds as the site's alerts put it there.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported media type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notes/categories": {
+      "get": {
+        "operationId": "listNoteCategories",
+        "summary": "The categories a note can be in",
+        "tags": [
+          "notes"
+        ],
+        "description": "The categories the site's form for a new note offers, in its order. The site keeps no slugs, so `slug` is the category's value on the site; with `counts=true` each has `count`, as the site's Categories block counts its notes (GET /notes?category= lists them).",
+        "security": [
+          {},
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "counts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Add `count` to each category: how many items it has, as the site's Categories block counts them (active, and public or for members)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteCategoryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notes/{id}": {
+      "get": {
+        "operationId": "getNote",
+        "summary": "A note, with its text, cover, photos and videos",
+        "tags": [
+          "notes"
+        ],
+        "description": "Counts a view, as opening its page on the site does (once a day per viewer). 404 when there is none (or it is scheduled, hidden or waiting for approval and the viewer is not its author or a moderator; or it is in a secret group or other context the viewer may not know of), 403 when the viewer may not see it. Its comments are GET /content/{content_id}/comments.",
+        "security": [
+          {},
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateNote",
+        "summary": "Change a note's title, summary, text, category, audience or comments",
+        "tags": [
+          "notes"
+        ],
+        "description": "One's own, or any for moderators (the module's edit check; 403 otherwise), through the site's edit form. Fields left out stay. `audience` is not for one in a context (422). The site keeps no revisions (`revision` stays 1), the cover, photos and videos change on the site (`cover_media_id` and `media_ids` are not taken), `status` and `publish_at` are not taken, and `comments_enabled` changes only where the site's form offers it to the viewer (422 otherwise).",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteNote",
+        "summary": "Delete a note",
+        "tags": [
+          "notes"
+        ],
+        "description": "One's own where the membership level may delete notes, or any for administrators (the module's delete check; 403 otherwise). Its cover, photos, videos, comments and activity in the feeds go with it, as on the site.",
+        "security": [
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Not signed in, or the token is invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed for this profile",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -14563,6 +15287,93 @@
                   "items": {
                     "$ref": "#/components/schemas/Profile"
                   }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/retryAfter"
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/notes": {
+      "get": {
+        "operationId": "searchNotes",
+        "summary": "Notes whose title or text contain the words, newest first",
+        "tags": [
+          "search"
+        ],
+        "description": "v2 only. The module's keyword search (the fields its search settings name), newest first, of the notes the viewer may see (as GET /notes/{id} decides), so a page can have fewer than `limit` and still a `next_cursor`.",
+        "security": [
+          {},
+          {
+            "oauth2": [
+              "api"
+            ]
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": "Words to find"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Note"
                 }
               }
             }
@@ -24494,6 +25305,127 @@
           }
         }
       },
+      "NewNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "body_html"
+        ],
+        "description": "A new note. It is published at once, and photos, videos, polls and anonymous notes are added on the site.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000,
+            "description": "Plain text. Taken from the text when absent"
+          },
+          "body_html": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000,
+            "description": "User HTML the site filters; plain text becomes paragraphs"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "public",
+              "members",
+              "friends",
+              "private"
+            ],
+            "default": "public",
+            "description": "One of GET /api/v2 `modules` `audiences`; not with `context_id`"
+          },
+          "context_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A group (or other context) to publish in; the viewer must be allowed to publish there"
+          },
+          "category_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One of GET /notes/categories; required where the site's form requires a category"
+          },
+          "cover_media_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An upload of purpose `note_cover` (POST /uploads)"
+          },
+          "media_ids": {
+            "type": "array",
+            "maxItems": 0,
+            "items": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Not taken here: attach photos and videos on the site"
+          },
+          "links": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 2000
+            },
+            "description": "v2 only. Links to attach with their previews (`links` of the note), as the site's note form attaches them; absolute http(s) links to public addresses only (422 on `links[i]` otherwise), and 422 where the site's notes take no links"
+          },
+          "anonymous": {
+            "type": "boolean",
+            "default": false,
+            "description": "Only false here"
+          },
+          "comments_enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "False only where the site's form offers it to the viewer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "scheduled",
+              "published",
+              "hidden"
+            ],
+            "default": "published",
+            "description": "Only `published` here"
+          },
+          "publish_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Not taken here"
+          }
+        }
+      },
       "NewParticipants": {
         "type": "object",
         "additionalProperties": false,
@@ -25144,6 +26076,340 @@
           }
         }
       },
+      "Note": {
+        "type": "object",
+        "description": "A note of the Notes module, with its `content_id`, `module` and `url`. Its comments and reactions are those of the Item `content_id` (GET and POST /content/{content_id}/comments, PUT /content/{content_id}/reaction); the feeds' Item of a note names it (`Item.entry_id`).",
+        "required": [
+          "id",
+          "content_id",
+          "module",
+          "title",
+          "summary",
+          "body_html",
+          "author",
+          "anonymous",
+          "context_id",
+          "audience",
+          "state",
+          "moderation",
+          "category",
+          "cover",
+          "media",
+          "links",
+          "poll",
+          "reading_minutes",
+          "comments_enabled",
+          "featured",
+          "stats",
+          "revision",
+          "url",
+          "viewer",
+          "published_at",
+          "publish_at",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "content_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v2 only. The Item that shows it in the feeds: its comments and reactions are the note's. Null when the Timeline shows none"
+          },
+          "module": {
+            "type": "string",
+            "description": "The UNA module (v2 only)",
+            "example": "bx_notes"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Plain text: the summary its author wrote (the site's abstract), else the start of the text"
+          },
+          "body_html": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The text as the site keeps it (user HTML the site filtered: sanitize it again before showing it). Only on single answers (GET, POST and PATCH of one); null in lists"
+          },
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Profile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for an anonymous note (except to its author: only they see who wrote it), or an author who is gone"
+          },
+          "anonymous": {
+            "type": "boolean"
+          },
+          "context_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The group or other context it is in"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ContentState",
+            "description": "`scheduled` while it waits for its publishing time, `processing` while a video of it is converted (seen by its author and moderators only)"
+          },
+          "moderation": {
+            "$ref": "#/components/schemas/Moderation"
+          },
+          "category": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NoteCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Media"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The cover, as the module's copies (`variants`); its original (`url`) only for its owner"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Media"
+            },
+            "description": "The photos and videos attached to it, as the module's copies. Only on single answers: empty in lists (v2 differs)"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkPreview"
+            },
+            "description": "Previews of the http and https links attached to it. Only on single answers: empty in lists (v2 differs)"
+          },
+          "poll": {
+            "type": "null",
+            "description": "Always null. Polls on notes are made and answered on the site"
+          },
+          "reading_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its words at 200 a minute, at least 1"
+          },
+          "comments_enabled": {
+            "type": "boolean"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/NoteStats"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "The site keeps no revisions: always 1 (v2 differs)"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "v2 only. Its page on the site"
+          },
+          "viewer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ItemViewer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the viewer did with it and may do (its reaction, favourite and comment rights on single answers only); null for guests"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Null while it is scheduled"
+          },
+          "publish_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a scheduled note is published; null otherwise"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoteCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "description": "A note category. The site keeps no slugs: `slug` is the category's value on the site.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many notes it has (v2 only, with `counts=true`)"
+          }
+        }
+      },
+      "NoteCategoryList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NoteCategory"
+        }
+      },
+      "NoteChanges": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Fields to change, omitted ones stay. The cover, photos, videos and publishing change on the site, and no revision is kept.",
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 3,
+            "maxLength": 160
+          },
+          "summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          },
+          "body_html": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100000
+          },
+          "audience": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "members",
+                  "friends",
+                  "private"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comments_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "cover_media_id": {
+            "type": "null",
+            "description": "Not taken here"
+          },
+          "media_ids": {
+            "type": "null",
+            "description": "Not taken here"
+          },
+          "status": {
+            "type": "null",
+            "description": "Not taken here"
+          },
+          "publish_at": {
+            "type": "null",
+            "description": "Not taken here"
+          }
+        }
+      },
+      "NoteStats": {
+        "type": "object",
+        "required": [
+          "comments",
+          "reactions",
+          "views"
+        ],
+        "properties": {
+          "comments": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reactions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "views": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "Notification": {
         "type": "object",
         "description": "A notification (`kind`, `actor`, `actors`, `data`, `updated_at`) with `source`, `module`, `text`, `url` and target fields. v2 does not coalesce: each notification is one event, so `actors` is 1 and `updated_at` is `created_at`.",
@@ -25621,6 +26887,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Message"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Send it as `cursor` for the next page; `null` on the last one"
+          }
+        }
+      },
+      "Page_Note": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
             }
           },
           "next_cursor": {
@@ -29105,9 +30393,10 @@
               "photo",
               "album",
               "file",
-              "post_cover"
+              "post_cover",
+              "note_cover"
             ],
-            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type; where the Messenger module is on, `chat_message` (POST /chats and POST /chats/{id}/messages), a file of any type. Another is 422."
+            "description": "What takes it: `post` (POST /feed-posts), and where the Conversations module is on, `message` (POST /conversations/{id}/messages) and `conversation` (POST /conversations), which take photos only, and `profile` (PATCH /profiles/{id}: a picture or cover of the acting profile), photos only too; where the Videos module is on, `video` (POST /videos), videos only, which its own transcoders convert (`state` processing until GET /uploads/{id} says ready); where the Photos module is on, `photo` (POST /photos), photos only; where the Albums module is on, `album` (POST /albums and POST /albums/{id}/items), photos only; where the Files module is on, `file` (POST /files), a file of any type its storage takes (photos and videos must be what their names say); where the Posts module is on, `post_cover` (POST /posts `cover_media_id`), photos only. With Notes enabled, `note_cover` accepts photos for `cover_media_id` on POST /notes; where the Tasks module is on, `task` (POST and PATCH /tasks) and `task_comment` (POST /content/{id}/comments on a task), a file of any type; where the Messenger module is on, `chat_message` (POST /chats and POST /chats/{id}/messages), a file of any type. Another is 422."
           }
         }
       },

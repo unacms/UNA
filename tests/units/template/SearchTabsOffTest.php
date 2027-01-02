@@ -11,6 +11,7 @@ class SearchTabsOffTest extends TestCase
     public function testEveryModuleSearchTabIsOffAndHasItsMigration(): void
     {
         $sRoot = dirname(__DIR__, 3) . '/';
+        $aChecked = [];
         $iFound = 0;
         foreach (glob($sRoot . 'modules/boonex/*/install/sql/enable.sql') as $sFile) {
             $sSql = file_get_contents($sFile);
@@ -30,13 +31,24 @@ class SearchTabsOffTest extends TestCase
                 $sApp = @file_get_contents($sModuleDir . '/install/sql/enable-app.sql');
                 $this->assertStringNotContainsString("`name`='" . $a[3] . "'", (string)$sApp, $a[3] . ' is not turned on for the apps');
 
-                $sMigration = @file_get_contents(__DIR__ . '/../../fixtures/rc5/modules/boonex/' . basename($sModuleDir) . '/migrations/2026112595_search_tab_off.sql');
-                $this->assertIsString($sMigration, $a[3] . ': migration');
+                // All current modules have the install checks above. Only modules in the
+                // RC5 fold could have had an earlier setting to update.
+                $sFixture = __DIR__ . '/../../fixtures/rc5/modules/boonex/' . basename($sModuleDir) . '/migrations/2026112595_search_tab_off.sql';
+                if (!glob($sModuleDir . '/migrations/*_baseline_15_0_0_rc5*')) {
+                    $this->assertFileDoesNotExist($sFixture);
+                    continue;
+                }
+                $this->assertFileExists($sFixture);
+                $aChecked[$sFixture] = true;
+                $sMigration = file_get_contents($sFixture);
                 $this->assertStringContainsString("SET `active` = 0 WHERE `set_name` = '" . $a[1] . "' AND `module` = '" . $a[2] . "' AND `name` = '" . $a[3] . "' AND `active` = 1;", $sMigration);
                 $this->assertStringContainsString("AND `active_api` = 1;", $sMigration);
             }
         }
 
+        $aHistorical = glob(__DIR__ . '/../../fixtures/rc5/modules/boonex/*/migrations/2026112595_search_tab_off.sql');
+        $this->assertCount(24, $aHistorical);
+        $this->assertEqualsCanonicalizing($aHistorical, array_keys($aChecked));
         $this->assertGreaterThanOrEqual(20, $iFound, 'the modules\' Search tabs');
     }
 }
