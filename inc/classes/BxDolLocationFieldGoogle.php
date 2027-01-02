@@ -22,6 +22,9 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
 
     public function getAutocomplete($sValue)
     {
+        if ($this->_sApiKey === '')
+            return false;
+
         $sResponse = bx_file_get_contents($this->_getAutocompleteUrl($sValue));
         if(empty($sResponse))
             return false;
@@ -46,6 +49,9 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
 
     public function getPlace($sPlaceId, $aFields = [])
     {
+        if ($this->_sApiKey === '')
+            return false;
+
         if(!$aFields)
             $aFields = ['geometry', 'formatted_address', 'address_component'];
 
@@ -68,7 +74,23 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
 
     public function genInputLocation (&$aInput, $oForm)
     {
+        if ($this->_sApiKey === '' && !empty($aInput['manual_input'])) {
+            $bMinimized = !empty($aInput['minimized']);
+            return $oForm->getTemplate()->parseHtmlByName('location_field_manual.html', [
+                'inputs' => $this->getAddressInputs($aInput, $oForm, $bMinimized, true),
+            ]);
+        }
+
         $aVars = $this->_getInputLocationVars($aInput, $oForm);
+        if ($this->_sApiKey === '') {
+            // Keep browser location opt-in. Never forward coordinates to a different provider.
+            $aVars['form_id'] = $oForm->id;
+            $aVars['location_string'] = $aVars['bx_if:auto_input']['content']['location_string'];
+            $aVars['nominatim_server'] = '';
+            $aVars['nominatim_email'] = '';
+            return $oForm->getTemplate()->parseHtmlByName('location_field_plain_auto.html', $aVars);
+        }
+
         return $oForm->getTemplate()->parseHtmlByName('location_field_google.html', $aVars);
     }
 

@@ -98,45 +98,7 @@ class BxDolLocationFieldNominatim extends BxDolLocationField
         else {
             $bMinimized = isset($aInput['minimized']) && $aInput['minimized'];
 
-            $aFields = array(
-                'lat' => array('type' => 'hidden'),
-                'lng' => array('type' => 'hidden'),
-                'street_number' => array('type' => 'text', 'ph' => '_sys_location_ph_number'),
-                'street' => array('type' => 'text', 'ph' => '_sys_location_ph_street'),
-                'city' => array('type' => 'text', 'ph' => '_sys_location_ph_city'),
-                'state' => array('type' => 'text', 'ph' => '_sys_location_ph_state'),
-                'zip' => array('type' => 'text', 'ph' => '_sys_location_ph_zip'),
-                'country' => array('type' => 'select', 'label' => '_sys_location_ph_country'),
-            );
-            if($bMinimized)
-                unset($aFields['street_number'], $aFields['street'], $aFields['zip']);
-
-            $sInputs = '';
-            foreach ($aFields as $sKey => $a) {
-                $aInputField = $aInput;
-                $aInputField['name'] = $aInput['name'] . '_' . $sKey;
-                $aInputField['type'] = $a['type'];
-                $aInputField['value'] = $this->getLocationVal($aInput, $sKey, $oForm);
-                if (!isset($aInputField['attrs']) || !is_array($aInputField['attrs']))
-                    $aInputField['attrs'] = [];
-                $aInputField['attrs']['placeholder'] = empty($a['ph']) ? '' : _t($a['ph']);
-                // each part is named by itself for assistive technologies, not all by the field's caption
-                if (!empty($a['ph']) || !empty($a['label']))
-                    $aInputField['area_label'] = !empty($a['label']) ? $a['label'] : $a['ph'];
-                if (isset($aInputField['attrs']['class']))
-                    $aInputField['attrs']['class'] .= ' bx-form-input-location-' . $sKey;
-                else
-                    $aInputField['attrs']['class'] = 'bx-form-input-location-' . $sKey;
-                if ('country' == $sKey) {
-                    $aCountries = BxDolFormQuery::getDataItems('Country');
-                    array_unshift($aCountries, array('key' => '', 'value' => _t('_sys_please_select')));
-                    $aInputField['values'] = $aCountries;
-                    $sInputs .= $oForm->genInputSelect($aInputField);
-                }
-                else {
-                    $sInputs .= $oForm->genInputStandard($aInputField);
-                }
-            }
+            $sInputs = $this->getAddressInputs($aInput, $oForm, $bMinimized);
             $sRet = $oForm->getTemplate()->parseHtmlByName('location_field_plain.html', array(
                 'form_id' => $oForm->id,
                 'name' => $aInput['name'],
