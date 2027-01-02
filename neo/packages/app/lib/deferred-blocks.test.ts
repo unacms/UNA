@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { documentRequest, insertDeferredBlocks, profileDocument, sameProfileConductor } from './deferred-blocks.ts';
+import { acceptPagePart, deferredView, documentRequest, insertDeferredBlocks, profileDocument, sameProfileConductor } from './deferred-blocks.ts';
 
 test('restore cell positions without reordering adjacent blocks by numeric id', () => {
     const common = { center: [{ id: 5 }, { id: 2 }], sidebar: [], other: [{ id: 42 }] };
@@ -45,4 +45,21 @@ test('profile conductor adopts and removes measured blocks without resetting the
     assert.equal(profileDocument(shown, phone).elements, phone.elements);
     assert.equal(profileDocument(refreshed, { ...desktop, deferred_blocks: {} }), refreshed);
     assert.equal(profileDocument({ ...refreshed, deferred_blocks: undefined }, desktop).elements, phone.elements);
+});
+
+test('a Wiki reload keeps the latest displayed document whichever response finishes first', () => {
+    const document = { title: 'original' };
+    const page = { title: 'original with sidebar' };
+    const response = { document, page, key: 'wide' };
+    for (const first of [null, response]) {
+        const shown = deferredView(document, first, 'wide');
+        assert.equal(shown.page, first ? page : document);
+        const local = acceptPagePart(first, { document, page: shown.page, owned: true });
+        assert.equal(acceptPagePart(local, response), local);
+        assert.equal(deferredView(document, local, 'narrow').page, shown.page);
+        assert.equal(deferredView(document, local, 'narrow').request, false);
+        const next = { ...document };
+        assert.equal(deferredView(next, local, 'wide').page, next);
+        assert.equal(deferredView(next, local, 'wide').request, true);
+    }
 });

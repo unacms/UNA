@@ -84,6 +84,7 @@ export function useWikiNavigation({ data, url }) {
 
     // Show cached page immediately; revalidate in the background when stale.
     if (cached?.data && canReuse) {
+      if (screen && takeOver && !takeOver()) return
       setPageData({ data: cached.data, url: itemPath, screen })
       if (!cached.isStale) return
     }
@@ -96,6 +97,7 @@ export function useWikiNavigation({ data, url }) {
       const merged = mergeWikiPageContent(shellPage, contentResponse?.data, itemPath)
 
       if (merged) {
+        if (screen && takeOver && !takeOver()) return
         setCachedWikiPage(pathKey, merged)
         setPageData({ data: merged, url: itemPath, screen })
         return
@@ -107,12 +109,13 @@ export function useWikiNavigation({ data, url }) {
       if (requestId !== navigateRequestIdRef.current) return
       if (!fullResponse?.data?.elements?.cell_center) return
 
+      if (screen && takeOver && !takeOver()) return
       setCachedWikiPage(pathKey, fullResponse.data)
       setPageData({ data: fullResponse.data, url: itemPath, screen })
     } catch (error) {
       console.error('Failed to load wiki page:', error)
     }
-  }, [])
+  }, [takeOver])
 
   // Next preserves this client layout while navigating between wiki routes, so
   // useState's initializer does not run again. Sync the newly streamed page
@@ -192,7 +195,7 @@ export function useWikiNavigation({ data, url }) {
         const fullResponse = await getPageData(itemPath, false, {}, '', screen)
         if (requestId !== navigateRequestIdRef.current) return
         if (!fullResponse?.data?.elements?.cell_center) return
-        if (screen) takeOver?.()
+        if (screen && takeOver && !takeOver()) return
         setCachedWikiPage(itemPath, fullResponse.data)
         headingRefs.current.clear()
         setPageData({ data: fullResponse.data, url: itemPath, screen })

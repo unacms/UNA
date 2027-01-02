@@ -5,7 +5,7 @@ import { createContext, Suspense, useContext, type ComponentType } from 'react';
 export const FullDocument = createContext(false);
 
 /** A layout that reloaded its own page now handles screen changes for that document. */
-export const TakeOverDeferredPage = createContext<(() => void) | null>(null);
+export const TakeOverDeferredPage = createContext<(() => boolean) | null>(null);
 
 export function documentMenu<Props extends object>(Component: ComponentType<Props>) {
     return function DocumentMenu(props: Props) {

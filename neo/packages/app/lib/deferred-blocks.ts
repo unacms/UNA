@@ -52,3 +52,19 @@ export function sameProfileConductor(prev: ProfileConductor, next: ProfileConduc
     return prev.ts === next.ts && prev.data?.timestamp === next.data?.timestamp
         && prev.data?.elements === next.data?.elements && prev.isCoverDisabled === next.isCoverDisabled;
 }
+
+/** A measured part belongs to one server document. Once a layout takes over,
+ * keep its last rendered input stable until Next supplies a new document. */
+type PagePart<T> = { document: T; page: T; key: string } | { document: T; page: T; owned: true };
+
+export function acceptPagePart<T>(current: PagePart<T> | null, next: PagePart<T>): PagePart<T> {
+    if (current?.document === next.document && 'owned' in current) return current;
+    return next;
+}
+
+export function deferredView<T>(document: T, part: PagePart<T> | null, key?: string) {
+    if (part && part.document === document) {
+        if ('owned' in part || part.key === key) return { page: part.page, request: false };
+    }
+    return { page: document, request: !!key };
+}
