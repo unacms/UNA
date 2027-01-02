@@ -12,6 +12,9 @@
  */
 class BxDolVoteQuery extends BxDolObjectQuery
 {
+    // Votes have second precision. Keep page boundaries stable when dates match.
+    protected const PERFORMED_BY_ORDER = ' ORDER BY `tt`.`date` DESC, `tt`.`id` DESC';
+
     protected $_sTriggerFieldRate;
 
     protected $_iPostTimeout;
