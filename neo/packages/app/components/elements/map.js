@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { View } from 'app/design/view'
 import { BlockWrapper } from 'app/components/block-wrapper'
+import { mapZoom } from './map-zoom';
 
 // Google Maps on Android needs an API key at build time (GOOGLE_MAPS_API_KEY, android.config.googleMaps.apiKey):
 // without one the SDK throws and takes the whole app down, so the block is left out instead.
@@ -18,7 +19,7 @@ export default function ElementMap({ data, height, blockWrapperProps }) {
 
     const cameraPosition = {
         coordinates: { latitude: data.location.lat, longitude: data.location.lng },
-        zoom: 14,
+        zoom: mapZoom(data.zoom),
     };
 
     const mapStyle = { flex: 1 };

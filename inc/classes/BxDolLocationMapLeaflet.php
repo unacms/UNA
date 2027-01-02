@@ -18,11 +18,7 @@ class BxDolLocationMapLeaflet extends BxDolLocationMap
      */
     public function getMapSingle($aLocation, $sLocationHtml = '', $aParams = array())
     {
-        $sZoom = (int)getParam('sys_location_map_zoom_default');
-        if (!$sZoom)
-            $sZoom = '7';
-        if (!empty($aParams['location_leaflet_zoom']))
-            $sZoom = $aParams['location_leaflet_zoom'];
+        $sZoom = $this->getSingleMapZoom($aLocation, $aParams['location_leaflet_zoom'] ?? null);
 
         $sProvider = getParam('sys_location_leaflet_provider');
         if (!empty($aParams['location_leaflet_provider']))

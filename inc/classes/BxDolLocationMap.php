@@ -47,6 +47,44 @@ class BxDolLocationMap extends BxDolFactoryObject
         return '';
     }
 
+    /**
+     * Use only the address detail already stored for this location.
+     * A null result keeps the provider's existing default, including on older app clients.
+     */
+    public static function getLocationZoom(array $aLocation, $mixedOverride = null): ?int
+    {
+        $iZoom = self::validZoom($mixedOverride) ?? self::validZoom($aLocation['zoom'] ?? null);
+        if ($iZoom !== null || getParam('sys_location_map_zoom_auto') !== 'on') {
+            return $iZoom;
+        }
+
+        foreach (['street', 'zip', 'city', 'state', 'country'] as $sField) {
+            if (trim((string)($aLocation[$sField] ?? '')) !== '') {
+                return self::validZoom(getParam('sys_location_map_zoom_' . $sField)) ?? self::defaultZoom();
+            }
+        }
+        return self::defaultZoom();
+    }
+
+    protected function getSingleMapZoom(array $aLocation, $mixedOverride): int
+    {
+        return self::getLocationZoom($aLocation, $mixedOverride) ?? self::defaultZoom();
+    }
+
+    private static function defaultZoom(): int
+    {
+        return self::validZoom(getParam('sys_location_map_zoom_default')) ?? 7;
+    }
+
+    private static function validZoom($mixedZoom): ?int
+    {
+        if (!is_int($mixedZoom) && !is_string($mixedZoom)) {
+            return null;
+        }
+        $iZoom = filter_var($mixedZoom, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 22]]);
+        return $iZoom === false ? null : $iZoom;
+    }
+
     public function addCssJs()
     {
     }

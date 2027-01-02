@@ -2172,7 +2172,13 @@
     <string name="_adm_stg_cpt_option_sys_live_updates_interval"><![CDATA[Интервал обновлений (в миллисекундах)]]></string>
     <string name="_adm_stg_cpt_option_sys_location_field_default"><![CDATA[Поставщик для поля ввода адреса]]></string>
     <string name="_adm_stg_cpt_option_sys_location_map_default"><![CDATA[Поставщик для отображения карт]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_auto"><![CDATA[Выбирать масштаб карты по точности адреса]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_city"><![CDATA[Масштаб для города]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_country"><![CDATA[Масштаб для страны]]></string>
     <string name="_adm_stg_cpt_option_sys_location_map_zoom_default"><![CDATA[Увеличение карты]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_state"><![CDATA[Масштаб для региона]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_street"><![CDATA[Масштаб для адреса на улице]]></string>
+    <string name="_adm_stg_cpt_option_sys_location_map_zoom_zip"><![CDATA[Масштаб для почтового индекса]]></string>
     <string name="_adm_stg_cpt_option_sys_location_leaflet_provider"><![CDATA[Поставщик карт для Leaflet]]></string>
     <string name="_adm_stg_cpt_option_sys_location_normalize_names"><![CDATA[Нормализация географических названий]]></string>
     <string name="_adm_stg_cpt_option_sys_maps_api_key"><![CDATA[Ключ Google Maps API]]></string>

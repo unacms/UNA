@@ -2,6 +2,7 @@ import { APIProvider, Map, Marker } from '@vis.gl/react-google-maps';
 import { appSetting } from 'app/lib/util';
 import { View } from 'app/design/view';
 import { BlockWrapper } from 'app/components/block-wrapper';
+import { mapZoom } from './map-zoom';
 
 export default function ElementMap({ data, blockWrapperProps }) {
     const apiKey = appSetting('config', 'api_keys', 'google_maps');
@@ -20,7 +21,7 @@ export default function ElementMap({ data, blockWrapperProps }) {
                     <APIProvider apiKey={apiKey}>
                         <Map
                             defaultCenter={center}
-                            defaultZoom={14}
+                            defaultZoom={mapZoom(data.zoom)}
                             mapTypeControl={true}
                             fullscreenControl={true}
                         >

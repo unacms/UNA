@@ -881,6 +881,12 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_location_map_default', '_adm_stg_cpt_option_sys_location_map_default', 'sys_leaflet', 'select', 'a:3:{s:6:"module";s:6:"system";s:6:"method";s:32:"get_options_location_map_default";s:5:"class";s:13:"TemplServices";}', '', '', 12),
 
 (@iCategoryId, 'sys_location_map_zoom_default', '_adm_stg_cpt_option_sys_location_map_zoom_default', '7', 'digit', '', '', '', 20),
+(@iCategoryId, 'sys_location_map_zoom_auto', '_adm_stg_cpt_option_sys_location_map_zoom_auto', '', 'checkbox', '', '', '', 21),
+(@iCategoryId, 'sys_location_map_zoom_country', '_adm_stg_cpt_option_sys_location_map_zoom_country', '5', 'digit', '', '', '', 22),
+(@iCategoryId, 'sys_location_map_zoom_state', '_adm_stg_cpt_option_sys_location_map_zoom_state', '7', 'digit', '', '', '', 23),
+(@iCategoryId, 'sys_location_map_zoom_city', '_adm_stg_cpt_option_sys_location_map_zoom_city', '11', 'digit', '', '', '', 24),
+(@iCategoryId, 'sys_location_map_zoom_zip', '_adm_stg_cpt_option_sys_location_map_zoom_zip', '13', 'digit', '', '', '', 25),
+(@iCategoryId, 'sys_location_map_zoom_street', '_adm_stg_cpt_option_sys_location_map_zoom_street', '16', 'digit', '', '', '', 26),
 
 (@iCategoryId, 'sys_maps_api_key', '_adm_stg_cpt_option_sys_maps_api_key', '', 'secret', '', '', '', 30),
 
