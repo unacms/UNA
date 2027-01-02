@@ -37,6 +37,27 @@ class BxWikiModule extends BxDolModule
         ]);
     }
 
+    /** Offer only complete calls that the content renderer allows. */
+    public function serviceGetWikiMacroOptions(): array
+    {
+        $sModule = $this->getName();
+        $aOptions = [];
+        if (BxDolService::isMacroService($sModule, 'contents'))
+            $aOptions['{{~' . $sModule . ':contents~}}'] = _t('_bx_wiki_block_contents');
+
+        $aLangs = array_filter(BxDolLanguages::getInstance()->getLanguages(false, true),
+            [BxDolWiki::class, 'isReportLanguageCode'], ARRAY_FILTER_USE_KEY);
+        foreach (['missing_translations' => '_bx_wiki_block_missing_translations', 'outdated_translations' => '_bx_wiki_block_outdated_translations'] as $sMethod => $sKey) {
+            if (!BxDolService::isMacroService($sModule, $sMethod))
+                continue;
+
+            foreach ($aLangs as $sCode => $sLanguage)
+                $aOptions['{{~' . $sModule . ':' . $sMethod . json_encode([$sCode]) . '~}}'] = _t($sKey) . ' (' . $sLanguage . ')';
+        }
+
+        return $aOptions;
+    }
+
     /**
      * @page service Service Calls
      * @section bx_wiki Wiki

@@ -1,9 +1,30 @@
 <div id="bx-wiki-form-__block_id__" class="bx-wiki-form">
     __form__
+    <bx_if:macros>
+        <div class="bx-wiki-macros flex flex-wrap items-center gap-2 bx-def-margin-sec-top">
+            <select class="bx-form-input-select bx-form-input-small w-auto max-w-full" aria-label="<bx_text_attribute:_sys_wiki_insert_macro />">
+                <bx_repeat:options><option value="__macro_value__">__macro_title__</option></bx_repeat:options>
+            </select>
+            <button type="button" class="bx-btn bx-btn-small"><bx_text:_sys_wiki_insert_macro /></button>
+        </div>
+    </bx_if:macros>
 </div>
 <script>
     $(document).ready(function () {
-        $("#bx-wiki-form-__block_id__ form").ajaxForm({
+        var $wiki = $("#bx-wiki-form-__block_id__");
+        var $editor = $wiki.find('textarea[name="content"]');
+        var $macros = $wiki.find('.bx-wiki-macros');
+        if ($editor.length && $macros.length) {
+            $macros.insertAfter($editor.closest('.bx-form-input-wrapper'));
+            $macros.find('button').on('click', function () {
+                var editor = $editor[0];
+                editor.focus();
+                editor.setRangeText($macros.find('select').val(), editor.selectionStart, editor.selectionEnd, 'end');
+                editor.dispatchEvent(new Event('input', {bubbles: true}));
+            });
+        }
+
+        $wiki.find("form").ajaxForm({
             url: sUrlRoot + 'r.php?_q=__wiki_action_uri__-action/__action__',
             beforeSubmit: function (formData, $form, options) {
                 bx_loading($("#bx-wiki-form-__block_id__ form"), true);
