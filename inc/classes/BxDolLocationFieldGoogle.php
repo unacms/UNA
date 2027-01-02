@@ -84,11 +84,17 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
             'name' => $aInput['name'],
             'id_status' => $sIdStatus,
             'id_input' => $sIdInput,
+            'id_field' => $oForm->getInputId($aInput) . '_address',
+            'current_location' => '',
             'manual_input' => $isManualInput,            
             'bx_if:manual_input' => array(
                 'condition' => $isManualInput,
                 'content' => array(),
             ),
+            'bx_if:auto_location_script' => [
+                'condition' => !$isManualInput,
+                'content' => ['name' => $aInput['name'], 'id_status' => $sIdStatus],
+            ],
             'bx_if:auto_input' => array(
                 'condition' => !$isManualInput,
                 'content' => array(
@@ -106,6 +112,12 @@ class BxDolLocationFieldGoogle extends BxDolLocationField
             $aVars[$sKey] = $this->getLocationVal($aInput, $sKey, $oForm);
 
         if ($isManualInput) {
+            $aManual = $this->getManualLocationVars($aInput, $oForm);
+            $aVars['current_location'] = $aManual['current_location'];
+            $aVars['bx_if:manual_input']['content'] = [
+                'location_script' => $aManual['location_script'],
+                'name' => $aInput['name'],
+            ];
             $aAttrs = empty($aInput['attrs']) ? array() : $aInput['attrs'];
             $aInput2 = $aInput;
             $aInput2['type'] = 'text';

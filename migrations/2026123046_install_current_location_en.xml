@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_location_use_current"><![CDATA[Use current location]]></string_add>
+    <string_add name="_sys_location_access_failed"><![CDATA[Couldn’t get your location. Allow location access or enter the address manually.]]></string_add>
+</resources>
