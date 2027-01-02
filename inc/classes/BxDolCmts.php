@@ -1311,6 +1311,12 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
      */
     public function isReplyAllowed ($mixedCmt, $isPerformAction = false)
     {
+        if ($mixedCmt) {
+            $aParent = is_array($mixedCmt) ? $mixedCmt : $this->getCommentRow((int)$mixedCmt);
+            if (!$aParent || BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), abs((int)($aParent['cmt_author_id'] ?? 0)), true))
+                return false;
+        }
+
         return $this->isPostAllowed($isPerformAction);
     }
 
@@ -2733,6 +2739,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
 
             bx_import('BxDolEmbed');
             $aCmt = $this->getCommentSimple($iCmtId);
+            if (!$aCmt || $this->isCommentAuthorBlockingViewer($aCmt))
+                return;
+
             $mixedEmbed = bx_linkify_embeded($aCmt['cmt_text'] ?? '');
             $aData = $this->getDataAPI(array_merge($aCmt, [
                 'embed' => $mixedEmbed,
@@ -2741,6 +2750,9 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
                 'menu_actions' => $aMenuActions,
                 'menu_manage' => $aMenuManage,
             ]));
+
+            if (!$aData)
+                return;
 
             $aStructure[$sCmtIndex] = [
                 'id' => $iCmtId, 
@@ -2783,9 +2795,10 @@ class BxDolCmts extends BxDolFactory implements iBxDolReplaceable, iBxDolContent
         }
     }
 
-    protected function isCommentAuthorBlockingViewer(array $aComment): bool
+    public function isCommentAuthorBlockingViewer(array $aComment): bool
     {
-        return BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), (int)($aComment['cmt_author_id'] ?? 0));
+        return BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), abs((int)($aComment['cmt_author_id'] ?? 0)))
+            && !$this->isModerator();
     }
 
     public function getDataAPI($aData, $aParams = [])

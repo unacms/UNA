@@ -149,6 +149,8 @@ class BxBaseModProfileMenuViewActionsAll extends BxBaseModGeneralMenuViewActions
 
         if (isset(BxDolProfileQuery::getInstance()->getBlockList($iViewer)['outgoing'][$this->_oProfile->id()]))
             $aItem['title'] = '_sys_unblock_profile';
+        elseif (!$this->_oProfile->canBeBlocked())
+            return false;
 
         $aItem = BxTemplMenu::_getMenuItem($aItem);
         return $aItem ? $this->_getMenuItemDefault($aItem) : false;

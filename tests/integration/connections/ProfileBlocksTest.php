@@ -104,6 +104,29 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
     }
 
 
+    public function testCoverPrivacyDoesNotUndoBlocksAndModerationKeepsReadAccess(): void
+    {
+        $author = $this->createMember('Cover test');
+        $profile = BxDolProfile::getInstance($author);
+        $module = BxDolModule::getInstance('bx_persons');
+        $person = $module->_oDb->getContentInfoById($profile->getContentId());
+        $this->bxLoginAsUser();
+        $viewer = (int)bx_get_logged_profile_id();
+        $this->assertTrue($module->_oTemplate->isProfilePublic($person));
+        $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($author, $viewer, true));
+        $this->assertFalse($module->_oTemplate->isProfilePublic($person));
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewProfileImage($person));
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewCoverImage($person));
+
+        $this->bxBecomeGuest();
+        $this->bxLoginAsAdmin();
+        $admin = (int)bx_get_logged_profile_id();
+        $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($author, $admin, true));
+        $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $module->serviceCheckAllowedViewForProfile($person, false, $admin));
+        $this->assertTrue($module->_oTemplate->isProfilePublic($person));
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $profile->checkAllowedProfileContact());
+    }
+
     public function testBlockConfirmationIsScopedToTheActiveProfile(): void
     {
         $other = $this->createMember('Confirmation test');
@@ -175,6 +198,16 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewForProfile($post, $me));
             $this->assertTrue(BxDolProfile::setBlock($other, false));
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewForProfile($post, $other));
+
+            $this->bxBecomeGuest();
+            $this->bxLoginAsAdmin();
+            $admin = (int)bx_get_logged_profile_id();
+            $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($me, $admin, true));
+            try {
+                $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $module->checkAllowedViewForProfile($post, $admin));
+            } finally {
+                BxDolProfileQuery::getInstance()->setProfileBlock($me, $admin, false);
+            }
         } finally {
             $tags->mentionsAdd($id, '');
             $db->query('DELETE FROM `bx_posts_posts` WHERE `id` = :id', ['id' => $id]);
@@ -230,6 +263,22 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
             $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($other, $me, true));
             $this->assertSame($before, (int)$comments->getCommentsCount());
             $this->assertSame('', $comments->getComment($id));
+            $this->assertFalse($comments->isReplyAllowed($id));
+            $this->assertNotContains($id, array_map('intval', array_column(
+                $comments->getQueryObject()->getStructure($object), 'cmt_id')));
+            $level = 0;
+            $tree = [];
+            $comments->_getStructureAPI(['cmt_id' => $id, 'cmt_replies' => 0], [], $level, $tree);
+            $this->assertSame([], $tree, 'No hidden comment or associated attachments.');
+
+            $this->bxBecomeGuest();
+            $this->bxLoginAsAdmin();
+            $admin = (int)bx_get_logged_profile_id();
+            $this->assertTrue(BxDolProfileQuery::getInstance()->setProfileBlock($other, $admin, true));
+            $this->assertTrue($comments->isModerator());
+            $this->assertFalse($comments->isCommentAuthorBlockingViewer(['cmt_author_id' => $other]));
+            $this->assertContains($id, array_map('intval', array_column(
+                $comments->getQueryObject()->getStructure($object), 'cmt_id')));
         } finally {
             $db->query('DELETE FROM `sys_cmts_ids` WHERE `system_id` = :system AND `cmt_id` = :id',
                 ['system' => $comments->getSystemId(), 'id' => $id]);
@@ -266,6 +315,14 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
         $event = [$timeline->_oConfig->CNF['FIELD_ID'] => 1, 'object_owner_id' => $other];
         $this->assertSame('', $timeline->_oTemplate->getPost($event));
         $this->assertSame([], $timeline->_oTemplate->getPostApi($event));
+        $event['object_owner_id'] = -$other;
+        $this->assertSame('', $timeline->_oTemplate->getPost($event));
+        $this->assertSame([], $timeline->_oTemplate->getPostApi($event));
+        $event['object_owner_id'] = $me;
+        $event['content'] = ['owner_id' => $other];
+        $this->assertSame('', $timeline->_oTemplate->getPost($event));
+        $this->assertSame([], $timeline->_oTemplate->getPostApi($event));
+        $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $timeline->serviceGetTimelineRepostAllowedView($event));
     }
 
     public function testMessengerRejectsNewAndExistingPrivateMessages(): void
@@ -283,6 +340,11 @@ class ProfileBlocksTest extends BxDolIntegrationTestCase
             $this->assertTrue(BxDolProfile::setBlock($other, true));
             $this->assertFalse($messenger->onCheckContact($me, $other));
             $this->assertFalse($messenger->onCheckContact($other, $me));
+            $this->assertSame(1, $messenger->saveParticipantsList([$me, $other])['code']);
+            $this->assertSame(1, $messenger->saveParticipantsList([$me, $other], $lot)['code']);
+            $this->assertTrue($this->bxCallProtected($messenger, 'hasBlockedParticipant', $lot));
+            $this->assertSame(_t('_bx_messenger_contact_privacy_not_allowed'), $messenger->startCall($lot)['message']);
+            $this->assertFalse($messenger->getCallAccess($lot));
             foreach ([['participants' => [$other]], ['lot' => $lot]] as $data) {
                 $data['message'] = 'Test message';
                 $this->assertSame(_t('_bx_messenger_contact_privacy_not_allowed'), $messenger->sendMessage($data, 0, $me));

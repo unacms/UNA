@@ -528,7 +528,11 @@ class BxBaseServiceAccount extends BxDol
         $aForm = ['viewer' => $iViewer, 'token' => bx_html_attribute(BxDolForm::getCsrfToken() ?: ''), 'url' => bx_html_attribute($sUrl)];
         return BxDolTemplate::getInstance()->parseHtmlByName('profile_blocks.html', [
             'bx_if:error' => ['condition' => $sError !== '', 'content' => ['error' => $sError]],
-            'bx_repeat:profiles' => array_map(static fn($aItem) => $aItem + $aForm, $aItems),
+            'bx_repeat:profiles' => array_map(static fn($aItem) => $aForm + $aItem, $aItems),
+            'bx_if:previous' => [
+                'condition' => $iStart > 0,
+                'content' => ['prev' => bx_html_attribute(bx_append_url_params($sUrl, ['block_start' => max(0, $iStart - $iLimit)]))]
+            ],
             'bx_if:more' => [
                 'condition' => count($aBlocks) > $iStart + $iLimit,
                 'content' => ['next' => bx_html_attribute(bx_append_url_params($sUrl, ['block_start' => $iStart + $iLimit]))]

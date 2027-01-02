@@ -3647,7 +3647,7 @@ class BxBaseModGeneralModule extends BxDolModule
         // A profile is its own identity, even when another profile created it.
         $sAuthor = $this->_oConfig->CNF['FIELD_AUTHOR'] ?? '';
         if (!($this instanceof BxBaseModProfileModule) && $sAuthor && !empty($aDataEntry[$sAuthor])
-            && BxDolProfile::isBlockedBy((int)($iProfileId ?: $this->_iProfileId), abs((int)$aDataEntry[$sAuthor])))
+            && $this->isAuthorHiddenForViewer((int)$aDataEntry[$sAuthor], $iProfileId))
             return _t('_sys_txt_access_denied');
 
         $mixedResult = $this->_serviceCheckAllowedViewForProfile ($aDataEntry, $isPerformAction, $iProfileId);
@@ -4606,6 +4606,16 @@ class BxBaseModGeneralModule extends BxDolModule
             ]);
 
         return $aModerators;
+    }
+
+    // A block cannot hide evidence from someone who can moderate this module.
+    // Messaging and connections still use the mutual contact restriction.
+    public function isAuthorHiddenForViewer($iAuthor, $iViewer = false)
+    {
+        $iViewer = (int)($iViewer === false ? $this->_iProfileId : $iViewer);
+        return BxDolProfile::isBlockedBy($iViewer, abs((int)$iAuthor))
+            && !$this->_isModeratorForProfile(false, $iViewer)
+            && !$this->_isAdministratorForProfile(false, $iViewer);
     }
 
     public function _isModerator ($isPerformAction = false)

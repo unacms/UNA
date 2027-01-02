@@ -414,6 +414,9 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
 
         $a = $this->_oDb->searchByTerm($sTerm, $mixedParams);
         foreach ($a as $r) {
+            if (BxDolProfile::isBlockedBy((int)bx_get_logged_profile_id(), (int)$r['profile_id'], true))
+                continue;
+
             $oProfile = BxDolProfile::getInstance($r['profile_id']);
 
             $aItem = [];
@@ -1815,7 +1818,7 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
             return _t('_sys_txt_not_found');
 
         $oTarget = BxDolProfile::getInstanceByContentAndType($aDataEntry[$this->_oConfig->CNF['FIELD_ID']], $this->getName());
-        if ($oTarget && BxDolProfile::isBlockedBy((int)$iProfileId, (int)$oTarget->id()))
+        if ($oTarget && $this->isAuthorHiddenForViewer($oTarget->id(), $iProfileId))
             return _t('_sys_txt_access_denied');
 
         $sCacheKey = $this->getName() . ':' . __CLASS__ . ':serviceCheckAllowedViewForProfile:' . $aDataEntry['id'] . ':' . $iProfileId;
@@ -1968,12 +1971,22 @@ class BxBaseModProfileModule extends BxBaseModGeneralModule implements iBxDolCon
         return $this->serviceCheckAllowedViewForProfile ($aDataEntry, $isPerformAction);
     }
     
+    public function isProfileHiddenForViewer($aDataEntry)
+    {
+        $iId = $aDataEntry[$this->_oConfig->CNF['FIELD_ID']] ?? 0;
+        $oProfile = $iId ? BxDolProfile::getInstanceByContentAndType($iId, $this->getName()) : false;
+        return $oProfile && $this->isAuthorHiddenForViewer($oProfile->id());
+    }
+
     /**
      * @return CHECK_ACTION_RESULT_ALLOWED if access is granted or error message if access is forbidden.
      */
     public function checkAllowedViewProfileImage ($aDataEntry, $isPerformAction = false)
     {
         $CNF = &$this->_oConfig->CNF;
+
+        if ($this->isProfileHiddenForViewer($aDataEntry))
+            return _t('_sys_txt_access_denied');
 
         $sCacheKey = $this->getName() . ':' . __CLASS__ . ':checkAllowedViewProfileImage:' . $aDataEntry[$CNF['FIELD_ID']];
         $mixedRet = bx_mem_cache_get($sCacheKey);

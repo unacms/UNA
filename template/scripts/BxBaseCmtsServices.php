@@ -760,7 +760,7 @@ class BxBaseCmtsServices extends BxDol
 
             if(($aKeys = array_keys($aCmts)) && ($sKey = array_shift($aKeys)) && $aCmts[$sKey]['data']['cmt_parent_id'] > 0) {
                 $aParent = $oCmts->getCommentSimple((int)$aCmts[$sKey]['data']['cmt_parent_id']);
-                if(!empty($aParent) && is_array($aParent)) {
+                if(!empty($aParent) && is_array($aParent) && !$oCmts->isCommentAuthorBlockingViewer($aParent)) {
                     $aCmts[$sKey]['data']['cmt_parent'] = [
                         'data' => $aParent,
                         'author_data' => BxDolProfile::getData((int)($aParent['cmt_author_id'] ?? 0))

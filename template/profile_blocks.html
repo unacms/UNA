@@ -9,5 +9,6 @@
             <button type="submit" name="profile_block_action" value="__action__" class="bx-btn">__label__</button>
         </form>
     </bx_repeat:profiles>
+    <bx_if:previous><a href="__prev__#profile-blocks"><bx_text:_sys_paginate_prev /></a></bx_if:previous>
     <bx_if:more><a href="__next__#profile-blocks"><bx_text:_sys_blocked_profiles_more /></a></bx_if:more>
 </div>

@@ -348,7 +348,7 @@ class BxBaseModGeneralSearchResult extends BxTemplSearchResult
             return;
 
         $aBlocked = BxDolProfileQuery::getInstance()->getBlockList($iViewer)['incoming'];
-        if ($aBlocked)
+        if ($aBlocked && !$this->getMain()->_isModerator() && !$this->getMain()->_isAdministrator())
             $this->aCurrent['restriction']['blockedAuthors'] = [
                 'value' => array_keys($aBlocked),
                 'field' => 'id',
