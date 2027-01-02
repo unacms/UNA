@@ -22,7 +22,7 @@ class BxGuidesCronPublishing extends BxDolCron
         $this->_oModule = BxDolModule::getInstance($this->_sModule);
     }
 
-    function processing()
+    public function processing()
     {
         $mixedIds = $this->_oModule->_oDb->publishEntries();
         if($mixedIds === false)

@@ -11,7 +11,7 @@
 
 class BxGuidesVotePollAnswers extends BxBaseModTextVotePollAnswers
 {
-    function __construct($sSystem, $iId, $iInit = 1)
+    public function __construct($sSystem, $iId, $iInit = 1)
     {
         $this->_sModule = 'bx_guides';
 

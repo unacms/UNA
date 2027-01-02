@@ -11,10 +11,6 @@
 
 class BxGuidesInstaller extends BxBaseModTextInstaller
 {
-    function __construct($aConfig)
-    {
-        parent::__construct($aConfig);
-    }
 }
 
 /** @} */

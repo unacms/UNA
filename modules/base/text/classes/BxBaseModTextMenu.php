@@ -16,6 +16,7 @@ class BxBaseModTextMenu extends BxBaseModGeneralMenuView
 {
     public function __construct($aObject, $oTemplate = false)
     {
+        $this->MODULE ??= $aObject['module'] ?? null;
         parent::__construct($aObject, $oTemplate);
     }
 

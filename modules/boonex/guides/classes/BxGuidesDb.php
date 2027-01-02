@@ -14,11 +14,6 @@
  */
 class BxGuidesDb extends BxBaseModTextDb
 {
-    function __construct(&$oConfig)
-    {
-        parent::__construct($oConfig);
-    }
-
     public function getProgress(int $iGuide, int $iProfile, int $iRevision): int
     {
         return (int)$this->getOne("SELECT `percent` FROM `bx_guides_progress`

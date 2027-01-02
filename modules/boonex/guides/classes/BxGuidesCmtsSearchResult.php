@@ -11,7 +11,7 @@
 
 class BxGuidesCmtsSearchResult extends BxBaseModGeneralCmtsSearchResult
 {
-    function __construct($sMode = '', $aParams = array())
+    public function __construct($sMode = '', $aParams = array())
     {
         $this->sModule = 'bx_guides';
 

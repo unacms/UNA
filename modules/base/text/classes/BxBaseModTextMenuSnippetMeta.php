@@ -13,6 +13,7 @@ class BxBaseModTextMenuSnippetMeta extends BxBaseModGeneralMenuSnippetMeta
 {
     public function __construct($aObject, $oTemplate = false)
     {
+        $this->_sModule ??= $aObject['module'] ?? null;
         parent::__construct($aObject, $oTemplate);
     }
 }

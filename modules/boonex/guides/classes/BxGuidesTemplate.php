@@ -14,7 +14,7 @@
  */
 class BxGuidesTemplate extends BxBaseModTextTemplate
 {
-    function __construct(&$oConfig, &$oDb)
+    public function __construct(&$oConfig, &$oDb)
     {
         $this->MODULE = 'bx_guides';
 
@@ -69,7 +69,7 @@ class BxGuidesTemplate extends BxBaseModTextTemplate
      */
     protected function getUnitThumbAndGallery ($aData)
     {
-        list($sPhotoThumb, $sPhotoGallery) = parent::getUnitThumbAndGallery($aData);
+        list(, $sPhotoGallery) = parent::getUnitThumbAndGallery($aData);
 
         return array($sPhotoGallery, $sPhotoGallery);
     }

@@ -14,7 +14,7 @@ class BxGuidesStudioPage extends BxTemplStudioModule
     protected $_sModule;
     protected $_oModule;
 
-    function __construct($sModule, $mixedPageName, $sPage = "")
+    public function __construct($sModule, $mixedPageName, $sPage = "")
     {
         $this->_sModule = 'bx_guides';
         $this->_oModule = BxDolModule::getInstance($this->_sModule);

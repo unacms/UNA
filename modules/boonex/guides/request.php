@@ -9,7 +9,7 @@
  * @{
  */
 
-require_once(BX_DIRECTORY_PATH_INC . "design.inc.php");
+require_once BX_DIRECTORY_PATH_INC . "design.inc.php";
 
 check_logged();
 

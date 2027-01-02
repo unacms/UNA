@@ -36,7 +36,7 @@
                 this.timer = setTimeout(() => this.measure(), 250);
             }, {passive: true, signal});
             window.addEventListener('pagehide', () => this.measure(), {signal});
-            this.load(signal);
+            void this.load(signal);
         }
 
         outline() {
@@ -46,7 +46,7 @@
             for (const heading of this.body.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
                 const label = heading.textContent.trim();
                 if (!label) continue;
-                if (!heading.id || document.getElementById(heading.id) !== heading) {
+                if (!heading.id || !heading.isSameNode(document.getElementById(heading.id))) {
                     const base = 'guide-' + this.dataset.guide + '-' + (list.childElementCount + 1);
                     let id = base;
                     let i = 1;

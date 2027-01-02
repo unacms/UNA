@@ -110,6 +110,16 @@ class GuidesTest extends BxDolIntegrationTestCase
         $this->assertSame(0, $db->getProgress($this->guide, $state['profile'], 124));
     }
 
+    public function testSharedTextMenusUseTheRegisteredModule(): void
+    {
+        $this->makeGuide();
+        foreach (['view', 'my', 'view_submenu', 'snippet_meta', 'menu_manage_tools'] as $name) {
+            $menu = BxDolMenu::getObjectInstance('bx_guides_' . $name);
+            $this->assertNotFalse($menu, $name);
+            $this->assertSame($this->module, (new ReflectionProperty($menu, '_oModule'))->getValue($menu), $name);
+        }
+    }
+
     public function testGalleryAndEmbedAreRegistered(): void
     {
         $this->makeGuide();

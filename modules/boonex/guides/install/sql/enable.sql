@@ -253,7 +253,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 -- MENU: actions menu for view entry
 
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
-('bx_guides_view', '_bx_guides_menu_title_view_entry', 'bx_guides_view', 'bx_guides', 9, 0, 1, 'BxGuidesMenuView', 'modules/boonex/guides/classes/BxGuidesMenuView.php');
+('bx_guides_view', '_bx_guides_menu_title_view_entry', 'bx_guides_view', 'bx_guides', 9, 0, 1, 'BxBaseModTextMenuView', '');
 
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES
 ('bx_guides_view', 'bx_guides', '_bx_guides_menu_set_title_view_entry', 0);
@@ -297,7 +297,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 -- MENU: actions menu for my entries
 
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
-('bx_guides_my', '_bx_guides_menu_title_entries_my', 'bx_guides_my', 'bx_guides', 9, 0, 1, 'BxGuidesMenu', 'modules/boonex/guides/classes/BxGuidesMenu.php');
+('bx_guides_my', '_bx_guides_menu_title_entries_my', 'bx_guides_my', 'bx_guides', 9, 0, 1, 'BxBaseModTextMenu', '');
 
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES
 ('bx_guides_my', 'bx_guides', '_bx_guides_menu_set_title_entries_my', 0);
@@ -327,7 +327,7 @@ INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `templat
 
 -- MENU: sub-menu for view entry
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
-('bx_guides_view_submenu', '_bx_guides_menu_title_view_entry_submenu', 'bx_guides_view_submenu', 'bx_guides', 8, 0, 1, 'BxGuidesMenuView', 'modules/boonex/guides/classes/BxGuidesMenuView.php');
+('bx_guides_view_submenu', '_bx_guides_menu_title_view_entry_submenu', 'bx_guides_view_submenu', 'bx_guides', 8, 0, 1, 'BxBaseModTextMenuView', '');
 
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES
 ('bx_guides_view_submenu', 'bx_guides', '_bx_guides_menu_set_title_view_entry_submenu', 0);
@@ -338,7 +338,7 @@ INSERT INTO `sys_menu_items`(`set_name`, `module`, `name`, `title_system`, `titl
 
 -- MENU: custom menu for snippet meta info
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
-('bx_guides_snippet_meta', '_sys_menu_title_snippet_meta', 'bx_guides_snippet_meta', 'bx_guides', 15, 0, 1, 'BxGuidesMenuSnippetMeta', 'modules/boonex/guides/classes/BxGuidesMenuSnippetMeta.php');
+('bx_guides_snippet_meta', '_sys_menu_title_snippet_meta', 'bx_guides_snippet_meta', 'bx_guides', 15, 0, 1, 'BxBaseModTextMenuSnippetMeta', '');
 
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES
 ('bx_guides_snippet_meta', 'bx_guides', '_sys_menu_set_title_snippet_meta', 0);
@@ -358,7 +358,7 @@ INSERT INTO `sys_menu_items` (`set_name`, `module`, `name`, `title_system`, `tit
 
 -- MENU: manage tools submenu
 INSERT INTO `sys_objects_menu`(`object`, `title`, `set_name`, `module`, `template_id`, `deletable`, `active`, `override_class_name`, `override_class_file`) VALUES
-('bx_guides_menu_manage_tools', '_bx_guides_menu_title_manage_tools', 'bx_guides_menu_manage_tools', 'bx_guides', 6, 0, 1, 'BxGuidesMenuManageTools', 'modules/boonex/guides/classes/BxGuidesMenuManageTools.php');
+('bx_guides_menu_manage_tools', '_bx_guides_menu_title_manage_tools', 'bx_guides_menu_manage_tools', 'bx_guides', 6, 0, 1, 'BxBaseModTextMenuManageTools', '');
 
 INSERT INTO `sys_menu_sets`(`set_name`, `module`, `title`, `deletable`) VALUES
 ('bx_guides_menu_manage_tools', 'bx_guides', '_bx_guides_menu_set_title_manage_tools', 0);
