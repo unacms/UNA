@@ -2962,8 +2962,8 @@
 	<string name="_sys_acl_action_not_allowed_after"><![CDATA[Your current membership ({2}) stopped to allow you to '{1}' {5}.]]></string>
 	<string name="_sys_acl_action_not_allowed_before"><![CDATA[Your current membership ({2}) will allow you to '{1}' {6}.]]></string>
         <string name="_sys_acl_action_pending"><![CDATA[Your account is waiting for approval. Once it is approved you can <b>{1}</b>. Questions? <a href="mailto:{7}">Email us</a>.]]></string>
-	<string name="_sys_acl_action_post_links"><![CDATA[Post links]]></string>
-	<string name="_sys_acl_action_post_links_desc"><![CDATA[Post links in text and textarea form fields]]></string>
+	<string name="_sys_acl_action_post_links"><![CDATA[Post external links]]></string>
+	<string name="_sys_acl_action_post_links_desc"><![CDATA[Allow links to other sites in text fields. Links to this site do not require this permission.]]></string>
 	<string name="_sys_acl_action_use_connectors"><![CDATA[Use connectors (access tokens for assistants and apps)]]></string>
 	<string name="_sys_acl_action_use_macros"><![CDATA[Use Macros]]></string>
         <string name="_sys_acl_action_use_macros_desc"><![CDATA[Use special constructions to insert dynamic content almost anywhere]]></string>

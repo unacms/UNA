@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_upd name="_sys_acl_action_post_links" old="Публикация ссылок"><![CDATA[Публикация внешних ссылок]]></string_upd>
+    <string_upd name="_sys_acl_action_post_links_desc" old="Публикация ссылок в формах"><![CDATA[Разрешить ссылки на другие сайты в текстовых полях. Для ссылок на этот сайт разрешение не требуется.]]></string_upd>
+</resources>

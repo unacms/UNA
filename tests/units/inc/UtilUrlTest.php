@@ -94,6 +94,11 @@ class UtilUrlTest extends \PHPUnit\Framework\TestCase
 
         $this->assertFalse(bx_is_url_in_content(BX_DOL_URL_ROOT . 'only', true));
         $this->assertTrue(bx_is_url_in_content(BX_DOL_URL_ROOT . ' and http://example.com', true));
+        $sLocal = BX_DOL_URL_ROOT . 'view-post/news';
+        $sEntry = '<a href="' . $sLocal . '">News</a> ' . BX_DOL_URL_ROOT . 'people';
+        $this->assertFalse(bx_is_url_in_content($sEntry, true));
+        $this->assertTrue(bx_is_url_in_content($sEntry . ' https://example.org', true));
+        $this->assertTrue(bx_is_url_in_content('https://example.org ' . $sEntry, true));
     }
 
     #[DataProvider('providerForGenMethodName')]
