@@ -1,0 +1,31 @@
+/* Preserve the natural width of the original list so resizing, fonts and density
+   changes can bring the tabs back without measuring a second copy. */
+.bx-db-menu-tab.bx-db-tabs-folded {
+    display: grid;
+    grid-template-columns: max-content;
+    justify-content: end;
+    justify-items: end;
+    align-items: center;
+    overflow: visible;
+}
+.bx-db-tabs-folded > .bx-menu-hor,
+.bx-db-tabs-folded > .bx-db-tabs-toggle {
+    grid-area: 1 / 1;
+    width: max-content;
+}
+.bx-db-tabs-folded > .bx-menu-hor {
+    visibility: hidden;
+}
+.bx-db-menu-tab > .bx-db-tabs-toggle {
+    margin-inline: 0;
+}
+.bx-db-menu-tab > .bx-db-tabs-toggle[hidden],
+.bx-db-tabs-toggle.bx-btn-icon > span {
+    display: none;
+}
+.bx-db-tabs-toggle::after {
+    content: '';
+    position: absolute;
+    inset-block: min(0px, (100% - var(--bx-tab-target)) / 2);
+    inset-inline: min(0px, (100% - var(--bx-tab-target)) / 2);
+}

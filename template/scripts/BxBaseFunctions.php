@@ -811,18 +811,29 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
                     $sMenu = '';
             }
             else if(is_object($mixedMenu) && is_a($mixedMenu, 'BxTemplMenu')) {
-                $mixedMenu->setTemplateById($bUseTabs ? BX_DB_MENU_TEMPLATE_TABS : BX_DB_MENU_TEMPLATE_POPUP);
-                if(($mixedMenu instanceof BxBaseMenuMoreAuto) && $mixedMenu->isMoreAuto())
+                $oMenu = $mixedMenu;
+                $oMenu->setTemplateById($bUseTabs ? BX_DB_MENU_TEMPLATE_TABS : BX_DB_MENU_TEMPLATE_POPUP);
+                if(($oMenu instanceof BxBaseMenuMoreAuto) && $oMenu->isMoreAuto())
                     $sClass = ' bx-db-menu-tab-more-auto';
 
-                $sMenu = $mixedMenu->getCode();
+                $sMenu = $oMenu->getCode();
             }
         }
         $bMenu = !empty($sMenu);
 
         $sResult = '';
-        if($bUseTabs && $bMenu)
+        $sTabsPopup = '';
+        if($bUseTabs && $bMenu) {
             $sResult = $sMenu;
+            // Custom controls and menus with their own More button keep their own overflow behavior.
+            if($sClass === '' && !empty($oMenu) && $oMenu->getTemplateName() === 'menu_block_submenu_hor.html') {
+                $sId = $this->_designBoxMenuId();
+                $sTabsPopup = $this->transBox($sId, $this->_oTemplate->parseHtmlByName('designbox_menu_popup.html', ['content' => '']), true);
+                $sResult .= $this->_oTemplate->parseHtmlByName('designbox_menu_toggle.html', ['id' => $sId]);
+                $this->_oTemplate->addCss(['block_tabs.css']);
+                $this->_oTemplate->addJs(['BxDolBlockTabs.js']);
+            }
+        }
         else if(is_array($mixedButtons)) {
             $sPopup = '';
 
@@ -922,7 +933,7 @@ class BxBaseFunctions extends BxDolFactory implements iBxDolSingleton
                 'content' => $sResult
             ));
 
-        return $sResult;
+        return $sResult . $sTabsPopup;
     }
 
     protected function _designBoxMenuId ()
