@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_analytics_adm_stg_cpt_plausible"><![CDATA[Plausible shared link]]></string_add>
+    <string_add name="_bx_analytics_adm_stg_inf_plausible"><![CDATA[Paste a shared link from plausible.io without a password. Anyone with the link can view the dashboard. Leave this blank to hide it in Studio.]]></string_add>
+    <string_add name="_bx_analytics_lmi_cpt_plausible"><![CDATA[Plausible]]></string_add>
+    <string_add name="_bx_analytics_err_plausible_link"><![CDATA[Check the Plausible shared link in Analytics settings.]]></string_add>
+</resources>

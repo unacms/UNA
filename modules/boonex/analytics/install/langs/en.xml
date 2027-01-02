@@ -24,6 +24,7 @@
 	<string name="_bx_analytics_adm_stg_inf_link_members"><![CDATA[Record the profile of signed-in members, for member sessions and retention. Deleting a profile unlinks its visits.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_online_window"><![CDATA[Visitors active within this time count as online.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_platforms"><![CDATA[Clients whose visits are recorded.]]></string>
+	<string name="_bx_analytics_adm_stg_inf_plausible"><![CDATA[Paste a shared link from plausible.io without a password. Anyone with the link can view the dashboard. Leave this blank to hide it in Studio.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_respect_dnt"><![CDATA[Skip browsers that send Do Not Track or Global Privacy Control.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_retention_days"><![CDATA[Older visits and events are deleted every hour.]]></string>
 	<string name="_bx_analytics_adm_stg_inf_session_timeout"><![CDATA[A visit ends after this long without activity.]]></string>
@@ -87,6 +88,7 @@
 	<string name="_bx_analytics_dim_utm_medium"><![CDATA[UTM medium]]></string>
 	<string name="_bx_analytics_dim_utm_source"><![CDATA[UTM source]]></string>
 	<string name="_bx_analytics_dim_utm_term"><![CDATA[UTM term]]></string>
+	<string name="_bx_analytics_err_plausible_link"><![CDATA[Check the Plausible shared link in Analytics settings.]]></string>
 	<string name="_bx_analytics_error_kind_http"><![CDATA[Server error]]></string>
 	<string name="_bx_analytics_error_kind_js"><![CDATA[JavaScript error]]></string>
 	<string name="_bx_analytics_error_kind_native"><![CDATA[App error]]></string>
@@ -177,6 +179,7 @@
 	<string name="_bx_analytics_adm_stg_cpt_modules_enabled"><![CDATA[Enabled for modules]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_online_window"><![CDATA[Online window, minutes]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_platforms"><![CDATA[Collect from]]></string>
+	<string name="_bx_analytics_adm_stg_cpt_plausible"><![CDATA[Plausible shared link]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_respect_dnt"><![CDATA[Respect Do Not Track]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_retention_days"><![CDATA[Keep data, days]]></string>
 	<string name="_bx_analytics_adm_stg_cpt_session_timeout"><![CDATA[Session timeout, minutes]]></string>
@@ -269,6 +272,7 @@
 	<string name="_bx_analytics_lmi_cpt_overview"><![CDATA[Overview]]></string>
 	<string name="_bx_analytics_lmi_cpt_pages"><![CDATA[Pages]]></string>
 	<string name="_bx_analytics_lmi_cpt_performance"><![CDATA[Performance]]></string>
+	<string name="_bx_analytics_lmi_cpt_plausible"><![CDATA[Plausible]]></string>
 	<string name="_bx_analytics_lmi_cpt_query"><![CDATA[Query]]></string>
 	<string name="_bx_analytics_lmi_cpt_realtime"><![CDATA[Realtime]]></string>
 	<string name="_bx_analytics_lmi_cpt_retention"><![CDATA[Retention]]></string>

@@ -46,6 +46,10 @@ class BxAnalyticsStudioPage extends BxTemplStudioModule
 
         $aSettings = $this->aMenuItems[BX_DOL_STUDIO_MOD_TYPE_SETTINGS];
 
+        if (isAdmin() && $this->_oModule->isEnabled() && trim((string)getParam('bx_analytics_plausible_link')) !== '') {
+            $this->_aSections['explore']['plausible'] = 'chart-no-axes-combined';
+        }
+
         $this->aMenuItems = [];
         foreach($this->_aSections as $aPages)
             foreach($aPages as $sPage => $sIcon)
