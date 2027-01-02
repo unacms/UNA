@@ -2120,6 +2120,7 @@
     <string name="_adm_stg_inf_option_sys_admin_log_enable"><![CDATA[Изменения, которые операторы вносят в Студии, а агенты — на сайте, со значениями до и после.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate_force_modified_files"><![CDATA[Принудительное автоматическое обновление]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate_force_modified_files"><![CDATA[Обновлять основную систему и модули, даже если обнаружены измененные файлы.]]></string>
+    <string name="_adm_stg_inf_option_sys_browse_infinite_scroll"><![CDATA[Для списков с постраничной навигацией на сайте. У ленты своя настройка.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate"><![CDATA[Автоматические обновления системы]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate"><![CDATA[Автоматически обновлять (если это возможно) основную систему и модули.]]></string>
     <string name="_adm_stg_cpt_option_sys_cache_memcache_host"><![CDATA[Memcached - адрес сервера]]></string>
@@ -2477,6 +2478,7 @@
     <string name="_adm_stg_cpt_option_sys_bg_jobs_process_per_run"><![CDATA[Фоновые задачи: Количество заданий для обработки за один запуск]]></string>
     <string name="_adm_stg_cpt_option_sys_bg_jobs_workers_limit"><![CDATA[Фоновые задачи: максимум параллельных обработчиков]]></string>
     <string name="_adm_stg_cpt_option_sys_bg_jobs_cleanup_timeout"><![CDATA[Фоновые задачи: Удаление заданий с ошибками через (в днях)]]></string>
+    <string name="_adm_stg_cpt_option_sys_browse_infinite_scroll"><![CDATA[Автоматически загружать результаты при прокрутке страниц обзора]]></string>
 
     <string name="_adm_stg_cpt_option_sys_maintenance_mode"><![CDATA[Режим технического обслуживания]]></string>
     <string name="_adm_stg_cpt_option_sys_maintenance_mode_html"><![CDATA[Пользовательский HTML-код для режима обслуживания]]></string>
@@ -5128,6 +5130,7 @@
 	<string name="_sys_page_type_wo_hf"><![CDATA[Без заголовка и основания]]></string>
 	<string name="_sys_paginate_info"><![CDATA[{0}-{1}]]></string>
         <string name="_sys_paginate_next"><![CDATA[Следующая страница]]></string>
+        <string name="_sys_paginate_page_loaded"><![CDATA[Загружены дополнительные результаты.]]></string>
         <string name="_sys_paginate_prev"><![CDATA[Предыдущая страница]]></string>
         <string name="_sys_paginate_total"><![CDATA[{0}-{1} из {2}]]></string>
 	<string name="_sys_paginate_view_all"><![CDATA[Просмотреть все]]></string>

@@ -2148,6 +2148,7 @@
     <string name="_adm_stg_inf_option_sys_admin_log_enable"><![CDATA[Changes that operators make in Studio and that agents make on the site, with values before and after.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate_force_modified_files"><![CDATA[Force automatic updates]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate_force_modified_files"><![CDATA[Update core system and modules even if modified files are detected.]]></string>
+    <string name="_adm_stg_inf_option_sys_browse_infinite_scroll"><![CDATA[Applies to web lists with page links. Timeline has its own setting.]]></string>
     <string name="_adm_stg_cpt_option_sys_autoupdate"><![CDATA[Automatic system updates]]></string>
     <string name="_adm_stg_inf_option_sys_autoupdate"><![CDATA[Try to update core system and modules automatically.]]></string>
     <string name="_adm_stg_cpt_option_sys_cache_memcache_host"><![CDATA[Memcached server host]]></string>
@@ -2505,6 +2506,7 @@
     <string name="_adm_stg_cpt_option_sys_bg_jobs_process_per_run"><![CDATA[Background jobs: Number of jobs to process per run]]></string>
     <string name="_adm_stg_cpt_option_sys_bg_jobs_workers_limit"><![CDATA[Background jobs: maximum parallel workers]]></string>
     <string name="_adm_stg_cpt_option_sys_bg_jobs_cleanup_timeout"><![CDATA[Background jobs: Cleanup jobs with errors after (in days)]]></string>
+    <string name="_adm_stg_cpt_option_sys_browse_infinite_scroll"><![CDATA[Load more results as you scroll on browse pages]]></string>
 
     <string name="_adm_stg_cpt_option_sys_maintenance_mode"><![CDATA[Maintenance mode]]></string>
     <string name="_adm_stg_cpt_option_sys_maintenance_mode_html"><![CDATA[Maintenance mode custom HTML code]]></string>
@@ -5178,6 +5180,7 @@
     <string name="_sys_page_type_wo_hf"><![CDATA[Without header/footer]]></string>
     <string name="_sys_paginate_info"><![CDATA[{0}-{1}]]></string>
     <string name="_sys_paginate_next"><![CDATA[Next page]]></string>
+    <string name="_sys_paginate_page_loaded"><![CDATA[More results loaded.]]></string>
     <string name="_sys_paginate_prev"><![CDATA[Previous page]]></string>
     <string name="_sys_paginate_total"><![CDATA[{0}-{1} of {2}]]></string>
     <string name="_sys_paginate_view_all"><![CDATA[View All]]></string>
