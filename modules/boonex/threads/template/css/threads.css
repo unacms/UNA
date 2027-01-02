@@ -1,0 +1,21 @@
+.bx-threads {
+    overflow-wrap: anywhere;
+}
+.bx-threads-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--bx-layout-gap, var(--bx-tab-padding));
+}
+.bx-threads-form {
+    display: grid;
+    gap: var(--bx-form-row-gap, var(--bx-layout-gap, var(--bx-tab-padding)));
+}
+.bx-threads-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+.bx-threads-body {
+    white-space: pre-wrap;
+}
