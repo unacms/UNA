@@ -25,3 +25,5 @@ A joined friend can write or clear their own note. Declining, leaving or removal
 ## Review on a test installation
 
 Use two friends and a signed-out browser. Check the private link before inviting, after accepting and after leaving. Publish and verify the guest can read the stops without seeing names of companions or their notes. Open the editor twice and save different changes in both windows. The second stale save should fail. Check the same flow at phone, tablet and desktop widths.
+
+If access changes while a trip is shared, a former participant can still leave or decline from the unavailable trip link. This action reveals no itinerary or notes. The organizer can remove a hidden participant without opening that profile.

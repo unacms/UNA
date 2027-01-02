@@ -36,11 +36,14 @@ class BxTravelerTemplate extends BxDolModuleTemplate
     {
         $rows = [];
         foreach ($items as $trip) {
+            $restricted = !empty($trip['unavailable']);
             $rows[] = [
                 'url' => $this->text($this->link(['trip' => $trip['id']])),
-                'title' => $this->text($trip['title']),
-                'name' => $this->name($trip['organizer']),
-                'access' => _t($trip['published'] ? '_bx_traveler_open' : '_bx_traveler_private'),
+                'title' => $restricted ? _t('_bx_traveler_missing') : $this->text($trip['title']),
+                'bx_if:info' => ['condition' => !$restricted, 'content' => $restricted ? [] : [
+                    'name' => $this->name($trip['organizer']),
+                    'access' => _t($trip['published'] ? '_bx_traveler_open' : '_bx_traveler_private'),
+                ]],
             ];
         }
         return $this->parseHtmlByName('listing.html', [
@@ -81,8 +84,8 @@ class BxTravelerTemplate extends BxDolModuleTemplate
         $rows = [];
         foreach ($members as $member) {
             $rows[] = [
-                'name' => $this->name($member['profile_id']),
-                'note' => $member['joined'] ? $this->text($member['note']) : _t('_bx_traveler_pending'),
+                'name' => empty($member['unavailable']) ? $this->name($member['profile_id']) : _t('_anonymous'),
+                'note' => $member['joined'] ? $this->text($member['note'] ?? '') : _t('_bx_traveler_pending'),
                 'bx_if:remove' => ['condition' => $mine, 'content' => $vars + [
                     'other' => $member['profile_id'],
                     'label' => _t($member['joined'] ? '_bx_traveler_remove' : '_bx_traveler_cancel'),
@@ -90,6 +93,14 @@ class BxTravelerTemplate extends BxDolModuleTemplate
             ];
         }
         return $rows;
+    }
+
+    public function exitOnly(array $trip, array $vars): string
+    {
+        return $this->parseHtmlByName('leave.html', [
+            'identity' => $this->parseHtmlByName('identity.html', $vars + ['id' => (int)$trip['id'], 'revision' => 0]),
+            'leave' => _t($trip['joined'] ? '_bx_traveler_leave' : '_bx_traveler_decline'),
+        ]);
     }
 
     public function detail(array $trip, array $members, string $friends, bool $canPlan, array $vars, int $page, bool $more): string

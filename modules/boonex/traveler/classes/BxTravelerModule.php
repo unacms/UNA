@@ -79,25 +79,31 @@ class BxTravelerModule extends BxDolModule
 
         $owner = (int)$trip['organizer'];
         $mine = $viewer === $owner;
+        $note = is_string($data['note'] ?? null) ? $this->lines($data['note']) : null;
         $ok = match ($action) {
             'delete' => ($data['confirm'] ?? '') === '1' && $this->_oDb->deleteTrip($id, $viewer, $revision),
             'leave' => $this->_oDb->removeCompanion($id, $viewer, $viewer),
             'remove' => $mine && $other && $this->_oDb->removeCompanion($id, $viewer, $other),
             'invite' => $mine && $canPlan && $this->friend($viewer, $other) && $this->_oDb->invite($id, $viewer, $other),
             'accept' => $canPlan && $this->friend($viewer, $owner) && $this->_oDb->joinTrip($id, $viewer, $revision),
-            'note' => $canPlan && $this->friend($viewer, $owner) && is_string($data['note'] ?? null)
-                && !empty($trip['joined']) && get_mb_len($data['note']) <= 2000
-                && ($trip['note'] === trim($data['note']) || $this->_oDb->saveNote($id, $viewer, trim($data['note']))),
+            'note' => $canPlan && $this->friend($viewer, $owner) && $note !== null
+                && !empty($trip['joined']) && get_mb_len($note) <= 2000
+                && ($trip['note'] === $note || $this->_oDb->saveNote($id, $viewer, $note)),
             default => false,
         };
         return $ok ? (in_array($action, ['leave', 'delete'], true) ? 0 : $id) : '_bx_traveler_failed';
     }
 
+    private function lines(string $text): string
+    {
+        return trim(str_replace(["\r\n", "\r"], "\n", $text));
+    }
+
     private function save(array $data, int $viewer, int $id, int $revision)
     {
         $title = is_string($data['title'] ?? null) ? trim($data['title']) : '';
-        $route = is_string($data['route'] ?? null) ? trim($data['route']) : '';
-        $story = is_string($data['story'] ?? null) ? trim($data['story']) : '';
+        $route = is_string($data['route'] ?? null) ? $this->lines($data['route']) : '';
+        $story = is_string($data['story'] ?? null) ? $this->lines($data['story']) : '';
         if ($title === '' || get_mb_len($title) > 160 || $route === '' || get_mb_len($route) > 10100 || get_mb_len($story) > 4000) {
             return '_bx_traveler_limits';
         }
@@ -144,6 +150,9 @@ class BxTravelerModule extends BxDolModule
             $owner = (int)$row['organizer'];
             if ($viewer === $owner || ($view === 'public' ? $this->visible($owner) : $this->friend($viewer, $owner))) {
                 $items[] = $row;
+            } elseif ($view !== 'public') {
+                // Keep the exit link without revealing the organizer or itinerary.
+                $items[] = ['id' => $row['id'], 'unavailable' => true];
             }
         }
         return $this->_oTemplate->listing($view, $items, $page, $more);
@@ -155,6 +164,9 @@ class BxTravelerModule extends BxDolModule
         $owner = (int)($trip['organizer'] ?? 0);
         $mine = $owner && $viewer === $owner;
         $invited = isset($trip['joined']) && $this->friend($viewer, $owner);
+        if (isset($trip['joined']) && !$invited) {
+            return $this->_oTemplate->exitOnly($trip, $vars);
+        }
         if (!$mine && !$invited && (empty($trip['published']) || !$this->visible($owner))) {
             return MsgBox(_t('_bx_traveler_missing'));
         }
@@ -170,21 +182,31 @@ class BxTravelerModule extends BxDolModule
             $rows = $this->_oDb->companions($id, $mine, $page * self::PAGE, self::PAGE + 1);
             BxDolProfileQuery::getInstance()->primeInfos(array_column($rows, 'profile_id'));
         }
-        $members = [];
-        foreach (array_slice($rows, 0, self::PAGE) as $row) {
-            $person = (int)$row['profile_id'];
-            if ($person === $viewer || ($mine ? $this->friend($viewer, $person) : $this->visible($person))) {
-                $members[] = $row;
-            }
-        }
+        $members = $this->participants($rows, $viewer, $owner);
         $friends = $mine && $canPlan ? $this->friends($viewer, $id) : '';
         return $this->_oTemplate->detail($trip, $members, $friends, $canPlan, $vars, $page, count($rows) > self::PAGE);
+    }
+
+    private function participants(array $rows, int $viewer, int $owner): array
+    {
+        $members = [];
+        $friends = BxDolConnection::getObjectInstance('sys_profiles_friends');
+        foreach (array_slice($rows, 0, self::PAGE) as $row) {
+            $person = (int)$row['profile_id'];
+            if ($person === $viewer || ($friends->isConnected($owner, $person, true) && $this->visible($person))) {
+                $members[] = $row;
+            } elseif ($viewer === $owner) {
+                // The organizer may remove the association even after access changes.
+                $members[] = ['profile_id' => $person, 'joined' => $row['joined'], 'unavailable' => true];
+            }
+        }
+        return $members;
     }
 
     private function friends(int $viewer, int $trip): string
     {
         $page = min(100000, $this->number($_GET['friends'] ?? 0));
-        $ids = BxDolConnection::getObjectInstance('sys_profiles_friends')->getConnectedContent($viewer, true, $page * self::PAGE, self::PAGE + 1);
+        $ids = BxDolConnection::getObjectInstance('sys_profiles_friends')->getConnectedContent($viewer, true, $page * self::PAGE, self::PAGE + 1, BX_CONNECTIONS_ORDER_ADDED_DESC);
         BxDolProfileQuery::getInstance()->primeInfos($ids);
         $candidates = array_diff(array_slice($ids, 0, self::PAGE), $this->_oDb->alreadyInvited($trip, $ids));
         $friends = array_filter($candidates, fn($id) => $this->contactable($id));

@@ -5,11 +5,11 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--bx-layout-gap, var(--bx-db-padding));
+    gap: var(--bx-layout-gap, var(--bx-tab-padding));
 }
 .bx-traveler-form {
     display: grid;
-    gap: var(--bx-form-row-gap, var(--bx-layout-gap));
+    gap: var(--bx-form-row-gap, var(--bx-layout-gap, var(--bx-tab-padding)));
 }
 .bx-traveler-form label,
 .bx-traveler-actions label,
@@ -39,7 +39,7 @@
 
 .bx-traveler-form :is(input[name="title"], textarea),
 .bx-traveler-actions select {
-    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap));
+    margin-block-start: var(--bx-form-label-gap, var(--bx-title-gap, var(--bx-tab-gap)));
 }
 .bx-traveler :is(summary, nav a) {
     cursor: pointer;

@@ -120,6 +120,44 @@ class TravelerTest extends BxDolIntegrationTestCase
         $this->assertSame([], $this->db->companions($this->id, true, 0, 12));
     }
 
+    public function testMultilineStoryUsesTheBrowserLength(): void
+    {
+        $story = str_repeat("A\r\n", 1999) . "BC";
+        $this->assertSame($this->id, $this->change($this->owner, 'edit', [
+            'title' => 'Long walk', 'route' => 'A', 'story' => $story,
+        ]));
+        $this->assertSame(4000, get_mb_len($this->db->trip($this->id, $this->owner)['story']));
+    }
+
+    public function testStaleParticipationAllowsRemovalWithoutSharingTheTrip(): void
+    {
+        // A disabled module may miss the original friendship removal alert.
+        $id = $this->db->saveTrip(['title' => 'Hidden title', 'route' => 'Hidden place', 'story' => '', 'published' => 0],
+            $this->friend, 0, 0);
+        try {
+            $this->assertTrue($this->db->invite($id, $this->friend, $this->owner));
+            $this->assertTrue($this->db->joinTrip($id, $this->owner, 1));
+            $this->assertTrue($this->db->saveNote($id, $this->owner, 'Old note'));
+            $members = new ReflectionMethod($this->module, 'participants');
+            $rows = $this->db->companions($id, true, 0, 12);
+            $this->assertSame([], $members->invoke($this->module, $rows, 0, $this->friend));
+            $masked = $members->invoke($this->module, $rows, $this->friend, $this->friend);
+            $this->assertSame($this->owner, (int)$masked[0]['profile_id']);
+            $this->assertArrayNotHasKey('note', $masked[0]);
+            $_GET = ['show' => 'personal'];
+            $this->assertStringNotContainsString('Hidden title', $this->module->serviceTrips());
+            $_GET = ['trip' => $id];
+            $html = $this->module->serviceTrips();
+            $this->assertStringContainsString('value="leave"', $html);
+            $this->assertStringNotContainsString('Hidden place', $html);
+            $this->assertStringNotContainsString('Old note', $html);
+            $this->assertSame(0, $this->change($this->owner, 'leave', ['trip' => $id], false));
+            $this->assertSame([], $this->db->companions($id, true, 0, 12));
+        } finally {
+            $this->db->deleteTrip($id, $this->friend, 1);
+        }
+    }
+
     public function testTravelLimitsCountCharactersAndRejectMalformedValues(): void
     {
         foreach ([' ', str_repeat('東京', 101), array_fill(0, 2, 'Stop'), str_repeat("Paris\n", 51)] as $route) {
