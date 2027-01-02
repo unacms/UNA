@@ -75,6 +75,17 @@ class BxDolCronQuery extends BxDolDb implements iBxDolSingleton
         return (int)$this->query($sQuery) > 0;
     }
 
+    /** Keep a second Dashboard request from replacing a patch that is being prepared. */
+    public function lockUpgradeSeries()
+    {
+        return (int)$this->getOne("SELECT GET_LOCK(:name, 0)", ['name' => 'una_update_' . bx_site_hash('upgrade', true)]) === 1;
+    }
+
+    public function unlockUpgradeSeries()
+    {
+        $this->getOne("SELECT RELEASE_LOCK(:name)", ['name' => 'una_update_' . bx_site_hash('upgrade', true)]);
+    }
+
     public function getTransientJobs()
     {
     	return $this->getAllWithKey("SELECT * FROM `sys_cron_jobs` WHERE `time`='transient'", 'name');

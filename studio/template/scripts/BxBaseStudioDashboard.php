@@ -78,10 +78,12 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
         // Row statuses are the status-row modifiers (ok / warn / undef); the audit class that names them isn't loaded here.
         // Latest Stable and Latest Beta each show the newest version on that channel: green when the site has it, orange when it is newer.
         $bUpgradeAvailable = false;
+        $sTarget = '';
+        $sSelected = getParam('sys_upgrade_channel');
         $aRows = [];
         $aLatest = [];
         foreach(['stable', 'beta'] as $sChannel) {
-            list($sVersion, $bNewer, $bUpgrade) = $this->getVersionChannelInfo($sChannel);
+            list($sVersion, $bNewer, $bUpgrade, $sPatch) = $this->getVersionChannelInfo($sChannel);
             $aLatest[$sChannel] = $sVersion;
 
             if($sVersion)
@@ -90,16 +92,39 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
                 $aRows[$sChannel] = ['status' => 'undef', 'value' => _t('_adm_dbd_txt_ht_na')];
 
             // the Update button in the block caption follows the channel the site is set to
-            if($bUpgrade && $sChannel == (getParam('sys_upgrade_channel') == 'beta' ? 'beta' : 'stable'))
+            if($bUpgrade && $sChannel === $sSelected) {
                 $bUpgradeAvailable = true;
+                if(is_string($sPatch) && $this->compareVersion($sPatch, $sVersion) === -1)
+                    $sTarget = $sVersion;
+            }
         }
 
+        $aApps = $this->getVersionAppsRow();
+        $oSeries = bx_instance('BxDolUpgradeSeries');
+        $aState = $oSeries->state();
+        $bPending = $oSeries->pending();
+        $sMessage = '';
+        if ($aState) {
+            $sTarget = $aState['target'];
+            $sMessage = _t($bPending ? '_adm_dbd_msg_update_queued' : '_adm_dbd_msg_update_paused', $sTarget);
+        }
+        if (!$bPending && ($aState['status'] ?? '') === 'apps' && $aApps['status'] === 'ok' && $aState['channel'] === $sSelected)
+            $sMessage = _t('_adm_dbd_btn_update_resume') . ' (' . $sTarget . ')';
+        if ($sTarget && !$bPending && $aApps['status'] === 'undef')
+            $sMessage = _t('_adm_dbd_msg_update_catalog');
+        if ($sTarget && !$bPending && !empty($aApps['updates']))
+            $sMessage = _t('_adm_dbd_msg_update_apps', $sTarget) . ' ' . implode(', ', $aApps['updates']);
+
         return [
-            'upgrade' => (int)$bUpgradeAvailable,
+            'upgrade' => (int)($bUpgradeAvailable && !$bPending && !$aState),
+            'series' => [
+                'target' => $sTarget, 'active' => !empty($aState), 'message' => $sMessage,
+                'available' => $sTarget && !$bPending && $aApps['status'] === 'ok' && (!$aState || $aState['channel'] === $sSelected)
+            ],
             'current' => $this->getVersionStatus(bx_get_ver(), $aLatest['stable'], $aLatest['beta'], getParam('sys_upgrade_channel') == 'beta' ? 'beta' : 'stable'),
             'stable' => $aRows['stable'],
             'beta' => $aRows['beta'],
-            'apps' => $this->getVersionAppsRow()
+            'apps' => $aApps
         ];
     }
 
@@ -109,17 +134,27 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
     protected function getVersionAppsRow()
     {
         $sApps = $this->getAppsCountText();
-        $mixedUpdates = BxDolStudioInstallerUtils::getInstance()->checkUpdates();
+        $mixedUpdates = $this->getVersionAppUpdates();
         if(!is_array($mixedUpdates)) {
             return ['status' => 'undef', 'name' => $sApps, 'value' => _t('_adm_dbd_txt_ht_na')];
         }
 
         $iUpdates = count($mixedUpdates);
         if($iUpdates > 0) {
-            return ['status' => 'warn', 'name' => $sApps, 'value' => '<a href="' . BX_DOL_URL_STUDIO . 'store.php?page=updates">' . _t('_adm_dbd_txt_ver_apps_updates', $iUpdates) . '</a>'];
+            $aNames = [];
+            foreach ($mixedUpdates as $aUpdate)
+                if (!empty($aUpdate['name']))
+                    $aNames[] = !empty($aUpdate['title']) ? $aUpdate['title'] : $aUpdate['name'];
+
+            return ['status' => 'warn', 'name' => $sApps, 'updates' => $aNames, 'value' => '<a href="' . BX_DOL_URL_STUDIO . 'store.php?page=updates">' . _t('_adm_dbd_txt_ver_apps_updates', $iUpdates) . '</a>'];
         }
 
         return ['status' => 'ok', 'name' => $sApps, 'value' => _t('_adm_dbd_txt_ver_up_to_date')];
+    }
+
+    protected function getVersionAppUpdates()
+    {
+        return BxDolStudioInstallerUtils::getInstance()->checkUpdates();
     }
 
     /**
@@ -875,16 +910,16 @@ class BxBaseStudioDashboard extends BxDolStudioDashboard
     }
 
     /**
-     * @return array [latest version on the channel or '' when the check failed, whether it is newer than the installed one, whether an upgrade patch can be run]
+     * @return array [latest version on the channel or '' when the check failed, whether it is newer than the installed one, whether an upgrade patch can be run, next patch version]
      */
     private function getVersionChannelInfo($sChannel)
     {
         $oUpgrader = bx_instance('BxDolUpgrader'); 
         $aUpdateInfo = $oUpgrader->getVersionUpdateInfo($sChannel);
         if(!is_array($aUpdateInfo) || empty($aUpdateInfo['latest_version']))
-            return ['', false, false];
+            return ['', false, false, ''];
 
-        return [$aUpdateInfo['latest_version'], $oUpgrader->isNewVersionAvailable($aUpdateInfo), $oUpgrader->isUpgradeAvailable($aUpdateInfo)];
+        return [$aUpdateInfo['latest_version'], $oUpgrader->isNewVersionAvailable($aUpdateInfo), $oUpgrader->isUpgradeAvailable($aUpdateInfo), $aUpdateInfo['patch']['ver'] ?? ''];
     }
 }
 

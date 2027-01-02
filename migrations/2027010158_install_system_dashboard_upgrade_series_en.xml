@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_adm_dbd_btn_update_latest"><![CDATA[Update to latest]]></string_add>
+    <string_add name="_adm_dbd_btn_update_resume"><![CDATA[Resume update]]></string_add>
+    <string_add name="_adm_dbd_btn_update_cancel"><![CDATA[Cancel remaining updates]]></string_add>
+    <string_add name="_adm_dbd_msg_update_queued"><![CDATA[Updating to {0}. Each step runs separately. Check back here for progress.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_apps"><![CDATA[Update these apps in the App Store before resuming the update to {0}.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_paused"><![CDATA[The update to {0} paused. Check the update channel and the upgrade log before resuming.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_busy"><![CDATA[Another update is already in progress.]]></string_add>
+    <string_add name="_adm_dbd_msg_update_catalog"><![CDATA[Could not check for app updates. Try again later.]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_upgrade_series"><![CDATA[Current core update]]></string_add>
+</resources>

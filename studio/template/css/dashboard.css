@@ -127,11 +127,17 @@ div.bx-std-block-content .bx-dbd-tile.bx-dbd-tile-lg {
 #bx-dbd-version .bx-dbd-htools-items {
     margin-top: 0.125rem;
 }
+.bx-dbd-series:not([hidden]),
 .bx-dbd-version-toggles {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
     margin-top: 0.625rem; /* hero to list: 10px, as in the chart blocks */
+}
+.bx-dbd-version-toggles {
+    gap: 0.125rem;
+}
+.bx-dbd-series-message {
+    margin: 0 0 0.5rem;
 }
 .bx-dbd-version-toggle {
     display: flex;

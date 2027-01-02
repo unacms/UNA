@@ -15,6 +15,14 @@
             <bx_if:access_active><span class="bx-dbd-version-access"><span class="bx-dbd-htools-dot" aria-hidden="true"></span><bx_text:_adm_dbd_txt_ver_access_on /></span></bx_if:access_active>
         </div>
     </div>
+    <div class="bx-dbd-series" hidden>
+        <p class="bx-dbd-series-message bx-dbd-htools-desc" role="status"></p>
+        <div class="bx-dbd-version-actions">
+            <button type="button" class="bx-btn bx-btn-primary bx-dbd-latest" onclick="__js_object__.updateSeries(this, false)"><bx_text:_adm_dbd_btn_update_latest /></button>
+            <button type="button" class="bx-btn bx-btn-primary bx-dbd-resume" onclick="__js_object__.updateSeries(this, false)"><bx_text:_adm_dbd_btn_update_resume /></button>
+            <button type="button" class="bx-btn bx-dbd-cancel" onclick="__js_object__.updateSeries(this, true)"><bx_text:_adm_dbd_btn_update_cancel /></button>
+        </div>
+    </div>
     <div class="bx-dbd-version-toggles">
         <bx_repeat:toggles>
             <div class="bx-dbd-version-toggle">
