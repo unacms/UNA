@@ -18,9 +18,8 @@ class BxSEMigTransfers extends BxTemplGrid
     {
     	$this -> MODULE = 'bx_se_migration';
 		$this -> _oModule = BxDolModule::getInstance('bx_se_migration');
+        parent::__construct($aOptions, $oTemplate);
 		$this -> _aConfirmMessages['run'] = _t('_bx_se_migration_start_transfer_confirmation');
-		
-        parent::__construct ($aOptions, $oTemplate);
     }
 	
 	protected function _getCellStatusText($mixedValue, $sKey, $aField, $aRow) {        
