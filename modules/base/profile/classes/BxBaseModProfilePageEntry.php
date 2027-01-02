@@ -123,8 +123,10 @@ class BxBaseModProfilePageEntry extends BxBaseModGeneralPageEntry
             if (!$bLoggedOwner && $bLoggedModerator && !empty($CNF['INFORMERS']['status_moderation'])) {
                 $sStatus = $this->_aContentInfo['profile_status'];
                 $sManageUrl = '#';
-                if(!empty($CNF['FIELD_TITLE']) && !empty($CNF['URL_MANAGE_ADMINISTRATION']))
-                    $sManageUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_MANAGE_ADMINISTRATION'], array('filter' => urlencode($this->_aContentInfo[$CNF['FIELD_TITLE']]))));
+                if(!empty($CNF['FIELD_TITLE']) && !empty($CNF['URL_MANAGE_ADMINISTRATION'])) {
+                    $sFilter = $this->_oModule->getProfileAdministrationFilter($this->_oProfile->getContentId(), $this->_aContentInfo[$CNF['FIELD_TITLE']]);
+                    $sManageUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_MANAGE_ADMINISTRATION'], ['filter' => urlencode($sFilter)]));
+                }
 
                 $aInformer = $CNF['INFORMERS']['status_moderation'];
                 if (isset($aInformer['map'][$sStatus]))

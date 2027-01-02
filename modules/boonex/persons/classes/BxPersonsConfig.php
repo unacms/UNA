@@ -23,6 +23,7 @@ class BxPersonsConfig extends BxBaseModProfileConfig
 
         $this->_aMenuItems2MethodsActions = array_merge($this->_aMenuItems2MethodsActions, array(
             'view-persons-profile' => 'checkAllowedView',
+            'manage-persons-profile' => 'checkAllowedManageProfile',
             'edit-persons-profile' => 'checkAllowedEdit',
             'edit-persons-cover' => 'checkAllowedChangeCover',
             'edit-persons-badge' => 'checkAllowedChangeBadge',

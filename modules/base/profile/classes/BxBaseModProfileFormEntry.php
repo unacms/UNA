@@ -397,9 +397,10 @@ class BxBaseModProfileFormEntry extends BxBaseModGeneralFormEntry
         if(empty($CNF['URL_MANAGE_ADMINISTRATION']) || empty($CNF['FIELD_TITLE']) || empty($this->aInputs[$CNF['FIELD_TITLE']]['value']))
             return $sStatus;
 
+        $sFilter = $this->_oModule->getProfileAdministrationFilter($this->_iContentId, $this->aInputs[$CNF['FIELD_TITLE']]['value']);
         return $this->_oModule->_oTemplate->parseHtmlByName('name_link.html', array(
             'href' => bx_absolute_url(BxDolPermalinks::getInstance()->permalink($CNF['URL_MANAGE_ADMINISTRATION'], array(
-            	'filter' => urlencode($this->aInputs[$CNF['FIELD_TITLE']]['value'])
+                'filter' => urlencode($sFilter)
             ))),
             'title' => '',
             'content' => $sStatus

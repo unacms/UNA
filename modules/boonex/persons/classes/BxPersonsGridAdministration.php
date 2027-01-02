@@ -17,6 +17,15 @@ class BxPersonsGridAdministration extends BxBaseModProfileGridAdministration
 
         parent::__construct ($aOptions, $oTemplate);
     }
+
+    protected function _modifyDataSqlWhereClause($sQuery, $sFilter, &$sOrderByFilter)
+    {
+        // Use the normal, clearable search field so sorting and grid reloads retain the target.
+        if(preg_match('/^profile:([0-9]+)$/D', $sFilter, $aMatch))
+            return $sQuery . $this->_oModule->_oDb->getAdministrationProfileCondition((int)$aMatch[1]);
+
+        return parent::_modifyDataSqlWhereClause($sQuery, $sFilter, $sOrderByFilter);
+    }
 }
 
 /** @} */
