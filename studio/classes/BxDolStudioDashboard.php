@@ -275,7 +275,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
      */
     protected function getCgroupCpu($sCgroup)
     {
-        if(!is_readable($sCgroup . 'cpu.stat') || !is_readable($sCgroup . 'cpu.max'))
+        if(!@is_readable($sCgroup . 'cpu.stat') || !@is_readable($sCgroup . 'cpu.max'))
             return false;
 
         $aMax = explode(' ', trim((string)@file_get_contents($sCgroup . 'cpu.max')));
@@ -294,7 +294,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
      */
     protected function getCgroupMemory($sCgroup)
     {
-        if(!is_readable($sCgroup . 'memory.current') || !is_readable($sCgroup . 'memory.max'))
+        if(!@is_readable($sCgroup . 'memory.current') || !@is_readable($sCgroup . 'memory.max'))
             return false;
 
         $sMax = trim((string)@file_get_contents($sCgroup . 'memory.max'));
@@ -302,7 +302,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
             return false;
 
         $iCurrent = (int)trim((string)@file_get_contents($sCgroup . 'memory.current'));
-        if(is_readable($sCgroup . 'memory.stat') && preg_match('/^inactive_file (\d+)/m', (string)@file_get_contents($sCgroup . 'memory.stat'), $aInactive))
+        if(@is_readable($sCgroup . 'memory.stat') && preg_match('/^inactive_file (\d+)/m', (string)@file_get_contents($sCgroup . 'memory.stat'), $aInactive))
             $iCurrent = max(0, $iCurrent - (int)$aInactive[1]);
 
         return (int)min(100, round($iCurrent / (int)$sMax * 100));
@@ -343,18 +343,16 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
 
         if($aMetrics['cpu'] === null && function_exists('sys_getloadavg') && ($aLoad = @sys_getloadavg()) !== false && isset($aLoad[0])) {
             $iCores = 0;
-            if(is_readable('/proc/cpuinfo') && ($sCpuInfo = @file_get_contents('/proc/cpuinfo')) !== false)
+            if(@is_readable('/proc/cpuinfo') && ($sCpuInfo = @file_get_contents('/proc/cpuinfo')) !== false)
                 $iCores = preg_match_all('/^processor\s*:/m', $sCpuInfo);
-            if($iCores < 1)
-                $iCores = 1;
-
-            $aMetrics['cpu'] = $fnPercent((int)min(100, round($aLoad[0] / $iCores * 100)));
+            if($iCores > 0)
+                $aMetrics['cpu'] = $fnPercent((int)min(100, round($aLoad[0] / $iCores * 100)));
         }
 
         if(($iCgroupMemory = $this->getCgroupMemory($sCgroup)) !== false)
             $aMetrics['memory'] = $fnPercent($iCgroupMemory);
 
-        if($aMetrics['memory'] === null && is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
+        if($aMetrics['memory'] === null && @is_readable('/proc/meminfo') && ($sMemInfo = @file_get_contents('/proc/meminfo')) !== false && preg_match('/^MemTotal:\s*(\d+)/m', $sMemInfo, $aTotal) && preg_match('/^MemAvailable:\s*(\d+)/m', $sMemInfo, $aAvailable) && (int)$aTotal[1] > 0)
             $aMetrics['memory'] = $fnPercent((int)round(((int)$aTotal[1] - (int)$aAvailable[1]) / (int)$aTotal[1] * 100));
 
         $fDiskTotal = @disk_total_space(BX_DIRECTORY_PATH_ROOT);
@@ -379,7 +377,7 @@ class BxDolStudioDashboard extends BxTemplStudioWidget
      */
     protected function getNetworkCounters()
     {
-        if(!is_readable('/proc/net/dev') || ($sDev = @file_get_contents('/proc/net/dev')) === false)
+        if(!@is_readable('/proc/net/dev') || ($sDev = @file_get_contents('/proc/net/dev')) === false)
             return false;
 
         $iBytes = $iSpeed = 0;
