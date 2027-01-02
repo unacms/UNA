@@ -64,6 +64,44 @@ class BxCnvGrid extends BxBaseModGeneralGridAdministration
         return  $this->_getFilterSelectOne($this->_sFilter1Name, $this->_sFilter1Value, $this->_aFilter1Values) . $this->_getSearchInput();
     }
 
+    protected function _isTrash()
+    {
+        return !$this->_bIsApi && bx_get_logged_profile_id()
+            && (int)($this->_aMarkers['folder_id'] ?? 0) === BX_CNV_FOLDER_TRASH
+            && !empty($this->_aOptions['actions_independent']['empty_trash']['active']);
+    }
+
+    protected function _getActionsAPI($sType)
+    {
+        $aActions = parent::_getActionsAPI($sType);
+        unset($aActions['empty_trash']);
+        return $aActions;
+    }
+
+    protected function _getActionEmptyTrash($sType, $sKey, $a, $isSmall = false, $isDisabled = false, $aRow = array())
+    {
+        if (!$this->_isTrash())
+            return '';
+
+        unset($a['attr']['bx_grid_action_independent']);
+        $a['attr']['onclick'] = 'return bx_cnv_empty_trash(this)';
+        $a['attr']['data-csrf'] = BxDolForm::getCsrfToken();
+        $a['attr']['data-folder'] = BX_CNV_FOLDER_TRASH;
+        $a['attr']['data-viewer'] = (int)bx_get_logged_profile_id();
+        $this->_oModule->_oTemplate->addJsTranslation(['_bx_cnv_grid_confirm_empty_trash', '_sys_txt_error_occured']);
+        return parent::_getActionDefault($sType, $sKey, $a, $isSmall, $isDisabled, $aRow);
+    }
+
+    public function performActionEmptyTrash()
+    {
+        // grid.php validates the CSRF token before dispatch. Only accept confirmed form posts.
+        if (!$this->_isTrash() || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ($_POST['confirmed'] ?? '') !== '1'
+            || (int)($_POST['viewer'] ?? 0) !== (int)bx_get_logged_profile_id())
+            return $this->_getActionResult(['msg' => _t('_sys_txt_access_denied')]);
+
+        return $this->_getActionResult($this->_oModule->emptyTrashBatch((int)($_POST['before'] ?? PHP_INT_MAX)));
+    }
+
     public function performActionCompose()
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

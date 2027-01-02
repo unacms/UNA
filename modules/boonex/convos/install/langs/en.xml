@@ -104,7 +104,9 @@
 
     <string name="_bx_cnv_grid_action_err_delete"><![CDATA[Cannot delete the selected conversation(s).]]></string>
     <string name="_bx_cnv_grid_action_delete"><![CDATA[Delete]]></string>
+    <string name="_bx_cnv_grid_action_empty_trash"><![CDATA[Empty trash]]></string>
     <string name="_bx_cnv_grid_action_compose"><![CDATA[Compose]]></string>
+	<string name="_bx_cnv_grid_confirm_empty_trash"><![CDATA[Permanently delete all conversations in your trash, including those hidden by filters? Other participants keep their copies.]]></string>
 	<string name="_bx_cnv_grid_filter_item_title_adm_all"><![CDATA[All]]></string>
 	<string name="_bx_cnv_grid_filter_item_title_adm_unread"><![CDATA[Unread]]></string>
 

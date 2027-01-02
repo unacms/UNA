@@ -109,6 +109,31 @@ class BxCnvModule extends BxBaseModTextModule
         return '';
     }
 
+    public function emptyTrashBatch($iBefore)
+    {
+        $iViewer = (int)bx_get_logged_profile_id();
+        if (!$iViewer)
+            return ['msg' => _t('_sys_txt_access_denied')];
+
+        $iBatchSize = 25;
+        $aIds = $this->_oDb->getTrashBatch($iViewer, $iBefore, $iBatchSize + 1);
+        if (!is_array($aIds))
+            return ['msg' => _t('_sys_txt_error_occured')];
+
+        $bMore = count($aIds) > $iBatchSize;
+        if ($bMore)
+            array_pop($aIds);
+
+        foreach ($aIds as $iId) {
+            // Recheck the folder at deletion time. Never move an Inbox conversation into Trash here.
+            $sError = $this->_oDb->deleteConvo((int)$iId, $iViewer, true);
+            if ($sError !== '')
+                return ['msg' => $sError];
+        }
+
+        return ['before' => $bMore ? (int)end($aIds) : 0];
+    }
+
     /**
      * Delete whole conversation for all users by content id
      * @return error string on error, or empty string on success

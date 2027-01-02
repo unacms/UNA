@@ -90,7 +90,16 @@ class BxCnvDb extends BxBaseModTextDb
         return $this->query($sQuery);
     }
 
-    public function deleteConvo($iConversationId, $iProfileId = 0)
+    // The collaborator_folder_conv index lets each request resume without an offset.
+    public function getTrashBatch($iProfileId, $iBefore, $iLimit)
+    {
+        $sQuery = "SELECT `conv_id` FROM `" . $this->getPrefix() . "conv2folder`
+            WHERE `collaborator` = ? AND `folder_id` = ? AND `conv_id` < ?
+            ORDER BY `conv_id` DESC LIMIT ?";
+        return $this->getColumn($this->prepare($sQuery, $iProfileId, BX_CNV_FOLDER_TRASH, $iBefore, $iLimit));
+    }
+
+    public function deleteConvo($iConversationId, $iProfileId = 0, $bTrashOnly = false)
     {
         $aContentInfo = $this->getContentInfoById ($iConversationId);
         if (!$aContentInfo)
@@ -108,14 +117,23 @@ class BxCnvDb extends BxBaseModTextDb
             $sWhere = " AND `collaborator` = :collaborator";
         }
 
+        if ($bTrashOnly) {
+            if (!$iProfileId)
+                return _t('_sys_txt_access_denied');
+            $sWhere .= " AND `folder_id` = :trash";
+            $aBindings['trash'] = BX_CNV_FOLDER_TRASH;
+        }
+
         $sQuery = "DELETE FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = :conv_id" . $sWhere;
-        $this->query($sQuery, $aBindings);
+        $iRemoved = $this->query($sQuery, $aBindings);
+        if ($bTrashOnly && !$iRemoved)
+            return $iRemoved === false ? _t('_sys_txt_error_occured') : '';
 
         // delete whole conversation if there is no refencences to the conversation in conv2folder table
-        if ($this->getCollaborators($iConversationId))
+        if (!$bTrashOnly && $this->getCollaborators($iConversationId))
             return '';
             
-        $sQuery = $this->prepare("SELECT `id` FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = ?", $iConversationId);
+        $sQuery = $this->prepare("SELECT `id` FROM `" . $this->getPrefix() . "conv2folder` WHERE `conv_id` = ? LIMIT 1", $iConversationId);
         if (!$this->getOne($sQuery)) {
             $CNF = &$this->_oConfig->CNF;
             $oForm = BxDolForm::getObjectInstance($CNF['OBJECT_FORM_ENTRY'], $CNF['OBJECT_FORM_ENTRY_DISPLAY_ADD']);

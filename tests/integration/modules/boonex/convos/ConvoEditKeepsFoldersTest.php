@@ -71,18 +71,13 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
 
     public function testAnEditLeavesARecipientsFolderAndReadCountAsTheyAre(): void
     {
-        $oDb = BxDolDb::getInstance();
-
         $iInTrash = $this->addPerson('in Trash');
         $iNew = $this->addPerson('new');
         $oModule = BxDolModule::getInstance('bx_convos');
         foreach ([$iInTrash, $iNew] as $iProfile)
             $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $oModule->checkAllowedContact($iProfile), 'the author may write to the test\'s own persons');
 
-        $iNow = time();
-        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoEditKeepsFoldersTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
-        $this->_iConvo = (int)$oDb->lastId();
-        $this->assertGreaterThan(0, $this->_iConvo);
+        $this->makeConversation();
 
         // the author has it in the Inbox; the recipient read three replies and moved it to Trash
         $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 0);
@@ -100,6 +95,49 @@ class ConvoEditKeepsFoldersTest extends BxDolIntegrationTestCase
         $this->assertSame([[BX_CNV_FOLDER_INBOX, 0]], $this->foldersOf($this->_iAuthor), 'the author\'s own row is as it was');
         // someone added by the edit gets it in the Inbox, unread
         $this->assertSame([[BX_CNV_FOLDER_INBOX, -1]], $this->foldersOf($iNew));
+    }
+
+    public function testEmptyTrashKeepsOtherFoldersAndOtherParticipants(): void
+    {
+        $iRecipient = $this->addPerson('recipient');
+        $oModule = BxDolModule::getInstance('bx_convos');
+        $this->makeConversation();
+        $this->folderRow(BX_CNV_FOLDER_TRASH, $this->_iAuthor, 3);
+        $this->folderRow(BX_CNV_FOLDER_INBOX, $this->_iAuthor, 1); // legacy duplicate
+        $this->folderRow(BX_CNV_FOLDER_TRASH, $iRecipient, 2);
+
+        $this->assertSame(['before' => 0], $oModule->emptyTrashBatch(PHP_INT_MAX));
+        $this->assertSame([[BX_CNV_FOLDER_INBOX, 1]], $this->foldersOf($this->_iAuthor));
+        $this->assertSame([[BX_CNV_FOLDER_TRASH, 2]], $this->foldersOf($iRecipient));
+        $this->assertNotEmpty($oModule->_oDb->getContentInfoById($this->_iConvo));
+
+        // A stale batch must not delete an inbox copy or use the all-participants fallback.
+        $this->assertSame('', $oModule->_oDb->deleteConvo($this->_iConvo, $this->_iAuthor, true));
+        $this->assertNotSame('', $oModule->_oDb->deleteConvo($this->_iConvo, 0, true));
+        $this->assertSame([[BX_CNV_FOLDER_INBOX, 1]], $this->foldersOf($this->_iAuthor));
+        $this->assertSame([[BX_CNV_FOLDER_TRASH, 2]], $this->foldersOf($iRecipient));
+    }
+
+    public function testLastParticipantAndCursor(): void
+    {
+        $oModule = BxDolModule::getInstance('bx_convos');
+        $this->makeConversation();
+        $this->folderRow(BX_CNV_FOLDER_TRASH, $this->_iAuthor, 0);
+        $this->assertSame(['before' => 0], $oModule->emptyTrashBatch($this->_iConvo));
+        $this->assertNotEmpty($this->foldersOf($this->_iAuthor));
+        $this->assertSame(['before' => 0], $oModule->emptyTrashBatch(PHP_INT_MAX));
+        $this->assertSame([], $this->foldersOf($this->_iAuthor));
+        $this->assertEmpty(BxDolDb::getInstance()->getOne("SELECT `id` FROM `bx_convos_conversations` WHERE `id` = :id", ['id' => $this->_iConvo]));
+        $this->assertSame(['before' => 0], $oModule->emptyTrashBatch(PHP_INT_MAX));
+    }
+
+    private function makeConversation(): void
+    {
+        $oDb = BxDolDb::getInstance();
+        $iNow = time();
+        $oDb->query("INSERT INTO `bx_convos_conversations` SET `author` = :a, `added` = :now, `changed` = :now, `text` = 'ConvoEditKeepsFoldersTest', `last_reply_timestamp` = :now, `last_reply_profile_id` = :a, `last_reply_comment_id` = 0", ['a' => $this->_iAuthor, 'now' => $iNow]);
+        $this->_iConvo = (int)$oDb->lastId();
+        $this->assertGreaterThan(0, $this->_iConvo);
     }
 
     /**
