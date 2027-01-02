@@ -83,6 +83,8 @@ class BxAlbumsConfig extends BxBaseModTextConfig
 
             // some params
             'PARAM_AUTO_APPROVE' => 'bx_albums_enable_auto_approve',
+            'PARAM_MIN_IMAGE_WIDTH' => 'bx_albums_min_image_width',
+            'PARAM_MIN_IMAGE_HEIGHT' => 'bx_albums_min_image_height',
             'PARAM_CHARS_SUMMARY' => 'bx_albums_summary_chars',
             'PARAM_CHARS_SUMMARY_PLAIN' => 'bx_albums_plain_summary_chars',
             'PARAM_NUM_RSS' => 'bx_albums_rss_num',

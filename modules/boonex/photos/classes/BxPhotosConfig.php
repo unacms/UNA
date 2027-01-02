@@ -79,6 +79,8 @@ class BxPhotosConfig extends BxBaseModTextConfig
 
             // some params
             'PARAM_AUTO_APPROVE' => 'bx_photos_enable_auto_approve',
+            'PARAM_MIN_IMAGE_WIDTH' => 'bx_photos_min_image_width',
+            'PARAM_MIN_IMAGE_HEIGHT' => 'bx_photos_min_image_height',
             'PARAM_CHARS_SUMMARY' => 'bx_photos_summary_chars',
             'PARAM_CHARS_SUMMARY_PLAIN' => 'bx_photos_plain_summary_chars',
             'PARAM_NUM_RSS' => 'bx_photos_rss_num',

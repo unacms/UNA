@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_storage_err_image_height"><![CDATA[Choose a photo at least {0} pixels tall.]]></string_add>
+    <string_add name="_sys_storage_err_image_width"><![CDATA[Choose a photo at least {0} pixels wide.]]></string_add>
+	<string_add name="_sys_option_image_min_height"><![CDATA[Minimum photo height in pixels (0 for no minimum)]]></string_add>
+	<string_add name="_sys_option_image_min_width"><![CDATA[Minimum photo width in pixels (0 for no minimum)]]></string_add>
+</resources>

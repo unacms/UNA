@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_storage_err_image_height"><![CDATA[Выберите фото высотой не менее {0} пикселей.]]></string_add>
+    <string_add name="_sys_storage_err_image_width"><![CDATA[Выберите фото шириной не менее {0} пикселей.]]></string_add>
+    <string_add name="_sys_option_image_min_height"><![CDATA[Минимальная высота фото в пикселях (0 — без ограничения)]]></string_add>
+    <string_add name="_sys_option_image_min_width"><![CDATA[Минимальная ширина фото в пикселях (0 — без ограничения)]]></string_add>
+</resources>
