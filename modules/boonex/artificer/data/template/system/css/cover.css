@@ -42,6 +42,9 @@ import url(../../../../../../../template/css/cover.css);
 .bx-image-edit-move{
     cursor:move;
     position: relative;
+}
+.bx-image-focus,
+.bx-image-edit-move {
     z-index: 99;
 }
 /* The picture fills the cover once: as wide as the cover where it is tall enough (the position set with Reposition

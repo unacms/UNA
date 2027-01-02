@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveHeaderTitleOverride, guestSectionCover, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode, blockRepeatingPageTitle } from './page-cover.ts';
+import { resolveHeaderTitleOverride, guestSectionCover, profileCoverOffset, savedProfileCoverPosition, pageCoverArtHints, guestHeaderTitleClass, isPageCoverShown, isPageCoverHiddenOn, isPageTitleShown, isPageTitleHiddenOn, isPageTitleOn, resolvePageTitleMode, blockRepeatingPageTitle } from './page-cover.ts';
 
 test('disabled or missing', () => {
     assert.equal(isPageCoverShown(0, false), false);
@@ -105,6 +105,17 @@ test('profile cover repositioning uses the saved vertical percentage and keeps t
     assert.equal(savedProfileCoverPosition('{"x":10,"y":"75.25"}'), '50% 75.25%');
     assert.equal(savedProfileCoverPosition('{"y":"0"}'), '50% 0%');
     assert.equal(savedProfileCoverPosition('{"y":100}'), '50% 100%');
+});
+
+test('explicit profile focus reaches web and native, without opting legacy covers into new crops', () => {
+    const saved = '{"focus":true,"x":0,"y":"72.5"}';
+    assert.deepEqual(profileCoverOffset(saved), { left: '0%', top: '72.5%' });
+    assert.deepEqual(profileCoverOffset(saved, true), profileCoverOffset(saved));
+    assert.equal(savedProfileCoverPosition(saved), '0% 72.5%');
+    assert.deepEqual(profileCoverOffset('{"focus":true,"x":100,"y":0}'), { left: '100%', top: '0%' });
+    assert.equal(profileCoverOffset('{"x":0,"y":90}'), undefined);
+    assert.equal(savedProfileCoverPosition('{"focus":true,"x":"bad","y":90}'), '50% 90%');
+    assert.equal(profileCoverOffset('{"focus":true,"x":50,"y":101}'), undefined);
 });
 
 test('missing or malformed profile cover positions leave the default crop alone', () => {

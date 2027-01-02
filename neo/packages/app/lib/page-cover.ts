@@ -147,18 +147,31 @@ export function pageCoverArtHints(light: string | undefined, dark: string | unde
     return src ? [{ src, media }] : [];
 }
 
-/** UNA's Reposition stores a vertical percentage in the profile's cover_data.
- * A missing position leaves the client's default crop alone. */
-export function savedProfileCoverPosition(settings: unknown): string | undefined {
+// Before two-axis repositioning UNA wrote an unused x, often zero. Applying it
+// would silently move existing covers away from their centred crop on phones.
+function coverPercent(value: unknown): number | undefined {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return undefined;
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 && number <= 100 ? number : undefined;
+}
+
+export function profileCoverOffset(settings: unknown, allowLegacy = false):
+    { left: `${number}%`; top: `${number}%` } | undefined {
     if (typeof settings !== 'string' || !settings) return undefined;
     try {
-        const y = JSON.parse(settings)?.y;
-        if (typeof y !== 'number' && (typeof y !== 'string' || !y.trim())) return undefined;
-        const percent = Number(y);
-        return Number.isFinite(percent) ? `50% ${percent}%` : undefined;
+        const position = JSON.parse(settings);
+        const y = coverPercent(position?.y);
+        if (y === undefined || (!allowLegacy && position.focus !== true)) return undefined;
+        const x = position.focus === true ? coverPercent(position.x) : 50;
+        return { left: `${x ?? 50}%`, top: `${y}%` };
     } catch {
         return undefined;
     }
+}
+
+export function savedProfileCoverPosition(settings: unknown): string | undefined {
+    const offset = profileCoverOffset(settings, true);
+    return offset && `${offset.left} ${offset.top}`;
 }
 
 /** A tab can use UNA's home template without being the site's home. Only use the

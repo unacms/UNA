@@ -1341,7 +1341,93 @@ BxDolImageTweak.prototype.uploadComplete = function(obj){
     });
 }
 
+// The cover can crop on either axis as the page changes width. Save the
+// selected point relative to the element, independent of page scroll or zoom.
+BxDolImageTweak.prototype.editCoverFocus = function () {
+    var oEditor = this;
+    var oButtons = this._oContainerButtons;
+    var oImage = $('.bx-image-edit-source-' + this._sUniqueId).first();
+    if(!oImage.length || this._oFocus)
+        return;
+
+    var oOverlay = $('#bx-image-focus-' + this._sUniqueId).clone().removeAttr('id').appendTo(oImage.parent());
+    var oInfo = oOverlay.find('.bx-image-edit-move-info');
+    var oMarker = oOverlay.find('.bx-image-focus-point');
+    var aPosition = oImage.css('background-position').split(' ');
+    var oPoint = {x: parseFloat(aPosition[0]) || 0, y: parseFloat(aPosition[1]) || 0};
+    var sOriginal = oImage[0].style.backgroundPosition;
+    var sTouchAction = oImage[0].style.touchAction;
+
+    function showPoint() {
+        oMarker.css({left: oPoint.x + '%', top: oPoint.y + '%'});
+    }
+
+    function setPoint(x, y) {
+        if(oEditor._oFocus.saving)
+            return;
+        oInfo.remove();
+        oPoint.x = Math.round(Math.min(100, Math.max(0, x)));
+        oPoint.y = Math.round(Math.min(100, Math.max(0, y)));
+        showPoint();
+        oImage.css('background-position', oPoint.x + '% ' + oPoint.y + '%');
+    }
+
+    function selectPoint(e) {
+        var oRect = this.getBoundingClientRect();
+        if(oRect.width && oRect.height)
+            setPoint(100 * (e.clientX - oRect.left) / oRect.width, 100 * (e.clientY - oRect.top) / oRect.height);
+    }
+
+    showPoint();
+    this._oFocus = {
+        point: oPoint,
+        finish: function(bSaved) {
+            if(!bSaved)
+                oImage[0].style.backgroundPosition = sOriginal;
+            oOverlay.remove();
+            oImage[0].style.touchAction = sTouchAction;
+            oImage.off('.bxCover').removeClass('bx-image-edit-move').removeAttr('tabindex aria-label');
+            oButtons.find('.bx-image-edit-buttons-cancel, .bx-image-edit-buttons-save').addClass('hidden');
+            oButtons.find('.bx-image-edit-buttons-upload, .bx-image-edit-buttons-edit').removeClass('hidden');
+            oButtons.find('.bx-image-edit-buttons-edit').trigger('focus');
+            oEditor._oFocus = null;
+        }
+    };
+
+    oButtons.find('.bx-image-edit-buttons-cancel, .bx-image-edit-buttons-save').removeClass('hidden');
+    oButtons.find('.bx-image-edit-buttons-edit, .bx-image-edit-buttons-upload').addClass('hidden');
+    oImage.addClass('bx-image-edit-move').css('touch-action', 'none')
+        .attr({tabindex: '0', 'aria-label': oInfo.text()})
+        .on('dragstart.bxCover', false)
+        .on('pointerdown.bxCover', function(e) {
+            if(!e.originalEvent.isPrimary || e.button !== 0)
+                return;
+            this.setPointerCapture(e.originalEvent.pointerId);
+            selectPoint.call(this, e);
+        })
+        .on('pointermove.bxCover', function(e) {
+            if(this.hasPointerCapture(e.originalEvent.pointerId))
+                selectPoint.call(this, e);
+        })
+        .on('keydown.bxCover', function(e) {
+            switch(e.key) {
+                case 'ArrowLeft': setPoint(oPoint.x - 1, oPoint.y); break;
+                case 'ArrowRight': setPoint(oPoint.x + 1, oPoint.y); break;
+                case 'ArrowUp': setPoint(oPoint.x, oPoint.y - 1); break;
+                case 'ArrowDown': setPoint(oPoint.x, oPoint.y + 1); break;
+                case 'Escape': oEditor.cancelPosition(); break;
+                case 'Enter': oEditor.savePosition(); break;
+                default: return;
+            }
+            e.preventDefault();
+        }).trigger('focus');
+}
+
+
 BxDolImageTweak.prototype.changePosition = function (){
+    if($('#bx-image-focus-' + this._sUniqueId).length)
+        return this.editCoverFocus();
+
     var $this = this;
     $(".bx-image-edit-source-" + $this._sUniqueId).parent().append("<div class='bx-image-edit-move-info'><i class='sys-icon sys-colored move '></i>" + _t('_sys_uploader_image_reposition_info') + "</div>");
     $(".bx-image-edit-source-" + $this._sUniqueId).addClass('bx-image-edit-move').bind('dragover', function(e){
@@ -1365,6 +1451,12 @@ BxDolImageTweak.prototype.changePosition = function (){
 }
 
 BxDolImageTweak.prototype.cancelPosition = function (){
+    if(this._oFocus) {
+        if(!this._oFocus.saving)
+            this._oFocus.finish(false);
+        return;
+    }
+
     var $this = this;
     $('body').css('overflow', '')
     $(".bx-image-edit-source-" + $this._sUniqueId).parent().find('.bx-image-edit-move-info').remove();
@@ -1379,6 +1471,27 @@ BxDolImageTweak.prototype.cancelPosition = function (){
 }
     
 BxDolImageTweak.prototype.savePosition = function (){
+    if(this._oFocus) {
+        var oFocus = this._oFocus;
+        if(oFocus.saving)
+            return;
+        oFocus.saving = true;
+        var sUrl = this._sActionUrl + 'updateImagePosition/' + this._sContentId + '/' + this._sField + '/';
+        function failed() {
+            oFocus.saving = false;
+            bx_alert(_t('_sys_txt_error_occured'));
+        }
+        $.post(sUrl + oFocus.point.x + '/' + oFocus.point.y + '/')
+            .done(function(sResult) {
+                if(String(sResult).trim() === '1')
+                    oFocus.finish(true);
+                else
+                    failed();
+            })
+            .fail(failed);
+        return;
+    }
+
     var $this = this;
     $('body').css('overflow', '')
     $(".bx-image-edit-source-" + $this._sUniqueId).parent().find('.bx-image-edit-move-info').remove();
