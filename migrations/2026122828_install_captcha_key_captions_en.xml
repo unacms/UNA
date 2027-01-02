@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC4 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_upd name="_adm_stg_cpt_option_sys_recaptcha_key_private" old="reCAPTCHA/hCaptcha private key"><![CDATA[reCAPTCHA/hCaptcha secret key]]></string_upd>
+    <string_upd name="_adm_stg_cpt_option_sys_recaptcha_key_public" old="reCAPTCHA/hCaptcha public key"><![CDATA[reCAPTCHA/hCaptcha site key]]></string_upd>
+</resources>
