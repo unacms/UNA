@@ -93,7 +93,16 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
      */
     public function getIdByPhone($sPhone)
     {
-        return (int)$this->_getFieldByField('id', 'phone', $sPhone);
+        // Preserve exact matches on older accounts before trying a number saved by Phone settings.
+        $iId = (int)$this->_getFieldByField('id', 'phone', $sPhone);
+        if ($iId || !is_string($sPhone))
+            return $iId;
+
+        $sCompact = str_replace(' ', '', $sPhone);
+        if ($sCompact === $sPhone || !preg_match('/^\+[1-9][0-9]{6,14}$/D', $sCompact))
+            return 0;
+
+        return (int)$this->_getFieldByField('id', 'phone', $sCompact);
     }
 
     /**
@@ -343,6 +352,22 @@ class BxDolAccountQuery extends BxDolDb implements iBxDolSingleton
     {
         $sSql = $this->prepare("UPDATE `sys_accounts` SET `phone` = ?, `phone_confirmed` = 0 WHERE `id` = ? LIMIT 1", $sPhone, $iID);
         return $this->query($sSql);
+    }
+
+    /**
+     * Change and confirm together, only if the account still has the old number.
+     * Existing phone fields accept spaces. Compare the digits on this rare write,
+     * not on every login, so formatted versions cannot claim the same number.
+     */
+    public function replaceVerifiedPhone($iId, $sOldPhone, $sPhone)
+    {
+        return (int)$this->query("UPDATE `sys_accounts` AS `a`
+            LEFT JOIN `sys_accounts` AS `other` ON `other`.`id` <> `a`.`id`
+                AND REPLACE(REPLACE(REPLACE(REPLACE(`other`.`phone`, ' ', ''), CHAR(9), ''), CHAR(10), ''), CHAR(13), '') = :number
+            SET `a`.`phone` = :phone, `a`.`phone_confirmed` = 1
+            WHERE `a`.`id` = :id AND `a`.`phone` = :old AND `other`.`id` IS NULL", [
+                'number' => $sPhone, 'phone' => $sPhone, 'id' => $iId, 'old' => $sOldPhone
+            ]) === 1;
     }
 
     /**

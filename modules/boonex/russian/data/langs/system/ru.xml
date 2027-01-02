@@ -2895,6 +2895,8 @@
   <string name="_sys_account_settings_email_successfully_submitted"><![CDATA[Настройки email сохранены.]]></string>
   <string name="_sys_account_settings_pwd_successfully_submitted"><![CDATA[Пароль изменён.]]></string>
   <string name="_sys_account_settings_info_successfully_submitted"><![CDATA[Настройки аккаунта успешно сохранены]]></string>
+	<string name="_sys_account_settings_phone_current_code"><![CDATA[Введите код, отправленный на ваш текущий номер телефона. Затем мы отправим второй код на новый номер.]]></string>
+	<string name="_sys_account_settings_phone_help"><![CDATA[Введите новый номер с кодом страны. Старый номер будет действовать, пока вы не подтвердите новый.]]></string>
 	<string name="_sys_acc_confirmation_type_none"><![CDATA[Нет подтверждения]]></string>
 	<string name="_sys_acc_confirmation_type_email"><![CDATA[email подтвержден]]></string>
 	<string name="_sys_acc_confirmation_type_phone"><![CDATA[телефон подтвержден]]></string>
@@ -3758,6 +3760,7 @@
 	<string name="_sys_form_display_account_settings_email"><![CDATA[Настройки email-а]]></string>
 	<string name="_sys_form_display_account_settings_info"><![CDATA[Редактировать аккаунт]]></string>
 	<string name="_sys_form_display_account_settings_password"><![CDATA[Изменить пароль]]></string>
+	<string name="_sys_form_display_account_settings_phone"><![CDATA[Настройки телефона]]></string>
 	<string name="_sys_form_display_comment_edit"><![CDATA[Редактировать форму комментария]]></string>
 	<string name="_sys_form_display_comment_post"><![CDATA[Разместить форму комментария]]></string>
 	<string name="_sys_form_display_confirm_email"><![CDATA[Подтверждение email-а]]></string>
@@ -4300,6 +4303,7 @@
     <string name="_sys_menu_item_title_account_settings_delete"><![CDATA[Удалить]]></string>
     <string name="_sys_menu_item_title_account_settings_email"><![CDATA[Email]]></string>
     <string name="_sys_menu_item_title_account_settings_info"><![CDATA[Аккаунт]]></string>
+    <string name="_sys_menu_item_title_account_settings_phone"><![CDATA[Телефон]]></string>
     <string name="_sys_menu_item_title_account_settings_privacy"><![CDATA[Приватность]]></string>
     <string name="_sys_menu_item_title_account_settings_pwd"><![CDATA[Пароль]]></string>
     <string name="_sys_menu_item_title_account_settings_connectors"><![CDATA[Подключения]]></string>
@@ -4418,6 +4422,7 @@
     <string name="_sys_menu_item_title_system_account_settings_delete"><![CDATA[Удалить]]></string>
     <string name="_sys_menu_item_title_system_account_settings_email"><![CDATA[Email]]></string>
     <string name="_sys_menu_item_title_system_account_settings_info"><![CDATA[Аккаунт]]></string>
+    <string name="_sys_menu_item_title_system_account_settings_phone"><![CDATA[Телефон]]></string>
     <string name="_sys_menu_item_title_system_account_settings_privacy"><![CDATA[Приватность]]></string>
     <string name="_sys_menu_item_title_system_account_settings_pwd"><![CDATA[Пароль]]></string>
     <string name="_sys_menu_item_title_system_account_settings_connectors"><![CDATA[Подключения]]></string>
@@ -4786,6 +4791,7 @@
 	<string name="_sys_page_block_title_account_settings_email"><![CDATA[Настройки email-а]]></string>
 	<string name="_sys_page_block_title_account_settings_info"><![CDATA[Редактировать аккаунт]]></string>
 	<string name="_sys_page_block_title_account_settings_menu"><![CDATA[Аккаунт - Настройки]]></string>
+	<string name="_sys_page_block_title_account_settings_phone"><![CDATA[Настройки телефона]]></string>
 	<string name="_sys_page_block_title_account_settings_privacy"><![CDATA[Кто может видеть вас и писать вам]]></string>
 	<string name="_sys_page_block_title_account_settings_pwd"><![CDATA[Изменить пароль]]></string>
         <string name="_sys_page_block_title_profile_settings_cfilter"><![CDATA[Фильтр контента]]></string>
@@ -5027,6 +5033,7 @@
 	<string name="_sys_page_title_account_settings_connectors"><![CDATA[Подключения]]></string>
 	<string name="_sys_page_title_account_settings_email"><![CDATA[Настройки email-а]]></string>
 	<string name="_sys_page_title_account_settings_info"><![CDATA[Редактировать аккаунт]]></string>
+	<string name="_sys_page_title_account_settings_phone"><![CDATA[Настройки телефона]]></string>
 	<string name="_sys_page_title_account_settings_privacy"><![CDATA[Приватность]]></string>
 	<string name="_sys_page_title_account_settings_pwd"><![CDATA[Изменить пароль]]></string>
         <string name="_sys_page_title_profile_settings_cfilter"><![CDATA[Фильтр контента]]></string>
@@ -5055,6 +5062,7 @@
 	<string name="_sys_page_title_system_account_settings_connectors"><![CDATA[Аккаунт - Подключения]]></string>
 	<string name="_sys_page_title_system_account_settings_email"><![CDATA[Аккаунт - Email настройки]]></string>
 	<string name="_sys_page_title_system_account_settings_info"><![CDATA[Аккаунт - Редактировать]]></string>
+	<string name="_sys_page_title_system_account_settings_phone"><![CDATA[Аккаунт - настройки телефона]]></string>
 	<string name="_sys_page_title_system_account_settings_privacy"><![CDATA[Аккаунт - Приватность]]></string>
 	<string name="_sys_page_title_system_account_settings_pwd"><![CDATA[Аккаунт - Изменить пароль]]></string>
         <string name="_sys_page_title_system_profile_settings_cfilter"><![CDATA[Фильтр контента]]></string>

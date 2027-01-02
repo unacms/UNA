@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_form_display_account_settings_phone"><![CDATA[Phone settings]]></string_add>
+    <string_add name="_sys_menu_item_title_account_settings_phone"><![CDATA[Phone]]></string_add>
+    <string_add name="_sys_menu_item_title_system_account_settings_phone"><![CDATA[Phone]]></string_add>
+    <string_add name="_sys_page_title_system_account_settings_phone"><![CDATA[Account - phone settings]]></string_add>
+    <string_add name="_sys_page_title_account_settings_phone"><![CDATA[Phone settings]]></string_add>
+    <string_add name="_sys_page_block_title_account_settings_phone"><![CDATA[Phone settings]]></string_add>
+    <string_add name="_sys_account_settings_phone_help"><![CDATA[Enter the new number with its country code. Your current number stays in use until you verify the new one.]]></string_add>
+</resources>

@@ -153,6 +153,156 @@ class PhoneConfirmationTest extends BxDolIntegrationTestCase
         $this->assertFalse(BxDolSession::getInstance()->isValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE));
     }
 
+    public function testChangingAVerifiedNumberNeedsPasswordAndNewCode(): void
+    {
+        $sProvider = getParam('sys_sms_default');
+        $sCurrent = '+15550150111';
+        try {
+            $this->bxSetParamCache('sys_sms_default', '');
+            $oService = new BxTemplServiceAccount();
+            $this->assertFalse($oService->serviceIsPhoneSettingsAvailable());
+            $this->bxSetParamCache('sys_sms_default', 'phpunit');
+            $this->assertTrue($oService->serviceIsPhoneSettingsAvailable());
+            $this->bxSetVerifiedNumber($sCurrent);
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => 'wrong']);
+            $this->assertCount(0, BxTestConfirmPhoneSmsAlertsResponse::$aSent);
+
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => $this->bxTestPassword('user')]);
+            $this->assertCount(1, BxTestConfirmPhoneSmsAlertsResponse::$aSent);
+            $aCode = $this->bxCode();
+            $this->assertSame('+15550152047', $aCode['phone']);
+            $this->assertSame($sCurrent, $this->bxAccountInfo()['phone']);
+            $this->bxChangePhone(['code' => '000000']);
+            $this->assertSame($sCurrent, $this->bxAccountInfo()['phone']);
+            $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
+            $this->bxChangePhone(['code' => $aCode['code']]);
+            $this->assertSame($aCode['phone'], $this->bxAccountInfo()['phone']);
+            $this->assertSame((int)$this->_aAccountBackup['id'], BxDolAccount::getID(self::PHONE));
+            $this->assertSame((int)$this->_aAccountBackup['id'], BxDolAccount::getID($aCode['phone']));
+            $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
+            $this->assertFalse(BxDolSession::getInstance()->isValue(BX_ACCOUNT_SESSION_KEY_FOR_PHONE_ACTIVATEION_CODE));
+        } finally {
+            $this->bxSetParamCache('sys_sms_default', $sProvider);
+        }
+    }
+
+    public function testSignInPhoneMustApproveItsReplacementBeforeANewCodeIsSent(): void
+    {
+        $sProvider = getParam('sys_sms_default');
+        $sMode = getParam('sys_account_activation_2fa_enable');
+        $sCurrent = '+15550150111';
+        try {
+            $this->bxSetParamCache('sys_sms_default', 'phpunit');
+            $this->bxSetParamCache('sys_account_activation_2fa_enable', 'on');
+            $this->bxSetVerifiedNumber($sCurrent);
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => $this->bxTestPassword('user')]);
+            $aCode = $this->bxCode();
+            $this->assertSame($sCurrent, $aCode['phone']);
+            $this->bxChangePhone(['code' => '000000']);
+            $this->assertCount(1, BxTestConfirmPhoneSmsAlertsResponse::$aSent);
+            $this->assertSame($sCurrent, $this->bxAccountInfo()['phone']);
+            $this->bxChangePhone(['code' => $aCode['code']]);
+            $this->assertSame([$sCurrent, '+15550152047'], array_column(BxTestConfirmPhoneSmsAlertsResponse::$aSent, 'phone'));
+            $this->assertSame($sCurrent, $this->bxAccountInfo()['phone']);
+            $this->bxChangePhone(['code' => $this->bxCode()['code']]);
+            $this->assertSame('+15550152047', $this->bxAccountInfo()['phone']);
+        } finally {
+            $this->bxSetParamCache('sys_sms_default', $sProvider);
+            $this->bxSetParamCache('sys_account_activation_2fa_enable', $sMode);
+        }
+    }
+
+    public function testNewRequirementInvalidatesAnUnprotectedChange(): void
+    {
+        $sProvider = getParam('sys_sms_default');
+        $sMode = getParam('sys_account_activation_2fa_enable');
+        try {
+            $this->bxSetParamCache('sys_sms_default', 'phpunit');
+            $this->bxSetParamCache('sys_account_activation_2fa_enable', 'off');
+            $this->bxSetVerifiedNumber('+15550150111');
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => $this->bxTestPassword('user')]);
+            $aCode = $this->bxCode();
+            $this->bxSetParamCache('sys_account_activation_2fa_enable', 'on');
+            $this->bxChangePhone(['code' => $aCode['code']]);
+            $this->assertSame('+15550150111', $this->bxAccountInfo()['phone']);
+        } finally {
+            $this->bxSetParamCache('sys_sms_default', $sProvider);
+            $this->bxSetParamCache('sys_account_activation_2fa_enable', $sMode);
+        }
+    }
+
+    public function testConfirmationCannotReplaceANumberChangedInAnotherSession(): void
+    {
+        $sProvider = getParam('sys_sms_default');
+        try {
+            $this->bxSetParamCache('sys_sms_default', 'phpunit');
+            $this->bxSendCode(self::PHONE);
+            $this->bxChangePhone(['code' => $this->bxCode()['code']]);
+            $this->assertSame('', $this->bxAccountInfo()['phone']);
+
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => $this->bxTestPassword('user')]);
+            $aCode = $this->bxCode();
+            $this->bxEnterCode($aCode['code']);
+            $this->assertSame('', $this->bxAccountInfo()['phone']);
+            $this->bxSetVerifiedNumber('+15550150222');
+            $this->bxChangePhone(['code' => $aCode['code']]);
+            $this->assertSame('+15550150222', $this->bxAccountInfo()['phone']);
+            $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
+        } finally {
+            $this->bxSetParamCache('sys_sms_default', $sProvider);
+        }
+    }
+
+    public function testNumberClaimedDuringVerificationRemainsWithItsOwner(): void
+    {
+        $iOther = (int)$this->bxAccount('admin')->id();
+        $oDb = BxDolDb::getInstance();
+        $sBackup = $oDb->getOne("SELECT `phone` FROM `sys_accounts` WHERE `id`=:id", ['id' => $iOther]);
+        $sProvider = getParam('sys_sms_default');
+        try {
+            $this->bxSetParamCache('sys_sms_default', 'phpunit');
+            $this->bxSetVerifiedNumber('+15550150333');
+            $this->bxChangePhone(['phone' => self::PHONE, 'password_current' => $this->bxTestPassword('user')]);
+            $aCode = $this->bxCode();
+            $oDb->query("UPDATE `sys_accounts` SET `phone`=:phone WHERE `id`=:id", ['phone' => self::PHONE, 'id' => $iOther]);
+            $this->bxChangePhone(['code' => $aCode['code']]);
+            $this->assertSame('+15550150333', $this->bxAccountInfo()['phone']);
+            $this->assertSame(1, (int)$this->bxAccountInfo()['phone_confirmed']);
+        } finally {
+            $oDb->query("UPDATE `sys_accounts` SET `phone`=:phone WHERE `id`=:id", ['phone' => $sBackup, 'id' => $iOther]);
+            $this->bxSetParamCache('sys_sms_default', $sProvider);
+        }
+    }
+
+    private function bxSetVerifiedNumber(string $sPhone): void
+    {
+        BxDolDb::getInstance()->query("UPDATE `sys_accounts` SET `phone`=:phone, `phone_confirmed`=1 WHERE `id`=:id",
+            ['phone' => $sPhone, 'id' => $this->_aAccountBackup['id']]);
+    }
+
+    private function bxChangePhone(array $aPost): void
+    {
+        $bCode = isset($aPost['code']);
+        $sObject = $bCode ? 'sys_confirm_phone' : 'sys_account';
+        $sDisplay = $bCode ? 'sys_confirm_phone_confirmation' : 'sys_account_settings_phone';
+        $aGet = $_GET;
+        $aPrevious = $_POST;
+        BxDolDb::getInstance()->cleanMemoryAll();
+        BxDolAccount::getInstance((int)$this->_aAccountBackup['id'], true);
+        BxDolForm::unSetObjectInstance($sObject, $sDisplay);
+        $oForm = BxDolForm::getObjectInstance($sObject, $sDisplay);
+        $oForm->aParams['csrf']['disable'] = true;
+        try {
+            $_POST = $aPost + ['do_submit' => '1'];
+            $_GET['step'] = $bCode ? 2 : 1;
+            @(new BxTemplServiceAccount())->serviceAccountSettingsPhone();
+        } finally {
+            $_GET = $aGet;
+            $_POST = $aPrevious;
+            BxDolForm::unSetObjectInstance($sObject, $sDisplay);
+        }
+    }
+
     protected function bxSendCode(string $sPhone)
     {
         return $this->bxPost('sys_confirm_phone_set_phone', ['phone' => $sPhone, 'do_sendsms' => '1'], 1);
