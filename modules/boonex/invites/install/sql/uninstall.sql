@@ -1,6 +1,7 @@
 SET @sName = 'bx_invites';
 
 -- TABLES
+DROP TABLE IF EXISTS `bx_inv_joins`;
 DROP TABLE IF EXISTS `bx_inv_invites`;
 DROP TABLE IF EXISTS `bx_inv_requests`;
 

@@ -19,6 +19,7 @@ import CopyRow from './copy-row';
 interface InviteData {
     /** Invites left, or the translated "unlimited". */
     remain?: number | string;
+    summary?: string;
     request_url?: string;
     form_url?: string;
     code_url?: string;
@@ -145,6 +146,9 @@ export default function ElementInvite({ data, blockWrapperProps }: ElementInvite
                         </>
                     )}
                 </Text>
+                {!!data.summary && (
+                    <Text className="text-muted-foreground text-center text-sm mt-2">{data.summary}</Text>
+                )}
                 <Row className='flex-wrap justify-center gap-2 pt-4'>
                     <NeoButton borderShape="capsule" label={t('Invite by email')} loading={loading === 'email'} onPress={() => open('email', formUrl)} />
                     {/* The code modal shows the link too, so the link button is only for those without a code. */}

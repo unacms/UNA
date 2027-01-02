@@ -36,6 +36,39 @@ class BxInvGridInvites extends BxInvGrid
         }
     }
 
+    public function getJoinHistory($iInviteId)
+    {
+        if(!bx_acl_is_administrator())
+            return '';
+
+        $iStart = max(0, (int)bx_get('start'));
+        $iLimit = max(1, (int)$this->_aOptions['paginate_per_page']);
+        $aRows = $this->_oModule->_oDb->getJoinHistory($iInviteId, $iStart, $iLimit + 1);
+        if(!$aRows)
+            return MsgBox(_t('_Empty'));
+
+        $sUrl = BxDolPermalinks::getInstance()->permalink($this->_oModule->_oConfig->CNF['URL_INVITES']);
+        $sPageUrl = bx_append_url_params($sUrl, ['invite_id' => (int)$iInviteId]);
+        $oPaginate = new BxTemplPaginate([
+            'start' => $iStart, 'per_page' => $iLimit,
+            'page_url' => $sPageUrl . '&start={start}'
+        ]);
+        $oPaginate->setNumFromDataArray($aRows);
+        $aItems = [];
+        foreach($aRows as $aRow)
+            $aItems[] = [
+                'id' => (int)$aRow['account_id'],
+                'name' => bx_html_attribute($aRow['name']),
+                'joined' => bx_time_js($aRow['date_joined'], BX_FORMAT_DATE_TIME, true)
+            ];
+
+        return $this->_oModule->_oTemplate->parseHtmlByName('invite_history.html', [
+            'bx_repeat:items' => $aItems,
+            'paginate' => $oPaginate->getSimplePaginate(),
+            'back' => bx_html_attribute($sUrl)
+        ]);
+    }
+
     public function performActionDelete($aParams = [])
     {
         $iProfileId = $this->_oModule->getProfileId();
@@ -130,6 +163,21 @@ class BxInvGridInvites extends BxInvGrid
     
     protected function _getCellJoinedAccount($mixedValue, $sKey, $aField, $aRow)
     {
+        if((!$this->_bIsApi || $this->_bAgRows) && !empty($aRow['multi']) && !empty($aRow['joined_account_id']) && bx_acl_is_administrator()) {
+            $sUrl = BxDolPermalinks::getInstance()->permalink($this->_oModule->_oConfig->CNF['URL_INVITES']);
+            $sUrl = bx_absolute_url(bx_append_url_params($sUrl, ['invite_id' => (int)$aRow['id']]));
+            if($this->_bAgRows)
+                return ['type' => 'link', 'data' => ['url' => bx_api_get_relative_url($sUrl), 'text' => _t('_sys_paginate_view_all')]];
+
+            $sLink = $this->_oModule->_oTemplate->parseHtmlByName('account_link.html', [
+                'href' => bx_html_attribute($sUrl),
+                'title' => bx_html_attribute(_t('_bx_invites_grid_invites_column_title_joined_account')),
+                'content' => _t('_sys_paginate_view_all'),
+                'class' => ''
+            ]);
+            return parent::_getCellDefault($sLink, $sKey, $aField, $aRow);
+        }
+
         if(($iAccountId = (int)$aRow['joined_account_id']) != 0 && ($oProfile = BxDolProfile::getInstanceAccountProfile($iAccountId)) !== false) {
             if($this->_bIsApi)
                 return ['type' => 'profile', 'data' => BxDolProfile::getData($oProfile)];

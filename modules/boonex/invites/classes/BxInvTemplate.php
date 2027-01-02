@@ -115,16 +115,24 @@ class BxInvTemplate extends BxBaseModGeneralTemplate
             $aRequestParams = array_merge($aRequestParams, $aParamsAdd);
         }
 
+        $sSummary = '';
+        if($iAccountId && $iProfileId && empty($aParams['context']) && $iProfileId == bx_get_logged_profile_id()) {
+            $aTotals = $this->_oDb->getSenderTotals($iAccountId, $iProfileId);
+            if(!empty($aTotals['issued']))
+                $sSummary = _t('_bx_invites_txt_invite_totals', (int)$aTotals['issued'], (int)$aTotals['joined']);
+        }
+
         if($mInvitesRemain === true)
             $mInvitesRemain = _t('_bx_invites_txt_unlimited');
 
         if($this->_bIsApi) {
             // The apps open each action in a popup: the link, the email form and (when allowed) the code, with the same params as the site's JS.
-            $sName = $this->_oModule->getName();
+            $sName = $this->getModule()->getName();
             $sRequestParams = $aRequestParams ? '&' . http_build_query($aRequestParams) : '';
 
             $aData = [
                 'remain' => $mInvitesRemain,
+                'summary' => $sSummary,
                 'request_url' => $sName . '/get_link/' . $sRequestParams,
                 'form_url' => $sName . '/get_block_form_invite/' . $sRequestParams,
                 'invite_url' => bx_api_get_relative_url(bx_absolute_url($sInviteUrl))
@@ -140,6 +148,7 @@ class BxInvTemplate extends BxBaseModGeneralTemplate
             'style_prefix' => $this->_oConfig->getPrefix('style'),
             'js_object' => $sJsObject,
             'text' => _t('_bx_invites_txt_invite_block_text', $mInvitesRemain),
+            'bx_if:summary' => ['condition' => $sSummary !== '', 'content' => ['summary' => bx_html_attribute($sSummary)]],
             'url' => bx_absolute_url($sInviteUrl),
             'bx_if:show_by_code' => [
                 'condition' => !empty($aTmplVarsShowByCode),

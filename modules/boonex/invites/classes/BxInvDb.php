@@ -14,6 +14,7 @@ class BxInvDb extends BxDolModuleDb
     protected $_oConfig;
 
     protected $_sTableInvites;
+    protected $_sTableJoins;
     protected $_sTableRequests;
 
     /*
@@ -26,6 +27,7 @@ class BxInvDb extends BxDolModuleDb
         $this->_oConfig = $oConfig;
         $CNF = $oConfig->CNF;
         $this->_sTableInvites = $CNF['TABLE_INVITES'];
+        $this->_sTableJoins = $CNF['TABLE_JOINS'];
         $this->_sTableRequests = $CNF['TABLE_REQUESTS'];
     }
 
@@ -67,16 +69,6 @@ class BxInvDb extends BxDolModuleDb
                 $sWhereClause = "AND joined_account_id IS NOT NULL AND `{$this->_sTableInvites}`.`request_id`=:request_id ";
                 $sLimitClause = "LIMIT 1";
                 break;
-            case 'profile_id_by_joined_account_id':
-                $aMethod['name'] = 'getOne';
-                $aMethod['params'][1] = array(
-                    'joined_account_id' => $aParams['value']
-                );
-
-                $sSelectClause = "MAX(`{$this->_sTableInvites}`.`profile_id`)";
-                $sWhereClause = "AND `{$this->_sTableInvites}`.`joined_account_id`=:joined_account_id ";
-                $sLimitClause = "LIMIT 1";
-                break;  
             case 'date_joined_by_request':
                 $aMethod['name'] = 'getOne';
                 $aMethod['params'][1] = array(
@@ -118,16 +110,6 @@ class BxInvDb extends BxDolModuleDb
                 $sLimitClause = "LIMIT 1";
                 break;
             
-            case 'by_joined_account_id':
-                $aMethod['name'] = 'getRow';
-                $aMethod['params'][1] = [
-                    'account_id' => $aParams['account_id']
-                ];
-
-                $sWhereClause = "AND `{$this->_sTableInvites}`.`joined_account_id`=:account_id ";
-                $sLimitClause = "LIMIT 1";
-                break;
-
             case 'all':
                 $aMethod['params'][1] = [
                     'request_id' => $aParams['value']
@@ -144,12 +126,24 @@ class BxInvDb extends BxDolModuleDb
                 $sWhereClause = "AND `{$this->_sTableInvites}`.`profile_id`=:profile_id ";
                 break;
 
+            case 'profile_id_by_joined_account_id':
+            case 'by_joined_account_id':
             case 'all_by_joined_account_id':
-                $aMethod['params'][1] = [
-                    'account_id' => $aParams['account_id']
-                ];
-
-                $sWhereClause = "AND `{$this->_sTableInvites}`.`joined_account_id`=:account_id ";
+                $sJoinClause = "INNER JOIN `{$this->_sTableJoins}` AS `j` ON `j`.`invite_id`=`{$this->_sTableInvites}`.`id`";
+                $sWhereClause = "AND `j`.`account_id`=:account_id";
+                if($aParams['type'] == 'profile_id_by_joined_account_id') {
+                    $aMethod['name'] = 'getOne';
+                    $sSelectClause = "MAX(`{$this->_sTableInvites}`.`profile_id`)";
+                    $aMethod['params'][1] = ['account_id' => $aParams['value']];
+                }
+                else {
+                    $aMethod['params'][1] = ['account_id' => $aParams['account_id']];
+                    $sSelectClause .= ", `j`.`account_id` AS `joined_account_id`, `j`.`date_joined`";
+                    if($aParams['type'] == 'by_joined_account_id') {
+                        $aMethod['name'] = 'getRow';
+                        $sLimitClause = "LIMIT 1";
+                    }
+                }
                 break;
         }
 
@@ -169,16 +163,54 @@ class BxInvDb extends BxDolModuleDb
 
     public function deleteInvites($aParams)
     {
-        $sSql = "DELETE FROM `{$this->_sTableInvites}` WHERE " . $this->arrayToSQL($aParams, " AND ");
-        return $this->query($sSql);
+        if(empty($aParams))
+            return false;
+
+        $aWhere = [];
+        foreach($aParams as $sField => $mixedValue)
+            $aWhere[] = 'i.' . $this->arrayToSQL([$sField => $mixedValue]);
+        return $this->query("DELETE i, j FROM `{$this->_sTableInvites}` AS i
+            LEFT JOIN `{$this->_sTableJoins}` AS j ON j.`invite_id` = i.`id`
+            WHERE " . implode(' AND ', $aWhere));
     }
-    
+
     public function deleteInvitesByAccount($aParams)
     {
-        $sSql = "DELETE FROM `{$this->_sTableInvites}` WHERE " . $this->arrayToSQL($aParams, " AND ");
-        return $this->query($sSql);
+        return $this->deleteInvites($aParams);
     }
-    
+
+    public function detachAccount($iAccountId)
+    {
+        $this->query("DELETE FROM `{$this->_sTableJoins}` WHERE `account_id`=:account", ['account' => $iAccountId]);
+    }
+
+    // The management grid and existing request filters read the most recent join.
+    public function refreshLastJoin($iInviteId, $iDeletedAccountId)
+    {
+        $this->query("UPDATE `{$this->_sTableInvites}` AS i
+            LEFT JOIN `{$this->_sTableJoins}` AS j ON j.`invite_id`=i.`id` AND j.`account_id`=(
+                SELECT `account_id` FROM `{$this->_sTableJoins}` WHERE `invite_id`=:invite
+                ORDER BY `date_joined` DESC, `account_id` DESC LIMIT 1)
+            SET i.`joined_account_id`=j.`account_id`, i.`date_joined`=j.`date_joined`
+            WHERE i.`id`=:id AND i.`joined_account_id`=:account",
+            ['invite' => $iInviteId, 'id' => $iInviteId, 'account' => $iDeletedAccountId]);
+    }
+
+    public function getJoinHistory($iInviteId, $iStart, $iLimit)
+    {
+        $sLimit = $this->prepareAsString(' LIMIT ?, ?', (int)$iStart, (int)$iLimit);
+        return $this->getAll("SELECT j.`account_id`, j.`date_joined`, a.`name`
+            FROM `{$this->_sTableJoins}` AS j INNER JOIN `sys_accounts` AS a ON a.`id`=j.`account_id`
+            WHERE j.`invite_id`=:invite ORDER BY j.`date_joined` DESC, j.`account_id` DESC" . $sLimit, ['invite' => $iInviteId]);
+    }
+
+    public function getSenderTotals($iAccountId, $iProfileId)
+    {
+        return $this->getRow("SELECT COUNT(DISTINCT i.`id`) AS `issued`, COUNT(DISTINCT j.`account_id`) AS `joined`
+            FROM `{$this->_sTableInvites}` AS i LEFT JOIN `{$this->_sTableJoins}` AS j ON j.`invite_id`=i.`id`
+            WHERE i.`account_id`=:account AND i.`profile_id`=:profile", ['account' => $iAccountId, 'profile' => $iProfileId]);
+    }
+
     public function attachInviteToRequest($iReqestId, $iInviteId)
     {
         $aBindings = array(
@@ -191,11 +223,25 @@ class BxInvDb extends BxDolModuleDb
      
     public function attachAccountIdToInvite($iAccountId, $sKey)
     {
-        $this->query("UPDATE `{$this->_sTableInvites}` SET `joined_account_id`=:joined_account_id, `date_joined`=:date_joined WHERE `key`=:keyvalue", [
-            'joined_account_id' => $iAccountId,
-            'keyvalue' => $sKey,
-            'date_joined' => time(),
-        ]);
+        if((int)$iAccountId <= 0 || !is_string($sKey) || trim($sKey) === '')
+            return;
+
+        $aInvite = $this->getInvites(['type' => 'by_key', 'key' => $sKey]);
+        if(!$aInvite)
+            return;
+
+        $aBindings = ['account' => (int)$iAccountId, 'date' => time(), 'id' => $aInvite['id']];
+        // Claim single-use links once. A replay must not transfer a link to a new account.
+        if(!$aInvite['multi'] && !$this->query("UPDATE `{$this->_sTableInvites}` SET `joined_account_id`=:account,
+            `date_joined`=:date WHERE `id`=:id AND `joined_account_id` IS NULL", $aBindings))
+            return;
+
+        if(!$this->query("INSERT IGNORE INTO `{$this->_sTableJoins}` (`invite_id`, `account_id`, `date_joined`)
+            SELECT `id`, :account, :date FROM `{$this->_sTableInvites}` WHERE `id`=:id", $aBindings))
+            return;
+
+        if($aInvite['multi'])
+            $this->query("UPDATE `{$this->_sTableInvites}` SET `joined_account_id`=:account, `date_joined`=:date WHERE `id`=:id", $aBindings);
 
         $this->updateRequestStatusByInviteCode(3, $sKey);
     }
@@ -266,28 +312,20 @@ class BxInvDb extends BxDolModuleDb
             'datefrom' => $iDateFrom,
             'dateto' => $iDateTo
         );
-        $sQuery = "SELECT DATE(FROM_UNIXTIME(`date`)) AS `period`, YEAR(FROM_UNIXTIME(`date`)) AS `year`, COUNT(*) AS `count` FROM `" . $this->_sTableInvites . "` WHERE `date` >= :datefrom AND `date` <= :dateto " . $this->getAddSqlForCharts($isInvited) . " GROUP BY `period`, `year` ORDER BY `year`, `period` ASC";
-        return $this->getAll($sQuery, $aBindings);
+        $sTable = $isInvited ? $this->_sTableJoins : $this->_sTableInvites;
+        $sDate = $isInvited ? 'date_joined' : 'date';
+        return $this->getAll("SELECT DATE(FROM_UNIXTIME(`$sDate`)) AS `period`, YEAR(FROM_UNIXTIME(`$sDate`)) AS `year`,
+            COUNT(*) AS `count` FROM `$sTable` WHERE `$sDate` >= :datefrom AND `$sDate` <= :dateto
+            GROUP BY `period`, `year` ORDER BY `year`, `period` ASC", $aBindings);
     }
-    
+
     public function getInitValueForCharts($iDateFrom, $isInvited = false)
     {
-        $aBindings = array(
-            'datefrom' => $iDateFrom
-        );
-        $sQuery = "SELECT COUNT(*) AS `count` FROM " . $this->_sTableInvites . " WHERE `date` < :datefrom " . $this->getAddSqlForCharts($isInvited);
-        return $this->getOne($sQuery, $aBindings);
+        $sTable = $isInvited ? $this->_sTableJoins : $this->_sTableInvites;
+        $sDate = $isInvited ? 'date_joined' : 'date';
+        return $this->getOne("SELECT COUNT(*) FROM `$sTable` WHERE `$sDate` < :datefrom", ['datefrom' => $iDateFrom]);
     }
-    
-    private function getAddSqlForCharts($isInvited)
-    {
-        $sSqlAdd = "";
-        if ($isInvited){
-            $sSqlAdd = " AND `joined_account_id` IS NOT NULL ";
-        }
-        return $sSqlAdd;
-    }
-    
+
     private function updateRequestStatusByRequestId($iStatus, $iReqestId)
     {
         $aBindings = array(

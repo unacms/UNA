@@ -174,6 +174,7 @@
     <string name="_bx_invites_txt_code_popup_title"><![CDATA[Invitation code]]></string>
     <string name="_bx_invites_txt_link_popup_title"><![CDATA[Invitation link]]></string>
     <string name="_bx_invites_txt_invite_block_text"><![CDATA[You can invite your friends to join. You have <b>{0}</b> invites to share.]]></string>
+    <string name="_bx_invites_txt_invite_totals"><![CDATA[Invitations created ({0}) · Accounts joined ({1})]]></string>
     <string name="_bx_invites_txt_request_block_text"><![CDATA[Registration is by invitation only.]]></string>
     <string name="_bx_invites_txt_unlimited"><![CDATA[unlimited]]></string>
 

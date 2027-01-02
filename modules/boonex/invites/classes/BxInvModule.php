@@ -859,6 +859,9 @@ class BxInvModule extends BxDolModule
                 bx_api_get_block('grid', $oGrid->getCodeAPI())
             ];
 
+        if($sType == 'invites' && ($iInviteId = (int)bx_get('invite_id')) > 0 && $oGrid instanceof BxInvGridInvites)
+            return ['content' => $oGrid->getJoinHistory($iInviteId)];
+
         $this->_oTemplate->addCss(['main.css']);
         $this->_oTemplate->addJs(['jquery.form.min.js', 'main.js']);
         $this->_oTemplate->addJsTranslation(['_sys_grid_search']);
