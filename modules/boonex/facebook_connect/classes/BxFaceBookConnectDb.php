@@ -86,6 +86,15 @@ class BxFaceBookConnectDb extends BxBaseModConnectDb
         return $this -> query($sQuery);
     }
 
+    /** Only link a new account. Never replace a link made while the visitor was registering. */
+    public function linkNewAccount(int $iProfileId, string $sUid): bool
+    {
+        return 1 === (int)$this->query("INSERT INTO `{$this->sTablePrefix}accounts` (`id_profile`, `fb_profile`)
+            SELECT :profile, :uid FROM DUAL WHERE NOT EXISTS
+            (SELECT 1 FROM `{$this->sTablePrefix}accounts` WHERE `fb_profile` = :remote OR `id_profile` = :local)",
+            ['profile' => $iProfileId, 'uid' => $sUid, 'remote' => $sUid, 'local' => $iProfileId]);
+    }
+
     /**
      * Delete Fb's uid
      *

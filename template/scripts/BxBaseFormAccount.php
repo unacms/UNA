@@ -88,6 +88,11 @@ class BxFormAccountCheckerHelper extends BxDolFormCheckerHelper
         return BxDolAccountQuery::getInstance()->getIdByPhone($s) ? _t('_sys_form_account_input_phone_uniq_error_loggedin') : true;
     }
 
+    public function checkOptionalEmailUniq($s)
+    {
+        return trim((string)$s) === '' ? true : $this->checkEmailUniq($s);
+    }
+
     /**
      * Check if email is uniq.
      */
@@ -127,6 +132,7 @@ class BxBaseFormAccount extends BxTemplFormView
     static $FIELD_PHONE = 'phone';
 
     protected $_bSetPendingApproval = false;
+    protected string $_sVerifiedSignupPhone = '';
 
     protected $_sGhostTemplate = 'account_form_ghost_template.html';
 
@@ -232,15 +238,43 @@ class BxBaseFormAccount extends BxTemplFormView
         parent::initChecker($aValues, $aSpecificValues);
     }
 
+    /** Only a provider that has verified this number may opt into a phone-only registration. */
+    public function setVerifiedSignupPhone(string $sPhone): void
+    {
+        if (($this->aParams['display'] ?? '') !== 'sys_account_create' || !isset($this->aInputs[self::$FIELD_PHONE])
+            || !empty($this->aInputs[self::$FIELD_EMAIL]['required']) || !preg_match('/^\+[1-9][0-9]{6,14}$/D', $sPhone)
+            || !in_array(getParam('sys_account_confirmation_type'), [BX_ACCOUNT_CONFIRMATION_PHONE, BX_ACCOUNT_CONFIRMATION_EMAIL_OR_PHONE], true))
+            return;
+
+        $this->_sVerifiedSignupPhone = $sPhone;
+        if (($this->aInputs[self::$FIELD_EMAIL]['checker']['func'] ?? '') === 'EmailUniq')
+            $this->aInputs[self::$FIELD_EMAIL]['checker']['func'] = 'OptionalEmailUniq';
+    }
+
     public function insert ($aValsToAdd = array(), $isIgnore = false)
     {
         $iNow = time();
+        $sEmail = mb_strtolower(trim((string)($aValsToAdd[self::$FIELD_EMAIL] ?? $this->getCleanValue(self::$FIELD_EMAIL))));
+        $sPhone = trim((string)($aValsToAdd[self::$FIELD_PHONE] ?? $this->getCleanValue(self::$FIELD_PHONE)));
 
-    	$sEmail = isset($aValsToAdd[self::$FIELD_EMAIL]) ? $aValsToAdd[self::$FIELD_EMAIL] : $this->getCleanValue(self::$FIELD_EMAIL);
-    	$sEmail = trim(strtolower($sEmail));
+        if ($this->_sVerifiedSignupPhone === '' && $sEmail === '')
+            return false;
 
-        $sPhone = isset($aValsToAdd[self::$FIELD_PHONE]) ? $aValsToAdd[self::$FIELD_PHONE] : $this->getCleanValue(self::$FIELD_PHONE);
-    	$sPhone = trim(strtolower($sPhone));
+        if ($this->_sVerifiedSignupPhone !== '') {
+            if ($this->_sVerifiedSignupPhone !== $sPhone || BxDolAccountQuery::getInstance()->getIdByPhone($sPhone))
+                return false;
+
+            // A hidden field must not accept an extra POST value.
+            if (!isset($this->aInputs[self::$FIELD_EMAIL]))
+                $sEmail = '';
+            if ($sEmail === '') {
+                if (!empty($this->aInputs[self::$FIELD_EMAIL]['required'])
+                    || !in_array(getParam('sys_account_confirmation_type'), [BX_ACCOUNT_CONFIRMATION_PHONE, BX_ACCOUNT_CONFIRMATION_EMAIL_OR_PHONE], true))
+                    return false;
+
+                $sEmail = null;
+            }
+        }
 
         $sPwd = isset($aValsToAdd[self::$FIELD_PASSWORD]) ? $aValsToAdd[self::$FIELD_PASSWORD] : $this->getCleanValue(self::$FIELD_PASSWORD);
         $sSalt = genRndSalt();

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_facebook_join_contact"><![CDATA[Email or phone number]]></string_add>
+    <string_add name="_bx_facebook_join_phone_info"><![CDATA[Enter a phone number with its country code, starting with +.]]></string_add>
+    <string_add name="_bx_facebook_join_send"><![CDATA[Send code]]></string_add>
+    <string_add name="_bx_facebook_join_enter"><![CDATA[Enter the code we sent you to continue.]]></string_add>
+    <string_add name="_bx_facebook_join_invalid"><![CDATA[The code is incorrect or has expired.]]></string_add>
+    <string_add name="_bx_facebook_join_failed"><![CDATA[We could not send a code. Check your details and try again later.]]></string_add>
+    <string_add name="_bx_facebook_join_subject"><![CDATA[Your verification code for Facebook sign-up]]></string_add>
+    <string_add name="_bx_facebook_join_message"><![CDATA[Your verification code is {0}. Only use it to create your own account.]]></string_add>
+</resources>

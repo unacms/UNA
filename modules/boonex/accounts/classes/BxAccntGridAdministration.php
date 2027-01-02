@@ -99,7 +99,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
         if(!empty($this->_sFilter2Value))
         	$this->_aOptions['source'] .= $this->_oModule->_oDb->prepareAsString(" AND `ta`.`role` & " . BX_DOL_ROLE_ADMIN ." = " . BX_DOL_ROLE_ADMIN);
 
-        $this->_aOptions['source'] .= " AND `ta`.`email` <> '' ";
+        $this->_aOptions['source'] .= " AND (`ta`.`email` IS NULL OR `ta`.`email` <> '') ";
         
         return parent::_getDataSqlInner($sFilter, $sOrderField, $sOrderDir, $iStart, $iPerPage);
     }
@@ -158,7 +158,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
 
         if($oForm->isSubmittedAndValid()) {
             $sEmail = $oForm->getCleanValue('email');
-            if(strcmp($aAccount['email'], $sEmail) !== 0 && $this->_oAccountDb->getIdByEmail($sEmail))
+            if(strcmp((string)$aAccount['email'], $sEmail) !== 0 && $this->_oAccountDb->getIdByEmail($sEmail))
                 return echoJson(array('msg' => _t('_sys_form_account_input_email_uniq_error_loggedin')));
 
             if($oForm->update($aAccount['id'])) {
@@ -828,7 +828,7 @@ class BxAccntGridAdministration extends BxBaseModProfileGridAdministration
             $aAccountFields = array_intersect_key($aAccount, $aFieldsFlip);
             foreach($aAccountFields as $sAccountField => $sAccountValue) {
                 xmlwriter_start_element($oXML, $sAccountField);
-                xmlwriter_write_cdata($oXML, $sAccountValue);
+                xmlwriter_write_cdata($oXML, (string)$sAccountValue);
                 xmlwriter_end_element($oXML);
             }
             xmlwriter_end_element($oXML);

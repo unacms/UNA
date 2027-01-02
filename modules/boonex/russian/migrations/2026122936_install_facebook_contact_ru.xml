@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Facebook">
+    <string_add name="_bx_facebook_join_contact"><![CDATA[Электронная почта или номер телефона]]></string_add>
+    <string_add name="_bx_facebook_join_phone_info"><![CDATA[Введите номер телефона с кодом страны, начиная с +.]]></string_add>
+    <string_add name="_bx_facebook_join_send"><![CDATA[Отправить код]]></string_add>
+    <string_add name="_bx_facebook_join_enter"><![CDATA[Чтобы продолжить, введите код, который мы вам отправили.]]></string_add>
+    <string_add name="_bx_facebook_join_invalid"><![CDATA[Код неверен или срок его действия истёк.]]></string_add>
+    <string_add name="_bx_facebook_join_failed"><![CDATA[Не удалось отправить код. Проверьте данные и попробуйте позже.]]></string_add>
+    <string_add name="_bx_facebook_join_subject"><![CDATA[Код подтверждения для регистрации через Facebook]]></string_add>
+    <string_add name="_bx_facebook_join_message"><![CDATA[Ваш код подтверждения — {0}. Используйте его только для создания собственной учётной записи.]]></string_add>
+</resources>

@@ -21,4 +21,12 @@
 <p class="bx-email-text" style="margin:0 auto 16px auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Временный пароль - <b>{password}</b></p>
 <p class="bx-email-text" style="margin:0 auto 0 auto; max-width:480px; font:400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing:-0.048px; color:#43454b; text-align:center; word-break:break-word;">Его нужно изменить, после первого захода на сайт.</p>
 {email_footer}]]></string>
+    <string name="_bx_facebook_join_contact"><![CDATA[Электронная почта или номер телефона]]></string>
+    <string name="_bx_facebook_join_phone_info"><![CDATA[Введите номер телефона с кодом страны, начиная с +.]]></string>
+    <string name="_bx_facebook_join_send"><![CDATA[Отправить код]]></string>
+    <string name="_bx_facebook_join_enter"><![CDATA[Чтобы продолжить, введите код, который мы вам отправили.]]></string>
+    <string name="_bx_facebook_join_invalid"><![CDATA[Код неверен или срок его действия истёк.]]></string>
+    <string name="_bx_facebook_join_failed"><![CDATA[Не удалось отправить код. Проверьте данные и попробуйте позже.]]></string>
+    <string name="_bx_facebook_join_subject"><![CDATA[Код подтверждения для регистрации через Facebook]]></string>
+    <string name="_bx_facebook_join_message"><![CDATA[Ваш код подтверждения — {0}. Используйте его только для создания собственной учётной записи.]]></string>
 </resources>

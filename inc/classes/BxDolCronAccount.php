@@ -145,8 +145,13 @@ class BxDolCronAccount extends BxDolCron
                         'content_title' => $sTitle
                     )
                 ),
-                'email' => htmlspecialchars($aAccount['email']),
-                'email_attr' => bx_html_attribute($aAccount['email'])
+                'bx_if:show_email' => [
+                    'condition' => !empty($aAccount['email']),
+                    'content' => [
+                        'email' => htmlspecialchars((string)$aAccount['email']),
+                        'email_attr' => bx_html_attribute((string)$aAccount['email'])
+                    ]
+                ]
             );
 
             $iAccounts += 1;
