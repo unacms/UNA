@@ -286,7 +286,6 @@ class BxBaseScore extends BxDolScore
 
         $iObjectId = $this->getId();
         $iAuthorId = $this->_getAuthorId();
-        $iAuthorIp = $this->_getAuthorIp();
         $isAllowedVote = $this->isAllowedVote();
         $isAllowedVoteView = $this->isAllowedVoteView();
         $isAllowedVoteViewVoters = $this->isAllowedVoteViewVoters();
@@ -295,8 +294,8 @@ class BxBaseScore extends BxDolScore
         $bCount = $this->_isCount($aScore);
         $bCounter = $this->_isShowCounter($aParams, $isAllowedVote, $isAllowedVoteView, $bCount);
 
-        $aParams['is_voted'] = $this->isPerformed($iObjectId, $iAuthorId, $iAuthorIp) ? true : false;
-        $aParams['track'] = $aParams['is_voted'] ? $this->_getTrack($iObjectId, $iAuthorId) : [];
+        $aParams['track'] = $this->_oQuery->getCurrentTrack($iObjectId, $iAuthorId, $this->_getAuthorIp());
+        $aParams['is_voted'] = !empty($aParams['track']);
         $sVotedType = $aParams['is_voted'] && !empty($aParams['track']['type']) ? (string)$aParams['track']['type'] : '';
 
         //--- Do Vote
@@ -408,8 +407,8 @@ class BxBaseScore extends BxDolScore
         $bCount = $this->_isCount();
         $isAllowedVote = $this->isAllowedVote();
         $isAllowedVoteView = $this->isAllowedVoteView();
-        $aParams['is_voted'] = $this->isPerformed($iObjectId, $iAuthorId);
-        $aParams['track'] = $aParams['is_voted'] ? $this->_getTrack($iObjectId, $iAuthorId) : [];
+        $aParams['track'] = $this->_oQuery->getCurrentTrack($iObjectId, $iAuthorId, $this->_getAuthorIp());
+        $aParams['is_voted'] = !empty($aParams['track']);
 
         //--- Do Vote
         $bDoVote = $this->_isShowDoVote($aParams, $isAllowedVote, $bCount);

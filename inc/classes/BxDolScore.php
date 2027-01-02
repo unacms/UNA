@@ -149,9 +149,8 @@ class BxDolScore extends BxDolObjectVote
 
     public function isPerformed($iObjectId, $iAuthorId, $iAuthorIp = 0)
     {
-        return parent::isPerformed($iObjectId, $iAuthorId) && !$this->_oQuery->isPostTimeoutEnded($iObjectId, $iAuthorId, $iAuthorIp);        
+        return !$this->_oQuery->isPostTimeoutEnded($iObjectId, $iAuthorId, $iAuthorIp ?: $this->_getAuthorIp());
     }
-
 
     /**
      * Interface functions for outer usage
@@ -223,40 +222,91 @@ class BxDolScore extends BxDolObjectVote
 
     public function vote($aVoteData = [], $aRequestParamsData = [])
     {
+        $sType = $aVoteData['type'] ?? '';
+        if(!in_array($sType, [BX_DOL_SCORE_DO_UP, BX_DOL_SCORE_DO_DOWN], true))
+            return ['code' => BX_DOL_OBJECT_ERR_CANNOT_PERFORM];
+
+        if(!$this->isAllowedVote())
+            return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => $this->msgErrAllowedVote()];
+
+        $iObjectId = $this->getId();
+        $iAuthorId = $this->_getAuthorId();
+        $iAuthorIp = $this->_getAuthorIp();
+        $bUndo = $this->isUndo();
+        $aTrack = $this->_oQuery->getCurrentTrack($iObjectId, $iAuthorId, $iAuthorIp);
+        $bExisting = !empty($aTrack);
+        if($bExisting && !$bUndo)
+            return ['code' => BX_DOL_OBJECT_ERR_DUPLICATE, 'message' => _t('_sys_score_err_duplicate_vote')];
+
         if(!$this->isAllowedVote(true))
             return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => $this->msgErrAllowedVote()];
 
-        $sType = $aVoteData['type'];
-        $iObjectId = $this->getId();
         $iObjectAuthorId = $this->getObjectAuthorId($iObjectId);
-        $iAuthorId = $this->_getAuthorId();
-        $iAuthorIp = $this->_getAuthorIp();
-
-        $bUndo = $this->isUndo();
-        $bVoted = $this->isPerformed($iObjectId, $iAuthorId, $iAuthorIp);
-        $bPerformUndo = $bVoted && $bUndo;
-
-        if(!$bPerformUndo && !$this->isAllowedVote())
-            return ['code' => BX_DOL_OBJECT_ERR_ACCESS_DENIED, 'message' => $this->msgErrAllowedVote()];
-
-        if($bVoted && !$bUndo)
-            return ['code' => BX_DOL_OBJECT_ERR_DUPLICATE, 'message' => _t('_sys_score_err_duplicate_vote')];
-
-        if($bPerformUndo) {
-            $aTrack = $this->_getTrack($iObjectId, $iAuthorId);
-            if(!empty($aTrack) && is_array($aTrack))
-                $aVoteData = array_intersect_key($aTrack, $aVoteData);
-        }
-
-        $iId = $this->_putVoteData($iObjectId, $iAuthorId, $iAuthorIp, $aVoteData, $bPerformUndo);
+        $aVoteData['previous'] = $aTrack;
+        $iId = $this->_putVoteData($iObjectId, $iAuthorId, $iAuthorIp, $aVoteData, $bExisting);
         if($iId === false)
             return ['code' => BX_DOL_OBJECT_ERR_CANNOT_PERFORM];
 
-        if(!$bPerformUndo)
-            $this->isAllowedVote(true);
-
         $this->_trigger();
+        $bVoted = !$bExisting || $aTrack['type'] !== $sType;
+        if($bExisting)
+            $this->_notifyVote($aTrack['type'], true, $iId, $iObjectId, $iObjectAuthorId, $iAuthorId);
+        if($bVoted)
+            $this->_notifyVote($sType, false, $iId, $iObjectId, $iObjectAuthorId, $iAuthorId);
 
+        $aRequestParamsData['show_script'] = false;
+
+        $aScore = $this->_getVote($iObjectId, true);
+        $iCup = (int)$aScore['count_up'];
+        $iCdown = (int)$aScore['count_down'];
+
+        $sOtherType = $sType === BX_DOL_SCORE_DO_UP ? BX_DOL_SCORE_DO_DOWN : BX_DOL_SCORE_DO_UP;
+        $aResult = [
+            'code' => 0,
+            'type' => $sType,
+            'vote_type' => $bVoted ? $sType : '',
+            'score' => $aScore['score'],
+            'scoref' => $iCup > 0 || $iCdown > 0 ? $this->_getCounterLabel($aScore['score'], $aRequestParamsData) : '',
+            'cup' => $iCup,
+            'cdown' => $iCdown,
+            'counter' => $this->getCounter($aRequestParamsData),
+            'label_icon' => $this->_getIconDo($sType, $bVoted),
+            'label_title' => _t($this->_getTitleDo($sType)),
+            'voted' => $bVoted,
+            'disabled' => $bVoted && !$bUndo,
+        ];
+
+        $aResult['api'] = [
+            'ts' => microtime(true),
+            'performer_id' => $iAuthorId,
+            'is_voted' => $aResult['voted'], //TODO: Remove after 14.0.0-RC3 is released.
+            'is_disabled' => $aResult['disabled'], //TODO: Remove after 14.0.0-RC3 is released.
+            $sType => [
+                'is_voted' => $aResult['voted'],
+                'is_disabled' => $aResult['disabled'],
+                'icon' => $aResult['label_icon'],
+                'title' => $aResult['label_title'],
+            ],
+            $sOtherType => [
+                'is_voted' => false,
+                'is_disabled' => $aResult['disabled'],
+                'icon' => $this->_getIconDo($sOtherType, false),
+                'title' => _t($this->_getTitleDo($sOtherType)),
+            ],
+            'counter' => $this->getVote()
+        ];
+
+        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
+            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'voted', json_encode($this->_returnVoteDataForSocket($aResult)));
+
+        return $aResult;
+    }
+
+    /**
+     * Internal functions
+     */
+    protected function _notifyVote($sType, $bPerformUndo, $iId, $iObjectId, $iObjectAuthorId, $iAuthorId)
+    {
         $sTypeUc = ucfirst($sType);
         $aAlertExtras = [
             'object_author_id' => $iObjectAuthorId,
@@ -334,59 +384,8 @@ class BxDolScore extends BxDolObjectVote
             'object_system' => $this->_sSystem, 
             'object_id' => $iObjectId
         ], $aAlertExtras));
-
-        $aRequestParamsData['show_script'] = false;
-
-        $bVoted = !$bVoted;
-        $aScore = $this->_getVote($iObjectId, true);
-        $iCup = (int)$aScore['count_up'];
-        $iCdown = (int)$aScore['count_down'];
-
-        $sOtherType = $sType === BX_DOL_SCORE_DO_UP ? BX_DOL_SCORE_DO_DOWN : BX_DOL_SCORE_DO_UP;
-        $aResult = [
-            'code' => 0,
-            'type' => $sType,
-            'vote_type' => $bVoted ? $sType : '',
-            'score' => $aScore['score'],
-            'scoref' => $iCup > 0 || $iCdown > 0 ? $this->_getCounterLabel($aScore['score'], $aRequestParamsData) : '',
-            'cup' => $iCup,
-            'cdown' => $iCdown,
-            'counter' => $this->getCounter($aRequestParamsData),
-            'label_icon' => $this->_getIconDo($sType, $bVoted),
-            'label_title' => _t($this->_getTitleDo($sType)),
-            'voted' => $bVoted,
-            'disabled' => $bVoted && !$bUndo,
-        ];
-
-        $aResult['api'] = [
-            'ts' => microtime(true),
-            'performer_id' => $iAuthorId,
-            'is_voted' => $aResult['voted'], //TODO: Remove after 14.0.0-RC3 is released.
-            'is_disabled' => $aResult['disabled'], //TODO: Remove after 14.0.0-RC3 is released.
-            $sType => [
-                'is_voted' => $aResult['voted'],
-                'is_disabled' => $aResult['disabled'],
-                'icon' => $aResult['label_icon'],
-                'title' => $aResult['label_title'],
-            ],
-            $sOtherType => [
-                'is_voted' => false,
-                'is_disabled' => $aResult['disabled'],
-                'icon' => $this->_getIconDo($sOtherType, false),
-                'title' => _t($this->_getTitleDo($sOtherType)),
-            ],
-            'counter' => $this->getVote()
-        ];
-
-        if(($oSockets = BxDolSockets::getInstance()) && $oSockets->isEnabled())
-            $oSockets->sendEvent($this->getSocketName(), $iObjectId, 'voted', json_encode($this->_returnVoteDataForSocket($aResult)));
-
-        return $aResult;
     }
 
-    /**
-     * Internal functions
-     */
     protected function _isAllowedVoteByObject($aObject)
     {
         return bx_srv($this->_aSystem['module'], 'check_allowed_view_for_profile', [$aObject]) === CHECK_ACTION_RESULT_ALLOWED;

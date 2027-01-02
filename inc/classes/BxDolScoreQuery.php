@@ -60,27 +60,29 @@ class BxDolScoreQuery extends BxDolObjectQuery
 
     public function isPostTimeoutEnded($iObjectId, $iAuthorId, $sAuthorIp)
     {
-        if($this->_iPostTimeout == 0)
-            return true;
+        return empty($this->getCurrentTrack($iObjectId, $iAuthorId, $sAuthorIp));
+    }
 
-        $aBindings = array(
-            'object_id' => $iObjectId,
-            'date' => time() - $this->_iPostTimeout
-        );
-        $sWhereClause = " AND `object_id` = :object_id AND `date` > :date";
+    // Older votes still contribute to the score but cannot be changed.
+    public function getCurrentTrack($iObjectId, $iAuthorId, $sAuthorIp)
+    {
+        if(!$this->_iPostTimeout)
+            return [];
 
-        if(!empty($iAuthorId)) {
-            $aBindings['author_id'] = $iAuthorId;
-
-            $sWhereClause .= " AND `author_id` = :author_id";
+        $aBindings = [
+            'object' => $iObjectId,
+            'author' => $iAuthorId,
+            'since' => time() - $this->_iPostTimeout
+        ];
+        $sGuest = '';
+        if(!$iAuthorId) {
+            $sGuest = " AND `author_nip` = :ip";
+            $aBindings['ip'] = bx_get_ip_hash($sAuthorIp);
         }
-        else {
-            $aBindings['author_nip'] = bx_get_ip_hash($sAuthorIp);
 
-            $sWhereClause .= " AND `author_nip` = :author_nip";
-        }
-
-        return (int)$this->getOne("SELECT `object_id` FROM `" . $this->_sTableTrack . "` WHERE 1" . $sWhereClause, $aBindings) == 0;
+        return $this->getRow("SELECT * FROM `{$this->_sTableTrack}`
+            WHERE `object_id` = :object AND `author_id` = :author AND `date` > :since" . $sGuest . "
+            ORDER BY `date` DESC, `id` DESC LIMIT 1", $aBindings);
     }
 
     public function getVote($iObjectId)
@@ -105,22 +107,19 @@ class BxDolScoreQuery extends BxDolObjectQuery
 
     public function putVote($iObjectId, $iAuthorId, $sAuthorIp, $aData, $bUndo = false)
     {
-        $bExists = (int)$this->getOne("SELECT `object_id` FROM `{$this->_sTable}` WHERE `object_id` = :object_id LIMIT 1", ['object_id' => $iObjectId]) != 0;
-        if(!$bExists && $bUndo)
+        $sType = $aData['type'] ?? '';
+        if(!in_array($sType, [BX_DOL_SCORE_DO_UP, BX_DOL_SCORE_DO_DOWN], true))
             return false;
 
-        $sType = $aData['type'];
+        if($bUndo) {
+            $aTrack = $aData['previous'] ?? $this->getCurrentTrack($iObjectId, $iAuthorId, $sAuthorIp);
+            return $this->_changeVote($iObjectId, $iAuthorId, $sAuthorIp, $aTrack, $sType);
+        }
 
-        if(!$bExists)
-            $sQuery = $this->prepare("INSERT INTO {$this->_sTable} SET `object_id` = ?, `count_" . $sType . "` = '1'", $iObjectId);
-        else
-            $sQuery = $this->prepare("UPDATE `{$this->_sTable}` SET `count_" . $sType . "` = `count_" . $sType . "` " . ($bUndo ? "-" : "+") . " 1 WHERE `object_id` = ?", $iObjectId);
-
-        if((int)$this->query($sQuery) == 0)
+        $sQuery = "INSERT INTO `{$this->_sTable}` SET `object_id` = :object, `count_{$sType}` = 1
+            ON DUPLICATE KEY UPDATE `count_{$sType}` = `count_{$sType}` + 1";
+        if(!(int)$this->query($sQuery, ['object' => $iObjectId]))
             return false;
-
-        if($bUndo)
-            return $this->_deleteTrack($iObjectId, $iAuthorId);
 
         if((int)$this->query("INSERT INTO `{$this->_sTableTrack}` SET " . $this->arrayToSQL([
             'object_id' => $iObjectId, 
@@ -151,17 +150,40 @@ class BxDolScoreQuery extends BxDolObjectQuery
         return $aResult;
     }
 
-    protected function _deleteTrack($iObjectId, $iAuthorId)
+    protected function _changeVote($iObjectId, $iAuthorId, $sAuthorIp, $aTrack, $sType)
     {
-        $iId = (int)$this->getOne("SELECT `id` FROM `{$this->_sTableTrack}` WHERE `object_id`=:object_id AND `author_id`=:author_id LIMIT 1", [
-            'object_id' => $iObjectId, 
-            'author_id' => $iAuthorId
-        ]);
+        $sOld = $aTrack['type'] ?? '';
+        if(!in_array($sOld, [BX_DOL_SCORE_DO_UP, BX_DOL_SCORE_DO_DOWN], true))
+            return false;
 
-        if((int)$this->query("DELETE FROM `{$this->_sTableTrack}` WHERE `id`=:id LIMIT 1", ['id' => $iId]) > 0)
-            return $iId;
+        // Guard against a concurrent cancellation or switch. A guest never owns a member's vote.
+        $aBindings = [
+            'id' => $aTrack['id'],
+            'object' => $iObjectId,
+            'author' => $iAuthorId,
+            'old' => $sOld,
+            'since' => time() - $this->_iPostTimeout
+        ];
+        $sJoin = "`{$this->_sTableTrack}` t JOIN `{$this->_sTable}` s ON s.object_id = t.object_id";
+        $sWhere = " WHERE t.id = :id AND t.object_id = :object AND t.author_id = :author
+            AND t.type = :old AND t.date > :since AND s.`count_{$sOld}` > 0";
+        if(!$iAuthorId) {
+            $sWhere .= " AND t.author_nip = :ip";
+            $aBindings['ip'] = bx_get_ip_hash($sAuthorIp);
+        }
 
-        return false;
+        if($sOld !== $sType) {
+            $aBindings['new'] = $sType;
+            $sQuery = "UPDATE " . $sJoin . " SET t.type = :new,
+                s.`count_{$sOld}` = s.`count_{$sOld}` - 1, s.`count_{$sType}` = s.`count_{$sType}` + 1" . $sWhere;
+            return (int)$this->query($sQuery, $aBindings) ? $aTrack['id'] : false;
+        }
+
+        if(!(int)$this->query("DELETE t FROM " . $sJoin . $sWhere, $aBindings))
+            return false;
+
+        $sQuery = "UPDATE `{$this->_sTable}` SET `count_{$sOld}` = `count_{$sOld}` - 1 WHERE `object_id` = :object";
+        return (int)$this->query($sQuery, ['object' => $iObjectId]) ? $aTrack['id'] : false;
     }
 
     protected function _updateTriggerTable($iObjectId, $aEntry)
