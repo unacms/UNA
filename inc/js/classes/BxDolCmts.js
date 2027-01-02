@@ -210,6 +210,7 @@ BxDolCmts.prototype.cmtAfterEditSubmit = function (oCmtForm, oData, onComplete)
             if(iCmtId > 0) {
                 $('#cmt' + iCmtId + ' .cmt-cont-cnt:first').bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
                     $(this).html(oData.content).bxProcessHtml().bx_anim('show', $this._sAnimationEffect, $this._iAnimationSpeed);
+                    $this._cmtsInitGallery($(this));
                 });
             }
         }
@@ -358,6 +359,7 @@ BxDolCmts.prototype.cmtEdit = function(oLink, iCmtId, bHideMenu) {
     if ($(sContentId + ' > form').length) {
         $(sContentId).bx_anim('hide', $this._sAnimationEffect, $this._iAnimationSpeed, function() {
             $(this).html($this._oSavedTexts[iCmtId]).bxProcessHtml().bx_anim('show', $this._sAnimationEffect, $this._iAnimationSpeed);
+            $this._cmtsInitGallery($(this));
         });
 
         return;
@@ -932,12 +934,16 @@ BxDolCmts.prototype._getForm = function (e, oParams, onLoad)
 
 BxDolCmts.prototype._cmtsAppend = function(sIdTo, sContent)
 {
-	$(sIdTo).append($(sContent).hide()).children(':hidden').bxProcessHtml().bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed);
+    const comments = $(sContent).hide();
+    $(sIdTo).append(comments).children(':hidden').bxProcessHtml().bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed);
+    this._cmtsInitGallery(comments);
 };
 
 BxDolCmts.prototype._cmtsPrepend = function(sIdTo, sContent)
 {
-	$(sIdTo).prepend($(sContent).hide()).children(':hidden').bxProcessHtml().bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed);
+    const comments = $(sContent).hide();
+    $(sIdTo).prepend(comments).children(':hidden').bxProcessHtml().bx_anim('show', this._sAnimationEffect, this._iAnimationSpeed);
+    this._cmtsInitGallery(comments);
 };
 
 BxDolCmts.prototype._cmtsReplace = function(oReplace, sContent, onLoad)
@@ -985,13 +991,21 @@ BxDolCmts.prototype._cmtsBlink = function(oParent)
 
 BxDolCmts.prototype._cmtsInitGallery = function(oParent) 
 {
-    // init gallery
-    const lightbox = new PhotoSwipeLightbox({
+    // File downloads also have thumbnails. Only image links supply a lightbox source.
+    const options = {
         gallery: '.pswp-gallery',
-        children: 'a',
+        children: 'a[data-pswp-src]',
         pswpModule: PhotoSwipe,
+    };
+    oParent.find(options.gallery).addBack(options.gallery).each(function () {
+        const gallery = $(this);
+        if (gallery.data('bxCmtsGallery') || !this.querySelector(options.children))
+            return;
+
+        const lightbox = new PhotoSwipeLightbox({ ...options, gallery: this });
+        lightbox.init();
+        gallery.data('bxCmtsGallery', true);
     });
-    lightbox.init();
 }
 
 BxDolCmts.prototype._cmtsInitSeeMore = function(oParent)
