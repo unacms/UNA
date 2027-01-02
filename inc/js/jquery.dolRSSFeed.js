@@ -6,102 +6,159 @@
  * @{
  */
 
-(function($){
-	$.fn.dolRSSFeed = function(oOptions) {
-		var oOptions = oOptions || {};
+(function ($) {
+    const mediaNamespace = 'http://search.yahoo.com/mrss/';
 
-		return this.each( function(){
+    function webUrl(value) {
+        if (!value)
+            return '';
+        try {
+            const url = new URL(value);
+            return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : '';
+        } catch {
+            return '';
+        }
+    }
 
-			var $Cont = $(this);
-			var sRSSObject = $Cont.attr( 'rssobject' );
-			var iRSSID = $Cont.attr( 'rssid' );
-			if((!iRSSID || !sRSSObject) && oOptions.forceUrl == undefined)
-				return false;
+    function feedLink(node) {
+        const links = $(node).children('link');
+        const alternate = links.filter('[rel="alternate"], :not([rel])').first();
+        return webUrl(alternate.attr('href') || alternate.text());
+    }
 
-			var iMaxNum = parseInt( $Cont.attr( 'rssnum' ) || 0 );
-			var iMemID  = parseInt( $Cont.attr( 'member' ) || 0 );
+    // A group can contain several resolutions of one picture or a video and its poster.
+    function preview(entry) {
+        const media = name => Array.from(entry.getElementsByTagNameNS(mediaNamespace, name));
+        const attachments = Array.from(entry.children).filter(node =>
+            node.localName === 'enclosure' || (node.localName === 'link' && node.getAttribute('rel') === 'enclosure')
+        );
+        for (const node of [...attachments, ...media('content'), ...media('thumbnail')]) {
+            const url = webUrl(node.getAttribute('url') || node.getAttribute('href'));
+            const type = node.getAttribute('type') || '';
+            if (!url || (type && !/^image\//i.test(type)))
+                continue;
+            if (type || node.localName === 'thumbnail' || node.getAttribute('medium') === 'image' || /\.(avif|gif|jpe?g|png|webp)([?#]|$)/i.test(url))
+                return url;
+        }
+        return '';
+    }
 
-			var sFeedURL = (oOptions.forceUrl != undefined) ? oOptions.forceUrl : sUrlRoot + 'get_rss_feed.php?object=' + sRSSObject + '&id=' + iRSSID + '&member=' + iMemID;
+    function link(url) {
+        const anchor = $('<a>').attr('href', url);
+        if (!url.startsWith(sUrlRoot))
+            anchor.attr({target: '_blank', rel: 'noopener noreferrer'});
+        return anchor;
+    }
 
-			bx_loading_content($(this), true, true);
+    function image(url, alt) {
+        return $('<img>').attr({alt, loading: 'lazy', referrerpolicy: 'no-referrer', src: url});
+    }
 
-            if ('undefined' === typeof(jQuery.browser))
-                jQuery.browser = {"msie": false};
-            $.getFeed( {
-				url: sFeedURL,
-				error: function(oResponse) {
-					if(typeof oOptions.onError == 'function')
-						oOptions.onError();
-				},
-				success: function(feed) {
-					if (feed == undefined || !feed.items) 
-						return;
+    // Parse external descriptions in an inert template. Only create the elements we display.
+    function description(markup) {
+        const template = document.createElement('template');
+        template.innerHTML = markup;
+        const container = $('<div class="sys-rss-item-desc">');
+        function append(node, parent, depth) {
+            if (depth > 64)
+                return;
+            if (node.nodeType === Node.TEXT_NODE) {
+                parent.append(document.createTextNode(node.data));
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE || node.matches('script,style,iframe,object,svg,math,template'))
+                return;
 
-					if(typeof oOptions.onLoad == 'function')
-						oOptions.onLoad();
+            if (node.localName === 'img') {
+                const src = webUrl(node.getAttribute('src'));
+                if (src)
+                    parent.append(image(src, node.getAttribute('alt') || ''));
+                return;
+            }
+            const href = node.localName === 'a' && webUrl(node.getAttribute('href'));
+            if (href)
+                parent = link(href).appendTo(parent);
+            else if (node.matches('p,br,b,strong,i,em,u,s,code,pre,blockquote,ul,ol,li'))
+                parent = $(document.createElement(node.localName)).appendTo(parent);
+            node.childNodes.forEach(child => append(child, parent, depth + 1));
+        }
+        template.content.childNodes.forEach(node => append(node, container, 0));
+        return container;
+    }
 
-					var sCode =
-						'<div class="sys-rss-feed-wrapper bx-def-bc-margin bx-def-padding-sec-top">';
-					var sTarget, iCount = 0;
-					for( var iItemId = 0; iItemId < feed.items.length; iItemId ++ ) {
-						var item = feed.items[iItemId];
-						var sDate = '', oDate, a;
+    function renderItem(entry) {
+        const row = $('<div class="sys-rss-item-wrapper">');
+        const header = $('<div class="sys-rss-item-header bx-def-font-h2">').appendTo(row);
+        const title = $(entry).children('title').first().text();
+        const url = feedLink(entry);
+        const heading = url ? link(url).appendTo(header) : header;
+        const summary = $(entry).children('description,content,summary').first();
+        const body = summary.attr('type') === 'text'
+            ? $('<div class="sys-rss-item-desc">').text(summary.text())
+            : description(summary.text());
+        const src = preview(entry);
+        if (src && !body.find('img').toArray().some(img => img.src === src))
+            heading.append(image(src, '').addClass('sys-rss-item-image bx-def-margin-sec-bottom'));
+        heading.append(document.createTextNode(title));
 
-                        if (null != (a = item.updated.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+):(\d+)Z/))) {
-                            oDate = new Date( a[1], a[2]-1, a[3], a[4], a[5], a[6], 0 );
-                            sDate = oDate.toLocaleString();
-                        } else if (item.updated.length > 0) {
-							oDate = new Date(item.updated.replace(/z$/i, "-00:00"));
-                            sDate = isNaN(oDate) ? '' : oDate.toLocaleString();
-                        }
+        const date = new Date($(entry).children('updated,pubDate,published').first().text());
+        const info = $('<div class="sys-rss-item-info bx-def-font-small bx-def-font-grayed">');
+        info.append($('<span>').text(isNaN(date.getTime()) ? '' : date.toLocaleString()));
+        return row.append(body, info);
+    }
 
-                        sTarget = '';
-                        if (item.link.substring(0, sUrlRoot.length) != sUrlRoot) // open external links in new window
-                            sTarget = 'target="_blank"';
-                        
-						sCode +=								
-							'<div class="sys-rss-item-wrapper">' +
-								'<div class="sys-rss-item-header bx-def-font-h2">' +
-									'<a href="' + item.link + '" ' + sTarget + '>' + item.title + '</a>' +
-								'</div>' +
-								'<div class="sys-rss-item-desc">' + item.description + '</div>' +
-								'<div class="sys-rss-item-info bx-def-font-small bx-def-font-grayed">' +
-									'<span>' +
-										sDate +
-									'</span>' +
-								'</div>' +
-							'</div>' +
-                            '<hr class="bx-def-hr bx-def-margin-sec-top bx-def-margin-sec-bottom" />';
-						
-						iCount ++;
-						if( iCount == iMaxNum )
-							break;
-					}
-						
-                    sTarget = '';
-                    if (feed.link.substring(0, sUrlRoot.length) != sUrlRoot) // open external links in new window
-                        sTarget = 'target="_blank"';
+    $.fn.dolRSSFeed = function (options = {}) {
+        return this.each(function () {
+            const holder = $(this);
+            const object = holder.attr('rssobject');
+            const id = holder.attr('rssid');
+            if ((!id || !object) && !options.forceUrl)
+                return false;
 
-					sCode +=
-						'</div>' +
-                        
-                        '<div class="sys-rss-read-more">' +
-                            '<i class="sys-icon link"></i><a href="' + feed.link + '" ' + sTarget + ' class="bx-def-margin-sec-left sys-rss-read-more-link">' + feed.title + '</a>' +
-                        '</div>';
+            const limit = parseInt(holder.attr('rssnum'), 10);
+            const member = parseInt(holder.attr('member'), 10) || 0;
+            const url = options.forceUrl || sUrlRoot + 'get_rss_feed.php?' + $.param({object, id, member});
+            bx_loading_content(holder, true, true);
+            // Keep the original XML. The jFeed item model drops enclosures and Media RSS groups.
+            $.ajax({
+                url,
+                dataType: 'xml',
+                error: function () {
+                    if (typeof options.onError === 'function')
+                        options.onError();
+                },
+                success: function (xml) {
+                    const channel = xml.querySelector('channel,feed');
+                    if (!channel)
+                        return;
+                    if (typeof options.onLoad === 'function')
+                        options.onLoad();
 
-					$Cont.hide().html( sCode );
+                    const wrapper = $('<div class="sys-rss-feed-wrapper bx-def-bc-margin bx-def-padding-sec-top">');
+                    const entries = channel.localName === 'feed' ? $(channel).children('entry') : xml.getElementsByTagName('item');
+                    const count = limit > 0 ? Math.min(limit, entries.length) : entries.length;
+                    for (let i = 0; i < count; i++) {
+                        wrapper.append(renderItem(entries[i]),
+                            $('<hr class="bx-def-hr bx-def-margin-sec-top bx-def-margin-sec-bottom">'));
+                    }
 
-					if(typeof oOptions.onBeforeShow == 'function')
-						oOptions.onBeforeShow();
+                    holder.hide().empty().append(wrapper);
+                    const source = feedLink(channel);
+                    if (source) {
+                        const more = link(source).addClass('bx-def-margin-sec-left sys-rss-read-more-link');
+                        more.text($(channel).children('title').first().text());
+                        holder.append($('<div class="sys-rss-read-more">').append($('<i class="sys-icon link">'), more));
+                    }
 
-					$Cont.show();
-
-					if(typeof oOptions.onShow == 'function')
-						oOptions.onShow();
-				}
+                    if (typeof options.onBeforeShow === 'function')
+                        options.onBeforeShow();
+                    holder.show();
+                    if (typeof options.onShow === 'function')
+                        options.onShow();
+                }
             });
-		});
-	};
+        });
+    };
 })(jQuery);
 
 /** @} */

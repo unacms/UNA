@@ -1,3 +1,10 @@
 .sys-rss-read-more {
     text-transform:capitalize;
 }
+
+.sys-rss-item-image,
+.sys-rss-item-desc img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
