@@ -383,7 +383,8 @@ function bx_process_output ($mixedData, $iDataType = BX_DATA_TEXT, $mixedParams 
         return empty($mixedData) ? '' : gmdate("Y-m-d H:i:s\Z", (int)$mixedData);
 
     case BX_DATA_HTML:
-        $s = bx_linkify_html($mixedData, 'class="' . BX_DOL_LINK_CLASS . '"');
+        $bLazyImages = is_array($mixedParams) && in_array('lazy_images', $mixedParams, true);
+        $s = bx_linkify_html($mixedData, 'class="' . BX_DOL_LINK_CLASS . '"', $bLazyImages);
 
         // remove empty tags from html content: #4203, #4486, #4827, #4979
         $s = preg_replace('/<(div|p|blockquote|pre|section|article)(?:\s[^>]*)?'.'>((?:\s|<br\s*\/?'.'>)*)<\/\1>/i', '', $s);
@@ -3308,9 +3309,10 @@ REGEX;
  * Wrap in A tag links in HTML string, which aren't wrapped in A tag yet
  * @param $sHtmlOrig - HTML string
  * @param $sAttrs - attributes string to add to the added A tag
+ * @param bool $bLazyImages - defer inline images without a loading preference
  * @return modified HTML string, in case of errror original string is returned
  */
-function bx_linkify_html($sHtmlOrig, $sAttrs = '') 
+function bx_linkify_html($sHtmlOrig, $sAttrs = '', $bLazyImages = false)
 {
     if (!trim($sHtmlOrig))
         return $sHtmlOrig;
@@ -3319,6 +3321,11 @@ function bx_linkify_html($sHtmlOrig, $sAttrs = '')
     $dom = new DOMDocument();
     @$dom->loadHTML('<?xml encoding="UTF-8"><div id="' . $sId . '">' . $sHtmlOrig . '</div>');
     $xpath = new DOMXpath($dom);
+
+    if ($bLazyImages && preg_match('/<img\s/i', $sHtmlOrig)) {
+        foreach ($xpath->query('//img[not(@loading)]') as $oImage)
+            $oImage->setAttribute('loading', 'lazy');
+    }
 
     foreach ($xpath->query('//text()') as $text) {
         if (!empty($text->parentNode) && !empty($text->parentNode->tagName) && 'a' == $text->parentNode->tagName)

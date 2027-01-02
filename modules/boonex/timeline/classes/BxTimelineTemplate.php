@@ -3570,6 +3570,9 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
                 'alt' => $sImageAlt
             ];
 
+            if (!$this->_bIsApi && (!$bViewItem || $iImageIndex > 1))
+                $aImageAttrs['loading'] = 'lazy';
+
             // Resolve just the leading candidate at render time. Feed data is shared across views.
             $sTranscoder = '';
             if($bGuestSlides && $aCandidates) {
@@ -4140,7 +4143,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     protected function _prepareTextForOutput($s, $iEventId = 0)
     {
-    	$s = bx_process_output($s, BX_DATA_HTML);
+        $s = bx_process_output($s, BX_DATA_HTML, $this->_bIsApi ? [] : ['lazy_images']);
 
         $oMetatags = BxDolMetatags::getObjectInstance($this->_oConfig->getObject('metatags'));
         $s = $oMetatags->metaParse($iEventId, $s);

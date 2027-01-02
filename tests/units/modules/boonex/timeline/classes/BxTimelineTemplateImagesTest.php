@@ -148,6 +148,28 @@ class BxTimelineTemplateImagesTest extends BxDolTestCase
         $this->assertStringContainsString('>2026-10-31</time>', $sDate);
     }
 
+    public function testFeedDefersPhotosButKeepsTheOpeningItemPhotoEager(): void
+    {
+        $aImages = [$this->image(1), $this->image(2)];
+        foreach ($this->images($aImages) as $sImage)
+            $this->assertStringContainsString('loading="lazy"', $sImage);
+
+        [$sFirst, $sNext] = $this->images($aImages, '', ['view' => BX_TIMELINE_VIEW_ITEM]);
+        $this->assertStringNotContainsString('loading=', $sFirst);
+        $this->assertStringContainsString('loading="lazy"', $sNext);
+    }
+
+    public function testInlineImagesKeepExistingPreferencesAndEscapedText(): void
+    {
+        $sText = '<p><img src="/one" alt="A &amp; B"><img src="/two" loading="eager">&lt;img src="/three"&gt;</p>';
+        $sHtml = $this->bxCallProtectedArgs($this->_oTemplate, '_prepareTextForOutput', [$sText, 0]);
+        $this->assertSame(1, substr_count($sHtml, 'loading="lazy"'));
+        $this->assertStringContainsString('loading="eager"', $sHtml);
+        $this->assertStringContainsString('alt="A &amp; B"', $sHtml);
+        $this->assertStringContainsString('&lt;img', $sHtml);
+        $this->assertStringNotContainsString('loading="lazy"', bx_process_output($sText, BX_DATA_HTML));
+    }
+
     public function testSingleImageIsNamedAfterThePost(): void
     {
         [$s] = $this->images([$this->image(1)], 'Trip to the "lake"');
