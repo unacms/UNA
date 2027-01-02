@@ -1581,7 +1581,7 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
     public function serviceGetSearchResultUnit ($iContentId, $sUnitTemplate = '')
     {
         $aEvent = $this->_oDb->getEvents(array('browse' => 'id', 'value' => $iContentId));
-        if(empty($aEvent) || !is_array($aEvent) || !$this->_isEventAvailable($aEvent) || $this->isAllowedView($aEvent) !== true)
+        if(!$this->canViewEvent($aEvent))
             return '';
 
         if(empty($sUnitTemplate))
@@ -4819,16 +4819,31 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $aCheckResult[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED ? $aCheckResult[CHECK_ACTION_MESSAGE] : true;
     }
 
+    public function canViewEvent($aEvent)
+    {
+        return !empty($aEvent) && is_array($aEvent) && $this->_isEventAvailable($aEvent) && $this->isAllowedView($aEvent) === true;
+    }
+
+    public function canViewRepostedEvent($aEvent, $bSystem)
+    {
+        // getReposted() can create a descriptor for a source with no Timeline entry.
+        // It stays out of the feed. The source module still checks the actual content.
+        if($bSystem && ($aEvent['status'] ?? '') === BX_TIMELINE_STATUS_DELETED)
+            return $aEvent['status_admin'] === BX_TIMELINE_STATUS_ACTIVE && (int)$aEvent['active'] === 1 && $this->isAllowedView($aEvent) === true;
+
+        return $this->canViewEvent($aEvent);
+    }
+
     public function isAllowedView($aEvent, $bPerform = false)
     {
         $CNF = $this->_oConfig->CNF;
 
-        if((int)$aEvent[$CNF['FIELD_OWNER_ID']] == 0)
-            return true;
-
-        $oProfileOwner = BxDolProfile::getInstance($aEvent[$CNF['FIELD_OWNER_ID']]);
-        if($oProfileOwner && $oProfileOwner->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
-            return false;
+        // Public feed items have no profile to check, but still have their own audience.
+        if((int)$aEvent[$CNF['FIELD_OWNER_ID']] != 0) {
+            $oProfileOwner = BxDolProfile::getInstance($aEvent[$CNF['FIELD_OWNER_ID']]);
+            if($oProfileOwner && $oProfileOwner->checkAllowedProfileView() !== CHECK_ACTION_RESULT_ALLOWED)
+                return false;
+        }
 
         $oPrivacy = BxDolPrivacy::getObjectInstance($this->_oConfig->getObject('privacy_view'));
         if(!$oPrivacy) 

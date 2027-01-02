@@ -118,7 +118,7 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
     protected function resetObjectInstances(): void
     {
         foreach (array_keys($GLOBALS['bxDolClasses'] ?? []) as $sKey)
-            if (preg_match('/^(BxDolMenu!bx_timeline_menu_item_(share|actions|manage|counters)$|BxDol(Cmts|Vote|View)!bx_forum)/', $sKey))
+            if (preg_match('/^(BxDolMenu!(sys_social_sharing|bx_timeline_menu_item_(share|actions|manage|counters))$|BxDol(Cmts|Vote|View)!bx_forum)/', $sKey))
                 unset($GLOBALS['bxDolClasses'][$sKey]);
     }
 
@@ -268,6 +268,194 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         });
         $this->assertNotSame([], $oRecorder->services('get_timeline_post'));
         $this->assertSame($aItemsUncached, $aItems);
+    }
+
+    #[TestWith([true], 'guest')]
+    #[TestWith([false], 'operator')]
+    public function testShareMenuRespectsRepostPermissionsAndStudio(bool $bGuest): void
+    {
+        if ($bGuest)
+            $this->bxBecomeGuest();
+
+        $oMenu = clone BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        $this->setApi($oMenu, BxDolMenu::class, false);
+        $oMenu->setEventById($this->_iEventId);
+        $aNames = array_column($oMenu->getMenuItems(), 'name');
+        $this->assertContains('item-copy', $aNames);
+        $this->assertSame(['item-share-via'], array_values(array_filter($aNames, static fn($s) => str_contains($s, 'shar'))));
+        foreach (['item-repost', 'item-repost-with', 'item-repost-to'] as $sName)
+            $this->assertSame(!$bGuest, in_array($sName, $aNames, true), $sName);
+
+        $sUrl = $oMenu->getMarkers()['content_url'];
+        $this->assertStringContainsString("oBxDolPage.share(this, '" . rawurlencode($sUrl) . "')", $oMenu->getCode());
+
+        $aObject = $this->bxGetProtected($oMenu, '_aObject', BxDolMenu::class);
+        $this->assertArrayHasKey('item-share-via', $aObject['menu_items']);
+        $aObject['menu_items']['item-share-via']['active'] = 0;
+        $this->bxSetProtected($oMenu, '_aObject', $aObject, BxDolMenu::class);
+        $this->assertNotContains('item-share-via', array_column($oMenu->getMenuItems(), 'name'));
+
+        $oMenu->setEventById(0);
+        $this->assertSame([], $oMenu->getMenuItems());
+        $this->assertArrayNotHasKey('content_url', $oMenu->getMarkers());
+    }
+
+    public function testShareMenuUsesAppVisibilityAndSourceUrl(): void
+    {
+        $_GET['api'] = 1;
+        $oMenu = clone BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        $this->setApi($oMenu, BxDolMenu::class, true);
+        $oMenu->setEventById($this->_iEventId);
+        $aItems = $oMenu->getCodeAPI()['items'];
+        $this->assertSame(1, array_count_values(array_column($aItems, 'name'))['item-share'] ?? 0);
+        $aLinks = array_column($aItems, 'link', 'name');
+        $this->assertSame($oMenu->getMarkers()['content_url'], $aLinks['item-copy']);
+        $this->assertSame($aLinks['item-copy'], $aLinks['item-share']);
+
+        $aObject = $this->bxGetProtected($oMenu, '_aObject', BxDolMenu::class);
+        $aObject['menu_items']['item-share-via']['active_api'] = 0;
+        $this->bxSetProtected($oMenu, '_aObject', $aObject, BxDolMenu::class);
+        $aNames = array_column($oMenu->getCodeAPI()['items'], 'name');
+        $this->assertNotContains('item-share', $aNames);
+        $this->assertContains('item-copy', $aNames);
+    }
+
+    public function testBrowsePreviewDoesNotPrimeTheShareUrl(): void
+    {
+        $_GET['api'] = 1;
+        $oTemplate = $this->template();
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $aEvent = $this->event();
+        $aEvent['browse_preview'] = true;
+        $aParams = ['view' => BX_TIMELINE_VIEW_TIMELINE, 'type' => BX_TIMELINE_TYPE_DEFAULT, 'viewer_id' => $this->_iAuthorId];
+        $this->assertSame('OK', $oTemplate->getPost($aEvent, $aParams));
+        $this->assertFalse($oTemplate->getItemUrlCached($this->_iEventId));
+    }
+
+    public function testShareMenuRejectsRestrictedEventsAfterPublicEvent(): void
+    {
+        $this->bxBecomeGuest();
+        $oMenu = clone BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        $oMenu->setEventById($this->_iEventId);
+        $this->assertNotEmpty($oMenu->getMenuItems());
+
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $oModule->_oDb->updateEvent(['object_privacy_view' => BX_DOL_PG_MEMBERS], ['id' => $this->_iEventId]);
+        BxDolDb::getInstance()->cleanMemoryAll();
+        $oMenu->setEventById($this->_iEventId);
+        $this->assertSame([], $oMenu->getMenuItems());
+        $this->assertArrayNotHasKey('content_url_encoded', $oMenu->getMarkers());
+    }
+
+    #[TestWith([true], 'unpublished discussion')]
+    #[TestWith([false], 'members only discussion')]
+    public function testShareMenuChecksSourceVisibility(bool $bPending): void
+    {
+        $this->bxBecomeGuest();
+        $oTemplate = $this->template();
+        $oForum = BxDolModule::getInstance('bx_forum');
+        $aChange = $bPending ? ['status_admin' => 'pending'] : ['allow_view_to' => BX_DOL_PG_MEMBERS];
+        $oForum->_oDb->updateEntriesBy($aChange, ['id' => $this->_iContentId]);
+        BxDolDb::getInstance()->cleanMemoryAll();
+
+        $oMenu = BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        foreach ([false, true] as $bApi) {
+            $this->setApi($oMenu, BxDolMenu::class, $bApi);
+            $oMenu->setEventById($this->_iEventId);
+            $this->assertArrayNotHasKey('content_url', $oMenu->getMarkers());
+            $this->assertSame([], $oMenu->getMenuItems());
+        }
+
+        $_GET['api'] = 1;
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $aEvent = $this->event();
+        $aParams = ['view' => BX_TIMELINE_VIEW_TIMELINE, 'type' => BX_TIMELINE_TYPE_DEFAULT, 'viewer_id' => 0];
+        $this->assertSame('', $oTemplate->getPost($aEvent, $aParams));
+        $this->assertFalse($oTemplate->getItemUrlCached($this->_iEventId));
+    }
+
+    #[TestWith([true], 'public source')]
+    #[TestWith([false], 'members only source')]
+    #[TestWith([true, ['status' => 'deleted']], 'public source with placeholder')]
+    #[TestWith([false, ['status' => 'deleted']], 'restricted source with placeholder')]
+    #[TestWith([true, ['status' => 'deleted', 'status_admin' => 'hidden']], 'moderated placeholder')]
+    #[TestWith([true, ['status' => 'deleted', 'active' => 0]], 'inactive placeholder')]
+    #[TestWith([true, ['status' => 'hidden']], 'hidden event')]
+    public function testApiShareChecksRepostedSource(bool $bPublic, array $aFields = []): void
+    {
+        $this->bxBecomeGuest();
+        $_GET['api'] = 1;
+        $oTemplate = $this->template();
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $oTimeline = BxDolModule::getInstance('bx_timeline');
+        if ($aFields) {
+            $oTimeline->_oDb->updateEvent($aFields, ['id' => $this->_iEventId]);
+            BxDolDb::getInstance()->cleanMemoryAll();
+        }
+
+        if (!$bPublic) {
+            $oForum = BxDolModule::getInstance('bx_forum');
+            $oForum->_oDb->updateEntriesBy(['allow_view_to' => BX_DOL_PG_MEMBERS], ['id' => $this->_iContentId]);
+            BxDolDb::getInstance()->cleanMemoryAll();
+        }
+
+        $aEvent = $this->event();
+        $aEvent['content'] = serialize(array_intersect_key($aEvent, array_flip(['type', 'action', 'object_id'])));
+        $aEvent['object_id'] = $this->_iAuthorId;
+        $aEvent['system'] = 0;
+        $aEvent['type'] = $oTimeline->_oConfig->getPrefix('common_post') . BX_TIMELINE_PARSE_TYPE_REPOST;
+        $aEvent['action'] = '';
+        $bVisible = $bPublic && (!$aFields || $aFields === ['status' => 'deleted']);
+        $this->assertSame($bVisible, (bool)$oTemplate->getShareUrl($aEvent, true));
+        unset($_GET['api']);
+        $this->bxSetProtected($oTemplate, '_bIsApi', false, BxBaseModGeneralTemplate::class);
+        $this->assertSame($bVisible, (bool)$oTemplate->getShareUrl($aEvent, false));
+    }
+
+    public function testShareMenuChecksPrivacyWithoutTimelineOwner(): void
+    {
+        $this->bxBecomeGuest();
+        $oModule = BxDolModule::getInstance('bx_timeline');
+        $oModule->_oDb->updateEvent([
+            'owner_id' => 0, 'system' => 0, 'object_id' => $this->_iAuthorId,
+            'type' => $oModule->_oConfig->getPrefix('common_post') . 'post', 'action' => '',
+            'object_privacy_view' => BX_DOL_PG_MEMBERS, 'content' => serialize(['text' => 'Private update'])
+        ], ['id' => $this->_iEventId]);
+        BxDolDb::getInstance()->cleanMemoryAll();
+
+        $oMenu = BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        $oMenu->setEventById($this->_iEventId);
+        $this->assertArrayNotHasKey('content_url', $oMenu->getMarkers());
+        $this->assertSame([], $oMenu->getMenuItems());
+    }
+
+    public function testShareMenuRespectsProviderVisibility(): void
+    {
+        $_GET['api'] = 1;
+        $oMenu = clone BxDolMenu::getObjectInstance('bx_timeline_menu_item_share');
+        $this->setApi($oMenu, BxDolMenu::class, true);
+        $oMenu->setEventById($this->_iEventId);
+        $oProviders = BxDolMenu::getObjectInstance('sys_social_sharing');
+        $this->setApi($oProviders, BxDolMenu::class, true);
+        $this->assertTrue($oProviders->isVisible());
+        $aOriginal = $this->bxGetProtected($oProviders, '_aObject', BxDolMenu::class);
+        $aObject = $aOriginal;
+        try {
+            // A custom service has no entry in the historical list of provider names.
+            $aCustom = reset($aObject['menu_items']);
+            $aCustom['name'] = 'custom-provider';
+            $aCustom['active_api'] = 1;
+            $aObject['menu_items'] = ['custom-provider' => $aCustom];
+            $this->bxSetProtected($oProviders, '_aObject', $aObject, BxDolMenu::class);
+            $this->assertContains('item-share', array_column($oMenu->getCodeAPI()['items'], 'name'));
+
+            $aObject['menu_items']['custom-provider']['active_api'] = 0;
+            $this->bxSetProtected($oProviders, '_aObject', $aObject, BxDolMenu::class);
+            $this->assertNotContains('item-share', array_column($oMenu->getCodeAPI()['items'], 'name'));
+        }
+        finally {
+            $this->bxSetProtected($oProviders, '_aObject', $aOriginal, BxDolMenu::class);
+        }
     }
 
     public function testApiCountersMenuReusesActionsElements(): void
