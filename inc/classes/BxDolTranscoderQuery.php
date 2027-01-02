@@ -313,8 +313,7 @@ class BxDolTranscoderQuery extends BxDolDb
     static public function getNextInQueue ($sServer, $iLimit = 5)
     {
         $oDb = BxDolDb::getInstance();
-        $sQuery = $oDb->prepare("SELECT COUNT(*) FROM `" . self::TABLE_QUEUE . "` WHERE `server` = ? AND `status` = 'processing'", $sServer);
-        if ($oDb->getOne($sQuery))
+        if (!self::hasQueueCapacity($sServer))
             return array();
 
         /**
@@ -324,6 +323,42 @@ class BxDolTranscoderQuery extends BxDolDb
          */
         $sQuery = $oDb->prepare("SELECT `tq`.* FROM `" . self::TABLE_QUEUE . "` AS `tq` INNER JOIN `sys_objects_transcoder` AS `tot` ON `tq`.`transcoder_object` = `tot`.`object` WHERE `tq`.`status` = 'pending' ORDER BY `tq`.`added` ASC LIMIT ?", $iLimit);
         return $oDb->getAll($sQuery);
+    }
+
+    private static function hasQueueCapacity($sServer)
+    {
+        $iLimit = max(1, (int)getParam('sys_transcoder_concurrency'));
+        $iRunning = BxDolDb::getInstance()->getOne("SELECT COUNT(*) FROM `" . self::TABLE_QUEUE . "`
+            WHERE `server`=:server AND `status`='processing'", ['server' => $sServer]);
+        return is_numeric($iRunning) && (int)$iRunning < $iLimit;
+    }
+
+    /**
+     * The batch is a snapshot. Other workers may have filled the last slot or picked
+     * the same file since then. Serialize only the check and claim on this server.
+     * The pending condition also protects against another server claiming this file.
+     */
+    public function claimPendingFile($mixedId, $sServer, $iPid)
+    {
+        $sLock = hash('sha256', BX_DATABASE_NAME . ':transcoder:' . $sServer);
+        if (!$this->_sTableQueue || (int)$this->getOne("SELECT GET_LOCK(:name, 1)", ['name' => $sLock]) !== 1) {
+            return false;
+        }
+        try {
+            if (!self::hasQueueCapacity($sServer)) {
+                return false;
+            }
+            $iClaimed = $this->query("UPDATE `" . $this->_sTableQueue . "`
+                SET `status`='processing', `server`=:server, `pid`=:pid, `changed`=:changed
+                WHERE `transcoder_object`=:object AND `file_id_source`=:file AND `status`='pending'", [
+                'server' => $sServer, 'pid' => (int)$iPid, 'changed' => time(),
+                'object' => $this->_aObject['object'], 'file' => $mixedId,
+            ]);
+            self::$_aQueueStatus = [];
+            return $iClaimed === 1;
+        } finally {
+            $this->getOne("SELECT RELEASE_LOCK(:name)", ['name' => $sLock]);
+        }
     }
 
     public function getQueueTable ()
