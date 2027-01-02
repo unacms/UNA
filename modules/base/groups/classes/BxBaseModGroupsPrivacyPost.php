@@ -37,7 +37,38 @@ class BxBaseModGroupsPrivacyPost extends BxBaseModProfilePrivacyPost
         if($mixedGroupId == BX_BASE_MOD_GROUPS_PG_FOLLOWERS)
             return $this->isFollowersAccess($iObjectOwnerId, $iViewerId, $iObjectId);
 
-        return false;
+        if(!$iViewerId || !is_string($mixedGroupId) || !str_starts_with($mixedGroupId, 'r'))
+            return false;
+
+        $oConfig = $this->_oModule->_oConfig;
+        $iRole = $oConfig->roleIdS2I($mixedGroupId);
+        if($oConfig->roleIdI2S($iRole) !== $mixedGroupId || !isset($this->getPostingRoles()[$iRole]))
+            return false;
+
+        $oGroup = BxDolProfile::getInstanceByContentAndType($iObjectId, $this->_sModule);
+        if(!$oGroup || !$this->_oModule->isFanByGroupProfileId($oGroup->id(), $iViewerId))
+            return false;
+
+        $aAssignment = $this->_oModule->_oDb->getAdmin($oGroup->id(), $iViewerId);
+        if(!$aAssignment || (!empty($aAssignment['expired']) && (int)$aAssignment['expired'] <= time()))
+            return $iRole === BX_BASE_MOD_GROUPS_ROLE_COMMON;
+        if($iRole === BX_BASE_MOD_GROUPS_ROLE_COMMON)
+            return false;
+
+        return (bool)$this->_oModule->isRole((int)$aAssignment['role'], $iRole);
+    }
+
+    private function getPostingRoles()
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        if($this->_aObject['action'] !== 'post' || empty($oConfig->CNF['TABLE_ADMINS']) || !$oConfig->isRoles())
+            return [];
+
+        // Multi-role contexts store the assigned roles in an unsigned INT bit mask.
+        $bMultiple = $oConfig->isMultiRoles();
+        return array_filter($oConfig->getRoles(), static function ($iRole) use ($bMultiple) {
+            return is_int($iRole) && $iRole >= 0 && (!$bMultiple || $iRole <= 32);
+        }, ARRAY_FILTER_USE_KEY);
     }
 
     public function isParticipantAccess ($iObjectOwnerId, $iViewerId, $iObjectId)
@@ -76,6 +107,9 @@ class BxBaseModGroupsPrivacyPost extends BxBaseModProfilePrivacyPost
             array ('key' => BX_BASE_MOD_GROUPS_PG_PARTICIPANTS, 'value' => _t(!empty($CNF['T']['txt_group_participants']) ? $CNF['T']['txt_group_participants'] : '_sys_ps_group_title_participants')),
             array ('key' => BX_BASE_MOD_GROUPS_PG_FOLLOWERS, 'value' => _t(!empty($CNF['T']['txt_group_followers']) ? $CNF['T']['txt_group_followers'] : '_sys_ps_group_title_followers'))
         );
+
+        foreach($oPrivacy->getPostingRoles() as $iRole => $sRole)
+            $aParams['dynamic_groups'][] = ['key' => $oPrivacy->_oModule->_oConfig->roleIdI2S($iRole), 'value' => $sRole];
 
         return parent::getGroupChooser($sObject, $iOwnerId, $aParams);
     }

@@ -371,6 +371,82 @@ class GroupsBrowsePrivacyTest extends BxDolIntegrationTestCase
         $this->assertFalse($aList['has_more'] ?? null);
     }
 
+    public function testPostingRolesAreLimitedToThePostChooser(): void
+    {
+        $iOwner = $this->bxSwitchToAdmin();
+        $sObject = 'bx_groups_allow_view_to';
+        $oPrivacy = BxDolPrivacy::getObjectInstance($sObject);
+        $aForm = $oPrivacy::getGroupChooser($sObject, $iOwner);
+        $this->assertNotContains('r2', array_column($aForm['values'], 'key'));
+
+        // Courses shares the post privacy base class for a separate course pass setting.
+        if (BxDolModuleQuery::getInstance()->isEnabledByName('bx_courses')) {
+            $sObject = 'bx_courses_allow_pass_to';
+            $oPrivacy = BxDolPrivacy::getObjectInstance($sObject);
+            $aForm = $oPrivacy::getGroupChooser($sObject, $iOwner);
+            $this->assertNotContains('r2', array_column($aForm['values'], 'key'));
+        }
+    }
+
+    public function testPostingByGroupRole(): void
+    {
+        $iOwner = $this->bxSwitchToAdmin();
+        $aGroup = $this->createGroup($iOwner, (int)$this->bxAccount('admin')->id(), 'Role posting', BX_DOL_PG_ALL, time());
+        $iGroup = $aGroup['profile_id'];
+        $iContent = $aGroup['content_id'];
+        $oPrivacy = BxDolPrivacy::getObjectInstance('bx_groups_allow_post_to');
+        $aForm = $oPrivacy::getGroupChooser('bx_groups_allow_post_to', $iOwner);
+        $aChoices = array_column($aForm['values'], 'value', 'key');
+        $this->assertArrayHasKey('p', $aChoices);
+        $this->assertArrayHasKey('f', $aChoices);
+        $this->assertSame(_t('_bx_groups_role_moderator'), $aChoices['r2'] ?? null);
+        $this->assertArrayHasKey('r0', $aChoices);
+
+        $iMember = $this->bxSwitchToRegularUser(true)['profile_id'];
+        $oDb = BxDolDb::getInstance();
+        $sMode = getParam('bx_groups_members_mode');
+        $aIds = ['group' => $iGroup, 'member' => $iMember];
+        $sWhere = "WHERE `group_profile_id` = :group AND `fan_id` = :member";
+        try {
+            setParam('bx_groups_members_mode', '');
+            $oDb->query("UPDATE `bx_groups_data` SET `allow_post_to` = 'r2' WHERE `id` = :id", ['id' => $iContent]);
+            $this->addFan($iMember, $iGroup);
+            $this->addFan($iGroup, $iMember);
+            $this->bxClearCaches();
+            $this->assertTrue($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+            $this->assertTrue($oPrivacy->check($iContent, $iOwner));
+            $this->assertNotSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oGroups->serviceCheckAllowedPostInProfile($iContent));
+
+            $oDb->query("INSERT INTO `bx_groups_admins` SET `group_profile_id` = :group, `fan_id` = :member, `role` = 2, `added` = UNIX_TIMESTAMP()", $aIds);
+            $this->assertTrue($oPrivacy->check($iContent, $iMember));
+            $this->assertSame(CHECK_ACTION_RESULT_ALLOWED, $this->_oGroups->serviceCheckAllowedPostInProfile($iContent));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r02', $iOwner, $iMember, $iContent));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r999', $iOwner, $iMember, $iContent));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r2', $iOwner, 0, $iContent));
+
+            $oDb->query("UPDATE `bx_groups_admins` SET `role` = 3 " . $sWhere, $aIds);
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+            setParam('bx_groups_members_mode', BX_BASE_MOD_GROUPS_MMODE_MULTI_ROLES);
+            $this->assertTrue($oPrivacy->check($iContent, $iMember));
+            $this->assertTrue($oPrivacy->isDynamicGroupMember('r1', $iOwner, $iMember, $iContent));
+            $oDb->query("UPDATE `bx_groups_admins` SET `expired` = UNIX_TIMESTAMP() - 10 " . $sWhere, $aIds);
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r1', $iOwner, $iMember, $iContent));
+            $this->assertTrue($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
+            $oDb->query("DELETE FROM `bx_groups_fans` WHERE `content` = :group AND `initiator` = :member", $aIds);
+            $this->bxClearCaches();
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+            $this->assertFalse($oPrivacy->isDynamicGroupMember('r0', $iOwner, $iMember, $iContent));
+            $oDb->query("UPDATE `bx_groups_admins` SET `expired` = 0 " . $sWhere, $aIds);
+            $this->assertFalse($oPrivacy->check($iContent, $iMember));
+        } finally {
+            setParam('bx_groups_members_mode', $sMode);
+            $oDb->query("DELETE FROM `bx_groups_admins` " . $sWhere, $aIds);
+        }
+    }
+
     public function testGuestBrowseHidesPrivateAndShowsClosedNormally(): void
     {
         $iAdminProfileId = $this->bxSwitchToAdmin();
