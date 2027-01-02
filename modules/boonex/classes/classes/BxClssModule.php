@@ -261,6 +261,63 @@ class BxClssModule extends BxBaseModTextModule
         return parent::serviceCheckAllowedCommentsView($iContentId, $sObjectComments);
     }
 
+    public function serviceClassMeeting()
+    {
+        if (bx_is_api() || BxDolService::isExternalCall($this->getName(), 'class_meeting') || !isLogged() || !defined('BX_CLASSES_BBB_API_URL') || !defined('BX_CLASSES_BBB_SECRET'))
+            return false;
+
+        bx_import('Meeting', $this->_aModule);
+        $oMeeting = new BxClssMeeting(BX_CLASSES_BBB_API_URL, BX_CLASSES_BBB_SECRET);
+        if (!$oMeeting->isConfigured())
+            return false;
+
+        $iClass = (int)bx_get('id');
+        $iViewer = bx_get_logged_profile_id();
+        $aClass = $this->_oDb->getContentInfoById($iClass);
+        if (!$aClass || !($oViewer = BxDolProfile::getInstance($iViewer)) || !$this->canJoinMeeting($aClass, $iViewer))
+            return false;
+
+        $bModerator = (bool)$this->serviceIsClassAdmin($aClass, $iViewer);
+        $sSubmit = 'join_class_meeting_' . $iClass;
+        $oForm = new BxTemplFormView(array(
+            'form_attrs' => array(
+                'id' => 'bx-classes-meeting-' . $iClass,
+                'action' => $this->serviceGetLink($iClass),
+                'method' => 'post',
+            ),
+            'params' => array('db' => array('submit_name' => $sSubmit)),
+            'inputs' => array($sSubmit => array(
+                'type' => 'submit',
+                'name' => $sSubmit,
+                'value' => _t($bModerator ? '_bx_classes_meeting_start' : '_bx_classes_meeting_join'),
+            )),
+        ));
+        $oForm->initChecker();
+        if (!$oForm->isSubmittedAndValid())
+            return $oForm->getCode();
+
+        $sUrl = $oMeeting->join($aClass, $iViewer, $oViewer->getDisplayName(), $bModerator);
+        if (!$sUrl)
+            return MsgBox(_t($sUrl === '' ? '_bx_classes_meeting_wait' : '_bx_classes_meeting_error')) . $oForm->getCode();
+
+        header('Cache-Control: private, no-store');
+        header('Referrer-Policy: no-referrer');
+        header('Location: ' . $sUrl, true, 303);
+        exit;
+    }
+
+    protected function canJoinMeeting($aClass, $iViewer)
+    {
+        if (!$iViewer || $aClass['allow_view_to'] >= 0 || !($oContext = BxDolProfile::getInstance(-$aClass['allow_view_to'])))
+            return false;
+
+        $sModule = $oContext->getModule();
+        return BxDolModuleQuery::getInstance()->isEnabledByName($sModule)
+            && bx_srv($sModule, 'is_fan', array($oContext->id(), $iViewer))
+            && CHECK_ACTION_RESULT_ALLOWED === $this->checkAllowedViewForProfile($aClass, $iViewer);
+    }
+
+
     public function serviceNextClass ($iClassId = 0)
     {
         return $this->_serviceNextClass ($iClassId, 'getNextEntry');

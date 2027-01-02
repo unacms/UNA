@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="Classes">
+    <string_add name="_bx_classes_page_block_title_meeting"><![CDATA[Видеоурок]]></string_add>
+    <string_add name="_bx_classes_meeting_start"><![CDATA[Начать встречу или присоединиться]]></string_add>
+    <string_add name="_bx_classes_meeting_join"><![CDATA[Присоединиться к встрече]]></string_add>
+    <string_add name="_bx_classes_meeting_wait"><![CDATA[Преподаватель ещё не начал встречу.]]></string_add>
+    <string_add name="_bx_classes_meeting_error"><![CDATA[Не удалось присоединиться к встрече. Попробуйте позже.]]></string_add>
+</resources>

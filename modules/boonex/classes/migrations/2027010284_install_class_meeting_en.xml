@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_bx_classes_page_block_title_meeting"><![CDATA[Class meeting]]></string_add>
+    <string_add name="_bx_classes_meeting_start"><![CDATA[Start or join meeting]]></string_add>
+    <string_add name="_bx_classes_meeting_join"><![CDATA[Join meeting]]></string_add>
+    <string_add name="_bx_classes_meeting_wait"><![CDATA[The instructor hasn’t started the meeting yet.]]></string_add>
+    <string_add name="_bx_classes_meeting_error"><![CDATA[Couldn’t join the meeting. Please try again later.]]></string_add>
+</resources>

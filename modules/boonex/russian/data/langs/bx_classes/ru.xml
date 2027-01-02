@@ -88,6 +88,10 @@
   <string name="_bx_classes_category_form_entry_input_value"><![CDATA[Значение]]></string>>
   <string name="_bx_classes_category_form_entry_input_value_err"><![CDATA[Значение обязательно. Пожалуйста, заполните это поле]]></string>
   <string name="_bx_classes_lmi_cpt_categories"><![CDATA[Категории]]></string>
+  <string name="_bx_classes_meeting_error"><![CDATA[Не удалось присоединиться к встрече. Попробуйте позже.]]></string>
+  <string name="_bx_classes_meeting_join"><![CDATA[Присоединиться к встрече]]></string>
+  <string name="_bx_classes_meeting_start"><![CDATA[Начать встречу или присоединиться]]></string>
+  <string name="_bx_classes_meeting_wait"><![CDATA[Преподаватель ещё не начал встречу.]]></string>
 
   <string name="_bx_classes_acl_action_create_entry"><![CDATA[Создать Класс]]></string>
   <string name="_bx_classes_acl_action_delete_entry"><![CDATA[Удалить Класс]]></string>
@@ -134,6 +138,7 @@
   <string name="_bx_classes_page_block_title_system_manage"><![CDATA[Управление собственными классами]]></string>
   <string name="_bx_classes_page_block_title_system_manage_administration"><![CDATA[Управление всеми классами]]></string>
   <string name="_bx_classes_page_block_title_manage"><![CDATA[Управление]]></string>
+  <string name="_bx_classes_page_block_title_meeting"><![CDATA[Видеоурок]]></string>
   <string name="_bx_classes_page_block_title_entry_info"><![CDATA[Инфо]]></string>
   <string name="_bx_classes_page_block_title_sys_entry_context"><![CDATA[Классы в]]></string>
   <string name="_bx_classes_page_block_title_entry_context"><![CDATA[Классы в]]></string>
