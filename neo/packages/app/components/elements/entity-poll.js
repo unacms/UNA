@@ -6,7 +6,7 @@ import { appSetting, cn, getYouTubeVideoId } from 'app/lib/util'
 import Video from 'app/ui/atoms/video';
 import Youtube from 'app/ui/molecules/content/youtube'
 import { fetcher } from 'app/lib/fetcher';
-import { useReducer } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import RadioButton from 'app/ui/atoms/radiobutton';
 import { getColor } from 'app/components/elements/chart';
@@ -68,9 +68,9 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
             case 'TOGGLE_RESULTS':
                 return { ...state, isShowResults: !state.isShowResults };
             case 'VOTE':
-                return { ...state, isShowResults: true, isVoted: true, value: action.value };
+                return { ...state, isShowResults: false, isVoted: true, value: action.value, results: [] };
             case 'SET_RESULTS':
-                return { ...state, results: action.payload };
+                return { ...state, isShowResults: true, results: action.payload };
             default:
                 return state;
         }
@@ -78,18 +78,38 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
 
     const [state, dispatch] = useReducer(reducer, initialState);
 
-    const vote = async (value, results_url) => {
-        dispatch({ type: 'VOTE', value: value });
+    const submitting = useRef(false);
+    const [pending, setPending] = useState(false);
+    const [failed, setFailed] = useState(false);
 
-        const sRequest = `/api.php?r=system/do/TemplVoteServices&params[]={"s":"${data.object}","o":${value},"value":1}`;
-        await fetcher(sRequest);
-        const sRequest1 = `${results_url}/&params[]=${data.id}`;
-        const sResponse1 = await fetcher(sRequest1);
-        if (sResponse1.data)
-            dispatch({ type: 'SET_RESULTS', payload: sResponse1.data });
+    const vote = async (value) => {
+        if (submitting.current || state.isVoted || disabled) return;
+        submitting.current = true;
+        setPending(true);
+        setFailed(false);
+        try {
+            const params = encodeURIComponent(JSON.stringify({ s: data.object, o: value, value: 1 }));
+            const response = await fetcher(`/api.php?r=system/do/TemplVoteServices&params[]=${params}`);
+            if (!response?.data?.is_voted) {
+                setFailed(true);
+                return;
+            }
+            dispatch({ type: 'VOTE', value });
+            const results = await fetcher(`${data.request_results || results_url}/&params[]=${data.id}`);
+            if (Array.isArray(results?.data) && results.data.length) {
+                dispatch({ type: 'SET_RESULTS', payload: results.data });
+            } else {
+                setFailed(true);
+            }
+        } catch {
+            setFailed(true);
+        } finally {
+            submitting.current = false;
+            setPending(false);
+        }
     };
 
-    const totalVotes = state?.results ? state.results.reduce((acc, item) => acc + item.votes.count, 0) : 0;
+    const totalVotes = Array.isArray(state.results) ? state.results.reduce((sum, item) => sum + Number(item.votes.count), 0) : 0;
 
     return (
         
@@ -109,6 +129,7 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
             )}
             {onDelete && (<NeoButton onPress={() => { onDelete(data.id) }} image="X" borderShape="circle" controlSize="small" accessibilityLabel={t('Delete')} expoUI={false} classNames={{ root: 'self-center' }} />)}
         </Row>
+            {failed && <Text accessibilityRole="alert" className="text-destructive">{t('Something went wrong')}</Text>}
             {state.isShowResults && <Results data={state.results} />}
 
             {!!data.subentries && !state.isShowResults && data.subentries.map((item2, index) => (
@@ -121,8 +142,8 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
                         value={item2.entry_id}
                         status={item2.id == state.value ? 'checked' : 'unchecked'}
                         title={item2.title}
-                        disabled={state.isVoted || disabled}
-                        onPress={disabled || state.isVoted ? undefined : () => vote(item2.id, results_url)}
+                        disabled={pending || state.isVoted || disabled}
+                        onPress={disabled || pending || state.isVoted ? undefined : () => vote(item2.id)}
                     />
                 </Row>
             ))}
@@ -131,12 +152,14 @@ export function PollItem({ data, showTitle, onDelete, disabled = false, results_
 }
 
 export default function ElementEntityPoll({ data, block, blockWrapperProps, priorityCover }) {
-    if (Array.isArray(data.guest_polls)) {
+    const guest = Array.isArray(data.guest_polls);
+    const attachments = guest ? data.guest_polls : data.attached_polls;
+    if (Array.isArray(attachments)) {
         return (
             <BlockWrapper {...blockWrapperProps}>
                 <View className="gap-2">
-                    {data.guest_polls.map(poll => (
-                        <PollItem key={poll.id} data={poll} showTitle disabled />
+                    {attachments.map(poll => (
+                        <PollItem key={poll.id} data={poll} showTitle disabled={guest} />
                     ))}
                 </View>
             </BlockWrapper>
