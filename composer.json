@@ -100,7 +100,9 @@
         "psr/log": "^3.0",
         "firebase/php-jwt": "^7.1",
         "alancting/php-microsoft-jwt": "^1.2",
-        "cidaas/oauth2-cidaas": "^2.0"
+        "cidaas/oauth2-cidaas": "^2.0",
+        "pragmarx/google2fa": "^9.1",
+        "bacon/bacon-qr-code": "^3.1"
     },
     "require-dev": {
         "phpunit/phpunit": "12.*",

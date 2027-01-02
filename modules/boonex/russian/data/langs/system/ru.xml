@@ -5476,6 +5476,19 @@
     <string name="_sys_txt_form_submission_error_csrf_expired"><![CDATA[Маркер устарел. Пожалуйста попробуйте снова.]]></string>
 
     <string name="_sys_txt_homepage_cover"><![CDATA[Сплоченность людей — нерушимая крепость.<br /><button class="bx-btn bx-hide-when-logged-in bx-def-margin-top" onclick="document.location='{0}'">Присоединиться!</button>]]></string>
+  <string name="_sys_authenticator_begin"><![CDATA[Настроить приложение]]></string>
+  <string name="_sys_authenticator_code"><![CDATA[Код из приложения или код восстановления]]></string>
+  <string name="_sys_authenticator_confirm"><![CDATA[Код из приложения]]></string>
+  <string name="_sys_authenticator_continue"><![CDATA[Используйте приложение, чтобы <a href="{0}">завершить вход</a>.]]></string>
+  <string name="_sys_authenticator_invalid"><![CDATA[Проверьте код или попробуйте новый.]]></string>
+  <string name="_sys_authenticator_limit"><![CDATA[Слишком много попыток. Повторите попытку позже.]]></string>
+  <string name="_sys_authenticator_option"><![CDATA[Разрешить пользователям настроить приложение для аутентификации]]></string>
+  <string name="_sys_authenticator_qr"><![CDATA[QR-код для приложения]]></string>
+  <string name="_sys_authenticator_remove"><![CDATA[Отключить приложение]]></string>
+  <string name="_sys_authenticator_removed"><![CDATA[Приложение больше не требуется для входа.]]></string>
+  <string name="_sys_authenticator_save"><![CDATA[Сохраните коды восстановления в безопасном месте. Если вы потеряете доступ к приложению, каждый код можно использовать один раз. Коды больше не будут показаны.]]></string>
+  <string name="_sys_authenticator_setup"><![CDATA[Отсканируйте QR-код в приложении или введите ключ вручную. Затем введите шестизначный код из приложения.]]></string>
+  <string name="_sys_authenticator_title"><![CDATA[Приложение для аутентификации]]></string>
     <string name="_sys_txt_login_2fa_continue"><![CDATA[Чтобы завершить вход, введите код из SMS: <a href="{0}">продолжить</a>.]]></string>
     <string name="_sys_txt_login_2fa_description"><![CDATA[Двухэтапная авторизация включена. В дополнении к email-у и паролю, Вам нужно будет ввести код проверки, который мы вышлем вам в SMS.]]></string>
     <string name="_sys_txt_login_2fa_description_phone"><![CDATA[Включена двухфакторная аутентификация: мы отправим код подтверждения на телефон ниже.]]></string>

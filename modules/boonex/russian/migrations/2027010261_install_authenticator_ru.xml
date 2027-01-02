@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_sys_authenticator_option"><![CDATA[Разрешить пользователям настроить приложение для аутентификации]]></string_add>
+    <string_add name="_sys_authenticator_title"><![CDATA[Приложение для аутентификации]]></string_add>
+    <string_add name="_sys_authenticator_code"><![CDATA[Код из приложения или код восстановления]]></string_add>
+    <string_add name="_sys_authenticator_invalid"><![CDATA[Проверьте код или попробуйте новый.]]></string_add>
+    <string_add name="_sys_authenticator_continue"><![CDATA[Используйте приложение, чтобы <a href="{0}">завершить вход</a>.]]></string_add>
+    <string_add name="_sys_authenticator_begin"><![CDATA[Настроить приложение]]></string_add>
+    <string_add name="_sys_authenticator_remove"><![CDATA[Отключить приложение]]></string_add>
+    <string_add name="_sys_authenticator_removed"><![CDATA[Приложение больше не требуется для входа.]]></string_add>
+    <string_add name="_sys_authenticator_setup"><![CDATA[Отсканируйте QR-код в приложении или введите ключ вручную. Затем введите шестизначный код из приложения.]]></string_add>
+    <string_add name="_sys_authenticator_qr"><![CDATA[QR-код для приложения]]></string_add>
+    <string_add name="_sys_authenticator_confirm"><![CDATA[Код из приложения]]></string_add>
+    <string_add name="_sys_authenticator_save"><![CDATA[Сохраните коды восстановления в безопасном месте. Если вы потеряете доступ к приложению, каждый код можно использовать один раз. Коды больше не будут показаны.]]></string_add>
+    <string_add name="_sys_authenticator_limit"><![CDATA[Слишком много попыток. Повторите попытку позже.]]></string_add>
+</resources>

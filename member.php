@@ -36,7 +36,8 @@ if (isset($_POST['ID'])) { // login form is submitted
     if ($bAjxMode) {
 
         if ($sUrl2fa) {
-            $s = _t('_sys_txt_login_2fa_continue', $sUrl2fa);
+            $aChallenge = BxDolSession::getInstance()->getValue(BX_ACCOUNT_SESSION_KEY_FOR_2FA_LOGIN_CODE);
+            $s = _t(!empty($aChallenge['authenticator']) ? '_sys_authenticator_continue' : '_sys_txt_login_2fa_continue', $sUrl2fa);
         }
         else if ($bLoginSuccess) {
             $s = 'OK';

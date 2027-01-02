@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="en" flag="gb" title="English">
+    <string_add name="_sys_authenticator_option"><![CDATA[Allow members to set up an authenticator app]]></string_add>
+    <string_add name="_sys_authenticator_title"><![CDATA[Authenticator app]]></string_add>
+    <string_add name="_sys_authenticator_code"><![CDATA[Authenticator code or recovery code]]></string_add>
+    <string_add name="_sys_authenticator_invalid"><![CDATA[Check the code or try a new one.]]></string_add>
+    <string_add name="_sys_authenticator_continue"><![CDATA[Use your authenticator app to <a href="{0}">finish signing in</a>.]]></string_add>
+    <string_add name="_sys_authenticator_begin"><![CDATA[Set up an authenticator app]]></string_add>
+    <string_add name="_sys_authenticator_remove"><![CDATA[Remove authenticator app]]></string_add>
+    <string_add name="_sys_authenticator_removed"><![CDATA[You no longer need the app to sign in.]]></string_add>
+    <string_add name="_sys_authenticator_setup"><![CDATA[Scan this QR code in your authenticator app or enter the key manually. Then enter the six-digit code from the app.]]></string_add>
+    <string_add name="_sys_authenticator_qr"><![CDATA[QR code for your authenticator app]]></string_add>
+    <string_add name="_sys_authenticator_confirm"><![CDATA[Code from the app]]></string_add>
+    <string_add name="_sys_authenticator_save"><![CDATA[Save these recovery codes somewhere safe. Each works once if you lose access to your app. You won’t see them again.]]></string_add>
+    <string_add name="_sys_authenticator_limit"><![CDATA[Too many attempts. Try again later.]]></string_add>
+</resources>
