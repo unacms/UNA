@@ -466,7 +466,7 @@ class BxMessengerConfig extends BxBaseModGeneralConfig
 		$mail_pattern = "/([\w.]+@[a-zA-Z_-]+?(?:\.[a-zA-Z]{2,6}))(?![^<>]*>|[^\"]*?<\/a)/";
 		$sText = preg_replace($mail_pattern, '<a href="mailto:$1">$1</a>', $sText);
 
-		return $sText;
+		return bx_linkify_html($sText, null, true);
 	}
 	
 	/**
