@@ -316,6 +316,22 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
         if (($sError = $this->getAddFormError($oForm)) !== '')
             return $this->_bIsApi ? $this->prepareResponseAPI('msg', $sError) : $this->prepareResponse(MsgBox($sError), $bAsJson, 'msg');
 
+        // Background inserts, API requests and forms opened before the upgrade
+        // retain the existing upload flow. Only reserve after the access checks.
+        $aDraft = null;
+        $iProfile = (int)bx_get_logged_profile_id();
+        if (!$this->_bIsApi && $oForm instanceof BxBaseModTextFormEntry && $iProfile &&
+            (!$oForm->isSubmitted() || array_key_exists('content_draft', $_POST))) {
+            $oDrafts = new BxDolContentDraftQuery();
+            $aScope = [$iProfile, $this->_oModule->getName(), $oForm->aParams['display'], (int)$this->_mixedContextId];
+            $aDraft = $oForm->isSubmitted()
+                ? $oDrafts->resume($_POST['content_draft'], ...$aScope)
+                : $oDrafts->reserve(...$aScope);
+
+            if (!$aDraft || !$oForm->bindContentDraft($aDraft))
+                return $this->prepareResponse(MsgBox(_t('_sys_txt_access_denied')), $bAsJson, 'msg');
+        }
+
         if (!$oForm->isSubmittedAndValid()) {
             if(!$oForm->isSubmitted() && isset($CNF['FIELD_ALLOW_VIEW_TO']) && ($oProfile = BxDolProfile::getInstance()) !== false && ($oPrivacy = BxDolPrivacy::getObjectInstance($CNF['OBJECT_PRIVACY_VIEW'])) !== false)
                 $oPrivacy->deleteGroupCustomByProfileIdUnused($oProfile->id());
@@ -327,7 +343,13 @@ class BxBaseModGeneralFormsEntryHelper extends BxDolProfileForms
 
         // insert data into database
         $aValsToAdd = array ();
+        if ($aDraft && !$oDrafts->claim($aDraft['token'], $iProfile))
+            return $this->prepareResponse(MsgBox(_t('_sys_txt_access_denied')), $bAsJson, 'msg');
+
         $iContentId = $oForm->insert ($aValsToAdd);
+        if ($aDraft)
+            $oDrafts->finish($aDraft['token'], $iProfile, (bool)$iContentId);
+
         if (!$iContentId) {
             if (!$oForm->isValid())
                 return $this->_bIsApi ? $this->prepareResponseAPI('form', $oForm->getCodeAPI(), ['request_uri' => 'entity_create']) : $this->prepareResponse($oForm->getCode($this->_bDynamicMode), $bAsJson, 'form', [

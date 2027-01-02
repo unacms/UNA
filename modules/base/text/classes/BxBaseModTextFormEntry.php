@@ -182,6 +182,44 @@ class BxBaseModTextFormEntry extends BxBaseModGeneralFormEntry
         }
     }
 
+    public function bindContentDraft($aDraft)
+    {
+        $CNF = &$this->_oModule->_oConfig->CNF;
+        $this->aInputs['content_draft'] = ['type' => 'hidden', 'name' => 'content_draft', 'value' => $aDraft['token']];
+        $iScope = -(int)$aDraft['id'];
+        $iOwner = bx_get_logged_profile_id();
+        $aImages = [];
+        foreach (['FIELD_COVER', 'FIELD_PHOTO', 'FIELD_VIDEO', 'FIELD_SOUND', 'FIELD_FILE'] as $sKey) {
+            $sName = $CNF[$sKey] ?? '';
+            if (empty($this->aInputs[$sName]['storage_object']) || ($this->aInputs[$sName]['content_id'] ?? 0) > 0)
+                continue;
+
+            $this->aInputs[$sName]['content_id'] = $iScope;
+            if (!$this->isSubmitted() || !($aIds = $this->getCleanValue($sName)))
+                continue;
+
+            $oStorage = BxDolStorage::getObjectInstance($this->aInputs[$sName]['storage_object']);
+            if (!$oStorage || !$this->_draftFilesMatch($aIds, array_column($oStorage->getGhosts($iOwner, $iScope), 'id')))
+                return false;
+
+            if (in_array($sKey, ['FIELD_COVER', 'FIELD_PHOTO']))
+                $aImages = array_merge($aImages, (array)$aIds);
+        }
+
+        // The thumbnail is also written directly to the entry by insert().
+        $mixedThumb = isset($CNF['FIELD_THUMB']) ? bx_get($CNF['FIELD_THUMB']) : false;
+        return !$this->isSubmitted() || !$mixedThumb || $this->_draftFilesMatch($mixedThumb, $aImages);
+    }
+
+    protected function _draftFilesMatch($mixedIds, $aAllowed)
+    {
+        $aLookup = array_fill_keys($aAllowed, true);
+        foreach ((array)$mixedIds as $mixedId)
+            if (!is_scalar($mixedId) || !isset($aLookup[$mixedId]))
+                return false;
+        return true;
+    }
+
     public function insert ($aValsToAdd = [], $isIgnore = false)
     {
         $CNF = &$this->_oModule->_oConfig->CNF;

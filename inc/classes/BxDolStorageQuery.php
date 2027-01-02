@@ -743,6 +743,9 @@ class BxDolStorageQuery extends BxDolDb
                     list($aBindings['content_id'], $aBindings['uploader_id']) = $mixedContent;
                     $sJoin .= " AND `g`.`content_id` = :content_id AND `g`.`uploader_id` = :uploader_id";
                 }
+            } else {
+                // An uploader without a content filter must not pick up drafts.
+                $sJoin .= ' AND `g`.`content_id` >= 0';
             }
 
             $sJoin .= ')';
@@ -807,7 +810,12 @@ class BxDolStorageQuery extends BxDolDb
 
     public static function getOutdatedUnusedGhosts($iLifetime)
     {
-        return BxDolDb::getInstance()->getAll("SELECT * FROM `sys_storage_ghosts` WHERE `content_id` = '0' AND `created` < (UNIX_TIMESTAMP() - :lifetime)", [
+        return BxDolDb::getInstance()->getAll("SELECT `g`.* FROM `sys_storage_ghosts` AS `g`
+            WHERE `g`.`content_id` <= 0 AND `g`.`created` < (UNIX_TIMESTAMP() - :lifetime)
+            AND (`g`.`content_id` = 0 OR NOT EXISTS (
+                SELECT 1 FROM `sys_content_drafts` AS `d` WHERE `d`.`id` = -`g`.`content_id`
+                AND `d`.`profile_id` = `g`.`profile_id` AND `d`.`expires` > UNIX_TIMESTAMP()
+            ))", [
             'lifetime' => $iLifetime
         ]);
     }
