@@ -3689,6 +3689,47 @@ class BxTimelineModule extends BxBaseModNotificationsModule implements iBxDolCon
         return $aResult;
     }
 
+    public function servicePlaybackSettings()
+    {
+        $iAccountId = (int)getLoggedId();
+        if(!$iAccountId || bx_is_api())
+            return false;
+
+        $aChoices = array_column($this->serviceGetOptionsVideosAutoplay(), 'value', 'key');
+        $sDefault = getParam('bx_timeline_videos_autoplay');
+        $aChoices = ['default' => _t('_bx_timeline_playback_default', $aChoices[$sDefault] ?? $aChoices[BX_TIMELINE_VAP_OFF])] + $aChoices;
+        $sChoice = $this->_oDb->getAutoplayChoice($iAccountId);
+        $sName = 'bx_timeline_playback';
+        $oForm = new BxTemplFormView([
+            'form_attrs' => ['id' => $sName, 'name' => $sName, 'method' => 'post'],
+            'params' => ['db' => ['submit_name' => 'save_playback']],
+            'inputs' => [
+                'autoplay' => [
+                    'type' => 'select',
+                    'name' => 'autoplay',
+                    'caption' => _t('_bx_timeline_playback_autoplay'),
+                    'values' => $aChoices,
+                    'value' => $sChoice !== '' ? $sChoice : 'default',
+                ],
+                'save_playback' => [
+                    'type' => 'submit',
+                    'name' => 'save_playback',
+                    'value' => _t('_bx_timeline_playback_save'),
+                ],
+            ],
+        ], $this->_oTemplate);
+
+        $sMessage = '';
+        $oForm->initChecker();
+        if($oForm->isSubmittedAndValid()) {
+            $sChoice = $oForm->getCleanValue('autoplay');
+            $bSaved = is_string($sChoice) && isset($aChoices[$sChoice]) &&
+                $this->_oDb->setAutoplayChoice($iAccountId, $sChoice === 'default' ? '' : $sChoice);
+            $sMessage = MsgBox(_t($bSaved ? '_sys_account_settings_info_successfully_submitted' : '_sys_txt_error_occured'), 3);
+        }
+        return $sMessage . $oForm->getCode();
+    }
+
     /**
      * @page service Service Calls
      * @section bx_timeline Timeline

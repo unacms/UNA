@@ -946,7 +946,8 @@ class BxTimelineConfig extends BxBaseModNotificationsConfig
 
     public function getVideosAutoplay()
     {
-        return $this->_sVideosAutoplay;
+        $sChoice = $this->_oDb->getAutoplayChoice((int)getLoggedId());
+        return $sChoice !== '' ? $sChoice : $this->_sVideosAutoplay;
     }
 
     public function getPreloadComments()

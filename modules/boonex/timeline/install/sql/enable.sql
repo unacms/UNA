@@ -17,6 +17,9 @@ INSERT INTO `sys_objects_page`(`object`, `title_system`, `title`, `module`, `lay
 
 ('bx_timeline_manage', '_bx_timeline_page_title_sys_manage', '_bx_timeline_page_title_manage', 'bx_timeline', 5, 2147483647, 1, 'timeline-manage', 'page.php?i=timeline-manage', '', '', '', 0, 1, 0, '', '');
 
+SET @iPlaybackOrder = (SELECT COALESCE(MAX(`order`), 0) + 1 FROM `sys_pages_blocks` WHERE `object` = 'sys_account_settings_info' AND `cell_id` = 1);
+INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `active`, `order`) SELECT 'sys_account_settings_info', 1, 'bx_timeline', '', '_bx_timeline_playback_title', 11, 2147483647, 'service', 'a:2:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:17:"playback_settings";}', 1, 0, 1, @iPlaybackOrder WHERE NOT EXISTS (SELECT 1 FROM `sys_pages_blocks` WHERE `module`='bx_timeline' AND `object`='sys_account_settings_info' AND `title`='_bx_timeline_playback_title');
+
 INSERT INTO `sys_pages_blocks` (`object`, `cell_id`, `module`, `title_system`, `title`, `designbox_id`, `visible_for_levels`, `type`, `content`, `deletable`, `copyable`, `active`, `order`) VALUES
 ('bx_timeline_view', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_post_profile', '_bx_timeline_page_block_title_post_profile', 11, 2147483647, 'service', 'a:2:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:14:"get_block_post";}', 0, 0, 1, 1),
 ('bx_timeline_view', 1, 'bx_timeline', '_bx_timeline_page_block_title_system_view_profile', '_bx_timeline_page_block_title_view_profile', 0, 2147483647, 'service', 'a:2:{s:6:"module";s:11:"bx_timeline";s:6:"method";s:14:"get_block_view";}', 0, 0, 1, 2),
@@ -535,6 +538,7 @@ INSERT INTO `sys_alerts` (`unit`, `action`, `handler_id`) VALUES
 ('system', 'disable', @iHandler),
 ('system', 'save_setting', @iHandler),
 
+('account', 'delete', @iHandler),
 ('account', 'confirm', @iHandler),
 ('account', 'unconfirm', @iHandler),
 

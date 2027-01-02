@@ -1,6 +1,12 @@
 SET @sName = 'bx_timeline';
 
 -- TABLES
+CREATE TABLE IF NOT EXISTS `bx_timeline_playback` (
+  `account_id` int(10) unsigned NOT NULL,
+  `autoplay` varchar(16) NOT NULL,
+  PRIMARY KEY (`account_id`)
+);
+
 CREATE TABLE IF NOT EXISTS `bx_timeline_events` (
   `id` int(11) NOT NULL auto_increment,
   `owner_id` int(11) NOT NULL default '0',

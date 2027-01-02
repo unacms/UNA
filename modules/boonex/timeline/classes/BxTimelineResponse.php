@@ -336,6 +336,11 @@ class BxTimelineResponse extends BxBaseModNotificationsResponse
         $this->_oModule->_oDb->alterFulltextIndex();
     }
 
+    protected function _processAccountDelete($oAlert)
+    {
+        $this->_oModule->_oDb->setAutoplayChoice((int)$oAlert->iObject, '');
+    }
+
     protected function _processAccountConfirm($oAlert)
     {
         $this->_clearCache();

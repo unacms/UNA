@@ -37,6 +37,10 @@
     <string name="_bx_timeline_option_videos_preload_auto"><![CDATA[Автоматически]]></string>
     <string name="_bx_timeline_option_videos_preload_metadata"><![CDATA[Метаданные]]></string>
     <string name="_bx_timeline_option_videos_preload_none"><![CDATA[Отключено]]></string>
+    <string name="_bx_timeline_playback_title"><![CDATA[Видео в ленте]]></string>
+    <string name="_bx_timeline_playback_autoplay"><![CDATA[Автоматически воспроизводить видео]]></string>
+    <string name="_bx_timeline_playback_default"><![CDATA[Как на сайте ({0})]]></string>
+    <string name="_bx_timeline_playback_save"><![CDATA[Сохранить]]></string>
     <string name="_bx_timeline_option_videos_autoplay"><![CDATA[Автоматически проигрывать видео ролики (доступно только для Ленты)]]></string>
     <string name="_bx_timeline_option_videos_autoplay_off"><![CDATA[Отключено]]></string>
     <string name="_bx_timeline_option_videos_autoplay_on_mute"><![CDATA[Включено (без звука)]]></string>
