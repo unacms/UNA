@@ -2866,7 +2866,7 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
             ];
         }
 
-        $aPages = $this->oDb->getPages(['type' => 'by_module', 'value' => $this->sType]);
+        $aPages = $this->oDb->getPageSelectorItems();
 
         $aCounter = [];
         $this->oDb->getBlocks(['type' => 'counter_by_pages'], $aCounter, false);
@@ -2882,7 +2882,9 @@ class BxBaseStudioBuilderPage extends BxDolStudioBuilderPage
                 'value' => $sTitle,
                 'attrs' => [
                     'data-url' => $aPage['url'] ? $oPermalink->permalink($aPage['url']) : '',
-                    'data-blocks' => $aCounter[$aPage['object']] ?? 0
+                    'data-blocks' => $aCounter[$aPage['object']] ?? 0,
+                    'data-page-type' => $aPage['module'],
+                    'data-uri' => $aPage['uri']
                 ]
             ];
         }

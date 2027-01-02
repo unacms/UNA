@@ -55,6 +55,18 @@ class BxDolStudioBuilderPageQuery extends BxDolStudioPageQuery
         return $this->lastId();
     }
 
+    // The page picker needs labels and destinations only, including pages outside its current category.
+    public function getPageSelectorItems()
+    {
+        return $this->getAll("SELECT p.`object`, p.`uri`, p.`module`, p.`title_system`, p.`title`, p.`url`
+            FROM `sys_objects_page` AS p
+            LEFT JOIN `sys_modules` AS m ON m.`name` = p.`module`
+            WHERE p.`module` IN (:system, :custom) OR m.`enabled` = 1", [
+            'system' => BX_DOL_STUDIO_MODULE_SYSTEM,
+            'custom' => BX_DOL_STUDIO_MODULE_CUSTOM,
+        ]);
+    }
+
     function getPages($aParams)
     {
         $aMethod = array('name' => 'getAll', 'params' => array(0 => 'query'));

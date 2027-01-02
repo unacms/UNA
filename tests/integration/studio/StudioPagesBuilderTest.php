@@ -20,6 +20,20 @@ class StudioPagesBuilderTest extends BxDolIntegrationTestCase
         return (new ReflectionMethod($oObject, $sMethod))->invoke($oObject, ...$aArgs);
     }
 
+    public function testPagePickerCanReachOtherCategories(): void
+    {
+        if (!BxDolModuleQuery::getInstance()->isEnabledByName('bx_posts')) {
+            $this->markTestSkipped('Posts is not enabled.');
+        }
+
+        $aPanel = $this->invoke($this->builder(), '_getTmplVarsBlockPanelTop');
+        $oDoc = new DOMDocument();
+        $oDoc->loadHTML($aPanel['selector_pages'], LIBXML_NOERROR | LIBXML_NOWARNING);
+        $oXPath = new DOMXPath($oDoc);
+        $this->assertSame(1, $oXPath->query('//option[@value="sys_about" and @selected and @data-page-type="system"]')->length);
+        $this->assertSame(1, $oXPath->query('//option[@value="bx_posts_create_entry" and @data-page-type="bx_posts" and @data-uri="create-post"]')->length);
+    }
+
     public function testOpensOnTheHomepage(): void
     {
         $this->assertSame('sys_home', BxTemplStudioBuilderPage::getDefaultPage(''));

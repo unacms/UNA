@@ -27,7 +27,20 @@ function BxDolStudioBuilderPage(oOptions) {
         templateSelection: d => d.text
     });
 
+    const match = $.fn.select2.defaults.defaults.matcher;
     $('div.bx-std-pt-bp-pages select').select2({
+        matcher: (params, item) => {
+            const page = item.element?.dataset;
+            if (!params.term?.trim()) {
+                return !item.id || page?.pageType === this.sType ? item : null;
+            }
+            if (!item.id) {
+                return null;
+            }
+
+            const text = [item.text, item.id, page?.uri, page?.pageType].join(' ');
+            return match(params, { ...item, text }) ? item : null;
+        },
         templateResult: this.formatItemPage,
         templateSelection: d => d.text
     });
@@ -82,19 +95,12 @@ BxDolStudioBuilderPage.prototype.formatItemPage = function(oItem) {
     if(!oItem.id) 
         return oItem.text;
 
-    const sUrl = $(oItem.element).data('url');
-    const iBlocks = $(oItem.element).data('blocks');
-    const sBlocks = parseInt(iBlocks) >= 0 ? iBlocks : _t('_sys_not_available');
-
-    return $(`
-    <div class="adm-bp-page">
-        <div>
-            <div class="adm-bpp-ttl">${oItem.text}</div>
-            <div class="adm-bpp-inf bx-def-font-meta">${sUrl || ''}</div>
-        </div>
-        <div class="adm-bpp-cnt">${sBlocks}</div>
-    </div>
-    `);
+    const { url, uri, blocks } = oItem.element.dataset;
+    const result = $('<div class="adm-bp-page"><div><div class="adm-bpp-ttl"></div><div class="adm-bpp-inf bx-def-font-meta"></div></div><div class="adm-bpp-cnt"></div></div>');
+    result.find('.adm-bpp-ttl').text(oItem.text);
+    result.find('.adm-bpp-inf').text(url || uri || oItem.id);
+    result.find('.adm-bpp-cnt').text(Number(blocks) >= 0 ? blocks : _t('_sys_not_available'));
+    return result;
 };
 
 /**
@@ -105,7 +111,8 @@ BxDolStudioBuilderPage.prototype.onChangeType = function(oSelect) {
 };
 
 BxDolStudioBuilderPage.prototype.onChangePage = function(oSelect) {
-    document.location.href = this.parsePageUrl({page: $(oSelect).val()});
+    const type = oSelect.selectedOptions[0]?.dataset.pageType || this.sType;
+    document.location.href = this.parsePageUrl({type: encodeURIComponent(type), page: encodeURIComponent(oSelect.value)});
 };
 
 BxDolStudioBuilderPage.prototype.getUri = function(oElement) {
