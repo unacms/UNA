@@ -484,7 +484,9 @@ export default function AppSidebar({ pageData }: Readonly<AppSidebarProps>) {
             {/* Wide screens: the content's block. Its surface is behind the page; its edge is over it, with the page's colour
                 spread around it, so what scrolls past the block is hidden there (the strips above and below, the corners). */}
             <div className="neo-app-frame rounded-block bg-card/60" aria-hidden="true" />
-            <div className="neo-app-frame-edge rounded-block" aria-hidden="true" />
+            <div className="neo-app-frame-edge rounded-block" aria-hidden="true">
+                <div className="absolute inset-0 rounded-block shadow-block-outline dark:shadow-block-outline-deep" />
+            </div>
             <AppScrollbar />
             <aside ref={sidebarRef} className="neo-app-sidebar" aria-label={t('Main menu')} data-open={open ? 'true' : undefined}>
                 <SidebarHead />

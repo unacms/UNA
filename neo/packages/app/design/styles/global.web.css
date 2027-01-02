@@ -1452,25 +1452,16 @@ webview {
     scrollbar-width: thin;
 }
 .neo-app-sidebar-menu + .neo-app-sidebar-menu {
-    border-top: 1px solid rgb(0 0 0 / 0.08);
-}
-.dark .neo-app-sidebar-menu + .neo-app-sidebar-menu {
-    border-top-color: rgb(255 255 255 / 0.08);
+    border-top: 1px solid rgb(var(--foreground) / 0.08);
 }
 .neo-app-sidebar-foot {
-    box-shadow: 0 -1px 0 0 rgb(0 0 0 / 0.08);
-}
-.dark .neo-app-sidebar-foot {
-    box-shadow: 0 -1px 0 0 rgb(255 255 255 / 0.08);
+    box-shadow: 0 -1px 0 0 rgb(var(--foreground) / 0.08);
 }
 .neo-app-sidebar-account {
     transition: background-color 200ms, color 200ms;
 }
 .neo-app-sidebar-account:not(.neo-app-sidebar-account-open):hover {
-    background-color: rgb(0 0 0 / 0.06);
-}
-.dark .neo-app-sidebar-account:not(.neo-app-sidebar-account-open):hover {
-    background-color: rgb(255 255 255 / 0.08);
+    background-color: rgb(var(--foreground) / 0.07);
 }
 .neo-app-frame,
 .neo-app-frame-edge,
@@ -1524,13 +1515,11 @@ webview {
     .neo-app-frame {
         z-index: -1;
     }
-    /* Over the page and under the header (z-50) and the sidebar: the block's edge, and the page's colour around it. */
+    /* Over the page and under the header (z-50) and the sidebar: the page's colour around the block. Its child is the
+       block's edge, drawn by the same shadow classes as a block (app-sidebar.web.tsx). */
     .neo-app-frame-edge {
         z-index: 45;
-        box-shadow: var(--neo-shadow-block-outline), 0 0 0 200vmax rgb(var(--background));
-    }
-    .dark .neo-app-frame-edge {
-        box-shadow: var(--neo-shadow-block-outline-deep), 0 0 0 200vmax rgb(var(--background));
+        box-shadow: 0 0 0 200vmax rgb(var(--background));
     }
     /* The window's scrollbar, inside the block: the native one is hidden and keeps no gutter. */
     html:has(.neo-app-shell) {
