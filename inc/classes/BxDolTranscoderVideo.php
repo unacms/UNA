@@ -124,6 +124,43 @@ class BxDolTranscoderVideo extends BxDolTranscoder implements iBxDolFactoryObjec
         return false === $this->getFilterParams('Poster') ? '' : BxDolTemplate::getInstance()->getImageUrl('video-na.png');
     }
 
+    protected function applyTranscodeFilter($sMethod, $sFile, $aParams, $mixedHandler)
+    {
+        if ($this->canUseCloudinary() && is_array($aParams)) {
+            $aConversion = BxDolCloudinaryTranscoder::conversion($sMethod, $aParams);
+            if ($aConversion && $this->isPublicOriginal($mixedHandler)) {
+                $oCloud = $this->getCloudinaryClient();
+                if ($oCloud->convert($sFile, $aConversion['format'], $aConversion['transformation']))
+                    return true;
+
+                bx_log('sys_transcoder', 'Cloudinary conversion failed for ' . $this->_aObject['object'] . ', using FFmpeg', BX_LOG_ERR);
+            }
+        }
+        return parent::applyTranscodeFilter($sMethod, $sFile, $aParams, $mixedHandler);
+    }
+
+    private function canUseCloudinary(): bool
+    {
+        return getParam('sys_transcoder_cloudinary') === 'on' && !$this->_sQueueStorage
+            && $this->_aObject['source_type'] === 'Storage'
+            && in_array($this->_aObject['private'], ['no', 'auto'], true)
+            && in_array($this->_aObject['override_class_name'], [BxDolTranscoderVideo::class, BxDolTranscoderAudio::class], true)
+            && count($this->_aObject['filters']) === 1;
+    }
+
+    protected function getCloudinaryClient(): BxDolCloudinary
+    {
+        return BxDolCloudinary::fromSettings();
+    }
+
+    private function isPublicOriginal($mixedHandler): bool
+    {
+        // An explicitly public output does not make the source file public.
+        $oStorage = BxDolStorage::getObjectInstance($this->_aObject['source_params']['object']);
+        $aFile = $oStorage ? $oStorage->getFile($mixedHandler) : false;
+        return isset($aFile['private']) && in_array($aFile['private'], ['0', 0, false], true);
+    }
+
     /**
      * Convert video to .jpg format - video poster
      */

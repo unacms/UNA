@@ -758,7 +758,7 @@ INSERT INTO `sys_options_categories`(`type_id`, `name`, `caption`, `hidden`, `or
 SET @iCategoryId = LAST_INSERT_ID();
 
 INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `extra`, `check`, `check_error`, `order`) VALUES
-(@iCategoryId, 'sys_storage_default', '_adm_stg_cpt_option_sys_storage_default', 'Local', 'select', 'Local,S3,S3v4,S3v4alt', '', '', 1),
+(@iCategoryId, 'sys_storage_default', '_adm_stg_cpt_option_sys_storage_default', 'Local', 'select', 'Local,S3,S3v4,S3v4alt,Cloudinary', '', '', 1),
 (@iCategoryId, 'sys_storage_s3_access_key', '_adm_stg_cpt_option_sys_storage_s3_access_key', '', 'digit', '', '', '', 2),
 (@iCategoryId, 'sys_storage_s3_secret_key', '_adm_stg_cpt_option_sys_storage_s3_secret_key', '', 'secret', '', '', '', 3),
 (@iCategoryId, 'sys_storage_s3_bucket', '_adm_stg_cpt_option_sys_storage_s3_bucket', '', 'digit', '', '', '', 4),
@@ -769,6 +769,11 @@ INSERT INTO `sys_options`(`category_id`, `name`, `caption`, `value`, `type`, `ex
 (@iCategoryId, 'sys_storage_s3_amz_iam_role', '_adm_stg_cpt_option_sys_storage_s3_amz_iam_role', '', 'checkbox', '', '', '', 10),
 (@iCategoryId, 'sys_storage_s3_acl_enable', '_adm_stg_cpt_option_sys_storage_s3_acl_enable', '', 'checkbox', '', '', '', 12),
 (@iCategoryId, 'sys_storage_s3_force_auth_urls', '_adm_stg_cpt_option_sys_storage_s3_force_auth_urls', '', 'digit', '', '', '', 14), 
+(@iCategoryId, 'sys_storage_cloudinary_cloud', '_adm_stg_cpt_option_sys_storage_cloudinary_cloud', '', 'digit', '', '', '', 15),
+(@iCategoryId, 'sys_storage_cloudinary_key', '_adm_stg_cpt_option_sys_storage_cloudinary_key', '', 'digit', '', '', '', 16),
+(@iCategoryId, 'sys_storage_cloudinary_secret', '_adm_stg_cpt_option_sys_storage_cloudinary_secret', '', 'secret', '', '', '', 17),
+(@iCategoryId, 'sys_storage_cloudinary_region', '_adm_stg_cpt_option_sys_storage_cloudinary_region', 'US', 'select', 'US,EU,AP', '', '', 18),
+(@iCategoryId, 'sys_transcoder_cloudinary', '_adm_stg_cpt_option_sys_transcoder_cloudinary', '', 'checkbox', '', '', '', 19),
 (@iCategoryId, 'sys_storage_ghost_lifetime', '_adm_stg_cpt_option_sys_storage_ghost_lifetime', '60', 'digit', '', '', '', 20);
 
 --

@@ -26,10 +26,9 @@ define('BX_DOL_STUDIO_STG_MIX_DEFAULT', BX_DOL_STUDIO_STG_MIX_SYSTEM);
 class BxDolStudioOptions extends BxDol
 {
     /**
-     * Options the settings export leaves out: runtime values, and the metrics token, a secret that is not
-     * a setting to move to another site.
+     * Options the settings export leaves out: runtime values, the metrics token and Cloudinary credentials.
      */
-    const EXPORT_EXCLUDE = ['sys_revision', 'sys_cron_time', 'sys_eq_time', 'sys_push_queue_time', 'sys_cron_success_time', 'sys_ssl_expiry_time', 'sys_metrics_token'];
+    const EXPORT_EXCLUDE = ['sys_revision', 'sys_cron_time', 'sys_eq_time', 'sys_push_queue_time', 'sys_cron_success_time', 'sys_ssl_expiry_time', 'sys_metrics_token', 'sys_storage_cloudinary_key', 'sys_storage_cloudinary_secret'];
 
     protected $oDb;
     protected $sParamPrefix;

@@ -2245,6 +2245,10 @@
     <string name="_adm_stg_cpt_option_sys_security_upload_token_lifetime"><![CDATA[Время жизни токена безопасности загрузки]]></string>
     <string name="_adm_stg_cpt_option_sys_security_block_content_after_n_reports"><![CDATA[Блокировать контент после стольких жалоб (0 = не блокировать)]]></string>
     <string name="_adm_stg_cpt_option_sys_site_logo_aspect_ratio"><![CDATA[Соотношение сторон лого]]></string>
+    <string name="_adm_stg_cpt_option_sys_storage_cloudinary_cloud"><![CDATA[Название облака Cloudinary]]></string>
+    <string name="_adm_stg_cpt_option_sys_storage_cloudinary_key"><![CDATA[Ключ API Cloudinary]]></string>
+    <string name="_adm_stg_cpt_option_sys_storage_cloudinary_region"><![CDATA[Регион API Cloudinary]]></string>
+    <string name="_adm_stg_cpt_option_sys_storage_cloudinary_secret"><![CDATA[Секретный ключ API Cloudinary]]></string>
     <string name="_adm_stg_cpt_option_sys_storage_default"><![CDATA[Основной движок хранения (отличный от Local может потребовать дополнительную настройку)]]></string>
     <string name="_adm_stg_cpt_option_sys_storage_s3_access_key"><![CDATA[AWS - ключ доступа]]></string>
     <string name="_adm_stg_cpt_option_sys_storage_s3_bucket"><![CDATA[AWS - сегмент (bucket)]]></string>
@@ -2267,6 +2271,7 @@
     <string name="_adm_stg_cpt_option_sys_template_cache_js_enable"><![CDATA[Задействовать кэш для файлов JS]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_minify_css_enable"><![CDATA[Задействовать уменьшение для файлов CSS (кэш должен быть задействован)]]></string>
     <string name="_adm_stg_cpt_option_sys_template_cache_minify_js_enable"><![CDATA[Задействовать уменьшение для файлов JS (кэш должен быть задействован)]]></string>
+    <string name="_adm_stg_cpt_option_sys_transcoder_cloudinary"><![CDATA[Отправлять общедоступные аудио и видео в Cloudinary для конвертации (возможна плата за услуги)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_queue_storage"><![CDATA[Удалённая раскодировка видео (требуется дополнительная настройка)]]></string>
     <string name="_adm_stg_cpt_option_sys_transcoder_unsigned_before"><![CDATA[Файлы редактора, загруженные до этого времени, открываются по ссылкам без подписи]]></string>
     <string name="_adm_stg_cpt_option_sys_session_lifetime_in_min"><![CDATA[Время жизни сессии (в минутах)]]></string>

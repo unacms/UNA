@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_stg_cpt_option_sys_storage_cloudinary_cloud"><![CDATA[Название облака Cloudinary]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_storage_cloudinary_key"><![CDATA[Ключ API Cloudinary]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_storage_cloudinary_region"><![CDATA[Регион API Cloudinary]]></string_add>
+    <string_add name="_adm_stg_cpt_option_sys_storage_cloudinary_secret"><![CDATA[Секретный ключ API Cloudinary]]></string_add>
+</resources>
