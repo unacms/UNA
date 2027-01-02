@@ -308,6 +308,25 @@ class BxCnvModule extends BxBaseModTextModule
         return $this->_oDb->getUnreadMessagesNum((int)$iProfileId);
     }
 
+    public function sendConversationEmail(array $aConversation, array $aParticipants, int $iSender, array $aVars, bool $bReply = false)
+    {
+        bx_import('EmailReply', $this->_aModule);
+        $oReplies = new BxCnvEmailReply($this);
+        $sAudience = $oReplies->audience($aConversation, $aParticipants);
+        $aFolders = $sAudience === '' ? [] : $this->_oDb->getCollaboratorFolders($aConversation['id']);
+        foreach (array_keys($aParticipants) as $iRecipient) {
+            if ($iRecipient == $iSender) {
+                continue;
+            }
+
+            $sReplyTo = $oReplies->address($aConversation['id'], $sAudience, $iRecipient, $aFolders);
+            $aVars['bx_if:email_reply'] = ['condition' => $sReplyTo !== '', 'content' => []];
+            $aVars['bx_if:site_reply'] = ['condition' => $sReplyTo === '', 'content' => ['PageUrl' => $aVars['PageUrl']]];
+            sendMailTemplate($bReply ? 'bx_cnv_new_reply' : 'bx_cnv_new_message', 0, $iRecipient,
+                $aVars, BX_EMAIL_NOTIFY, $bReply, $sReplyTo);
+        }
+    }
+
     public function serviceGetLiveUpdates($aMenuItemParent, $aMenuItemChild, $iCount = 0)
     {
         $iProfileId = (int)bx_get_logged_profile_id();
@@ -367,17 +386,13 @@ class BxCnvModule extends BxBaseModTextModule
 
         // send notification to all collaborators
         if ($oProfile = BxDolProfile::getInstance($iProfileId)) {
-            foreach ($aCollaborators as $iCollaborator => $iReadComments) {
-                if ($iCollaborator == $iProfileId)
-                    continue;
-                sendMailTemplate('bx_cnv_new_reply', 0, $iCollaborator, array(
-                    'SenderDisplayName' => $oProfile->getDisplayName(),
-                    'SenderUrl' => $oProfile->getUrl(),
-                    'PageUrl' => $oCmts->getItemUrl($iCommentId),
-                    'PageTitle' => $oCmts->getObjectTitle(),
-                    'Message' => $sCommentText,
-                ), BX_EMAIL_NOTIFY, true);
-            }
+            $this->sendConversationEmail($aContentInfo, $aCollaborators, $iProfileId, array(
+                'SenderDisplayName' => $oProfile->getDisplayName(),
+                'SenderUrl' => $oProfile->getUrl(),
+                'PageUrl' => $oCmts->getItemUrl($iCommentId),
+                'PageTitle' => $oCmts->getObjectTitle(),
+                'Message' => $sCommentText,
+            ), true);
         }
 
         return true;
