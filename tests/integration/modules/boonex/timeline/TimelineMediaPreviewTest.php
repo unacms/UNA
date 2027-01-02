@@ -80,9 +80,22 @@ class TimelineMediaPreviewTest extends BxDolIntegrationTestCase
 
             $aParams['return_data_type'] = 'html';
             [$sHtml] = $oTemplate->getPosts($aParams);
-            $this->assertStringContainsString($aImage['src'], $sHtml);
+            $this->assertStringContainsString(htmlspecialchars($aImage['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $sHtml);
+            $this->assertStringContainsString('Gallery preview', $sHtml);
             $this->assertStringNotContainsString('full-player', $sHtml);
             $this->assertStringNotContainsString('Full body', $sHtml);
+
+            // Check an untitled preview separately from the file storage URL.
+            $aUntitled = $aPreview;
+            $aUntitled['content']['title'] = '  ';
+            $aUntitled['content']['images'][0]['src'] = 'https://example.org/still.png?w=300&h=200';
+            $aOutline = $aParams;
+            $aOutline['view'] = BX_TIMELINE_VIEW_OUTLINE;
+            $sOutline = (new ReflectionMethod($oTemplate, '_renderBrowsePreview'))->invoke($oTemplate, $aUntitled, $aOutline);
+            $this->assertStringContainsString('still.png?w=300&amp;h=200', $sOutline);
+            $this->assertStringNotContainsString('<h2', $sOutline);
+            $this->assertStringContainsString('-item-ind bx-def-padding-sec', $sOutline);
+            $this->assertStringNotContainsString('bx-def-padding-bottom', $sOutline);
 
             // Start cold with the restricted viewer. An author must still get the full version.
             $oTimeline->deleteCacheItem($aEvents[0]);

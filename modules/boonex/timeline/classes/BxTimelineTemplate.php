@@ -1337,13 +1337,18 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
     {
         $aContent = $aEvent['content'];
         $sPrefix = $this->_oConfig->getPrefix('style');
+        $bOutline = $aParams['view'] == BX_TIMELINE_VIEW_OUTLINE;
+        $sTitle = trim($aContent['title'] ?? '');
         return $this->parseHtmlByName('item_preview.html', [
             'html_id' => $this->_oConfig->getHtmlIdView('item', $aParams, ['whole' => false]) . $aEvent['id'],
             'style_prefix' => $sPrefix,
-            'class' => $sPrefix . ($aParams['view'] == BX_TIMELINE_VIEW_OUTLINE ? '-grid-item-sizer' : '-view-sizer'),
+            'class' => $sPrefix . ($bOutline ? '-grid-item-sizer' : '-view-sizer bx-def-padding-bottom'),
             'author' => $this->getModule()->getObjectUser($aEvent['object_owner_id'])->getUnit(0, ['template' => 'unit_wo_info']),
-            'title' => bx_process_output($aContent['title']),
-            'image' => empty($aContent['images']) ? '' : $this->parseImage($aContent['images'][0]['src'], ['alt' => '', 'class' => 'w-full rounded-xl']),
+            'bx_if:show_title' => [
+                'condition' => $sTitle !== '',
+                'content' => ['title' => bx_process_output($sTitle)],
+            ],
+            'image' => empty($aContent['images']) ? '' : $this->parseImage(htmlspecialchars($aContent['images'][0]['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ['alt' => '', 'class' => 'w-full rounded-xl']),
         ]);
     }
 
