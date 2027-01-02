@@ -1215,6 +1215,12 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
     public function getPost(&$aEvent, $aBrowseParams = array())
     {
+        return $this->_preparePost($aEvent, $aBrowseParams, false);
+    }
+
+    // Only the two feed loops opt in. Item requests and permission probes always require full access.
+    protected function _preparePost(&$aEvent, $aBrowseParams, $bFeed)
+    {
         $CNF = &$this->_oConfig->CNF;
 
         if(empty($aEvent) || !is_array($aEvent))
@@ -1223,7 +1229,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         $iEventId = (int)$aEvent[$CNF['FIELD_ID']];
         $iViewerId = isset($aBrowseParams['viewer_id']) ? (int)$aBrowseParams['viewer_id'] : bx_get_logged_profile_id();
 
-        $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, $aBrowseParams['view'], $iEventId);
+        $sMemoryCacheItemsKey = sprintf(self::$_sMemoryCacheItemsKeyMask, ($bFeed ? 'feed_' : 'item_') . $iViewerId . '_' . ($aBrowseParams['view'] ?? ''), $iEventId);
         if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItems)) {
             if(array_key_exists($sMemoryCacheItemsKey, self::$_aMemoryCacheItemsData))
                 $aEvent = self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey];
@@ -1248,13 +1254,6 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
         if($aResult === false)
             return '';
 
-        /**
-         * Keep the url of a system event for the Share menu (API only). Without it the menu
-         * asks the content module for the whole post again to read the url.
-         */
-        if($this->_bIsApi && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
-            self::$_aMemoryCacheItemsUrl[$iEventId] = $aResult['url'];
-
         if(isset($aResult['owner_id']))
             $aEvent['owner_id'] = $aResult['owner_id'];
 
@@ -1275,8 +1274,13 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
         $sKey = 'allowed_view';
         $aEvent[$sKey] = $this->_preparePrivacy($sKey, $aEvent, $aResult);
-        if(isset($aEvent[$sKey]) && $aEvent[$sKey] !== CHECK_ACTION_RESULT_ALLOWED) 
+        if(isset($aEvent[$sKey]) && $aEvent[$sKey] !== CHECK_ACTION_RESULT_ALLOWED
+            && (!$bFeed || isset($aResult[$sKey]) || !$this->_prepareBrowsePreview($aEvent, $iViewerId)))
             return '';
+
+        // Only a source allowed for this viewer may supply the Share menu's cached URL.
+        if($this->_bIsApi && empty($aEvent['browse_preview']) && !empty($aResult['url']) && $this->_oConfig->isSystem($aEvent['type'], $aEvent['action']))
+            self::$_aMemoryCacheItemsUrl[$iEventId][$iViewerId] = $aResult['url'];
 
         self::$_aMemoryCacheItemsData[$sMemoryCacheItemsKey] = $aEvent;
         
@@ -1296,8 +1300,56 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             return 'OK';
         }
 
-        self::$_aMemoryCacheItems[$sMemoryCacheItemsKey] = $this->_getPost($aEvent['content_type'], $aEvent, $aBrowseParams);
+        self::$_aMemoryCacheItems[$sMemoryCacheItemsKey] = !empty($aEvent['browse_preview'])
+            ? $this->_renderBrowsePreview($aEvent, $aBrowseParams)
+            : $this->_getPost($aEvent['content_type'], $aEvent, $aBrowseParams);
         return self::$_aMemoryCacheItems[$sMemoryCacheItemsKey];
+    }
+
+    protected function _prepareBrowsePreview(&$aEvent, $iViewerId)
+    {
+        if((int)$iViewerId !== (int)bx_get_logged_profile_id())
+            return false;
+
+        $aHandler = $this->_oConfig->getHandler($aEvent);
+        if(!$aHandler || $aHandler['module_method'] !== 'get_timeline_post' || $aHandler['module_name'] !== $aEvent['type'])
+            return false;
+
+        $oModule = BxDolModule::getInstance($aHandler['module_name']);
+        if(!$oModule || !method_exists($oModule, 'getTimelineBrowsePreview') || !is_callable([$oModule, 'getTimelineBrowsePreview']))
+            return false;
+
+        $aPreview = $oModule->getTimelineBrowsePreview((int)$aEvent['object_id']);
+        if(!$aPreview || (empty($aPreview['images']) && empty($aPreview['title'])))
+            return false;
+
+        // The shared item cache can contain a full post. Never copy its body, links or actions.
+        $aEvent = array_intersect_key($aEvent, array_flip([
+            'id', 'type', 'action', 'owner_id', 'object_id', 'object_owner_id', 'object_privacy_view',
+            'date', 'index', 'pinned', 'sticked', 'promoted', 'allowed_view',
+        ]));
+        $aEvent['content'] = $aPreview;
+        $aEvent['browse_preview'] = true;
+        return true;
+    }
+
+    protected function _renderBrowsePreview($aEvent, $aParams)
+    {
+        $aContent = $aEvent['content'];
+        $sPrefix = $this->_oConfig->getPrefix('style');
+        $bOutline = $aParams['view'] == BX_TIMELINE_VIEW_OUTLINE;
+        $sTitle = trim($aContent['title'] ?? '');
+        return $this->parseHtmlByName('item_preview.html', [
+            'html_id' => $this->_oConfig->getHtmlIdView('item', $aParams, ['whole' => false]) . $aEvent['id'],
+            'style_prefix' => $sPrefix,
+            'class' => $sPrefix . ($bOutline ? '-grid-item-sizer' : '-view-sizer bx-def-padding-bottom'),
+            'author' => $this->getModule()->getObjectUser($aEvent['object_owner_id'])->getUnit(0, ['template' => 'unit_wo_info']),
+            'bx_if:show_title' => [
+                'condition' => $sTitle !== '',
+                'content' => ['title' => bx_process_output($sTitle)],
+            ],
+            'image' => empty($aContent['images']) ? '' : $this->parseImage(htmlspecialchars($aContent['images'][0]['src'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ['alt' => '', 'class' => 'w-full rounded-xl']),
+        ]);
     }
 
     public function setNoItemCache($b)
@@ -1349,7 +1401,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
      */
     public function getItemUrlCached($iEventId)
     {
-        return self::$_aMemoryCacheItemsUrl[(int)$iEventId] ?? false;
+        return self::$_aMemoryCacheItemsUrl[(int)$iEventId][bx_get_logged_profile_id()] ?? false;
     }
 
     public function getPosts($aParams)
@@ -1440,7 +1492,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
             $aEvent['index'] = $iEventIndex + 1;
 
-            $sEvent = $this->getPost($aEvent, $aParams);
+            $sEvent = $this->_preparePost($aEvent, $aParams, true);
             if(empty($sEvent))
                 continue;
 
@@ -1565,7 +1617,7 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
 
             foreach($aEvents as $iIndex => $aEvent) {
                 $aEvent['index'] = $iRow + $iIndex + 1;
-                if(empty($this->getPost($aEvent, $aParamsPost)) || ($fVisible !== null && !$fVisible($aEvent)))
+                if(empty($this->_preparePost($aEvent, $aParamsPost, true)) || ($fVisible !== null && !$fVisible($aEvent)))
                     continue;
 
                 if(count($aResult) >= $iLimit)
@@ -2629,6 +2681,12 @@ class BxTimelineTemplate extends BxBaseModNotificationsTemplate
             'author_actions' => [],
             'context_data' => (int)$aEvent['object_privacy_view'] < 0 ? BxDolProfile::getData(abs($aEvent['object_privacy_view']), ['with_online' => true]) : []
         ]);
+
+        if(!empty($aEvent['browse_preview']))
+            return array_intersect_key($aEvent, array_flip([
+                'id', 'type', 'object_privacy_view', 'content', 'date', 'author_data', 'author_badges',
+                'author_actions', 'context_data', 'pinned', 'sticked', 'promoted',
+            ]));
 
         if(($iLoggedId = (int)bx_get_logged_profile_id()) != 0 && $iLoggedId != $iAuthorId && $oAuthor !== false) {
             $mixedCheckResults = bx_srv($oAuthor->getModule(), 'check_allowed_with_content', ['subscribe_add', $oAuthor->getContentId()]);

@@ -232,6 +232,20 @@ class TimelineFeedApiTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testApiShareUrlIsScopedToTheViewer(): void
+    {
+        $_GET['api'] = 1;
+        $oTemplate = $this->template();
+        $this->setApi($oTemplate, BxBaseModGeneralTemplate::class, true);
+        $aEvent = $this->event();
+        $aParams = ['view' => BX_TIMELINE_VIEW_TIMELINE, 'type' => BX_TIMELINE_TYPE_DEFAULT, 'viewer_id' => $this->_iAuthorId];
+        $this->assertSame('OK', $oTemplate->getPost($aEvent, $aParams));
+        $this->assertNotEmpty(parse_url($oTemplate->getItemUrlCached($this->_iEventId), PHP_URL_HOST));
+
+        $this->bxBecomeGuest();
+        $this->assertFalse($oTemplate->getItemUrlCached($this->_iEventId));
+    }
+
     public function testApiShareMenuTakesTheUrlFromTheFeed(): void
     {
         $_GET['api'] = 1;
