@@ -50,3 +50,19 @@ export function tabPageRequest(link: string, loaded: boolean, reloadOn?: unknown
     if (loaded && !needsScreenReload(reloadOn, screen)) return null;
     return measuredPagePath('/api.php?r=system/get_page_by_request/TemplServicePages&params[]=' + link, screen);
 }
+
+type Cells = Record<string, { hidden_on?: unknown }[]>;
+
+/** Wiki renders the contents of cells directly, without BlockWrapper. A cached
+ * desktop response may contain blocks that must disappear after narrowing. */
+export function visibleWikiCells(cells: Cells, tier: string, isApp: boolean): Cells {
+    let result = cells;
+    for (const [name, blocks] of Object.entries(cells)) {
+        if (!Array.isArray(blocks)) continue;
+        const visible = blocks.filter(block => !isHiddenOn(block?.hidden_on, tier, isApp));
+        if (visible.length === blocks.length) continue;
+        if (result === cells) result = { ...cells };
+        result[name] = visible;
+    }
+    return result;
+}

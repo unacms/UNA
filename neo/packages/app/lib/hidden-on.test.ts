@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isHiddenOn, withoutHiddenOn, tabPageRequest, measuredPagePath, needsScreenReload } from './hidden-on.ts';
+import { visibleWikiCells, isHiddenOn, withoutHiddenOn, tabPageRequest, measuredPagePath, needsScreenReload } from './hidden-on.ts';
 
 test('nothing hidden keeps what shows', () => {
     assert.equal(withoutHiddenOn(true, false, false), true);
@@ -87,4 +87,16 @@ test('a task or popup refetches once when crossing into a missing screen', () =>
     assert.equal(needsScreenReload(desktopOnly, 'desktop', 'desktop'), false);
     assert.equal(needsScreenReload(desktopOnly, undefined, 'desktop'), false);
     assert.equal(needsScreenReload(undefined, 'phone', 'desktop'), false);
+});
+
+test('Wiki hides cached navigation and content by screen without mutating the cached page', () => {
+    const menu = { hidden_on: ['phone'] };
+    const article = { hidden_on: ['mobile-app'] };
+    const cells = { cell_left: [menu], cell_center: [article] };
+    const phone = visibleWikiCells(cells, 'phone', false);
+    assert.deepEqual(phone.cell_left, []);
+    assert.equal(phone.cell_center, cells.cell_center);
+    assert.equal(visibleWikiCells(cells, 'desktop', false), cells);
+    assert.deepEqual(visibleWikiCells(cells, 'tablet', true), { cell_left: [menu], cell_center: [] });
+    assert.deepEqual(cells.cell_left, [menu]);
 });

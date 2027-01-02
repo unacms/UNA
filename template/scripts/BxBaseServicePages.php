@@ -447,7 +447,7 @@ class BxBaseServicePages extends BxDol
     {
         $mixed = null;
         // Read the transport hint before merging the page's own query string.
-        $sScreen = $sType === 'page' ? ($_GET['neo_screen'] ?? '') : '';
+        $sScreen = $_GET['neo_screen'] ?? '';
         $bDeferredOnly = ($_GET['neo_deferred'] ?? '') === '1';
 
         if(($sK = 'page') && substr_count($sRequest, $sK . '/') > 0) {
@@ -489,7 +489,7 @@ class BxBaseServicePages extends BxDol
                 $aBlocks = explode(',', $sBlocks);
 
             $aResult = $sScreen && $oPage instanceof BxBasePage
-                ? $oPage->getPageForScreenAPI($aBlocks, $sScreen, $bDeferredOnly)
+                ? $oPage->getPageForScreenAPI($aBlocks, $sScreen, $bDeferredOnly, $sType === 'page_content')
                 : $oPage->{'get' . bx_gen_method_name($sType) . 'API'}($aBlocks);
 
             $aExtras = array_merge($aExtras, [

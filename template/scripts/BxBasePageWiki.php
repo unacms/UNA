@@ -21,8 +21,11 @@ class BxBasePageWiki extends BxTemplPage
     {
         $aPage = parent::getPageAPI ($aBlocks);
 
-        $aPagesList = BxDolPage::getObjectInstance('sys_sub_wiki_pages_list')->getPageContentAPI();
-        if($aPagesList && ($aCell = $aPagesList['elements']['cell_center'] ?? false))
+        if (!empty($aPage['page_status']))
+            return $aPage;
+
+        $oPagesList = BxDolPage::getObjectInstance('sys_sub_wiki_pages_list');
+        if ($oPagesList && ($aCell = $this->getSubpageCellAPI($oPagesList, 'cell_center', 'cell_left')))
             $aPage['elements']['cell_left'] = $aCell;
 
         $sCell = 'center';

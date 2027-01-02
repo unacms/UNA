@@ -108,6 +108,49 @@ class PageApiWebVisibilityTest extends BxDolIntegrationTestCase
         }
     }
 
+    public function testContentAndNestedWikiPageRespectTheMeasuredScreen(): void
+    {
+        $this->bxBecomeGuest();
+        $sPlatform = $_SERVER['HTTP_X_NEO_PLATFORM'] ?? null;
+        try {
+            $_SERVER['HTTP_X_NEO_PLATFORM'] = 'web';
+            $oChild = $this->page();
+            $aContent = $oChild->getPageForScreenAPI([], 'phone', false, true);
+            $this->assertSame([2, 3], $oChild->services);
+            $this->assertSame(['tablet', 'desktop'], $aContent['reload_on']);
+            $this->assertArrayHasKey('title', $aContent);
+            $this->assertArrayNotHasKey('cover_block', $aContent);
+            $oParent = new class(BxDolPageQuery::getPageObject('sys_about'), false) extends BxTemplPage {
+                public $child;
+
+                public function getPageAPI($aBlocks = [])
+                {
+                    return ['elements' => ['cell_left' => $this->getSubpageCellAPI($this->child, 'cell_1', 'cell_left')]];
+                }
+            };
+            $oParent->child = $oChild;
+            $oChild->services = [];
+            $aDocument = $oParent->getPageForScreenAPI([], 'defer');
+            $this->assertSame([3], $oChild->services);
+            $this->assertSame([2 => 0], $aDocument['deferred_blocks']['phone']['cell_left']);
+            $this->assertSame([1 => 0], $aDocument['deferred_blocks']['desktop']['cell_left']);
+            $oChild->services = [];
+            $oParent->getPageForScreenAPI([], 'phone', true);
+            $this->assertSame([2], $oChild->services);
+            $aTablet = $oParent->getPageForScreenAPI([], 'tablet');
+            $this->assertSame(['phone'], $aTablet['reload_on']);
+            $this->assertSame([1, 3], array_column($aTablet['elements']['cell_left'], 'id'));
+            $oChild->services = [];
+            $oChild->getPageContentAPI();
+            $this->assertSame([1, 2, 3], $oChild->services);
+        } finally {
+            if ($sPlatform === null)
+                unset($_SERVER['HTTP_X_NEO_PLATFORM']);
+            else
+                $_SERVER['HTTP_X_NEO_PLATFORM'] = $sPlatform;
+        }
+    }
+
     private function page()
     {
         return new class(BxDolPageQuery::getPageObject('sys_about'), false) extends BxTemplPage {

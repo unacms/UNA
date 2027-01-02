@@ -2438,10 +2438,10 @@ class BxBasePage extends BxDolPage
      * Web documents can defer width-dependent blocks until the browser measures its screen. Keep page overrides
      * and restore the instance for any other caller in the same request.
      */
-    public function getPageForScreenAPI($aBlocks, $sScreen, $bDeferredOnly = false)
+    public function getPageForScreenAPI($aBlocks, $sScreen, $bDeferredOnly = false, $bContentOnly = false)
     {
         if (($sScreen !== 'defer' && !in_array($sScreen, self::WEB_API_SCREENS, true)) || BxDolSplash::getPlatformFromRequest() !== 'web')
-            return $this->getPageAPI($aBlocks);
+            return $bContentOnly ? $this->getPageContentAPI($aBlocks) : $this->getPageAPI($aBlocks);
 
         $sPrevious = $this->_sWebScreen;
         $aPrevious = $this->_aReloadOn;
@@ -2452,7 +2452,7 @@ class BxBasePage extends BxDolPage
             $this->_aReloadOn = [];
             $this->_aDeferredBlocks = [];
             $this->_bDeferredOnly = $bDeferredOnly && $sScreen !== 'defer';
-            $aPage = $this->getPageAPI($aBlocks);
+            $aPage = $bContentOnly ? $this->getPageContentAPI($aBlocks) : $this->getPageAPI($aBlocks);
             if ($this->_aReloadOn && isset($aPage['elements'])) {
                 $aPage['reload_on'] = array_values($this->_aReloadOn);
             }
@@ -2466,6 +2466,22 @@ class BxBasePage extends BxDolPage
             $this->_aDeferredBlocks = $aDeferred;
             $this->_bDeferredOnly = $bPrevious;
         }
+    }
+
+    /** A nested page renders in the parent's screen context. Keep the positions in the destination cell. */
+    protected function getSubpageCellAPI($oPage, $sSource, $sDestination)
+    {
+        $aPage = $oPage instanceof BxBasePage
+            ? $oPage->getPageForScreenAPI([], $this->_sWebScreen, $this->_bDeferredOnly, true)
+            : $oPage->getPageContentAPI();
+        if (!empty($aPage['reload_on']))
+            $this->_aReloadOn += array_intersect(self::WEB_API_SCREENS, $aPage['reload_on']);
+
+        foreach ($aPage['deferred_blocks'] ?? [] as $sTier => $aCells)
+            if (isset($aCells[$sSource]))
+                $this->_aDeferredBlocks[$sTier][$sDestination] = $aCells[$sSource];
+
+        return $aPage['elements'][$sSource] ?? [];
     }
 
     public function getPageAPI ($aBlocks = [])

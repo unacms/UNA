@@ -112,7 +112,7 @@ export async function getPageData(url: string, codeOnly = false, fetchOptions: R
 
     const request = `/api.php?r=system/get_page_${codeOnly ? 'content_' : ''}by_request/TemplServicePages&params[]=${path}${sAdd}`;
     return await fetcher(
-        codeOnly ? request : measuredPagePath(request, screen),
+        measuredPagePath(request, screen),
         false,
         fetchOptions
     );
