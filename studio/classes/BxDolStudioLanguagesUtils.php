@@ -219,7 +219,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
 
         $bResult = false;
         foreach($aModulesToProcess as $aModuleToProcess)
-            $bResult |= $this->_restoreLanguageByModule($aLanguage, $sPath, $aModuleToProcess);
+            $bResult |= $this->_restoreLanguageByModule($aLanguage, $sPath, $aModuleToProcess, true);
 
         return $bResult && ($bRecompile ? $this->compileLanguage($aLanguage['id']) : true);
     }
@@ -361,7 +361,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         return $aString;
     }
 
-    function addLanguageString($sKey, $mixedString, $iLangId = 0, $iCategoryId = 0, $bRecompile = true)
+    function addLanguageString($sKey, $mixedString, $iLangId = 0, $iCategoryId = 0, $bRecompile = true, $bKeepCategory = false)
     {
         $iLangId = (int)$iLangId;
 
@@ -375,7 +375,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         $aLanguages = array();
         $iLanguages = $this->oDb->getLanguagesBy(($iLangId == 0 ? array('type' => 'all') : array('type' => 'all_by_id', 'value' => $iLangId)), $aLanguages);
 
-        if(($iKeyId = $this->oDb->addKey($iCategoryId, $sKey)) === false)
+        if(($iKeyId = $this->oDb->addKey($iCategoryId, $sKey, $bKeepCategory)) === false)
             return false;
 
         foreach($aLanguages as $aLanguage) {
@@ -505,7 +505,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
         return $this->oDb->deleteCategory($sName);
     }
 
-    protected function _restoreLanguageByModule($aLanguage, $sPath, $mixedModule)
+    protected function _restoreLanguageByModule($aLanguage, $sPath, $mixedModule, $bKeepCategory = false)
     {
         $oXmlParser = BxDolXmlParser::getInstance();
 
@@ -549,7 +549,7 @@ class BxDolStudioLanguagesUtils extends BxDolLanguages implements iBxDolSingleto
             	if($bDeleteStringsByKey)
             		$this->oDb->deleteStringsBy(array('type' => 'by_key_and_lang', 'key' => $sKey, 'language_id' => $aLanguage['id']));
 
-                $bResult &= $this->addLanguageString($sKey, $sValue, $aLanguage['id'], $iCategoryId, false) > 0;
+                $bResult &= $this->addLanguageString($sKey, $sValue, $aLanguage['id'], $iCategoryId, false, $bKeepCategory) > 0;
             }
 
         return $bResult;

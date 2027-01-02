@@ -1,0 +1,21 @@
+<?php
+$aConfig = [
+    'type' => BX_DOL_MODULE_TYPE_LANGUAGE,
+    'name' => 'lang_{{slug}}',
+    'title' => {{title}},
+    'note' => '',
+    'version' => '1.0.0',
+    'vendor' => 'Polyglot',
+    'help_url' => '',
+    'compatible_with' => ['{{version}}'],
+    'home_dir' => 'polyglot/{{slug}}/',
+    'home_uri' => '{{code}}',
+    'db_prefix' => 'lang_{{slug}}_',
+    'class_prefix' => 'Lang{{slug}}',
+    'language_category' => 'Polyglot {{code}}',
+    'install' => ['execute_sql' => 1, 'update_languages' => 1, 'install_language' => 1, 'clear_db_cache' => 1],
+    'uninstall' => ['update_languages' => 1, 'execute_sql' => 1, 'clear_db_cache' => 1],
+    'enable' => ['execute_sql' => 1],
+    'disable' => ['execute_sql' => 1],
+    'dependencies' => [],
+];

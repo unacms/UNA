@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNA-Migration-Min-System-Version: 15.0.0-RC5 -->
+<!-- UNA-Migration-Scope: install -->
+<resources name="ru" flag="ru" title="Russian" category="System">
+    <string_add name="_adm_pgt_pack_packs"><![CDATA[Языковые пакеты]]></string_add>
+    <string_add name="_adm_pgt_pack_create"><![CDATA[Создать черновик]]></string_add>
+    <string_add name="_adm_pgt_pack_intro"><![CDATA[За основу берутся английские файлы UNA и установленных приложений. Черновики видны только вам. Сохранение перевода здесь не меняет сайт и его файлы.]]></string_add>
+    <string_add name="_adm_pgt_pack_code"><![CDATA[Код языка, например fr или pt_BR]]></string_add>
+    <string_add name="_adm_pgt_pack_flag"><![CDATA[Код страны для флага, например fr]]></string_add>
+    <string_add name="_adm_pgt_pack_rtl"><![CDATA[Справа налево]]></string_add>
+    <string_add name="_adm_pgt_pack_download"><![CDATA[Скачать языковой пакет]]></string_add>
+    <string_add name="_adm_pgt_pack_help"><![CDATA[Сохраняйте каждый перевод перед скачиванием. Оставьте поле пустым, чтобы использовать английский текст. В ZIP войдут сохранённые переводы и остальные английские строки без изменений с сайта.]]></string_add>
+    <string_add name="_adm_pgt_pack_error"><![CDATA[Проверьте название и коды языка. Используйте новый код для каждого черновика.]]></string_add>
+    <string_add name="_adm_pgt_pack_translation"><![CDATA[Перевод]]></string_add>
+    <string_add name="_adm_pgt_pack_find"><![CDATA[Поиск в этом приложении по ключу или английскому тексту]]></string_add>
+    <string_add name="_adm_pgt_pack_saved"><![CDATA[Перевод сохранён]]></string_add>
+</resources>

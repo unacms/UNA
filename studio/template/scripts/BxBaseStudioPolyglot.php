@@ -85,10 +85,15 @@ class BxBaseStudioPolyglot extends BxDolStudioPolyglot
      */
     protected function getPgtLanguages()
     {
+        if (isset($_GET['packs'])) {
+            return (new BxBaseStudioLanguagePacks())->page($this->sPackError);
+        }
+
         return [
             'caption' => '_adm_lmi_cpt_pgt_languages',
             'actions' => [
-                ['name' => 'get-more', 'caption' => '_adm_pgt_btn_get_more', 'url' => BX_DOL_URL_STUDIO . 'store.php']
+                ['name' => 'get-more', 'caption' => '_adm_pgt_btn_get_more', 'url' => BX_DOL_URL_STUDIO . 'store.php'],
+                ['name' => 'packs', 'caption' => '_adm_pgt_pack_packs', 'url' => BX_DOL_URL_STUDIO . 'polyglot.php?packs=1'],
             ],
             'content' => $this->getGrid($this->aGridObjects['languages'])
         ];
