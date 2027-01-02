@@ -54,6 +54,23 @@ class BxBaseModTextTemplate extends BxBaseModGeneralTemplate
     	if($sResult)
             return $sResult;            
 
+        if ($this->_oConfig->hasContentWarning($aData)) {
+            $sWarning = match ($sTemplateName) {
+                'unit_gallery.html', 'unit_showcase.html' => 'unit_gallery_warning.html',
+                'unit_live_search.html' => 'unit_live_search_warning.html',
+                default => 'unit_warning.html',
+            };
+            if ($sWarning === 'unit_gallery_warning.html') {
+                $this->addCss('unit_content_card.css');
+            }
+
+            return $this->parseHtmlByName($sWarning, [
+                'class' => $this->_getUnitClass($aData, $sTemplateName),
+                'ts' => (int)$aData[$this->_oConfig->CNF['FIELD_ADDED']],
+                'url' => bx_html_attribute($this->_oConfig->getViewEntryUrl($aData)),
+            ]);
+        }
+
         $aTemplateVars = $this->getUnit($aData, $aParams);
 
         /**

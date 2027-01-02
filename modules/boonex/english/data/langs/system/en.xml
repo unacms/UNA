@@ -5862,4 +5862,6 @@
     <string name="_sys_metric_users"><![CDATA[Registered users]]></string>
     <string name="_sys_metric_users_new_today"><![CDATA[New users today]]></string>
     <string name="_sys_metric_users_online"><![CDATA[Users online]]></string>
+    <string name="_sys_content_warning"><![CDATA[Sensitive content]]></string>
+    <string name="_sys_content_warning_prompt"><![CDATA[This content may be inappropriate for some audiences. Would you like to view it anyway?]]></string>
 </resources>

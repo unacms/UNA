@@ -697,6 +697,16 @@ class BxBaseModTextModule extends BxBaseModGeneralModule implements iBxDolConten
                 'title' => _t('_sys_private_content'),
             ];
 
+        if ($this->_oConfig->hasContentWarning($aData)) {
+            return [
+                'id' => $iId,
+                'module' => $sModule,
+                'title' => _t('_sys_content_warning'),
+                'content_warning' => true,
+                'url' => bx_api_get_relative_url($this->_oConfig->getViewEntryUrl($aData)),
+            ];
+        }
+
         $sSummary = '';
         if(!empty($CNF['PARAM_CHARS_SUMMARY_PLAIN'])) {
             $sSummary = $this->_oTemplate->getText($aData);

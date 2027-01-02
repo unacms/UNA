@@ -3397,7 +3397,18 @@ class BxBaseModGeneralModule extends BxDolModule
         if(isset($aEvent['object_privacy_view']) && (int)$aEvent['object_privacy_view'] < 0)
             $iOwnerId = abs($aEvent['object_privacy_view']);
 
-        $aContent = $this->_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
+        // Build a media-free preview even when the current page was acknowledged.
+        if ($this->_oConfig->hasContentWarning($aContentInfo)) {
+            $sTitle = _t('_sys_content_warning');
+            $aContent = [
+                'title' => $sTitle,
+                'url' => $this->_oConfig->getViewEntryUrl($aContentInfo),
+                'content_warning' => true,
+                '_cache' => false,
+            ];
+        } else {
+            $aContent = $this->_getContentForTimelinePost($aEvent, $aContentInfo, $aBrowseParams);
+        }
         if(isset($aContent['_cache'])) {
             if($bCache)
                 $bCache = (bool)$aContent['_cache'];

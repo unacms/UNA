@@ -183,6 +183,12 @@ class BxBaseModGeneralConfig extends BxDolModuleConfig
         return strncmp($sUrl1, $sUrl2, strlen($sUrl1)) === 0;
     }
 
+    public function hasContentWarning($aData)
+    {
+        $sField = $this->CNF['FIELD_CONTENT_WARNING'] ?? '';
+        return $sField !== '' && !empty($aData[$sField]);
+    }
+
     public function getViewEntryUrl($mixedData)
     {
         if(!isset($this->CNF['URI_VIEW_ENTRY']))

@@ -741,6 +741,18 @@ class BxTimelineDb extends BxBaseModNotificationsDb
         return $this->query("INSERT INTO `" . $this->_sTableSlice . "` SELECT * FROM `" . $this->_sTable . "` WHERE " . implode(" OR ", $aWhereConditions));
     }
 
+    // A restored entry can have more than one event, including events without a source.
+    public function getSiblingEventIds($aEvent)
+    {
+        return $this->getColumn("SELECT `id` FROM `" . $this->_sTable . "`
+            WHERE `object_id` = :object AND `type` = :type AND `action` = :action AND `id` <> :id", [
+            'object' => $aEvent['object_id'],
+            'type' => $aEvent['type'],
+            'action' => $aEvent['action'],
+            'id' => $aEvent['id'],
+        ]);
+    }
+
     /**
      * API v2: the events of several pieces of a module's content at once, as getEvents' descriptor
      * finds one: action => [object id => the lowest event id], for these actions.

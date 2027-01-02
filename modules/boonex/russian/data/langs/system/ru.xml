@@ -5773,4 +5773,6 @@
   <string name="_sys_metric_users"><![CDATA[Зарегистрированные пользователи]]></string>
   <string name="_sys_metric_users_new_today"><![CDATA[Новые пользователи сегодня]]></string>
   <string name="_sys_metric_users_online"><![CDATA[Пользователи онлайн]]></string>
+  <string name="_sys_content_warning"><![CDATA[Чувствительный контент]]></string>
+  <string name="_sys_content_warning_prompt"><![CDATA[Этот материал может быть неприемлем для некоторых пользователей. Всё равно посмотреть его?]]></string>
 </resources>

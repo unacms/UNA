@@ -18,6 +18,8 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
     protected $_bLoggedModerator;
     protected $_bLoggedContextModerator;
 
+    private bool $bWarningAccepted = false;
+
     public function __construct($aObject, $oTemplate = false)
     {
         parent::__construct($aObject, $oTemplate);
@@ -28,19 +30,13 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             $this->setContentId(bx_process_input($iContentId, BX_DATA_INT));
 
         $sTitle = $sUrl = $sIcon = "";
-        // checkAllowedView doesn't look at the status: a pending or scheduled entry gives its title to its author and moderators only
-        if ($this->_aContentInfo && $this->_oModule->isEntryActive($this->_aContentInfo) && CHECK_ACTION_RESULT_ALLOWED === $this->_oModule->checkAllowedView($this->_aContentInfo)) {
-            $sTitle = $this->_oModule->_oTemplate->getTitleAuto($this->_aContentInfo);
-            $sUrl = bx_absolute_url(BxDolPermalinks::getInstance()->permalink('page.php?i=' . $CNF['URI_VIEW_ENTRY'] . '&id=' . $this->_aContentInfo[$CNF['FIELD_ID']]));
+        // Inactive entries must not disclose their title even when checkAllowedView permits access.
+        if ($this->canDescribeEntry()) {
+            [$sTitle, $sUrl] = $this->addEntryMarkers();
             $sIcon = $CNF['ICON'];
-
-            $this->addMarkers($this->_aContentInfo); // every field can be used as marker
+        } else {
+            $this->addMarkers(['title' => '', 'entry_link' => '']);
         }
-
-        $this->addMarkers(array(
-            'title' => $sTitle,
-            'entry_link' => $sUrl,
-        ));
 
         // select view entry submenu
         $this->_setSubmenu(array(
@@ -111,9 +107,56 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
         }
     }
 
+    private function canDescribeEntry()
+    {
+        return $this->_aContentInfo && !$this->_oModule->_oConfig->hasContentWarning($this->_aContentInfo)
+            && $this->_oModule->isEntryActive($this->_aContentInfo)
+            && $this->_oModule->checkAllowedView($this->_aContentInfo) === CHECK_ACTION_RESULT_ALLOWED;
+    }
+
+    private function addEntryMarkers()
+    {
+        $sTitle = $this->_oModule->_oTemplate->getTitleAuto($this->_aContentInfo);
+        $sUrl = $this->_oModule->_oConfig->getViewEntryUrl($this->_aContentInfo);
+        $this->addMarkers($this->_aContentInfo);
+        $this->addMarkers(['title' => $sTitle, 'entry_link' => $sUrl]);
+        return [$sTitle, $sUrl];
+    }
+
+    private function renderConfirmedEntry()
+    {
+        $aMarkers = $this->_aMarkers;
+        try {
+            $this->addEntryMarkers();
+            $this->bWarningAccepted = true;
+            return parent::getCode();
+        } finally {
+            // Page objects can be reused by another block in the same request.
+            $this->_aMarkers = $aMarkers;
+            $this->bWarningAccepted = false;
+        }
+    }
+
     public function getCode ()
     {
-        $mixedResult = parent::getCode();
+        // Let the normal dynamic block handler deny an unconfirmed request without issuing a key.
+        $bDynamicBlock = bx_get('dynamic') && (int)bx_get('pageBlock');
+        if (!$bDynamicBlock && $this->needsWarning() && $this->_isAvailablePage($this->_aObject) === true) {
+            $mixedVisible = $this->checkEntryVisibility($this->_aObject);
+            if ($mixedVisible !== true) {
+                BxDolTemplate::getInstance()->resetPageMeta();
+                $this->_getPageAccessDeniedMsg($mixedVisible);
+                return '';
+            }
+
+            header('Cache-Control: private, no-store');
+            if (!$this->acceptWarning()) {
+                return $this->getWarningPage();
+            }
+            $mixedResult = $this->renderConfirmedEntry();
+        } else {
+            $mixedResult = parent::getCode();
+        }
 
         /*
          * Hide actions menu from View Page cover because 
@@ -124,6 +167,61 @@ class BxBaseModTextPageEntry extends BxBaseModGeneralPageEntry
             $oMenuSubmenu->setObjectActionsMenu(false);
 
         return $mixedResult;
+    }
+
+    // Edit and delete pages share the entry metadata even when the form is unavailable.
+    protected function _isMetaAllowed()
+    {
+        return !$this->_oModule->_oConfig->hasContentWarning($this->_aContentInfo) && parent::_isMetaAllowed();
+    }
+
+    private function needsWarning()
+    {
+        $oConfig = $this->_oModule->_oConfig;
+        return $oConfig->hasContentWarning($this->_aContentInfo)
+            && in_array($this->_sObject, $oConfig->CNF['CONTENT_WARNING_PAGES'] ?? [], true);
+    }
+
+    protected function _isVisiblePage($a)
+    {
+        if ($this->needsWarning() && !$this->bWarningAccepted) {
+            return false;
+        }
+
+        return parent::_isVisiblePage($a);
+    }
+
+    private function warningSalt()
+    {
+        $sField = $this->_oModule->_oConfig->CNF['FIELD_ID'];
+        return 'warning:' . BxDolSession::getInstance()->getId() . ':' . $this->MODULE . ':' . (int)$this->_aContentInfo[$sField];
+    }
+
+    private function acceptWarning()
+    {
+        $sKey = $_POST['view_sensitive'] ?? '';
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !is_string($sKey) || $sKey === '' || bx_get('dynamic')) {
+            return false;
+        }
+
+        $oKeys = BxDolKey::getInstance();
+        if (!$oKeys->isKeyExists($sKey, $this->warningSalt())) {
+            return false;
+        }
+
+        return (int)$oKeys->removeKey($sKey) === 1;
+    }
+
+    private function getWarningPage()
+    {
+        $oTemplate = BxDolTemplate::getInstance();
+        $oTemplate->resetPageMeta();
+        $oTemplate->setPageHeader(_t('_sys_content_warning'));
+
+        return $this->_oModule->_oTemplate->parseHtmlByName('entry_warning.html', [
+            'key' => BxDolKey::getInstance()->getNewKey(false, (int)getParam('sys_security_form_token_lifetime'), $this->warningSalt()),
+            'home' => bx_html_attribute(BX_DOL_URL_ROOT),
+        ]);
     }
 
     protected function _isAvailablePage($a)
