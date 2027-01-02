@@ -62,6 +62,59 @@ class ApiV2PhotosTest extends ApiV2TestCase
         $this->http('DELETE', 'uploads/' . $a['json']['id'], $aAuth);
     }
 
+    public function testDeletingAPhotoReopensOneSlotWithoutRefundingHourlyActions(): void
+    {
+        $this->requireModule('bx_photos');
+        $iProfile = $this->seedPerson('quota');
+        $aAuth = ['Authorization' => 'Bearer ' . $this->profileToken($iProfile)];
+        $this->requireAdding($aAuth);
+        $oDb = BxDolDb::getInstance();
+        $oAcl = BxDolAcl::getInstance();
+        $iLevel = $oAcl->getMemberMembershipInfo($iProfile)['id'];
+        $iAction = $oAcl->getMembershipActionId('create entry', 'bx_photos');
+        $aOld = $oDb->getRow('SELECT * FROM sys_acl_matrix WHERE IDAction = ? AND IDLevel = ?', [$iAction, $iLevel]);
+        $this->assertNotEmpty($aOld);
+
+        $aUnused = [];
+        try {
+            $oDb->query("UPDATE sys_acl_matrix SET AdditionalParamValue = 'entries:5', AllowedCount = 6, AllowedPeriodLen = 1 WHERE IDAction = ? AND IDLevel = ?", [$iAction, $iLevel]);
+            $aPhotos = $this->makePhotos($aAuth, ['a.png', 'b.png', 'c.png', 'd.png']);
+            $this->assertCount(4, $aPhotos);
+
+            // Only one upload fits. Each spare stays the viewer's until a slot opens.
+            $aUnused[] = $this->uploadPhoto($aAuth, 'e.png');
+            $aUnused[] = $this->uploadPhoto($aAuth, 'f.png');
+            $aUnused[] = $this->uploadPhoto($aAuth, 'g.png');
+            $fnAdd = fn(array $aIds) => $this->http('POST', 'photos', $aAuth + ['Content-Type' => 'application/json'], json_encode(['media_ids' => array_values($aIds)]));
+            $a = $fnAdd($aUnused);
+            $this->assertSame(201, $a['status'], $a['body']);
+            foreach ($a['json'] as $aPhoto) {
+                $this->_aPhotos[] = (int)$aPhoto['id'];
+                $aUnused = array_diff($aUnused, [$aPhoto['media']['id']]);
+            }
+            $this->assertCount(1, $a['json']);
+            $this->assertCount(2, $aUnused);
+            $this->assertSame(403, $fnAdd($aUnused)['status']);
+            $this->assertSame(204, $this->http('DELETE', 'photos/' . $aPhotos[0]['id'], $aAuth)['status']);
+            $a = $fnAdd($aUnused);
+            $this->assertSame(201, $a['status'], $a['body']);
+            $this->assertCount(1, $a['json']);
+            $this->_aPhotos[] = (int)$a['json'][0]['id'];
+            $aUnused = array_diff($aUnused, [$a['json'][0]['media']['id']]);
+            $this->assertCount(1, $aUnused);
+
+            $this->assertSame(204, $this->http('DELETE', 'photos/' . $aPhotos[1]['id'], $aAuth)['status']);
+            $this->assertSame('0', (string)$oDb->getOne('SELECT ActionsLeft FROM sys_acl_actions_track WHERE IDAction = ? AND IDMember = ?', [$iAction, $iProfile]));
+            $this->assertSame(403, $fnAdd($aUnused)['status'], 'The hourly limit still applies after deleting another photo.');
+        } finally {
+            $oDb->query('UPDATE sys_acl_matrix SET AdditionalParamValue = :val, AllowedCount = :cnt, AllowedPeriodLen = :period WHERE IDAction = :action AND IDLevel = :level',
+                ['val' => $aOld['AdditionalParamValue'], 'cnt' => $aOld['AllowedCount'], 'period' => $aOld['AllowedPeriodLen'], 'action' => $iAction, 'level' => $iLevel]);
+            $oDb->query('DELETE FROM sys_acl_actions_track WHERE IDAction = ? AND IDMember = ?', [$iAction, $iProfile]);
+            foreach ($aUnused as $sId)
+                $this->http('DELETE', 'uploads/' . $sId, $aAuth);
+        }
+    }
+
     public function testPhotoPathsOnlyWhilePhotosIsEnabled(): void
     {
         $aEnabled = [];

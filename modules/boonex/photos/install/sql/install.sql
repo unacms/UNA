@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `bx_photos_entries` (
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   `exif` text NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `title_text` (`title`,`text`)
 );
 

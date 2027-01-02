@@ -2972,6 +2972,10 @@
 	<string name="_sys_acl_start"><![CDATA[Начало: ]]></string>
 	<string name="_sys_acl_expire"><![CDATA[Окончание: ]]></string>
 	<string name="_sys_acl_expire_never"><![CDATA[никогда]]></string>
+        <string name="_sys_acl_max_entries"><![CDATA[Максимальное количество существующих записей]]></string>
+        <string name="_sys_acl_max_entries_error"><![CDATA[Введите целое число от 0 до 999 999 999.]]></string>
+        <string name="_sys_acl_max_entries_help"><![CDATA[Удаление записи освобождает место. Этот лимит не зависит от числа действий за период. 0 = без ограничений.]]></string>
+        <string name="_sys_acl_max_entries_reached"><![CDATA[Вы достигли лимита записей для вашего уровня членства. Удалите запись, чтобы добавить новую.]]></string>
         <string name="_sys_acl_state"><![CDATA[Состояние: ]]></string>
         <string name="_sys_acl_state_account_title"><![CDATA[Сначала создайте профиль]]></string>
         <string name="_sys_acl_state_not_allowed_title"><![CDATA[Нет в вашем членстве]]></string>

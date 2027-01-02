@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS `bx_spaces_data` (
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   `stg_tabs` text NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `search_fields` (`space_name`, `space_desc`)
 );
 

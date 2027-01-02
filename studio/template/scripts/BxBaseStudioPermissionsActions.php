@@ -176,6 +176,26 @@ class BxBaseStudioPermissionsActions extends BxDolStudioPermissionsActions
 
         if((int)$aOption['action_countable'] != 1)
             unset($aForm['inputs']['AllowedCount'], $aForm['inputs']['AllowedPeriodLen']);
+        elseif ($aOption['action_name'] === 'create entry' && empty($aOption['action_parameter'])
+            && ($iLimit = BxDolAcl::currentEntryLimit($aOption['additional_param_value'])) !== null
+            && BxDolModuleQuery::getInstance()->isEnabledByName($aOption['action_module'])
+            && BxDolModule::getInstance($aOption['action_module']) instanceof BxBaseModGeneralModule) {
+            $aForm['inputs'] = [
+                'AdditionalParamValue' => [
+                    'type' => 'text',
+                    'name' => 'AdditionalParamValue',
+                    'caption' => _t('_sys_acl_max_entries'),
+                    'info' => _t('_sys_acl_max_entries_help'),
+                    'value' => $iLimit,
+                    'db' => ['pass' => 'Int'],
+                    'checker' => [
+                        'func' => 'preg',
+                        'params' => ['/^([0-9]{1,9})?$/D'],
+                        'error' => _t('_sys_acl_max_entries_error'),
+                    ],
+                ],
+            ] + $aForm['inputs'];
+        }
 
         $oForm = new BxTemplStudioFormView($aForm);
         $oForm->initChecker();
@@ -189,6 +209,8 @@ class BxBaseStudioPermissionsActions extends BxDolStudioPermissionsActions
                 $aUpdate[$sName] = $oForm->getCleanValue($sName);
                 if(empty($aUpdate[$sName]))
                     $aUpdate[$sName] = null;
+                elseif ($sName === 'AdditionalParamValue')
+                    $aUpdate[$sName] = BxDolAcl::ENTRY_LIMIT_PREFIX . (int)$aUpdate[$sName];
             }
 
             if($this->oDb->updateOptions((int)$oForm->getCleanValue('IDLevel'), (int)$oForm->getCleanValue('IDAction'), $aUpdate))

@@ -242,6 +242,18 @@ class BxBaseModGeneralDb extends BxDolModuleDb
         return $this->getAll($sQuery);
     }
 
+    /** Stop at the limit. A negative author is the same profile posting anonymously. */
+    public function hasReachedEntryLimit(int $iProfileId, int $iLimit): bool
+    {
+        if ($iProfileId <= 0 || $iLimit <= 0)
+            return false;
+
+        $CNF = $this->_oConfig->CNF;
+        $oQuery = $this->prepare("SELECT 1 FROM `" . $CNF['TABLE_ENTRIES'] . "` WHERE `" . $CNF['FIELD_AUTHOR'] . "` IN (?, ?) LIMIT ?, 1",
+            $iProfileId, -$iProfileId, $iLimit - 1);
+        return (bool)$this->getOne($oQuery);
+    }
+
     public function getEntriesNumByAuthor ($iProfileId)
     {
         $sQuery = $this->prepare ("SELECT COUNT(*) FROM `" . $this->_oConfig->CNF['TABLE_ENTRIES'] . "` WHERE `" . $this->_oConfig->CNF['FIELD_AUTHOR'] . "` = ?", $iProfileId);

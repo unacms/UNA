@@ -2999,6 +2999,10 @@
 	<string name="_sys_acl_start"><![CDATA[Started: ]]></string>
 	<string name="_sys_acl_expire"><![CDATA[Expires: ]]></string>
 	<string name="_sys_acl_expire_never"><![CDATA[never]]></string>
+    <string name="_sys_acl_max_entries"><![CDATA[Maximum number of current entries]]></string>
+    <string name="_sys_acl_max_entries_error"><![CDATA[Enter a whole number from 0 to 999,999,999.]]></string>
+    <string name="_sys_acl_max_entries_help"><![CDATA[Deleting an entry frees a slot. This limit is separate from the number of actions allowed per period. 0 = no limit.]]></string>
+    <string name="_sys_acl_max_entries_reached"><![CDATA[You’ve reached the entry limit for your membership. Delete an entry to add another one.]]></string>
     <string name="_sys_acl_state"><![CDATA[State: ]]></string>
     <string name="_sys_acl_state_account_title"><![CDATA[Create a profile first]]></string>
     <string name="_sys_acl_state_not_allowed_title"><![CDATA[Not in your membership]]></string>

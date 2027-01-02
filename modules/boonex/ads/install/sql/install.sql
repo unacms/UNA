@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS `bx_ads_entries` (
   `status` enum('active','awaiting','offer','sold','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending','unpaid') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `title_text` (`title`,`text`)
 );
 

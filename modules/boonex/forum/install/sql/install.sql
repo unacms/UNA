@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS `bx_forum_discussions` (
   `status` enum('active','hidden') NOT NULL DEFAULT 'active',
   `status_admin` enum('active','hidden','pending') NOT NULL DEFAULT 'active',
   PRIMARY KEY (`id`),
+  KEY `author` (`author`),
   FULLTEXT KEY `title_text` (`title`,`text`,`text_comments`),
   KEY `lr_timestamp` (`lr_timestamp`)
 );

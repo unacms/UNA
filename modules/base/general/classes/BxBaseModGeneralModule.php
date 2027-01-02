@@ -3725,6 +3725,15 @@ class BxBaseModGeneralModule extends BxDolModule
         $aCheck = checkActionModule($this->_iProfileId, 'create entry', $this->getName(), $isPerformAction);
         if ($aCheck[CHECK_ACTION_RESULT] !== CHECK_ACTION_RESULT_ALLOWED)
             return $aCheck[CHECK_ACTION_MESSAGE];
+
+        // The perform call records a successful insert. Only check capacity
+        // before it, or the entry that filled the last slot would fail.
+        if (!$isPerformAction && !empty($aCheck[CHECK_ACTION_PARAMETER])) {
+            $iLimit = BxDolAcl::currentEntryLimit($aCheck[CHECK_ACTION_PARAMETER]);
+            if ($iLimit && $this->_oDb->hasReachedEntryLimit((int)$this->_iProfileId, $iLimit))
+                return _t('_sys_acl_max_entries_reached');
+        }
+
         return CHECK_ACTION_RESULT_ALLOWED;
     }
 
