@@ -38,6 +38,9 @@ function BxDolForm(oOptions)
  */
 BxDolForm.prototype.init = function()
 {
+    if(this._bLeavePageConfirmation)
+        this.initLeavePageConfirmation();
+
     if(this._bInitCodeMirror) {
         setTimeout(() => {
             this.initCodeMirror();
@@ -61,28 +64,69 @@ BxDolForm.prototype.initCodeMirror = function()
     }
 };
 
+// A page swap can replace both the form and the navigation links. Only
+// consult controllers attached to the current document, once per navigation.
+BxDolForm.leavePageForms = new WeakMap();
+
+BxDolForm.changedForms = function()
+{
+    return Array.from(document.forms, oForm => BxDolForm.leavePageForms.get(oForm))
+        .filter(oController => oController?._bChanged);
+};
+
+BxDolForm.confirmNavigation = function(event)
+{
+    if(event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+        return;
+
+    const oLink = event.target.closest?.('a[href]');
+    if(!oLink || oLink.hasAttribute('download') || (oLink.target && oLink.target !== '_self') || oLink.getAttribute('onclick')?.trim())
+        return;
+
+    const sHref = oLink.getAttribute('href').trim();
+    if(!sHref || sHref.startsWith('#') || !['http:', 'https:'].includes(oLink.protocol))
+        return;
+
+    if(oLink.hash && oLink.origin === location.origin && oLink.pathname === location.pathname && oLink.search === location.search)
+        return;
+
+    const aChanged = BxDolForm.changedForms();
+    if(!aChanged.length)
+        return;
+
+    // Capture before a partial navigation handler can issue its request.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    bx_confirm(aChanged[0]._sTxtLeavePageConfirmation, function() {
+        if(!oLink.isConnected)
+            return;
+
+        aChanged.forEach(oController => oController.resetChanged());
+        oLink.click();
+    });
+};
+
 BxDolForm.prototype.initLeavePageConfirmation = function()
 {
     var $this = this;
-
-    var bName = this._sName != undefined && this._sName.length > 0;
-    var bObject = this._sObject != undefined && this._sObject.length > 0;
-    if(!bName && !bObject)
+    const oElement = document.getElementById(this._sId) || document.getElementById(this._sName) || document.getElementById(this._sObject);
+    if(!oElement || BxDolForm.leavePageForms.get(oElement) === this)
         return;
 
-    var sForm = '';
-    var oForm = null;
-    if(bName) {
-        sForm = this._sName;
-        oForm = $('#' + sForm);
+    if(!BxDolForm.navigationBound) {
+        document.addEventListener('click', BxDolForm.confirmNavigation, true);
+        window.addEventListener('beforeunload', function(event) {
+            if(BxDolForm.changedForms().length) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+        BxDolForm.navigationBound = true;
     }
-    if(!oForm.length && bObject) {
-        sForm = this._sObject;
-        oForm = $('#' + sForm);
-    }
-    if(!oForm.length)
-        return;
 
+    this.resetChanged();
+    BxDolForm.leavePageForms.set(oElement, this);
+    var oForm = $(oElement);
     if(oForm.find('.bx-form-warn:visible').length > 0) {
         oForm.find(':text').each(function() {
             if($(this).val() > 0)
@@ -90,49 +134,15 @@ BxDolForm.prototype.initLeavePageConfirmation = function()
         });
     }
 
-    document.getElementById(sForm).addEventListener('input', (event) => {
+    oElement.addEventListener('input', (event) => {
         if(!event?.inputType || !event.inputType.length)
             return;
 
         $this.setChanged();
     });
 
-    document.getElementById(sForm).addEventListener('submit', (event) => {
+    oElement.addEventListener('submit', (event) => {
         $this.resetChanged();
-    });
-
-    window.addEventListener('beforeunload', (event) => {
-        if(!$this._bChanged) 
-            return;
-
-        event.preventDefault();
-        event.returnValue = '';
-    });
-    
-    $('a').bind('click', function() {
-        if(!$this._bChanged)
-            return;
-
-        var oLink = $(this);
-        var sHref = oLink.attr('href');
-        var sOnclick = oLink.attr('onclick');
-        if(!sHref || (sOnclick != undefined && sOnclick.trim().length > 0))
-            return;
-
-        if(sHref.indexOf(sUrlRoot) == -1)
-            sHref = sUrlRoot + sHref;
- 
-        var oRegExp = new RegExp('^' + bx_get_regexp('url') + '$', 'i');
-        if(!sHref.trim().match(oRegExp))
-            return;
-
-        event.preventDefault();
-
-        bx_confirm($this._sTxtLeavePageConfirmation, function() {
-            $this.resetChanged();
-
-            oLink.get(0).click();
-        });
     });
 };
 
